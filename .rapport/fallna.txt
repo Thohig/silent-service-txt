@@ -1,0 +1,79 @@
+13 jobb klara, 1 fallna
+  success    klient
+  success    bilder
+  failure    pytest (3)
+  success    e2e (chromium 2/2)
+  success    e2e (firefox)
+  success    pytest (6)
+  success    pytest (5)
+  success    e2e (webkit)
+  success    pytest (2)
+  success    sparprov / sparprov
+  success    pytest (1)
+  success    pytest (4)
+  success    e2e (chromium 1/2)
+
+== pytest (3): failure, 1 fallna tester
+  FAILED tests/test_smafelen.py::test_the_patrol_time_that_ran_out_is_no_way_home - AttributeError: 'OwnShip' object has no attribute 'split'
+  -- slutet av loggen
+  model name	: INTEL(R) XEON(R) PLATINUM 8573C
+  bringing up nodes...
+  bringing up nodes...
+  
+  ........................................................................ [  9%]
+  ........................................................................ [ 19%]
+  ........................................................................ [ 29%]
+  ........................................................................ [ 38%]
+  ........................................................................ [ 48%]
+  ........................................................................ [ 58%]
+  ........................................................................ [ 68%]
+  .............................F.......................................... [ 77%]
+  ........................................................................ [ 87%]
+  ........................................................................ [ 97%]
+  ....................                                                     [100%]
+  =================================== FAILURES ===================================
+  _______________ test_the_patrol_time_that_ran_out_is_no_way_home _______________
+  [gw2] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+      def test_the_patrol_time_that_ran_out_is_no_way_home():
+          from sim.ownship import boat_name
+          from test_epoken import _sea
+          sea, games, _ = _sea("clyde", seed=1)
+          sea.world.end("patrol_end", boat=games[0].boat.id)
+          for g in games:
+              g.tick()
+  >       assert games[0].ending["facit"]["rubrik"] == f"Patrulltiden är ute för {boat_name(games[0].boat)}"
+                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^
+  
+  tests/test_smafelen.py:128:
+  _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  
+  boat_id = OwnShip(id='OWN13', kind='submarine', state=ShipState(x=22.629091104774602, y=11.986136666954014, course=270.0, speed=...alse, ordered_astern=False, brake_accel=0.15, astern_turn=0.3333333333333333), side='own', sunk=False, has_radar=False)
+  
+      def boat_name(boat_id: str) -> str:
+          """Båtens namn ur id:t (`BOAT_NAMES`): "OWN" ⇒ B-59, "OWN3" och "OWN3-2" ⇒ B-4."""
+  >       base = boat_id.split("-")[0]
+                 ^^^^^^^^^^^^^
+  E       AttributeError: 'OwnShip' object has no attribute 'split'
+  
+  sim/ownship.py:169: AttributeError
+  ============================= slowest 15 durations =============================
+  310.58s call     tests/test_varldsdatum.py::test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed[norska]
+  191.83s call     tests/test_anslutningsprov.py::test_bots_that_drop_log_out_and_change_keys_break_no_rule
+  184.18s call     tests/test_norska_varld.py::test_the_passive_boat_hears_the_sea_and_lives_the_first_watch
+  111.89s call     tests/test_clyde.py::test_recording_with_the_crews_tools_over_seeds
+  95.22s call     tests/test_current.py::test_besticket_blir_battre_med_strommen
+  51.65s call     tests/test_war_patrol.py::test_war_patrol_runs_to_an_end_without_errors
+  47.23s call     tests/test_webbworker.py::test_the_cabin_in_every_scenario_ends_in_a_call_a_handback_or_60x[provtur]
+  41.72s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[konvoj-1]
+  39.57s call     tests/test_botkapten.py::test_goes_home_when_called
+  39.24s call     tests/test_training.py::test_short_variant_with_a_captain_who_fires
+  35.06s call     tests/test_overfarter.py::test_a_boat_goes_from_the_harbour_to_the_norwegian_sea
+  33.08s call     tests/test_hamnen.py::test_the_trial_is_done_with_only_yes[3]
+  32.68s setup    tests/test_webbljud.py::test_no_loop_clicks_and_nothing_clips
+  32.61s call     tests/test_engelsk_patrull.py::test_a_whole_patrol_in_english[norska-kris-2]
+  31.50s setup    tests/test_webbljud.py::test_loops_are_padded_and_seamless
+  =========================== short test summary info ============================
+  FAILED tests/test_smafelen.py::test_the_patrol_time_that_ran_out_is_no_way_home - AttributeError: 'OwnShip' object has no attribute 'split'
+  1 failed, 739 passed in 677.51s (0:11:17)
+  ##[error]Process completed with exit code 1.
