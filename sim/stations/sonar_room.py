@@ -1490,6 +1490,10 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         heard = [p for p in self._pings.values() if p["last"] is not None and self.now - p["last"] <= PINGER_FRESH_S and "bearing" in p]
         return max(heard, key=lambda p: p.get("rl", 0.0))["bearing"] if heard else None
 
+    def hunting_pingers(self) -> list[str]:
+        """Kontakterna som pingar mot oss nu, så långt sonar vet vilka de är."""
+        return [d for d, p in self._pings.items() if p["hunting"] and not d.startswith("okänd")]
+
     def _call_evade(self, cause: str) -> None:
         """De har oss: vakthavande väger sonars djup mot maskins fart och ger ett råd (`stations/evasion.py`)."""
         t, last = self.evade_call

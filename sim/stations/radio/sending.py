@@ -11,6 +11,7 @@ from ...dispatch import MAX_CONTACTS, ReportedContact, SentReport, compose, cont
 from ...geo import angle_diff, distance
 from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
+from ...pejlplatsen import LONG_S
 from ..officer import is_big_ship
 from .common import (
     AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, HURRY_KN, ICE_SUGGEST_S, LOOK_WAIT_S, LOST_RECENT_S, LIGHTS_NEED, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S, SCOUT_KEPT_S, SCOUT_NEAR_S, SCOUT_SAFE_NM,
@@ -72,6 +73,8 @@ class SendingMixin:
             if self.scouting():             # styrkan först: fem får plats
                 found = sorted(found, key=lambda c: not self._of_the_force(c))
             r = dataclasses.replace(r, contacts=tuple(found[:MAX_CONTACTS]))
+        elif kind == "contact" and not r.contacts and self.world.epoch is not None:      # styrkan vi antecknat men tappat: `sänd rapport S-x` duger
+            r = dataclasses.replace(r, contacts=tuple(c for c in self._kept_force() if c.designation == target)[:1])
         return r
 
     def _of_the_force(self, c: ReportedContact, sigma: float = 0.0) -> bool:
@@ -159,6 +162,7 @@ class SendingMixin:
         self.own.sys.transmit_until = self.now + secs
         self.tx_done_t = self.now + secs
         self._tx, self._tx_start = r, self.now
+        self._tx_advised = not self.game.captains_own()      # besättningens förslag (RA5)
         risk, q = self.risk(secs)
         self.say("radio.sending", {"kind": r.kind, "groups": r.groups, "seconds": secs,
                                    "contacts": len(r.contacts), "risk": risk},
@@ -506,12 +510,15 @@ class SendingMixin:
         if i is not None and st.depth <= PERISCOPE_DEPTH + 0.5 and self._look_first(i, self.windows[i]):
             return
         if st.depth <= PERISCOPE_DEPTH + 0.5:
-            full = self.draft("full")
-            risk, q = self.risk(full.duration_s)
+            r, order = self.draft("full"), "sänd rapport"
+            if r.duration_s >= LONG_S and self._spots() and (one := self.draft("contact", best[0])).contacts:
+                # hela rapporten pejlas säkert och drar hit dem ensam (RA5); staben räknar en kontakt som svar på uppgiften
+                word["whole"], r, order = r.duration_s, one, f"sänd rapport om {best[0]}"
+            risk, q = self.risk(r.duration_s)
             self.suggest("task_report", "radio.suggest.task_report",
-                         {"now": True, "designation": best[0], "seconds": full.duration_s,
-                          "risk": risk, **kind, **word, **self.spot_word(full.duration_s)},
-                         order="sänd rapport", cooldown=REPORT_SUGGEST_S, quality=q, level=Level.MISSION)
+                         {"now": True, "designation": best[0], "seconds": r.duration_s,
+                          "risk": risk, **kind, **word, **self.spot_word(r.duration_s)},
+                         order=order, cooldown=REPORT_SUGGEST_S, quality=q, level=Level.MISSION)
         elif not self._iced_over():
             self.suggest("task_report_up", "radio.suggest.task_report",
                          {"now": False, "designation": best[0], **kind, **word}, order="periskopdjup",

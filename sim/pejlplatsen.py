@@ -2,7 +2,7 @@
 
 Pejlnätet får ett fix på en sändning (`enemy.df_probability`). Ett enda kort fix är en plats någon har lämnat. Sänder båten igen
 från samma plats, eller länge, vet fienden att någon håller till där: nätet lägger ihop fixen till ett skarpare, och jagarna söker
-tätare kring platsen och längre (`campaign.WorldTheatre._search`). Bara i världens hav (`World.epoch`).
+tätare kring platsen och längre (`campaign.WorldTheatre._search`). Bara i världens hav (`World.epoch`), inte i passen: där finns bara bevakningen.
 
 Samma regel läses från två håll som aldrig möts: fienden ur sina fix (`WorldTheatre.fixes`), och radiomannen ur det han själv
 sänt och bestickets läge (`stations/radio/spot.py`). Rena funktioner, utan världen.

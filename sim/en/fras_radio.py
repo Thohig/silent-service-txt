@@ -49,20 +49,28 @@ def _spot_confirm(d: dict) -> str:
     s = d["spot"]
     return "Captain, radio. " + (
         f"{_sent_here(s)}. If we transmit again from the same spot, they put the DF bearings together and search here "
-        f"for a long time. We should move at least {s['move']} miles first." if s["n"] else
+        "for a long time. " + (f"We should move at least {s['move']} miles first." if s["move"] else "The order ties us to this spot, so we should transmit as briefly as we can.") if s["n"] else
         f"The report takes about {d['seconds']} seconds. They're sure to DF a transmission that long, and then they'll search here "
         "for a long time. A short report is safer.") + " Answer yes if we are to transmit anyway."
 
 
 def _spot_came(d: dict) -> str:
-    hunted = d["why"] == "hunted"
+    hunted = d["why"] != "heard"
+    move = f"move at least {d['move']} miles before we transmit again" if d["move"] else ""
+    then = [*(["transmit briefly"] if d.get("short", True) else []), *([move] if move else [])]
     return ("Captain, radio. " + (f"They found us {minutes(d['minutes'])} after " if hunted else
                                   f"{d['designation']} was first heard {minutes(d['minutes'])} after ")
             + (f"we had transmitted {d['n']} times from the same spot. " if d["n"] > 1 else
                f"our long transmission, {d['seconds']} seconds. ")
-            + ("They probably got a DF on us then, and searched there." if hunted else
+            + ("They probably got a DF on us then, and searched there." if d["why"] == "hunted" else
+               "They may have got a DF on us then, but a ship we already had may also have found us." if hunted else
                "They may have got a DF on us then, and be searching there.")
-            + f" Next time we transmit briefly, and move at least {d['move']} miles before we transmit again.")
+            + (f" Next time we {', and '.join(then)}." if then else ""))
+
+
+def _whole(d: dict) -> str:
+    return f"Recommend we send only the report on {d['designation']} now: it takes about {d['seconds']} seconds, the whole one takes " \
+        f"{d['whole']} and they're sure to DF it. The risk that they DF us is {_risk(d)}."
 
 
 def _intercept(d: dict) -> str:
@@ -254,7 +262,7 @@ PHRASES = {
     "radio.suggest.task_report": lambda d: "Captain, radio. The staff wants "
     f"{TASK.get(d.get('task'), 'course and speed on the force')}, and plot has a solution on {d['designation']}"
     + (f", {minutes(d['age'])} old. " if d.get("age") else ". ") + (
-        f"Recommend we send the report now. It takes about {d['seconds']} seconds, and the risk that they DF us is "
+        _whole(d) if d.get("whole") else f"Recommend we send the report now. It takes about {d['seconds']} seconds, and the risk that they DF us is "
         f"{_risk(d)}." if d["now"] else "We have to be at periscope depth to transmit. Recommend periscope depth.")
     + escort(d) + _spot(d),
     "radio.spot_confirm": _spot_confirm,

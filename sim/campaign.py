@@ -68,7 +68,7 @@ from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .buoys import BuoySearch
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
 from .duellen import DUEL, TAIL
-from .epok import AGREEMENT, CRISIS_FLOOR, LAGEN, WAR, way as phases_to
+from .epok import AGREEMENT, CRISIS, CRISIS_FLOOR, LAGEN, WAR, way as phases_to
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
 from .entry import entries_for, neighbours, place
@@ -275,6 +275,24 @@ class SubSearch:
     ai: PatrolSSN
     home: tuple[float, float, float, float]
     until: int
+    since: int = -10**9                 # när den leddes hit (RA5: den andra kommer tidigast `SPOT_SECOND_S` efter)
+    boat: str | None = None             # som `HunterGroup.boat` och `longer`
+    longer: int = 0
+
+
+def _searching(out: list, boat: str | None, spot: int) -> list:
+    """Vilka av sökningarna (den nyaste sist) flyttar till pejlingen? Den som redan söker båten, annars den nyaste; är platsen
+    tydlig (RA5) alla som söker båten. En annan båts sökning får vara i fred när det finns en att välja."""
+    own = [s for s in out if s.boat == boat]
+    return own if spot and own else (own or out)[-1:]
+
+
+def _extend(g: HunterGroup | SubSearch, until: int, spot: int, boat: str | None) -> None:
+    """Sökningen fortsätter till `until`. Söker den nu en annan båt räknas tiden den förras tydliga plats gav (RA5) bort."""
+    if g.boat != boat:
+        g.until, g.boat, g.longer = g.until - g.longer, boat, 0
+    if until >= g.until:
+        g.until, g.longer = until, SPOT_LONGER_S * spot
 
 
 @dataclass(frozen=True)
@@ -2102,7 +2120,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
                 fx, fy, sigma, spot = self._spot(world, em.source_id, Fix(now, fx, fy, sigma, em.duration))
             if draws_hunters(self, world, em.source_id, fx, fy):
                 self._cue_air(world, fx, fy, sigma + 0.5)
-                self._search(world, fx, fy, sigma, level, spot)
+                self._search(world, fx, fy, sigma, level, spot, em.source_id)
         self._air_follow(world)
 
     def _spot(self, world: World, boat_id: str, fix: Fix) -> tuple[float, float, float, int]:
@@ -2112,6 +2130,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         self.fixes[boat_id] = [*old, fix]
         here = [*same_place(old, fix.x, fix.y, fix.t), fix]
         spot = weight(here)
+        if world.epoch.phase not in (CRISIS, WAR):      # i fred och efter avtalet: en tätare och längre sökning, men ingen andra grupp
+            spot = min(spot, 1)
         if spot:
             world.mission["war_spots"] = world.mission.get("war_spots", 0) + 1
         return (*center(here), spot) if spot else (fix.x, fix.y, fix.sigma, 0)
@@ -2125,12 +2145,12 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
                 self._sunk_search.append((v.state.x, v.state.y))
 
     def _search(self, world: World, fx: float, fy: float, sigma: float, level: float | None = None,
-                spot: int = 0) -> None:
+                spot: int = 0, boat: str | None = None) -> None:
         """Fienden söker (3.11) kring sin bild av platsen (pejlfixet eller sänkningen, inte vårt sanna läge): söker en
         jaktgrupp redan flyttar den sökningen hit och söker längre; annars kommer en ny (spärrtiden och avståndet
         efter beredskapen `level` före tecknet) och söker i en växande ring, åt var sitt håll, tills beredskapens tid
         gått (`SEARCH_BASE_S` + `SEARCH_PER_LEVEL_S` per steg, efter tecknet). `spot` (RA5): så tydlig är platsen vi sänt
-        från; då stannar ringen kring den och de söker längre."""
+        från; då stannar ringen kring den och de söker längre. `boat`: vems sändning det var (None: en sänkning)."""
         now = world.time
         self.buoys.note(now, fx, fy, sigma)
         if level is None:
@@ -2138,19 +2158,19 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         until = now + int(min(SEARCH_MAX_S, SEARCH_BASE_S + SEARCH_PER_LEVEL_S * self.readiness.at(now))) + SPOT_LONGER_S * spot
         ring = {"grow_kn": SPOT_GROW_KN, "r_max": SPOT_RING_NM} if spot else {"grow_kn": SEARCH_GROW_KN}
         if self.under_ice:
-            self._sub_search(world, fx, fy, sigma, level, until, spot)
+            self._sub_search(world, fx, fy, sigma, level, until, spot, boat)
             return
         active = [g for g in self.hunters if not g.leaving]
         if active:
-            for g in active if spot else active[-1:]:
-                g.until = max(g.until, until)
+            for g in _searching(active, boat, spot):
+                _extend(g, until, spot, boat)
                 for ai in g.ais:
                     if ai.search is not None:
                         ai.search.restart(fx, fy, now, sigma + 1.0, **ring)
                     if ai.datum is None and not ai.vessel.sunk:
                         ai.start_hunt(fx, fy, 50.0, sigma + 1.0, t=now)
             world.mission["war_search_moved"] = world.mission.get("war_search_moved", 0) + 1
-            if not self._second(len(active), spot, now):
+            if not self._second(len(active), spot, now - self.last_hunt_t):
                 return
         elif now - self.last_hunt_t < self._hunt_gap(level, spot):
             return
@@ -2158,7 +2178,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         k = max(0.4, 1.0 - HUNT_CLOSER * level)
         self._send_hunters(world, fx, fy, sigma, far=(HUNT_FAR_NM[0] * k, HUNT_FAR_NM[1] * k))
         g = self.hunters[-1]
-        g.until = until
+        g.until, g.boat, g.longer = until, boat, SPOT_LONGER_S * spot
         for i, ai in enumerate(g.ais):
             ai.search = RingSearch(fx, fy, now, sigma + 1.0, turn=1 if i % 2 == 0 else -1, **ring)
             self.world_rules(ai)
@@ -2167,12 +2187,12 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         """Så länge väntar nästa grupp: kortare med beredskapen, och när platsen är tydlig (RA5)."""
         return HUNT_GAP_S / (1.0 + HUNT_FASTER * level) / (1.0 + spot)
 
-    def _second(self, out: int, spot: int, now: int) -> bool:
-        """Kommer en andra grupp till den som söker? Bara vid den tydligaste platsen (RA5)."""
-        return spot >= 2 and out == 1 and now - self.last_hunt_t >= SPOT_SECOND_S
+    def _second(self, out: int, spot: int, since: int) -> bool:
+        """Kommer en andra grupp till den som söker? Bara vid den tydligaste platsen (RA5), `since` s efter den första."""
+        return spot >= 2 and out == 1 and since >= SPOT_SECOND_S
 
     def _sub_search(self, world: World, fx: float, fy: float, sigma: float, level: float, until: int,
-                    spot: int = 0) -> None:
+                    spot: int = 0, boat: str | None = None) -> None:
         """Under isen (7.2): fienden leder den närmaste jaktubåten i området till sin bild av platsen, där den patrullerar
         en ruta kring fixet till `until`; finns ingen kommer en in från områdets ubåtspatrull (spärrtiden efter
         beredskapen, som jaktgrupperna)."""
@@ -2180,12 +2200,14 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         r = sigma + SUB_SEARCH_MARGIN_NM
         box = (fx - r, fy - r, fx + r, fy + r)
         out = [s for s in self.sub_searches if not s.ai.vessel.sunk and now < s.until]
-        for s in out if spot else out[:1]:   # en som redan söker flyttar sökningen hit och söker längre
-            s.ai.box, s.ai.target, s.until = box, None, max(s.until, until)
+        # en som redan söker flyttar sökningen hit och söker längre
+        for s in _searching(out[::-1], boat, spot):
+            s.ai.box, s.ai.target = box, None
+            _extend(s, until, spot, boat)
             s.ai.until = max(s.ai.until, until)
         if out:
             world.mission["war_search_moved"] = world.mission.get("war_search_moved", 0) + 1
-            if not self._second(len(out), spot, now):
+            if not self._second(len(out), spot, now - max(s.since for s in out)):
                 return
         ssns = [ai for ai in self.subs.ais if isinstance(ai, PatrolSSN) and not ai.vessel.sunk
                 and not ai.leaving(now) and all(ai is not s.ai for s in out)]
@@ -2199,7 +2221,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
                 return
             ssns = [ai]
         ai = min(ssns, key=lambda a: distance(a.vessel.state.x, a.vessel.state.y, fx, fy))
-        self.sub_searches.append(SubSearch(ai, ai.box, until))
+        self.sub_searches.append(SubSearch(ai, ai.box, until, now, boat, SPOT_LONGER_S * spot))
         ai.box, ai.target = box, None
         ai.until = max(ai.until, until)
         world.mission["war_sub_search"] = world.mission.get("war_sub_search", 0) + 1

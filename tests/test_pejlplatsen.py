@@ -12,12 +12,15 @@ from sim import campaign, enemy, medbatar, pejlplatsen, phrases  # noqa: E402
 from sim.en.fras_radio import PHRASES as ENGLISH  # noqa: E402
 from sim.enemy import RingSearch  # noqa: E402
 from sim.entities import Emission  # noqa: E402
-from sim.events import HuntSigns, ReportDelivered  # noqa: E402
+from sim.events import HuntSigns, OwnSoundMade, ReportDelivered  # noqa: E402
 from sim.game import Game  # noqa: E402
 from sim.knowledge import ContactTrack  # noqa: E402
 from sim.pejlplatsen import Fix, center, same_place, weight  # noqa: E402
 from sim.reports import Quality  # noqa: E402
 from sim.stations.radio.station import RadioStation  # noqa: E402
+from sim.stations.sonar_room import SonarRoom  # noqa: E402
+from server.omrade import all_areas  # noqa: E402
+from skytt import sea_game  # noqa: E402
 
 
 @pytest.fixture
@@ -221,3 +224,172 @@ def test_places_and_transmissions_are_saved(g):
     h = h[0] if isinstance(h, (list, tuple)) else h
     assert h.scenario.theatre.fixes == g.scenario.theatre.fixes
     assert h.station(RadioStation)._sent_from == radio._sent_from
+
+
+# ---------------------------------------------------------------------- granskningen
+@pytest.mark.parametrize("area", all_areas())
+def test_a_transmission_is_heard_in_every_area_the_server_can_open(area):
+    """I passen fällde en enda pejlad sändning hela havet (`PassTheatre._search` tog inte emot platsen)."""
+    g = sea_game(area, 1, "krig")
+    o = g.boat.state
+    for _ in range(3):
+        g.world.emit_em(Emission("hf", o.x, o.y, g.boat.id, g.now, duration=60.0))
+        _run(g, 3)
+    assert g.world.mission["war_df"] == 3
+    passes = area in ("bjorno", "giuk")
+    assert bool(g.scenario.theatre.fixes) != passes         # där finns ingen jaktgrupp, så platsen räknas inte …
+    x, y = g.own_position_estimate()
+    g.station(RadioStation)._sent_from = (Fix(g.now, x, y, 0.5, 60.0),)
+    assert bool(g.station(RadioStation).spot_word(60)) != passes        # … och radiomannen säger inte att de söker länge
+
+
+def test_in_peace_no_second_group_comes_but_in_the_crisis():
+    for phase, groups in (("fred", 1), ("kris", 2)):
+        g = epoch_game("karibien", 1, boats=2, phase=phase)
+        th, o = g.scenario.theatre, g.boat.state
+        for _ in range(3):
+            _send(g, o.x, o.y, 120.0)
+            g.world.time += campaign.SPOT_SECOND_S
+            th.fixes[g.boat.id] = [Fix(f.t, o.x, o.y, f.sigma, f.seconds) for f in th.fixes[g.boat.id]]
+        assert len(th.hunters) == groups, phase
+
+
+def test_under_the_ice_the_second_submarine_waits_too():
+    g = epoch_game("nord3", 101, boats=2, phase="krig")
+    th, o = g.scenario.theatre, g.boat.state
+    for wait, n in ((60, 1), (campaign.SPOT_SECOND_S, 1), (60, 2), (0, 2)):
+        _send(g, o.x, o.y, 120.0)
+        th.fixes[g.boat.id] = [Fix(f.t, o.x, o.y, f.sigma, f.seconds) for f in th.fixes[g.boat.id]]
+        assert len(th.sub_searches) == n
+        g.world.time += wait
+
+
+@pytest.mark.parametrize("area", ["karibien", "nord3"])
+def test_another_boat_does_not_pay_for_the_clear_place(area):
+    def search(first):
+        g = epoch_game(area, 111, boats=2, phase="krig")
+        g.sea.wake(1, fresh=True)
+        th, (a, b) = g.scenario.theatre, g.world.boats[:2]
+        _send(g, a.state.x, a.state.y, first, a.id)
+        g.world.time += 600
+        _send(g, b.state.x, b.state.y, 30.0, b.id)
+        s = (th.sub_searches if th.under_ice else th.hunters)[-1]
+        assert (s.boat, s.longer) == (b.id, 0)
+        return s.until - g.now
+    assert search(120.0) == search(30.0)                    # A sänder länge eller kort: B:s jakt är lika lång
+
+
+def test_the_group_that_searches_the_boat_moves_and_the_other_stays():
+    a, b = campaign.HunterGroup([], [], 100, boat="A"), campaign.HunterGroup([], [], 100, boat="B")
+    assert campaign._searching([a, b], "A", 0) == [a] and campaign._searching([a, b], "C", 2) == [b]
+    assert campaign._searching([a, b, a], "A", 2) == [a, a] and campaign._searching([a, b, a], "A", 0) == [a]
+
+
+def _hunted_after_two(g, before=lambda: None):
+    radio = g.station(RadioStation)
+    x, y = g.own_position_estimate()
+    radio._sent_from = (Fix(g.now, x, y, 0.5, 22.0), Fix(g.now + 1, x, y, 0.5, 22.0))
+    g.world.time += 1800
+    before()
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    return radio._came(radio._sent_from[-1])
+
+
+def _old_destroyer(g):
+    g.knowledge.tracks["S-77"] = ContactTrack("S-77", g.now - 5400, "trolig jagare", Quality.OSAKER)
+
+
+def test_he_does_not_blame_the_transmission_when_something_else_explains_it(g):
+    pinger = {"last": g.now, "fast": True, "hunting": True}
+    pings = g.station(SonarRoom)._pings
+    assert _hunted_after_two(g)[0] == "hunted"
+    g.knowledge.hunts.clear()
+    found = _hunted_after_two(g, lambda: _old_destroyer(g))
+    assert found[0] == "hunted_maybe" and found[3] == Quality.OSAKER        # han kan ha hittat oss: kanske
+    g.knowledge.hunts.clear()
+    pings["S-77"] = pinger
+    assert _hunted_after_two(g) is None                                     # det är han som pingar
+    g.knowledge.hunts.clear()
+    pings["S-78"] = dict(pinger)
+    assert _hunted_after_two(g, lambda: g.knowledge.tracks.update(
+        {"S-78": ContactTrack("S-78", g.now - 60, "trolig jagare", Quality.OSAKER)}))[0] == "hunted"       # en ny är med
+    for kind in ("ping", "launch"):
+        g.knowledge.hunts.clear()
+        assert _hunted_after_two(g, lambda: g.bus.publish(OwnSoundMade(g.now - 60, kind))) is None
+
+
+def test_the_report_the_staff_wants_is_kept_short(g, monkeypatch):
+    """Fyra kontakter är 70 sekunder och drar hit dem ensamma: då räcker den uppgiften gäller."""
+    from sim.dispatch import ReportedContact
+    radio, heard, k = g.station(RadioStation), _heard(g), g.knowledge
+    _up(g)
+    x, y = g.own_position_estimate()
+    cs = [ReportedContact(f"S-{i}", "jagare", x, y + 12, 90.0, 12.0, Quality.GOD, g.now) for i in range(1, 6)]
+    n = 5
+    monkeypatch.setattr("sim.dispatch.contacts_of", lambda k, target=None, limit=5: [c for c in cs[:n] if target in (None, c.designation)])
+    monkeypatch.setattr(radio, "_task_target", lambda: ("S-2", Quality.GOD))
+    monkeypatch.setattr(radio, "_report_due", lambda i: False)
+    k.order_tasks = frozenset({"följ", "rapport"})
+    given = []
+    monkeypatch.setattr(radio, "suggest", lambda key, type, data, **kw: given.append((type, data, kw["order"])))
+    radio._task_report_advice()
+    n = 3
+    radio._task_report_advice()
+    (_, long, o1), (_, short, o2) = given
+    assert o1 == "sänd rapport om S-2" and long["seconds"] < pejlplatsen.LONG_S <= long["whole"] and "spot" not in long
+    assert o2 == "sänd rapport" and "whole" not in short and short["seconds"] < pejlplatsen.LONG_S
+    assert "om S-2 nu, utan de andra" in phrases.PHRASES["radio.suggest.task_report"](long)
+    assert "only the report on S-2" in ENGLISH["radio.suggest.task_report"](long)
+    assert "om S-2 nu" not in phrases.PHRASES["radio.suggest.task_report"](short)
+    n = 5
+    g.command(o1)
+    assert [c.designation for c in radio._tx.contacts] == ["S-2"] and not radio._tx_advised
+    assert not [r for r in heard if r.type == "radio.refused"]
+
+
+def test_he_promises_only_what_could_have_been_done_otherwise(g):
+    radio, heard = g.station(RadioStation), _heard(g)
+    x, y = g.own_position_estimate()
+
+    def told(seconds, advised, tasks):
+        g.knowledge.hunts.clear()
+        g.knowledge.order_tasks = frozenset(tasks)
+        radio._spot_told_t = -10**9
+        radio._sent_from, radio._sent_advised = (Fix(g.now, x, y, 0.5, seconds),), (g.now,) if advised else ()
+        g.world.time += 1800 - g.now % 30
+        g.bus.publish(HuntSigns(g.now, "ping"))
+        radio._spot_watch()
+        _run(g, 40)
+        r = [r for r in heard if r.type == "radio.spot_came"][-1]
+        return r.text, ENGLISH[r.type](r.data)
+    sv, en = told(90.0, False, {"patrull"})
+    assert "Nästa gång sänder vi kort, och går minst 8" in sv and "we transmit briefly, and move at least 8" in en
+    sv, en = told(90.0, True, {"patrull"})
+    assert "Nästa gång går vi minst 8" in sv and "Next time we move" in en
+    sv, en = told(90.0, True, {"råken"})
+    assert "Nästa gång" not in sv and "Next time" not in en
+    sv, en = told(90.0, False, {"råken"})
+    assert sv.endswith("Nästa gång sänder vi kort.") and en.endswith("Next time we transmit briefly.")
+
+
+def test_the_advice_to_move_is_not_given_when_the_order_names_the_place(g):
+    radio = g.station(RadioStation)
+    x, y = g.own_position_estimate()
+    radio._sent_from = (Fix(g.now, x, y, 0.5, 22.0),)
+    g.knowledge.order_tasks = frozenset({"råken"})
+    d = {**radio.spot_word(22), "seconds": 22}
+    assert d["spot"]["move"] == 0
+    assert "sjömil" not in phrases.PHRASES["radio.spot_confirm"](d) and "miles" not in ENGLISH["radio.spot_confirm"](d)
+    g.knowledge.order_tasks = frozenset({"patrull"})
+    d = {**radio.spot_word(22), "seconds": 22}
+    assert "8 sjömil" in phrases.PHRASES["radio.spot_confirm"](d) and "8 miles" in ENGLISH["radio.spot_confirm"](d)
+
+
+def test_a_yes_to_the_crews_advice_is_remembered_as_theirs(g):
+    radio = g.station(RadioStation)
+    _up(g)
+    g.accepting = True
+    g.command("sänd kort rapport")
+    g.accepting = False
+    _run(g, 60)
+    assert radio._sent_advised == (radio._sent_from[-1].t,)

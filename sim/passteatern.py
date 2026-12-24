@@ -30,6 +30,7 @@ from .epok import LAGEN
 from .geo import bearing_to, distance
 from .harbor import HydrophoneLine, PatrolBoatAI, phone_line
 from .overfart import LINE_MARK
+from .pejlplatsen import Fix
 from .ship import ShipState
 from .theatre import AIR_SINK_SIGMA_NM, HunterGroup
 from .weapons import SINK_RATE
@@ -330,7 +331,12 @@ class PassTheatre(WorldTheatre):
                 if isinstance(ai, _Ahead) and d is not None and d.t == now and d.x == x and d.y == y:     # (annars: äldre sparfil)
                     ai.track(now, vx, vy)
 
-    def _search(self, world: World, fx: float, fy: float, sigma: float, level: float | None = None) -> None:
+    def _spot(self, world: World, boat_id: str, fix: Fix) -> tuple[float, float, float, int]:
+        """Ingen pejlplats (RA5) här: ingen jaktgrupp kan söka längre, och fartygen får varje fix för sig."""
+        return fix.x, fix.y, fix.sigma, 0
+
+    def _search(self, world: World, fx: float, fy: float, sigma: float, level: float | None = None, spot: int = 0,
+                boat: str | None = None) -> None:
         """En pejling, en sänkning eller linjen: bevakningsfartygen får platsen; ingen jaktgrupp kommer hit."""
         self.buoys.note(world.time, fx, fy, sigma)
         for g in self.pickets:

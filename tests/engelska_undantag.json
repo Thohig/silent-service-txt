@@ -562,6 +562,9 @@
   "jag behöver signalen",
   "och"
  ],
+ "sim/stations/radio/spot.py": [
+  "råken"
+ ],
  "sim/stations/radio/station.py": [
   "Staben har 7",
   "begäran",
