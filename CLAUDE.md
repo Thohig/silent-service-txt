@@ -255,7 +255,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 - **Talet i webbklienten** (`web/client/src/tal.ts`, webbläsarens talsyntes): besättningen talar svenska, med och utan rysk röst i
   webbläsaren. `BESATTNINGEN` är enda platsen för röstens språk. De ryska formlerna i texten läses inte upp (`ryska.ts`
   `utanRyska`; är hela repliken rysk läses betydelsen, kvittensen "Uppfattat"). `Report.speech` används inte. Rysk text står kvar
-  överallt. Bara Radio Moskva hörs på ryska: inspelad i menyn, webbläsarens ryska röst i radiohytten (`RADIO_MOSKVA`).
+  överallt. Bara Radio Moskva hörs på ryska: inspelad, i menyn och i radiohytten (`krisdagar.SPOKEN`; en ny sändning: `web/spela_in_radio.py` på en Mac).
 - **Webbversionen** (`web/`, GitHub Pages; sedan bytet M8, `docs/BYTET.md`) är webbklienten `web/client/` (TypeScript,
   esbuild): menyn, Världen och Flerspel mot servern, och uppdragen i en Web Worker (`src/worker.ts`, `ensam.ts`) som kör
   `sim/` i Pyodide (`web/worker.py`, `Ensam`: ett rum med en båt, uppvärmningen i steg med `Game.warm_up_steps`, inga

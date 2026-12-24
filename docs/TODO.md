@@ -9,9 +9,6 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Passens siffror ur Actions** (2026-12-23): `passet.py` spelade fröna 1–N i jobbet för frö N, så sammanslagningen räknade låga frön flera
   gånger. Rättat; andelarna i `kalibrering/README.md` ("De spelade passen") som mätts i Actions är vägda mot de låga fröna och ska
   mätas om efter rådens ordning. De som mätts lokalt berörs inte.
-- **Spela in Radio Moskvas nya inslag** (E3, 2026-12-23; på kaptenens Mac med Milena, `web/spela_in_radio.py`). Texterna står i
-  `sim/krisdagar.py`: `CRISIS_BROADCASTS` (den 23, 25 och 26, två var) och `AGREEMENT_BROADCASTS` (den 28, två). Skriptet spelar i dag in menyns
-  `BULLETINS` (`ui/menutext.py`); ska menyn också ha dem läggs de in där först, för testet kräver en inspelning för varje.
 
 
 - **Uppdragsråd mellan två jaktlarm** (2026-12-23, inte rättat): kursen mot uppgiften, sambandet eller fixen kan komma i luckan när jaktfönstret just gått ut och dras

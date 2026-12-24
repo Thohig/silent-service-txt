@@ -86,10 +86,10 @@ TARGET = {"meny1": "meny", "avdelning1": "avdelning"}     # engångsljuden i sam
 def radio() -> dict[str, np.ndarray]:
     """Sändningarna med inspelning, genom kortvågsmottagaren (`radio_voice`). Utan inspelning: bara brus i klienten,
     som i Textual-versionen utan Milena."""
-    from sim.broadcasts import BROADCASTS
+    from sim.krisdagar import SPOKEN
     from ui import menu_audio, menutext
     out = {}
-    for i, b in enumerate([*menutext.BULLETINS, *(b for b in BROADCASTS if b.ru)]):       # menyns, och radiohyttens
+    for i, b in enumerate([*menutext.BULLETINS, *SPOKEN]):       # menyns, och radiohyttens
         x = menu_audio.recorded(b.ru)
         if x is not None and len(x):
             out[menu_audio.recording_path(b.ru).stem] = menu_audio.radio_voice(x, seed=i + 1)

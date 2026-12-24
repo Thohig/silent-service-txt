@@ -253,3 +253,16 @@ def test_the_radio_hears_the_news_by_itself_once_when_the_antenna_is_up():
 def test_no_day_uses_a_word_that_gives_the_enemy_away():
     for d in DAYS:
         assert "SJÖMIL" not in d.text and d.text.startswith("FRÅN HUVUDSTABEN.") and krisdagar.floor_at(d.w) == d.floor
+
+
+def test_every_broadcast_is_recorded_and_known_to_the_client():
+    """Radiohyttens hallåman hörs inspelad också i krisen: en ny sändning spelas in på en Mac (web/spela_in_radio.py)."""
+    import json
+    from pathlib import Path
+    from sim.krisdagar import SPOKEN
+    from ui.menu_audio import recording_path
+    ord_ = json.loads((Path(__file__).resolve().parents[1] / "web/client/src/ord.json").read_text())
+    known = dict(ord_["ljud"]["moskva"]["inslag"])
+    for b in SPOKEN:
+        assert recording_path(b.ru).is_file(), b.sv
+        assert known[b.sv] == recording_path(b.ru).stem

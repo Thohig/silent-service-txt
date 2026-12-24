@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .broadcasts import Broadcast, broadcasts_for
+from .broadcasts import BROADCASTS, Broadcast, broadcasts_for
 
 if TYPE_CHECKING:
     from .campaign import WorldTheatre
@@ -123,6 +123,9 @@ AGREEMENT_BROADCASTS = (
     Broadcast(28, "Говорит Москва. Соединённые Штаты обязались не нападать на Кубу. Мир сохранён.",
               "Här är Moskva. USA har lovat att inte anfalla Kuba. Freden är bevarad."),
 )
+
+# allt hallåmannen säger i radiohytten, scenariernas dagar och krisens: det som spelas in (web/spela_in_radio.py)
+SPOKEN = tuple(b for b in (*BROADCASTS, *(b for day in CRISIS_BROADCASTS.values() for b in day), *AGREEMENT_BROADCASTS) if b.ru)
 
 
 def _utc_day(w: int) -> int:

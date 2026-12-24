@@ -115,7 +115,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   `ryska.ts` `utanRyska` tar bort de ryska formlerna ur det som läses, med skiljetecknet som hörde till, och läser
   ordlistans betydelse när hela repliken är rysk ("Jest." ⇒ "Uppfattat."). `tal ryska` och `tal svenska` ger bara beskedet
   "Besättningen talar svenska.", och ett sparat `sprak` i inställningarna läses förbi. Radio Moskva: menyns sändningar är
-  inspelade. Radiohyttens (`broadcasts.py`) spelas ur sin inspelning när den finns (`ljud/moskva.ts`, `Moskva`; `ord.json` `ljud.moskva.inslag` säger vilka):
+  inspelade. Radiohyttens (`krisdagar.SPOKEN`, också krisens dagar, alla inspelade 2026-12-24) spelas ur sin inspelning när den finns (`ljud/moskva.ts`, `Moskva`; `ord.json` `ljud.moskva.inslag` säger vilka):
   ur högtalaren när kaptenen sitter där, och när radiomannen fått in dem (`radio.moscow`). Annars står de som text, och rapporten läses av webbläsarens
   ryska röst eller i översättning. Nya filer: `web/spela_in_radio.py` på en Mac, sedan `web/exportera.py`.
 - **Ljudet i webbklienten** (`web/client/src/ljud/`, M6.2): samma ljud förrenderade (`web/ljud.py`, MP3 i

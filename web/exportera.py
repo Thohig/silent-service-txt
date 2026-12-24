@@ -218,7 +218,7 @@ def sound() -> dict:
     förrenderas av `web/ljud.py`. Bakgrundsljudets regler (`ambient_targets`) är kod i klienten, provad mot
     fixturen `ljudmal.json` (`web/fixturer.py`)."""
     from sim import rooms
-    from sim.broadcasts import BROADCASTS
+    from sim.krisdagar import SPOKEN
     from sim.stations.torpedo_room import RELOAD_CLANK_S, RELOAD_QUIET_S, RELOAD_S
     from ui import ambience, audio, menu_audio
     return {
@@ -240,8 +240,8 @@ def sound() -> dict:
                  "efter_s": menu_audio.OFF_AIR_S},
         # Radio Moskva ombord (ljud/moskva.ts): radiohyttens rad före och efter texten, och de sändningar som är inspelade
         "moskva": {"rad": rooms.text("radio.moscow", {"text": "|"}).split("|"),
-                   "inslag": [[b.sv, menu_audio.recording_path(b.ru).stem] for b in BROADCASTS
-                              if b.ru and menu_audio.recording_path(b.ru).is_file()]},
+                   "inslag": [[b.sv, menu_audio.recording_path(b.ru).stem] for b in SPOKEN
+                              if menu_audio.recording_path(b.ru).is_file()]},
     }
 
 
