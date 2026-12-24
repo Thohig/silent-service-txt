@@ -230,7 +230,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`ring alltid`, `ring örlog` från början, `ring fara`). Starpom ger dem som vanliga order (`by="starpom"`, var 30:e s) efter rådens ordning:
   en fara går alltid före, och ett råd han just följt står i tio minuter. Därför lyssnar han bakåt i 4 kn ungefär halva tiden också med `snabb`.
   En kurs per telefon avslutar uppgiften, en fart gäller till nästa direktiv. Uppgiften slutar när kaptenen tar befälet; försiktigheten och ringandet
-  består. Framme vid posten patrullerar vi där. `ring fara` ringer ändå för tidsgränsen och sambandet (`ALWAYS_RINGS`).
+  består. Framme vid posten patrullerar vi där.
+  `håll undan` ger kurs, djup och fart (`_away`, `_away_speed`): 8 kn (`EVADE_KN`, 5 på smygmotorn) eller den fart försiktigheten säger, aldrig
+  över kavitationsfarten där vi är, och bara när plottet har någon att hålla undan från. Under uppdraget svansen väntar farten i direktiven (`_shaking_tail`). Har kaptenen själv beordrat stopp (`fart 0`, `ligg still`;
+  `stopped_t`) ligger vi kvar tills han ger en fart eller en försiktighet, och en lapp säger det. I väntläget och på botten ligger vi också kvar:
+  besättningens råd tar oss därifrån.
+  `ring fara` ringer ändå för tidsgränsen och sambandet (`ALWAYS_RINGS`).
   *Skrivbordet* (`web/client/src/vyer/skrivbord.ts`, också mobilens flik Hytten): ordern, direktiven, tiden, lapparna, telefonen, och knappar för
   rapporten, uppdrag, byta hav, telegrammen, loggboken, sjökortet och världskartan. Varje knapp är en skriven order. Inte eld, periskop, radar
   eller mätarna; en skriven order rings till starpom och han behåller befälet.

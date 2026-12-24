@@ -52,8 +52,8 @@ rings when he needs a decision; in danger you are called to the control room at 
 
 ## Sound and speech
 
-`sound` switches it on and off, `sound alarms 50` sets a volume. The crew speaks with your browser's voices: `speech important` (the
-default), `speech all`, `speech alarms` or `speech off`. The fixed Russian phrases (*Jest*, *Boevaja trevoga*) stay in the log with their
+`sound` switches it on and off, `sound alarms 50` sets a volume. The crew speaks with your browser's voices: `speech calm` (the
+default: alarms, recommendations and answers to your orders), `speech important`, `speech all`, `speech alarms` or `speech off`. The fixed Russian phrases (*Jest*, *Boevaja trevoga*) stay in the log with their
 meaning beside them, and Radio Moscow broadcasts in Russian. `help russian` is the word list.
 
 ## Staying alive

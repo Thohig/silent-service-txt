@@ -185,6 +185,7 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   ersatta hav). Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
   men inte att spela upp förbi en order. Arkiven från före SP1, och `fore-varlden/`,
   rensas en gång med `k114-admin rensa-arkiv --ja` (kaptenens beslut 2026-12-23; `sparande.clean_archives`): haven står kvar, och haven som spelas rörs inte.
+- **I menyn** står det i klarspråk på sidan **Det servern sparar** (`web/client/src/sparas.ts`); ändras något här ändras det där och i README.
 - **Prov:** `tests/test_spelarnas_text.py`.
 
 **Flera båtar i ett område** (M5.4, `server/omrade.py`, `sim/net.py`): ett område har 8 båtar (`BOATS`). De som ingen
@@ -445,7 +446,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   gick till en annan, `borta_h`), `omplacering` (A4) och `epok`. Skotten, sänkningarna, hemkallelserna
   och krisen läser områdets process ur sanningen efter varje steg (`Watch`): det ändrar inte spelet (ingen dragning,
   ingen prenumeration, inget som sparas). I lobbyn: `sparr`, `sparr_hav`, `nekad` (en spärrad försökte komma in, högst
-  en rad per spärr och timme), `sparkad`, `starta_om`, `flyttkod` och `flytt` (SP2, aldrig koden). Personerna står som `spelare` (spelarnyckelns SHA-256) och
+  en rad per spärr och timme), `sparkad` och `starta_om`. Personerna står som `spelare` (spelarnyckelns SHA-256) och
   `adress` (adressens saltade hash), de 16 första tecknen: aldrig nyckeln eller adressen själv.
 - **Spärrlistan** (`server/sparrar.py`) i `$STATE_DIRECTORY/sparrar.json` (0600), som överlever en omstart: en spelare
   (nyckelns hash) eller en adress (den saltade hashen, IPv4-adressen eller IPv6-nätet /64), som hashens början (minst 12
@@ -490,38 +491,6 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
 - **Proven:** `tests/test_admin.py` (loggen och rotationen, vad den skriver och aldrig skriver, sanningens händelser,
   spärrarna efter en omstart, verktyget utan server, och mot en lokalt startad server: sparka, spärra, nekad, häv och
   starta om från en kopia).
-
-### Båten till en annan webbläsare (SP2, 2026-12-23)
-
-Utan konton hör en båt till en slumpad nyckel i webbläsaren. Menyns sida **Er båt och det som sparas** (`web/client/src/flytten.ts`) flyttar den:
-den gamla webbläsaren visar på begäran en kod, den nya löser in den. Nyckeln själv visas aldrig och lämnar aldrig sin webbläsare.
-
-- **Koden** (`server/flytten.py`, `Codes`): 20 tecken (100 slumpade bitar, `secrets`), en gång, i 10 minuter, en per spelare (en ny ersätter den
-  förra). Servern har den bara i minnet och bara som SHA-256. Den ges bara den som har nyckeln, en båt och ingen spärr.
-- **Flytten** (`Server._move_here`): den nya webbläsaren gör en egen ny nyckel, sparar den som väntande (`k114.flytt`) och skickar den med koden. Servern
-  skriver `flyttar.json` (0600: per spelare SHA-256 av nyckeln som gäller och av dem som gällt), glömmer koden och tar ut den gamla webbläsaren,
-  där starpom tar befälet genast. Den som kommer med en gammal nyckel får `flyttad` och beskedet en gång; menyn glömmer nyckeln, och nästa inträde ger en ny båt.
-- **Ägaren byts inte.** Överallt annars på servern (havens filer, spärrar, hemkallelser, överfarter, kaptensnummer, loggen) är spelaren
-  fortfarande den första nyckelns SHA-256. En spärr följer alltså med båten, och `k114-admin` hittar spelaren med vilken som helst av nycklarna.
-- **Har den nya webbläsaren redan en båt** frågar menyn först; ja (`lamna`) skickar hem den. Kom svaret aldrig fram frågar sidan igen med samma nyckel
-  och får samma svar, utan kod. Har han fått en ny båt där under tiden frågas han också då, innan något byts. Säger servern nej (`nej`: inget
-  är flyttat) glömmer sidan den väntande nyckeln.
-- **Läggs en äldre version tillbaka** läser den inte `flyttar.json`: den gamla nyckeln gäller då igen, och den nya webbläsaren får en ny båt. Filen står kvar.
-  Är filen oläslig sätts den åt sidan (`flyttar-olasbar-<tid>.json`), och serverns logg säger det; samma sak gäller då.
-
-**Säkerhetsgenomgången** (ett test per fall i `tests/test_flytten.py`):
-
-| hot | vad som stoppar det |
-|---|---|
-| gissning | 2^100 koder. Högst 5 försök på 10 minuter per adress (`CODE_TRIES`), räknade innan koden prövas (det som inte kan vara en kod prövas aldrig och räknas inte), och högst 10 begärda i timmen. Felet säger aldrig varför koden inte gäller |
-| återspelning | koden stryks i samma steg som flytten. En gång använd nyckel går aldrig att ge en båt igen, och en gammal ger varken inträde eller ny kod |
-| två som löser in samtidigt | spelarens lås (`_chooses`), och koden prövas på nytt därinne; mellan prövningen och skrivningen väntar inget. Den andra får "koden gäller inte" |
-| ett tappat svar | samma nyckel får samma svar, och en fråga till med den väntar tills den första är klar. En båt han fått sedan dess lämnas bara på hans ja, också efter en omstart |
-| loggning | loggen har `flyttkod` och `flytt` med hasharnas början. Ett oväntat fel skrivs bara med sin klass. Testet söker koden och nycklarna i alla filer, uppackade, och i stdout och stderr |
-| omstart mitt i flytten | en enda atomär skrivning: före den gäller den gamla nyckeln, efter den den nya. Koden överlever inte omstarten. En full disk flyttar inget, och koden gäller då fortfarande |
-
-**Det som är kvar:** den som får se koden inom tio minuter kan ta båten (menyn säger det), och då är den gamla webbläsaren utan den. Den som kan läsa
-webbläsarens `localStorage` har nyckeln, som förut. Många adresser ger fler försök, men mot 2^100 betyder det inget.
 
 ### Statistiken (S1, 2026-12-22)
 
@@ -725,6 +694,54 @@ uv run python kalibrering/sparprov.py                    # den som pages.yml sen
 - **Vilken commit som ligger ute** står i namnet på körningen (`run-name` i `pages.yml`); provet tar den senaste körningen
   vars steg `Skicka` gick bra. Väntar servern på att rum ska stängas kan en ännu äldre version gå där: då provas inte den.
 - `tests/test_sparprov.py` har en sparad fil i formatet från 2026-12-21 (`tests/data/sparprov/`), som ska gå att läsa framöver.
+
+### Att backa en utläggning (2026-12-24)
+
+En äldre version läser inte en nyare sparfil: havets format står i filen (`sim.state.FORMAT_VERSION`, 7 sedan utläggning 7; före den 6) och
+migreringarna går bara framåt. Att bara byta tillbaka koden tar därför båtarna från kaptenerna. **Prövat 2026-12-24** på en egen dator: filer
+byggda av version 6 (`967438b6`), öppnade och sparade av den nya, och sedan version 6:s server på samma mapp:
+
+| Mappen version 6 får | Vad den gör |
+|---|---|
+| havens filer i format 7, en kopia i format 6 i `omraden/kopior/` | servern startar ("sparfilens version 7 är nyare än koden (6)" i loggen), filen läggs i `omraden/arkiv/<nyckel>-olasbar-<tid>` och havet öppnas ur kopian. Kaptenerna har sina båtar, som de var då. Båtarna som kommit fram från ett annat hav efter kopian är borta, för `overfarter.json` har dem som framme |
+| detsamma, men alla kopior är i format 7 (den nya har gått i tolv timmar med någon inne: `BACKUPS`) | servern startar, men **havet börjar om**: filen och kopiorna går till `omraden/arkiv/<nyckel>-epok<n>-<tid>/` och alla får en ny båt med beskedet om driftsättningen |
+| mappen som den var före utläggningen | allt som då: båtarna, ägarna, och båtarna på väg kommer fram |
+
+Servern stannar alltså aldrig på en för ny fil, och säger inget utom i loggen. Hittar den gamla versionen läget `avtal` i `varldslaget.json` läggs
+också den filen undan (`.olasbar-<tid>`) och läget tas ur havens. Därför: **ta en kopia av hela mappen före varje utläggning som höjer
+`FORMAT_VERSION`**, och lägg tillbaka den *innan* den gamla versionen startar. Kommandona för filerna är prövade med version 6 på en egen dator och
+`misslyckad` i `tests/test_deploy.py`; på servern är de inte körda. Som root:
+
+```bash
+# före utläggningen, när ingen spelar (stoppet sparar haven)
+D=/var/lib/private/k114
+systemctl stop k114 && tar -C $D --exclude=./admin.sock -cpf /root/k114-fore.tar . ; systemctl start k114
+
+# backa: 1. stoppa tjänsten och bytet (timern hade annars bytt fram igen inom en minut)
+systemctl stop k114-byt.timer k114-byt.service k114
+# 2. undan med det nya (det ligger kvar i /root/k114-efter), och tillbaka med kopian. Loggen, saltet och spärrarna står kvar som de är
+mkdir /root/k114-efter
+cd $D && find . -mindepth 1 -maxdepth 1 ! -name logg ! -name salt ! -name sparrar.json -exec mv {} /root/k114-efter/ \;
+tar -C $D --exclude=./logg --exclude=./salt --exclude=./sparrar.json -xpf /root/k114-fore.tar
+# 3. den förra versionen, och den nya prövas inte igen förrän vid nästa utläggning
+readlink /opt/k114/forra                                          # ska vara den gamla versionens mapp
+ln -sfn "$(readlink /opt/k114/forra)" /opt/k114/aktuell
+head -n 1 /opt/k114/utlagg/nasta > /opt/k114/misslyckad
+# 4. starta, och se att haven öppnas ur sina egna filer
+systemctl start k114 && sleep 5 && curl -fsS http://127.0.0.1:8802/k114/halsa
+journalctl -u k114 -n 50 | grep -E "nyare än koden|epok .* slut"  # ska inte ge något
+systemctl start k114-byt.timer
+```
+
+- **Hela mappen, inte bara `omraden/`:** båtarna på väg (`overfarter.json`), världens datum och läge (`varldslaget.json`) och hemkallelserna hör
+  till samma ögonblick. Läggs bara haven tillbaka försvinner båtarna som var på väg då och har kommit fram sedan dess.
+- **Spelarna förlorar** allt sedan kopian: resor, rapporter och träffar, och världens dag går tillbaka. En båt som sänkts sedan dess lever igen. En
+  båt som börjat efter kopian finns inte: kaptenen får en ny. Den som flyttat sin båt till en annan webbläsare sedan dess har den i den förra igen.
+- **Finns ingen kopia** är säkerhetskopiorna i `omraden/kopior/` reserven, och bara de som är från före utläggningen. Backa då inom
+  tolv timmar, eller rätta framåt i stället: den nya versionen läser alla äldre filer.
+- **`k114-byt` som backar av sig självt** (den nya svarar inte inom 15 s) behöver inget av detta: inget hav har då öppnats av den nya.
+- **Sidan** backas inte av det här: Pages har kvar den nya klienten. En push av den gamla koden stoppas av `sparprov` (den läser inte den utlagda
+  versionens filer), och det är rätt så: rätta framåt.
 
 ### Provet efter utläggningen (U2, 2026-12-22)
 

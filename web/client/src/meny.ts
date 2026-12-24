@@ -227,7 +227,7 @@ export interface MenyOpts {
   ljud?: Menyljud | null;               // musiken, hamnen, fjärrskrivaren och radion (6.3)
   sidor?: { installningar: () => Sida; handbok: () => Sida };   // 6.6: Inställningar, Order och ordlista
   varlden?: Varlden;                    // 5.6: världens områden över servern
-  flytt?: () => Promise<() => Sida>;    // SP2: båten till en annan webbläsare, och det servern sparar (flytten.ts, hämtas då)
+  sparas?: () => Promise<() => Sida>;   // SP1: det servern sparar om spelaren (sparas.ts, hämtas då)
   inledning?: { sida: (vidare: () => void) => Sida; ny: boolean; sedd: () => void };   // 7.6: ny: visas genast
   utveckling?: boolean;                 // ?utveckling=1: uppdragen och rummen också
   sprak?: { nu: Klientsprak; byt: () => void };   // spelaren får välja språk (sprak.ts); utan: ingen rad
@@ -355,7 +355,6 @@ export class Startmeny {
     this.kod.addEventListener("input", () => { this.kod.value = stadaKod(this.kod.value); });
     this.el.classList.toggle("telefon", o.telefon ?? false);
     this.bygg();
-    this.doljFlytt();
     this.el.addEventListener("keydown", (e) => this.tangent(e));
     this.rita();
     this.fraga(0);
@@ -389,24 +388,15 @@ export class Startmeny {
     if (this.sida instanceof Menykarta) this.sida.nyttLage(l);
     this.visaKaptenerna();
     this.doljSlutBat();
-    this.doljFlytt();
     const r = this.rader[this.vald];
     if (r?.typ === "val" && (r.omrade || r.id === "_ga_in") && !this.sida) this.beskrivning.replaceChildren(...r.beskrivning());
   }
 
-  /** Utan servern går det inte att flytta båten: raden syns först när den har svarat, och inte medan den är nere. */
-  private doljFlytt(): void {
-    const i = this.rader.findIndex((r) => r.typ === "val" && r.id === "_flytt");
-    if (i < 0) return;
-    this.noder[i]!.hidden = !this.lage;
-    if (!this.lage && this.vald === i && !this.sida) this.markeraId("_installningar");
-  }
-
-  /** Sidan om båten hämtas nu; har spelaren hunnit gå vidare i menyn öppnas den inte. */
-  private async oppnaFlytt(flytt: () => Promise<() => Sida>): Promise<void> {
-    const kvar = () => this.el.isConnected && !this.sida && (this.rader[this.vald] as { id?: string }).id === "_flytt";
+  /** Sidan om det servern sparar hämtas nu; har spelaren hunnit gå vidare i menyn öppnas den inte. */
+  private async oppnaSparas(hamta: () => Promise<() => Sida>): Promise<void> {
+    const kvar = () => this.el.isConnected && !this.sida && (this.rader[this.vald] as { id?: string }).id === "_sparas";
     try {
-      const sida = await flytt();
+      const sida = await hamta();
       if (kvar()) this.oppnaSida(sida());
     } catch {
       if (kvar()) this.beskrivning.replaceChildren(el("p", "fel", "Sidan gick inte att hämta. Ladda om sidan i webbläsaren och försök igen."));
@@ -515,15 +505,9 @@ export class Startmeny {
       }, valj: ga({ op: "join", code: p.code, token: p.token }) });
     }
     if (this.o.utveckling) this.byggUtveckling(ga, server, ingenServer);
-    const flytt = this.o.flytt;
-    if (flytt && server) {
-      this.rader.push({ typ: "tom" }, { typ: "val", id: "_flytt", etikett: "Er båt och det som sparas", fet: true,
-        beskrivning: () => [el("p", "dim", "Flytta båten till en annan dator eller telefon med en kod, eller hit. Och det servern sparar om er.")],
-        valj: () => void this.oppnaFlytt(flytt) });
-    }
     if (this.o.sidor) {
       const sidor = this.o.sidor;
-      this.rader.push(...(flytt && server ? [] : [{ typ: "tom" } as Rad]),
+      this.rader.push({ typ: "tom" },
         { typ: "val", id: "_installningar", etikett: ORD.installningar.rubrik, fet: true,
           beskrivning: () => [el("p", "dim", ORD.installningar.i_menyn)],
           valj: () => this.oppnaSida(sidor.installningar()) },
@@ -534,6 +518,11 @@ export class Startmeny {
         this.rader.push({ typ: "val", id: "_inledning", etikett: `Inledningen: ${MENY.inledning.rubrik}`, fet: true,
           beskrivning: () => [el("p", "dim", MENY.inledning.i_menyn)], valj: () => this.oppnaInledning() });
       }
+    }
+    const sparas = this.o.sparas;
+    if (sparas) {
+      this.rader.push({ typ: "val", id: "_sparas", etikett: "Det servern sparar", fet: true,
+        beskrivning: () => [el("p", "dim", "Vad servern sparar om er, och hur länge.")], valj: () => void this.oppnaSparas(sparas) });
     }
     if (this.o.kropp) {
       const kropp = this.o.kropp;
@@ -686,7 +675,7 @@ export class Startmeny {
   private fallUt(n: HTMLElement, r: Extract<Rad, { typ: "val" }>): void {
     const M = ORD.mobil.meny;
     const knapp = el("button", "stor", r.omrade || r.id === "_fortsatt" || r.id === "_ga_in" ? M.ombord : r.id === "_farger" || r.id === "_sprak" ? M.byt
-      : r.id === "_valj_hav" ? (this.havOppna ? M.dolj_haven : M.visa_haven) : ["_varldskarta", "_flytt", "_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
+      : r.id === "_valj_hav" ? (this.havOppna ? M.dolj_haven : M.visa_haven) : ["_varldskarta", "_installningar", "_handbok", "_inledning", "_sparas"].includes(r.id) ? M.oppna : M.starta);
     knapp.type = "button";
     knapp.addEventListener("click", () => r.valj());
     const kan = r.id !== "_ga_med" && (this.o.adress !== null || !(r.omrade || r.id === "_ga_in" || r.id.startsWith("_rum_")));

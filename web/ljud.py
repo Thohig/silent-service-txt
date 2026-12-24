@@ -6,7 +6,7 @@
 Samma syntes som Textual-versionen spelar (`ui/ambience.py`, `ui/audio.py`, `ui/menu_audio.py`), så att ljudet bara
 finns på ett ställe. Radio Moskvas inspelningar (`ui/radio/`) går genom `menu_audio.radio_voice` här, inte i klienten.
 
-Filerna är MP3 (libsndfile genom `soundfile`, högst 2,5 MB i allt, `test_webbljud.py`), i mappar efter slag:
+Filerna är MP3 (libsndfile genom `soundfile`, högst 2,5 MB i allt utom radiohyttens sändningar, `test_webbljud.py`), i mappar efter slag:
 
     ombord/    båtens slingor (`ambience.synth_ambience`, 6 s; de med händelser utan dem, `beds`)
     larm/      larmen, klockorna och kortvågen (`audio.synth_cues`)
@@ -86,10 +86,10 @@ TARGET = {"meny1": "meny", "avdelning1": "avdelning"}     # engångsljuden i sam
 def radio() -> dict[str, np.ndarray]:
     """Sändningarna med inspelning, genom kortvågsmottagaren (`radio_voice`). Utan inspelning: bara brus i klienten,
     som i Textual-versionen utan Milena."""
-    from sim.broadcasts import BROADCASTS
+    from sim.krisdagar import SPOKEN
     from ui import menu_audio, menutext
     out = {}
-    for i, b in enumerate([*menutext.BULLETINS, *(b for b in BROADCASTS if b.ru)]):       # menyns, och radiohyttens
+    for i, b in enumerate([*menutext.BULLETINS, *SPOKEN]):       # menyns, och radiohyttens
         x = menu_audio.recorded(b.ru)
         if x is not None and len(x):
             out[menu_audio.recording_path(b.ru).stem] = menu_audio.radio_voice(x, seed=i + 1)

@@ -53,6 +53,10 @@ ORD: dict[str, str] = med_punkt({
     "Tiden går i {n}×: ni ligger främst i världen": "Time is running at {}×: you are furthest ahead in the world",
     "Tiden till": "Time to", "Uppgiften": "The task", "Ring mig vid": "Call me for", "Till staben": "To the staff", "Fortsätt": "Carry on",
     "Sambandet": "Radio schedule", "Nästa kontakt": "Next contact", "Till posten": "To the post", "Patrullera här": "Patrol here",
+    "Vi ligger still, som ni beordrade": "We are lying still, as you ordered",
+    "För att hålla undan behöver jag fart: ge en fart eller direktiv tyst": "To keep clear I need speed: give a speed, or directive silent",
+    "Så länge vi skakar av oss skuggaren går vi tyst: farten i direktivet väntar":
+        "While we are shaking off the shadow we run silent: the speed in the directive waits",
     "Håll undan": "Keep clear", "Håll kursen": "Hold the course", "Varje kontakt": "Every contact", "Örlogsfartyg": "Warships",
     "Bara fara": "Danger only", "Till Karibien": "To the Caribbean", "Till Clyde": "To the Clyde", "Till Norska havet": "To the Norwegian Sea",
     "Till Barents": "To the Barents Sea",

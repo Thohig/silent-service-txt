@@ -75,8 +75,15 @@ def test_no_loop_clicks_and_nothing_clips(built):
 
 
 def test_the_files_stay_small(built):
+    """Radiohyttens sändningar räknas för sig: klienten hämtar en i taget, när kaptenen hör den (`ljud/moskva.ts`)."""
+    from sim.krisdagar import SPOKEN
+    from ui import menu_audio, menutext
     out, _m = built
-    assert sum(f.stat().st_size for f in out.rglob("*.mp3")) < 2.5e6
+    cabin = {menu_audio.recording_path(b.ru).stem for b in SPOKEN} - {menu_audio.recording_path(b.ru).stem for b in menutext.BULLETINS}
+    size = {f: f.stat().st_size for f in out.rglob("*.mp3")}
+    on_demand = [n for f, n in size.items() if f.parent.name == "radio" and f.stem in cabin]
+    assert sum(size.values()) - sum(on_demand) < 2.5e6
+    assert len(on_demand) == len(cabin) and max(on_demand) < 1e5 and sum(on_demand) < 1e6
 
 
 def test_the_heavy_sounds_reach_a_laptop_speaker():

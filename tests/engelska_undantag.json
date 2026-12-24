@@ -5,15 +5,10 @@
   "Origin",
   "den 7 7 kl",
   "gick förlorad",
-  "los_in 7",
   "medan ni var borta",
   "är hemkallad"
  ],
- "server/flytten.py": [
-  "OIL"
- ],
  "server/granser.py": [
-  "begärda flyttkoder",
   "båtar i världen"
  ],
  "server/intradet.py": [
@@ -616,12 +611,6 @@
   "inget hav har plats",
   "ni har redan en båt i"
  ],
- "web/client/src/flytten.ts": [
-  "7Den här webbläsaren har redan en båt",
-  "Enter",
-  "Escape",
-  "Gäller i 7 till, en gång"
- ],
  "web/client/src/kortfil.ts": [
   "Mark",
   "Track",
@@ -721,6 +710,9 @@
   "Enter",
   "Försöker igen 7 …"
  ],
+ "web/client/src/sparas.ts": [
+  "Escape"
+ ],
  "web/client/src/spel.ts": [
   "Havets tid är slut: världen har börjat om7, och er förra båt är hemkallad.",
   "Kriget har pågått i en vecka och epoken är slut: världen har börjat om7, och ni har en ny båt.",
@@ -813,8 +805,7 @@
  ],
  "web/client/src/vyer/utsikt.ts": [
   "Enter",
-  "Inget i sikte mitt i blicken.7",
-  "nej avslår.7"
+  "Inget i sikte mitt i blicken.7"
  ],
  "web/client/src/vyer/utsiktritning.ts": [
   "url(#7)",

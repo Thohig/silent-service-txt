@@ -187,7 +187,7 @@ def test_every_way_the_world_can_end_has_words(tmp_path):
     assert {"lost", "quit", "transferred", "peace_broken", "nuclear"} <= ways
     src = inspect.getsource(omrade.Area) + inspect.getsource(app)
     whys = set(re.findall(r'(?:why=|_log_out\(c, seat, |leave\(area, c, False, )"(\w+)"', src))
-    assert {"epok", "stangd", "sparkad", "flyttad", "overksam", "lamnad"} <= whys
+    assert {"epok", "stangd", "sparkad", "overksam", "lamnad"} <= whys
     assert ways | whys <= set(statistik.WAYS)
 
 

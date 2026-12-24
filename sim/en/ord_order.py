@@ -50,7 +50,7 @@ ORD: dict[str, str] = {
     "avdelningarna": "compartments", "ljud": "sound", "ljud av": "sound off", "ljud på": "sound on",
     "ljud ping viktiga": "sound pings important", "ljud ping alla": "sound pings all", "ljud ping av": "sound pings off",
     "ljud larm {}": "sound alarms {}", "ljud hydrofon {}": "sound hydrophone {}", "ljud bakgrund {}": "sound background {}",
-    "tal ryska": "speech russian", "tal svenska": "speech english", "tal allt": "speech all", "tal viktigt": "speech important",
+    "tal ryska": "speech russian", "tal svenska": "speech english", "tal allt": "speech all", "tal viktigt": "speech important", "tal lugnt": "speech calm",
     "tal larm": "speech alarms", "tal av": "speech off", "färger": "colors", "färger ljusa": "colors light", "färger mörka": "colors dark",
     "sjökort ljust": "chart light", "sjökort mörkt": "chart dark",
     # hjälpens förklaringar bredvid orderna (CommandSpec.help)

@@ -1700,7 +1700,8 @@
     "tal viktigt",
     "tal allt",
     "tal larm",
-    "tal av"
+    "tal av",
+    "tal lugnt"
    ]
   ],
   "tangenter": [
@@ -1806,7 +1807,7 @@
   "slumpat": "slumpat",
   "hjalp": {
    "ljud": "Tal, larm, hydrofonljud och bakgrundsljud. Går också att slå av och på under spelet med ctrl+l.",
-   "niva": "{level}. Viktigt: larm, förslag, kontakter och svar; kvittenserna bara \"Uppfattat\" och samma sak om samma kontakt högst var 3:e minut. Allt: varje replik. Larm: bara larm och förslag. Loggen har alltid allt. Under spelet: tal viktigt, tal allt, tal larm, tal av.",
+   "niva": "{level}. Lugnt: larm, förslag och svaren på det ni beordrar eller frågar. Viktigt: också kontakter, lösningar och annat besättningen rapporterar. Allt: varje replik; annars är kvittenserna bara \"Uppfattat\". Larm: bara larm och förslag. Loggen har alltid allt. Under spelet: tal lugnt, tal viktigt, tal allt, tal larm, tal av.",
    "fro": "Samma frö ger samma läge: fiendens start, väder, botten och besättningens slump. Tomt ger ett nytt läge varje gång.",
    "tillbaka": "Tillbaka till huvudmenyn."
   },
@@ -1814,16 +1815,18 @@
   "fro_plats": "frö, tomt = slumpat",
   "fro_fel": "bara siffror, tomt = slumpat",
   "uppl_ordning": [
+   "lugnt",
    "viktigt",
+   "allt",
    "larm",
-   "av",
-   "allt"
+   "av"
   ],
   "uppl_text": {
    "allt": "allt läses upp",
    "viktigt": "det viktiga läses upp",
    "larm": "bara larm och förslag",
-   "av": "inget läses upp"
+   "av": "inget läses upp",
+   "lugnt": "larm, förslag och svar på era order"
   }
  },
  "ljud": {
@@ -1933,8 +1936,28 @@
    ],
    "inslag": [
     [
+     "Här är Moskva. Lantbrukarna avslutar skörden.",
+     "8f88c0df1c5b"
+    ],
+    [
+     "Här är Moskva. Önskekonsert för sjömännen i Norra flottan.",
+     "aca3bb382d8f"
+    ],
+    [
+     "Här är Moskva. USA:s regering har utlyst sjöblockad mot Kuba.",
+     "415d490445c1"
+    ],
+    [
+     "Här är Moskva. TASS förklarar: blockaden är sjöröveri.",
+     "2ef3baaaf97c"
+    ],
+    [
      "Här är Moskva. Amerikanska örlogsfartyg stoppar fartyg på öppet hav.",
      "7ccdefe1f55a"
+    ],
+    [
+     "Här är Moskva. Sovjetfolket kräver: händerna bort från Kuba!",
+     "bd008463b64f"
     ],
     [
      "Här är Moskva. Ett amerikanskt spaningsplan har skjutits ned över Kuba.",
@@ -1943,6 +1966,54 @@
     [
      "Uppmärksamhet. Här är Moskva. Lyssna på ett viktigt meddelande från regeringen …",
      "d509aa0e6df3"
+    ],
+    [
+     "Här är Moskva. Sovjetregeringen förklarar: angreppet på Kuba ska mötas med beslutsamt motstånd.",
+     "e67c2513308f"
+    ],
+    [
+     "Här är Moskva. De sovjetiska fartygen återvänder till sina hemmahamnar.",
+     "d2769bb628ab"
+    ],
+    [
+     "Här är Moskva. Arbetare i hela världen protesterar mot kriget i Karibiska havet.",
+     "20d99b2ba9ca"
+    ],
+    [
+     "Här är Moskva. Vi sänder musik.",
+     "6d536a6624e1"
+    ],
+    [
+     "Här är Moskva. Sovjetregeringen avvisar blockaden mot Kuba.",
+     "59a433a0d0de"
+    ],
+    [
+     "Här är Moskva. Hemförlovningen ur de väpnade styrkorna är inställd.",
+     "1bc626672500"
+    ],
+    [
+     "Här är Moskva. Sovjetunionen stöder förslaget om förhandlingar i Förenta nationerna.",
+     "31a136150038"
+    ],
+    [
+     "Här är Moskva. Sovjetiska fartyg har fått order att undvika blockadområdet.",
+     "784bd445ae69"
+    ],
+    [
+     "Här är Moskva. Nikita Sergejevitj Chrusjtjov har sänt ett brev till USA:s president.",
+     "8a7f588f8f56"
+    ],
+    [
+     "Här är Moskva. Sovjetunionen vill lösa krisen med fredliga medel.",
+     "221b20be5cdb"
+    ],
+    [
+     "Här är Moskva. Chrusjtjovs brev till president Kennedy: robotarna på Kuba monteras ned och förs hem.",
+     "690a875eb767"
+    ],
+    [
+     "Här är Moskva. USA har lovat att inte anfalla Kuba. Freden är bevarad.",
+     "f4603079fa16"
     ]
    ]
   }
@@ -2123,6 +2194,7 @@
   "sound pings off": "ljud ping av",
   "speech alarms": "tal larm",
   "speech all": "tal allt",
+  "speech calm": "tal lugnt",
   "speech english": "tal svenska",
   "speech important": "tal viktigt",
   "speech off": "tal av",
@@ -2424,6 +2496,7 @@
  "talnivaer": [
   "allt",
   "viktigt",
+  "lugnt",
   "larm",
   "av"
  ],
@@ -2431,14 +2504,16 @@
   "allt": 0,
   "viktigt": 1,
   "larm": 2,
-  "av": 3
+  "av": 3,
+  "lugnt": 2
  },
- "talniva_standard": "viktigt",
+ "talniva_standard": "lugnt",
  "talniva_text": {
   "allt": "allt läses upp",
   "viktigt": "det viktiga läses upp",
   "larm": "bara larm och förslag",
-  "av": "inget läses upp"
+  "av": "inget läses upp",
+  "lugnt": "larm, förslag och svar på era order"
  },
  "upprepa_s": 180,
  "komprimerad_takt": 2,

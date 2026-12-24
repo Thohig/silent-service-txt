@@ -16,8 +16,8 @@ uppdragen hämtar ungefär 9 MB till (Python och numpy, som räknar i webbläsar
 
 - **Ljud:** på från början: musik, bakgrundsljud och besättningens tal. Webbläsaren släpper fram ljudet
   först efter en tangent eller ett klick. Ordern `ljud` (eller Inställningar i huvudmenyn) slår av och på. Besättningen talar svenska
-  med webbläsarens röst. Allt läses inte upp: `tal viktigt` (standard),
-  `tal allt`, `tal larm` och `tal av` väljer hur mycket; loggboken har alltid allt.
+  med webbläsarens röst. Allt läses inte upp: `tal lugnt` (standard: larm, förslag och svar på era order),
+  `tal viktigt`, `tal allt`, `tal larm` och `tal av` väljer hur mycket; loggboken har alltid allt.
 - **Tangenter:** `Tab` förstorar nästa panel, `Esc` går till centralen, pilarna går i båten när orderraden är tom, och `ctrl+l` slår av och på ljudet. Under ett uppdrag frågar
   sidan innan fliken stängs.
 - **Skärm:** texten följer webbläsarens förstoring (`ctrl` eller `cmd` med `+`/`-`/`0`).
@@ -82,9 +82,6 @@ i ett hav där någon spelar. Skriver du något som inte är en order sparas det
 första tecknen tills världen tar slut: skriv inget privat där. Servern för också en logg över vem som gick in och sköt, med avtryck i
 stället för både namn och nätadress; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
 
-**Till en annan dator eller telefon.** Välj "Er båt och det som sparas" i menyn och visa en kod. Skriv in den på samma sida på den andra enheten, så
-följer båten med dit, och den första webbläsaren har den inte längre. Koden gäller en gång i tio minuter: ge den aldrig till någon annan.
-
 **En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir
 då ledig, och det går inte att ångra. Vill du ta med båten går du dit med den (Överfarten). Den som sänkts eller gått hem
 väljer hav igen.
@@ -147,7 +144,7 @@ Efter ett haverilarm rapporterar avdelningarna inom en minut vad de har inspekte
 
 Med ljudet på talar besättningen svenska. De ryska fraserna står i loggen men läses inte upp, och det som bara
 står i loggen (hjälpen, plottabellen) läses inte heller. Radio Moskva sänder på ryska, i huvudmenyn och i radiohytten
-(där bara om webbläsaren har en rysk röst, annars läses översättningen). Allt läses inte upp: `tal viktigt` (standard) läser larm, förslag, kontakter,
+(där bara om webbläsaren har en rysk röst, annars läses översättningen). Allt läses inte upp: `tal lugnt` (standard) läser larm, förslag och svaren på era order. `tal viktigt` läser också kontakter,
 lösningar och svar, men kvittenserna bara som "Uppfattat", inte rutinen (sonarens bäringar, "djupet nått") och inte
 samma sak om samma kontakt mer än var tredje minut. `tal allt` läser varje replik, `tal larm` bara larm och
 förslag och `tal av` inget. Vid tidskomprimering tystnar rutinen. Loggen har alltid allt.

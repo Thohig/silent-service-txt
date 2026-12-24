@@ -42,19 +42,6 @@ export function sparaBat(f: Forvaring, adress: string | null, senast: Senast): v
   if (adress) spara(f, BAT_NYCKEL, adress, { senast });
 }
 
-/** Båten hör till en annan webbläsare nu (SP2): menyn har ingen att visa. */
-export function glomBat(f: Forvaring, adress: string | null): void {
-  for (const nyckel of [BAT_NYCKEL, OMPLACERAD_NYCKEL, STANGT_NYCKEL]) {     // spärrarna följer märket, inte webbläsaren
-    const { [adress ?? ""]: _, ...kvar } = alla(f, nyckel);
-    try {
-      if (f.getItem(nyckel) !== null) f.setItem(nyckel, JSON.stringify(kvar));
-    } catch { /* privat läge: inget att glömma */ }
-  }
-}
-
-/** Menyns besked när båten flyttats härifrån. */
-export const BATEN_FLYTTAD = "Er båt har flyttats till en annan webbläsare och hör till den nu. Väljer ni ett hav här får ni en ny båt.";
-
 /** Menyns rapport om en båt i en värld som slutat (V2). */
 export const VARLDEN_SLUT = "världen den var i har slutat, och staben har kallat hem alla båtar. Ni får en ny båt i den nya.";
 

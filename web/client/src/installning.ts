@@ -22,11 +22,12 @@ export function standard(): Installning {
 export function lasInstallning(f: Pick<Forvaring, "getItem"> | null): Installning {
   const s = standard();
   try {
-    const v = JSON.parse(f?.getItem(INSTALLNING_NYCKEL) ?? "null") as Partial<Installning> | null;
+    const v = JSON.parse(f?.getItem(INSTALLNING_NYCKEL) ?? "null") as (Partial<Installning> & { v?: number }) | null;
     if (!v || typeof v !== "object") return s;
     return {
       ljud: typeof v.ljud === "boolean" ? v.ljud : s.ljud,
-      niva: NIVAER.includes(v.niva as Niva) ? v.niva as Niva : s.niva,
+      // sparat före `lugnt` (utan `v`): "viktigt" var standarden och inget val
+      niva: NIVAER.includes(v.niva as Niva) && !(v.v === undefined && v.niva === "viktigt") ? v.niva as Niva : s.niva,
       ping: PINGLAGEN.includes(v.ping as Pinglage) ? v.ping as Pinglage : s.ping,
       volym: lasVolymer(v.volym),
       fro: typeof v.fro === "number" && Number.isInteger(v.fro) && v.fro >= 0 ? v.fro : null,
@@ -38,7 +39,7 @@ export function lasInstallning(f: Pick<Forvaring, "getItem"> | null): Installnin
 
 export function sparaInstallning(f: Pick<Forvaring, "setItem"> | null, i: Installning): void {
   try {
-    f?.setItem(INSTALLNING_NYCKEL, JSON.stringify(i));
+    f?.setItem(INSTALLNING_NYCKEL, JSON.stringify({ ...i, v: 2 }));
   } catch { /* privat läge: gäller bara den här gången */ }
 }
 

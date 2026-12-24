@@ -36,7 +36,7 @@ describe("klientens ord", () => {
   it("förstås på båda språken, också på svenska", () => {
     const par: Record<string, string> = { overview: "översikt", chart: "sjökort", "control room": "central", log: "logg",
       "sound off": "ljud av", "sound on": "ljud på", "Sound  alarms 50": "ljud larm 50", "sound background off": "ljud bakgrund av",
-      "sound pings all": "ljud ping alla", "speech english": "tal svenska", "speech off": "tal av", "speech important": "tal viktigt",
+      "sound pings all": "ljud ping alla", "speech english": "tal svenska", "speech off": "tal av", "speech important": "tal viktigt", "speech calm": "tal lugnt",
       "colors dark": "färger mörka", "chart light": "sjökort ljust", cabin: "hytt", lookout: "utsikt", signals: "telegram" };
     for (const [e, s] of Object.entries(par)) {
       expect(egetOrd(s)).not.toBeNull();

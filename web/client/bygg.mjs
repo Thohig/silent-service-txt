@@ -28,9 +28,9 @@ for (const f of readdirSync(join(here, "fonts"))) {
   if (f.endsWith(".woff2") || f.startsWith("LICENSE")) copyFileSync(join(here, "fonts", f), join(out, "fonts", f));
 }
 
-// menyns sida om båten och det som sparas (src/flytten.ts, SP2): en egen fil, hämtad när raden öppnas och inte med startsidan
+// menyns sida om det servern sparar (src/sparas.ts, SP1): en egen fil, hämtad när raden öppnas och inte med startsidan
 const senare = { name: "senare", setup(b) {
-  b.onResolve({ filter: /^\.\/flytten$/ }, (a) => a.kind === "dynamic-import" ? { path: "./flytten.js", external: true } : null);
+  b.onResolve({ filter: /^\.\/sparas$/ }, (a) => a.kind === "dynamic-import" ? { path: "./sparas.js", external: true } : null);
 } };
 
 const options = {
@@ -51,14 +51,14 @@ const options = {
 };
 // ensamspelets worker (M6.4): ett klassiskt skript (importScripts för Pyodide), inte en modul
 const worker = { ...options, entryPoints: [join(here, "src", "worker.ts")], format: "iife", outfile: join(out, "worker.js") };
-const flytten = { ...options, entryPoints: [join(here, "src", "flytten.ts")], outfile: join(out, "flytten.js") };
+const sparas = { ...options, entryPoints: [join(here, "src", "sparas.ts")], outfile: join(out, "sparas.js") };
 // den engelska ordbokens motor: en modul för sig, hämtas som ord.en.json
 const ordbok = { ...options, entryPoints: [join(here, "src", "ordbok.ts")], outfile: join(out, "ordbok.js") };
 if (watch) {
-  for (const o of [options, worker, flytten, ordbok]) await (await context(o)).watch();
+  for (const o of [options, worker, sparas, ordbok]) await (await context(o)).watch();
 } else {
   // stilmallen utan kommentarer (storleken: docs/BYTET.md § 4, punkt 8); typsnitten hämtas som förut, var för sig
   const stil = { entryPoints: [join(here, "src", "stil.css")], outfile: join(out, "stil.css"), bundle: true, minify: true, charset: "utf8",
     external: ["*.woff2"], logLevel: "info" };
-  await Promise.all([build(options), build(worker), build(flytten), build(ordbok), build(stil)]);
+  await Promise.all([build(options), build(worker), build(sparas), build(ordbok), build(stil)]);
 }

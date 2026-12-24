@@ -164,9 +164,11 @@ ORD: dict[str, str] = {
     "Tal, larm, hydrofonljud och bakgrundsljud": "Speech, alarms, hydrophone and background sound",
     "Går också att slå av och på under spelet med ctrl+l": "Can also be switched off and on during play with ctrl+l",
     "Besättningen kan tala ryska eller svenska": "The crew can speak Russian or English", "Under spelet": "During play",
-    "Viktigt: larm": "Important: alarms",
-    "kontakter och svar; kvittenserna bara \"Jest\" och samma sak om samma kontakt högst var 3:e minut":
-        "contacts and answers; acknowledgments only \"Jest\", and the same thing about the same contact at most every 3 minutes",
+    "Lugnt: larm, förslag och svaren på det ni beordrar eller frågar": "Calm: alarms, recommendations and the answers to what you order or ask",
+    "Viktigt: också kontakter, lösningar och annat besättningen rapporterar": "Important: also contacts, solutions and whatever else the crew reports",
+    "också kontakter, lösningar och annat besättningen rapporterar": "also contacts, solutions and whatever else the crew reports",
+    "annars är kvittenserna bara \"Uppfattat\"": "otherwise acknowledgments are only \"Aye\"",
+    "larm, förslag och svar på era order": "alarms, recommendations and answers to your orders", "svar på era order": "answers to your orders",
     "Allt: varje replik": "All: every line", "Larm: bara larm": "Alarms: alarms only", "Loggen har alltid allt": "The log always has everything",
     "Samma frö ger samma läge: fiendens start, väder, botten och besättningens slump":
         "The same seed gives the same situation: the enemy's start, weather, bottom and the crew's luck",

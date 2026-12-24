@@ -34,7 +34,6 @@ const SLUTGILTIGA = [
   ...RUMMET_BORTA, "rummet är fullt", "servern är full", "för många nya rum", "okänt meddelande",
   "felaktigt meddelande", "för många eller för långa meddelanden", "servern har en annan version",
   "området är fullt", "inget hav har plats", "det finns inget sådant område", "ingen spelarnyckel",
-  // "servern tog er ur spelet" är också början på beskedet att båten flyttats till en annan webbläsare (SP2, Lyssnare.flyttad)
   "Omplacerad från",                                            // planens A4 (server/app.py Moved, Lyssnare.omplacerad)
   "ni har redan en båt i",                                      // en båt åt gången (H2): menyn frågar (Lyssnare.har)
   // k114-admin (server/app.py, planens A2): en spärr, och en spelare som servern tagit ur spelet
@@ -87,8 +86,6 @@ export interface Lyssnare {
   borta?(plats: Borta, text: string): void;
   /** Staben har omplacerat spelaren från området (planens A4): menyn säger när han får komma tillbaka. */
   omplacerad?(o: Omplacerad): void;
-  /** Båten har flyttats till en annan webbläsare (SP2): nyckeln `player` gäller aldrig mer. */
-  flyttad?(player: string): void;
   /** Havet är stängt för spelaren en stund efter att hans båt slutade där (SF1). Utan: `nere` med serverns text. */
   stangt?(o: Omplacerad): void;
   /** Detsamma medan slutet står på skärmen: till menyns förslag (IN1). */
@@ -132,31 +129,6 @@ export function nySpelarNyckel(slump: (b: Uint8Array<ArrayBuffer>) => void = (b)
   return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-/** Byt spelarens nyckel för servern (SP2: båten har flyttats hit). Falskt om webbläsaren inte sparar den. */
-export function sattSpelarNyckel(f: Forvaring, server: string, player: string): boolean {
-  try {
-    f.setItem(SPELARE, JSON.stringify({ ...spelarNycklar(f), [server]: player }));
-  } catch {
-    return false;
-  }
-  return spelarNyckel(f, server) === player;
-}
-
-/** Glöm nyckeln som servern sagt inte gäller längre (båten har flyttats härifrån), och epokerna där den var. Bara om den är kvar:
- * en annan flik kan ha fått en ny. */
-export function glomSpelarNyckel(f: Forvaring, server: string, player: string): boolean {
-  if (spelarNyckel(f, server) !== player) return false;
-  const { [server]: _, ...kvar } = spelarNycklar(f);
-  const { [server]: __, ...andra } = epoker(f);
-  try {
-    f.setItem(SPELARE, JSON.stringify(kvar));
-    f.setItem(EPOKER, JSON.stringify(andra));
-  } catch {
-    return false;
-  }
-  return true;
-}
-
 /** Att gå in i världens område `area` med spelarens nyckel för servern. Har spelaren ingen skapas en och sparas
  * först; null om webbläsaren inte sparar den (då går spelaren inte in: båten skulle höra till en nyckel som ingen har). */
 export function iOmradet(f: Forvaring, server: string | null, area: string, ny: () => string = nySpelarNyckel): Oppning | null {
@@ -164,7 +136,12 @@ export function iOmradet(f: Forvaring, server: string | null, area: string, ny: 
   let player = spelarNyckel(f, server);
   if (!player) {
     player = ny();
-    if (!sattSpelarNyckel(f, server, player)) return null;
+    try {
+      f.setItem(SPELARE, JSON.stringify({ ...spelarNycklar(f), [server]: player }));
+    } catch {
+      return null;
+    }
+    if (spelarNyckel(f, server) !== player) return null;
   }
   return { op: "enter", area, player };
 }
@@ -179,7 +156,7 @@ export function slutLast(f: Forvaring, server: string | null): void {
   try { f.setItem(LAST, server); } catch { /* minnet räcker tills sidan laddas om */ }
 }
 
-/** Servern vet, eller nyckeln är en annan sedan båten flyttats hit (SP2): dess besked är inte lästa här. */
+/** Servern vet. */
 export function glomSlutLast(f: Forvaring, server: string): void {
   lasta.delete(server);
   if (f.getItem(LAST) === server) f.removeItem(LAST);
@@ -280,7 +257,6 @@ export class Anslutning {
     let har: HarBat | null = null;
     let tagen: Borta | null = null;
     let omplacerad: Omplacerad | null = null;
-    let flyttad = false;
     let stangt: Omplacerad | null = null;
     ws.onopen = () => {
       this.senastHord = this.nu();
@@ -304,7 +280,6 @@ export class Anslutning {
         har = err instanceof ServerFel ? err.har : null;
         tagen = err instanceof ServerFel ? err.borta : null;
         omplacerad = err instanceof ServerFel ? err.omplacerad : null;
-        flyttad = err instanceof ServerFel && err.flyttad;
         stangt = err instanceof ServerFel ? err.stangt : null;
         ws.close(1000, "fel");               // onclose säger varför och bestämmer om vi försöker igen
         return;
@@ -347,7 +322,7 @@ export class Anslutning {
       if (this.ws !== ws) return;
       this.ws = null;
       this.stoppaVakt();
-      if (this.stangd || this.slut && !flyttad) return;      // slutrapporten står kvar, och en ny båt väljer han själv
+      if (this.stangd || this.slut) return;      // slutrapporten står kvar, och en ny båt väljer han själv
       this.sagOvissa();
       const skal = slutSkal || e.reason || (e.code === 1006 ? "förbindelsen bröts" : `stängd (${e.code})`);
       const o = this.spel.overfart;
@@ -363,10 +338,6 @@ export class Anslutning {
       }
       if (omplacerad && this.lyssnare.omplacerad) {
         this.lyssnare.omplacerad(omplacerad);
-        return;
-      }
-      if (flyttad && this.lyssnare.flyttad && this.oppning.op === "enter" && this.oppning.player) {
-        this.lyssnare.flyttad(this.oppning.player);
         return;
       }
       if (stangt && this.lyssnare.stangt) {

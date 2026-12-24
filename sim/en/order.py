@@ -212,7 +212,7 @@ KLIENTORD = {
     "sound pings": "ljud ping",
     "sound alarms": "ljud larm", "sound hydrophone": "ljud hydrofon", "sound background": "ljud bakgrund",
     "speech russian": "tal ryska", "speech english": "tal svenska", "speech all": "tal allt",
-    "speech important": "tal viktigt", "speech alarms": "tal larm", "speech off": "tal av",
+    "speech calm": "tal lugnt", "speech important": "tal viktigt", "speech alarms": "tal larm", "speech off": "tal av",
     "colors": "färger", "colors light": "färger ljusa", "colors dark": "färger mörka",
     "colours": "färger", "colours light": "färger ljusa", "colours dark": "färger mörka",
     "chart light": "sjökort ljust", "chart dark": "sjökort mörkt",

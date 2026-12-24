@@ -4,7 +4,7 @@
 
 Webbklienten har ingen talsyntes som kan gå genom radion; den spelar inspelningarna (`web/ljud.py`,
 `ui.menu_audio.recorded`), och terminalen gör det också utan Milena. Menyns sändningar är
-`BULLETINS` (`ui/menutext.py`), radiohyttens `BROADCASTS` (`sim/broadcasts.py`). Kör om när någon av dem ändras, och
+`BULLETINS` (`ui/menutext.py`), radiohyttens `SPOKEN` (`sim/krisdagar.py`). Kör om när någon av dem ändras, och
 sedan `web/exportera.py`, så att klienten vet vilka som finns. `tests/test_menu_audio.py` säger till när en av menyns
 saknar inspelning; en av radiohyttens utan inspelning är text och tal som förut. Gamla inspelningar
 som ingen sändning använder tas bort.
@@ -20,7 +20,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from sim.broadcasts import BROADCASTS  # noqa: E402
+from sim.krisdagar import SPOKEN  # noqa: E402
 from ui.menu_audio import (RADIO_RATE_WPM, RECORDING_RATE, RECORDINGS,  # noqa: E402
                            recording_path)
 from ui.menutext import BULLETINS  # noqa: E402
@@ -44,7 +44,7 @@ def main() -> int:
         return 1
     RECORDINGS.mkdir(exist_ok=True)
     keep = set()
-    for b in [*BULLETINS, *(b for b in BROADCASTS if b.ru)]:
+    for b in [*BULLETINS, *SPOKEN]:
         path = recording_path(b.ru)
         keep.add(path.name)
         x = say.render(b.ru, voice, RADIO_RATE_WPM, RECORDING_RATE)

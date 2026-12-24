@@ -38,7 +38,7 @@ WAYS = {
     "peace_broken": "hemkallad, bröt freden", "peace_shot": "hemkallad, sköt i fred", "nuclear": "kärnladdningen avfyrad",
     "nuclear_other": "epoken slut, kärnladdning", "epoch_over": "epoken slut",
     "quit": "avbruten av kaptenen", "transferred": "på väg till ett annat hav",
-    "utloggad": "utloggad, båten kvar", "overksam": "borta från skärmen", "sparkad": "uttagen av servern", "flyttad": "till en annan webbläsare",
+    "utloggad": "utloggad, båten kvar", "overksam": "borta från skärmen", "sparkad": "uttagen av servern",
     "lamnad": "lämnad för ett annat hav", "overgiven": "övergiven, platsen till en annan", "stangd": "servern stängdes",
     "epok": "havet började om",
 }

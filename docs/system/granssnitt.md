@@ -20,8 +20,8 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   båten, lämna den, tillbaka). En båt som låg i hamnen när den stängde: en rad om att välja hav. Menyn frågar servern om läget
   var 30:e sekund, och var 10:e när
   den inte svarar (`FRAGA_S`, `FRAGA_NERE_S`); då står `SERVERN_NERE` under sidhuvudet, och inget ensamspel erbjuds.
-  Raden **Er båt och det som sparas** (SP2, `flytten.ts`) flyttar båten till en annan webbläsare med en kod, och säger vad servern sparar.
-  Sidan är en egen fil (`flytten.js`, `bygg.mjs`) som hämtas när raden öppnas, och raden syns bara när servern har svarat.
+  Raden **Det servern sparar** (SP1, `sparas.ts`) säger vad servern sparar om spelaren och hur länge, också när servern är nere.
+  Sidan är en egen fil (`sparas.js`, `bygg.mjs`) som hämtas när raden öppnas.
   Hör ett havs platser till frånvarande kaptener säger menyn "fullt" och när nästa tidigast blir ledig (SP3, `nastaPlats`), först i beskrivningen.
   **Utvecklingsläget** (`?utveckling=1`) lägger till uppdragen med sina korta varianter, rummen, att gå med med kod, och hamnen när
   servern har den öppen (`K114_HAMNEN`);
@@ -115,7 +115,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   `ryska.ts` `utanRyska` tar bort de ryska formlerna ur det som läses, med skiljetecknet som hörde till, och läser
   ordlistans betydelse när hela repliken är rysk ("Jest." ⇒ "Uppfattat."). `tal ryska` och `tal svenska` ger bara beskedet
   "Besättningen talar svenska.", och ett sparat `sprak` i inställningarna läses förbi. Radio Moskva: menyns sändningar är
-  inspelade. Radiohyttens (`broadcasts.py`) spelas ur sin inspelning när den finns (`ljud/moskva.ts`, `Moskva`; `ord.json` `ljud.moskva.inslag` säger vilka):
+  inspelade. Radiohyttens (`krisdagar.SPOKEN`, också krisens dagar, alla inspelade 2026-12-24) spelas ur sin inspelning när den finns (`ljud/moskva.ts`, `Moskva`; `ord.json` `ljud.moskva.inslag` säger vilka):
   ur högtalaren när kaptenen sitter där, och när radiomannen fått in dem (`radio.moscow`). Annars står de som text, och rapporten läses av webbläsarens
   ryska röst eller i översättning. Nya filer: `web/spela_in_radio.py` på en Mac, sedan `web/exportera.py`.
 - **Ljudet i webbklienten** (`web/client/src/ljud/`, M6.2): samma ljud förrenderade (`web/ljud.py`, MP3 i
@@ -197,7 +197,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   smygmotorn (`ombord/electric`), reaktorpumparna (`reactor`), läckan (`flooding`), reparationen (`repair`,
   `repair_quiet`), länspumpen (`pumps`), sjön (`waves`), skrovknak och stön (`creak`, `groan`), ventilationen
   (`aircon`), kortvågsbruset (`meny/static`) och ratten (`larm/shortwave`). ~0,5 MB, hämtat
-  först när ett rum ber om det (alla ljud tillsammans högst 2,5 MB, `test_webbljud.py`). Klientens prov (`test/avdelningsljud.test.ts`) läser namnen ur
+  först när ett rum ber om det (alla ljud tillsammans högst 2,5 MB, `test_webbljud.py`; radiohyttens sändningar, högst 1 MB, hämtas en i taget). Klientens prov (`test/avdelningsljud.test.ts`) läser namnen ur
   `test/fixturer/ljudnamn.json`: ändras ljuden, kör `uv run python web/ljud.py --namn` och committa.
 - **Rumsljuden** (R1–R6, 2026-12-22, `src/ljud/rum.ts`): det som hörs i avdelningen kaptenen är i, ur `RoomsView.cues`. Blandningen
   (styrkan, vad i bakgrunden ljudet ersätter) står i `src/ljud/rumsmix.json`, som `ljudmat.py --rum` läser. Allt hör till volymen bakgrund.
@@ -216,6 +216,9 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   inflödet), vatten utan läcka droppar och skvalpar i kölsvinet (`drip`), pumparna dunkar (`pumps`, länspumpen
   djupare än trimpumpen), reparationen slår mot stål (`repair`) eller filar tyst (`repair_quiet`), och i tystnad i
   båten står fläktarna (inget `aircon`). Alla hörs dämpade i hytten. Styrkorna är vägda mot varandra i L3 (`ljudmat.py --ombord`).
+- **Talnivån i klienten** (`web/client/src/tal.ts`, 2026-12-24): `tal lugnt` är standard: larm, förslag, och svaren på kaptenens order (rang 1
+  inom `SVAR_S` 15 s efter ordern, högst `SVAR_MAX` 3, aldrig en ny kontakt). Ett sparat `viktigt` från före nivån räknas som den gamla standarden
+  (`installning.ts`, `v`). Orden står i `web/exportera.py` (`speech_levels`); de andra nivåerna är verkstadens:
 - **Talnivån** (`ui/audio.py`, `SoundBoard.level`, `wanted`, 2026-11-24): `tal viktigt` (standard), `tal allt`, `tal larm`,
   `tal av`; i inställningarna "Uppläsning" (`SubApp.speech_level`, gäller över uppdragen). Loggen har alltid allt, och
   larmljuden går oavsett nivå. `speech_rank`: 2 larm (`alarm`) och förslag, 0 rutin (`kind == "done"` utom
