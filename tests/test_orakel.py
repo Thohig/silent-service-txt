@@ -97,7 +97,7 @@ def _sea(says_yes=True):
 def _advise(g, o, type_, order, role="sonar", yes=True, after=20):
     """Ett råd, och kaptenens ja `after` sekunder senare."""
     _deliver(g, type_, {"order": order, "made_t": g.now, "sigma": 1.0, "depth": 100, "course": 10, "layer": 60, "speed": 5,
-                        "minutes": 5, "designation": "S-1", "now": False, "reason": "Radar."}, kind="suggest", role=role)
+                        "minutes": 5, "designation": "S-1", "now": False, "reason": "Radar.", "area": "havet", "dist": 5.0, "clear": False}, kind="suggest", role=role)
     if yes:
         g.world.time += after
         o.tick()
@@ -125,6 +125,30 @@ def test_advice_taken_back_without_a_reason_is_flagged_and_with_one_not():
         _advise(g, o, "radio.suggest.task_report", "djup 60", yes=False)
         assert ("råd_vänds" in _kinds(o)) is not reason
         assert "råd_mot_varandra" not in _kinds(o)
+
+
+def test_the_same_course_said_again_is_no_quarrel():
+    """Clyde hem: land förut "kurs 170" och vägen ut "kurs 180" på kurs 350 är samma väg, fast girarna går åt var sitt håll. Och vägen ut
+    tillbaka till kursen sonar redan bett om efter lyssningen är inget nytt råd, men det är den innan sonar lyssnat klart."""
+    g, o = _sea()
+    g.boat.state.ordered_course = 350.0
+    _advise(g, o, "nav.suggest.search", "kurs 169", yes=False)
+    g.world.time += 25
+    _advise(g, o, "nav.suggest.exit", "kurs 180", yes=False)
+    assert _kinds(o) == []
+    for back in (True, False):
+        g, o = _sea()
+        g.command("kurs 270")
+        g.world.time += 700
+        o.tick()
+        _advise(g, o, "sonar.suggest.clear_baffles", "kurs 330")
+        g.world.time += 180
+        if back:
+            _advise(g, o, "sonar.baffles.clear", "kurs 270", yes=False)
+            g.world.time += 240
+        o.tick()
+        _advise(g, o, "nav.suggest.exit", "kurs 270", yes=False)
+        assert ("råd_vänds" in _kinds(o)) is not back
 
 
 def test_two_stations_pulling_each_way_within_a_minute_are_flagged():
@@ -251,6 +275,12 @@ def test_a_danger_may_turn_a_lower_advice_and_a_told_reason_is_a_reason():
         assert ("råd_vänds" in _kinds(o)) is flagged, (level, change)
 
 
+def test_up_again_when_the_ship_has_passed_and_the_cable_on_the_way_home_are_planned():
+    _, o = _sea()
+    assert o._planned("djup", "sonar.collision_course", "off.suggest.freight_up") and o._planned("fart", "nav.suggest.exit", "radio.cable.fast")
+    assert not o._planned("djup", "sonar.suggest.layer", "off.suggest.freight_up") and not o._planned("fart", "sonar.baffles.clear", "radio.cable.fast")
+
+
 def test_the_level_is_read_from_a_real_suggestion():
     """Nivån tas ur rapporten innan den levereras: läses den på fel ställe är regeln om rådens ordning tyst utan verkan."""
     from sim.advice import Level
@@ -334,3 +364,21 @@ def test_an_order_from_the_directives_is_not_advice_the_captain_followed():
     assert "fart" not in o.followed
     g.command("djup 150", by="starpom")
     assert o.followed["djup"][3] == "radio.suggest.leave"
+
+
+def test_the_way_home_is_played_and_only_in_the_seas():
+    """`skede=hem`: krisen löses, staben kallar hem, och besättningens råd på vägen ut prövas."""
+    import skytt
+    from sim.game import Game
+    a = dict.fromkeys(("hav", "skede", "bot", "frön", "timmar", "uppdrag"), "")
+    fast = skytt.sea_plan({"läge": "snabbt", **a})
+    assert sorted(j[1] for j in fast if j[2] == skytt.HOME) == sorted(skytt.SEAS)
+    assert {j[1] for j in skytt.sea_plan({"läge": "fullt", **a}) if j[2] == skytt.HOME} == set(skytt.SEAS)
+    g = skytt.sea_game("norska", 1, skytt.HOME)
+    assert isinstance(g, Game) and g.world.epoch.phase == "kris"
+    keep = skytt.called_home(g)
+    keep()
+    assert g.world.epoch.phase == "kris"
+    g.world.time += skytt.HOME_S
+    keep()
+    assert g.world.epoch.phase == "avtal" and g.scenario.theatre.world_ending

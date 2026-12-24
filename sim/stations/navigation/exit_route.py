@@ -6,6 +6,7 @@ from collections import deque
 
 import numpy as np
 
+from ...acoustics import cavitation_speed
 from ...advice import Level
 from ...fmt import fmt_course
 from ...geo import angle_diff, bearing_to, distance
@@ -189,6 +190,8 @@ class ExitMixin:
             return      # på väg till eller stilla under en öppning (duell frö 51: exit avbröt vaken före sambandet)
         if self.game.knowledge.torpedo_alarm(self.now):
             return      # undanmanövern gäller (duell-kort frö 11: kurs ut mitt i "håll farten")
+        if self._listening_astern():
+            return      # några minuter: sonar har kursen och farten tills det är tomt akterut
         deep = self.exit_depth()
         self.suggest("exit", "nav.suggest.exit",
                      {"course": c, "dist": dist, "clear": clear, "area": self.game.area_name,
@@ -196,6 +199,10 @@ class ExitMixin:
                       **({"depth": deep} if deep else {})},
                      order=order, cooldown=600 if self.exit_via else 1200,
                      level=Level.ESCAPE if self.game.knowledge.hunted(self.now) else Level.MISSION)
+
+    def _listening_astern(self) -> bool:
+        from ..sonar_room import SonarRoom
+        return not self.game.knowledge.hunted(self.now) and self.game.station(SonarRoom).listening_astern()
 
     def exit_depth(self) -> int | None:
         """Under isen och grundare än kölarna (7.2): djupet vägen ut ska gå på. Förut föreslog navigatören vägen ut på
@@ -218,9 +225,11 @@ class ExitMixin:
         k = self.game.knowledge
         if sc is None or sc.escape_task is None:
             return f"kurs {fmt_course(c)}", None
-        if dist > EXIT_TRANSIT_NM and self.ship.ordered_speed < EXIT_TRANSIT_KN - 1 and \
+        # inte så fort att maskin genast ber om en knop mindre: grunt kaviterar vi redan i marschfart
+        kn = min(EXIT_TRANSIT_KN, int(cavitation_speed(min(self.ship.depth, self.ship.ordered_depth))))
+        if dist > EXIT_TRANSIT_NM and self.ship.ordered_speed < min(kn, EXIT_TRANSIT_KN - 1) and \
                 not k.threat_held() and not k.hunted(self.now):
-            return f"kurs {fmt_course(c)}, turbin, fart {EXIT_TRANSIT_KN}", EXIT_TRANSIT_KN
+            return f"kurs {fmt_course(c)}, turbin, fart {kn}", kn
         if self.ship.ordered_speed < EXIT_QUIET_KN:
             # stilla (på botten, stoppade): hot i plottet, så tyst fart ut i stället för marschfart
             return f"kurs {fmt_course(c)}, fart {EXIT_QUIET_KN}", EXIT_QUIET_KN

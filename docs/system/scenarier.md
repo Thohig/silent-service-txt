@@ -316,7 +316,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   fart 4` (inte medan de har oss, när navigatören styr, `steer`/`vak`, eller mot kortets land, `course_safe`); ligger vi 2 min på den kursen utan ny kontakt säger sonar att det är tomt och föreslår kursen och
   farten tillbaka (`sonar.baffles.clear`), aldrig så fort att propellern kaviterar, och inte farten om ett annat råd om den följts under
   tiden (`_back_speed`). Går kaptenen annanstans glöms giren. Svarar han inte och ligger kvar i
-  lyssningsfarten påminner sonar en gång om farten efter 10 min (`_back_again`), inte efter ett nej. Sonar ber om en gir i taget (`ONE_TURN_S`, 2 min). **Tappad akterut**
+  lyssningsfarten påminner sonar en gång om farten efter 10 min (`_back_again`), inte efter ett nej. Sonar ber om en gir i taget (`ONE_TURN_S`, 2 min).
+  Sonar ber inte om giren medan ett annat råd om kursen står eller är på väg (`_course_asked`).
+  Navigatören väntar med vägen ut medan sonar lyssnar akterut, och en minut efter att den bett om den gamla kursen (`listening_astern`, `BACK_HOLD_S`; inte under jakt).
+  Hemkallade (`Game.recalled`) föreslår sonar varken `fart 4` för att höra bättre eller en gir mot en tappad kontakt, vakthavande vill inte upp för en titt på stora fartyg, och vägen ut går i 8 knop men aldrig så fort att propellern kaviterar på djupet (`exit_order`; på 18 meter 6, också den som går i 5 får rådet). **Tappad akterut**
   (`_astern_lost_watch`): en kontakt sonar tappat de senaste 30 min som enligt plottet (annars sista bäringen) ligger
   i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd.
   Plottets nästa ben får lägga kontakten akterut: att hålla skuggaren utanför döda sektorn (prövat 2026-11-26) gav
@@ -707,7 +710,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Mot en snabb båt är mattan längre (`CARPET_F`), och fem fällningar räknas inte av förrådet (`FAST_FREE`). Under 12 knop, och i fred och kris, gäller allt som förut.
   Besättningens råd i ett pass är aldrig fortare än 10 knop (`stations/passage.PASS_RUN_KN`: sprinten under jakt och starpoms fart på `direktiv snabb`), så att den som
   följer dem aldrig tas för en snabb båt. Går vi redan fortare när jakten börjar föreslår de att vi saktar. Har vi gått minst 12 knop den senaste kvarten säger starpom en gång att det troligen
-  var farten de hörde (`_speed_heard`), och det står i lägesrapporten efter passet.
+  var farten de hörde (`_speed_heard`), och det står i lägesrapporten efter passet. Har vi redan saktat säger han "håll farten nere", och under en kvart från det vi senast gick så fort
+  (`was_loud`) föreslår vakthavande bara djupet, eller en kurs bort från pingaren när vi redan är djupt nog, inte turbin och fart 10 igen, också när rådet redan låg i kön. Faller laddningarna nära gäller rådet om fart ändå.
   **Besättningens råd i passet:** ingen föreslår en fix (`FIXES`; kaptenen får beordra en). Plottets ben är en plan: tio minuter, inget från sonar emot, sedan
   "Tillbaka på vår väg" från navigatören, och nästa ben tidigast 35 min efter det förra (`on_leg`, `leg_gap`). Inom 3 nm från hydrofonlinjen, eller där kortet är för grunt för djupet, föreslår ingen en gir (`at_line`, `_shoal_near`), och sonar följer samma plan (`hold_course`). Ryggen i Färö-Islandspassagen
   tas i ett steg ur kortet 6 nm framåt, och djupet föreslås igen när den är passerad (`_ridge`).
@@ -855,7 +859,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     dålig lösning om läget är känt på 2 nm, och på ett fynd som är högst 2 h gammalt. Klart (`rapporterad`) när rapporten bär en ubåt klassad "atomdriven", inte sovjetisk,
     inom 10 nm från platsen; staben svarar inom en minut, också när det är fel ubåt. Missat efter 3 h. I krig får den sänkas, men den skjuter bara om den hört
     oss skjuta, som områdets andra jaktubåtar.
-  - *Övningsduellen* (`övningsduell`; fred och kris, två kaptener inne utan uppdrag, 6–24 nm isär): båda får ordern vid samma tillfälle, med
+  - *Övningsduellen* (`övningsduell`; fred och kris, två kaptener inne utan uppdrag och utan stabens fråga om ett gemensamt, `_pair_of`, 6–24 nm isär): båda får ordern vid samma tillfälle, med
     den andras namn och en mötesplats mitt emellan. (Ett undantag från regeln att kamraters lägen aldrig visas ombord, bara för övningsduellen: kaptenens beslut 2026-12-23.) Den som först rapporterar den andra har vunnit. En "trolig ubåt" räcker där, och staben, som vet var
     dess egna båtar är, säger till om det är fel ubåt. Oavgjort efter 4 h; inställd när kriget kommer eller den andra kaptenen varit borta i 15 min.
     **Övningstorpederna** (ÖT, 2026-12-24, `torpedo_room/drill.py`): en övningstorped som går under den andras skrov avgör också övningen

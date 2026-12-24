@@ -44,3 +44,12 @@ def test_no_convoy_look_in_fog_the_periscope_just_saw():
     peri.seen_visibility = (g.now - FOG_MEMORY_S - 1, 0.7)   # för gammalt: vädret kan ha ändrats
     off._convoy_watch()
     assert "convoy_up" in off._suggested
+
+
+def test_no_convoy_look_when_the_staff_has_called_us_home(monkeypatch):
+    """Provköraren, norska hem, slump frö 3: hemkallade, och vakthavande ville upp från 120 meter för att se vart fartygen styrde."""
+    g, off = _officer()
+    off._air_close_t = -10**9
+    monkeypatch.setattr(g, "recalled", lambda: True)
+    off._convoy_watch()
+    assert "convoy_up" not in off._suggested

@@ -528,3 +528,53 @@ def test_the_final_report_counts_the_damages_folded_into_one_line():
     more = next(r for r in reports if r.type == "damage.more")
     rows = dict(g.logbook.report(g.now, g.knowledge)["rows"])
     assert rows["Skador"] == f"{1 + more.data['count']} skaderapporter"
+
+
+def _cut_down(g):
+    """9 knop på turbinen, och en skada med snabbstopp som tar farten till 1,5."""
+    own = g.world.own
+    own.state.depth = own.state.ordered_depth = 100.0
+    g.command("turbin, fart 9")
+    g.tick()
+    own.sys.health["propulsion"] = 0.0
+    own.scram("tryckvågorna")
+    for _ in range(3):
+        g.tick()
+    assert own.state.ordered_speed == pytest.approx(1.5)
+    return own
+
+
+@pytest.mark.parametrize("threat, order", [(False, "turbin, fart 9"), (True, "fart 4")])
+def test_the_engine_room_gives_the_speed_back_when_it_can(threat, order, monkeypatch):
+    """Passet i krig: reaktorn och framdrivningen lagades, och båten låg kvar i 1,5 knop i tre timmar utan att någon sade något."""
+    g, reports = _game()
+    own = _cut_down(g)
+    back = lambda: [r.data["order"] for r in reports if r.type == "eng.suggest.speed_back"]     # noqa: E731
+    for _ in range(60):
+        g.tick()
+    assert not back()                                       # det går inte än
+    monkeypatch.setattr(type(g.knowledge), "threat_held", lambda self: threat)
+    own.sys.reactor, own.sys.health["propulsion"] = "online", 0.8
+    for _ in range(60):
+        g.tick()
+    assert back() == [order]
+
+
+@pytest.mark.parametrize("own_order", ["fart 1", "stopp", "smygmotor"])
+def test_a_speed_the_captain_chose_himself_is_left_alone(own_order):
+    g, reports = _game()
+    own = _cut_down(g)
+    g.command(own_order)
+    own.sys.reactor, own.sys.health["propulsion"] = "online", 1.0
+    for _ in range(60):
+        g.tick()
+    assert not any(r.type == "eng.suggest.speed_back" for r in reports)
+
+
+def test_the_speed_cut_by_damage_survives_a_save():
+    import json
+    g, _ = _game()
+    _cut_down(g)
+    from sim.stations.engineering import EngineeringStation
+    back = Game.from_state(json.loads(json.dumps(g.to_state())))
+    assert back.station(EngineeringStation)._cut_kn == 9.0

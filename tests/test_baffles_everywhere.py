@@ -2,6 +2,9 @@
 kontakter akterut, skydden för lyssningsgiren, vakthavandes nej till periskopdjup under stark radar,
 navigatörens blick framåt med bestickets osäkerhet."""
 import random
+from types import SimpleNamespace
+
+import pytest
 
 from sim.events import ReportDelivered
 from sim.game import Game
@@ -177,3 +180,83 @@ def test_no_baffle_turn_while_heading_for_a_named_place():
     for _ in range(15 * 60):
         g.tick()
     assert "sonar.suggest.clear_baffles" not in said
+
+
+def _called_home(monkeypatch, depth=100.0, speed=8.0):
+    """Hemkallade med vägen ut söderut i `speed` knop, på öppet hav utan kontakter."""
+    g, reports = _game()
+    g.world.spawners.clear()
+    g.world.contacts, g.world.ais = [], []
+    st = g.world.own.state
+    st.course = st.ordered_course = 180.0
+    st.speed = st.ordered_speed = speed
+    st.depth = st.ordered_depth = depth
+    monkeypatch.setattr(g.scenario, "escape_task", "hem")
+    monkeypatch.setattr(g.scenario, "escape_margin_nm", 0.0)
+    g.knowledge.order_tasks = frozenset({"hem"})
+    nav = g.station(NavigationStation)
+    monkeypatch.setattr(nav, "exit_route", lambda: (180.0, 14.0, False))
+    assert g.recalled() and g.escape_ready()
+    return g, reports, nav
+
+
+def test_the_navigator_lets_sonar_finish_listening_astern_on_the_way_home(monkeypatch):
+    """Hemkallade: sonar fick ja till "kurs 210, fart 4", och 5–30 s senare avbröt navigatören med turbinen i 8 knop."""
+    from sim.stations.baffles import BACK_HOLD_S
+    g, reports, nav = _called_home(monkeypatch, speed=4.0)
+    sonar = g.station(SonarRoom)
+    exits = lambda: [r for r in reports if r.type == "nav.suggest.exit"]       # noqa: E731
+    g.world.time += 3600
+    sonar._clear_plan, sonar._clear_asked_t = (240, 180.0, 8), g.now
+    g.world.own.state.ordered_course = g.world.own.state.course = 240.0
+    _run(g, 100)
+    assert sonar.listening_astern() and not exits()
+    assert not any(p.type == "nav.suggest.exit" for p in nav.idle_proposals())
+    _run(g, 60)                                            # tomt akterut: sonar säger vägen tillbaka själv, navigatören väntar på svaret
+    assert [r.data["order"] for r in reports if r.type == "sonar.baffles.clear"] == ["kurs 180, fart 8"] and not exits()
+    _run(g, BACK_HOLD_S + 30)                              # kaptenen svarade inte: då säger navigatören sitt
+    assert exits()
+
+
+def test_sonar_does_not_slow_us_down_on_the_way_home(monkeypatch):
+    g, reports, _ = _called_home(monkeypatch)
+    sonar = g.station(SonarRoom)
+    assert sonar._suggest_slow() and not any(p.type == "sonar.suggest.slow" for p in sonar.idle_proposals())
+    _lost_astern(g)
+    _run(g, 90)
+    assert not any(r.type in ("sonar.suggest.slow", "sonar.suggest.astern_lost") for r in reports)
+
+
+def test_the_way_home_is_never_so_fast_that_we_cavitate(monkeypatch):
+    """På 28 meter föreslog navigatören 8 knop och maskin en minut senare 7."""
+    g, _, nav = _called_home(monkeypatch, depth=28.0, speed=4.0)
+    assert nav.exit_order(180.0, 14.0) == ("kurs 180, turbin, fart 7", 7)
+    g.world.own.state.depth = g.world.own.state.ordered_depth = 100.0
+    assert nav.exit_order(180.0, 14.0) == ("kurs 180, turbin, fart 8", 8)
+
+
+@pytest.mark.parametrize("depth, speed, want", [(18.0, 5.0, 6), (0.0, 5.0, 6), (18.0, 6.0, None), (100.0, 7.0, None)])
+def test_the_way_home_in_shallow_water_still_gets_a_speed(depth, speed, want, monkeypatch):
+    """I 5 knop på 18 meter sade navigatören inget alls på väg hem: gränsen räknades från farten som inte kaviterar där (6)."""
+    g, _, nav = _called_home(monkeypatch, depth=depth, speed=speed)
+    assert nav.exit_order(180.0, 14.0)[1] == want
+
+
+@pytest.mark.parametrize("where", ["kön", "väntande", "obesvarat", None])
+def test_sonar_does_not_ask_for_a_turn_while_an_advice_on_the_course_stands(where, monkeypatch):
+    """Nord-3, hemkallade: navigatörens "kurs 270" och sonars gir kom samma sekund, och efter lyssningen ville sonar tillbaka till
+    kursen före vägen ut."""
+    g, _, _ = _called_home(monkeypatch)
+    sonar = g.station(SonarRoom)
+    g.world.time += 3600
+    sonar._straight_course, sonar._straight_since = 180.0, g.now - 1300
+    r = SimpleNamespace(kind="suggest", data={"order": "kurs 270"})
+    if where == "kön":
+        monkeypatch.setattr(g.queue, "queued", lambda: [r])
+    elif where == "väntande":
+        g.held = r
+    elif where == "obesvarat":
+        g.suggestion = ("kurs 270", "", g.now)
+    g.world.time -= g.now % 5
+    sonar._baffles_watch()
+    assert (sonar._clear_plan is None) is (where is not None)

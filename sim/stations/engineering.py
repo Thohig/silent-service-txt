@@ -259,6 +259,8 @@ PHRASES = {
     f"Kapten, maskin. Vi kaviterar, vi hörs långt. Föreslår fart {kn(d['speed'])} knop.",
     "eng.cavitating": lambda d: f"Kapten, maskin. Vi kaviterar, vi hörs långt. Det går över på väg ned mot {d['depth']:.0f} meter.",
     "eng.suggest.restart": lambda d: "Kapten, maskin. Föreslår omstart av reaktorn.",
+    "eng.suggest.speed_back": lambda d: f"Kapten, maskin. Framdrivningen orkar mer igen, och vi går i {kn(d['now'])} knop sedan skadan. "
+    f"Föreslår {'turbin, ' if d['turbine'] else ''}fart {d['speed']}.",
     "eng.suggest.blow": lambda d: f"Kapten, maskin! Vi tar in vatten och sjunker, "
     f"{d['flooding']:.0f} ton ombord. Föreslår nödblåsning!",
     "eng.suggest.lift": lambda d: f"Kapten, maskin! De bombar oss på botten, de har vårt läge. "
@@ -444,6 +446,8 @@ RU_PHRASES = {
        f"Предлагаю ход {R.count(d['speed'], R.KNOT)}."),
     "eng.cavitating": lambda d: f"{R.CAPTAIN}, пульт. Кавитируем, нас слышно далеко. На глубине пройдёт.",
     "eng.suggest.restart": lambda d: f"{R.CAPTAIN}, пульт. Предлагаю ввести реактор.",
+    "eng.suggest.speed_back": lambda d: f"{R.CAPTAIN}, механик. Движение восстановлено. Предлагаю {'турбину и ' if d['turbine'] else ''}"
+    f"ход {R.count(d['speed'], R.KNOT)}.",
     "eng.suggest.blow": lambda d: f"{R.CAPTAIN}, пульт! Принимаем воду и тонем, "
     f"{round(d['flooding'])} тонн внутри. Предлагаю аварийное продувание!",
     "eng.suggest.lift": lambda d: f"{R.CAPTAIN}, пульт! Бомбят нас на грунте, место наше знают. "
@@ -466,6 +470,7 @@ SPRINT_MIN_DEPTH = 100
 SLIP_MIN_KN = 5             # bombade i grunt vatten: så fort måste det gå för att vara värt det (`slip_away`)
 SPRINT_RUNNING_KN = 10      # så fort på turbinen: vi springer redan
 SPRINT_DEEPEST = 290        # ett beordrat djup ned hit duger lika bra (sonars undanmanöver går ofta djupare)
+STUCK_KN = 4                # långsammare än så i en fart skadorna satt: maskin föreslår den gamla när det går igen (`_speed_back`)
 CREEP_AFTER_HUNT_S = 600    # smygmotor föreslås inte förrän jakten varit tyst så här länge
 CAVITATING_SAY_S = 600      # kaviteringen på väg ned, när rådet om farten väntar: högst så här ofta
 SMOKE_SEARCH_AFTER_VAK_S = 300   # röken: "ingen öppning" sägs inte så nyss efter förslaget om en
@@ -507,6 +512,42 @@ class EngineeringStation(Station):
         self._inspected_last: tuple | None = None   # förra inspektionens anmärkningar och tid
 
 
+    # klassvärden för äldre sparfiler
+    _was_kn: float | None = None            # den beordrade farten förra sekunden (None: en order har just ändrat den)
+    _cut_kn: float | None = None            # farten före skadan eller snabbstoppet som sänkte den, tills kaptenen beordrar en ny
+
+    def _note_cut(self) -> None:
+        """Skadorna sänker den beordrade farten till den högsta vi orkar (`OwnShip.update`), och den höjs aldrig av sig själv."""
+        own, kn_ = self.own, self.own.state.ordered_speed
+        weak = not own.power or own.turbine_fire or own.sys.health["propulsion"] < 1
+        if weak and self._was_kn is not None and kn_ < self._was_kn and abs(kn_ - own.max_speed()) < 0.05:
+            self._cut_kn = max(self._cut_kn or 0.0, self._was_kn)
+        elif self._cut_kn is not None and kn_ >= self._cut_kn:
+            self._cut_kn = None
+        self._was_kn = kn_
+
+    def _speed_back(self) -> tuple[str, dict] | None:
+        """Farten igen när framdrivningen orkar, om skadan sänkte den och inte kaptenen: båten låg annars kvar i 1,5 knop i timmar. Med ett
+        hot i plottet det elmotorn ger, annars turbinen, aldrig så att propellern kaviterar."""
+        own, st, k = self.own, self.own.state, self.game.knowledge
+        if self._cut_kn is None or st.ordered_speed >= STUCK_KN or st.ordered_astern or own.sys.on_bottom or own.sys.settle or \
+                k.hunted(self.now) or not self._hunt_quiet():
+            return None
+        from .navigation import NavigationStation
+        if self.game.station(NavigationStation).vak is not None:
+            return None
+        turbine = own.power and not own.turbine_fire and not k.threat_held()
+        depth = min(st.depth, st.ordered_depth)
+        speed = min(int(self._cut_kn), int(own.turbine_max_speed() if turbine else own.max_speed()))
+        if not own.surfaced:
+            speed = min(speed, int(acoustics.cavitation_speed(depth)))
+        if (cap := self._pass_kn()) is not None:
+            speed = min(speed, cap)
+        if speed < st.ordered_speed + 2:
+            return None
+        turbine = turbine and own.sys.propulsion != "turbine"
+        return ", ".join([*(["turbin"] if turbine else []), f"fart {speed}"]), {"speed": speed, "turbine": turbine, "now": st.ordered_speed}
+
     def intercept(self, order: Order) -> bool:
         """Nödblåsning utan vatten i båten eller djupfara: fråga en gång (`confirm_once`)."""
         if not isinstance(order, EmergencyBlow):
@@ -519,6 +560,12 @@ class EngineeringStation(Station):
 
     def on_order(self, order: Order) -> None:
         own = self.own
+        from .navigation.common import SetSpeed
+        if isinstance(order, SetPropulsion) or isinstance(order, SetSpeed) and not order.astern:
+            self._was_kn = None
+            if not (isinstance(order, SetPropulsion) and order.mode == "turbine" or
+                    isinstance(order, SetSpeed) and order.speed > own.max_speed()):     # en fart vi inte orkar nekas: den gamla gäller
+                self._cut_kn = None
         match order:
             case SetPropulsion(mode="turbine") if own.turbine_fire:
                 self.say("eng.refused", {"reason": "det brinner i turbinrummet"})
@@ -815,6 +862,8 @@ class EngineeringStation(Station):
         if s.on_bottom or s.settle or own.surfaced or not own.power or s.dmg.planes_jam:
             return None
         speed = min(int(acoustics.cavitation_speed(depth)) - 1, int(own.turbine_max_speed()))
+        if (cap := self._pass_kn()) is not None:
+            speed = min(speed, cap)             # i ett bevakat pass: aldrig så fort att det hörs långt (som `sprint`)
         return {"speed": speed, "depth": depth, "depth_ok": True} if speed >= max(SLIP_MIN_KN, st.ordered_speed + 2) else None
 
     def _pass_kn(self) -> int | None:
@@ -954,6 +1003,7 @@ class EngineeringStation(Station):
                 self.say("eng.inspected", {"remarks": remarks, "leak": s.leak_rate > 0})
             self._inspected_last = (found, self.now)
 
+        self._note_cut()
         for m in self.game.crew.values():           # röken påverkar alla ombord
             m.traits["smoke"] = s.smoke
         self._smoke_advice()
@@ -991,3 +1041,6 @@ class EngineeringStation(Station):
                 not own.surfaced and self.game.knowledge.tracks and \
                 self.game.knowledge.threat_held() and self._hunt_quiet():
             self.suggest("creep", "eng.suggest.creep", order="smygmotor", cooldown=3600, level=Level.ESCAPE)
+        elif (p := self._speed_back()) is not None:
+            order, data = p
+            self.suggest("speed_back", "eng.suggest.speed_back", data, order=order, cooldown=1200, level=Level.MISSION)

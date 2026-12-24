@@ -821,7 +821,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                                 {"depth": s.depth, "to": up}, cooldown=300, level=Level.SAVE))
         size = self.area_nm
         if self.game.escape_nm is not None:
-            if self.game.escape_ready() and (route := self.exit_route()) is not None:
+            if self.game.escape_ready() and not self._listening_astern() and (route := self.exit_route()) is not None:
                 c, dist, clear = route
                 order, speed = self.exit_order(c, dist)
                 deep = self.exit_depth()

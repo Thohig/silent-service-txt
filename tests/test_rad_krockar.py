@@ -50,6 +50,7 @@ def test_one_turn_at_a_time_for_the_dead_sector():
 @pytest.mark.parametrize("wait,asks", [(ONE_TURN_S - 5, False), (ONE_TURN_S + 5, True)])
 def test_the_listening_turn_waits_after_the_other(wait, asks):
     g = _task_game(depth=60.0)
+    g.suggestion = None                                 # navigatörens "kurs mot konvoj 1": då väntar sonar också
     sonar, st = g.station(SonarRoom), g.boat.state
     st.speed = st.ordered_speed = 8.0
     st.course = st.ordered_course = 0.0

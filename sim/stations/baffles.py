@@ -29,6 +29,7 @@ CLEAR_COOLDOWN_S = 10 * 60
 ASTERN_LOST_S = 30 * 60        # en tappad kontakt så nyss hörd: sonar vill höra den igen
 ASTERN_MARGIN_DEG = 10.0       # ... och den ligger inom sektorn och så här mycket till
 ASTERN_COOLDOWN_S = 10 * 60
+BACK_HOLD_S = 60               # … och så länge har kaptenen på sig att svara på vägen tillbaka innan navigatören säger sitt
 ONE_TURN_S = 120               # sonar ber om en gir i taget: den ena för döda sektorn inte strax efter den andra
 TORPEDO_QUIET_S = 5 * 60       # så länge efter en torped (eller medan den troligen går akterut) ingen gir
 
@@ -126,7 +127,7 @@ class BafflesMixin:
         if nav is not None and nav.heading_for is not None and \
                 abs(angle_diff(st.ordered_course, nav.heading_for[1])) < 5:
             return      # "kurs mot övningsområdet": övningen sa tillbaka dit var tionde minut (frö 51)
-        if self._held_course() or self.now - self._astern_t < ONE_TURN_S:
+        if self._held_course() or self.now - self._astern_t < ONE_TURN_S or self._course_asked():
             return
         first = 1 if (self.now // CLEAR_COOLDOWN_S) % 2 == 0 else -1
         course = None
@@ -147,6 +148,15 @@ class BafflesMixin:
             self._clear_known = set(self.game.knowledge.tracks)   # allt sonar redan känner
             self._clear_new = False
 
+    def _course_asked(self) -> bool:
+        """Står ett råd om kursen obesvarat, eller är på väg? Då är den gamla kursen snart fel att gå tillbaka till (hemkallade: "kurs 270"
+        och sonars gir samma sekund, och sedan "tomt akterut, kurs 015 igen", bort från vägen ut)."""
+        g = self.game
+        orders = [r.data.get("order") for r in (*g.queue.queued(), *([g.held] if g.held is not None else [])) if r.kind == "suggest"]
+        if (sug := g.active_suggestion()) is not None:
+            orders.append(sug[0])
+        return any(o and "kurs " in o for o in orders)
+
     def _held_course(self) -> bool:
         """Har navigatören en plan för kursen genom ett pass (`PassageStation.hold_course`)? Då föreslår sonar ingen gir."""
         from .passage import PassageStation
@@ -165,6 +175,8 @@ class BafflesMixin:
         if k.hunted(self.now) or k.torpedo_alarm(self.now, window=TORPEDO_QUIET_S) or st.speed < 0.5 \
                 or self.own.surfaced:
             return
+        if self.game.recalled():
+            return              # på väg hem söker vi inte upp någon
         if self._clear_plan is not None:
             return              # vi lyssnar redan akterut, eller har just bett om det: först den giren, och vägen tillbaka
         nav = self._navigator()
@@ -209,6 +221,11 @@ class BafflesMixin:
         return self.now - self._clear_asked_t > 60 and not self._clear_pending() and (
             abs(angle_diff(st.ordered_course, planned)) > STRAIGHT_DEG
             or (nav is not None and (nav.steer is not None or nav.vak is not None)))
+
+    def listening_astern(self) -> bool:
+        """Lyssnar sonar akterut nu (från förslaget om giren tills det är tomt), eller har den just bett om den gamla kursen? Då väntar
+        navigatören med vägen ut: hemkallade avbröt den lyssningen några sekunder efter kaptenens ja."""
+        return self._clear_plan is not None or self.now - self._back_t < BACK_HOLD_S
 
     def _back_speed(self, kn: int) -> int | None:
         """Farten att gå tillbaka till: den före giren, men inte så att propellern kaviterar här. None: ett annat råd om farten har

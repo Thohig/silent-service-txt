@@ -26,10 +26,11 @@ uv run python kalibrering/sok.py lyssna --larm
 fred, kris eller krig, och `orakel.HavsOrakel` larmar mot sanningen med reglerna ur det granskarna hittade för hand 22–23 december
 (modulens text räknar upp dem). Botarna: `ja`, `nej`, `passiv`, `slump` (kaptenens egna order och ja på vartannat råd) och `borta`
 (två båtar i rummet, kaptenerna loggar ut och in, starpom har befälet: `varldsorakel.py`, som har samma regler per båt), och `stavfel` (som `slump`, med skrivfel i varannan order,
-också i hytten). Ett undantag i klockan är ett larm och stoppar inte körningen.
+också i hytten). `skede=hem` (bara haven) löser krisen efter en kvart och kallar hem alla, så att vägen ut spelas; snabbt läge har ett sådant
+spel per hav med ja-boten, fullt läge alla botar utom `borta`. Ett undantag i klockan är ett larm och stoppar inte körningen.
 
 ```bash
-PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven                              # snabbt: 30 spel à 3 h, ~3,5 min på 4 kärnor
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven                              # snabbt: 40 spel à 3 h, ~4 min på 4 kärnor
 PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven hav=nord3 skede=krig bot=ja frön=221-224 timmar=12
 PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven … mot=02d7c5b               # samma prov på en äldre commit
 PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven uppdrag=duell frön=1-24     # med uppdraget mot utan, från samma läge
@@ -939,23 +940,34 @@ av passen: ja 12 % ut och 25 % in, verktyg 12 och 22 %. Median 55–57 min i tid
 
 I de flesta av de 8 pass av 32 där ja-boten först hördes vid Björnö låg den på ett ben snett över eller längs linjen. Mediantiden är som förut 27–30 min.
 
-**Full fart** (kaptenens beslut 2026-12-23, `passteatern._Ahead`). Krig, frön 65–96, båda passen och hållen, 128 pass per bot. `rusa` håller 28 knop på 100 m,
-`ångra` saktar när jakten märks och följer sedan råden. "Kvar": skadad och inte ute efter nio timmar.
+**Full fart** (kaptenens beslut 2026-12-23, `passteatern._Ahead`; bara i krig). Båda passen och hållen, lika många pass i varje ruta. `rusa` håller 28 knop på
+100 m, `ångra` saktar när jakten märks och följer sedan råden. "Kvar": skadad och inte ute efter nio timmar.
 
-| Bot | Angripen | Förlorad | Kvar | Mål för förluster |
-|---|---|---|---|---|
-| rusa | 128 av 128 | **18 (14 %)**, 4–5 av 32 i varje ruta | 8 | 15–30 % |
-| ångra | 128 av 128 | 2 (2 %) | 2 | högst 10 % |
-| ja | 19 | 0 | 0 | högst 1 av 16 |
-| smyg | 12 | 1 (samma förlust utan regeln) | 4 | som förut |
-| rusa och ångra, fred och kris (frön 65–72, 128 pass) | 104 | 0 | 0 | 0 |
+| Bot | Frön | Pass | Förlorad | Kvar | Mål för förluster |
+|---|---|---|---|---|---|
+| rusa | 600–695 | 384 | **65 (17 %)**: Björnö 15 och 21, GIUK 16 och 13 av 96 | 50 | 15–30 % |
+| ångra | 600–631 | 128 | 1 (1 %) | 2 | högst 10 % |
+| ja | 400–431 | 128 | 0 (utläggning 7: 0) | 0 | högst 1 av 16 |
+| smyg | 400–431 | 128 | 0 (utläggning 7: samma pass, sekund för sekund) | 4 | som förut |
+| alla fyra, fred och kris | 400–407 | 256 | 0 | 0 | 0 |
 
-På hopslagningen till utläggning 8 (2026-12-24, frön 1–40, 80 pass per pass och bot, på Macen): rusa förlorade 12 vid Björnö (15 %) och 5 i
-GIUK (6 %), 11 % tillsammans. Utläggning 7 med samma skript, frön 1–16: 0 av 64. Kaptenen lät den följa med; GIUK höjs mot målet i utläggning 9.
+Ja-boten anfölls i 16 pass av 128 (utläggning 7: 15), med 18 fällningar mot 15. I fred och kris fälls lika många signalladdningar mot `rusa` och `ångra`
+som i utläggning 7 (48 på 128 pass). Raden för fred och kris är mätt med 2,7 gånger så många laddningar: där gäller regeln inte.
 
-**Målet 15 % nås inte riktigt.** Med 22 laddningar i stället för 18 (frön 97–128) blev det också 18 av 128: en träffad båt saktar av skadorna, och under 12 knop
-är den ingen snabb båt längre. Före regeln förlorades 0 av 128 med `rusa`. Smyg hördes av linjen i 0–9 % med de här fröna (6–19 % med frön 1–16).
-Vägen dit (frön 17–28, 48 pass): förhåll men ingen väntan 1–6 förlorade; fartygen saktar framför båten och nio laddningar 6; med elva, frön 33–64 vid Björnö, 5 av 64.
+**Vägen dit** (28 knop i krig; "oanvända": frön som inte valt nivån):
+
+| Version | Frön | Förlorad |
+|---|---|---|
+| före granskningens rättelser | 400–495, oanvända | 59 av 384 (15 %) |
+| rättelserna, matta × 2,0 | 330–369 | 16 av 160 (10 %) |
+| rättelserna, matta × 2,7 (utläggning 8) | 330–369, valde nivån | 30 av 160 (19 %) |
+| samma | 400–495, oanvända | 36 av 384 (9 %) |
+| matta × 4,0 | 500–547, valde nivån | 40 av 192 (21 %) |
+| **matta × 4,0** | 600–695, oanvända | **65 av 384 (17 %)** |
+
+Lärdom: 160 pass räcker inte för att välja mellan 10 och 20 %, och fröna som valde nivån säger för mycket. Fartygets egna ekon efter 60 s i stället för 90
+gav 31 av 192, båda tillsammans 44. Fler fria fällningar (`FAST_FREE` 9) och mindre fel i linjens kurs gav inget. På Macen, utläggning 8, frön 1–40:
+12 av 80 vid Björnö och 5 av 80 i GIUK (11 %).
 
 **Skadad båt i krig** (skrovet 60 %, framdrivningen skadad; båda passen, båda hållen, 64 pass per bot; inget mål): förlorade ja 0, smyg 1, verktyg 3,
 passiv 7, fort 7. Många är "kvar" vid mätningens tak på nio timmar, eftersom de går runt 3 knop. Med 16 timmar kom 11 av 12 prövade ut (en

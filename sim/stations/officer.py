@@ -422,6 +422,8 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
             return True     # mycket stark radar nyss: masterna syns (fixen tas mot botten i stället)
         if not self.game.knowledge.hunted(self.now) or self.own.sys.smoke >= SMOKE_MUST_VENT:
             return False
+        if self._slow_holds(order):
+            return True     # kaptenen saktade medan rådet låg i kön, eller medan det stod
         from ..orders import split_orders
         from .engineering import Ventilate
         from .navigation.common import GoToOpening, SetDepth, TakeFix
@@ -627,6 +629,8 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
         if st.depth > PERISCOPE_DEPTH + 1:
             # spaningen: eskorten pingar hela tiden, och väntan på tystnad (`advice.masts_hold`) höll oss nere tills styrkan gått
             # förbi. Titten är uppdraget: vi går upp när plottet inte har ett örlogsfartyg nära, och säger risken
+            if self.game.recalled():
+                return              # på väg hem: inget att söka upp
             radio = self._radio()
             scout = radio.scouting()
             if not held_back and not (scout and (radio.warship_near() or any(r.why == "ship" for r in self.game.mast_risks()))):
