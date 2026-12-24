@@ -203,9 +203,9 @@ def test_rerunning_what_fell(forsta):
 
 
 def test_the_words_say_when_it_is_not_everything():
-    bas = {"gron": True, "fallna_ur": None, "korda": 3, "hoppade": 9, "mot": ["a" * 40]}
+    bas = {"gron": True, "fallna_ur": None, "korda": 3, "hoppade": 9, "hoppade_jobb": ["klient"], "mot": ["a" * 40]}
     assert ci.slutord({**bas, "hela": True}).startswith("Allt gick igenom")
-    assert "9 hoppades över" in ci.slutord({**bas, "hela": False}) and "aaaaaaaaa" in ci.slutord({**bas, "hela": False})
+    assert "9 tester och 1 jobb hoppades över" in ci.slutord({**bas, "hela": False}) and "aaaaaaaaa" in ci.slutord({**bas, "hela": False})
     assert "Allt" not in ci.slutord(None)
 
 

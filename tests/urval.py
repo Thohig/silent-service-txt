@@ -258,14 +258,19 @@ def sammanfattning(plan: dict, delar: list[dict], fel: list[str], bevis: dict) -
     utfall = Counter(p["utfall"] for d in delar for p in d["tester"].values())
     s = [sum(p["s"] for p in d["tester"].values()) for d in delar]
     vagg = [d["s"] for d in delar]
-    oklara = sum(1 for t in bevis["tester"].values() if t["ok"] and t["dep"] is None)
+    oklara = Counter(k.split("::")[0] for k, t in bevis["tester"].items() if t["ok"] and t["dep"] is None)
+    startade = sorted({f for d in delar for f, v in d["lasare"].items() if "process" in v})
     rader = [f"pytest: {utfall['passed']} gröna, {utfall['failed']} fallna, {utfall['skipped']} överhoppade av pytest själv"]
     if len(delar) > 1:
         snitt = sum(vagg) / len(vagg)
         rader.append(f"delarna: {', '.join(f'{x:.0f}' for x in vagg)} s, snitt {snitt:.0f}, längsta {100 * (max(vagg) / snitt - 1):+.0f} %"
                      f" (testsekunder {', '.join(f'{x:.0f}' for x in s)})")
     rader += hoppade_text(plan)
-    rader.append(f"{oklara} gröna tester har oklara beroenden och körs alltid.")
+    rader.append(f"{sum(oklara.values())} gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).")
+    if oklara:
+        rader.append("  " + ", ".join(f"{Path(f).stem.removeprefix('test_')} {n}" for f, n in sorted(oklara.items())))
+    if hjalp := [f for f in startade if not f.startswith("tests/test_")]:
+        rader.append(f"  startade också av: {', '.join(hjalp)}")
     rader += [f"FEL: {f}" for f in fel]
     fallna = sorted({t for d in delar for t, p in d["tester"].items() if p["utfall"] == "failed"})
     jobb = sorted(j for j, p in bevis["jobb"].items() if not p["ok"])

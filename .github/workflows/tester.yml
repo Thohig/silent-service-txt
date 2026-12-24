@@ -77,7 +77,7 @@ jobs:
 
   # --slow i sex delar (`urval.DELAR`, färre när lite är kvar), delade efter testernas uppmätta tid (planen, --shard i
   # tests/conftest.py), i varje del de längsta först, ett i taget till arbetarna (--maxschedchunk 1).
-  # Löparna är olika snabba (samma del 5–11 min), och det rår delningen inte på.
+  # Löparna är olika snabba (0,7–2 gånger) och det längsta testet går inte att dela (ett hav i 24 h, 5–11 min): det rår delningen inte på.
   # `--plan=` med likhetstecken: med mellanslag tar pytest filen för en sökväg till tester och läser aldrig tests/conftest.py.
   pytest:
     needs: plan

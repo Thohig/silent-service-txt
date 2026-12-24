@@ -232,7 +232,7 @@ def slutord(res: dict | None) -> str:
         return (f"Det som inte var grönt i körningen {res['fallna_ur']} är grönt nu ({res['korda']} tester). Det är INTE hela sviten:"
                 " kör tests/ci.py utan fallna= före commiten.")
     if not res["hela"]:
-        return (f"Grönt: {res['korda']} tester körda, {res['hoppade']} hoppades över som oförändrade sedan de var gröna"
+        return (f"Grönt: {res['korda']} tester körda, {res['hoppade']} tester och {len(res['hoppade_jobb'])} jobb hoppades över som oförändrade sedan de var gröna"
                 f" (mot {', '.join(x[:9] for x in res['mot'])}).")
     return "Allt gick igenom i Actions."
 
