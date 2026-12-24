@@ -36,6 +36,7 @@ FRAGOR = ("situation", "overview", "position", "engine room", "damage report", "
 NYCKELFALT = frozenset({"visible", "phase", "area", "to", "kind"})
 # slutrapportens uppgifter: klienten visar namnet utan numret (web/client/src/vyer/remsor.ts)
 UTAN_NUMMER = "slutet.war.tasks.name"
+LJUDET = "rooms.cues.name"
 OK = re.compile(r"\bone meter\b|Ö\d+")                # engelska, och vakens beteckning på kortet
 FALT = frozenset({"_typ", "speech"})
 
@@ -106,6 +107,8 @@ class Lasare:
                 continue
             self.sett.add((vag, t))
             if vag.rsplit(".", 1)[-1] in NYCKELFALT and t.replace("_", "").isalnum() and t == t.lower():
+                continue
+            if f"{namn}{vag}" == LJUDET:                 # ljudets namn i `rumsmix.json`, aldrig ett ord på skärmen
                 continue
             if f"{namn}{vag}" == UTAN_NUMMER:
                 t = t.rsplit(" ", 1)[0]
