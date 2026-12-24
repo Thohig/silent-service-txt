@@ -113,3 +113,38 @@ arbetsträd med koden som ska prövas: `cd <trädet>; K114_KOD=$PWD .venv/bin/py
 ### L8. Uppdragets tidsgräns löper under vilan (litet, kan vara meningen)
 - **Återskapa:** `delar_kredit.py slag=foto skede=fred vila=22000 fro=2` (och 3): "missad" 30 s efter väckningen.
 - **Orsak:** `sim/campaign.py:1291` räknar från `told_t`. **Rättelse:** skjut fram `told_t` med vilan, eller låt starpom säga det.
+
+### S7. Förbindelsen dör tyst under en överfart, och ingen märker det (stort)
+- **Spelaren märker:** "Starpom har befälet och ringer när vi är framme." Det ringer aldrig. Vanligt på telefon: skärmen släcks eller
+  nätet byts under resan. En omladdning hjälper, men ingenting säger det.
+- **Återskapa:** `klient_fryst_overfart.mjs overfart 110`: resan tog 20 s, och på 110 s (och 75 s vid omkörningen) kom ingen ny
+  förbindelse, trots `online` och `visibilitychange`. Kontrollen `… havet`: tillbaka efter 4 s.
+- **Orsak:** `web/client/src/anslutning.ts:444`: `hors` är falskt när `spel.overfart` är satt, så `vakta` och `vakna` gör inget, och
+  servern skickar inget livstecken under resan (`Server._cross`).
+- **Rättelse:** gå in igen när sidan vaknar under en överfart och när `resa_s` gått ut med marginal; helst livstecken också där.
+- **Utläggning 8:** ja.
+
+### S8. Världen började om under avbrottet, och skärmen säger det inte (stort)
+- **Spelaren märker:** fliken står öppen när en ny version börjar en ny värld (det händer vid utläggningen). Loggen säger bara
+  "Förbindelsen är tillbaka." Den gamla ordern och loggen står kvar, men båten, uppdraget och datumet är nya.
+- **Återskapa:** `klient_ny_varld.mjs` (och `… telefon`): servern stoppas, `kod` i `varldslaget.json` sänks, servern startas. Hälsningen
+  har `new_boat: true, epoch: 2, epoch_end: "driftsattning"`. Bild: `bilder/klient_ny_varld.png`.
+- **Orsak:** `web/client/src/skarm.ts:388`: slutraden, `bytt` och ordern visas bara vid den första hälsningen (`if (forst)`).
+- **Rättelse:** visa dem också när `new_boat` är sant eller epoken är en annan än förra hälsningens, och börja loggen om.
+- **Utläggning 8:** ja, om utläggningen börjar om världen; annars vid nästa slut.
+
+### L9. Klientens små fel
+Alla omkörda av mig i Chromium mot den byggda klienten.
+- **Lagringen nekad** (webbläsaren blockerar kakor): "K-114 laddar …" för alltid. `klient_lagring.mjs`; `main.ts:467` läser `localStorage` utan
+  `try`. Rättelse: `try` till en tom förvaring; beskedet finns redan. Bra att ha med i utläggning 8, en rad.
+- **Ja, Nej och "Be om fortare tid" förblir grå** om man trycker medan förbindelsen är nere. `klient_taktknapp.mjs`; `vyer/takt.ts`
+  (`Taktrad`) spärrar vid klicket och ritar inte om med samma `nyckel`. Rättelse: nolla `nyckel` vid hälsningen.
+- **Talet tiger i en ny värld**: en sort som redan lästs upp är tyst tills den nya klockan passerat den gamla (i provet sju dygn; larm hörs).
+  `klient_talet_tiger.mjs` (klassen `Tal` direkt, inte avlyssnad); `tal.ts:85`, `t - forra[0]` blir negativt. Rättelse: töm `sagt` vid ny hälsning.
+- **Varje vända till menyn lämnar en spelskärm i minnet**: 15 vändor ger 4,9 ⇒ 13,4 MB och 2 900 ⇒ 21 000 noder. `klient_minnet_i_menyn.mjs`
+  `dator`; `dom.ts:38` (`vidUpplosning`) och `mobil/yta.ts` (`foljYtan`) tas aldrig bort. Rättelse: ta bort dem i `stoppa()`.
+- **Loggen fylls när båten tagits i en annan flik**: en rad var åttonde sekund (9 på 48 s), så loggens 2 000 rader är borta efter drygt fyra
+  timmar. `klient_loggen_fylls.mjs dator`. Rättelse: skriv om samma rad och glesa ut försöken.
+- **Ett meddelande sidan inte kan läsa ger en ny anslutning i sekunden utan slut** (13 på 15 s). Kan hända efter en ny version med gammal
+  flik. `klient_okand_klass.mjs`; `anslutning.ts:290` nollar `forsok` vid varje hälsning. Rättelse: nolla efter en läst sändning, och be
+  spelaren ladda om sidan efter några försök.
