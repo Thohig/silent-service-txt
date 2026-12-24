@@ -22,7 +22,7 @@ SPRAK = ("sv", "en")
 FRASMODULER = ("allmant", "navigation", "befal", "maskin", "overfart", "plott", "radio", "rundtur", "sonar", "torped", "utkik")
 ORDMODULER = ("order", "platser", "vyer", "befal", "maskin", "navigation", "overfart", "radio", "rum", "rundtur", "scenarier", "slutrapport",
               "sonar", "torped", "utkik", "varlden", "meny", "klient",
-              "hytten", "staben", "slutet", "sidorna")
+              "hytten", "staben", "slutet", "sidorna", "kortnamn")
 
 Fras = Callable[[dict[str, Any]], str]
 

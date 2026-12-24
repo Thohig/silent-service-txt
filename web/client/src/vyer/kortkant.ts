@@ -2,6 +2,7 @@
 // kompassrosen med missvisningen 1962 och noterna. Sjömilen i havets kvadrat står kvar uppe och till vänster (sjokort.ts):
 // det är dem besättningen säger.
 import { svg } from "../dom";
+import { T, Ti } from "../sprak";
 import type { Omgivning } from "../sjokortsdata";
 import { satt } from "./fastlager";
 import { bakat, framat } from "./projektion";
@@ -22,7 +23,7 @@ const tal = (x: number) => String(x).replace(".", ",");
 /** 67° 30′ N, 10° Ö; `min` är bågminuter, norr och öst plus. */
 export function grader(min: number, plus: string, minus: string): string {
   const a = Math.abs(Math.round(min)), g = Math.floor(a / 60), m = a % 60;
-  return `${g}°${m ? ` ${String(m).padStart(2, "0")}′` : ""}${a === 0 || (a === 10800 && plus === "Ö") ? "" : ` ${min > 0 ? plus : minus}`}`;
+  return `${g}°${m ? ` ${String(m).padStart(2, "0")}′` : ""}${a === 0 || (a === 10800 && plus !== "N") ? "" : ` ${min > 0 ? plus : minus}`}`;
 }
 
 const steget = (nmPerMinut: number, s: number) => STEG.find((m) => m * nmPerMinut * s >= STEG_PX) ?? STEG.at(-1)!;
@@ -86,7 +87,8 @@ export class Kortkant {
   plats(ram: Ram, o: Omgivning): { liten: boolean; rader: string[]; steg: number; x: number; y: number; ros: { x: number; y: number; r: number }; rutor: Ruta[] } {
     const { w, h } = ram, { v, hoger, ned } = this.kanter(ram, o), liten = w < 620 || h < 420;
     const m = Math.abs(o.missvisning), rader = liten ? [] : [...(ram.s <= 14 ? o.noter : []),
-      `Djup i meter${o.lod && ram.s <= 14 ? ", grova utanför ramen" : ""}.`, `Missvisning ${tal(m)}° ${o.missvisning < 0 ? "väst" : "öst"} (1962).`];
+      T(o.lod && ram.s <= 14 ? "Djup i meter, grova utanför ramen." : "Djup i meter."),
+      T(o.missvisning < 0 ? `Missvisning ${tal(m)}° väst (1962).` : `Missvisning ${tal(m)}° öst (1962).`)];
     const steg = [...SKALSTEG].reverse().find((s) => s * ram.s <= (liten ? 90 : 130)) ?? SKALSTEG[0]!;
     const bredd = Math.max(steg * ram.s + 90, ...rader.map((r) => r.length * NOT_PX)), hojd = 48 + rader.length * 14;
     let x = 40, y = h - 34;
@@ -118,7 +120,7 @@ export class Kortkant {
     const [slat, slon] = this.steg(ram, o), g = svg("g", {}, "k-kant"), { v, hoger, upp, ned } = this.kanter(ram, o);
     const upptaget = [...tagna, ...this.plats(ram, o).rutor];
     const fritt = (x0: number, x1: number, y: number) => !upptaget.some((r) => krockar(r, { x0, x1, y0: y - 7, y1: y + 7 }));
-    for (const m of kantmarken((x) => this.grad(ram, o, v + x, ned)[1] * 60, hoger - v, slon, (a) => grader(a, "Ö", "V"))) {
+    for (const m of kantmarken((x) => this.grad(ram, o, v + x, ned)[1] * 60, hoger - v, slon, (a) => grader(a, Ti("Ö", "grad"), Ti("V", "grad")))) {
       const x = v + m.px;
       if (x < 30 || x > hoger - 70) continue;
       g.append(svg("line", { x1: x, x2: x, y1: ned - 6, y2: ned }));

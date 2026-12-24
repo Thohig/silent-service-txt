@@ -250,3 +250,18 @@ def test_lodningarna_ligger_mellan_kurvorna(files, key):
             level = max((k for k, r in deep if _inside(r, x, y)), default=0)
             above = min((k for k, _ in deep if k > level), default=None)
             assert (v == -level // 100) if above is None else level < v * 100 < above, (x, y, v, level)
+
+
+def test_every_word_printed_on_the_chart_has_english(files):
+    """Namnen, lederna, vägarna, noterna och bottens slag når inte `utan_engelska` (de står i filer, inte i koden)."""
+    from sim import en
+    from sim.en.ord_kortnamn import LIKA, ORD
+    path, index = files
+    words = set(sjokortsfiler.BOTTOM_KINDS)
+    for entry in index.values():
+        if "omgivning" not in entry:
+            continue
+        d = json.loads((path / f"{entry['omgivning']}.json").read_text(encoding="utf-8"))
+        words |= {row[0] for part in ("namn", "leder", "vagar") for row in d[part]} | set(d["noter"])
+    assert sorted(w for w in words if w not in LIKA and f"{w}|kort" not in ORD and en.saknas(w)) == []
+    assert sorted(w for w in LIKA if w not in words) == []

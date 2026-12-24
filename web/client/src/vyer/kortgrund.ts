@@ -4,6 +4,7 @@
 // ur kusten och sjökortet, inte ur världen. Vägarna görs en gång och flyttas sedan; det som inte syns är av.
 import type { ChartView } from "../kontrakt";
 import { svg } from "../dom";
+import { T } from "../sprak";
 import type { Detalj, Omgivning, Sjokortsdata } from "../sjokortsdata";
 import { dela, satt } from "./fastlager";
 import type { Etikett } from "./kortritning";
@@ -73,7 +74,7 @@ export function lodningar(ram: Ram, o: Omgivning): Etikett[] {
     for (let i = Math.max(0, Math.floor((x0 - vx) / steg) - 1); i * m < l.n && vx + i * steg <= x1; i++) {
       const a = i * m + (j % 2 ? m >> 1 : 0), d = a < l.n ? l.djup[j * m * l.n + a]! : 0;
       if (!d || (d < 0 && (i % 2 || j % 2))) continue;      // "över" säger samma sak överallt: glesare
-      const text = d < 0 ? `över ${-d * 100}` : String(d * 100);
+      const text = d < 0 ? T(`över ${-d * 100}`) : String(d * 100);
       ut.push({ x: ram.x(vx + a * l.steg), y: ram.y(vy + j * steg), dx: 0, text, lager: -1.7, klass: "k-siffra ute", vanster: false, bredd: text.length * SIFFRA });
     }
   }

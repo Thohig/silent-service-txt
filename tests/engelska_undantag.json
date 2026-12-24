@@ -748,6 +748,9 @@
   "Escape",
   "Home"
  ],
+ "web/client/src/sjokortsdata.ts": [
+  "sjökortets detaljer: filen är inte hel"
+ ],
  "web/client/src/skarm.ts": [
   "(för 7 min sedan)",
   "(för 7 s sedan)",
@@ -788,8 +791,17 @@
   "har",
   "url(#batremsa-skrov)"
  ],
+ "web/client/src/vyer/fastlager.ts": [
+  "Mark",
+  "Track"
+ ],
  "web/client/src/vyer/knappar.ts": [
   "Level"
+ ],
+ "web/client/src/vyer/kortgrund.ts": [
+  "Track",
+  "k-djup d7",
+  "url(#7)"
  ],
  "web/client/src/vyer/kortritning.ts": [
   "Note",
