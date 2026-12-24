@@ -24,7 +24,7 @@ ORD: dict[str, str] = med_punkt({
     "ut från Poljarnyj": "out from Polyarny", "i övningsområdet": "in the exercise area",
     "Provturen": "The sea trial", "från kajen i Poljarnyj": "from the pier at Polyarny",
     "Krigspatrullen": "The war patrol", "första konvojen": "the first convoy",
-    "Världspatrullen norr om Kuba": "The world patrol north of Cuba", "Övningsduellen": "The exercise duel",
+    "Världspatrullen norr om Kuba": "The world patrol north of Cuba", "Övningsduellen": "The exercise duel", "Övningsduellen – nytt rum": "Exercise duel – new room",
     # ------------------------------------------------------------------ beskrivningarna
     "Kort variant": "Short version", "Kriget har börjat": "The war has begun",
     "Kubakrisen. Förbli oupptäckt för en amerikansk jagare i karantänlinjen.":

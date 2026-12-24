@@ -1615,3 +1615,4 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 :lang(en) .startmeny:not(.telefon) .val.fet .etikett { width: auto; flex: 1; }   /* "Introduction: October 1962" fyller kolumnen */
 :lang(en) .tavla .instr { grid-template-columns: 1.4em 11em auto minmax(0, 1fr); }
 :lang(en) .profil text { letter-spacing: -.06em; }
+:lang(en) .slutblad .besked > div::first-letter { text-transform: uppercase; }        /* "the Norwegian Sea, …" */

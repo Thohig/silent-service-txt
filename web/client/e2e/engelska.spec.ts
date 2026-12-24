@@ -1,0 +1,72 @@
+// Engelskan i webbläsaren (docs/ENGELSKA.md): ordboken hämtas bara av den som valt engelska, också över en långsam förbindelse, och
+// språket går att byta mitt i spelet: samma båt, och rummet får veta det.
+import { expect, test } from "@playwright/test";
+import { HYTTEN, fejkvarld, FEJK } from "./fejkvarld";
+import { DOD_SERVER } from "./hjalp";
+import { klippta } from "./klippt";
+import { GA_IN } from "./menyn";
+
+const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
+
+test("den svenska sidan hämtar aldrig engelskan", async ({ page }) => {
+  const hamtat: string[] = [];
+  page.on("request", (r) => hamtat.push(new URL(r.url()).pathname));
+  await page.goto(`/?${NERE}`);
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
+  expect(hamtat.filter((u) => /ord\.en\.json|ordbok\.js/.test(u))).toEqual([]);
+  await expect(page.locator("html")).toHaveAttribute("lang", "sv");
+});
+
+test("en långsam förbindelse: menyn kommer på engelska, och aldrig först på svenska", async ({ page }) => {
+  await page.route(/ord\.en\.json/, async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
+  await page.goto(`/?sprak=en&${NERE}`, { waitUntil: "commit" });
+  await page.waitForTimeout(1500);
+  await expect(page.locator(".startmeny")).toHaveCount(0);
+  await expect(page.getByRole("option", { name: "Enter the world" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
+test("går ordboken inte att hämta är spelet på svenska", async ({ page }) => {
+  await page.route(/ord\.en\.json/, (r) => r.abort());
+  await page.goto(`/?sprak=en&${NERE}`);
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "sv");
+});
+
+test("språket byts mitt i spelet: samma båt, och rummet får veta det", async ({ page }) => {
+  const v = await fejkvarld(page, HYTTEN, false);
+  const bord = page.locator(".skrivbord");
+  await page.goto(`/?sprak=en&server=${encodeURIComponent(FEJK)}&omrade=norska`);
+  await expect(bord).toContainText("Directives");
+  await page.evaluate(() => localStorage.setItem("k114.sprak", "sv"));     // det raden Språk i inställningarna gör
+  await page.reload();
+  await expect(bord).toContainText("Direktiven");
+  const [en, sv] = v.oppningar as [Record<string, unknown>, Record<string, unknown>];
+  expect([en["sprak"], sv["sprak"]]).toEqual(["en", undefined]);
+  expect(en["player"]).toBeTruthy();
+  expect(sv["player"]).toBe(en["player"]);
+  await expect(page.locator("html")).toHaveAttribute("lang", "sv");
+});
+
+for (const [bredd, hojd] of [[1280, 720], [1600, 1000]] as const) {
+  test(`ingen text klipps på engelska där den svenska ryms, ${bredd}×${hojd}`, async ({ page }) => {
+    await page.setViewportSize({ width: bredd, height: hojd });
+    await fejkvarld(page, (x) => { x["status"].f.captain_at = "central"; }, false);
+    const las = async (sprak: string, ord: string[]): Promise<number[]> => {
+      await page.goto(`/?${sprak}server=${encodeURIComponent(FEJK)}&omrade=norska`);
+      const rad = page.getByRole("textbox").first(), ut: number[] = [];
+      for (const o of ord) {
+        await rad.fill(o);
+        await rad.press("Enter");
+        await page.waitForTimeout(150);
+        ut.push((await klippta(page)).length);
+        if (/^log/.test(o)) await page.keyboard.press("Escape");
+      }
+      return ut;
+    };
+    const sv = await las("", ["översikt", "instrument", "sjökort", "sonar", "ubåten", "logg", "världskartan"]);
+    const en = await las("sprak=en&", ["overview", "instruments", "chart", "sonar", "submarine", "log", "world map"]);
+    await expect(page.locator(".spel")).toHaveAttribute("data-vy", "världskarta");
+    en.forEach((n, i) => expect(n, `vy ${i}`).toBeLessThanOrEqual(sv[i]!));
+  });
+}

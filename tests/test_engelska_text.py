@@ -137,3 +137,10 @@ def test_an_alarm_on_the_desk_is_quoted_in_english():
     tolk = en.Tolk(SimpleNamespace(citerbara=[]))
     assert tolk._lapp("Larm: något som inte finns kvar.", {"kind": "alarm", "type": "x", "text": "något som inte finns kvar."}) == "Alarm: See the log."
     assert tolk._lapp("en gammal lapp", None) == "See the log."
+
+
+def test_the_combat_readiness_in_the_menu():
+    """Menyns beredskap växlar med tiden: varje steg har sitt ord."""
+    from ui.menutext import READINESS, READINESS_SV
+    for r in READINESS:
+        _hel(r.sv, f"{READINESS_SV}: {r.sv}")

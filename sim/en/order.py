@@ -206,7 +206,7 @@ KLIENTORD = {
     "overview": "översikt", "control": "central", "control room": "central", "instruments": "instrument", "gauges": "instrument",
     "chart": "sjökort", "map": "sjökort", "waterfall": "sonar", "hydrophone": "sonar", "boat": "ubåt", "profile": "ubåt",
     "submarine": "ubåt", "lookout": "utsikt", "bridge": "utsikt", "periscope view": "utsikt", "compartments": "hytt",
-    "compartment": "hytt", "cabin": "hytt", "log": "logg", "logbook": "logg", "signals": "telegram", "telegrams": "telegram",
+    "compartment": "hytt", "cabin": "hytt", "log": "logg", "logbook": "logg", "world map": "världskartan", "the world map": "världskartan", "signals": "telegram", "telegrams": "telegram",
     "sound": "ljud", "sound off": "ljud av", "sound on": "ljud på",
     "sound pings all": "ljud ping alla", "sound pings important": "ljud ping viktiga", "sound pings off": "ljud ping av",
     "sound pings": "ljud ping",

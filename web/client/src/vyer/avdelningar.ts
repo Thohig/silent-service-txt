@@ -155,7 +155,7 @@ export class Avdelningar implements Vy {
     if (s.command !== "starpom") {               // kaptenen har befälet: vakthavandes kallelse (off.call_room)
       if (kallelse) {
         this.samtal.classList.add("ringer");
-        this.samtal.replaceChildren(el("span", "plat", "☎ CENTRALEN"), ` ${kallelse}${this.tangenter ? " (Esc)" : ""}`);
+        this.samtal.replaceChildren(el("span", "plat", "☎ CENTRALEN"), ra(` ${kallelse}${this.tangenter ? " (Esc)" : ""}`));
       } else this.samtal.replaceChildren();
       return;
     }

@@ -31,7 +31,7 @@ ORD: dict[str, str] = {
     # avdelningarnas namn i skrovbilden
     "batteri": "battery", "reaktor": "reactor", "el": "electrical", "bostad": "berthing", "akter": "aft",
     # systemtavlan: panelerna (`trim` ensamt är ordern)
-    "TRIM": "TRIM", "SAMBAND": "COMMUNICATIONS", "NAVIGATION": "NAVIGATION",
+    "TRIM": "TRIM", "SAMBAND": "RADIO", "NAVIGATION": "NAVIGATION",
     # systemtavlan: maskin
     "i drift": "on line", "snabbstoppad": "scrammed", "avställd": "shut down", "under uppstart": "starting up",
     "klar om {n} min": "ready in {} min", "framdrivning": "propulsion", "elmotor (smyg)": "electric motor (creep)",

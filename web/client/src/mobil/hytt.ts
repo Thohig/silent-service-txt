@@ -52,7 +52,7 @@ export class Hytt {
     const s = spel.vyer.status, o = spel.overfart;
     this.knappar.el.hidden = this.rummet.hidden = o !== null;
     this.skrivbord.visa(spel, false);
-    const rader: [string, string, string][] = [];          // tonen, etiketten, texten
+    const rader: [string, string, string, true?][] = [];   // tonen, etiketten, texten, och om den redan är på spelarens språk
     if (o) {
       const vad = o.vantar ? H.vantar : H.pavag;
       rader.push(["rubrik", "", H.overfart], ["", "", vad.replace("{bat}", o.bat)], ...o.rader.map((r): [string, string, string] => ["", "", r]));
@@ -63,10 +63,10 @@ export class Hytt {
       if (starpom && s.phone === "ring") rader.push(["warn", "", H.ringer]);
       else if (starpom && s.decision) {
         rader.push(["warn", `${H.beslut}:`, s.decision]);
-        if (s.decision_why) rader.push(["dim", "", citat(s.decision_why)]);
+        if (s.decision_why) rader.push(["dim", "", citat(s.decision_why), true]);
       } else if (starpom && s.phone === "lamp") rader.push(["warn", "", H.lampan]);
       const rum = spel.vyer.rooms;
-      if (rum && !starpom && rum.call) rader.push(["alarm", "", rum.call]);
+      if (rum && !starpom && rum.call) rader.push(["alarm", "", rum.call, true]);
       if (starpom) for (const p of papper(spel)) rader.push(p);
       else if (spel.vyer.overview) for (const l of lagesrader(spel.vyer.overview)) rader.push([l.state === "fara" ? "alarm" : "", `${l.label}:`, l.text]);
       if (spel.lage?.tak && !rader.some(([, , t]) => t.includes("främst"))) rader.push(["dim", "", H.tak.replace("{tak}", String(spel.lage.tak))]);
@@ -80,8 +80,8 @@ export class Hytt {
     const nyckel = JSON.stringify(rader);
     if (this.rader.dataset["n"] === nyckel) return;
     this.rader.dataset["n"] = nyckel;
-    this.rader.replaceChildren(...rader.map(([ton, etikett, t]) => el("p", ton ? `t-${ton}` : "",
-      etikett ? el("span", "etikett", `${etikett} `) : null, ton === "lapp" ? ra(t) : t)));
+    this.rader.replaceChildren(...rader.map(([ton, etikett, t, klar]) => el("p", ton ? `t-${ton}` : "",
+      etikett ? el("span", "etikett", `${etikett} `) : null, klar || ton === "lapp" ? ra(t) : t)));
   }
 }
 
