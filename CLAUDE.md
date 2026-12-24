@@ -34,7 +34,7 @@ python3 docs/andringar/bygg.py                          # ändringsloggen ur sm�
 uv run python tests/valj.py   # före varje commit: testerna ändringen behöver, valda ur git diff (--visa, --mot REF)
 uv run python tests/ci.py [fallna=<körning>|alla=1]   # testerna i Actions: det som ändrats, det som föll, eller utläggningens slutprov
 uv run python tests/ko.py [gren …]   # gemensam testkö: flera grenar i en svit, den skyldiga utpekad (visa: kön och svaren)
-uv run pytest -q              # snabba tester, parallellt (~10 min i en molnsession med 4 kärnor, mätt 2026-12-24)
+uv run pytest -q              # snabba tester, parallellt (äldre uppgift ~18 s på 4 kärnor; ~10 min i en molnsession 2026-12-24)
 uv run pytest -q --slow       # alla, även hela spel och statistik; större steg, helst i Actions (tests/ci.py)
 ```
 
@@ -90,7 +90,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik; större ste
   `Station`), nytt mål = ny klass i `goals.py`, ny uppgiftstyp = ny gren i `theatre.py`, nytt upplägg = ny `Setup` i `SETUPS`, nytt scenario = ny
   modul i `sim/scenario/` (`register(ScenarioDef(...))`). `Game` känner inga enskilda scenarier eller stationer. Växer en station: dela den i ett paket.
 - **Rapporter** bär `type` + `data`, aldrig färdig text; fraserna registreras i stationens egen modul (`phrases.register`). Ny fras ⇒ också
-  engelsk och rysk fras (testen kräver det, utom `phrases.NO_SPEECH`); är den rutin ⇒ typen i `ROUTINE_TYPES`. På ryska aldrig siffror eller
+  engelsk fras (testet kräver det för alla) och rysk (för alla utom `phrases.NO_SPEECH`); är den rutin ⇒ typen i `ROUTINE_TYPES`. På ryska aldrig siffror eller
   bedömningar i texten (`ru("Jest")`), och betydelsen framgår av svensk text bredvid.
 - **Båten** tas som argument (`boat=`), aldrig genom `world.own` i `sim/` (`tests/test_boats.py`).
 - **Att spara** (`sim/state.py`): JSON med versionsnummer, inte `pickle`; cachar i `SAVE_SKIP`. Nytt fält med standardvärde i en dataklass går av sig
@@ -102,6 +102,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik; större ste
   `server/omrade.py`. `World.epoch` är None i scenarierna: allt nytt i epoken villkoras med det.
 - **Räkna spelarnas båtar med `players(world)`**, aldrig `world.boats` (medbåtarna, `sim/medbatar.py`); en kaptens plats väljs bara ur
   `Area.captains_seats`, och en spelares båt letas i `omrade.all_areas()` (passen är med där, inte i `world_areas()`).
+- **`sim.state.EPOCH` höjs bara på kaptenens ja:** då börjar alla hav om. Gör en migrering (`MIGRATIONS`) i stället.
 - **`omrade.BOATS` (8) höjs aldrig utan migrering:** då börjar världen om. Nytt som ska följa med båten till ett annat hav: `pack` och `fit`
   (`scenario/inpassering.py`), och över en ombyggnad `condition` och `fit`.
 - **Avslöja aldrig:** världskartan har bara namn, hav och väg (aldrig läge, ägare, omplacering eller fienden); stabens nyheter om kamraterna bara det staben kan
@@ -166,7 +167,10 @@ provkör 8 frön med tre botar mot riktmärkena (`docs/system/arkitektur.md`, Ko
 - **Allt körs alltid** vid push till main, på pull requests, på natten och i slutprovet (`alla=1`). Regeln bor i `urval.far_valja`: ändra den aldrig
   utan `tests/test_urval.py`. Utläggningen går först i kön (20 jobb samtidigt på kontot, en hel svit är 14); flera grenar: `tests/ko.py`.
 - **En push till main lägger ut spelet** (klienten och servern, `pages.yml`) när testerna gått igenom: bara på kaptenens ord (`docs/KO.md`). `test/*` och `matning/*` får pushas för
-  skripten; aldrig main därifrån. Repot är offentligt, så allt som pushas syns: aldrig hemligheter. `setup-uv` med exakt version, övriga actions på huvudversion.
+  skripten; aldrig main därifrån. Repot är offentligt, så allt som pushas syns: aldrig hemligheter.
+  **`ci.py` och `matning_ci.py` pushar arbetsträdet som det är, också det ocommittade.** Filtret mot hemligheter gäller bara ospårade filer: ha aldrig
+  nycklar, lösenord eller uppgifter om spelare i en spårad fil. Aldrig `git push --force` för hand; skripten gör det bara på sina egna `test/*`-grenar.
+  `setup-uv` med exakt version, övriga actions på huvudversion.
 - **Mätningar** går i Actions (`kalibrering/matning_ci.py`). Linux och Mac skiljer sig i sista decimalen: jämför bara mätningar gjorda på samma ställe.
 - **Efter en ändring av råden, uppdragen eller haven:** provköraren (`matning_ci.py haven`). Rättat fynd: stryk raden i `skytt.KNOWN`.
 - **Buggjakt:** `kontroll.py` (vad flyttade, vilka frön), `skillnad.py scenario frö --mot <commit>` (första rapporten som skiljer), `skytt.py ja|skjut|lyssna alla` och
