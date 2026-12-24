@@ -76,6 +76,7 @@ def _dangerous(classification: str) -> bool:
 class BafflesMixin:
     """Del av SonarRoom: lyssna i kölvattnet."""
 
+    _back_asked: tuple[int, int] | None = None      # (när, farten) sonar bad om den gamla farten: står lyssningsfarten kvar påminner den en gång
     _astern_t: int = -10**9                 # när sonar senast bad om en gir mot en tappad kontakt (klassvärde för äldre sparfiler)
 
     def _baffles_init(self) -> None:
@@ -105,6 +106,8 @@ class BafflesMixin:
             return                                   # mitt i en gir
         if self._clear_plan is not None:
             self._clear_listen(st)
+            return
+        if self._back_asked is not None and self._back_again(st):
             return
         self._straight_kn = round(st.ordered_speed)
         if len(self.game.knowledge.tracks) > self._clear_tracks:
@@ -259,7 +262,7 @@ class BafflesMixin:
                     # lyssningsfarten står kvar fast giren är övergiven: den gamla farten igen
                     if self.suggest("baffles_speed", "sonar.baffles.speed", {"speed": kn},
                                     order=f"fart {kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
-                        self._back_t = self.now
+                        self._back_t, self._back_asked = self.now, (self.now, kn)
             return
         if self._clear_t is None:
             self._clear_t = self.now
@@ -286,9 +289,30 @@ class BafflesMixin:
             # ingen kurs nära den gamla går: tillbaka till farten, navigatören tar kursen
             if kn is not None and self.suggest("baffles_back", "sonar.baffles.clear", {"speed": kn},
                                                order=f"fart {kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
-                self._back_t = self.now
+                self._back_t, self._back_asked = self.now, (self.now, kn)
             return
         kn = round(st.ordered_speed) if kn is None else kn
         if self.suggest("baffles_back", "sonar.baffles.clear", {"course": back, "speed": kn},
                      order=f"kurs {back:03d}, fart {kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
             self._back_t = self.now
+            self._back_asked = (self.now, kn) if kn > CLEAR_KN else None
+
+    def _back_again(self, st) -> bool:
+        """Svarade kaptenen inte på den gamla farten, och ligger vi kvar i lyssningsfarten, påminner sonar en gång efter
+        `CLEAR_COOLDOWN_S`: båten blev kvar i 4 knop i en halvtimme. Inte efter ett nej, inte medan de har oss eller navigatören styr."""
+        t, kn = self._back_asked
+        if round(st.ordered_speed) != CLEAR_KN or any(m.startswith("sonar.baffles.") and at >= t for m, _, at in self.game.declined):
+            self._back_asked = None
+            return False
+        k, nav = self.game.knowledge, self._navigator()
+        if self.now - t < CLEAR_COOLDOWN_S or k.hunted(self.now) or k.threat_held() or self.own.sys.propulsion == "electric" \
+                or nav is not None and (nav.steer is not None or nav.vak is not None):
+            return False
+        if (kn := self._back_speed(kn)) is None:
+            self._back_asked = None
+            return False
+        if not self.suggest("baffles_speed", "sonar.baffles.speed", {"speed": kn}, order=f"fart {kn}", cooldown=CLEAR_COOLDOWN_S,
+                            level=Level.LEARN, follows=ANY):
+            return False
+        self._back_t, self._back_asked = self.now, None
+        return True

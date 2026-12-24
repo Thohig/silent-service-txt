@@ -35,6 +35,7 @@ LOOK_TURN_SIGMAS = 3.0
 SUGGEST_COOLDOWN = 420
 SHIP_NEAR_NM = 6.0          # ett örlogsfartyg så nära: fixen och det andra som kan vänta väntar (`mast_risks`)
 LEG_GAP_S = 300                 # ett benförslag (för vilken kontakt som helst) högst så här ofta
+LAND_FIRST_S = 300          # så länge efter navigatörens råd om en gir undan land ber plottet inte om ett ben
 SUGGEST_MIN_LEG_S = 300         # rak kurs så här länge innan nytt förslag
 TABLE_ROWS = 15
 NEXT_LEG_WINDOW_S = 1800          # nästa ben speglar vår gir inom så här lång tid (_suggest_course)
@@ -826,7 +827,16 @@ class PlotTeam(Station):
         mål, eller navigatören styr."""
         from .officer import OfficerStation
         return (self._maneuvered_recently(tr) or self._convoy_sibling(tr) or self.game.station(OfficerStation).freight_course_due()
-                or self._navigator_steers() or self._recording_target(tr))
+                or self._navigator_steers() or self._recording_target(tr) or self._land_ahead())
+
+    def _land_ahead(self) -> bool:
+        """Har navigatören nyss bett om en gir undan land eller grund, och har kaptenen inte svarat eller sagt nej? Då väntar benet:
+        plottet bad om 210 tjugo sekunder efter "bara 20 meter vatten framåt, kurs 330"."""
+        from .navigation import NavigationStation
+        try:
+            return self.game.station(NavigationStation).turn_asked_t() > self.now - LAND_FIRST_S
+        except KeyError:
+            return False
 
     def _recording_target(self, tr: ContactTrack) -> bool:
         """Ska bandet spelas in på kontakten (Clyde) och är det inte klart? Då styr sonar mot den, och ett
