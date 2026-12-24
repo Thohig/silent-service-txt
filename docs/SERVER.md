@@ -352,7 +352,8 @@ Datorstyrda båtar under stabens befäl i världens hav (`server/medbatar.py`; r
   händelseloggen), och höjer det igen efter tio lugna minuter under 0,85 kärna. Det rör aldrig spelarnas båtar.
 - **Uppmätt** (i molnet på en Linuxmaskin, inte på servern; `kalibrering/README.md`, Medbåtarna): fyra kaptener och tolv medbåtar i tid 10 0,88 kärna
   och 489 MB efter 6 h; tolv kaptener och fyra medbåtar 1,08 kärna och 533 MB, och då tar servern hem medbåtarna; tolv och tolv i tid 5 0,94 kärna
-  och 567 MB (`MemoryMax` 1536 MB).
+  och 567 MB (`MemoryMax` 1536 MB). På Macen 2026-12-24, med alla åtta platserna tagna i varje hav (en kapten inne, sju borta) och tio medbåtar: 0,54 kärna, och
+  omkring 815 MB som högst när servern startar om och tolv kaptener går in på en gång (två mätningar om två hav, summerade).
 - **Ärligt:** `/k114/omraden` och `/k114/halsa` har `medbatar` för sig, `k114-admin batar` skriver `staben`, händelseloggen har `medbat` (in, hem,
   slut, ut) och `medbat: true` på deras skott och förluster, och statistiken räknar dem på en egen rad.
 - **Rummets journal** har `medbat_plats` (en plats till), `medbat`, `medbat_hem` och `medbat_ut`, så att `kalibrering/spela_upp.py` spelar upp dem likadant.

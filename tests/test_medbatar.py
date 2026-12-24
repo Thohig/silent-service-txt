@@ -299,16 +299,13 @@ def test_a_an_aircraft_that_finds_a_staff_boat_does_not_make_the_sea_worse():
 
 
 def test_a_the_aircraft_remembers_whom_it_found():
-    from sim.air import Aircraft, AircraftAI
+    from sim.air import AircraftAI
     sea, games, th, bots = _sea()
-    air = next(iter([a for a in sea.world.ais if isinstance(a, AircraftAI)]), None)
-    if air is None:
-        v = Aircraft.__new__(Aircraft)
-        air = AircraftAI.__new__(AircraftAI)
-        air.vessel, air.datum, air.found, air.found_boats = v, None, False, []
+    air = AircraftAI.__new__(AircraftAI)                            # som ur en sparfil från version 6: utan listan
+    air.datum, air.found = None, False
     for boat in (games[1].boat, games[1].boat, games[0].boat):
         air._detect(sea.world, 1.0, 1.0, 100.0, 0.8, "passiv boj", boat.id)
-    assert air.found and air.found_boats == [games[1].boat.id, games[0].boat.id]
+    assert air.found and air.found_boats == [games[1].boat.id, games[0].boat.id] and AircraftAI.found_boats == []
 
 
 @pytest.mark.parametrize("key, off, comes", [("karibien", 4.0, False), ("karibien", 25.0, True), ("clyde", 13.0, False)])

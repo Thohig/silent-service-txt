@@ -940,6 +940,22 @@ Lasten (`omraden_last.py`, Linux i molnet, fyra kärnor, inte servern):
 Mätt med tre medbåtar också i Clyde: med en där är det mindre. Tolv och tolv i tid 10 skulle ta omkring 1,9 kärnor (räknat ur raden för tid 5):
 med två kärnor för tjänsten behövde ingen medbåt tas hem. Minnet är ingen gräns.
 
+**Fullt av frånvarande och medbåtar (2026-12-24, medbåtarnas egna platser).** Förut trängde de frånvarande kaptenerna ut medbåtarna: en ensam kapten hade
+tre med 0–3 borta, två med 4, en med 5 och ingen med 6–7 (Karibien). Nu tre med 0–7 borta. Lasten med alla åtta platserna tagna i varje hav: en kapten
+inne, sju som spelat en timme och gått, och medbåtarna (`omraden_last.py 1,1 2.1 10 90 30 omstart borta=7`, `K114_BORTA_S=3600`; två hav åt gången, på en
+Mac som också gjorde annat; summan av de två körningarna är räknad, inte mätt i en):
+
+| hav | medbåtar | processor | takt | minne efter 2 h | omstart: tre kaptener per hav in på en gång |
+|---|---|---|---|---|---|
+| Karibien + Norska havet | 6 | 0,30 kärna | 9,8 och 9,0 | 300 MB | 453 MB, hälsningen efter 1,8–3,7 s |
+| Barents + Clyde | 4 | 0,24 kärna | 10,0 och 9,7 | 305 MB | 433 MB, 1,2–3,2 s |
+| alla fyra (räknat, en lobby) | 10 | 0,54 kärna | | ~575 MB | ~815 MB |
+
+De frånvarande vilar utanför havet och kostar minne, inte processor. Servern är ~2,5 gånger långsammare per kärna: ~1,35 kärnor av 1,5 om alla fyra haven
+går i tid 10 samtidigt, över regulatorns 1,1, så då tar den hem några. Minnet är långt under 1,5 GB.
+
+En medbåt vars mål går till en spelare mitt i anfallet (frön 931–938): torpeder i 4 av 8 före, 0 av 8 efter.
+
 **Vägen upp (2026-12-23, `sim/advice.py`, regel e).** Ett följt råd om periskopdjup som följs av ett råd ned till minst 50 m inom tio
 minuter. Ja-boten: åtta scenarier (sundet, kuba-kort, konvoj-kort, krig-kort, clyde-in, konvoj-mot, jagad-kort, svansen-kort) och tre av världens hav
 (karibien och norska i krig, clyde i fred, 6 h var). Frön 200–223 (haven 200–211) användes när reglerna ställdes in; på 300–323 (300–311)

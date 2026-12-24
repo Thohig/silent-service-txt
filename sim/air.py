@@ -93,6 +93,8 @@ class AirDef:
 
 
 class AircraftAI:
+    found_boats: list[str] = []     # klassens värde: ett plan sparat före fältet (byts alltid mot en ny lista)
+
     def __init__(self, plane: Aircraft, rng: random.Random, area: float, leave_t: int,
                  home: tuple[float, float]):
         self.vessel = plane
