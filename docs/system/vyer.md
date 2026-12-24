@@ -65,12 +65,10 @@ först och klienten under "I klienten".
   vänster spalt (55 %) SJÖKORT (`Minikort`: `sjokort.ritaHela` i skalan `kortSkala`, den största av sjökortets som rymmer
   lösningarna på de hållna kontakterna och minst `CHART_MIN_NM` åt sidorna och halvvägs upp och ned), VATTENFALL (en
   `Sonar` med 10 min, `SONAR_WINDOW_S`, rubriken och förklaringen dolda, kontaktraderna upp till halva panelen) och
-  DJUP (`Djupremsa`: `ritaProfil` med automatisk tid och djup); höger spalt KONTAKTER (tabellen), gyrot med
-  bäringsrepeatern (`instrument.repeater`, de hållna kontakternas nummer vid bäringen i slagets klass) bredvid
-  lägesraderna, och systemtavlans paneler (`falla`/`ritaTavla` i den höjd rutan har). Rubrikerna med ryskan
-  (`PANEL_RU`) och skalans konstanter exporteras ur `ui/overview_render.py` (`ord.json` `oversikt`). Djupmätaren står
-  bredvid loggen som terminalens (`vyer/djup.ts`, `render_gauge`: fasta djupen, vi och det beordrade, isen, kortets och
-  ekolodets botten i djupordning) och är borta medan en vy är öppen. Panelerna ritar om sig när fönstret ändrar storlek
+  DJUP (`Djupremsa`: `ritaProfil` med automatisk tid och djup); höger spalt KONTAKTER (tabellen), lägesraderna och
+  systemtavlans paneler (`falla`/`ritaTavla` i den höjd rutan har). Rubrikerna med ryskan
+  (`PANEL_RU`) och skalans konstanter exporteras ur `ui/overview_render.py` (`ord.json` `oversikt`). Den stora kompassen
+  (bäringsrepeatern) och djupmätaren bredvid loggen finns bara i verkstaden sedan GR1 (nedan). Panelerna ritar om sig när fönstret ändrar storlek
   (`ResizeObserver`). De mörka färgerna är standard för en ny spelare (sparat val gäller, `färger`).
   **Översikten är centralen** (Ö1–Ö5, kaptenens beslut 2026-12-20; bara webbklienten, verkstaden i terminalen är som
   förut): kaptenen står i centralen och ser allt på en skärm. Från 1400 bildpunkter i bredd (`STOR_PX`, klassen `stor`)
@@ -80,11 +78,23 @@ först och klienten under "I klienten".
   periskopet, tornluckan och snabbtelefonen med "talar: <station>" som lampor), VATTENFALL över hela bredden (000–360,
   ungefär en femtedel av höjden, kontakternas namn i en rad ovanför strecken, `Sonar.namnrad`, döda sektorn akterut
   skuggad efter vår kurs, `Sonar.dodaSektorn`, ±30° som `OwnShip.baffle_deg`, en konstant i klienten eftersom den inte
-  står i kontraktet), och under det SJÖKORT, KONTAKTER (sonars klassning bortom första ledet och kvaliteten på en rad
-  under namnet, `klassning`) med repeatern och lägesraderna, DJUP till krossdjupet (`heltDjup`, utom över en känd
-  botten som är grundare) och SYSTEM som en smal kolumn med bara det som avviker och sambandet alltid
-  (`systemtavla.avvikelser`, annars "alla system normala"). Ett mindre fönster har spalterna som förut och instrumenten
-  som en rad siffror. Canvas ritas i skärmens upplösning (`dom.dpr`, om igen när den byts), kortets och profilens linjer
+  står i kontraktet), och under det tre spalter: SJÖKORT, KONTAKTER och DJUP till krossdjupet (`heltDjup`, utom över en känd
+  botten som är grundare). Ett mindre fönster har två spalter och instrumenten som en rad siffror.
+  **Kontakterna får bredden** (GR1, 2026-12-24): mittspalten är 58 av 100 delar och tabellen (kontakten med sonars klassning efter namnet,
+  `klassning`; bäring, drift, avstånd, kurs och fart, lösning) har en rad per kontakt. Rubriken säger antalet hållna, de tappade för sig
+  och "n till, rulla" när allt inte ryms. `Oversikt.anpassa` fördelar höjden: uppdraget helt, de fem första kontakterna, sedan
+  systemen; listorna klipps mellan två rader (`helarader.ts`), aldrig mitt i en, och ryms inte kontakterna kortas klassningen (klassen `tat`; hel när
+  kontakten fälls ut). Under kontakterna står UPPDRAG (ordern, tiden, läget och sambandet, med systemtavlans nästa samband
+  och mottaget i samma rad i det värsta läget, `sambandet`) och bredvid systemens varningar (`systemtavla.avvikelser`); finns inga tar de ingen
+  plats, och uppdragets rubrik säger "alla system normala". Under 520 bildpunkters höjd (`STOR_HOJD_PX`, ett fönster under ungefär 850)
+  står panelerna i två spalter också i ett brett fönster, så att minst fem kontakter ryms; i de två spalterna är systemtavlan hel som förut.
+  Den stora kompassen och djuplistan bredvid loggen är borta. Bäringarna till kontakterna står i tabellen
+  och i namnraden över vattenfallet (det mindre fönstret: vid strecken), vår kurs i huvudraden och på gyrot. Periskopdjupet, isen och
+  ekolodet står i raden under djupprofilen (`djup.ts` `Djuprad`, `djupord`), med prov- och krossdjupet när de ligger under profilens skala.
+  Det lilla kortet skriver bara kontaktens namn ("S-3", `kortaEtiketter`); etiketterna hålls inne i bilden och aldrig på varandra
+  (`Etikett.inom`; flyttas en långt går en tunn linje till märket).
+  **Rött ljus på datorn** (GR1): de svagaste texterna har höjda färger i blocket `body.rott:not(.telefon)` i `stil.css`, minst 4,5:1 mot
+  sin yta (`test/tema.test.ts` räknar); mätarnas ringar, linjerna och vattenfallets spår är som förut, och telefonen också. Canvas ritas i skärmens upplösning (`dom.dpr`, om igen när den byts), kortets och profilens linjer
   är tunnare. **Förstoringen** (Ö5, `vyer/vy.ts` `PANELVYER`, `vyord.ts`): Tab förstorar panelerna i tur och ordning
   (översikten → instrumenten → sjökortet → sonar → ubåten → översikten) och aldrig till en annan vy; den förstorade
   fyller översiktens yta med allt som vyn visar (mätartavlan, sjökortet, sonarvyn, ubåtsvyn, med sina tangenter) under
@@ -126,6 +136,9 @@ först och klienten under "I klienten".
   samma regler (upp och ned en och två rader, aldrig över ett märke) och pilar vid kanten för kontakter och huvudstabens
   punkter. Zoom i 13 steg (8–750 bildpunkter per sjömil), pilarna flyttar, mellanslag följer båten. Stilen är en klass
   och färgen ett namn i `stil.css` (dagkort, nattkort, rött ljus); teckenförklaringen exporteras ur `ui/chart.py LEGEND`.
+  I webbklienten på datorn är teckenförklaringen dold (GR1, 2026-12-24): `?` (tom orderrad) eller ett klick på raden under kortet visar och
+  döljer den, och valet sparas i webbläsaren (`TECKEN_NYCKEL`, `k114.teckenforklaring`); telefonen har sin knapp Tecken. Ett vrak som
+  navigatören har som punkt ("vraket ±0,1 nm") har bara det namnet: kortets eget "vrak" på samma ställe stryks (`ettVrakEttNamn`).
   Sedan 2026-11-25 också kortets vrak (Ш, "vrak") och blyertsmärkena h (reparation) och X (kollision).
   Kortets färger för sig (2026-12-20): `sjökort ljust`, `sjökort mörkt` och `sjökort färger` (växla) på orderraden,
   `*` i sjökortsvyn (tom orderrad), sparat i `localStorage` (`k114.sjokort`). Utan val följer kortet spelets färger;
