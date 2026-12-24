@@ -74,7 +74,7 @@ PHRASES = {
     "It takes about half an hour. Answer yes or no; `first mission` starts it later as well.",
     "first.ack": lambda d: "Good, Captain. I'll ask the staff for it. The order comes by radio.",
     "first.start": lambda d: ("Then let's begin. The staff wants to know what the ice is like: we go there, up through a lead, and report." if d["ice"] else
-                              "Then let's begin. The staff wants to know what a ship is: we're going to hear it, find it, see it and report.")
+                              "Then let's begin. The staff wants to know what kind of ship is out there: we're going to hear it, find it, see it and report.")
     + f" {d['n']} steps. I tell you why and recommend the order: answer yes, or type it yourself.",
     "first.step": _step,
     "first.done": lambda d: ("" if d["reply"] else "The report is sent. The staff will answer at the next radio schedule. ")

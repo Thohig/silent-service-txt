@@ -241,6 +241,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `norska_uppdrag.py` | världens Norska hav (9.6), två båtar | ja; ett bestämt uppdrag av staben: `svansen`, `duell`, `övningsduell` |
 | `clydes_uppdrag.py` | världens Clyde (9.4) | ja; ett bestämt uppdrag av staben: inspelningen, fyrarna |
 | `barents_uppdrag.py` | världens Barents (9.5) | ja (`bot=botkapten`: medbåtarnas kapten); upp genom isen vid platsen i ordern och rapporten därifrån |
+| `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst; det första uppdraget: hur ofta det ges, klaras, och tiden |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
 | `kuba_jakt.py` | kuba | ja över 12 frön: upptäckt, sjunkbomber |
@@ -615,6 +616,23 @@ Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`,
 Linjen var 0 av 8 i kris och 0 av 4 i krig i första bygget. Det som hjälpte: kursen dit utan marschfart, jagaren får rapporteras i en timme efter
 jakten också på en dålig lösning med känt läge, och uppdraget slutar inte när jagaren går hem.
 Jagad efter granskningen (jagarnas lägen var för sig, vägen undan från båda), 16 frön: 9 av 16 i kris och 16 av 16 i krig, som före.
+
+**Det första uppdraget** (FU1, 2026-12-24; `forsta_uppdraget.py`, frön 1–8, lokalt). Uppdraget gavs i alla 192 försök av botarna `ja` och `själv`,
+och staben fick rapporten i 185. "Genomgången klar" är att starpom kom till slutet; tiden är spelminuter i `tid 1` från första meningen, minst–median–mest:
+
+| hav | ja: löst, genomgången klar (fred / kris / krig) | tid, fred | själv: löst, genomgången klar | tid, fred |
+|---|---|---|---|---|
+| Karibien | 8/8/8, 6/6/8 av 8 | 21–24–28 | 8/8/8, 7/7/8 | 17–22–28 |
+| Clyde | 8/8/8, 5/5/8 | 26–29–37 | 6/7/8, 4/4/8 | 24–26–27 |
+| Norska havet | 7/8/7, 7/7/7 | 19–23–25 | 7/8/7, 7/7/7 | 22–26–28 |
+| Barents, under isen (råken) | 8/8/8, 7/7/7 | 42–65–95 | som ja: navigatören föreslår | som ja |
+
+- I Clyde pejlar jagarna sändaren och kommer: då väntar slutet på att det blivit lugnt, och i fred och kris kommer det i en del spel aldrig inom tre timmar.
+- Kaptenen som bara säger ja till uppdraget och sedan tiger (`tyst`) får 3–12 rader, och sedan ger starpom upp.
+- Under språngskiktet hördes ett handelsfartyg i 9–11 kn först på 2–3 nm, efter 50 min. Därför går fartyget i 13–15 kn, och starpoms första
+  order tar oss över skiktet: kontakten kom inom några minuter.
+- Råken är inte 20–25 min: vägen dit är 4–5 nm i smygfart, och råken ska hittas.
+- Botarna visar att uppdraget går att klara. Om en människa förstår det visar de inte.
 
 **Norska havets uppdrag** (9.6, 2026-12-23; lokalt i molnets container, Linux). Takten i Norska havet (12 h; median, p95, längsta i minuter
 väggtid i tid 10; målet är median ≤ 5 och p95 ≤ 15):

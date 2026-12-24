@@ -293,7 +293,7 @@ describe("spelarens båt i menyn (H2)", () => {
     harErbjudits(f, S, "första uppdraget");
     harErbjudits(f, S, "rundtur");
     expect(kvarAttErbjuda(f, S)).toEqual([]);
-    expect(kvarAttErbjuda(f, "ws://annan/k114").length).toBe(2);
+    expect(kvarAttErbjuda(f, "ws://annan/k114").length).toBe(3);
   });
 
   it("hamnens rad bara i utvecklingsläget mot en server som har den öppen", async () => {
