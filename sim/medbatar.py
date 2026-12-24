@@ -7,7 +7,7 @@ En medbåt är en hel ubåt med eget `Game`, stationer och besättning, och en b
   medbåt (hennes plats får en ny båt, `Sea.renew`), så listan växer bara. Ett hav från en äldre version saknar den.
 - **Spelarna går före:** staben räknar medbåtarna som luft när den väljer uppdrag åt en spelare (`others`), och tar tillbaka
   uppgiften från en medbåt som har samma mål (`give_way`).
-- **De skjuter** bara i krig, på en egen anfallsorder som ingen spelare har (`weapons_free`).
+- **De skjuter** bara i krig, på en egen anfallsorder som ingen spelare har (`weapons_free`), prövat vid varje skott.
 - **De får** det som blir över ur kalendern, och de lugna uppdragen (`WAYS`): aldrig ett upplägg eller ett fartyg som staben
   lägger ut för en båts skull.
 
@@ -30,6 +30,7 @@ NEAR_NM = 10.0                  # en medbåts post helst så långt från närma
 CLEAR_NM = 8.0                  # … och aldrig närmare, varken båten eller hennes uppdrag
 FAR_NM = 14.0                   # längre bort än så från alla spelare: en post före kalendern
 POST_FAR_NM = 12.0              # så långt får hon gå till den
+SHOT_NM = 5.0                   # en spelares anfallsmål så nära medbåten: hon skjuter inte (`stil.skott_nm`, högst 4)
 ENTRIES = 12                    # så många inträdesplatser prövas
 WAYS = ("följ", "bevakning")    # stabens egna uppdrag åt dem, utöver kalenderns rörelser
 
@@ -119,10 +120,16 @@ def weapons_free(theatre: WorldTheatre | None, world: World, boat_id: str) -> bo
     a = theatre.assignments.get(boat_id) if theatre is not None else None
     if a is None or not theatre.at_war or a.task is None or a.task.kind != "anfall" or a.told_t is None:
         return False
-    ships = theatre._ship_ids(a.task)
-    return not any(o.task is not None and not is_staff(world, bid) and theatre._at_sea(world, bid)
-                   and (o.task is a.task or not ships.isdisjoint(theatre._ship_ids(o.task)))
-                   for bid, o in theatre.assignments.items())
+    ships, me = theatre._ship_ids(a.task), next(b.state for b in world.boats if b.id == boat_id)
+    for bid, o in theatre.assignments.items():
+        if o.task is None or is_staff(world, bid) or not theatre._at_sea(world, bid):
+            continue
+        if o.task is a.task or not ships.isdisjoint(theatre._ship_ids(o.task)):
+            return False
+        # botkaptenen väljer målet ur plottet: är en spelares anfallsmål inom skotthåll kan det bli det
+        if o.task.kind == "anfall" and any(not v.sunk and distance(me.x, me.y, v.state.x, v.state.y) <= SHOT_NM for v in o.task.vessels):
+            return False
+    return True
 
 
 # ------------------------------------------------------------------ rummets steg (`net.Room`)
@@ -141,6 +148,9 @@ def board(game: Any, n: int, seed: int | str) -> Botkapten:
 def step(bot: Botkapten, game: Any) -> None:
     """Botkaptenen efter en sekund i havet."""
     bot.vapen = weapons_free(game.scenario.theatre, game.world, game.boat.id)
+    if not bot.vapen:
+        from .stations.torpedo_room import TorpedoRoom
+        game.station(TorpedoRoom).drop_waiting_shot()
     bot.step(game)
 
 

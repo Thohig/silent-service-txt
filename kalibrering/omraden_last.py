@@ -30,14 +30,18 @@ Med `passen=N` går också N båtar i vart och ett av de spelade passen (V4), so
 svarar inte på förslag, så att de är kvar när servern startar om. I omstarten går då 2 kaptener in per område.
 
     uv run python kalibrering/omraden_last.py [båtar per område=8] [timmar=6] [tid=10] [varm=10] [vägg_min=90] [kopior] [öppna]
-                                              [omstart] [ombyggd] [passen=N]
+                                              [omstart] [ombyggd] [passen=N] [borta=N]
     uv run python kalibrering/omraden_last.py 4,4 6 10 10 90 kopior      # två områden med 4 båtar var, båda Karibien
     uv run python kalibrering/omraden_last.py 8,4 6 10 10 90 öppna       # tolv kaptener i två hav (7.10)
+
+Med `borta=N` går N kaptener till in i varje hav, spelar 20 min speltid (`K114_BORTA_S`, sekunder) och går för gott: deras båtar ligger kvar på platserna,
+i vila (minnet och sparfilen har dem, processorn inte). `varm` ska då vara minst 45, så att de hunnit gå.
 
 Medbåtarna (M10.3) kommer av sig själva, `K114_MEDBATAR` i miljön säger hur många (0: inga); `medbåtar` i rapporten är minst och flest
 ute efter uppvärmningen. Varm = 20 min så att alla hunnit in:
 
     uv run python kalibrering/omraden_last.py 1,1,1,1 6 10 20             # fyra hav med en kapten och tre medbåtar var
+    uv run python kalibrering/omraden_last.py 1,1,1,1 2 10 45 omstart borta=7     # … och alla andra platser fulla av frånvarande
 
 Siffrorna gäller den här datorn (Macen); på servern mäts de i steget efter 5.6.
 """
@@ -75,6 +79,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_S = float(os.environ.get("K114_PROV_S") or 30.0)
 FAST_S = 0.1                        # provet av minnet medan ett område öppnas (`opening`)
 SEAS = ("karibien", "norska", "nord3", "clyde")
+AWAY_PLAY_S = int(os.environ.get("K114_BORTA_S") or 1200)      # speltid: så länge spelar de som sedan är borta (`borta=N`)
 SCALE_AGAIN_S = 3.0                 # ett larm satte takten till 1: be om den igen efter så många sekunder
 
 
@@ -101,12 +106,14 @@ class Bot:
         self.now = 0.0
         self.boats = 0                      # båtar den haft (en ny när den förra slutat)
         self.errors: list[str] = []
+        self.gone = False
+        self.leaves_at: float | None = None         # havets tid då han går och inte kommer tillbaka
 
     async def send(self, ws, text: str) -> None:
         await ws.send(json.dumps({"op": "command", "a": [text]}))
 
     async def play(self, url: str, until: float) -> None:
-        while time.monotonic() < until:
+        while time.monotonic() < until and not self.gone:
             try:
                 await self._boat(url, until)
             except Exception as e:          # ett nej eller en bruten anslutning: försök igen om en stund
@@ -138,6 +145,9 @@ class Bot:
                 if not isinstance(st, dict):
                     continue
                 self.now = max(self.now, float(st.get("now", 0)))
+                if self.leaves_at is not None and self.now >= self.leaves_at:
+                    self.gone = True
+                    return
                 if st.get("over"):
                     return                          # båten har slutat: in igen, en ny båt
                 t = time.monotonic()
@@ -171,7 +181,7 @@ def area_of(pid: int) -> str | None:
 
 async def measure(per_area: list[int], hours: float, scale: int, warm_min: float, wall_min: float,
                   url: str, server_pid: int, copies: bool = False, reopen: bool = False,
-                  keep: list[Bot] | None = None, passing: list[Bot] = ()) -> dict:
+                  keep: list[Bot] | None = None, passing: list[Bot] = (), away: int = 0) -> dict:
     keys = area_keys(len(per_area), copies)
     bots = [Bot(k, i, scale) for k, n in zip(keys, per_area) for i in range(n)] + list(passing)
     if passing:
@@ -180,8 +190,13 @@ async def measure(per_area: list[int], hours: float, scale: int, warm_min: float
     if keep is not None:
         keep.extend(bots)
     until = time.monotonic() + wall_min * 60
+    leaving = [Bot(k, per_area[0] + i, scale) for k in keys for i in range(away)]
+    for b in leaving:
+        b.leaves_at = AWAY_PLAY_S
+    if keep is not None:
+        keep.extend(leaving)                    # i omstarten kommer de tillbaka, högst tre per hav
     tasks = []
-    for b in bots:                              # en i taget: lobbyn startar processen för den första
+    for b in (*bots, *leaving):                 # en i taget: lobbyn startar processen för den första
         tasks.append(asyncio.ensure_future(b.play(url, until)))
         await asyncio.sleep(0.5)
     samples: list[dict] = []
@@ -209,6 +224,8 @@ async def measure(per_area: list[int], hours: float, scale: int, warm_min: float
             break
     until_now = time.monotonic()
     out = report(per_area, keys, scale, samples, warm, until_now - t0, bots)
+    if leaving:
+        out["borta"] = sum(b.gone for b in leaving)
     if reopen:
         out["öppning"] = await opening(keys[0], bots, tasks, url, server_pid)
     for t in tasks:
@@ -280,6 +297,8 @@ def into_passes(data: Path, n: int, scale: int) -> list[Bot]:
 async def restart(bots: list[Bot], url: str, server_pid: int) -> dict:
     """Alla kaptener går in samtidigt i en nystartad server: minnet som högst, och hur länge den siste väntade."""
     bots = [b for b in bots if b.n < (2 if any(b.area in PASS_AREAS for b in bots) else 3)]
+    for b in bots:
+        b.gone, b.leaves_at = False, None
     before = {id(b): b.boats for b in bots}
     t0 = time.monotonic()
     tasks = [asyncio.ensure_future(b.play(url, t0 + 180)) for b in bots]
@@ -380,6 +399,7 @@ def report(per_area, keys, scale, samples, warm, wall, bots) -> dict:
 def main() -> int:
     flags = {"kopior", "öppna", "omstart", "ombyggd"} & set(sys.argv[1:])
     n_pass = next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("passen=")), 0)
+    away = next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("borta=")), 0)
     args = [a for a in sys.argv[1:] if a not in flags and "=" not in a]
     per_area = [int(x) for x in (args[0] if args else "8").split(",")]
     hours = float(args[1]) if len(args) > 1 else 6.0
@@ -391,7 +411,7 @@ def main() -> int:
     start = ("import asyncio, server.granser as G\n"
              "G.lift()\n"
              "import server.omrade as O, server.varldslaget as V\n"
-             f"O.MAX_WORLD_BOATS = max(O.MAX_WORLD_BOATS, {sum(per_area) + n_pass * len(PASS_AREAS)})\n"
+             f"O.MAX_WORLD_BOATS = max(O.MAX_WORLD_BOATS, {sum(per_area) + away * len(per_area) + n_pass * len(PASS_AREAS)})\n"
              f"V.LEAD_CAP = {max(10, scale)}\n"               # mätningens takt gäller, också i det främsta havet (V2)
              "from pathlib import Path\n"
              "from server.app import run\n"
@@ -414,7 +434,7 @@ def main() -> int:
     bots: list[Bot] = []
     passing = into_passes(Path(data), n_pass, scale) if n_pass else []
     url = f"ws://127.0.0.1:{port}/k114"
-    out = served(lambda pid: measure(per_area, hours, scale, warm, wall, url, pid, "kopior" in flags, "öppna" in flags, bots, passing))
+    out = served(lambda pid: measure(per_area, hours, scale, warm, wall, url, pid, "kopior" in flags, "öppna" in flags, bots, passing, away))
     for how in ("omstart", "ombyggd"):
         if how in flags:
             if how == "ombyggd":

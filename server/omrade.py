@@ -315,6 +315,20 @@ def renew_boat(room: Room, n: int, bag: dict | None = None):
     return game
 
 
+def staff_place(room: Room) -> int:
+    """En plats till i rummet, åt en medbåt (M10.2): efter kaptenernas `boats_of`, som hon aldrig tar av. Båten dras som i
+    `renew_boat`, och uppspelningen (`kalibrering/spela_upp.py`) får samma. Platsens nummer."""
+    from sim.scenario.varld import renewed_boat
+    first, n = room.games[0], len(room.games)
+    sea, t = first.sea, first.world.time
+    boat, sc = renewed_boat(first.scenario, random.Random(f"{room.seed}:{n}:{t}"), n)
+    seed = random.Random(f"{room.seed}:{n}:{t}:spel").randrange(1 << 31)
+    game = sea.extend(boat, _GameMaker(sc, seed, sea))
+    room.extend(game)
+    game.log(f"NY PLATS: {boat.id} på plats {n}, en medbåt")
+    return n
+
+
 class _GameMaker:
     """Spelet åt en ny båt (`Sea.renew`)."""
 
@@ -935,17 +949,18 @@ class Area:
             return None
         free = None
         if self.room.games[0].world.outcome is None:        # världen går: en båt som ingen haft
-            free = next((i for i, o in enumerate(self.owners) if o is None and not self.room.games[i].over
-                         and i not in self.room.bots), None)
+            free = next((i for i in self.captains_seats() if self.owners[i] is None and not self.room.games[i].over), None)
             if free is None:
-                free = self._renew(mine)
-            if free is None and self.crew.make_room() is not None:      # en medbåt lämnar plats (M10.2)
                 free = self._renew(mine)
             if free is None and not mine:
                 free = self._reclaim()
         if free is not None:
             return free
         return mine[-1] if mine else None
+
+    def captains_seats(self) -> range:
+        """Kaptenernas platser. De efter dem är medbåtarnas (`staff_place`): ingen kapten sätts där."""
+        return range(min(boats_of(self.key), len(self.room.games)))
 
     def owners_live(self) -> dict[str, str]:
         """Spelarna (nyckelns SHA-256) som har en båt här nu → båtens namn: i havet, eller på väg ut och inte mottagen av
@@ -984,14 +999,12 @@ class Area:
         games = self.room.games
         if games[0].world.outcome is not None:
             return None
-        idle = [i for i, o in enumerate(self.owners) if o is None and not games[i].over and i not in self.room.bots]
-        done = [i for i, g in enumerate(games)
-                if g.over and not self.room.seats[i].connected and i in g.sea.resting]
+        seats = self.captains_seats()
+        idle = [i for i in seats if self.owners[i] is None and not games[i].over]
+        done = [i for i in seats if (g := games[i]).over and not self.room.seats[i].connected and i in g.sea.resting]
         n = next((i for i in idle if games[i].scenario.boat_name == bag["name"]), None)
         if n is None:
             n = idle[-1] if idle else min(done, key=lambda i: self.seen[i] or 0.0) if done else None
-        if n is None:
-            n = self.crew.make_room()               # en medbåt lämnar plats före en frånvarande kapten (M10.2)
         if n is None and self.key not in PASS_AREAS and (n := self._abandoned()) is not None:
             self._evict(n)
         if n is not None:
@@ -1106,8 +1119,8 @@ class Area:
         ledig båt i samma hav (`Sea.renew`). Ett område har `BOATS` båtar i havet samtidigt, inte under havets
         livstid: förut stängde sju båtar som slutat och en frånvarande ägare området för gott. Nyckelns egen båt
         först, annars den som slutat längst sedan."""
-        done = [i for i, g in enumerate(self.room.games)
-                if g.over and not self.room.seats[i].connected and i in g.sea.resting]
+        done = [i for i in self.captains_seats() if (g := self.room.games[i]).over
+                and not self.room.seats[i].connected and i in g.sea.resting]
         if not done:
             return None
         own = [i for i in done if i in mine]
@@ -1180,13 +1193,13 @@ class Area:
             return time.time() + self._old_world_left() if self.conns else 0.0
         if self._sea_over():                                # de som är inne läser slutrapporten (7.8)
             return (self.ended_t or time.time()) + RESTART_AFTER_S if self.conns else 0.0
-        if any(o is None or g.over and not self.room.seats[i].connected
-                                   for i, (o, g) in enumerate(zip(self.owners, games))):
+        seats = self.captains_seats()
+        if any(self.owners[i] is None or games[i].over and not self.room.seats[i].connected for i in seats):
             return 0.0
         now = time.time()
         if self.key in PASS_AREAS:                          # där tas ingen frånvarande kaptens plats
             return now + ABANDONED_S
-        return min(self.last_seen(i, now) or now for i in range(len(games))) + ABANDONED_S
+        return min(self.last_seen(i, now) or now for i in seats) + ABANDONED_S
 
     def _hello(self, seat: Seat, key: str, new: bool, ended: str | None = None, changed: str | None = None) -> str:
         msg = json.loads(seat.hello())

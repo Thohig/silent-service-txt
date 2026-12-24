@@ -124,10 +124,10 @@ class Anfall(Uppdrag):
     framme_nm = 3.0
 
     def pa_vag(self, k: Botkapten) -> bool:
-        return super().pa_vag(k) and (k.skjuter or k.plats_nm > SKUGGA_NM)
+        return super().pa_vag(k) and (k.far_skjuta or k.plats_nm > SKUGGA_NM)
 
     def handla(self, k: Botkapten, lage: Lage) -> str | None:
-        if k.skjuter and not lage.jagade and k.skott < SKOTT_HOGST and k.forsok < 2 * SKOTT_HOGST and \
+        if k.far_skjuta and not lage.jagade and k.skott < SKOTT_HOGST and k.forsok < 2 * SKOTT_HOGST and \
                 lage.now - max(k.skott_t, k.fraga_sedd_t) >= SKOTT_MELLAN_S:
             mal = lage.mal(k.stil.skott_nm, ej=k.ej_mal)
             order = k.skjut(lage, mal) if mal is not None else None

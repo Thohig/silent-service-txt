@@ -93,6 +93,8 @@ class AirDef:
 
 
 class AircraftAI:
+    found_boats: list[str] = []     # klassens värde: ett plan sparat före fältet (byts alltid mot en ny lista)
+
     def __init__(self, plane: Aircraft, rng: random.Random, area: float, leave_t: int,
                  home: tuple[float, float]):
         self.vessel = plane
@@ -114,6 +116,7 @@ class AircraftAI:
         self.want_active: tuple[float, float] | None = None
         self.cue_wait = 0
         self.found = False          # har flyget självt hittat ubåten
+        self.found_boats = []       # … och vilka båtar (id): en medbåt höjer inte beredskapen (`campaign._seen`)
         self._n_buoy = 0
 
     def aware(self) -> bool:
@@ -121,8 +124,10 @@ class AircraftAI:
 
     # ------------------------------------------------------------------ sensorer
     def _detect(self, world: World, x: float, y: float, depth: float, sigma: float,
-                how: str) -> None:
+                how: str, boat_id: str) -> None:
         now = world.time
+        if boat_id not in self.found_boats:
+            self.found_boats = [*self.found_boats, boat_id]
         if self.datum is None or sigma <= self.datum.sigma or now - self.datum.t > 120:
             self.datum = Datum(x, y, depth, sigma, now)
             if not self.found:
@@ -150,7 +155,7 @@ class AircraftAI:
             return
         if r < det_r and self.rng.random() < prob:
             self._detect(world, own.state.x + self.rng.gauss(0, 0.1),
-                         own.state.y + self.rng.gauss(0, 0.1), own.state.depth, 0.15, "radar")
+                         own.state.y + self.rng.gauss(0, 0.1), own.state.depth, 0.15, "radar", own.id)
             facit.found(world, own, "ytläge" if own.surfaced else "torn" if own.broached(world.time) else "mast", self.vessel)
 
     def _listen(self, world: World) -> None:
@@ -185,7 +190,7 @@ class AircraftAI:
                                            0.6 * math.cos(a_ref) + 0.4 * math.cos(a_own))
                             sigma = max(0.2, 0.5 * r)
                         self._detect(world, b.state.x + r * math.sin(a), b.state.y + r * math.cos(a),
-                                     own.state.depth, sigma, "aktiv boj")
+                                     own.state.depth, sigma, "aktiv boj", own.id)
                         facit.found(world, own, "aktiv boj", self.vessel)
                 continue
             se = own.radiated_level(world.env) - tl - noise - BUOY_DT + self.rng.gauss(0, 2)
@@ -193,7 +198,7 @@ class AircraftAI:
                 best = (b, se)
         if best is not None:
             b = best[0]
-            self._detect(world, b.state.x, b.state.y, 100.0, 0.8, "passiv boj")
+            self._detect(world, b.state.x, b.state.y, 100.0, 0.8, "passiv boj", own.id)
             facit.found(world, own, "boj", self.vessel)
 
     def _mad(self, world: World) -> None:
@@ -203,7 +208,7 @@ class AircraftAI:
         horiz = distance(p.x, p.y, own.x, own.y) * NM_IN_M
         if math.hypot(horiz, self.vessel.altitude + own.depth) < MAD_RANGE_M:
             self._detect(world, own.x + self.rng.gauss(0, 0.02), own.y + self.rng.gauss(0, 0.02),
-                         own.depth, 0.05, "MAD")
+                         own.depth, 0.05, "MAD", boat.id)
             facit.found(world, boat, "magnet", self.vessel)
 
     # ------------------------------------------------------------------ bojar

@@ -15,7 +15,7 @@ from server.omrade import ABANDONED_S, BOATS, Area, Areas, area_path
 from server.spelare import new_key, owner
 from sim import medbatar
 from sim.area import AREAS
-from sim.campaign import StaffBoats
+from sim.campaign import FriendReport, StaffBoats
 from sim.entities import Emission
 from sim.epok import END_W, PEACE, WAR, WAR_W
 from sim.events import GameEnded
@@ -106,6 +106,92 @@ def test_b_shoots_only_in_war_on_an_order_no_player_has():
     assert not free()
 
 
+def _attack(seed):
+    """Medbåten har hört en anfallsorder och har målet två sjömil bort med en god lösning i plottet: han ska skjuta."""
+    from sim.stations.radio import RadioStation
+    from tests.test_spelarbatar import _target
+    sea, games, th, bots = _sea(seed=seed, boats=2)
+    w, g, bot = sea.world, games[1], bots[1]
+    me, a = th.assignment(games[0].boat), th.assignment(g.boat)
+    _run(games, bots, 30)
+    t = next(t for t in th.tasks if t.kind == "anfall" and t.result is None and t.targets)
+    for x in (me, a):
+        x.task, x.queue, x.entry, x.next_at = None, [], False, None
+    th._give(a, t)
+    for m in th.deliver(w, g.boat):
+        g.station(RadioStation).relayed(m)
+    _run(games, bots, 20)
+    bot.skjuter = True                                      # stilen skuggar ibland: här gäller det den som skjuter
+    st = g.boat.state
+    st.depth = 40
+    st.order_depth(40)
+    st.speed = 4
+    st.order_speed(4)
+    t.targets[0].state.x, t.targets[0].state.y = st.x + 2.0, st.y
+    _target(g, "S-9", "transportfartyg", 90)
+    return sea, games, th, bots, t
+
+
+def _torpedoes(sea, boat):
+    from sim.weapons import Torpedo
+    return [v for v in sea.world.contacts if isinstance(v, Torpedo) and v.owner_id == boat.id]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("seed", [902, 906])
+@pytest.mark.parametrize("taken", [False, True])
+def test_b_no_torpedo_after_the_target_has_gone_to_a_player(seed, taken):
+    """Spelaren får målet mitt i anfallet, när medbåten redan bestämt sig: vapnen prövas i skottögonblicket. Utan det skjuter hon."""
+    sea, games, th, bots, t = _attack(seed)
+    if taken:
+        me = th.assignment(games[0].boat)
+        th._give(me, t)
+        medbatar.give_way(th, sea.world, me)
+    _run(games, bots, 240)
+    assert bots[1].skjuter and bots[1].vapen is not taken
+    assert bool(_torpedoes(sea, games[1].boat)) is not taken
+
+
+def test_b_every_way_to_a_shot_asks_for_the_weapons():
+    from tests.test_botkapten import Forslag, kontakt, laget
+    from sim.botkapten import Botkapten, uppdrag
+    k = Botkapten.ny(1)
+    k.skjuter, order = True, ("anfalla",)
+    k.order = order
+    u, lage = uppdrag.tolka(order), laget(order=order, kontakter=[kontakt()])
+    for fri in (False, True):
+        k.vapen = fri
+        k.skott_t = k.fraga_sedd_t = -10 ** 9
+        assert (u.handla(k, lage) == "eld S-1") is fri      # skottet
+        k.skott_t, k.fraga = lage.now - 5, (lage.now, "torp.confirm", False)
+        assert (k._fragan(lage) == "ja") is fri             # ja på torpedrummets fråga om det
+        k.forslag = Forslag(0, "nav.suggest.attack", "anfall S-1")
+        assert (k._svara(laget(order=order, suggestion="anfall S-1"), u) == "ja") is fri
+
+
+def test_b_a_shot_waiting_for_a_level_boat_is_dropped():
+    sea, games, th, bots = _sea(boats=2)
+    torp = games[1].station(TorpedoRoom)
+    torp._await_level = (object(), sea.world.time + 100, "eld S-9")
+    medbatar.step(bots[1], games[1])
+    assert torp._await_level is None
+
+
+def test_b_never_beside_a_players_target():
+    """En annan rörelse än hennes, men spelarens: botkaptenen väljer ur plottet och kan ta fel transportfartyg."""
+    from sim.entities import ShipState
+    sea, games, th, bots = _sea()
+    w, me, a = sea.world, th.assignment(games[0].boat), th.assignment(games[1].boat)
+    a.task, a.told_t = next(t for t in th.tasks if t.kind == "anfall"), w.time
+    s = games[1].boat.state
+    ship = SimpleNamespace(id="X1", sunk=False, state=ShipState(x=s.x + 3.0, y=s.y, course=0.0, speed=0.0))
+    me.task = SimpleNamespace(kind="anfall", targets=[ship], vessels=[ship], result=None)
+    assert not medbatar.weapons_free(th, w, games[1].boat.id)
+    ship.state.x = s.x + 9.0
+    assert medbatar.weapons_free(th, w, games[1].boat.id)
+
+
+
 @pytest.mark.slow
 def test_b_the_staff_lays_nothing_out_for_them():
     for seed in range(111, 115):
@@ -189,7 +275,37 @@ def test_d_every_telegram_says_who_commands_them_and_they_are_not_on_the_captain
     ids = tuple(games[n].boat.id for n in bots)
     for item in (StaffBoats(here=ids), StaffBoats(gone=ids), StaffBoats(silent=ids)):
         assert "UNDER STABENS BEFÄL" in th._staff_boats_message(w, g.boat, th.assignment(g.boat), item).text
+    for bid, said in ((ids[0], True), (g.boat.id, False)):          # rapporten hon sänt, vidare till de andra
+        text = th._friend_report_message(w, g.boat, th.assignment(g.boat), FriendReport(bid, w.time, "JAGARE", 30.0, 30.0, 90.0, 12.0)).text
+        assert ("UNDER STABENS BEFÄL RAPPORTERAR" in text) is said
     assert th._here(w, g.boat) == []
+
+
+def test_a_an_aircraft_that_finds_a_staff_boat_does_not_make_the_sea_worse():
+    sea, games, th, bots = _sea()
+    w = sea.world
+    at = lambda: th.readiness.at(w.time)                            # noqa: E731
+    plane = SimpleNamespace(vessel=SimpleNamespace(id="PLAN9", airborne=True, sunk=False), found=True, found_boats=[games[1].boat.id])
+    w.ais.append(plane)
+    before = at()
+    th._seen(w)
+    assert at() == before
+    plane.found_boats = [games[1].boat.id, games[0].boat.id]        # sedan en spelares: då räknas det
+    th._seen(w)
+    risen = at()
+    assert risen > before
+    th._seen(w)
+    assert at() == risen                                            # en gång per plan
+
+
+def test_a_the_aircraft_remembers_whom_it_found():
+    from sim.air import AircraftAI
+    sea, games, th, bots = _sea()
+    air = AircraftAI.__new__(AircraftAI)                            # som ur en sparfil från version 6: utan listan
+    air.datum, air.found = None, False
+    for boat in (games[1].boat, games[1].boat, games[0].boat):
+        air._detect(sea.world, 1.0, 1.0, 100.0, 0.8, "passiv boj", boat.id)
+    assert air.found and air.found_boats == [games[1].boat.id, games[0].boat.id] and AircraftAI.found_boats == []
 
 
 @pytest.mark.parametrize("key, off, comes", [("karibien", 4.0, False), ("karibien", 25.0, True), ("clyde", 13.0, False)])
@@ -305,35 +421,112 @@ def test_a_eight_captains_all_get_in_whatever_the_staff_boats_do(tmp_path):
     for c in range(BOATS):
         out = a.enter(c, new_key())
         assert out[0][1] == "o", c
+        a.crew.noticed = lambda n: False
         _fill(a)
-    assert a.crew.live() == [] and len(a.owners_live()) == BOATS
+        assert len(a.crew.live()) <= (3 if c < 3 else 0)
+    assert len(a.owners_live()) == BOATS and max(a.conns[c].n for c in range(BOATS)) == BOATS - 1
     assert a.enter(99, new_key())[0][1] != "o"                  # fullt för att åtta kaptener är här
 
 
-def test_a_a_staff_boat_goes_before_an_absent_captain(tmp_path):
-    """Sju frånvarande kaptener, länge borta, och en medbåt: den nya kaptenen får medbåtens plats."""
-    a = _area(tmp_path)
-    for c in range(BOATS - 1):
-        a.enter(c, new_key())
-    a.room.staff_in(BOATS - 1, "prov")
-    for c in range(1, BOATS - 1):
-        a.leave(c, grace=False)
-        a.seen[c] = time.time() - 2 * ABANDONED_S
+@pytest.mark.slow
+@pytest.mark.parametrize("key", ["karibien", "norska"])
+def test_a_sea_full_of_absent_captains_has_as_many_staff_boats(tmp_path, key):
+    """Medbåtarna har egna platser: hur många som än är borta får den ensamma kaptenen tre, och platserna är kaptenernas."""
+    a = _area(tmp_path, key)
+    keys = [new_key() for _ in range(BOATS)]
+    for c, k in enumerate(keys):
+        a.enter(c, k)
     before = list(a.owners)
-    out = a.enter(50, new_key())
-    assert out[0][1] == "o" and a.conns[50].n == BOATS - 1
-    assert a.owners[:BOATS - 1] == before[:BOATS - 1]
-    assert not a.room.seats[BOATS - 1].staffed
+    for c in range(1, BOATS):
+        n = a.conns[c].n
+        a.leave(c, grace=False)
+        a.room.seats[n].hand_over()
+        a.room.rest(n)
+    _fill(a)
+    live = a.crew.live()
+    assert len(live) == 3 and all(n >= BOATS for n in live) and len(a.room.games) == BOATS + 3
+    assert a.owners == before + [None] * 3 and a.place_from() > time.time()             # fullt för en ny kapten
+    assert a.enter(50, new_key())[0][1] == "e"
+    a.enter(1, keys[1])                                             # och den som varit borta har sin båt kvar
+    assert a.owners[:BOATS] == before and a.conns[1].n == before.index(owner(keys[1]))
+    names = [g.scenario.boat_name for g in a.room.games]
+    assert len(set(names)) == len(names)
+    for i in range(30):
+        a.frame(float(i))                                           # havet går med platserna till
+    a.save()                                                        # och så öppnas filen, i samma epok
+    b = _area(tmp_path, key)
+    assert b.epoch == a.epoch and b.owners == a.owners and b.crew.live() == live
 
 
-def test_a_a_boat_from_another_sea_gets_the_place_too(tmp_path):
+def test_a_no_captain_is_put_on_a_staff_boats_place(tmp_path):
+    """Kaptenernas platser är fulla och medbåtarnas lediga, slut eller i havet: där sätts ingen."""
     from tests.test_overfarter import _bag
     a = _area(tmp_path, "norska")
-    for c in range(BOATS - 1):
+    for c in range(BOATS):
         a.enter(c, new_key())
-    a.room.staff_in(BOATS - 1, "prov")
-    assert a.enter(50, new_key(), crossing={"id": "x", "bag": _bag(name="B-59")})[0][1] == "k"
-    assert a.conns[50].n == BOATS - 1
+    n = a.crew.put_in()
+    assert n == BOATS
+    for over in (False, True):
+        if over:
+            a.crew.take_out(n, "prov")
+            assert a.room.games[n].over
+        assert a.enter(50, new_key())[0][1] == "e"
+        assert a._arrive(_bag(name="B-59")) is None and a._abandoned() is None and a.place_from() > time.time()
+    assert a.crew.put_in() == n and len(a.room.games) == BOATS + 1       # samma plats igen, med en ny båt
+    assert not a.room.games[n].over and a.room.seats[n].staffed
+
+
+def test_never_more_than_three_places(tmp_path):
+    a = _area(tmp_path, staff=3)
+    a.enter(1, new_key())
+    for _ in range(3):
+        _fill(a)
+        for n in a.crew.live():
+            a.crew.take_out(n, "prov")
+    _fill(a)
+    assert len(a.crew.live()) == 3 and len(a.room.games) == BOATS + 3
+
+
+@pytest.mark.parametrize("how", ["sänkt", "uttagen"])
+def test_c_the_living_boat_with_the_name_is_never_forgotten(tmp_path, how):
+    """En medbåt försvinner och ersättaren får hennes namn: stabens telegram om den gamla stryker inte den nya ur kunskapen,
+    och säger inte att hon tystnat eller lämnat havet."""
+    from sim.stations.radio import RadioStation
+    a = _area(tmp_path)
+    a.enter(1, new_key())
+    _fill(a)
+    g = next(g for g, s in zip(a.room.games, a.room.seats) if s.connected)
+    w, th, k = g.world, g.scenario.theatre, g.knowledge
+    me, said = th.assignment(g.boat), []
+
+    def tell():
+        th._tell_boats(w, g.boat, me, th._friend_boats(w))
+        for m in th.deliver(w, g.boat):
+            said.append(m.text)
+            g.station(RadioStation).relayed(m)
+    tell()
+    n = a.crew.live()[0]
+    old, name = a.room.games[n].boat, a.room.games[n].scenario.boat_name
+    assert name in k.friendly_boats
+    if how == "sänkt":
+        w.end("lost", boat=old.id, cause="prov")
+        old.sunk = True
+        for x in a.room.games:
+            if not x.over and not a.room.seats[a.room.games.index(x)].resting:
+                x.tick()
+    else:
+        a.crew.take_out(n, "last")
+    _fill(a)
+    new = a.room.games[n]
+    assert new.boat is not old and new.scenario.boat_name == name and n in a.crew.live()
+    if how == "sänkt":                                              # två tillfällen utan svar från den gamla
+        w.boat_outcomes[old.id]["t"] = w.time - 30
+        th.windows = [w.time - 20, w.time - 10]
+    said.clear()
+    tell()                                                          # om båda i samma telegram
+    tell()
+    assert said and name in k.friendly_boats and name in k.waypoints
+    assert not any("INTE SVARAT" in t or "HAR LÄMNAT" in t for t in said)
 
 
 def test_an_empty_sea_stands_still_and_none_enter(tmp_path):
@@ -384,7 +577,7 @@ def test_turned_off_they_are_sent_home(tmp_path):
 
 
 def test_from_env(monkeypatch):
-    for v, n in (("0", 0), ("2", 2), ("", 3), ("nej", 3), ("99", 6)):
+    for v, n in (("0", 0), ("2", 2), ("", 3), ("nej", 3), ("99", 3)):
         monkeypatch.setenv("K114_MEDBATAR", v)
         assert from_env() == n
 
@@ -564,7 +757,7 @@ def test_the_replay_has_the_same_staff_boats(tmp_path):
     assert len(n) == 3
     a.room.staff_recall(n[0])
     clock.run(a, 60)
-    a.crew.take_out(n[1])
+    a.crew.take_out(n[1], "plats")
     clock.run(a, 120)
     a.save()
     assert {"medbat", "medbat_hem", "medbat_ut"} <= {r[3] for r in a.room.journal}

@@ -3,11 +3,11 @@
 Botkaptenerna för sovjetiska båtar i haven så att de inte är tomma när det är få spelare. Havet själv: `sim/medbatar.py`.
 
 - **Antalet** (`Crew.wanted`): spelarnas båtar i havet och medbåtarna är tillsammans `K114_MEDBATAR` + 1 (tre medbåtar åt en
-  ensam kapten, ingen när fyra är ute). 0 stänger av dem. Bara i världens hav, aldrig i passen eller hamnen, och inte när
+  ensam kapten, ingen när fyra är ute: de som är kvar tas då ur havet så snart ingen spelare märker det). 0 stänger av dem. Bara i världens hav, aldrig i passen eller hamnen, och inte när
   havet eller världen snart är slut. Är ingen inne står havet stilla, och de med det.
-- **Platserna:** en medbåt har aldrig en ägare (`Area.owners`), räknas inte bland de tolv kaptenerna, och går aldrig in på
-  den sista lediga platsen. Behövs hennes plats tas den genast (`make_room`), före en frånvarande kaptens: helst en båt som ingen
-  spelare hör, men en kapten får aldrig nej för en medbåts skull.
+- **Platserna** är deras egna, efter kaptenernas `omrade.BOATS` (`omrade.staff_place`): de läggs till efter hand, högst `MOST`,
+  och en som är slut får en ny båt. En medbåt tar alltså aldrig en kaptens plats, och ett hav fullt av frånvarande kaptener har
+  medbåtar som ett tomt. Hon har aldrig en ägare (`Area.owners`) och räknas inte bland de tolv kaptenerna.
 - **Ut** går de annars själva: staben kallar hem dem (`Room.staff_recall`). En som sänkts eller gått hem ersätts först efter
   `REPLACE_S`.
 - **Lasten** (`Governor`, lobbyn): blir processorn full eller stegen sena sänks taket för medbåtarna i alla hav ett steg i
@@ -28,14 +28,13 @@ from sim.geo import distance
 
 ENV = "K114_MEDBATAR"
 DEFAULT = 3
-MOST = 6
+MOST = 3                        # per hav: minnet och processorn håller med alla fyra haven fulla (docs/SERVER.md § 6)
 STEP_S = 10                     # speltid: så ofta ses antalet över
 FIRST_S = 60                    # den första, så långt efter att kaptenen kom …
 GAP_S = 5 * 60                  # … och så långt mellan två
 REPLACE_S = 30 * 60             # speltid: så länge väntar staben med en ny efter en som sänkts eller gått hem
 SURPLUS_S = 10 * 60             # så länge är de för många innan en kallas hem (en kapten som bara tittar in)
 LAST_H = 6 * 3600               # inga nya så nära havets slut
-ENDED_S = 3600.0                # verklig tid
 CLOSE_NM = 6.0                  # så nära en spelare tas en medbåt inte bort om det finns en annan
 
 
@@ -78,19 +77,17 @@ class Crew:
         """Platserna med en spelares båt i havet."""
         return [s.n for s, g in zip(self.room.seats, self.room.games) if s.claimed and not g.over and not s.resting]
 
-    def free(self) -> list[int]:
-        """Platserna en ny medbåt kan ta: först de lediga båtarna, sedan de som är slut (de får en ny båt), men en kapten har
-        `ENDED_S` på sig att komma tillbaka och se sin patrulls slut."""
-        area, now = self.area, time.time()
-        room, away = self.room, self.room.games[0].scenario.theatre.names_away
-        idle = [n for n, g in enumerate(room.games) if self.area.owners[n] is None and not g.over and n not in room.bots
-                and room.seats[n].resting and g.scenario.boat_name not in away]
-        done = [n for n, g in enumerate(room.games) if g.over and not room.seats[n].connected and room.seats[n].resting
-                and (area.owners[n] is None or now - (area.seen[n] or 0.0) >= ENDED_S)]
-        return idle + done
+    def places(self) -> range:
+        """Medbåtarnas egna platser, efter kaptenernas (`omrade.staff_place`)."""
+        return range(len(self.area.captains_seats()), len(self.room.games))
+
+    def _free(self) -> int | None:
+        """Platsen en ny medbåt tar bland dem som finns: en vars båt vilar, aldrig gått in eller är slut."""
+        return next((n for n in self.places() if self.room.seats[n].resting
+                     and (self.room.games[n].over or n not in self.room.bots)), None)
 
     def wanted(self) -> int:
-        """Så många ska vara ute, den sista lediga platsen oräknad."""
+        """Så många ska vara ute."""
         world = self.room.games[0].world
         most = self.most if self.cap is None else min(self.most, self.cap)
         theatre = self.room.games[0].scenario.theatre
@@ -98,8 +95,7 @@ class Crew:
             most = min(most, here)
         if most <= 0 or self.area.next_world is not None or theatre is None or theatre.world_ending or world.outcome is not None:
             return 0
-        n = len(self.live())
-        return max(0, min(most, self.most + 1 - len(self.players()), n + len(self.free()) - 1))
+        return max(0, min(most, self.most + 1 - len(self.players())))
 
     def noticed(self, n: int) -> bool:
         """Hör, ser eller har någon spelare medbåten på plats n nära?"""
@@ -138,6 +134,10 @@ class Crew:
             if unseen:
                 self.take_out(self._pick(unseen), "last")
                 return
+        if live and len(self.players()) > self.most:        # havet är kaptenernas (och lasten deras): genast, om ingen märker det
+            if unseen := [n for n in live if not self.noticed(n)]:
+                self.take_out(self._pick(unseen), "plats")
+                return
         if len(staying) > want:
             self.surplus_t = now if self.surplus_t is None else self.surplus_t
             if now - self.surplus_t >= SURPLUS_S or want == 0:
@@ -147,34 +147,31 @@ class Crew:
                 self.surplus_t = None
             return
         self.surplus_t = None
-        if len(live) < want and now >= self.next_in and (end is None or now < end - LAST_H) and (free := self.free()):
-            self.put_in(free[0])
+        if len(live) < want and now >= self.next_in and (end is None or now < end - LAST_H):
+            self.put_in()
             self.next_in = now + GAP_S
 
-    def put_in(self, n: int) -> None:
-        """En ny medbåt på den lediga platsen n."""
-        from .omrade import renew_boat
-        if self.room.games[n].over:
+    def put_in(self) -> int:
+        """En ny medbåt, på en av sina egna platser."""
+        from .omrade import renew_boat, staff_place
+        n = self._free()
+        if n is None:
+            n = staff_place(self.room)
+            self.area.owners.append(None)
+            self.area.seen.append(None)
+        elif self.room.games[n].over:
             renew_boat(self.room, n)
-            self.area.owners[n] = self.area.seen[n] = None
         self._out.discard(n)
         g = self.room.games[n]
         self.room.staff_in(n, f"{self.room.seed}:{n}:{g.world.time}")
         self._note(n, "in")
+        return n
 
-    def take_out(self, n: int, why: str = "plats") -> None:
+    def take_out(self, n: int, why: str) -> None:
         """Medbåten på plats n ur havet genast."""
         self._out.add(n)
         self._note(n, "ut", skal=why)
         self.room.staff_out(n)
-
-    def make_room(self) -> int | None:
-        """En plats åt en kapten när ingen är ledig: medbåten som märks minst går. Platsen har sedan en båt som är slut."""
-        if not (live := self.live()):
-            return None
-        n = self._pick(live)
-        self.take_out(n)
-        return n
 
     def _note(self, n: int, what: str, **more: Any) -> None:
         g = self.room.games[n]

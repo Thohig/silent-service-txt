@@ -197,6 +197,10 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
                     "bearings": [d.get("bearing") for d, _ in items]}
             self.say(type, data, **items[0][1])
 
+    def drop_waiting_shot(self) -> None:
+        """Skottordern som väntar på att båten blir rak gäller inte längre (en medbåt vars mål gått till en spelare)."""
+        self._await_level = None
+
     # --- löpande -----------------------------------------------------------------
     def _level_watch(self) -> None:
         """En skottorder som väntar på att båten blir rak: skjuts då, eller ges upp efter LEVEL_WAIT_S."""

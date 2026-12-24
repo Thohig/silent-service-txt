@@ -74,10 +74,13 @@ class Sea:
         self._delivered: dict[int, list[Report]] = {}
 
     def join(self, game: Game) -> int:
-        """Ett spel för nästa båt i `World.boats`; dess nummer (index i båtarna). Under `renew`: platsen som förnyas."""
+        """Ett spel för nästa båt i `World.boats`; dess nummer (index i båtarna). Under `renew` och `extend`: platsen de gäller."""
         if self._renew is not None:
             n = self._renew[0]
-            self.games[n] = game
+            if n < len(self.games):
+                self.games[n] = game
+            else:
+                self.games.append(game)
             return n
         n = len(self.games)
         if n >= len(self.world.boats):
@@ -206,6 +209,23 @@ class Sea:
             game = make()
         finally:
             self._renew = None
+        self._wanted[n] = 0
+        self._delivered[n] = []
+        return game
+
+    def extend(self, boat: OwnShip, make: Callable[[], Game]) -> Game:
+        """En plats till, sist, medan havet går (medbåtarnas, M10.2): båten `boat` väntar i vila tills någon tar den, som efter
+        `renew`. Platserna blir aldrig färre: en båt som är slut ersätts med `renew`."""
+        if any(b.id == boat.id for b in self.world.all_boats) or boat.id in self.world.boat_outcomes:
+            raise ValueError(f"båten {boat.id} finns redan")
+        n = len(self.games)
+        self._renew = (n, boat)
+        try:
+            game = make()
+        finally:
+            self._renew = None
+        self.world.resting.append(boat)
+        self.resting = (*self.resting, n)
         self._wanted[n] = 0
         self._delivered[n] = []
         return game

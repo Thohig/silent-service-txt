@@ -434,6 +434,8 @@ def _play(area, plan: dict, hours: float, fel: list[str], varning: list[str]) ->
 
     def after() -> None:
         for n, g in enumerate(area.room.games):
+            if n == len(known):                     # en plats till, åt en medbåt
+                known.append(None)
             if known[n] is not g:                   # en ny båt på platsen
                 known[n] = g
                 orakel.attach(n)

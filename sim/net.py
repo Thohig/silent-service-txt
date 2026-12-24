@@ -367,6 +367,15 @@ class Room:
         self.seats[n] = Seat(self, n)
         return self.seats[n]
 
+    def extend(self, game) -> Seat:
+        """En plats till, åt en medbåt (`Sea.extend`, M10.2), i journalen."""
+        n = len(self.seats)
+        self.record(n, "medbat_plats")
+        if len(self.games) == n:            # `Sea.games` är ofta samma lista
+            self.games.append(game)
+        self.seats.append(Seat(self, n))
+        return self.seats[n]
+
     def captain(self, n: int, who: str) -> None:
         """Vem som är kapten på plats n för världens epok (7.8, `sim/epok.py`: två kaptener tippar läget, en ensam inte så
         lätt): serverns nummer på spelaren, aldrig nyckeln eller adressen. I journalen, så att uppspelningen räknar lika."""

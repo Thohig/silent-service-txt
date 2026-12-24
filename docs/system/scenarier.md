@@ -924,11 +924,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - **Spelarna går före.** Staben räknar medbåtarna som luft när den väljer uppdrag åt en spelare (`medbatar.ranks`) och tar tillbaka uppgiften
     från en medbåt som har samma rörelse eller något av dess fartyg ("UPPGIFT n INSTÄLLD. EN ANNAN BÅT HAR DEN", `give_way`). De får
     det som blir över ur kalendern, "följ" och "bevakning", aldrig ett upplägg eller ett fartyg som läggs ut för deras skull.
-  - **De tar inte äran.** De skjuter bara i krig, på en anfallsorder de hört och som ingen spelare har mål i (`weapons_free`).
-    De tippar inte krisen, och att de pejlas eller jagas höjer inte fiendens beredskap.
+  - **De tar inte äran.** De skjuter bara i krig, på en anfallsorder de hört och som ingen spelare har mål i (`weapons_free`), och inte med en
+    spelares anfallsmål inom 5 nm. Det prövas varje sekund och vid varje skott (`Botkapten.far_skjuta`), också för en order som väntar på att båten
+    blir rak: går målet till en spelare mitt i anfallet går ingen torped.
+    De tippar inte krisen, och att de pejlas, jagas eller hittas av flyget höjer inte fiendens beredskap (`AircraftAI.found_boats`).
   - **De är våra båtar.** Torpedrummets fråga, sonars klassning, hemkallelsen av den som sänker en av dem: allt som för en spelares båt.
   - **De sägs vara det de är.** Staben samlar det nya om dem i ett telegram: "UNDER STABENS BEFÄL PATRULLERAR I …", "… HAR LÄMNAT …"
-    (`campaign.StaffBoats`). En som sänkts sägs först när hon missat två sambandstillfällen: "… HAR INTE SVARAT VID TVÅ
+    (`campaign.StaffBoats`), och för vidare deras rapporter med "… UNDER STABENS BEFÄL RAPPORTERAR KL …". En som sänkts sägs först när hon missat två sambandstillfällen: "… HAR INTE SVARAT VID TVÅ
     SAMBANDSTILLFÄLLEN". De har läge i plottet som andra båtar, men står inte på världskartan och inte bland kaptenerna i menyn.
   - **I rutan bredvid.** Staben lägger dem så att havet hörs vara i bruk: av de inträdesplatser som duger tar en medbåt den närmast en
     spelare (minst 1,2 gånger områdets avstånd mellan båtar, `beside`), och hennes poster ligger helst 10 nm från stabens bild av
@@ -937,11 +939,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     haven och minst 10 nm från spelarna (`draws_hunters`). I Clyde gjorde den annars att spelaren jagades 47 % av tiden i stället för 20.
   - **Staben säger var hon har sin post** ("NY POST UNDER STABENS BEFÄL: … CIRKA 8 SJÖMIL NORR OM ER."), en gång per post och allt nytt i ett
     telegram vid sambandstillfället (`StaffBoats.posts`, `Assignment.posts_told`). Läget går till plottet.
+  - **Egna platser** i havet, efter kaptenernas åtta: ett hav vars kaptener är borta har lika många medbåtar som ett tomt.
   - **In och ut:** inträdesplatserna som för alla; hemkallade går de ut själva och följer aldrig med till ett annat hav. Antalet, platserna
     och lasten är serverns sak (`docs/SERVER.md`, Medbåtarna).
   - **Aldrig en nyhet.** Det en medbåt gör står varken bland nyheterna om kamraterna eller i världens slutrapport (KM1), och hon räknas inte
-    i takten för flera båtar (KM4). Båtarna ärver platsens namn: har en spelares båt tagit över en förlorad medbåts säger staben inget om
-    henne, och får en medbåt en förlorad kaptens namn går den båten av världskartan. I facit står "(under stabens befäl)" efter namnet
+    i takten för flera båtar (KM4). Båtarna ärver platsens namn, och en levande båt med namnet går före: ersätts en medbåt av en med samma namn, eller bär en spelares båt det, säger staben inget om
+    den gamla och kunskapen behåller båten, och får en medbåt en förlorad kaptens namn går den båten av världskartan. I facit står "(under stabens befäl)" efter namnet
     (`tests/test_somnar.py`, sömmarna mellan delarna).
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i
