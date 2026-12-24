@@ -1,0 +1,20 @@
+{
+ "gron": false,
+ "hela": false,
+ "fallna_ur": null,
+ "korda": 4135,
+ "hoppade": 6,
+ "hoppade_jobb": [
+  "e2e-chromium-1",
+  "e2e-chromium-2",
+  "e2e-firefox-1",
+  "e2e-webkit-1"
+ ],
+ "mot": [
+  "34d81320ba55bb21f096f3f75528f84d6699d6cb",
+  "d43b5e31488d6eace82f7658644865f506c281d6"
+ ],
+ "fallna": [
+  "jobbet sparprov"
+ ]
+}
