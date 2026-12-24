@@ -1,0 +1,82 @@
+13 jobb klara, 1 fallna
+  failure    bilder
+  success    pytest (6)
+  success    e2e (chromium 1/2)
+  success    klient
+  success    pytest (1)
+  success    pytest (4)
+  success    pytest (2)
+  success    e2e (firefox)
+  success    pytest (3)
+  success    e2e (chromium 2/2)
+  success    sparprov / sparprov
+  success    e2e (webkit)
+  success    pytest (5)
+
+== bilder: failure, 4 fallna tester
+  ✘   1 [chromium] › bilder/bilder.spec.ts:50:3 › menyn, ljusa (1.4s)
+  ✘   3 [chromium] › bilder/bilder.spec.ts:50:3 › menyn, morka (1.5s)
+  [chromium] › bilder/bilder.spec.ts:50:3 › menyn, morka ─────────────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:50:3 › menyn, ljusa ─────────────────────────────────────────
+  -- slutet av loggen
+          at bild (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/stilla.ts:45:27)
+          at /home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/bilder.spec.ts:54:5
+  
+      attachment #1: meny-morka (image/png) ──────────────────────────────────────────────────────────
+      Expected: bilder/referens/linux/meny-morka.png
+      Received: bilder-resultat/bilder-menyn-morka-chromium/meny-morka-actual.png
+      Diff:     bilder-resultat/bilder-menyn-morka-chromium/meny-morka-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/bilder-menyn-morka-chromium/error-context.md
+  
+    2) [chromium] › bilder/bilder.spec.ts:50:3 › menyn, ljusa ────────────────────────────────────────
+  
+      Error: expect(page).toHaveScreenshot(expected) failed
+  
+        670 pixels (ratio 0.01 of all image pixels) are different.
+  
+        Snapshot: meny-ljusa.png
+  
+      Call log:
+        - Expect "soft toHaveScreenshot(meny-ljusa.png)" with timeout 5000ms
+          - verifying given screenshot expectation
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - 670 pixels (ratio 0.01 of all image pixels) are different.
+        - waiting 100ms before taking screenshot
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - captured a stable screenshot
+        - 670 pixels (ratio 0.01 of all image pixels) are different.
+  
+  
+         at stilla.ts:45
+  
+        43 |   await page.evaluate(() => document.fonts.ready);
+        44 |   // alla bilder jämförs, också efter en som flyttat; DOLJ tar snabbtelefonens lampa i översikten ur bilden
+      > 45 |   await expect.soft(page).toHaveScreenshot(`${namn}.png`, { stylePath: DOLJ });
+           |                           ^
+        46 | }
+        47 |
+        48 | /** Stilla: spelet `s` sekunder framåt, och vänta tills sändningen kommit (klockan i `tid`). */
+          at bild (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/stilla.ts:45:27)
+          at /home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/bilder.spec.ts:54:5
+  
+      attachment #1: meny-ljusa (image/png) ──────────────────────────────────────────────────────────
+      Expected: bilder/referens/linux/meny-ljusa.png
+      Received: bilder-resultat/bilder-menyn-ljusa-chromium/meny-ljusa-actual.png
+      Diff:     bilder-resultat/bilder-menyn-ljusa-chromium/meny-ljusa-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/bilder-menyn-ljusa-chromium/error-context.md
+  
+    2 failed
+      [chromium] › bilder/bilder.spec.ts:50:3 › menyn, morka ─────────────────────────────────────────
+      [chromium] › bilder/bilder.spec.ts:50:3 › menyn, ljusa ─────────────────────────────────────────
+    12 passed (43.9s)
+  ##[error]Process completed with exit code 1.
