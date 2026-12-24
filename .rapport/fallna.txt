@@ -1,0 +1,140 @@
+9 jobb klara, 2 fallna
+  success    plan
+  success    klient
+  success    pytest (3)
+  success    pytest (2)
+  failure    pytest (1)
+  success    sparprov / sparprov
+  skipped    bilder
+  skipped    e2e (${{ matrix.webblasare }}${{ (((matrix.webblasare == 'chromium') && format(' {0}/2', matrix.del)) || '') }})
+  failure    bevis
+
+== pytest (1): failure, 2 fallna tester
+  FAILED tests/test_orakel.py::test_a_wrong_sure_solution_is_flagged - assert False
+  FAILED tests/test_orakel.py::test_the_same_suggestion_again_and_again_is_flagged - assert False
+  -- slutet av loggen
+  
+      def test_a_wrong_sure_solution_is_flagged():
+          from sim.stations.sonar_room import SonarRoom
+          from sim.tma import Solution
+          g, o = _game()
+          v = next(c for c in g.world.contacts if c.side == "enemy")
+          sensor = g.station(SonarRoom).sensor
+          d = "S-1"
+          sensor.designation_of = lambda vid, d=d, v=v: d if vid == v.id else None
+          g.knowledge.on_detection(d, g.now)
+          tr = g.knowledge.tracks[d]
+          own = g.world.own.state
+          x, y = own.x + 10.0, own.y + 10.0                    # långt från sanningen
+          tr.solution = Solution(t=g.now, t_ref=g.now, state=(x, y, 0.0, 0.0), x=x, y=y, course=0.0,
+                                 speed=0.0, range_nm=14.1, bearing=45.0, range_sigma=0.1, course_sigma=5.0,
+                                 speed_sigma=0.5, quality=Quality.SAKER, n_obs=40, span_s=1200,
+                                 own_maneuvered=True, rms_residual=0.5)
+          from sim.stations.plot import solution_data
+          _deliver(g, "plot.improved", {"designation": d, "solution": solution_data(tr.solution)},
+                   kind="solution", quality=Quality.SAKER, role="plot")
+  >       assert any(a[0] == "säker_men_fel" for a in o.larm)
+  E       assert False
+  E        +  where False = any(<generator object test_a_wrong_sure_solution_is_flagged.<locals>.<genexpr> at 0x7fd6cc37da40>)
+  
+  tests/test_orakel.py:79: AssertionError
+  _____________ test_the_same_suggestion_again_and_again_is_flagged ______________
+  [gw2] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+      def test_the_same_suggestion_again_and_again_is_flagged():
+          g, o = _game()
+          for i in range(4):
+              g.world.time += 120
+              _deliver(g, "nav.suggest.fix", {"sigma": 1.2, "order": "periskopdjup"}, kind="suggest")
+  >       assert any(a[0] == "tjatar" for a in o.larm)
+  E       assert False
+  E        +  where False = any(<generator object test_the_same_suggestion_again_and_again_is_flagged.<locals>.<genexpr> at 0x7f97c3b582b0>)
+  
+  tests/test_orakel.py:42: AssertionError
+  ============================= slowest 15 durations =============================
+  415.60s call     tests/test_varldsdatum.py::test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed[clyde]
+  67.94s call     tests/test_anslutningsprov.py::test_without_pauses_the_sea_runs_at_full_speed
+  31.52s call     tests/test_overfarter.py::test_a_boat_goes_from_the_harbour_to_the_norwegian_sea
+  20.02s call     tests/test_deploy.py::test_deploy_and_byt_together
+  18.41s call     tests/test_engelsk_patrull.py::test_a_whole_patrol_in_english[karibien-fred-2]
+  16.91s call     tests/test_klientkontrakt.py::test_the_client_fixtures_are_what_the_game_sends_today
+  16.56s call     tests/test_sparprov.py::test_the_saved_area_plays_on
+  15.00s teardown tests/test_overgivna.py::test_the_captain_who_comes_back_is_told_and_chooses_again
+  11.94s call     tests/test_engelsk_patrull.py::test_a_whole_patrol_in_english[bjorno-krig-2]
+  11.32s call     tests/test_varldsdatum.py::test_every_name_is_used_once_in_the_world
+  9.69s call     tests/test_utlaggningsprov.py::test_the_bot_plays_and_leaves_no_boat_behind
+  9.09s call     tests/test_spela_upp.py::test_the_replay_plays_the_same_reports_as_the_server
+  8.26s call     tests/test_overgivna.py::test_those_waiting_at_the_edge_do_not_shut_an_owner_out
+  7.84s call     tests/test_engelsk_patrull.py::test_a_whole_patrol_in_english[nord3-krig-1]
+  7.55s call     tests/test_engelsk_patrull.py::test_a_scenario_in_english[konvoj-kort]
+  =========================== short test summary info ============================
+  FAILED tests/test_orakel.py::test_a_wrong_sure_solution_is_flagged - assert False
+   +  where False = any(<generator object test_a_wrong_sure_solution_is_flagged.<locals>.<genexpr> at 0x7fd6cc37da40>)
+  FAILED tests/test_orakel.py::test_the_same_suggestion_again_and_again_is_flagged - assert False
+   +  where False = any(<generator object test_the_same_suggestion_again_and_again_is_flagged.<locals>.<genexpr> at 0x7f97c3b582b0>)
+  2 failed, 218 passed in 448.12s (0:07:28)
+  ##[error]Process completed with exit code 1.
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+        16 tests/test_subpatrol.py
+        21 tests/test_suggestion_sense.py
+         3 tests/test_suggestion_withdrawn.py
+        20 tests/test_suggestions.py
+        10 tests/test_sweep.py
+        14 tests/test_systems.py
+         6 tests/test_tail.py
+        14 tests/test_taktfragan.py
+         4 tests/test_telegram.py
+         6 tests/test_temperament.py
+         9 tests/test_tider.py
+        28 tests/test_tma.py
+         5 tests/test_tma_settled.py
+        12 tests/test_tornet.py
+         4 tests/test_torpedo_countdown.py
+        10 tests/test_torpedo_faults.py
+        11 tests/test_torpedo_tracking.py
+         7 tests/test_torpedrummet.py
+        15 tests/test_traffic.py
+        27 tests/test_training.py
+        32 tests/test_tre_fel.py
+        10 tests/test_trim.py
+        12 tests/test_trim_station.py
+         8 tests/test_ui_smoke.py
+        45 tests/test_uppdrag.py
+         3 tests/test_us_attack.py
+        88 tests/test_utkik_typ.py
+        13 tests/test_utlaggningsprov.py
+         4 tests/test_utskick.py
+         1 tests/test_varld_last.py
+        10 tests/test_varld_riktmarke.py
+        42 tests/test_varldslaget.py
+        56 tests/test_varldsupplagg.py
+         3 tests/test_views.py
+        10 tests/test_vila.py
+        14 tests/test_vila_botten.py
+         6 tests/test_voices.py
+        19 tests/test_war_council.py
+        20 tests/test_war_patrol.py
+         9 tests/test_warmup.py
+         6 tests/test_weapons.py
+         8 tests/test_weather.py
+         9 tests/test_webbljud.py
+        33 tests/test_webbworker.py
+         9 tests/test_wire_torpedo.py
+        20 tests/test_world_pings.py
+        13 tests/test_world_sea.py
+         7 tests/test_wrecks.py
+        34 tests/test_ytlage.py
+        23 tests/test_zigzag.py
+    mot commit ef2ff17e59344b3d8acebdf9a51a734271fd8b03 (körningen 51575577618): 6
+         6 tests/test_ship.py
+  235 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 23, engelska 49, epoken 1, flera_batar 1, forbindelse 2, granser 2, hangt_hav 3, intradet 7, klientkontrakt 3, ko 16, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 3, overfarter 2, overgivna 4, passen
+    startade också av: tests/ci.py, tests/ko.py
+  FEL: föll: tests/test_orakel.py::test_a_wrong_sure_solution_is_flagged
+  FEL: föll: tests/test_orakel.py::test_the_same_suggestion_again_and_again_is_flagged
+  FEL: del 1: pytest slutade med 1
+  FEL: jobbet pytest: failure
+  
+  ##[error]Process completed with exit code 1.

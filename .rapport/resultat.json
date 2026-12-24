@@ -1,0 +1,21 @@
+{
+ "gron": false,
+ "hela": false,
+ "fallna_ur": null,
+ "korda": 668,
+ "hoppade": 3799,
+ "hoppade_jobb": [
+  "e2e-chromium-1",
+  "e2e-chromium-2",
+  "e2e-firefox-1",
+  "e2e-webkit-1"
+ ],
+ "mot": [
+  "4d67daffb11de18f0154001d86b9c6c2070f15ac",
+  "ef2ff17e59344b3d8acebdf9a51a734271fd8b03"
+ ],
+ "fallna": [
+  "tests/test_orakel.py::test_a_wrong_sure_solution_is_flagged",
+  "tests/test_orakel.py::test_the_same_suggestion_again_and_again_is_flagged"
+ ]
+}
