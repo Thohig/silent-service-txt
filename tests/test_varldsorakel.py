@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 from orakel import SLOW_S  # noqa: E402
 from varldsorakel import WorldOrakel, build_room, run  # noqa: E402
 
+from sim.events import Boarded  # noqa: E402
 from sim.weapons import TORPEDO_TYPES, launch_torpedo  # noqa: E402
 
 
@@ -120,3 +121,21 @@ def test_the_rules_follow_whoever_has_the_command():
             mp.setattr(type(room.seats[0]), "who", property(lambda s, w=who: w))
             orakel.after_step()
         assert orakel.orakel[room.games[0].boat.id].says_yes is want
+
+
+def test_a_boat_that_was_already_at_sea_has_not_entered_now():
+    """Sparprovet öppnar ett hav som gått i en halvtimme: jagaren vid en båt som spelat hela tiden är inget fel i inträdet (`entry.place`)."""
+    room, _ = _room()
+    w, b = room.games[0].world, room.games[0].boat
+    w.time = 1800
+    orakel = WorldOrakel(room)
+    v = next(v for v in w.contacts if v.side == "enemy" and v.kind == "destroyer")
+    v.state.x, v.state.y = b.state.x + 2.0, b.state.y
+
+    def near() -> bool:
+        orakel.orakel[b.id]._entry()
+        orakel.boat_larm()
+        return any(x["typ"] == "fiende_vid_inträdet" for x in orakel.larm)
+    assert not near()
+    room.games[0].bus.publish(Boarded(1800))        # … men den som går in nu prövas
+    assert near()

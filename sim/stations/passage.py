@@ -24,10 +24,11 @@ from .. import russian as R
 from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
 from ..epok import AGREEMENT, WAR
-from ..events import Boarded, ReportDelivered, TransferOrdered
+from ..events import Boarded, PositionReported, ReportDelivered, TasksOrdered, TransferOrdered
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff, distance
 from ..goals import TrialGoal
+from ..isuppdrag import ICE
 from ..orders import CommandSpec, DeclineSuggestion, Order
 from ..overfart import AREA_NAMES, AREA_RU, DEEP, FAST, LINE_MARK, PASS_AREAS, TASK, Leg, at_edge, into, leg, pass_between, resolve, \
     through
@@ -46,6 +47,7 @@ STEP_S = 10                     # så ofta ses vägen över
 MOVED_S = 30                    # omplacerad (A4): så länge har kaptenen på sig att läsa ordern innan båten lämnar havet
 LEAVE_S = 12                    # efter ordern: starpoms rad hinner fram innan båten lämnar havet
 ARRIVED_S = 2                   # lägesrapporten så snart efter inträdet (genomgången kommer efter 5 s)
+AGAIN_S = 45                    # … och den nya ordern efter en vila, när starpom har lämnat över (L8)
 ORDERS_S = 90                   # första uppgiften, hemkallelsen eller ordern vidare: när kaptenen hunnit läsa den hemliga ordern
 SHOWN_S = 20 * 60               # så länge kan den första uppgiften vänta på rundturen och manöverprovet
 COURSE_OFF = 15                 # kursen mot kanten föreslås när den beordrade är längre ifrån
@@ -134,6 +136,22 @@ class PassageStation(Station):
         if self._here() in PASS_AREAS and bag is not None:      # ordern vi har med oss gäller från första sekunden (V4)
             self.game.bus.publish(TransferOrdered(e.t, bag.get("final") or bag["transfer"]))
             self.quiet_t = e.t + QUIET_S
+
+    def back(self, word: dict) -> None:
+        """Kaptenen är tillbaka och båten har vilat (`Sea.wake`): det staben säger om uppdraget (`vilan.RestTaskMixin.woken`). Gäller det
+        inte längre är ordern att patrullera tills den nya kommer; annars gäller den nya fristen också ombord. Starpom säger det när
+        han lämnar över."""
+        k, now = self.game.knowledge, self.now
+        if word.get("new"):
+            self.orders_t = now + AGAIN_S
+        if k.order_tasks <= {"patrull"}:        # besättningen räknar redan uppdraget som gjort
+            return
+        if word.get("gone"):
+            self.game.bus.publish(TasksOrdered(now, ("patrull",), "starpom"))
+        elif word["kind"] == ICE and (wp := k.waypoints.get(k.task_place)) is not None and word["due"] != wp.t:
+            self.game.bus.publish(PositionReported(now, wp.name, wp.x, wp.y, wp.sigma0, word["due"], task=True))
+        self.game.station(FirstOfficer).task_word = \
+            {**word, "due": self.game.clock_str(word["due"])[:5]} if "due" in word else word
 
     def reading(self) -> int | None:
         """Läser kaptenen som just gått in den hemliga ordern än? Då när stabens första radiogram får komma, annars None."""

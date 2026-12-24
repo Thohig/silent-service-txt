@@ -52,6 +52,7 @@ uv run python kalibrering/sok.py haven --larm                                   
 |---|---|---|---|
 | 9.5, stilla under isen | nord3 i krig, frön 221–229, 12 h | `02d7c5b`: 25 `stilla` i 8 av 9 spel | `3738fb8`: 0 |
 | 9.6, skuggaren vid inträdet | Norska havet i fred och kris, frön 1–16, 1 h | `c7e1b53`: `fiende_vid_inträdet` i 22 av 32 spel | `7c74c55`: 0 |
+| Inträdet i Norska havet (utläggning 10) | fred, kris och krig: åtta kaptener på en gång (20 frön var, 480 inträden) och en i taget i ett hav som gått 6 h (15 spel, 107 inträden) | – | närmaste fartyg minst 9,3 och 10,0 sjömil, median 21,6 och 14,7–17,5; under 6: 0 |
 | 9.6, duellen i krig | `uppdrag=duell`, frön 1–24, 4 h | `c7e1b53`: förlorade 13/24 mot 0/24 utan (p < 0,001) | `7c74c55`: 0/24 mot 0/24 |
 
 **Larmen på dagens version** (alla hav, skeden och botar, 3 h, 180 spel, ~648 h). Varje rad är mätt på frön som ingen regel ställts in på,

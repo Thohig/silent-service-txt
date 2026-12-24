@@ -82,12 +82,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Utreda
 
-- **En ny båt sparas först vid havets nästa sparning** (slutgranskningen av utläggning 9): upp till fem spelminuter. Dör havets process dessförinnan
-  får kaptenen en ny båt, och två nya kaptener kan få varandras båtnamn. Spara havet strax efter att en ny båt lagts till, högst så ofta som
-  `SAVE_MIN_REAL_S` tillåter. Till utläggning 10.
-- **En fiende nära vid inträdet i Norska havet** (`sparprov.py`): åtta båtar fick en jagare på 1,9–4,1 sjömil 0 min efter inträdet, också före
-  utläggning 9. Se efter om det är provets trängsel eller `entry.place`.
-
 - **Sparandet i flera varv av klockan** (S10, andra delen, inte gjord): `Area.save` körs rakt i områdets klocka, så havet står still medan filen
   kodas. De tappade spårens bäringar gallras nu, men tiden följer ändå med hur mycket som finns i havet. Att koda på flera varv kräver att havet
   står still eller kopieras under tiden (en halv sekund blandad med nästa ger en fil som inte går ihop), och SIGTERM, utloggning och omstart
@@ -135,13 +129,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
-- **Uppdragets tidsgräns under vilan** (L8 i granskningen av helheten; inget ändrat). I dag löper tiden medan båten vilar, så ett foto kan bli
-  "missad" 30 s efter väckningen. Förslag: låt fristen stå still under vilan, för de uppdrag som bara gäller den egna båten (`foto`, `spaning`,
-  `råken`, `inspelning`): när båten väcks flyttas `Assignment.told_t` fram med den tid den vilat, högst till epokens slut, och starpom säger den
-  nya fristen i sin genomgång. Uppdrag vars mål rör sig efter kalendern (konvojen, fraktfartyget, svansen, duellen) går inte att pausa: där säger
-  starpom i stället vid väckningen att målet är borta, och staben ger ett nytt i samma stund, utan ordet "missad" i slutrapporten.
-  Alternativet är att bara säga det: "Fristen gick ut medan ni vilade." Billigast, men kaptenen förlorar fortfarande uppdraget för att han sov.
-
 - **Omplaceringen** (A4, 2026-12-22, `docs/SERVER.md` § 3; ja från två nätadresser är beslutat och byggt samma dag): (1) den som begärt
   räknas som ett ja, för med tre kaptener går det annars aldrig; (2) orden `staben ja` och `staben nej` i
   stället för `ja` och `nej`; (3) "fullt överallt" är grannområdena, för överfarterna går bara dit (från Karibien bara till
@@ -168,36 +155,17 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 - **Rensa arkiven från före SP1** (kaptenens beslut 2026-12-23), när versionen med SP1 och SP3 är ute: `ssh <administratören>@<servern> sudo k114-admin rensa-arkiv`
   visar filerna, och med `--ja` stryks texten. Filer som inte går att läsa nämns och rörs inte: titta på dem för hand.
-- Flerspel via en Hetzner-server (`docs/FLERSPEL.md`): vilken väg, delad båt eller båt mot båt, och ska
-  steg 1 (gränssnittets protokoll, utan nät) göras ändå? Flera ubåtar i samma hav (`docs/FLERA_UBATAR.md`):
-  läge A (samma hav, egna order) eller B (övningsduell) först, och tiden som rummets lägsta önskan?
-  En bestående gemensam värld i stället för scenarierna (`docs/VARLDEN.md`): sparas båten (krockar med
-  avslaget tjänsteblad), finns en egen värld lokalt som reserv, och ska steg 3–4 där (spara världen, Norska
-  havet som värld för en båt) provas före nätet?
-
-- Tiden i världens hytt (M5.3, 2026-12-20): planens beslut 5 säger "tak 10×, hytten och sömnen i 60× bara lokalt",
-  men `VARLDEN.md` § 2 och 5.3 säger 1–60× med en ombord. Byggt: ensam i området går tiden från hytten (`tid till …`) i 60× också på
-  servern (havet väntar ändå på den enda båten); sedan 5.4 högst 10× med mer än en båt i havet. Gäller det, eller ska
-  servern ha 10× också för den som är ensam?
-- Havets egen tid (M5.4 rättat, 2026-12-20): patrullen räknas nu från båtens inträde (hemkallelsen efter 48 h, tiden
-  ute efter 60 h), och havet har en egen tid, 7 dygn (`varld.SEA_S`, valt utan beslut), då det slutar för alla och
-  börjar om; den som går in nära slutet får en kortare patrull (hemkallelsen 12 h före havets slut), och sluttexten är
-  `patrol_end` som för båtens egen tid. Sedan 7.8 är havets slut epokens (15 dygn, eller en vecka efter ett tidigare
-  krig). Ska en båt få gå in så nära slutet? En båt som slutat ersätts av en ny med samma namn (K-119 igen): rätt, eller nya namn?
+- En båt nära havets slut (M5.4, 2026-12-20): den som går in nära slutet får en kortare patrull. Ska en båt få gå in så nära? Och en båt som slutat
+  ersätts av en ny med samma namn, om namnet är ledigt (`inpassering.free_name`): rätt, eller nya namn?
 - Epoken och sparandet (M5.5, 2026-12-20): när havets tid är slut börjar världen nu om som en ny epok (samma som vid
   en driftsättning som inte går att migrera), och den gamla kaptenen får en rad i loggen ("Staben har kallat hem alla
   båtar …" eller "Havets tid är slut …") vid nästa inträde, och menyn säger det före (5.6). Texterna och
   att havets slut räknas som epok är valda utan beslut. Kopiorna: 12, högst en i timmen, och 3 arkiverade epoker per
   område (~0,7 MB per fil med 8 båtar efter en timme): rätt, eller fler/färre? Ingen kopia lämnar servern.
-- Epoken (7.8, 2026-12-22), valt utan beslut: gränserna för att tippa (två kaptener, eller tre händelser med 30 min emellan inom ett dygn);
-  att en ensam kapten så kan tippa med tre båtar; och att samma nätadress är en kapten. (Haven följs åt, självförsvar är
-  ingen händelse och kärnladdningen avslutar bara skyttens patrull sedan V1, `docs/PLAN_EN_VARLD.md`.)
+- Epoken (7.8, 2026-12-22), valt utan beslut: de tre händelserna räknas med 30 min emellan; att en ensam kapten så kan tippa med tre båtar; och att
+  samma nätadress är en kapten. (Gränserna själva, två kaptener eller tre händelser inom ett dygn, är beslutade: `docs/PLAN_EN_VARLD.md`.)
 - `dygn` i överfartens meddelande (`server/overfarter.py`, `Crossings.message`): bara för sidor som laddades före V2. Ta bort
   fältet när V2 varit utlagt en utläggning.
-- Världen i menyn (M5.6, 2026-12-20): raden "Världen – norr om Kuba" först i flerspelet, med en beskrivning och
-  läget ur servern (epoken, havets dygn och datum, att världen börjar om, kaptenerna inne just nu, fullt), och om
-  spelarens förra värld har slutat (webbläsaren minns epoken). Texterna är valda utan beslut, och antalet kaptener inne
-  syns nu före inträdet (i spelet syntes det redan på platsraden): rätt, eller ska menyn inte säga hur många som spelar?
 - Haven direkt (H2, 2026-12-21), valt utan beslut: den som lämnar sin båt för ett annat hav kan inte ångra det, och båten går hem
   utan slutrapport. Menyns rad säger båtens namn,
   hav, klockan och slutrapportens mening, bara i webbläsaren (`k114.hamn`). Radio Moskva, fjärrskrivaren och hamnbilden står
@@ -206,8 +174,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   varit borta ett dygn sin plats).
 - **Första utläggningen med provet** (U2, 2026-12-22): läs jobbet `prov` i `pages` och bekräfta att boten var inne och att
   hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
-- Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
-  dem, och de läggs i `web/client/bilder/referens/linux/`.
 - Lasten på servern med tolv kaptener (7.10, mätt på Macen, `docs/SERVER.md` § 6; `MemoryMax=1536M` sedan V4, läggs in för hand före
   utläggningen, och `CPUQuota=150%`): mät där när fler spelar (`systemctl show k114 -p MemoryPeak,CPUUsageNSec`).
 - Sjökortet (SK1–SK4): prova på en riktig telefon (nyp och drag, från närmast till världskartan och tillbaka, Clyde med det streckade). Bildprovens referenser

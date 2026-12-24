@@ -72,5 +72,5 @@ ORD: dict[str, str] = med_punkt({
     # uppgifternas utfall (`theatre.Task.result`) och orsaken när en egen båt sänkts
     "rapporterad": "reported", "fotograferad": "photographed", "missad": "missed",
     "genomförd": "completed", "undkommen": "escaped",
-    "utbytt": "replaced", "borta": "gone", "{} sänkt av egen torped": "{} sunk by our own torpedo",
+    "utbytt": "replaced", "avbruten": "broken off", "borta": "gone", "{} sänkt av egen torped": "{} sunk by our own torpedo",
 })

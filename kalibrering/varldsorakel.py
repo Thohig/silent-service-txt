@@ -50,7 +50,7 @@ from collections import Counter, defaultdict, deque
 from concurrent.futures import ProcessPoolExecutor
 
 from sim.area import AREAS
-from sim.events import ReportDelivered
+from sim.events import Boarded, ReportDelivered
 from sim.game import Game
 from sim.net import Room
 from sim.ownship import BOAT_NAMES
@@ -149,7 +149,7 @@ class WorldOrakel:
         self.rest: dict[str, tuple] = {}         # vilande båt → (vilan började, läget, skrovet)
         self.ids: set[str] = set()
         for n in range(len(room.games)):
-            self.attach(n)
+            self.attach(n, new=self.world.time == 0)
 
     @property
     def world(self):
@@ -169,13 +169,22 @@ class WorldOrakel:
         self.larm.append({"typ": kind, "båt": boat, "t": self.world.time, "klocka": g.clock_str(), "text": text,
                           "sammanhang": ctx})
 
-    def attach(self, n: int) -> None:
+    def attach(self, n: int, new: bool = True) -> None:
+        """Lyssna på båten på plats n. `new`: den går in i havet nu (`fiende_vid_inträdet`); i ett hav som redan gått har båtarna det bakom sig."""
         g = self.room.games[n]
         bid = g.boat.id
         self.recent[bid] = deque(maxlen=self.context)
         self.orakel[bid] = BoatOrakel(g, context=self.context, says_yes=False, ids_too=False)
+        if not new:
+            self.orakel[bid].entered_t = -10**9
+        g.bus.subscribe(Boarded, _OnBoarded(self, n))
         g.bus.subscribe(ReportDelivered, _OnReport(self, g))
         self._learn_ids()
+
+    def entered(self, n: int) -> None:
+        """Båten på plats n gick in i havet nu."""
+        g = self.room.games[n]
+        self.orakel[g.boat.id].entered_t = g.now
 
     def _learn_ids(self) -> None:
         w = self.world
@@ -293,6 +302,16 @@ class WorldOrakel:
                 self.larm.append({"typ": kind, "båt": bid, "t": None, "klocka": klocka, "text": text,
                                   "sammanhang": ctx})
             o.larm = []
+
+
+class _OnBoarded:
+    """En ledig båt som får sin kapten går in då, inte när oraklet började lyssna."""
+
+    def __init__(self, orakel: WorldOrakel, n: int):
+        self.o, self.n = orakel, n
+
+    def __call__(self, e) -> None:
+        self.o.entered(self.n)
 
 
 class _OnReport:

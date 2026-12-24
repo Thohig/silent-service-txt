@@ -264,7 +264,8 @@ sparad, prövas nästa hav. Inget nytt sparas om spelaren: klienten minns om han
 
 **Sparandet och epoken** (M5.5, `server/sparande.py`): filen är `omraden/<nyckel>.json.gz`, JSON packad med gzip (8
 båtar efter en timme 3,6 ⇒ 0,7 MB och 0,03 s), skriven till en tillfällig fil och flyttad på plats. Den sparas var 5:e
-spelminut (högst var 30:e sekund), när en kapten går (utloggningen), när den sista gått och vid SIGTERM.
+spelminut (högst var 30:e sekund), strax efter att en kapten fått en helt ny båt (`Area._new_boat`, samma spärr: genast om havet inte
+sparats de senaste 30 sekunderna; annars fick han en annan båt om processen dog), när en kapten går (utloggningen), när den sista gått och vid SIGTERM.
 Säkerhetskopior i `omraden/kopior/<nyckel>-<UTC-tid>.json.gz`: en när området öppnas (om den senaste är äldre än 10
 min, en hård länk till filen som lästes) och sedan högst en i timmen när det sparas (en riktig kopia, inte
 samma fil på disken som huvudfilen); de 12 senaste behålls (`BACKUPS`). En fil med fel form räknas som trasig. Går huvudfilen

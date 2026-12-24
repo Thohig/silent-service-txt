@@ -187,6 +187,10 @@ class Sea:
         self.world.boats.insert(at, boat)
         if not fresh:                       # kaptenen kom tillbaka: sonar lyssnar på nytt (P1, `SonarRoom._entry_check`)
             self.world.mission.setdefault("woke_t", {})[boat.id] = self.world.time
+            for sp in self.world.spawners:      # staben: gäller uppdraget än (L8, `vilan.py`)? Starpom säger det när han lämnar över
+                if hasattr(sp, "woken") and (word := sp.woken(self.world, boat)) is not None:
+                    from .stations.passage import PassageStation
+                    self.games[n].station(PassageStation).back(word)
         if fresh:
             from .events import Boarded, PositionReported, TelegramReceived
             game = self.games[n]

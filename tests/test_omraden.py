@@ -226,6 +226,7 @@ def test_the_hello_never_carries_the_seed_of_the_sea(tmp_path):
 def test_the_area_is_saved_during_play(tmp_path):
     a = Area("karibien", area_path(tmp_path, "karibien"), seed=1, now=0.0)
     a.enter(1, KEY)
+    a.save()                                                    # båten var ny
     a.message(1, _cmd("tid 10"))
     real = time.monotonic()
     assert not a.save_due(real + SAVE_MIN_REAL_S + 1)
@@ -233,6 +234,35 @@ def test_the_area_is_saved_during_play(tmp_path):
     assert not a.save_due(real + SAVE_MIN_REAL_S / 2) and a.save_due(time.monotonic() + SAVE_MIN_REAL_S + 1)
     a.save()
     assert not a.save_due(time.monotonic() + SAVE_MIN_REAL_S + 1)
+
+
+def test_a_new_boat_is_saved_at_once_but_never_more_often_than_the_limit(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=1, now=0.0)
+    assert not a.save_due()                                     # ingen har gått in
+    a.enter(1, KEY)
+    assert not path.exists() and a.save_due()                   # klockans nästa varv
+    a.save()
+    assert not a.save_due()
+    a.enter(2, KEY + "-tva")
+    real = time.monotonic()
+    assert not a.save_due(real + SAVE_MIN_REAL_S / 2) and a.save_due(real + SAVE_MIN_REAL_S)      # strax efter: väntar ut spärren
+    a.save()
+    a.leave(2)
+    a.enter(3, KEY + "-tva")                                    # tillbaka i sin båt: ingen ny
+    assert not a.save_due(time.monotonic() + SAVE_MIN_REAL_S + 1)
+
+
+def test_a_save_that_fails_is_not_tried_again_every_lap(tmp_path, monkeypatch):
+    a = Area("karibien", area_path(tmp_path, "karibien"), seed=1, now=0.0)
+    a.enter(1, KEY)
+
+    def full(parts):
+        raise OSError("disken är full")
+    monkeypatch.setattr(a.store, "save", full)
+    with pytest.raises(OSError):
+        a.save()
+    assert not a.save_due() and a.save_due(time.monotonic() + SAVE_MIN_REAL_S)
 
 
 class _AreaProc:
@@ -301,6 +331,24 @@ def test_the_area_process_survives_bad_lines_and_saves_when_a_captain_leaves(tmp
     finally:
         if p.proc.poll() is None:
             p.proc.kill()
+
+
+@pytest.mark.slow
+def test_the_boat_is_still_there_when_the_process_dies_right_after_the_captain_entered(tmp_path):
+    """Processen dödas strax efter inträdet: havet öppnas igen med samma båt åt samma kapten, och nästa får en annan."""
+    path, names = area_path(tmp_path, "karibien"), []
+    for c, key in ((1, KEY), (2, KEY), (3, KEY + "-tva")):
+        p = _AreaProc(path)
+        try:
+            p.send({"op": "enter", "c": c, "player": key})
+            hello = json.loads(p.until(lambda f: f[0] == c)[2])["hello"]
+            names.append((hello["name"], hello["new_boat"]))
+            if c == 1:
+                assert _wait_file(path, 15.0)
+        finally:
+            p.proc.kill()                                       # SIGKILL: inget hinner sparas på vägen ut
+            p.proc.wait(15)
+    assert names[0][1] and names[1] == (names[0][0], False) and names[2][1] and names[2][0] != names[0][0]
 
 
 def test_frames_carry_any_text():

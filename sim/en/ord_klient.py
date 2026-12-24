@@ -259,7 +259,7 @@ ORD: dict[str, str] = {
     # --- ihopsatt av flera värden, och ord i versaler (granskningen 2026-12-23) --------
     "{b} {}": "{} {}", "{}°/min": "{}°/min", "drar {} {}°/min": "drawing {} {}°/min", "Drift|baring": "Drift", "stilla|baring": "steady", "Avstånd {n} nm": "Range {} nm",
     "Klassning {}": "Classification {}", "amerikansk": "American", "cirka {n} ton": "about {} tons", "sänkt": "sunk", "målet sänkt av en annan båt": "target sunk by another boat",
-    "inställd vid hemkallelsen": "canceled at the recall", "Ni": "You", "Ge": "Give", "JAGADE": "HUNTED",
+    "inställd vid hemkallelsen": "canceled at the recall", "avbruten medan båten vilade": "broken off while the boat was resting", "Ni": "You", "Ge": "Give", "JAGADE": "HUNTED",
     "UPPE {n}": "UP {}", "I HAND {n}": "IN HAND {}", "dagsljus": "daylight", "topp": "masthead", "röd": "red", "grön": "green", "nät": "net",
     "KOD": "CODE", "brygga": "bridge",
     "{} (epok {n}), och ni har en ny båt": "{} (epoch {}), and you have a new boat", "TORP": "TORP", "HUVUDSTAB": "MAIN STAFF",

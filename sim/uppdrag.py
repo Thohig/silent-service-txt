@@ -22,6 +22,7 @@
   (`busy_places`) ligger långt från de andras pågående uppdrag.
 - **Begäran** (`begär uppdrag`): en kapten som är ensam i havet får välja slag, och staben svarar inom någon minut om
   antennen är uppe. Är flera inne är det staben som fördelar.
+- **Vilan** (L8, `vilan.py`): fristen står still medan båten vilar, eller så är målet borta när den väcks.
 - **Takten** (`_pace`): en båt som varit utan kontakt och uppdrag i `EMPTY_S` får ett handelsfartyg mot sig, under isen ubåten på
   väg till drivstationen. Bevakningen räknas inte som ett uppdrag här: på posten ska något komma. Att båten hör något vet
   havet av sonar (`mission["contact_t"]`); staben i spelet får aldrig veta det.
@@ -52,6 +53,7 @@ from .seabed import light_visible
 from .ship import ShipState
 from .theatre import STEP_S, Task, _compass
 from .traffic import MerchantAI, soviet_ai, soviet_name
+from .vilan import RestTaskMixin
 
 if TYPE_CHECKING:
     from .campaign import Assignment
@@ -136,7 +138,7 @@ class TaskReply:
     urgent: bool = False            # genast på långvåg (`WorldTheatre.urgent`): båten ska inte skjuta vidare i en övning som är slut
 
 
-class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin, SignalsMixin):
+class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin, SignalsMixin, RestTaskMixin):
     """Uppdragen, som `campaign.WorldTheatre` ärver."""
 
     # ------------------------------------------------------------------ fördelningen
@@ -575,7 +577,7 @@ class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin, SignalsMixin):
             self._resolve_for(world, a, "rapporterad")
         elif a.post_s >= POST_S:
             self._resolve_for(world, a, "genomförd")
-        elif now - a.told_t >= POST_MAX_S:
+        elif now - a.told_t - a.rested_s >= POST_MAX_S:
             self._resolve_for(world, a, "missad")
 
     def _judge_freight(self, world: World, boat: OwnShip, a: Assignment, sent: list[dict]) -> None:

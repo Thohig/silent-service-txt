@@ -429,6 +429,8 @@ def _play(area, plan: dict, hours: float, fel: list[str], varning: list[str]) ->
     if fel:
         return
     orakel = WorldOrakel(area.room)
+    if 50 in area.conns:                            # den nya spelaren gick in nyss; de andra var redan i havet
+        orakel.entered(area.conns[50].n)
     known = list(area.room.games)
     bots = Captains(area)
 
