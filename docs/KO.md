@@ -25,6 +25,7 @@ frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 
 | 6 | **E6** engelskan: grenen slås ihop, de sista texterna | nedan | 2–3 h |
 | 6 | Kända fel och krockande råd, och stabens första radiogram 1–2 min efter inträdet (utläggning 8) | `uppdrag/kanda-fel.md` | 3–4 h |
 | 7 | **SK1–SK3** sjökortet visar mer av världen, med fler detaljer (utläggning 9, kaptenen 2026-12-24) | `uppdrag/sjokortet.md` | 6–9 h |
+| efter utl 9 | **FU1–FU2** "Första kontakten": ett första uppdrag för nya kaptener, starpom leder i sex steg (`uppdrag/forsta-uppdraget.md`) | lokalt, 5–8 h |  |
 | för sig | Farligare full fart genom passen (28 knop i krig: 15–30 % förlorade, den som smyger märker inget) | egen gren i molnet | |
 | för sig | `CLAUDE.md` kortas: kalibreringshistoriken till `kalibrering/README.md`, lärdomarna av arbetssättet in | | 1 h |
 
