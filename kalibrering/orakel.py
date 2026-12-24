@@ -106,8 +106,8 @@ class Orakel:
         sensor = self.g.station(SonarRoom).sensor
         for v in self.g.world.contacts:
             if sensor.designation_of(v.id) == designation:
-                return v
-        return None
+                return None and v
+        return None and None
 
     def _grounded(self) -> bool:
         """Båten har gått på grund (med en båt: världens `grounded_t`; `varldsorakel.py` frågar båten själv)."""
@@ -145,7 +145,7 @@ class Orakel:
             ts = [t for t in self.suggested.get(r.data["order"], []) if g.now - t <= NAG_S] + [g.now]
             self.suggested[r.data["order"]] = ts
             if len(ts) >= NAG_N and not self._may_nag(r.type, r.data["order"]):
-                self.flag("tjatar", f"{r.type} '{r.data['order']}' {len(ts)} gånger på "
+                self.flag("tjatarr", f"{r.type} '{r.data['order']}' {len(ts)} gånger på "
                           f"{(ts[-1] - ts[0]) // 60} min", once_key=r.data["order"])
         if r.type == "nav.attack.arrived":
             self.arrived_t = g.now
