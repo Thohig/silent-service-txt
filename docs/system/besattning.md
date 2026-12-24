@@ -85,7 +85,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `docs/SERVER.md` § 3): `begär omplacering B-130` väntar till nästa sambandstid (`radio.move.queued`, raden Begäran i
   översikten). På periskopdjup sänder radion den själv: en kort rapport med läget, en grupp längre än den vanliga, med samma
   pejlrisk. Är vi djupare föreslår radion periskopdjup (`radio.move.up`); aldrig medan de har oss eller ett hot är nära, då
-  väntar den till nästa sambandstid. Stabens fråga om en annan båt är ett telegram som väcker i hytten, och raden Staben
+  väntar den till nästa sambandstid. Stabens fråga om en annan båt är ett telegram som ringer i hytten, och raden Staben
   frågar står i översikten tills den är besvarad eller tiden är ute. Svaret är egna ord, `staben ja` och `staben nej`, så
   att ett `ja` till ett förslag aldrig blir en röst; det sänds inte på kortvåg. Den som omplaceras får bara ordern
   (`PassageStation.move_out`): starpom tar befälet och båten lämnar området efter 30 s, utan ett ord om vem som begärt det.
@@ -176,26 +176,24 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   telefonen ringer i stället (`phone_order`: "Sonar föreslår djup 150. Ni beordrade djup 50 klockan …"); larm och jakt går före.
   Ordern sparas och jämförs i besättningens form (`_canon`: "kurs 0" ⇒ "kurs 000", gemener, ett mellanslag). Med anfallsorder ropas kaptenen (fara) 2 min före
   navigatörens `attack_eta_t` och när ett klassat stort fartyg med färsk lösning ≥ osäker är < 3,5 nm
-  (`_target_watch`); `nav.attack.arrived` är fara; radions förvarning ringer när ordern kräver rapport. Väckning (`_wake`): info = lampan (civil kontakt, `plot.maneuver`, ny kontakt),
+  (`_target_watch`); `nav.attack.arrived` är fara; radions förvarning ringer när ordern kräver rapport. Så hör han av sig (`_wake`): info = lampan (civil kontakt, `plot.maneuver`, ny kontakt),
   fråga = telefonen ringer (hotkontakt med lösning ≥ osäker, stort fartyg, konvoj, telegram, förslag utanför
-  mandatet, tidsgränsen 15 min, `väck mig`, larm i `ALARM_LEVELS`; samma fråga högst var 10:e min; ordonnansen
+  mandatet, tidsgränsen 15 min, larm i `ALARM_LEVELS`; samma fråga högst var 10:e min; ordonnansen
   efter 20 s), fara = högtalaren (`alarm_level` "danger": övriga larm, jakttecken) ⇒ 1× och kaptenen är i centralen direkt
   (`_arrive`, samma tick som `jag har befälet`; ingen gång sedan 2026-11-19, telefonen tystnar) och får
   lägesrapport (`xo.handback`, `officer.situation`); larmet som kallade honom i högtalaren står först bland
   skälen (`_arrive(first=…)`; förut kom ett senare plottlarm först).
-  En väckningstid som passerat innan överlämnandet släpps vid överlämnandet.
-  `tid 30`/`60` bara med starpom i befäl; `sov` ⇒ 60×, och larm som bara tänder lampan (info/None i
+  `tid 30`/`60` bara med starpom i befäl; larm som bara tänder lampan (info/None i
   `ALARM_LEVELS`) sänker inte tiden (`keeps_time_scale`); frågor och fara sänker han själv i `_wake`. Ett larmförslag
   han själv verkställer inom mandatet (vakthavandes `djup 60` när radarn är mycket stark) sänker inte heller tiden: det
   tänder lampan (skälet `alarm`) och står bland besluten i lägesrapporten (`_decided`, 2026-12-20). Status: `StatusSnapshot.command`, `captain_at` (central/cabin),
-  `phone`, `sleeping` (via `Station.status_fields`). Vyn `hytt` (`ui/cabin.py`, `ui/cabin_render.py`: från 64 × 18 sedd från kudden i perspektiv,
+  `phone` (via `Station.status_fields`). Vyn `hytt` (`ui/cabin.py`, `ui/cabin_render.py`: från 64 × 18 sedd från kudden i perspektiv,
   dörren längst bort till höger, `_Room`; på skottet rivkalendern för orderns dag
   (`StatusSnapshot.order_day` via starpom, nästa blad vid midnatt), fotot av hans första ubåt, diplomet,
   medaljerna och familjen så långt platsen räcker; under dem, när platsen räcker (minst 16 × 6), kortet på
   väggen (`_wall_chart`, ur `Game.chart()`: land, kust, besticket, vi och kontakternas tecken, utan text) och
   under repeatrarna krängningsmätaren (`_clinometer`, кренометр, ur `sway_of`); ljuset (`_shade` färgar om varje ruta: natt ⇒ bara
-  nattlampan, telefonens sken gult/rött på skottet, rök dämpar), ögonlocken när han sover (`lids_of`, öppna när
-  det ringer), andningen, taklampan och mössan svänger (`sway_of`: jagade, sjön nära ytan, krängning i gir),
+  nattlampan, telefonens sken gult/rött på skottet, rök dämpar), andningen, taklampan och mössan svänger (`sway_of`: jagade, sjön nära ytan, krängning i gir),
   damm från rören när vi är jagade och dis av rök; dörren (`StatusSnapshot.door` ur starpom: `steps` fötter i
   ljusstrimman 4 s före ordonnansens knackning, `ajar` 12 s med honom i springan); mindre fönster den enkla bilden) öppnas
   av sig själv (`SubApp._follow_command`) och står först i Tab-ordningen; visar bara starpoms och telefonens
@@ -214,38 +212,49 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   när starpom ber om hans beslut): kuba-kort rapporten i 5 (ja-boten 4; förut 0, ingen sände), med `salva`
   (kaptenen skjuter bara i centralen) konvoj 3 sänkt och 1 neutral (vaken salvakapten 3), konvoj-kort 1 (1);
   utan starpoms rop före skjutläget och vid stort fartyg < 3,5 nm var konvoj 0. Nej i 5 av 40 körningar (1–4 st).
-- **Mässen och kortspelet** (5.3, 2026-12-20; `stations/mess.py`, `MessMixin` i `FirstOfficer`, reglerna i
-  `sim/durak.py`): hyttens andra läge, ingen ny vy. `mässen` (också `spela kort`): starpom tar befälet om han inte
-  redan har det (`_take_command`, samma som `starpom har befälet`), `captain_at` blir `mess` och tiden går i 60×
-  (`MESS_SCALE`, som sömnen). Kaptenen spelar podkidnoj durak med 36 kort mot två platser som bara är kort på bordet:
-  inga figurer, inga namn (replikerna runt bordet kom med R6, se Kaptenen går i båten; regeln mot besättningsfigurer står kvar). Orderna: `lägg 3` (lägg ut eller lägg
-  på kort nummer 3 på handen), `slå 3`, `ta upp`, `klar` (inget mer att lägga på), `ny giv`, `spela vidare` (60× igen),
-  `lämna mässen` (till hytten); `sov` går till kojen. Ett kort som inte går säger en systemrad (`mess.refused`, aldrig
-  uppläst, `phrases.NO_SPEECH`), och given slutar med `mess.result`. Motspelarna lägger efter fasta regler
-  (`Durak.move`: lägsta kortet som duger, trumf helst inte, tar hellre upp än slår med kung eller ess i trumf medan
-  leken räcker) med `PACE_REAL_S` = 2 verkliga sekunder emellan (`cards_wait_s`, räknat i den takt havet faktiskt
-  går, `Game.real_scale`: i ett rum rummets takt, den lägsta bland kaptenerna, som `Room.advance` sätter i
-  `Game.room_scale`; i mässen medan en annan kapten spelar i 1× alltså 2 spelsekunder), och bara medan
-  kaptenen sitter vid bordet och telefonen är tyst. Slumpen är blandningen och vem som börjar när ingen har trumf, ur
-  kortspelets egen ström (`rng_for("mässen")`), aldrig världens. Avbrotten: allt som väcker i hytten, och mer: i mässen
-  sänker också det som bara tänder lampan (en ny kontakt, sonar) tiden till 1× (`_wake`, `keeps_time_scale` gäller bara
-  hytten); telefonen hänger i mässen, och ringer den spelas inga kort förrän kaptenen svarat (ingen ordonnans knackar:
-  telefonen är där); fara tar honom till centralen och korten ligger kvar till nästa gång. Status:
-  `StatusSnapshot.cards` (`CardTable`: handen, vilka kort som går, bordets par, trumfkortet, leken, motspelarnas antal,
-  vems tur, utfallet, givarna; utanför `repr` så att fingeravtrycket är detsamma), bara i mässen. Kortspelet sparas med
-  starpom (`Durak` är vanliga tal och listor; en sparfil från före mässen har klassens standardvärden). Tester:
-  `tests/test_massen.py` (reglerna, att en giv alltid tar slut i 43 frön, orderna, avbrotten, slumpströmmen, sparandet).
+- **Kaptenens hytt** (H1–H4, 2026-12-23; avdelning 2, `captain_at` = `cabin`): här leder kaptenen patrullen, i centralen manövrerar han
+  båten. `gå hytten` (`gå 2`, `starpom har befälet`): starpom har alltid befälet. `gå centralen` (`jag har befälet`): kaptenen har det.
+  *Tiden* (`stations/cabin.py`, `CabinMixin`, `Spool`): `tid till samband`, `målet`, `kontakt` eller `04:30`. 60× (`SPOOL_SCALE`), 10× de sista
+  fem minuterna (`SLOW_S`) och 1× en minut före (`STOP_S`), aldrig förbi. Fara: 1× och kaptenen är i centralen, och valet är borta. En fråga: 1×
+  och telefonen; `fortsätt` tar upp valet igen. Allt annat nytt är en lapp på skrivbordet (`_note`, högst `NOTES_MAX`), och tiden går.
+  Händer det medan en fråga håller tiden säger starpom det också då, och `fortsätt` har inget kvar att ta upp.
+  *Målet* (`stations/cabin_goal.py`, `GoalMixin`) är navigatörens väg eller en plats på kortet, och dit går starpom: sökbenet, plottets ben och sonars
+  gir (nivå veta mer och rutin) får nej, liksom botten så länge ingen jagar oss, och efter en gir för något viktigare lägger han tillbaka kursen när kortet visar vatten.
+  Valet står kvar under tiden, högst en halvtimme (`GIVE_UP_S`; vaken och sambandet räknas inte). Har kaptenen valt en annan plats än uppdragets
+  får också uppdragets kursråd nej. Ett mål som går räknas till mötet (`freighter.meeting`, för fraktfartyget där vakthavande har det); hinner vi inte
+  dit i den fart vi har säger starpom nej genast (`too_fast`). Framme: 0,3 sjömil från en plats, 1 från ett mål som går, och i väntläget
+  navigatörens gräns. `direktiv posten` håller samma möteskurs. Med flera kaptener i havet gäller
+  den lägsta takten, och hytten säger varför det går långsamt.
+  *Direktiven* (`stations/directives.py`, `DirectiveMixin`): uppgiften (`direktiv posten`, `patrullera`, `följ S-3`, `håll undan`, `inget`),
+  försiktigheten (`tyst` 4 kn på smygmotorn, `normal` 8 kn, `snabb` 14 kn på 150 m; alltid en knop under kavitationsfarten) och när han ringer
+  (`ring alltid`, `ring örlog` från början, `ring fara`). Starpom ger dem som vanliga order (`by="starpom"`, var 30:e s) efter rådens ordning:
+  en fara går alltid före, och ett råd han just följt står i tio minuter. Därför lyssnar han bakåt i 4 kn ungefär halva tiden också med `snabb`.
+  En kurs per telefon avslutar uppgiften, en fart gäller till nästa direktiv. Uppgiften slutar när kaptenen tar befälet; försiktigheten och ringandet
+  består. Framme vid posten patrullerar vi där.
+  `håll undan` ger kurs, djup och fart (`_away`, `_away_speed`): 8 kn (`EVADE_KN`, 5 på smygmotorn) eller den fart försiktigheten säger, aldrig
+  över kavitationsfarten där vi är, och bara när plottet har någon att hålla undan från. Under uppdraget svansen väntar farten i direktiven (`_shaking_tail`). Har kaptenen själv beordrat stopp (`fart 0`, `ligg still`;
+  `stopped_t`) ligger vi kvar tills han ger en fart eller en försiktighet, och en lapp säger det. I väntläget och på botten ligger vi också kvar:
+  besättningens råd tar oss därifrån.
+  `ring fara` ringer ändå för tidsgränsen och sambandet (`ALWAYS_RINGS`).
+  *Skrivbordet* (`web/client/src/vyer/skrivbord.ts`, också mobilens flik Hytten): ordern, direktiven, tiden, lapparna, telefonen, och knappar för
+  rapporten, uppdrag, byta hav, telegrammen, loggboken, sjökortet och världskartan. Varje knapp är en skriven order. Inte eld, periskop, radar
+  eller mätarna; en skriven order rings till starpom och han behåller befälet.
+  *Bara igenom* (`RoomsMixin._pass_on`): går kaptenen vidare ur hytten inom två minuter (`PASS_S`) utan att ha gett en order där behåller han
+  befälet; har starpom hunnit besluta eller ringa om något säger han det. En felstavad order i hytten är kaptenens egen: "Menade ni …?" ringer inte.
+  *Ord från förr* (`sov`, `väck mig`, `mässen`, `spela kort`) svarar med vad som finns i stället, och `gå kojen` är `gå hytten`
+  (`CommandSpec.now`: ett äldre ord föreslås aldrig, bara det nya).
+  *Äldre sparfiler* (`sim/state.py`, version 7): kaptenen i mässen eller vid kojerna är i hytten, och `väck mig 04:30` är `tid till 04:30`.
+  Mätt med `kalibrering/hytten.py` (siffrorna i `kalibrering/README.md`, Direktiven). Tester: `tests/test_hytten.py`.
 - **Kaptenen går i båten** (R1, 2026-12-22; `stations/rooms.py`, `RoomsMixin` i `FirstOfficer`, vyn i `sim/rooms.py`):
-  `gå torpedrummet`, `gå 1` … `gå 5`, `gå avdelning 4`, `gå tornet`, `gå centralen`. `captain_at` är central, cabin, mess
+  `gå torpedrummet`, `gå 1` … `gå 5`, `gå avdelning 4`, `gå tornet`, `gå centralen`. `captain_at` är central, cabin
   eller ett av `WALKS`. Att gå lämnar inte över befälet: order och snabbtelefon fungerar överallt. Har starpom befälet
-  är avdelning 2 hytten, och `gå centralen` tar tillbaka befälet som förut. **Tiden** går i `REST_SCALE` (10×, det högsta
-  utan starpom; sömnen och mässen 60× som förut) utanför centralen när läget är lugnt (`_calm`: ingen jakt, torped, läcka,
+  är han i hytten, och `gå centralen` tar tillbaka befälet; `gå hytten` lämnar det till starpom. **Tiden** går i `REST_SCALE` (10×, det högsta
+  utan starpom; från hytten 60×, `tid till …`) utanför centralen när läget är lugnt (`_calm`: ingen jakt, torped, läcka,
   brand, sändning eller fråga), och blir i centralen den kaptenen hade. I tornet på periskopdjup och uppåt ändras den
   inte: där arbetar han. **Kallelsen** `off.call_room`: ett larm, ett förslag eller ett telegram medan han är borta sänker
   till 1×, och vakthavande kallar till centralen, högst varannan minut; kaptenen går själv. Varje station lämnar det som
   märks i rummet med `room_items(at)`: `Glow` (remsan), `RoomLine` (raden), `Sense` (det man märker överallt) och `Cue`
-  (ljudets läge, namnen i `AVDELNINGSLJUD`), med mallar per nyckel i `rooms.TEXT`. Tystnad i båten stoppar kortspelet
-  (`mess.refused` why `hush`). Platsen sparas med starpom; fälten är klassens standardvärden, så en äldre sparfil läses
+  (ljudets läge, namnen i `AVDELNINGSLJUD`), med mallar per nyckel i `rooms.TEXT`. Platsen sparas med starpom; fälten är klassens standardvärden, så en äldre sparfil läses
   utan migrering med kaptenen i centralen. Fingeravtrycket är oförändrat (vyn `rooms` hashas inte). Tester:
   `tests/test_avdelningarna.py`.
   *Torpedrummet* (R2, `stations/torpedo_room/compartment.py`): tuberna (`Tube`) och ställen; laddningen i steg efter
@@ -265,18 +274,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   grupper; från 10 s ser alla på klockan, från 25 s har pejlstationerna haft tid (`DF_MIN_S`, `DF_SURE_S`). På antenndjup går dagens
   Radio Moskva i högtalaren (`broadcasts.py`, som ordern `radio moskva` skriver i loggen). Tavlan har krisen
   (`crisis_story.FACTS`) till den dag vi senast hörde något, och kriget när ordern eller ett telegram sagt det
-  (`Knowledge.at_war`), aldrig epokens läge ur världen. Tester: `tests/test_radiohytten.py`.
+  (`Knowledge.at_war`), aldrig epokens läge ur världen. En inspelad
+  sändning hörs i klienten (`ljud/moskva.ts`, `docs/system/granssnitt.md`). Tester: `tests/test_radiohytten.py`.
   *Tornet* (R5, `stations/tower.py`): på djupet mörkt, kondens och under 120 m iskall plåt; på periskopdjup sjön mot tornet
   och ljuset ur periskopet när det är uppe; i ytläge vattnet som rinner av (30 s), luckan (`OwnSystems.bridge`), ljuset
   efter dygnet, regnet, dimman, och stänk från Beaufort 5; `broach` när sjön drar upp oss. Klienten skriver raderna överst i
   utsikten (`Utsikt.tornet`), med vakthavandes kallelse när han är borta från instrumenten på djupet. Aldrig vad som
   finns därute. Tester: `tests/test_tornet.py`.
-  *Mässens repliker* (R6, `stations/mess_talk.py`, `TalkMixin`, rapporten `mess.talk`): det besättningen vet, en gång per
-  händelse och inom 3 h: vår torped som träffade (`Running.end` hit, inte övning) och fartyget sonar sedan hörde sjunka, jakten
-  när den är över (`hunted` falskt), telegrammet (inte vad som står i det), kriget när ett telegram sagt det, och var 12:e
-  timme på djupet att det är länge sedan vi var uppe. Högst en på 5 min **verklig** tid (`TALK_REAL_S`; i 60× vore fem
-  spelminuter fem sekunder), 10 s efter att kaptenen satt sig, aldrig under jakt, i tystnad eller när telefonen ringer. Avsändaren
-  är "Mässen", utan namn. Rutin i talet (läses med `tal allt`). Tester: `tests/test_massens_repliker.py`.
 - **Hytten som utloggning och vilan** (5.3, 2026-12-20; `sim/net.py`, `sim/sea.py`, `server/omrade.py`; `docs/VARLDEN.md`
   § 7): att logga ut är att gå till hytten. Ensam i området tar starpom befälet genast (`Area.leave`, `Seat.hand_over`;
   hade kaptenen redan lämnat över behåller starpom det) och havet står still tills någon kommer; lobbyn sparar och
@@ -452,13 +456,101 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     signal (≥ 28 dB) stigit 3 dB på en minut med bäringen inom 6° ("han kommer rakt över oss") och föreslår
     `djup 40` (larmförslag, en gång per kontakt och 5 min); ett fartyg som passerar vid sidan drar i bäring och ger
     ingen varning. Ubåtar i undervattensläge räknas inte (de hörs inte så).
+- **Rådens ordning** (`sim/advice.py`, kaptenens beslut 2026-12-23, `tests/test_advice.py`):
+  - *Fem nivåer* (`Level`), angivna vid varje förslag (`suggest(..., level=…)`, `Proposal.level`; ett test kräver det): 1 `SAVE`
+    rädda båten, 2 `ESCAPE` undkomma, 3 `MISSION` uppdraget och sambandet, 4 `LEARN` veta mer, 5 `ROUTINE`. Utanför ordningen:
+    `ORDER` (följdrådet på kaptenens egen order: `anfall`, omladdningen efter hans skott) och `LESSON` (övningen, rundturen).
+    Några beror på läget: kavitationen och skiktet är 2 med ett hot i plottet, annars 4; vägen ut är 2 när vi är jagade.
+  - *(a) Lägre väntar på högre:* stationerna säger vad som pågår (`Station.concerns`, `Concern`: jakt, flyg, stark radar, torped,
+    torpedluckor) och vad det spärrar (`blocks`: jakten allt som rör djup, fart, kurs, motor och master; radarn och flyget bara vägen upp till masterna).
+    Råd på nivå 3–5 väntar då, och ett som redan står dras tillbaka (`Game._drop_vetoed`). Bottenfixen rör inget och går fram.
+  - *(b) Ett samlat råd under jakt* (`stations/evasion.py`, `off.suggest.shake`): sonar säger bara vad det hörde (`evade_call`),
+    maskin räknar farten (`EngineeringStation.sprint`), och vakthavande ger ett råd: maskins djup när vi kan springa, annars sonars.
+    Torpedrummets skenmål är med i samma order när det är dags (`TorpedoRoom.decoy_due`, var 20:e min); för sig kommer det bara när
+    inget jaktråd står obesvarat. Nytt djup under samma jakt när laddningar faller (`cause="charges"`) och vi är framme på det
+    beordrade djupet (`CHARGES_AT_DEPTH_M`), högst varannan minut (`CHARGES_AGAIN_S`); på väg dit är de inte inställda på det.
+    Snabbstoppar reaktorn medan rådet står kommer det igen utan turbin. Faller laddningar, eller får de ekot, medan en torped kan
+    gå tyst akterut (ohörd i 60 s, `TORPEDO_SILENT_S`) ges ett djup, aldrig en fart. Gavs rådet innan de hade oss (helikoptern
+    doppade, en boj pingade) gällde det bara djupet: börjar jakten sedan kommer turbinen genast (`shake_run`, `_shake_ran`).
+  - *(c) Stå fast:* `Game.followed` minns det följda rådet per axel (`Followed`, också starpoms beslut). Ett råd på samma eller lägre
+    nivå som ändrar det mer än 30 m, 3 kn eller 45° väntar i 10 min (`HOLD_S`), om inget viktigt hänt sedan dess (en ny fara, skada,
+    laddningar; för uppdraget stabens nya order) och ingen frist stänger (`deadline`, sambandstiden, målet tvärs i skjutläget). För ett
+    råd som inte var svaret på jakten ("djup 60" för radarn) är varje nytt jakttecken en nyhet (`Concern.last`, `answers`,
+    `EVASIONS`), för svaret bara en ny jakt. Det periskopet och bryggan ser (`Station.note`: flyg, ett fartyg nära) vänder ett
+    grundråd som tagit oss upp. Botten räknas som fart 0, så den bryter inte turbinen ur jaktens råd. Farten ur jaktens råd står
+    inte fast när vi gått upp till ett djup där den kaviterar; väntar rådet om farten säger maskin ändå att vi kaviterar
+    (`eng.cavitating`). Kaptenens egen order på axeln
+    släpper spärren, och `förslag` går förbi den. Nästa steg i samma plan (lyssna akterut och tillbaka, vaken,
+    plottets ben och sonars gir om samma kontakt, `hearing`) hindras inte (`follows`, `ANY`).
+    Styrorderna har sin plats på kursaxeln (`settings`: "kurs mot linjejagaren 7", väntläget, `anfall S-1`, `vak`): två olika mål, eller ett
+    mål och en siffra, är ett byte. Plottets och sonars ben vänder alltså inte vägen mot uppgiften inom 10 min, och vägen säger vilket ben
+    den avbryter. Navigatören ber inte om vägen igen medan ett ben, lyssnandet eller fixen i råken gäller (`_task_watch`).
+  - *Ett nej* minns besättningen (`Game.declined`): samma råd med samma order på nivå 3–5 kommer inte igen på 30 min (`DECLINED_S`), om inget
+    nytt hänt. Inte det som räddar båten eller undkommer, en frist, nästa steg i en plan eller `förslag`.
+  - *(e) Minnet* (`masts`, `Game.mast_risks`): stationerna säger när fienden senast kunde se masterna (`Station.mast_risks`, `MastRisk`: jakten,
+    stark radar, flyget, en nära ping, ett örlogsfartyg inom 6 nm). Vägen upp från djupet väntar sedan dess: 1 h efter radar, flyg eller jakt,
+    2 h och 3 h när de drivit ned oss igen inom tre timmar (`Game.drives`), 30 min efter en nära ping (uppdragets råd 15). Har båten flyttat
+    sig 5 nm räcker 30 min. Det nödvändiga (`needed=True`: rapporten ordern kräver, fyrarna, fotot, fixen som inte får vänta) väntar 10 min,
+    30 när vi drivits ned. Rapporten om ett fartyg (`about`, `radio.suggest.task_report`) väntar 3 min efter jakt, radar och flyg och inte alls på
+    pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. Har vi drivits ned härifrån de
+    senaste tre timmarna (`Game.driven_lately`) väntar spaningens titt och rapport som det nödvändiga. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
+  - *Spaningen* (`RadioStation.scouting`: `rapport` i ordern och inget sänt): eskorten pingar hela tiden, så titten mot styrkan (`convoy_up`)
+    väntar som rapporten om den, inte på pingarna i sig, men bara när vi inte har ett örlogsfartyg inom 5 nm (`warship_near`; inte heller
+    plottets eget "nära", 6 nm). Rapporten går med eskorten ned till 3 nm (`SCOUT_SAFE_NM`); transporterna själva räknas inte som hot.
+    *Hur nära är han?* Börjar plottets lösning om, eller tappas han, gäller det närmaste vi haft honom på i 5 min (`SCOUT_NEAR_S`,
+    `_keep_ranges`), tills en ny lösning som duger säger något annat. En ping som är så stark att pingaren är inom 3 eller 5 nm
+    räknas lika länge, vad plottet än säger (`SonarRoom.ping_within`, `PING_RANGE_DB`). Rådet säger risken med lösningens kvalitet
+    (`escort_word`, `stations/escort_words.py`): "Obs, S-2 på kanske 5,1 sjömil, lösningen är dålig och den kan vara närmare", eller
+    att plottet tappat honom och för hur länge sedan. Stark
+    radar, flyget och jakten stänger som förut. Radion antecknar lösningarna (`_keep_force`) och sänder dem upp till en timme senare
+    (`SCOUT_KEPT_S`, "12 minuter gammal"); telegrammet säger åldern ("FÖR 12 MINUTER SEDAN", `dispatch.AGED_S`). Anfall föreslås först när rapporten är sänd, som ordern säger (`_report_first`).
+  - *Fixen som inte får vänta* (`fix_must`): σ ≥ 1,2 nm med vatten under 21 m inom räckhåll de närmaste 45 min, eller σ ≥ 3 nm var som helst.
+    Den tas före fartygsradarn (`fix_first`: på väg upp, högst 7 min, medan fixen tas, och 60 s uppe så att den hinner börja, `FIX_ASK_S`);
+    `nav.suggest.fix_now` är då nivå 3 och kursen mot uppgiften väntar på fixen. Flyget, en ping och jakten avbryter den.
+  - *Ärendet uppe* (`SonarRoom.mast_errand`): medan fixen, titten eller sambandet pågår är en ny kontakt inget skäl att gå ned, och botten
+    föreslås inte. Stabens svar håller oss uppe (`RadioStation.concerns`, "answer").
+  - *Duellen och Svansen:* sökbenen väntar på sambandet, fixen och plottets ben (10 min); ubåten som ska rapporteras är inget hot för
+    radion förrän den är rapporterad (`_sought`); under Svansen föreslår sonar inte skiktet om vi inte är jagade (`_layer_unwanted`).
+  - *(d) Säg varför:* bryts ett följt råd bär rapporten `data["change"]`, och `phrases.render` lägger till vad som avbryts och skälet.
+  - *Ett råd som väntar* förbrukar ingen cooldown (`Station.waits` säger varför), inte heller ett som släpps i kön för att ett annat
+    gick före (`Station.put_back`). De flesta prövas ändå varje sekund; de som bara ges en gång prövas igen med `Station.later`.
+    Ett obesvarat råd som dras tillbaka (`_drop_vetoed`) får också komma igen. Radion säger en gång att en sambandstid väntar och
+    varför (`radio.wait_advice`, `_advise`), inte när rådet släpper inom 3 min (`WAIT_SOON_S`), och säger till om tiden stängde
+    utan att vi kunde gå upp (`radio.wait_over`). Hinner vi inte upp innan tiden stänger föreslår den det inte (`_too_late`). Hördes flyget inte på 2 min och stänger tiden inom 10 föreslår den att gå upp
+    (`Concern.eases`). Navigatören säger i skjutläget vad skottet behöver och varför det får vänta (`nav.attack.arrived`, `waits`).
+    Väntläget i sundet föreslås först när jakten varit tyst i 10 min, som smygmotorn.
+  - *Mät* med `kalibrering/radbyten.py`.
+- **Beredskap och stridslarm** (SL1, `stations/alert.py`, `AlertMixin` i vakthavandes station, `tests/test_stridslarm.py`): två steg ur kunskapen.
+  - *Beredskap* (`off.ready`): lugn rapport utan larmljud med skälet; tiden går till 1×, som för en ny fientlig kontakt (inte för
+    kaptenens egen `anfall`). Jagare eller patrullbåt högst `READY_MIN` (10) minuter från `NEAR_NM` (1,5 nm), ubåt inom `SUB_NM` (4 nm),
+    stark flygradar eller bojar nära, `anfall` beordrat.
+  - *Stridslarm* (`off.battle_stations`, revun): samma fartyg högst `BATTLE_MIN` (5) minuter bort, patrullbåt inom 1,5 nm, i skjutläge, och genast
+    på torped, luckor, plask, skarpa laddningar nära, eld och snabba nära pingar (`_alert_sign`).
+  - *På väg mot oss:* fartygets egen fart för det närmare och närmandet är över `CLOSING_KN` (4 kn), två prövningar i rad (`STEP_S` 10 s). Lösningen
+    ska vara minst osäker; blir den sämre räknas den senaste användbara fram i högst `SOLUTION_S` (10 min, `_usable`), och är då högst osäker.
+  - *Minuterna* sägs bara ur en minst god och färsk lösning (`FRESH_S`), som ett spann ur 1σ i avstånd, fart och kurs (`_span`)
+    och med kvaliteten: "8 till 11 minuter (god lösning)", eller "tidigast om 4 minuter" när det senaste är över `SPAN_MAX_MIN` (20). På en osäker kommer larmet
+    lika tidigt, men orden är "kanske här inom några minuter (osäker lösning)". Rapporten bär kvaliteten (`Report.quality`).
+  - *Ubåten* heter "fientlig" bara i krig när sonar är säker på att den inte är vår (`knowledge.foreign_submarine`), annars "okänd ubåt", och
+    "Den kan vara en av våra" när staben meddelat någon egen båt, var den än sägs vara. "Möjlig undervattenskontakt" ger inget, och inte heller båten vi
+    övar mot (`Scenario.drill`, `övningsduell`). En säkert fientlig ubåt som hållits i `SUB_HELD_S` (3 min) räknas också på en dålig lösning,
+    med avståndet minus 1σ (högst 30 %), och orden säger att avståndet är osäkert.
+  - *Samma steg* igen först när hotet varit borta i `CALM_S` (30 min); beredskapen räknar luften, vårt eget anfall och fartygen var för sig
+    (`KINDS`). Tecken på att de har oss eller skjuter räknas för sig: de blåser revun också efter ett stridslarm ur plottet eller i skjutläget, om det
+    inte blåstes för mindre än `JUST_SAID_S` (5 min) sedan. Ett tecken äldre än `SIGN_FRESH_S` larmar aldrig. Höjningen kommer när som helst; efter ett stridslarm är beredskap ingen nyhet.
+    Vid överlämnandet nollställs stegen (`_alert_handover`): det som gick under vakten före hörde kaptenen aldrig.
+  - *Undantag:* civila, sovjetiska och båtar staben meddelat (`FRIEND_NM`), ubåten under `inspelning`, fartyget navigatören följer eller anfaller,
+    övningens mål och eget fartyg (också i skjutläget), och i fred en jagare som bara följer oss med lampan (`_shadowed`).
+  - *Starpom i befälet:* beredskap ringer telefonen (`ALARM_LEVELS`), stridslarmet kallar till centralen. Är kaptenen i en annan avdelning kallar vakthavande
+    honom för båda (`rooms._call_to_central`), inte för hans eget anfall.
+  - Det är rapporter: råden följer sina egna nivåer (`sim/advice.py`).
 - **Besättningen under jakt** (rättelser efter provspelet 2026-11-21, `tests/test_playtest_fixes.py`):
-  - *Djupt och fort:* maskins sprint (`EngineeringStation._sprint`) siktar på `SPRINT_DEPTH` 220 m men
+  - *Djupt och fort:* maskins sprint (`EngineeringStation.sprint`, i det samlade rådet ovan) siktar på `SPRINT_DEPTH` 220 m men
     godtar ett beordrat djup från 180 m ned till `SPRINT_DEEPEST` 290 m (eller navigatörens djupgräns) och
     räknar kavitationsfarten där; så drar den inte upp båten igen efter sonars undanmanöver (förut pendlade
     ja-boten 220 ↔ 280 m med skrovknak). Smygmotor (`eng.suggest.creep`) föreslås först
     `CREEP_AFTER_HUNT_S` (10 min) efter senaste jakttecknet (`_hunt_quiet`, `_hunted_t`).
-  - *Sonars undanmanöver* (`SonarRoom._evasive_depth(cause=…)`): "laddningarna inställda på fel djup" bara
+  - *Sonars undanmanöver* (`SonarRoom.evasive_target`, `_call_evade(cause)`): "laddningarna inställda på fel djup" bara
     efter plask (`cause="charges"`), annars "så att de tappar ekot" (pingtakt, aktiv sonoboj); uppåt bara
     till skiktet + 60 m.
   - *Glesare upprepningar:* undervattenstelefonen 2, 4, 8 … högst 30 min emellan (`UWT_*`, "De sänder
@@ -490,7 +582,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     knop under jagaren och lättade igen när bomberna föll (Karibien: förlorad 9 av 30 gånger inom 4 h med ja, 0 med nej). Vid ett
     vrak (`wreck_settle`) föreslås det än, men inte när skarpa laddningar fallit nära de senaste
     5 min (`Knowledge.charged_close`). Kaptenens egen `botten` gäller alltid. Ligger vi på botten och de bombar oss där föreslår maskin att lätta
-    (`eng.suggest.lift`, larm: turbin och sprintfart, `_sprint(lift=True)`).
+    (`eng.suggest.lift`, larm: turbin och sprintfart, `sprint(lift=True)`).
     Har de bombat oss på botten föreslås den inte igen under jakten på `SETTLE_AFTER_BOMBED_S` (30 min;
     jagad frö 61 la sig igen 9 min efter lyftet och sänktes där).
   - *För nära för att skjuta:* träffpunkten närmare än `ARM_DISTANCE_NM` + `TOO_CLOSE_MARGIN_NM` (0,25 +

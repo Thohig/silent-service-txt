@@ -9,7 +9,7 @@ import { Tryckvakt } from "./tryck";
 import type { Ljudbord } from "./ljud/ljudbord";
 import { type Pinglage, PINGTEXT } from "./ljud/pingar";
 import { type Ljudgrupp, volymsvar } from "./ljud/volym";
-import { epokSlut, type Handelse, type Spel } from "./spel";
+import { epokSlut, type Handelse, type Lage, type Spel } from "./spel";
 import type { Tal } from "./tal";
 import { laddaKonturer } from "./vyer/siluett";
 import { Djupmatare } from "./vyer/djup";
@@ -18,11 +18,14 @@ import { Fjarrskrivare } from "./vyer/fjarrskrivare";
 import { avdelning, AVDELNINGAR, Batremsa, rumFor, type Rumsnamn } from "./vyer/batremsa";
 import { Logg } from "./vyer/logg";
 import { Loggbok } from "./vyer/loggbok";
+import { arFacit, Slutblad } from "./vyer/slutet";
 import { remsa, slutrapport, stampel, telegramNummer } from "./vyer/remsor";
 import { Klickorder } from "./vyer/instrumentorder";
 import { Oversikt } from "./vyer/oversikt";
 import { PANELVYER, tabOrdning, type Vy, VYER } from "./vyer/vy";
+import { iVarlden, VARLDSKARTAN } from "./vyer/varldskarta";
 import { LOGGRAD, PANELRUBRIK, VYRAD } from "./vyer/vyord";
+import { Taktrad } from "./vyer/takt";
 import ORD from "./ord.json";
 import { aktuella, bytKort, type Kortfarger, KORT_TANGENT, KORTNAMN, type Kropp, type Lager, NAMN, sattFarger, sattKort } from "./tema";
 
@@ -61,6 +64,8 @@ export class Spelskarm {
   fjarr: Fjarrskrivare | null = null;
   readonly orderrad: Orderrad;
   private platser = el("div", "platser");
+  /** Tiden i ett delat hav (KM4): orden når rummet, inte båten, och står inte i loggen. */
+  protected taktrad = new Taktrad((t) => this.hand(t));
   readonly mitt = el("div", "mitt");
   /** Den öppna vyn, eller null: översikten. Vyerna behåller sitt läge (zoom, mitt) när de stängs. */
   vy: Vy | null = null;
@@ -80,6 +85,12 @@ export class Spelskarm {
   fjarrljud: ((l: "skriver" | "klar" | "stangd") => void) | null = null;
   /** Efter slutet: Enter på en tom rad går tillbaka till menyn (ui/app.py OVER_PLACEHOLDER). */
   efterSlut: (() => void) | null = null;
+  /** I världen: en ny båt i samma hav (SF1). Går det inte säger menyn varför. */
+  nyBat: (() => void) | null = null;
+  /** De sista sekunderna, beskedet och facit, medan de står framme (vyer/slutet.ts). */
+  slutblad: Slutblad | null = null;
+  /** Kaptenen har läst slutet till sista bladet: servern behöver inte säga det igen. */
+  slutLast: (() => void) | null = null;
   /** Kaptenen tar befälet (fjärrskrivaren stängs): ensamspelets klocka börjar (LokalAnslutning.befal). */
   befal: (() => void) | null = null;
   /** Vakten före kaptenen är inte klar än (ensamspelet): fjärrskrivarens fot säger det. */
@@ -110,7 +121,7 @@ export class Spelskarm {
       else if (!this.stangFjarr()) this.vy?.tangent("Enter");
     };
     // Esc: fjärrskrivaren, sedan loggboken (tillbaka till vyn under den), sedan vyn (ui/viewbase.py)
-    this.orderrad.esc = () => this.stangFjarr() || this.vidare() || this.loggbok.stang() || this.tillCentralen();
+    this.orderrad.esc = () => this.stangFjarr() || this.vidare() || this.loggbok.stang() || this.stangKartan() || this.tillCentralen();
     this.orderrad.vytangent = (k, upprepad) => {
       if (this.loggbok.nere) return false;       // boken står över vyn: vyns tangenter vilar
       if (k === KORT_TANGENT && this.vy?.namn === "sjökort") {   // sjökortets färger för sig
@@ -130,7 +141,7 @@ export class Spelskarm {
       if (typeof getSelection === "function" && getSelection()?.toString()) return;
       this.fokus();
     });
-    this.el.append(this.batremsa.el, this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, this.platser, this.orderrad.el);
+    this.el.append(this.batremsa.el, this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, el("div", "havsrad", this.platser, this.taktrad.el), this.orderrad.el);
   }
 
   /** Ingen order ur en knapp som just flyttat sig under pekaren (tryck.ts). */
@@ -176,11 +187,16 @@ export class Spelskarm {
     if (namn && fabrik) {
       vy = this.vyer.get(namn) ?? null;
       if (!vy) {
-        const ny = fabrik((t) => this.hand(t), (t) => this.order(t), this.rumsklick);
+        const ny = fabrik((t) => this.hand(t), (t) => this.order(t), this.rumsklick, (n) => { this.vyord(n); this.fokus(); });
         for (const { r, t, nar } of this.senaste.values()) ny.rapport?.(r, t, nar);
         vy = ny;
       }
       this.vyer.set(namn, vy);
+    }
+    if (vy && this.vy !== vy) {
+      if (vy.namn === VARLDSKARTAN) this.underKartan = this.vy?.namn ?? null;
+      this.vidSkrivbordet = vy.namn === "sjökort" && this.iHytten;
+      if (this.vidSkrivbordet) this.underKartan = "avdelningarna";
     }
     this.vy?.lamna?.();
     this.oversikt.lamna();
@@ -199,11 +215,32 @@ export class Spelskarm {
     this.logg.tillSlutet();
   }
 
+  /** Skärmen tas bort (menyn, ett nytt hav): vyn som är öppen stannar sina tidtagare. */
+  stoppa(): void {
+    this.vy?.lamna?.();
+  }
+
+  /** Vyn världskartan öppnades från (null: översikten), och tillbaka dit; true om kartan stod framme (V3). */
+  private underKartan: string | null = null;
+  /** Sjökortet uppslaget på skrivbordet i hytten (H3): Esc går tillbaka dit, och starpom har kvar befälet. */
+  private vidSkrivbordet = false;
+  private get iHytten(): boolean {
+    const s = this.spel?.vyer.status;
+    return s?.captain_at === "cabin" && s.command === "starpom";
+  }
+  protected stangKartan(): boolean {
+    if (this.vy?.namn !== VARLDSKARTAN && !(this.vy?.namn === "sjökort" && this.vidSkrivbordet && this.iHytten)) return false;
+    this.oppna(this.underKartan);
+    return true;
+  }
+
   /** Tab: nästa panel i översikten förstorad, och sist översikten (Ö5). Ur avdelningarna och tornet till centralen: där
    *  finns instrumenten (R1). Står loggboken öppen stängs den först. */
   nasta(): void {
     this.loggbok.stang();
     const ordning = tabOrdning();
+    // på väg, eller i ett rum medan starpom har befälet: från kartan tillbaka dit kaptenen är, inte till instrumenten
+    if ((this.spel?.overfart || this.starpomVaktar) && this.stangKartan()) return;
     const i = ordning.indexOf(this.vy?.namn ?? "översikt");
     if (i < 0) {
       this.tillInstrumenten(null);
@@ -251,11 +288,16 @@ export class Spelskarm {
     return true;
   }
 
+  /** Kaptenen är i ett annat rum och starpom har befälet: Tab tar honom inte till instrumenten. */
+  private get starpomVaktar(): boolean {
+    return this.kanGa && this.rum !== "central" && this.spel?.vyer.status?.command === "starpom";
+  }
+
   /** En panel eller översikten (null) ur en avdelning: instrumenten finns i centralen, så kaptenen går dit. Har starpom
    *  befälet tar kaptenen inte tillbaka det av ett Tab: då säger vi vägen. */
   private tillInstrumenten(namn: string | null): void {
     if (this.kanGa && this.rum !== "central") {
-      if (this.spel?.vyer.status?.command === "starpom") {
+      if (this.starpomVaktar) {
         this.logg.system(this.nu, "Instrumenten finns i centralen. Starpom har befälet: Esc eller gå centralen, så tar ni över det.");
         return;
       }
@@ -298,6 +340,7 @@ export class Spelskarm {
     this.hamtad = false;
     const vy = s.captain_at === "central" ? null : s.captain_at === "torn" ? "utsikt" : "avdelningarna";
     if (vy === null) {
+      if (!hamtad) this.underKartan = null;      // kartan står kvar, och under den ligger nu översikten
       if (!hamtad && !forst && (this.vy?.namn === "avdelningarna" || this.vy?.namn === "utsikt")) this.oppna(null);
     } else if (this.vy?.namn !== vy) this.oppna(vy);
   }
@@ -350,6 +393,7 @@ export class Spelskarm {
       if (h.code) this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
       const slut = epokSlut(h);
       if (slut) this.logg.system(klocka(h.start_clock), slut);
+      if (h.bytt) this.logg.system(klocka(h.start_clock), h.bytt);
       if (utskrift) {
         this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed);
         this.fjarr.vidKlar = () => { this.fjarrljud?.("klar"); this.fjarrbyte(); };
@@ -363,7 +407,7 @@ export class Spelskarm {
         this.fjarrljud?.("stangd");
       }
     } else {
-      this.logg.system(this.nu, "Förbindelsen är tillbaka.");
+      this.aterkom = true;                 // raden skrivs när den första sändningen satt klockan
     }
   }
 
@@ -409,16 +453,13 @@ export class Spelskarm {
     this.logg.system(nu, BEFAL.inledning.replace("{course}", kurs(s.course)).replace("{speed}", knDir(s.speed, s.astern))
       .replace("{depth}", heltal(s.depth)));
     this.logg.system(nu, this.tips.hjalp);
-    const ryska = this.tal.pa && this.tal.sprak === "ru" && this.tal.ryskRost;
-    if (ryska) this.logg.system(nu, BEFAL.ryska);
     this.logg.system(nu, this.tips.vyer);
     if (h.boats > 1) this.logg.system(nu, BEFAL.rum);
     this.logg.system(nu, this.tips.logg);
-    const utrop = (BEFAL.utrop_text as Record<string, string[]>)[h.room];
+    const utrop = (BEFAL.utrop_text as Record<string, string>)[h.room];
     if (utrop) {
-      const [ru, sv] = utrop as [string, string];
-      this.logg.system(nu, BEFAL.utrop.replace("{text}", sv));
-      this.tal.sag(ryska ? ru : sv, ryska ? "ru" : "sv");
+      this.logg.system(nu, BEFAL.utrop.replace("{text}", utrop));
+      this.tal.sag(utrop);
     }
   }
 
@@ -429,8 +470,14 @@ export class Spelskarm {
     this.logg.skriv(remsa(telegramNummer(h.seed), "order", nar, h.secret_order, stampel(h.room).sv));
   }
 
+  private aterkom = false;
+
   sandning(spel: Spel, handelser: Handelse[]): void {
     this.spel = spel;
+    if (this.aterkom) {
+      this.aterkom = false;
+      this.logg.system(this.nu, "Förbindelsen är tillbaka.");
+    }
     const v = spel.vyer;
     this.befalet(spel);
     if (v.status) {
@@ -475,8 +522,9 @@ export class Spelskarm {
 
   /** Resan i hytten. */
   protected visaResan(spel: Spel): void {
-    if (this.vy?.namn !== "avdelningarna") this.oppna("avdelningarna");
-    if (this.vy?.namn === "avdelningarna") this.vy.visa(spel);
+    if (this.vy?.namn !== "avdelningarna" && this.vy?.namn !== VARLDSKARTAN) this.oppna("avdelningarna");
+    this.underKartan = "avdelningarna";          // också när kartan öppnades från översikten: nu är han i hytten
+    this.vy?.visa(spel);
   }
 
   private rapport(r: Report, t: number): void {
@@ -497,21 +545,28 @@ export class Spelskarm {
     this.orderrad.pilarna.hidden = !this.harPilar;
   }
 
+  /** Varför havet går långsammare, och frågan om fortare tid (KM4). */
+  protected visaTakt(l: Lage): void {
+    this.taktrad.visa(l);
+  }
+
   private visaPlatser(spel: Spel): void {
     const l = spel.lage!;
     const egen = spel.hello?.boat ?? -1;
-    // i ett område (M5.4) står de lediga båtarna inte på raden: bara de som någon haft
+    // i ett område (M5.4) står de lediga båtarna inte på raden: bara de som någon haft. Inte medbåtarna heller (M10.2):
+    // raden är kaptenerna, och att en medbåt gått in eller sänkts säger staben
     const visas = l.seats.map((s, i) => [s, i] as const)
-      .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" || i === egen);
+      .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" && plats !== "staben" || i === egen);
+    this.visaTakt(l);
     if (visas.length < 2 && !l.tak) {                      // ensam (workern, eller ensam i området): ingen annan båt att visa
       if (this.platser.dataset["n"]) this.platser.replaceChildren();
       this.platser.dataset["n"] = "";
       return;
     }
-    const nyckel = JSON.stringify([visas, l.room_scale, l.tak]);
+    const nyckel = JSON.stringify([visas, l.room_scale, l.tak, l.takt?.skal === "framst"]);
     if (this.platser.dataset["n"] === nyckel) return;
     this.platser.dataset["n"] = nyckel;
-    const tak = l.tak ? [el("span", "plats tak", `högst ${l.tak}×: ni ligger främst i världen`)] : [];
+    const tak = l.tak && l.takt?.skal !== "framst" ? [el("span", "plats tak", `högst ${l.tak}×: ni ligger främst i världen`)] : [];
     this.platser.replaceChildren(...visas.map(([[namn, plats], i]) =>
       el("span", `plats ${plats}${i === egen ? " egen" : ""}`, `${namn}: ${(ORD.platser as Record<string, string>)[plats] ?? plats}`)), ...tak);
   }
@@ -532,7 +587,7 @@ export class Spelskarm {
   }
 
   /** Kaptenens hand på periskopet (utsikten): en order utan rad i loggen; säger till bara om den inte gick fram. */
-  private hand(text: string): boolean {
+  protected hand(text: string): boolean {
     if (this.spel?.lage?.over) return false;
     const ok = this.anslutning.order(text);
     if (!ok) this.logg.system(this.nu, "Ordern gick inte fram: ingen förbindelse, eller för många order i rad.");
@@ -549,13 +604,14 @@ export class Spelskarm {
       return;
     }
     if (this.spel?.overfart) {
-      this.logg.system(this.nu, "Starpom har befälet under överfarten. Han väcker er när båten är framme.");
+      this.logg.system(this.nu, "Starpom har befälet under överfarten. Han ringer när båten är framme.");
       return;
     }
     if (this.spel?.lage?.over) {
       this.logg.system(this.nu, "Spelet är slut.");
       return;
     }
+    this.tal.order();
     if (!this.anslutning.order(text)) this.logg.system(this.nu, "Ordern gick inte fram: ingen förbindelse, eller för många order i rad.");
   }
 
@@ -596,9 +652,7 @@ export class Spelskarm {
         if (e.niva === "av") this.tal.tyst();
         return `Talet: ${NIVATEXT[e.niva]}.`;
       case "sprak":
-        this.tal.sprak = e.sprak;
-        return e.sprak === "ru" ? (this.tal.ryskRost ? "Besättningen talar ryska." : "Ingen rysk röst i webbläsaren: svenska tills vidare.")
-          : "Besättningen talar svenska.";
+        return "Besättningen talar svenska.";
       case "farger": {
         const f = e.farger === "byt" ? (aktuella(this.kropp) === "ljusa" ? "morka" : "ljusa") : e.farger;
         sattFarger(this.kropp, f, this.lager);
@@ -627,8 +681,15 @@ export class Spelskarm {
     if (namn === "översikt" || namn === "central") {   // översikten är centralen (Ö5)
       return this.tillCentralen() ? null : "Översikten är centralen.";
     }
+    if (namn === VARLDSKARTAN) {                 // ingen plats i båten: samma ord igen går tillbaka (V3)
+      if (!iVarlden(this.spel)) return ORD.varldskarta.utanfor;
+      if (!this.stangKartan()) this.oppna(namn);
+      return null;
+    }
     if (PANELVYER.has(namn)) {                   // panelens ord växlar den (ui/app.py _toggle_view)
-      if (this.vy?.namn === namn) this.oppna(null);
+      if (namn === "sjökort" && this.iHytten) {   // kortet ligger också på skrivbordet
+        if (!this.stangKartan()) this.oppna(namn);
+      } else if (this.vy?.namn === namn) this.oppna(null);
       else this.tillInstrumenten(namn);
       return null;
     }
@@ -666,8 +727,33 @@ export class Spelskarm {
     const h = this.spel?.hello;
     this.stangFjarr();                           // ordern är en remsa före донесение, och tidtagaren står
     if (this.vy) this.oppna(null);
-    this.logg.skriv(slutrapport(h?.room ?? "", h?.secret_order ?? "", e.summary));
+    const rapport = slutrapport(h?.room ?? "", h?.secret_order ?? "", e.summary);
+    const vidare = this.slutknappar();
+    if (vidare) rapport.append(vidare);
+    this.logg.skriv(rapport);
     this.visaSlutet();
+    const f = e.summary["facit"];
+    if (!arFacit(f)) { this.slutLast?.(); return; }
+    this.tal.tyst();
+    this.slutblad = new Slutblad(f, String(e.summary["text"] ?? ""), () => {
+      this.slutblad = null;
+      this.slutLast?.();
+      this.fokus();
+    }, (namn) => this.ljudbord?.avdelningsljud(namn), undefined, this.orderrad.input.value.trim() !== "");
+    this.el.append(this.slutblad.el);
+    this.slutblad.fokus();
+  }
+
+  /** Under slutrapporten: en ny båt (i världen) och menyn. */
+  private slutknappar(): HTMLElement | null {
+    const knapp = (ord: string, gor: () => void) => {
+      const b = el("button", "", ord);
+      b.type = "button";
+      b.addEventListener("click", gor);
+      return b;
+    };
+    const ut = [this.nyBat && knapp("Ny båt", this.nyBat), this.efterSlut && knapp("Till menyn", this.efterSlut)].filter((b) => b !== null);
+    return ut.length ? el("div", "slutknappar", ...ut) : null;
   }
 
   /** Slutrapporten framme, och vägen tillbaka till menyn. */

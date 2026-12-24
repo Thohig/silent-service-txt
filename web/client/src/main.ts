@@ -1,13 +1,15 @@
 // K-114 i webbläsaren (M1, M6). Startpunkten: menyn, sedan spelet över servern (flerspel) eller i en worker (ensam).
+import { arFacit, Slutblad } from "./vyer/slutet";
+import { MENY } from "./menytext";
 import { inbyggdServer, omradenAdress, serverAdress } from "./adress";
-import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadEpok, sparadPlats, spelarNyckel } from "./anslutning";
+import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, slutLast, sparadEpok, sparadPlats, STABEN, type Stabensfraga, spelarNyckel } from "./anslutning";
 import { el } from "./dom";
 import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
-import { harErbjudits, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaOmplacerad } from "./minbat";
-import { Handbok, Inledning, Installningar, LamnaBaten } from "./sidor";
+import { harErbjudits, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaOmplacerad, STANGT_NYCKEL, stangtText } from "./minbat";
+import { Handbok, Inledning, Installningar, LamnaBaten, type Sida } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
 import type { Pinglage } from "./ljud/pingar";
@@ -51,7 +53,8 @@ export async function hamtaLage(hamta: (url: string) => Promise<unknown>, adress
   const svar = await Promise.race([hamta(omradenAdress(adress)),
     new Promise((r) => setTimeout(() => r(null), LAGE_S * 1000))]).catch(() => null);
   const o = svar as Omradena | null;
-  return o && Array.isArray(o.omraden) && typeof o.kaptener === "number" && typeof o.max === "number" ? o : null;
+  if (!o || !Array.isArray(o.omraden) || typeof o.kaptener !== "number" || typeof o.max !== "number") return null;
+  return o.varlden?.skede ? { ...o, varlden: { ...o.varlden, lage: o.varlden.skede } } : o;
 }
 
 /** Frågan innan ett pågående uppdrag lämnas (det går inte att fortsätta). */
@@ -103,10 +106,9 @@ export class Klient {
     return nu;
   }
 
-  /** Inställningarna gäller: ljudet, talets språk och uppläsningen (fröet läses när ett uppdrag startar). */
+  /** Inställningarna gäller: ljudet och uppläsningen (fröet läses när ett uppdrag startar). */
   private gallande(i: Installning): void {
     this.ljudet(i.ljud);
-    this.m.tal.sprak = i.sprak;
     this.m.tal.niva = i.niva;
     if (this.ljudbord) this.ljudbord.pinglage = i.ping;
     if (this.m.ljud) this.m.ljud.volymer = i.volym;
@@ -163,6 +165,7 @@ export class Klient {
   }
 
   start(fel: string | null = null): void {
+    this.skarm?.stoppa();
     this.m.kropp.classList.remove("rott");
     this.menyn?.stopp();
     this.stangSpeletsLjud();
@@ -181,12 +184,15 @@ export class Klient {
       val: (v) => this.anslut(v),
       glom: () => { this.m.forvaring.removeItem(NYCKEL); this.start(); },
       uppdrag: (nyckel) => this.uppdrag(nyckel),
+      sparas: async () => { const { SparasSida } = await import("./sparas"); return () => new SparasSida(); },     // hämtas då (bygg.mjs)
       ...(this.m.hamta && this.m.adress ? { varlden: {
         lage: () => hamtaLage(this.m.hamta!, this.m.adress!),
         epok: (area: string) => sparadEpok(this.m.forvaring, this.m.adress, area),
         nyckel: () => spelarNyckel(this.m.forvaring, this.m.adress) !== null,
         ga: (area: string) => this.varlden(area),
+        staben: (f) => this.varlden(STABEN, [], f),
         omplacerad: () => omplacerad(this.m.forvaring, this.m.adress),
+        stangt: () => omplacerad(this.m.forvaring, this.m.adress, undefined, STANGT_NYCKEL),
         bat: () => {                    // en båt sparad före V2 har epoken där spelaren senast gick in
           const b = senasteBat(this.m.forvaring, this.m.adress);
           return b && b.epok === undefined ? { ...b, epok: sparadEpok(this.m.forvaring, this.m.adress, b.omrade) } : b;
@@ -199,7 +205,7 @@ export class Klient {
       ljud: this.menyljud,
       sidor: {
         installningar: () => new Installningar({ varde: this.installning, andra: (i) => this.andraInstallning(i),
-          senastFro: this.senastFro, ryskRost: this.m.tal.ryskRost, telefon: this.m.telefon ?? false }),
+          senastFro: this.senastFro, telefon: this.m.telefon ?? false }),
         handbok: () => new Handbok(this.m.telefon ?? false),
       },
     });
@@ -222,6 +228,7 @@ export class Klient {
     const avbryt = el("button", "liten", "Tillbaka till menyn");
     avbryt.addEventListener("click", () => { this.anslutning?.stang(); this.anslutning = null; this.start(); });
     this.root.replaceChildren(el("div", "laddar", status, avbryt));
+    this.skarm?.stoppa();
     this.skarm = null;
     return status;
   }
@@ -234,6 +241,7 @@ export class Klient {
     this.stangSpeletsLjud();
     if (this.m.ljud) {
       this.ljudbord = skarm.ljudbord = new Ljudbord(this.m.ljud.mixer(), this.m.tal);
+      this.m.tal.inspelad = (r) => this.ljudbord?.inspelad(r) ?? false;
       this.ljudbord.pinglage = this.installning.ping;
     }
     skarm.pinglage = (ping) => this.pinglage(ping);
@@ -270,16 +278,16 @@ export class Klient {
   }
 
   /** Världens område över servern (M5, menyns rad sedan 5.6; också `?omrade=karibien`): båten som hör till
-   * spelarens nyckel, eller en ny. `lamna`: haven där han lämnar sin båt för den här (H2). */
-  varlden(area: string, lamna: string[] = []): void {
-    this.valdRad = `_omrade_${area}`;
+   * spelarens nyckel, eller en ny. `lamna`: haven där han lämnar sin båt för den här (H2). `fraga`: staben väljer havet (IN1). */
+  varlden(area: string, lamna: string[] = [], fraga?: Stabensfraga): void {
+    this.valdRad = fraga ? "_ga_in" : `_omrade_${area}`;
     const oppning = iOmradet(this.m.forvaring, this.m.adress, area);
     if (!oppning) {           // utan sparad nyckel skulle båten höra till en nyckel som ingen har
       this.vanta("Webbläsaren sparar inte spelarens nyckel (localStorage är avstängt): världen går inte att spela utan den.");
       return;
     }
     const erbjud = kvarAttErbjuda(this.m.forvaring, this.m.adress);
-    this.anslut({ oppning: { ...oppning, ...(lamna.length ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning });
+    this.anslut({ oppning: { ...oppning, ...fraga, ...(lamna.length ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning });
   }
 
   /** Spelaren har en båt i ett annat hav (H2): menyn frågar en gång om han lämnar den. `lamnat`: haven han redan svarat om
@@ -288,6 +296,7 @@ export class Klient {
     sparaBat(this.m.forvaring, this.m.adress, { omrade: har.omrade, bat: har.bat, nar: "", slut: null, epok: har.epok ?? null,
       ...(har.pavag ? { pavag: true } : {}) });
     this.start();
+    if (area === STABEN) return this.varlden(har.omrade);      // båtar i flera hav (före H2): till en av dem, och frågan där
     const meny = this.menyn!;
     meny.oppnaSida(new LamnaBaten({ bat: har.bat, dar: omradesNamn(har.omrade), hit: omradesNamn(area), pavag: har.pavag,
       stanna: () => this.varlden(har.omrade), lamna: () => this.varlden(area, [...lamnat, har.omrade]), tillbaka: () => meny.stangSida() }));
@@ -295,8 +304,19 @@ export class Klient {
 
   /** Platsen gick till en annan kapten medan spelaren var borta (7.10): menyn säger det en gång, och båten är inte hans. */
   private platsenBorta(plats: Borta, text: string): void {
+    if (plats.stangt) this.stangs(plats.stangt);
     sparaBat(this.m.forvaring, this.m.adress, { omrade: plats.omrade, bat: plats.bat, nar: "", slut: plats.slut ?? PLATSEN_BORTA });
     this.start(`${text.charAt(0).toUpperCase()}${text.slice(1)}. Välj hav, så får ni en ny båt.`);
+    if (!arFacit(plats.facit)) { slutLast(this.m.forvaring, this.m.adress); return; }     // båten slutade medan han var borta (SF1): beskedet först, en gång, utan de sista sekunderna
+    const blad = new Slutblad({ ...plats.facit, sista: [] }, `${plats.bat} ${plats.slut}`,
+      () => slutLast(this.m.forvaring, this.m.adress), null, "Till menyn");
+    this.root.append(blad.el);
+    blad.fokus();
+  }
+
+  /** Havet är stängt en stund efter slutet (SF1): menyn minns det, så att staben inte föreslår det (IN1). */
+  private stangs(o: Omplacerad): void {
+    sparaOmplacerad(this.m.forvaring, this.m.adress, o, STANGT_NYCKEL);
   }
 
   /** Staben har omplacerat spelaren (planens A4): menyn säger varifrån och när han får komma tillbaka. */
@@ -317,6 +337,7 @@ export class Klient {
       const framme = this.pavag;                   // hälsningen efter en överfart (7.7): nästa område, en ny skärm
       this.pavag = false;
       if (framme) {
+        this.skarm?.stoppa();
         this.skarm = null;
       }
       if (!this.skarm) {
@@ -331,7 +352,13 @@ export class Klient {
         this.skarm.efterSlut = lamna;
         if (v.oppning.op === "enter") {
           const omrade = v.oppning.area;
+          this.skarm.slutLast = () => { slutLast(this.m.forvaring, this.m.adress); a.slutLast(); };
           this.skarm.vidSlut = () => this.minnsBaten(a.spel, omrade);       // också om fliken stängs här
+          const hav = spel.hello?.area ?? omrade;
+          if (!MENY.passen.some((p) => p.nyckel === hav)) this.skarm.nyBat = () => {     // SF1: samma hav igen; säger servern nej står
+            lamna();                                                                    // det i menyn. Ett pass väljer ingen
+            this.varlden(hav);
+          };
           this.skarm.vidErbjudet = (vad) => harErbjudits(this.m.forvaring, this.m.adress, vad);
         }
         // planens A3: en tangent eller ett klick är närvaro i världen (servern lämnar befälet åt starpom efter 20 min utan)
@@ -347,6 +374,8 @@ export class Klient {
     const a: Anslutning = new Anslutning(this.m.adress!, v.oppning, {
       ...lyss,
       omplacerad: (o) => this.omplacerad(o),
+      stangt: (o) => { this.stangs(o); this.start(stangtText(o, omradesNamn)); },
+      stangs: (o) => this.stangs(o),
       borta: (plats, text) => this.platsenBorta(plats, text),
       har: (bat) => { if (v.oppning.op === "enter") this.lamnaBaten(v.oppning.area, bat, v.oppning.lamna ?? []); },
       overfart: (o, ga) => {
@@ -369,7 +398,7 @@ export class Klient {
       a.oppna();
       return;
     }
-    void hamtaKortfil(this.m.hamtaKort, v.oppning.area).then((k) => {
+    void hamtaKortfil(this.m.hamtaKort, v.oppning.forslag ?? v.oppning.area).then((k) => {
       if (this.anslutning !== a) return;           // tillbaka till menyn medan kortet hämtades
       if (k) a.medKort(k);
       a.oppna();

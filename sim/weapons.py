@@ -23,7 +23,7 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from . import acoustics, damage
+from . import acoustics, damage, facit
 from .entities import Emission, Transient, Vessel
 from .geo import NM_IN_M, angle_diff, bearing_to, distance, norm360
 from .geo import velocity as _vel
@@ -140,6 +140,8 @@ class Torpedo(Vessel):
         self.premature_nm: float | None = None   # går av för tidigt efter så här lång gång
         self.owner_id: str | None = None     # båten som sköt (`World.boats`); None: fiendens
 
+    shooter_id: str | None = None            # fiendens torped: fartyget som sköt (klassvärde: äldre sparfiler), för facit
+
     def radiated_level(self, env) -> float:
         return -999.0 if self.done else self.spec.source_level
 
@@ -191,6 +193,10 @@ def _step_charges(world: World, dt: int) -> None:
                     world.epoch.signalled[own.id] = world.time      # övningsladdningar: gå upp (B1)
             dist_m = math.hypot(horiz_m, c.depth - own.state.depth)
             world.mission.setdefault("charge_log", []).append((world.time, c.practice, round(dist_m)))
+            if not c.practice and dist_m <= facit.NEAR_CHARGE_M:
+                facit.note(world, own, "skott", "sjunkbomb", facit.by_id(world, c.source_id))
+                if dist_m < 60:
+                    facit.note(world, own, "träff", "sjunkbomb", facit.by_id(world, c.source_id), m=round(dist_m))
             own.apply_explosion(dist_m, c.practice, world.rng, src=(c.x, c.y))
     world.charges = remaining
 
@@ -200,7 +206,9 @@ def fire_guns(world: World, shooter: Vessel, boat, miss_m: float | None, rng, we
     """En salva mot en båt i ytläge (`enemy.DestroyerAI._shoot`): nedslaget som utkiken ser (`Emission` "shell"), så långt
     från båten, eller skadan när den träffar (`miss_m` None). `rng`: skyttens egen ström, aldrig världens."""
     x, y, now = boat.state.x, boat.state.y, world.time
+    facit.note(world, boat, "skott", "kanoner", shooter)
     if miss_m is None:
+        facit.note(world, boat, "träff", "kanoner", shooter)
         damage.shell_hit(boat, rng, now, weight)
     else:
         a, d = rng.uniform(0.0, 2 * math.pi), miss_m / NM_IN_M
@@ -218,6 +226,8 @@ def launch_torpedo(world: World, spec: TorpedoSpec, course: float,
     o = boat.state
     world.mission["torpedoes_fired"] = world.mission.get("torpedoes_fired", 0) + 1
     world.tally("torpedoes_fired", boat.id)      # slutrapporten per båt (`World.separate`)
+    if not spec.exercise:
+        facit.note(world, boat, "eget", "kärnladdning" if spec.nuclear else "torped")
     boat.sys.trim.torpedo_fired()                # fören lättare: trimmarens sak
     tid = f"T{world.mission['torpedoes_fired']}"
     rng = world.rng
@@ -304,6 +314,10 @@ def launch_enemy_torpedo(world: World, shooter: Vessel, spec: TorpedoSpec, cours
     world.mission["enemy_torpedoes"] = n
     t = Torpedo(f"E{n}", spec, s.x, s.y, course, world.time, side="enemy", depth=depth)
     world.contacts.append(t)
+    aimed = world.nearest_boat(s.x, s.y)
+    if distance(s.x, s.y, aimed.state.x, aimed.state.y) <= ATTACK_NEAR_NM:
+        facit.note(world, aimed, "skott", "torped", shooter)
+    t.shooter_id = shooter.id
     if world.epoch is not None:
         for b in world.boats:
             if distance(s.x, s.y, b.state.x, b.state.y) <= ATTACK_NEAR_NM:
@@ -417,6 +431,7 @@ def _detonate(world: World, t: Torpedo, target: Vessel | None) -> None:
                     distance(ts.x, ts.y, v.state.x, v.state.y) <= t.spec.kill_radius_nm:
                 if world.epoch is not None and t.owner_id is not None:
                     world.mission.setdefault("sunk_by", {})[v.id] = t.owner_id      # som en vanlig torped (7.8)
+                    _sank(world, t, v)
                 _sink(world, v)
         for own in world.boats:
             r_own = distance(ts.x, ts.y, own.state.x, own.state.y)
@@ -437,6 +452,7 @@ def _detonate(world: World, t: Torpedo, target: Vessel | None) -> None:
     elif target is not None:
         if t.owner_id is not None:
             world.mission.setdefault("sunk_by", {})[target.id] = t.owner_id    # vems torped (världens områden)
+            _sank(world, t, target)
         _sink(world, target)
 
 
@@ -459,7 +475,17 @@ def _boat_torpedoed(world: World, t: Torpedo, boat) -> None:
     if boat.id in world.mission.get("boats_torpedoed", {}):
         return
     world.mission.setdefault("boats_torpedoed", {})[boat.id] = [t.owner_id, world.time]
+    if (shooter := next((b for b in world.all_boats if b.id == t.owner_id), None)) is not None:
+        facit.note(world, boat, "träff", "torped", shooter)
+        _sank(world, t, boat)
     world.tally("own_boats_sunk", t.owner_id)      # skyttens slutrapport: en egen båt, inte en fiende
+
+
+def _sank(world: World, t: Torpedo, target: Vessel) -> None:
+    """Facit (SF1): skyttens torped sänkte det här."""
+    shooter = next((b for b in world.all_boats if b.id == t.owner_id), None)
+    if shooter is not None:
+        facit.note(world, shooter, "sänkte", "torped", target, skjuten=t.launch_t)
 
 
 def _dud(world: World, t: Torpedo, target: Vessel) -> None:
@@ -529,6 +555,7 @@ def _step_torpedo(world: World, t: Torpedo, dt: int) -> None:
                 world.emit(Transient("explosion", ts.x, ts.y, ts.depth, acoustics.EXPLOSION_TORPEDO,
                                      t.id, world.time))
                 world.mission["hit_by_torpedo"] = world.time
+                facit.note(world, own, "träff", "torped", facit.by_id(world, t.shooter_id or ""))
                 own.apply_explosion(5.0, False, world.rng, src=(ts.x, ts.y))
                 own.sys.hull -= TORPEDO_HIT_HULL          # en träff är förlusten
                 return

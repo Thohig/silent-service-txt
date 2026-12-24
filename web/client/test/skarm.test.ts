@@ -46,7 +46,7 @@ describe("huvudskärmen över en hel duell", () => {
     skarm.order("logg");
     expect(skickat).toEqual(["kurs 120"]);
     skarm.order("hytten");
-    expect(skickat).toEqual(["kurs 120", "gå kojerna"]);       // avdelning 2: kaptenen går dit (R1)
+    expect(skickat).toEqual(["kurs 120", "gå hytten"]);       // avdelning 2: kaptenen går dit (R1)
     expect(skarm.vy?.namn).toBe("avdelningarna");                      // och vyn öppnas genast
     expect(skarm.logg.rader.some((r) => r.includes("Kapten:kurs 120") || r.includes("Kapten: kurs 120") || /Kapten:\s*kurs 120/.test(r))).toBe(true);
   });
@@ -156,12 +156,15 @@ describe("ett område med flera båtar (M5.4)", () => {
     expect(skarm.huvudrad.innehall).not.toContain("▸ " + `${s.time_scale}×`);
     skarm.huvudrad.visa({ ...(skarm as unknown as { spel: Spel }).spel.vyer.status!, time_scale: 60 }, 10);
     expect(skarm.huvudrad.innehall).toContain("10× ▸ 60×");
+    skarm.huvudrad.visa({ ...(skarm as unknown as { spel: Spel }).spel.vyer.status!, hull: -1.8 }, 10);
+    expect(skarm.huvudrad.innehall).toContain("SKROV 0 %");
   });
 });
 
 describe("klientens egna ord", () => {
   it("känner igen ljud, tal och vyer", () => {
-    expect(egetOrd("Tal ryska")).toEqual({ typ: "sprak", sprak: "ru" });
+    expect(egetOrd("Tal ryska")).toEqual({ typ: "sprak" });
+    expect(egetOrd("tal svenska")).toEqual({ typ: "sprak" });
     expect(egetOrd("tal av")).toEqual({ typ: "talniva", niva: "av" });
     expect(egetOrd("ljud av")).toEqual({ typ: "ljud", pa: false });
     expect(egetOrd("sonar")).toEqual({ typ: "vy", namn: "sonar" });
@@ -358,7 +361,8 @@ describe("befälet efter fjärrskrivaren (ensamspelet, 6.5)", () => {
     const s = spel.vyer.status!;
     expect(rader.some((r) => r.includes("Du har befälet. Ubåten går kurs") && r.includes(`djup ${Math.round(s.depth)} meter`))).toBe(true);
     expect(rader.some((r) => r.includes("Flera båtar i samma hav"))).toBe(true);        // duellen: två båtar
-    expect(rader.some((r) => r.includes("Vakthavande i högtalaren:"))).toBe(true);
+    expect(rader.some((r) => r.includes("Vakthavande i högtalaren: Till besättningen"))).toBe(true);
+    expect(rader.join("\n")).not.toMatch(/talar ryska/);
     skarm.sandning(spel, spel.ta(f.pushes[1]!));
     expect(skarm.logg.rader.filter((r) => r.includes("Du har befälet"))).toHaveLength(1);
   });

@@ -138,14 +138,12 @@ export interface InstallningOpts {
   andra: (i: Installning) => void;
   /** Fröet i det senaste uppdraget, om något spelats. */
   senastFro: number | null;
-  /** Webbläsaren har en rysk röst. */
-  ryskRost: boolean;
   /** Ett tryck på raden ändrar den (MV1); tillbaka går menyns knapp. */
   telefon?: boolean;
 }
 
-type Rad = "ljud" | "tal" | "niva" | "ping" | Ljudgrupp | "fro" | "tillbaka";
-const RADER: Rad[] = ["ljud", "tal", "niva", "ping", ...LJUDGRUPPER, "fro", "tillbaka"];
+type Rad = "ljud" | "niva" | "ping" | Ljudgrupp | "fro" | "tillbaka";
+const RADER: Rad[] = ["ljud", "niva", "ping", ...LJUDGRUPPER, "fro", "tillbaka"];
 /** Klientens egna rader (pingarna och volymerna finns bara i webbklienten, inte i exportens texter). */
 const EGNA_NAMN: Record<string, string> = { ping: "Pingar", ...VOLYMNAMN };
 const EGEN_HJALP: Record<string, string> = { ping: PINGHJALP, ...VOLYMHJALP };
@@ -185,7 +183,6 @@ export class Installningar implements Sida {
     const v = this.v;
     switch (r) {
       case "ljud": return v.ljud ? I.pa : I.av;
-      case "tal": return v.sprak === "ru" ? I.ryska : I.svenska;
       case "niva": return v.niva;
       case "ping": return v.ping;
       case "larm": case "hydrofon": case "bakgrund": return volymtext(v.volym[r]);
@@ -215,7 +212,6 @@ export class Installningar implements Sida {
     const delar: Node[] = [];
     const text = (EGEN_HJALP[r] ?? (I.hjalp as Record<string, string>)[r]!).replace("{level}", cap((I.uppl_text as Record<string, string>)[this.v.niva] ?? ""));
     delar.push(el("p", r === "tillbaka" ? "dim" : "", text));
-    if (r === "tal" && !this.o.ryskRost) delar.push(el("p", "dim", "Ingen rysk röst i webbläsaren: besättningen talar svenska."));
     if (r === "fro" && this.o.senastFro !== null) delar.push(el("p", "dim", I.senaste_fro.replace("{seed}", String(this.o.senastFro))));
     this.hjalp.replaceChildren(...delar);
   }
@@ -232,7 +228,6 @@ export class Installningar implements Sida {
     }
     if (r === "ljud") this.v.ljud = !this.v.ljud;
     else if (arVolym(r)) return this.stall(r, "runt");
-    else if (r === "tal") this.v.sprak = this.v.sprak === "ru" ? "sv" : "ru";
     else if (r === "niva") {
       const ordning = I.uppl_ordning as Niva[];
       this.v.niva = ordning[(ordning.indexOf(this.v.niva) + 1) % ordning.length]!;

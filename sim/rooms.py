@@ -1,7 +1,7 @@
 """Avdelningarna (R1–R6, båten som karta): rummet kaptenen är i, som text och som läge för ljudet.
 
 Båten har fem avdelningar och tornet (`ROOMS`). Kaptenens plats bor i `FirstOfficer.captain_at` och sparas med båten;
-hytten (`cabin`) och mässen (`mess`) ligger i avdelning 2 (`room_of`). Varje station lämnar det som märks av den i rummet
+hytten (`cabin`) är avdelning 2 (`room_of`). Varje station lämnar det som märks av den i rummet
 (`Station.room_items`), ur sina egna instrument och sin kunskap, aldrig ur sanningen om andra fartyg; `Game` samlar dem i
 en `RoomsView`:
 
@@ -26,7 +26,7 @@ WALKS = ("torpedrum", "kojer", "radiohytt", "maskinrum", TOWER)        # rummen 
 # rummens namn (båtremsan och rummets skylt): numret, namnet, ryskan, förkortningen och ordern dit
 NAMES = {
     "torpedrum": ("1", "Torpedrummet", "ТОРПЕДНЫЙ ОТСЕК", "TORP", "gå torpedrummet"),
-    "kojer": ("2", "Kojerna och mässen", "ЖИЛОЙ ОТСЕК", "KOJ", "gå kojerna"),
+    "kojer": ("2", "Kaptenens hytt", "КАЮТА КОМАНДИРА", "HYTT", "gå hytten"),
     "central": ("3", "Centralen", "ЦЕНТРАЛЬНЫЙ ПОСТ", "CENTR", "gå centralen"),
     "radiohytt": ("4", "Radiohytten", "РАДИОРУБКА", "RADIO", "gå radiohytten"),
     "maskinrum": ("5", "Maskinrummet", "ТУРБИННЫЙ ОТСЕК", "MASK", "gå maskinrummet"),
@@ -37,8 +37,8 @@ ROOM_OF_COMPARTMENT = {1: "torpedrum", 2: "kojer", 3: "central", 4: "radiohytt"}
 
 
 def room_of(captain_at: str) -> str:
-    """Rummet på båtremsan: hytten och mässen är avdelning 2."""
-    return "kojer" if captain_at in ("cabin", "mess") else captain_at
+    """Rummet på båtremsan: hytten är avdelning 2 (nyckeln `kojer`, från före hytten)."""
+    return "kojer" if captain_at == "cabin" else captain_at
 
 
 def compartment_room(n: int) -> str:
@@ -50,7 +50,7 @@ Data = dict[str, Any]
 TEXT: dict[str, Callable[[Data], str]] = {
     # rummen som de är
     "torpedrum": lambda d: "Längst förut. Tuberna i två rader, durken fet av olja.",
-    "kojer": lambda d: "Kojerna i tre våningar, gardinerna fördragna. Längst in mässen med sitt bord.",
+    "kojer": lambda d: "Kaptenens hytt: ett skrivbord, snabbtelefonen och almanackan på skottet.",
     "radiohytt": lambda d: "Trångt som ett skåp. Mottagarna från golv till tak, telegrafistens stol fastskruvad.",
     "maskinrum": lambda d: "Smala gångar mellan maskinerna, durkplåt och handledare.",
     "torn": lambda d: "Trångt runt periskopet, lejdaren upp mot luckan.",
@@ -113,7 +113,7 @@ class Cue:
 @dataclass(frozen=True)
 class RoomsView:
     at: str                             # rummet på remsan (`room_of`)
-    captain_at: str                     # platsen: central, cabin, mess eller ett av `WALKS`
+    captain_at: str                     # platsen: central, cabin eller ett av `WALKS`
     glows: tuple[Glow, ...] = ()
     lines: tuple[RoomLine, ...] = ()
     senses: tuple[Sense, ...] = ()
@@ -142,7 +142,7 @@ def build(captain_at: str, items: list) -> RoomsView:
     order = list(TEXT)
     pick = lambda cls: tuple(i for i in items if isinstance(i, cls))  # noqa: E731
     lines = pick(RoomLine)
-    if at in WALKS and captain_at != "mess":        # mässen är kortbordet
+    if at in WALKS:
         lines = (line(at, tone="dim"), *lines)
     call = next((i.text for i in items if isinstance(i, Call)), None)
     return RoomsView(at, captain_at, pick(Glow), lines,

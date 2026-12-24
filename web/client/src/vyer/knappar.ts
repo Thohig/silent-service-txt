@@ -8,6 +8,7 @@ import { el, text } from "../dom";
 import { heltal } from "../format";
 import ORD from "../ord.json";
 import type { Spel } from "../spel";
+import { kortplats } from "../tryck";
 import type { Klickorder } from "./instrumentorder";
 
 const G = ORD.central.order;
@@ -86,6 +87,16 @@ export function skiktet(spel: Pick<Spel, "vyer">): number | null {
   return l && l._typ === "Level" ? l.depth : null;
 }
 
+/** Telefonen: skälets överkant nära knappen, aldrig över översta raden, frågan eller flikarna och helst inte över en annan knapp. */
+function skalplats(telefon: HTMLElement, knapp: Element, kort: DOMRect): number {
+  const spann = (urval: string) => [...telefon.querySelectorAll(urval)].map((e) => e.getBoundingClientRect())
+    .filter((q) => q.width > 0 && q.height > 0 && q.left < kort.right && q.right > kort.left).map((q) => [q.top, q.bottom] as const);
+  const b = knapp.getBoundingClientRect(), y = (b.top + b.bottom) / 2, t = telefon.getBoundingClientRect();
+  const hojd = kort.height, alltid = [...spann(".topp, .fraga, .flikar, .skrivrad"), [b.top, b.bottom] as const];
+  return kortplats(y, hojd, t.top, t.bottom, [...alltid, ...spann("button")])
+    ?? kortplats(y, hojd, t.top, t.bottom, alltid) ?? Math.max(t.top, ...spann(".topp").map((q) => q[1])) + 4;
+}
+
 interface Rad { knapp: Knapp; el: HTMLButtonElement; ord: HTMLElement; skal: string | null }
 
 export class Knappar {
@@ -112,6 +123,7 @@ export class Knappar {
       this.el.append(grupp);
     }
     this.el.append(this.kort);
+    this.kort.addEventListener("click", () => this.peka(null));     // telefonen: kortet tar trycket, inte det som ligger under
     // ett klick bredvid knapparna, i raden, ska inte förstora panelen den står i
     this.el.addEventListener("click", (e) => e.preventDefault());
   }
@@ -170,6 +182,11 @@ export class Knappar {
     text(this.kort, this.besked(r, this.s));
     this.kort.classList.toggle("nej", r.skal !== null);
     const b = r.el.getBoundingClientRect(), k = this.kort.getBoundingClientRect();
+    const telefon = r.el.closest<HTMLElement>(".mobilspel");
+    if (telefon) {                               // bredden är stilens: fri från frågan, som liggande står till höger
+      this.kort.style.top = `${Math.round(skalplats(telefon, r.el, k))}px`;
+      return;
+    }
     const x = Math.max(4, Math.min(b.left, innerWidth - k.width - 4));
     const under = b.bottom + 4 + k.height <= innerHeight;
     this.kort.style.left = `${Math.round(x)}px`;

@@ -17,11 +17,14 @@ Ett tick:
 """
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, TypeVar
 
-from . import phrases, russian
+from . import advice, facit, phrases, russian, world_map
+from .advice import Concern, Followed, Level, MastRisk, Wait
+from .geo import distance
 from .chart import ChartView
 from .profile import ProfileView
 from .sonar_view import SonarView
@@ -30,7 +33,6 @@ from .rooms import RoomsView, room_of
 from .rooms import build as build_rooms
 from .systems import SystemsView
 from .crew import CrewMember, Role
-from .durak import CardTable
 from .events import (BY_ROOM, Boarded, EventBus, GameEnded, Handover, OrderIssued, PositionReported,
                      ReportDelivered, Tick, TimeScaleChanged)
 from .broadcasts import day_now, first_day, order_day
@@ -49,10 +51,12 @@ from .periscope import PeriscopePicture
 from .reports import Quality, Report, ReportQueue
 from .scenario import Scenario
 from .sea import Sea
-from .stations import DEFAULT_STATIONS, NavigationStation, Station
+from .stations import DEFAULT_STATIONS, NavigationStation, PlotTeam, Station
+from .kamrater import SOLVED
 from .goals import NuclearFired, PeaceBroken, council_summary, report_summary
 from .theatre import task_summary
 from .truthlog import TruthLog
+from .world_map import WorldMapView
 
 S = TypeVar("S", bound=Station)
 V = TypeVar("V")
@@ -113,9 +117,8 @@ class StatusSnapshot:
     contact_kinds: tuple[str, ...] = ()   # slaget per hållen kontakt (sonar_view.KINDS)
     contact_bearings: tuple[float | None, ...] = ()   # plottets senaste bäring per hållen kontakt
     command: str = "captain"        # vem som har befälet: captain eller starpom
-    captain_at: str = "central"     # var kaptenen är: central, cabin (hytten), mess (mässen) eller ett rum (`sim/rooms.py`)
+    captain_at: str = "central"     # var kaptenen är: central, cabin (hytten) eller ett rum (`sim/rooms.py`)
     phone: str | None = None        # snabbtelefonen i hytten: lamp eller ring
-    sleeping: bool = False          # kaptenen sover (snabbspolat tills han väcks)
     order_day: int | None = None    # orderns dag i oktober 1962 (almanackan i hytten)
     days: int = 0                   # midnätter sedan starten (clock är redan inom dygnet)
     date: str | None = None         # dagens datum, färdigt: "2 november" (almanackan i webbklientens hytt)
@@ -130,17 +133,21 @@ class StatusSnapshot:
     leak_rate: float = 0.0          # läckorna, ton per minut (skadekontrollen)
     repairing: str | None = None    # "loud" (slag) eller "quiet" (tyst arbete) medan något lagas
     hushed: bool = False            # tystnad i båten (vakthavande): fläktarna stoppade
-    # mässen: kortbordet som kaptenen ser det (`sim/durak.py`), annars None; utanför repr, som fingeravtrycket hashar
-    cards: CardTable | None = field(default=None, repr=False)
-    # högsta fart nu med skadorna, läckan och driften (`OwnShip.max_speed`): mätarnas order i klienten; utanför repr som ovan
+    # högsta fart nu med skadorna, läckan och driften (`OwnShip.max_speed`): mätarnas order i klienten; utanför repr, som fingeravtrycket hashar
     max_speed: float = field(default=28.0, repr=False)
+    # hytten (`sim/stations/cabin.py`): det tiden går till, om en fråga avbrutit det, och lapparna (klockslag, text)
+    spool: str | None = field(default=None, repr=False)
+    spool_paused: bool = field(default=False, repr=False)
+    notes: tuple[tuple[str, str], ...] = field(default=(), repr=False)
+    # direktiven till starpom i ord (`sim/stations/directives.py`): uppgiften, försiktigheten, när han ringer
+    directives: tuple[str, str, str] | None = field(default=None, repr=False)
     tour: str | None = field(default=None, repr=False)   # starpoms rundtur vid kajen (7.6): vyn steget gäller
 
 
 def build_registry(station_classes: list[type[Station]]) -> CommandRegistry:
     reg = CommandRegistry([TIME_COMMAND, *SUGGESTION_COMMANDS])
     for cls in station_classes:
-        reg.register(*cls.COMMANDS)
+        reg.register(*cls.COMMANDS, group=cls.HELP_GROUP)
     reg.register(QUIT_COMMAND, HELP_COMMAND)
     return reg
 
@@ -176,12 +183,30 @@ def outcome_text(scenario: Scenario | None, outcome: str) -> str:
     return OUTCOME_TEXT.get(outcome, outcome).replace("{boat}", boat)
 
 
+def _advice(r: Report) -> dict[str, Any] | None:
+    """Rådets nivå och nyckel (`Station.suggest`); None för en fråga, och för förslag i kön ur äldre sparfiler."""
+    a = r.data.get("advice")
+    return None if a is None else {**a, "mark": advice.mark(r.type, r.data)}
+
+
+def _rank(a: dict[str, Any] | None) -> int:
+    """Platsen i ordningen: följdrådet på kaptenens egen order räknas som uppdraget, det som saknar nivå sist."""
+    level = a["level"] if a is not None else Level.LESSON
+    return Level.MISSION if level == Level.ORDER else level
+
+
 class Game:
     # härlett eller utanför spelet: byggs igen efter inläsningen (`sim/state.py`, `_after_load`)
-    SAVE_SKIP = ("registry", "_views", "truth_log", "room_scale")
-    # takten havet faktiskt går i, satt av rummet (`sim/net.py`, `Room.advance`: den lägsta bland kaptenerna);
-    # None utan rum (terminalen): båtens egen `time_scale`
-    room_scale: int | None = None
+    SAVE_SKIP = ("registry", "_views", "truth_log")
+    ending: dict | None = None          # slutrapporten när spelet är slut (`_end`); servern tar facit ur den (SF1)
+    # råden (`sim/advice.py`): de kaptenen följt, det senaste per axel, och vad det väntande förslaget är för ett
+    # (klassens värden gäller också spel ur äldre sparfiler)
+    followed: tuple[Followed, ...] = ()
+    suggestion_advice: dict[str, Any] | None = None
+    _order_by: str = "captain"          # vem som gav den senaste ordern
+    declined: tuple[tuple[str, str, int], ...] = ()     # råden kaptenen sagt nej till: (typ och kontakt, ordern, när)
+    drives: tuple[int, ...] = ()        # när en fara drev ned oss från masterna (`advice.masts`)
+    drives_at: tuple[float, float] | None = None        # … och var, enligt besticket
 
     def _after_load(self) -> None:
         self.registry = build_registry([type(st) for st in self.stations])
@@ -190,6 +215,20 @@ class Game:
         # en sparfil från före B1 har loggbokens början kvar på havets, fast båten gick in senare
         if self.world.separate and (t := self.world.boarded_t(self.boat.id)):
             self.logbook.start_t = t
+        self._recall_world()
+
+    def _recall_world(self) -> None:
+        """En sparfil från före världskartan (V3): det staben redan sagt läggs in i kunskapen (båtarna som meddelats i havet,
+        läget), med tiden telegrammet kom. Ett hav sparat senare har alltid läget ur ordern, och då görs inget."""
+        fleet, boarded = self.knowledge.fleet, self.world.mission.get("boarded_t", {}).get(self.boat.id)
+        theatre = getattr(self.scenario, "theatre", None)
+        if fleet.phase is not None or boarded is None or self.world.epoch is None or not hasattr(theatre, "phase_told"):
+            return
+        heard = [e for e in self.knowledge.telegrams if e.kind == "telegram"]
+        for name in self.knowledge.friendly_boats:
+            fleet.here(max((e.t for e in heard if f"{name} HAR GÅTT IN" in e.text), default=boarded), name, True)
+        fleet.phase, since = theatre.phase_told(self.world, self.boat)
+        fleet.phase_t = boarded if since <= boarded else min((e.t for e in heard if e.t >= since), default=since)
 
     def to_state(self) -> dict:
         """Spelet som JSON-vänlig dict: hela havet, med världen och alla båtar (`Sea.to_state`)."""
@@ -417,13 +456,18 @@ class Game:
                                and not any(st.order_in_force(o) is False for st in self.stations))
 
     def _deliver(self, r: Report) -> None:
-        if r.kind == "suggest" and r.data.get("order") and self._suggestion_stale(r):
-            return
+        if r.kind == "suggest" and r.data.get("order"):
+            if self._suggestion_stale(r):
+                self._put_back(r)
+                return
+            self._note_change(r)
         phrases.render(r, self.clock_str)
         if r.kind == "suggest" and r.data.get("order"):
             self.suggestion = (r.data["order"], r.text, self.now)
             self.suggestion_by = r.speaker
             self.suggestion_alarm = r.alarm
+            self.suggestion_advice = _advice(r)
+            r.data.pop("advice", None)          # nivån är besättningens, inte rapportens
             self.last_suggestion_t = self.now
             self.suggested_at[r.data["order"]] = self.now
         self.bus.publish(ReportDelivered(self.now, r))
@@ -448,7 +492,7 @@ class Game:
                                q.data.get("order") == order and q.t_due - self.now <= SAME_ALARM_AHEAD_S
                                for q in [*self.queue.queued(), *getattr(self, "_due_now", ())] if q is not r):
             return True
-        if any(st.vetoes(order) for st in self.stations):
+        if any(st.vetoes(order) for st in self.stations) or self._waits(r) is not None:
             return True
         # samma order står obesvarad sedan nyss: från en annan station, eller från samma med ett annat
         # skäl (vakthavande: "flygradar nära", 11 s senare "radarn mycket stark", båda djup 60);
@@ -469,11 +513,137 @@ class Game:
         det lämnades (jagad frö 61: maskin föreslog turbin, reaktorn snabbstoppade, och ja gav 'turbinen
         kan inte köras'; vakthavande säger nej till periskopdjup när jakten börjar)."""
         sug = self.active_suggestion()
-        if sug is None or not any(st.vetoes(sug[0]) for st in self.stations):
+        if sug is None or not (any(st.vetoes(sug[0]) for st in self.stations) or self._danger(sug[0])):
             return
         self.suggestion = None
         self.suggestion_alarm = False
+        if (a := self.suggestion_advice) is not None:
+            self._station_put_back(a)       # obesvarat: rådet får komma igen när det går, eller i en annan form
         self._system("order.suggestion_dropped", {"what": sug[0]})
+
+    # ------------------------------------------------------------------ rådens ordning (`sim/advice.py`)
+    def concerns(self) -> list[Concern]:
+        """Det som gäller nu, enligt stationerna (`Station.concerns`)."""
+        return self._view("concerns", lambda: [c for st in self.stations for c in st.concerns()])
+
+    def captains_own(self) -> bool:
+        """Är ordern som utförs kaptenens egen, inte ett råd han sagt ja till eller starpoms beslut?"""
+        return self._order_by == "captain" and not self.accepting
+
+    def _parts(self, order: str) -> list[Order]:
+        return [self.registry.parse(p) for p in split_orders(order)]
+
+    def advice_wait(self, order: str, level: Level, follows: str | tuple[str, ...] = "", deadline: int | None = None,
+                    needed: bool = False, about: str = "") -> Wait | None:
+        """Ska rådet vänta, och på vad? En fara går före (a), eller ett råd kaptenen nyss följt står fast (c)."""
+        if level in (Level.ORDER, Level.SAVE, Level.LESSON):
+            return None
+        parts = self._parts(order)
+        depth = self.boat.state.ordered_depth
+        return advice.danger(level, parts, depth, self.concerns(), follows, self.now, deadline) or \
+            advice.steady(level, parts, self.followed, self.concerns(), self.now, follows, deadline) or \
+            advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved(), about)
+
+    def _drives_now(self) -> tuple[int, ...]:
+        return tuple(t for t in self.drives if self.now - t < advice.DRIVEN_MAX_S)
+
+    def driven_lately(self) -> bool:
+        """Har de drivit ned oss från masterna här (inom `DRIVEN_MAX_S`)? Då är nästa väg upp ingen kort chansning till: spaningen väntar
+        som det nödvändiga."""
+        return bool(self._drives_now()) and not self._moved()
+
+    def _moved(self) -> bool:
+        """Har vi flyttat oss från platsen där de senast drev ned oss?"""
+        return self.drives_at is not None and distance(*self.drives_at, *self.own_position_estimate()) >= advice.MOVED_NM
+
+    def mast_risks(self) -> list[MastRisk]:
+        """Tecknen på att fienden kan se masterna här, enligt stationerna: det senaste av varje slag."""
+        return self._view("mast_risks", lambda: [r for st in self.stations for r in st.mast_risks()])
+
+    def mast_risk(self) -> MastRisk | None:
+        """Risken att säga när vi ändå ska upp: det som senast drev ned eller jagade oss den senaste timmen, annars det nyaste."""
+        new = [r for r in self.mast_risks() if self.now - r.t < (advice.DRIVEN_S if r.why in advice.DROVE else advice.SIGN_S)]
+        return max(new, key=lambda r: (r.why in advice.DROVE, r.t), default=None)
+
+    def driven_down(self) -> bool:
+        """Är vägen upp för en vanlig fix stängd av det vi minns? Då tar navigatören bottnen."""
+        return advice.masts(Level.LEARN, self._parts("periskopdjup"), advice.MASTS_M + 1, self.mast_risks(),
+                            len(self._drives_now()), self.now, moved=self._moved()) is not None
+
+    def _waits(self, r: Report) -> Wait | None:
+        a = _advice(r)
+        return self.advice_wait(r.data["order"], Level(a["level"]), a["follows"], a["deadline"],
+                                a.get("needed", False), a.get("about", "")) if a else None
+
+    def _danger(self, order: str) -> bool:
+        """Får det väntande förslaget inte stå kvar: en fara har börjat som går före?"""
+        a = self.suggestion_advice
+        return a is not None and advice.danger(Level(a["level"]), self._parts(order), self.boat.state.ordered_depth,
+                                               self.concerns(), a["follows"], self.now, a["deadline"]) is not None
+
+    def _put_back(self, r: Report) -> None:
+        """Förslaget nådde aldrig kaptenen: det förbrukar ingen cooldown, utom när han själv redan beslutat i frågan
+        (inte genom ett ja till ett annat råd medan det här väntade)."""
+        a = _advice(r)
+        if a is None:
+            return
+        order, made = r.data["order"], r.data.get("made_t", r.t_due)
+        if self.suggestion_redundant(order, made) and \
+                not any(f.t >= made and f.axis in advice.settings(self._parts(order)) for f in self.followed):
+            return
+        self._station_put_back(a)
+
+    def _station_put_back(self, a: dict[str, Any]) -> None:
+        for st in self.stations:
+            if type(st).__name__ == a["by"]:
+                st.put_back(a)
+
+    def _note_change(self, r: Report) -> None:
+        """Regel (d): vänder rådet på ett kaptenen följt säger rapporten vad som avbryts, och varför."""
+        a = _advice(r)
+        if a is None or a["level"] in (Level.ORDER, Level.LESSON) or a["follows"] == advice.ASKED:
+            return
+        # grund, land och is steg för steg: rådet säger själv varför
+        broken = [f for f in advice.changed(self._parts(r.data["order"]), self.followed, self.now, a["follows"])
+                  if not a["level"] == f.level == Level.SAVE]
+        parts, depth = self._parts(r.data["order"]), self.boat.state.ordered_depth
+        if a["level"] == Level.ESCAPE and depth <= advice.MASTS_M and "down" in advice.touches(parts, depth) and \
+                not self.boat.surfaced and r.type in advice.DRIVES:
+            old = self._drives_now()            # upprepat, eller ännu en fara i samma stund: samma gång
+            self.drives = (*(old[:-1] if old and self.now - old[-1] < advice.HOLD_S else old), self.now)
+            self.drives_at = self.own_position_estimate()
+        if Level.MISSION <= a["level"] <= Level.ROUTINE and advice.goes_up(parts, depth) and r.type not in advice.TELLS_RISK \
+                and (risk := self.mast_risk()) is not None and not (risk.why == "ship" and r.data.get("escort")):     # rådet säger själv vem
+            r.data["mast_risk"] = {"why": risk.why, "minutes": round((self.now - risk.t) / 60)}
+        if broken:
+            f, level = min(broken, key=lambda f: list(advice.STEPS).index(f.axis) if f.axis in advice.STEPS else 9), \
+                Level(a["level"])
+            what = f.mark.split(":")[0]
+            # råden om en fara säger själva vilken; samma råd igen avbryter inget
+            r.data["change"] = {"what": what if what != r.type else None, "axis": f.axis,
+                                "why": advice.reason(f, level, self.concerns()) if level > Level.ESCAPE else None}
+
+    def _decline(self) -> None:
+        """Kaptenen säger nej: samma råd kommer inte igen på en stund (`declined_wait`)."""
+        a = self.suggestion_advice
+        if self.active_suggestion() is not None and a is not None and Level.MISSION <= a["level"] <= Level.ROUTINE:
+            self.declined = (*(d for d in self.declined if self.now - d[2] < advice.DECLINED_S),
+                             (a["mark"], self.suggestion[0], self.now))
+
+    def declined_wait(self, mark: str, order: str, level: Level) -> bool:
+        """Har kaptenen nyss sagt nej till samma råd med samma order, och har inget nytt hänt som är skäl för det?"""
+        if not Level.MISSION <= level <= Level.ROUTINE:
+            return False
+        return any(m == mark and o == order and self.now - t < advice.DECLINED_S and
+                   not any(c.level <= level and c.since > t for c in self.concerns()) for m, o, t in self.declined)
+
+    def follow(self, order: str, by: dict[str, Any] | None, type: str = "") -> None:
+        """Kaptenen (eller starpom med befälet) följer rådet `by` (`Report.data["advice"]`): det står fast."""
+        if by is None or by["level"] == Level.LESSON:
+            return
+        new = advice.settings(self._parts(order))
+        self.followed = (*(f for f in self.followed if f.axis not in new and self.now - f.t < advice.HOLD_S),
+                         *(Followed(axis, v, self.now, Level(by["level"]), by.get("mark", type)) for axis, v in new.items()))
 
     def _deeper_pending(self, order: str, pending: str) -> bool:
         """Är förslaget bara 'gå ned', och tar det obesvarade förslaget oss minst lika djupt? (konvoj-mot:
@@ -502,38 +672,46 @@ class Game:
         if self.truth_log:
             self.truth_log.note(self.now, text)
 
-    def real_scale(self) -> int:
-        """Spelsekunder per verklig sekund: rummets takt om spelet går i ett rum, annars den egna."""
-        return self.room_scale or self.time_scale
-
     def set_time_scale(self, scale: int, reason: str = "") -> None:
         if scale != self.time_scale:
             self._version += 1
             self.time_scale = scale
             self.bus.publish(TimeScaleChanged(self.now, scale, reason))
 
-    def _alarm_holds(self) -> bool:
-        """Ett larmförslag väntar på svar och får inte ersättas av ett vanligt förslag."""
-        return self.suggestion is not None and self.suggestion_alarm and \
-            self.now - self.suggestion[2] < ALARM_HOLD_S
+    def _stands_before(self, r: Report) -> bool:
+        """Går det obesvarade förslaget före r? Ett larm före ett vanligt (inte före ett som räddar båten), och ett på
+        en högre nivå före ett lägre (`sim/advice.py`), så länge det är nyare än ALARM_HOLD_S."""
+        if self.suggestion is None or self.now - self.suggestion[2] >= ALARM_HOLD_S:
+            return False
+        a, b = _rank(self.suggestion_advice), _rank(_advice(r))
+        if r.alarm:
+            return self.suggestion_alarm and a == Level.SAVE < b
+        return (self.suggestion_alarm and not b == Level.SAVE < a) or a < b
 
     def _hold(self, r: Report) -> bool:
-        """Ett vanligt förslag medan ett larmförslag står: vänta (det nyaste vinner)."""
-        if r.kind != "suggest" or not r.data.get("order") or r.alarm or not self._alarm_holds():
+        """Ett förslag medan ett som går före står: vänta (det viktigaste vinner, av lika det nyaste)."""
+        if r.kind != "suggest" or not r.data.get("order") or not self._stands_before(r):
             return False
+        old = self.held
+        if old is not None and _rank(_advice(old)) < _rank(_advice(r)):
+            self._put_back(r)
+            return True
+        if old is not None:
+            self._put_back(old)
         self.held = r
         return True
 
     def _release_held(self) -> Report | None:
-        """Det väntande förslaget, när larmet är besvarat eller har stått ALARM_HOLD_S. Släpps om
+        """Det väntande förslaget, när det som står är besvarat eller har stått ALARM_HOLD_S. Släpps om
         det blivit för gammalt eller någon station nu säger nej; redan beslutat släpper _deliver."""
         r = self.held
-        if r is None or self._alarm_holds():
+        if r is None or self._stands_before(r):
             return None
         self.held = None
         order = r.data["order"]
         if self.now - r.data.get("made_t", r.t_due) > HELD_MAX_S or \
                 any(st.vetoes(order) for st in self.stations):
+            self._put_back(r)
             return None
         self._deliver(r)
         return r
@@ -583,6 +761,7 @@ class Game:
         self._version += 1
         if self.over:
             return
+        self._order_by = by
         if by != BY_ROOM:                   # rummets överlämning när kaptenen loggat ut är ingen inmatning
             self.last_command_t = self.now
         self._order_text = text
@@ -610,6 +789,7 @@ class Game:
                     self.say(Role.NAVIGATOR, "order.no_suggestion", {})
                     return
                 self.suggestion = None
+                self.follow(sug[0], self.suggestion_advice)
                 self._system("order.executing", {"what": sug[0]})
                 self.accepting = True           # besättningens eget förslag: ingen fråga tillbaka
                 try:
@@ -622,6 +802,7 @@ class Game:
                 self.say(Role.NAVIGATOR, "order.declined", {})
                 return
             case DeclineSuggestion():
+                self._decline()
                 self.suggestion = None
                 self.say(Role.NAVIGATOR, "order.declined", {})
                 return
@@ -629,15 +810,19 @@ class Game:
                 self._system("order.suggestion_repeat", {"text": self.active_suggestion()[1]})
                 return
         if not isinstance(order, (Unknown, Help, SetTimeScale, AskSuggestion, Quit)):
-            self._ordered[type(order)] = (order, self.now)
+            self._ordered[type(order)] = (order.remembered(), self.now)
+            if by == "captain" and not self.accepting and self.followed:
+                # kaptenen har själv bestämt: besättningens råd om samma sak binder ingen
+                own = advice.touches([order], self.boat.state.ordered_depth)
+                self.followed = tuple(f for f in self.followed if f.axis not in own)
             if self.suggestion and self.suggestion_redundant(self.suggestion[0], self.suggestion[2]):
                 self.suggestion = None          # kaptenen har själv beslutat i frågan (varje del)
         self.bus.publish(OrderIssued(self.now, text, order, by))
         match order:
             case SetTimeScale(scale=n):
                 self.set_time_scale(n, "order")
-            case Help():
-                self._system("system.help", {"text": self.registry.help_text() + " " + russian.glossary()})
+            case Help(group=group):
+                self._system("system.help", {"text": russian.glossary() if group == "ryska" else self.registry.help_text(group)})
             case Quit(confirmed=False):
                 self._confirm_quit()
             case Quit():
@@ -665,6 +850,8 @@ class Game:
         self._version += 1
         for st in self.stations:
             st.update()
+        for st in self.stations:
+            st.try_later()
         self._drop_vetoed()
 
         released = self._release_held()
@@ -680,10 +867,32 @@ class Game:
                     not any(st.keeps_time_scale(r) for st in self.stations):
                 self.set_time_scale(1, "larm")
         self.bus.publish(Tick(self.now))
+        self._note_beliefs()
 
         if self.world.boat_outcome(self.boat.id) is not None:
             self._end()
         return delivered
+
+    def _note_beliefs(self) -> None:
+        """Facit (SF1): bredvid det som nyss hände båten, vad besättningen trodde om samma fartyg i samma sekund. Bara
+        anteckningen i sanningslagret får veta det; inget härifrån når kunskapen."""
+        for r in reversed(facit.rows_of(self.world, self.boat.id)):
+            if r["t"] < self.now - 1:           # antecknat under sekunden som nyss gick
+                break
+            if "sid" not in r or "ombord" in r or r["slag"] in ("aircraft", "helicopter"):
+                continue
+            name = next((d for st in self.stations if (d := st.heard_as(r["sid"]))), None)
+            tr = self.knowledge.track(name) if name else None
+            r["ombord"] = {"som": name, "klass": tr.classification, **self._plotted(tr)} if tr is not None else {}
+
+    def _plotted(self, tr) -> dict[str, Any]:
+        """Avståndet som översikten visade just nu (`PlotTeam.shown`), framräknat till nu; annars inget, och om kontakten var tappad."""
+        _, sol = PlotTeam.shown(tr, self.now)
+        if sol is None:
+            return {"nm": None, **({} if tr.held else {"tappad": True})}
+        x, y = self.own_position_estimate()
+        dt = (self.now - sol.t) / 3600.0
+        return {"nm": round(math.hypot(sol.x + sol.state[2] * dt - x, sol.y + sol.state[3] * dt - y), 2), "kval": sol.quality.label}
 
     def outcome_key(self) -> str:
         """Utfallet för den här båten: världens, eller båtens egen del av det (`per_boat`); gäller
@@ -693,6 +902,9 @@ class Game:
         if o.get("boat") not in (None, self.boat.id):
             key = f"{key}_other"
         return key
+
+    def _clock_at(self, t: int) -> str:
+        return clock(self.start_clock + t)[:5]
 
     def _story(self, key: str) -> list[str]:
         """Starpoms patrullrapport, först i slutrapporten (`sim/patrol_report.py`, bara kunskap)."""
@@ -722,8 +934,8 @@ class Game:
             "reports_sent": c.get("reports_sent", 0),
             "torpedoes": c.get("torpedoes_fired", 0),
             "nuclear": bool(m.get("nuclear_used")) if self.world.epoch is None else self.boat.id in m.get("nuclear_by", {}),
-            "hull": self.boat.sys.hull,
-            "session": self.logbook.report(self.now, self.knowledge),
+            "hull": max(0.0, self.boat.sys.hull),
+            "session": self.logbook.report(self.now, self.knowledge, lost=key == "lost"),
             "radio": report_summary(self.world, list(self.scenario.radio_windows),
                                     self.scenario.radio_window_len, boat=boat),
             "council": council_summary(self.world, boat=boat),
@@ -731,9 +943,17 @@ class Game:
         }
         if self.world.epoch is not None:    # världens epok (7.8): texten efter läget nu, och vem som tippade
             summary |= self.world.epoch.debrief(self.scenario, key, o)
+            theatre = self.scenario.theatre
+            if key == "epoch_over" or theatre is not None and theatre.world_ending:     # epoken är slut (KM1)
+                summary["fleet"] = theatre.contributions(self.world)
+        done = [f"{t.get('name', 'uppdraget')}: {t['result']}" for t in (summary["war"] or {}).get("tasks", [])
+                if t.get("result") in SOLVED]
+        name = self.scenario.boat_name if self.scenario is not None else "K-114"
+        summary["facit"] = facit.build(self.world, self.boat, name, key, o.get("cause"), self.area_name, self._clock_at, done)
         if c.get("own_boats_sunk"):         # en annan spelares båt sänkt med vår torped (7.0)
             summary["own_sunk"] = c["own_boats_sunk"]
         self.log(f"SLUT {summary}")
+        self.ending = summary
         self.bus.publish(GameEnded(self.now, key, summary))
         self.sea.retire()       # varje båt för sig (`World.separate`): båten ur havet, de andra går vidare
 
@@ -839,6 +1059,15 @@ class Game:
         at = room_of(captain_at)
         return build_rooms(captain_at, [i for st in self.stations for i in st.room_items(at)])
 
+    # ------------------------------------------------------------------ världskartan
+    def world_map(self) -> WorldMapView | None:
+        """Världskartan (V3): det staben sagt om världens läge och våra andra båtar. None utanför världen."""
+        theatre = self.scenario.theatre if self.scenario is not None else None
+        if self.world.epoch is None or theatre is None or theatre.adef is None:
+            return None
+        return world_map.build(self.knowledge.fleet, theatre.adef.key, self.scenario.boat_name,
+                               first_day(self.scenario), self.start_clock, self.now)
+
     # ------------------------------------------------------------------ status
     def status(self) -> StatusSnapshot:
         """Ögonblicksbilden: egen ubåt här, resten ur stationernas `status_fields()`."""
@@ -855,7 +1084,7 @@ class Game:
             depth=s.depth, ordered_depth=s.ordered_depth,
             changing=frozenset(s.changing()), time_scale=self.time_scale,
             reactor=sy.reactor, propulsion=sy.propulsion, battery=sy.battery,
-            hull=sy.hull, flooding=sy.flooding,
+            hull=max(0.0, sy.hull), flooding=sy.flooding,
             test_depth=own.test_depth(), crush_depth=own.crush_depth(), max_speed=own.max_speed(),
             periscope_depth=s.depth <= PERISCOPE_DEPTH, surfaced=own.surfaced,
             masts_up=own.masts_up(self.now),

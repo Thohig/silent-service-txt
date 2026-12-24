@@ -15,52 +15,72 @@ oavsett om datorn kör macOS, Windows eller Linux. Sidan med menyn är mindre ä
 uppdragen hämtar ungefär 9 MB till (Python och numpy, som räknar i webbläsaren), sedan ligger det i webbläsarens cache.
 
 - **Ljud:** på från början: musik, bakgrundsljud och besättningens tal. Webbläsaren släpper fram ljudet
-  först efter en tangent eller ett klick. Ordern `ljud` (eller Inställningar i huvudmenyn) slår av och på. Besättningen talar ryska om webbläsaren har en rysk röst
-  (Safari och Chrome på Mac har Milena), annars svenska; `tal svenska` och `tal ryska` byter. Allt läses inte upp: `tal viktigt` (standard),
-  `tal allt`, `tal larm` och `tal av` väljer hur mycket; loggboken har alltid allt.
+  först efter en tangent eller ett klick. Ordern `ljud` (eller Inställningar i huvudmenyn) slår av och på. Besättningen talar svenska
+  med webbläsarens röst. Allt läses inte upp: `tal lugnt` (standard: larm, förslag och svar på era order),
+  `tal viktigt`, `tal allt`, `tal larm` och `tal av` väljer hur mycket; loggboken har alltid allt.
 - **Tangenter:** `Tab` förstorar nästa panel, `Esc` går till centralen, pilarna går i båten när orderraden är tom, och `ctrl+l` slår av och på ljudet. Under ett uppdrag frågar
   sidan innan fliken stängs.
 - **Skärm:** texten följer webbläsarens förstoring (`ctrl` eller `cmd` med `+`/`-`/`0`).
-- **På telefonen:** samma sida och samma spel, i en egen vy med flikar längst ned: Läget (loggen och skrivna order), Styr,
+- **På telefonen:** samma sida och samma spel, i en egen vy med flikar längst ned: Läget (loggen och skrivna order), Centralen (sonarn, periskopet, ubåten, avdelningarna och världskartan), Styr,
   Karta, Kontakter och Hytten. Kurs, fart, djup och befäl står alltid överst, och besättningens frågor med Ja och Nej syns
   under alla flikar. Dra visaren på gyrot eller djupmätaren och tryck Ge order. Sjökortet dras med ett finger och förstoras med
   två. Eld, salva, kärnladdning och nödblåsning skrivs alltid. Släcks skärmen eller byter ni app tar starpom befälet i havet på
-  servern; när ni kommer tillbaka är ni ombord igen, och `jag har befälet` tar tillbaka det. Sonarns vattenfall, utsikten, ubåten och rummen finns än så
-  länge bara på datorn.
+  servern; när ni kommer tillbaka är ni ombord igen, och `jag har befälet` tar tillbaka det. I utsikten vrider ni periskopet genom att dra i bilden, och
+  i sonarn drar ni en bäring och får veta vem som hörs där. Fliken Hytten är kaptenens skrivbord.
 - **Direkt till ett scenario:** lägg till `?scenario=kuba-kort` i adressen, och `&seed=4` för ett
   reproducerbart frö. Scenarierna: kuba, kuba-kort, jagad, jagad-kort, sundet, sundet-in, sundet-ut,
   clyde, clyde-in, konvoj, konvoj-kort, konvoj-mot, arktis, arktis-kort, duell, duell-kort, duell-torped,
   svansen-kort, krig, krig-kort, ovning, ovning-kort, provtur, karibien. Utan `scenario` börjar spelet i huvudmenyn.
 
-Första gången visar spelet en kort inledning om oktober 1962. Huvudmenyn visar sedan VÄRLDEN med dess fyra hav; har du
-en båt ute står den överst (`Fortsätt i …`). Sist står inställningar (ljud och volymer, tal, uppläsning, slumpfrö), en lista över alla order och ryska
+Första gången visar spelet en kort inledning om oktober 1962. Huvudmenyn börjar sedan med **Gå in i världen**; har du
+en båt ute står den överst i stället (`Fortsätt i …`). Sist står inställningar (ljud och volymer, tal, uppläsning, slumpfrö), en lista över alla order och ryska
 ord, inledningen igen och färgerna (ljusa eller mörka). Med ljudet på spelar
 menyn egen musik, hamnen i Poljarnyj och ibland Radio Moskva; fjärrskrivaren längst ned skriver flottans meddelanden
 fram mot den 28 oktober.
 
 ### Världen
 
-Allt spel sker på spelets server. Välj ett hav i menyn, så är du ombord direkt i en ny båt:
+Allt spel sker på spelets server. Välj **Gå in i världen** i menyn, så är du ombord direkt i en ny båt. Staben väljer havet: helst där
+det redan finns några kaptener, och första gången i Karibien. Menyn säger vilket hav och varför, och skälet står i ordern. Hinner havet
+bli fullt får du det näst bästa och får veta det. **Välj hav själv** visar de fyra haven och världskartan:
 
 - **Karibien**: kvadraterna norr om Kuba. Amerikanska flottan, karantänen, sedan blockaden, konvojer och jakten.
 - **Firth of Clyde**: Skottlands västkust. Polarisbåtarna går ut, och du lyssnar och rapporterar.
 - **Barents hav – under isen**: Nord-3 under packisen, med amerikanska atomubåtar.
 - **Norska havet**: NATO:s styrkor mot Nordnorge, konvojer när kriget kommer, och jaktubåtar akterut.
 
-Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22 och kriget den 28.
-Skjuter kaptenerna skarpt kan det gå fortare, i vilket hav det än är, men aldrig på ett enda skott, och den som skjuter i fred utan
-att vara angripen, eller avfyrar en kärnladdning, kallas hem och får vänta på en ny båt. Världen slutar en vecka efter
-krigsutbrottet. Då kallas alla båtar hem, en ny värld börjar, och menyn säger hur den förra slutade.
+Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22, och sedan
+följer krisen de verkliga dagarna: varje dag har ett telegram från staben och en nyhet på Radio Moskva, och den 27 söker fienden med allt.
+Den 28 är krisen löst och alla kallas hem, om kaptenerna inte har skjutit världen in i krig före dess. Det räcker aldrig med ett enda
+skott, men det spelar ingen roll i vilket hav de faller. Den som skjuter i fred utan att vara angripen, eller avfyrar en kärnladdning, kallas
+hem och får vänta på en ny båt. Ett krig pågår i en vecka. När världen är slut börjar en ny, och menyn säger hur den förra slutade.
+
+**När båten är slut** säger ett besked var och när, och sedan vad som ledde dit ur facit: vem som fann er, hur, på vilket avstånd och vad båten
+gjorde, bredvid vad besättningen trodde. Sedan slutrapporten och en ny båt. I samma hav börjar den minst 30 sjömil från platsen. Firth of Clyde
+och Barents hav är för små för det: de är stängda för dig i två timmar, och menyn säger till när. Är inget annat hav ledigt får du gå in ändå.
+Slutade patrullen medan du var borta väntar beskedet i menyn.
 
 Havet går vidare också när du inte är ombord. Upp till åtta kaptener, en båt var, i samma hav, och tolv i alla haven; konvojer, styrkor och
 fiendens jakt går efter sin egen tidtabell, och staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn
-visar världens datum och läge, hur många kaptener som är inne och om havet eller världen är full. Ingen inloggning:
+visar världens datum och läge, hur många kaptener som är inne, om havet eller världen är full, och när ett hav fullt av frånvarande kaptener tidigast får en ledig plats. Ingen inloggning:
 webbläsaren minns din båt (en slumpad nyckel, inga personuppgifter), och kommer du tillbaka ligger båten där du lämnade
 den. Loggar du ut tar starpom befälet en stund, sedan väntar båten utanför havet. Är havet fullt kan platsen gå till en
-annan kapten när du varit borta i mer än ett dygn; menyn säger det, och du får en ny båt. Med andra kaptener i havet går tiden
-högst i tid 10; ensam går sömnen och mässen fortare. Ligger ditt hav främst i världen och någon annan är med går det också högst i tid 10,
-så att de andra hinner ikapp. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag: båten är som du
+annan kapten när du varit borta i mer än ett dygn; menyn säger det, och du får en ny båt. Staben berättar vad
+de andra båtarna gjort, aldrig vem kaptenen är. Med andra kaptener i havet går tiden
+högst i tid 10; ensam går den från hytten upp till 60 gånger fortare. Ligger ditt hav främst i världen och någon annan är med går det också högst i tid 10,
+så att de andra hinner ikapp. Går det långsammare än du valt säger en rad varför och för vem, och du kan be de andra om fortare tid med
+en knapp; de svarar ja eller nej, och den som är jagad frågas inte. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag: båten är som du
 lämnade den, men plotten och uppgiften börjar om. Starpom säger det när du kommer ombord.
+
+**Båtar under stabens befäl.** Är ni få kaptener i havet skickar staben ut några av sina egna båtar, så att det inte är tomt: tre när
+du är ensam (en i Clyde), ingen när ni är fyra. De styrs av datorn, och det står överallt: i telegrammen ("under stabens befäl") och i menyn, som räknar dem för sig.
+De tar aldrig din plats, din uppgift eller ditt mål. Skjut inte på dem: de är våra, precis som de andra kaptenernas.
+
+**Det servern sparar.** Inget namn, ingen e-post och ingen nätadress i klartext. Servern känner igen din webbläsare på ett avtryck av nyckeln och
+minns båten. Orderna du skriver sparas så länge de behövs för att räkna om havet efter ett fel, oftast ett halvt dygn, och högst 30 dygn
+i ett hav där någon spelar. Skriver du något som inte är en order sparas det inte. Skriver du `fel …` för att anmäla ett fel sparas de 80
+första tecknen tills världen tar slut: skriv inget privat där. Servern för också en logg över vem som gick in och sköt, med avtryck i
+stället för både namn och nätadress; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
 
 **En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir
 då ledig, och det går inte att ångra. Vill du ta med båten går du dit med den (Överfarten). Den som sänkts eller gått hem
@@ -76,10 +96,13 @@ vanligt. `ja` ger momentets order, `nej` hoppar över det, `manöverprov slut` a
 **Överfarten:** vägen går från Barents hav till Norska havet, Firth of Clyde och Karibien. När patrullen i ett hav är slut
 får du order till nästa, och med `begär norska havet` (clyde, karibien, barents hav) ber du själv staben om ett.
 Navigatören föreslår kursen mot kanten, och där `överfart`. Medan båten går är du i hytten, en till två minuter, och starpom
-väcker dig med en lägesrapport när ni är framme. Har du själv begärt resan för du båten genom de bevakade passen på vägen,
+ringer med en lägesrapport när ni är framme. Har du själv begärt resan för du båten genom de bevakade passen på vägen,
 **Björnöpassagen** och **Färö-Islandspassagen**: ungefär 21 sjömil förbi hydrofoner, bevakningsfartyg och flyg, oftast
 25–30 minuter i tid 10. Djupt och långsamt hörs ni minst. Skickar staben er vidare tar starpom båten igenom och frågar bara en
 gång: djupt och långsamt, eller fort. Hördes ni i passet är fienden beredd. Är havet fullt väntar båten vid kanten.
+
+**Världskartan:** `världskartan` visar de fyra haven, vägarna och var våra andra båtar är. Den ligger också på skrivbordet i hytten
+och överst under VÄRLDEN i menyn. Ombord vet kartan bara det staben hunnit säga er i order och telegram, och den skriver när.
 
 **Uppdragen:** du får en order när du går in, och staben ger en ny när den är klar: spana, fotografera, följ ett fartyg eller bevaka
 en post, och i krig också anfall. Är du ensam i havet kan du be om en själv: `begär uppdrag`, eller `begär uppdrag spaning`.
@@ -115,15 +138,14 @@ Avfyring föreslås aldrig som en ja-order.
 Besättningen talar som i den sovjetiska flottan, med några fasta ryska fraser:
 *Jest* (ska ske), *Tovarisjtj komandir* (kamrat befälhavare), *Boevaja trevoga*
 (stridslarm), *Avarijnaja trevoga* (haverilarm) och *Torpeda vysjla* (torpeden har
-lämnat tuben). Betydelsen framgår alltid av den svenska texten bredvid, och `hjälp`
-har en ordlista. Siffror och bedömningar är alltid på svenska. `jest` fungerar som `ja`.
+lämnat tuben). Betydelsen framgår alltid av den svenska texten bredvid, och `hjälp ryska`
+är ordlistan. Siffror och bedömningar är alltid på svenska. `jest` fungerar som `ja`.
 Efter ett haverilarm rapporterar avdelningarna inom en minut vad de har inspekterat.
 
-Med ljudet på talar besättningen ryska (rösten Milena), medan loggen alltid är
-på svenska. Alla repliker som läses upp har ryskt tal; det som bara står i loggen (hjälpen,
-plottabellen) läses inte. `tal svenska` byter till svenskt tal, `tal ryska` tillbaka. Saknas Milena
-talar besättningen svenska. Allt läses inte upp: `tal viktigt` (standard) läser larm, förslag, kontakter,
-lösningar och svar, men kvittenserna bara som "Jest", inte rutinen (sonarens bäringar, "djupet nått") och inte
+Med ljudet på talar besättningen svenska. De ryska fraserna står i loggen men läses inte upp, och det som bara
+står i loggen (hjälpen, plottabellen) läses inte heller. Radio Moskva sänder på ryska, i huvudmenyn och i radiohytten
+(där bara om webbläsaren har en rysk röst, annars läses översättningen). Allt läses inte upp: `tal lugnt` (standard) läser larm, förslag och svaren på era order. `tal viktigt` läser också kontakter,
+lösningar och svar, men kvittenserna bara som "Uppfattat", inte rutinen (sonarens bäringar, "djupet nått") och inte
 samma sak om samma kontakt mer än var tredje minut. `tal allt` läser varje replik, `tal larm` bara larm och
 förslag och `tal av` inget. Vid tidskomprimering tystnar rutinen. Loggen har alltid allt.
 Ger du själv en order om samma sak (till exempel `fart 6` när besättningen
@@ -138,6 +160,13 @@ ett obesvarat förslag redan tar oss djupare. När fienden har oss föreslås in
 för att lyssna. Plottet föreslår inget nytt ben medan navigatören styr ett anfall, följer ett fartyg eller
 går till en öppning i isen.
 
+Råden har en ordning. Först det som räddar båten (grund, is, torped, läcka), sedan att undkomma (jakt, radar,
+flyg), sedan uppdraget och sambandet, sedan att veta mer (fix, ett ben för plottet) och sist rutinen. Medan fienden
+jagar oss väntar de lägre råden och kommer när faran är över; varningar och rapporter kommer alltid. Under jakten ger
+vakthavande ett samlat råd om djup, fart och motor. Ett råd du följt står fast i tio minuter om inget viktigt händer, och
+vänder besättningen ändå säger den vad som avbryts: "Vi avbryter fixen. Flygradar, nära … Föreslår djup 60." Får en
+sambandstid vänta säger radion det. Det du själv beordrar gäller som förut.
+
 Är kaptenen tyst i tio minuter (simtid) och ingen annan har föreslagit något,
 tar vakthavande initiativ och låter den station som har det viktigaste
 förslaget säga det: omstart av reaktorn, gå under skiktet, smygmotor, nytt
@@ -148,16 +177,18 @@ ut: väntetiden fördubblas för varje obesvarad gång (larm undantagna).
 
 De gamla ordformerna (`läge S-1`, `plot S-1`, `skjutlösning S-1`, `stjärnfix`, `bottenfix`, `periskop upp`/`ned`,
 `förstoring hög`, `sakta`/`halv`/`full back`, `tuber`, `torpeder`, `eld tub 1 mot S-1`, `eld tub 1-3 mot S-1`,
-`sänd rapport S-3`, `förslag sonar`, `lyssna radio`) fungerar fortfarande men står inte i hjälpen.
+`sänd rapport S-3`, `förslag sonar`, `lyssna radio`) fungerar fortfarande men står inte i hjälpen. `hjälp` visar de vanligaste orderna; resten står i grupper: `hjälp styrning`,
+`hjälp spaning`, `hjälp vapen`, `hjälp radion`, `hjälp båten` och `hjälp hytten`.
 
 | Område | Order |
 |---|---|
 | Manöver | `kurs 090` · `styrbord 30` · `babord 30` (gir från beordrad kurs; `sb`, `bb`) · `fart 5` · `stopp` · `back 3` · `djup 100` · `under skiktet` (sonar väljer djupet: under språngskiktet och över botten) · `periskopdjup` · `antenndjup` · `ytläge` |
-| Klicka | Mätarna tar order, i översikten och i den stora instrumentvyn (`instrument`): gyrot kursen i steg om 5°, djupmätaren djupet i steg om 10 m ned till provdjupet, fartmätaren hela knop, telegrafen back, stopp, sakta, halv och full. En streckad visare visar ordern innan ni klickar. Åtta knappar ger de vanligaste orderna: Periskopdjup, Under skiktet, Smygmotor eller Turbin, Ligg still, Periskop, Fix, Läget och Sänd rapport. En nedtonad knapp säger varför när ni pekar på den. I översikten kräver mätarna ett fönster från cirka 1400 bildpunkters bredd och knapparna från 900, annars finns de i den stora vyn (i ett mycket litet fönster bara siffror). Klicka på en kontakts rad i översikten så fälls fyra knappar ut under den: Lösning, Periskop, Följ och Skjutläge (båten går till skjutläge, inget skjuts). I avdelningarna står knappar för det ni kan göra i rummet: ladda en tom tub eller släpp skenmål i torpedrummet, sänd och lyssna i radiohytten, byt drift, länsa och reparera i maskinrummet, mässen och sova vid kojerna. Ett klick är samma sak som att skriva ordern. Eld ges alltid skrivet |
+| Klicka | Mätarna tar order, i översikten och i den stora instrumentvyn (`instrument`): gyrot kursen i steg om 5°, djupmätaren djupet i steg om 10 m ned till provdjupet, fartmätaren hela knop, telegrafen back, stopp, sakta, halv och full. En streckad visare visar ordern innan ni klickar. Åtta knappar ger de vanligaste orderna: Periskopdjup, Under skiktet, Smygmotor eller Turbin, Ligg still, Periskop, Fix, Läget och Sänd rapport. En nedtonad knapp säger varför när ni pekar på den. I översikten kräver mätarna ett fönster från cirka 1400 bildpunkters bredd och knapparna från 900, annars finns de i den stora vyn (i ett mycket litet fönster bara siffror). Klicka på en kontakts rad i översikten så fälls fyra knappar ut under den: Lösning, Periskop, Följ och Skjutläge (båten går till skjutläge, inget skjuts). I avdelningarna står knappar för det ni kan göra i rummet: ladda en tom tub eller släpp skenmål i torpedrummet, sänd och lyssna i radiohytten, byt drift, länsa och reparera i maskinrummet, och i hytten allt på skrivbordet. Ett klick är samma sak som att skriva ordern. Eld ges alltid skrivet |
 | Förslag | `ja` (`j`) · `nej` (`n`) · `förslag` · `annat förslag` |
 | Tid | `tid 1` `tid 2` `tid 5` `tid 10` (faller till 1× vid larm); `tid 30` `tid 60` bara när starpom har befälet |
-| Starpom | `starpom har befälet` (kaptenen går till hytten) · `jag har befälet` (till centralen, befälet direkt) · `lägesrapport` (ring centralen; har kaptenen befälet svarar vakthavande) · `svara` (eller Enter i hytten när det ringer) · `sov` (60× tills starpom väcker) · `väck mig 04:30`. Order per telefon verkställs och starpom behåller befälet |
-| Gå i båten | Med tom orderrad: ← → en avdelning förut eller akterut, ↑ till tornet (utsikten), ↓ eller `Esc` till centralen. Också ett klick på båten överst, `gå radiohytten` eller `gå 4` (1 torpedrummet, 2 kojerna och mässen, 3 centralen, 4 radiohytten, 5 maskinrummet, `gå tornet`). Båten överst visar var ni är och var något händer: gult när en tub laddas, rött där det läcker, en punkt när ett telegram kommer. Ni behåller befälet och kan ge order överallt, men instrumenten finns i centralen. Är det lugnt går tiden fortare medan ni är borta, och vakthavande kallar vid larm, förslag och telegram. Varje rum har sitt, i text och ljud: tuberna och laddningen steg för steg, turbinen och skadorna, morsen och Radio Moskva, luckan och vädret, och i mässen ibland en replik runt bordet. ↑ ↓ hämtar tidigare order när raden har text (ett mellanslag räcker) |
+| Starpom | `starpom har befälet` (kaptenen går till hytten) · `jag har befälet` (till centralen, befälet direkt) · `lägesrapport` (ring centralen; har kaptenen befälet svarar vakthavande) · `svara` (eller Enter i hytten när det ringer). Order per telefon verkställs och starpom behåller befälet |
+| Hytten | `gå hytten` (`gå 2`): starpom har befälet och du leder patrullen från skrivbordet. Tiden: `tid till samband`, `tid till målet`, `tid till kontakt`, `tid till 04:30` går i högst 60× och saktar in före händelsen; på väg till målet säger starpom nej till sökben och andra omvägar, och hinner vi inte ifatt det säger han det genast; en fråga ringer i 1×, `fortsätt` tar upp valet igen, och vid fara är du i centralen direkt. Direktiven: `direktiv posten`, `direktiv patrullera`, `direktiv följ S-1`, `direktiv håll undan`, `direktiv inget`; `direktiv tyst`, `normal` eller `snabb`; `direktiv ring alltid`, `ring örlog` eller `ring fara`. Att rädda båten går alltid före ett direktiv. På skrivbordet ligger ordern och lapparna om det som hänt, med knappar för rapporten, uppdrag, att byta hav, telegrammen, loggboken, sjökortet och världskartan |
+| Gå i båten | Med tom orderrad: ← → en avdelning förut eller akterut, ↑ till tornet (utsikten), ↓ eller `Esc` till centralen. Också ett klick på båten överst, `gå radiohytten` eller `gå 4` (1 torpedrummet, 2 kaptenens hytt, 3 centralen, 4 radiohytten, 5 maskinrummet, `gå tornet`). Båten överst visar var ni är och var något händer: gult när en tub laddas, rött där det läcker, en punkt när ett telegram kommer. Ni behåller befälet utom i hytten (går ni bara igenom den har ni det kvar) och kan ge order överallt, men instrumenten finns i centralen. Är det lugnt går tiden fortare medan ni är borta, och vakthavande kallar vid larm, förslag och telegram. Varje rum har sitt, i text och ljud: tuberna och laddningen steg för steg, turbinen och skadorna, morsen och Radio Moskva, luckan och vädret. ↑ ↓ hämtar tidigare order när raden har text (ett mellanslag räcker) |
 | Sonar | `aktiv sonar` (ger avstånd men avslöjar oss) |
 | Plott | `S-1` (bara beteckningen: plottets lösning, solfjädern på sjökortet och, med laddade tuber, torpedrummets skjutlösning) |
 | Navigation | `position` · `ström` · `fix` (navigatören väljer: på periskopdjup periskopet, med landmärken om land syns; djupt nere fix mot botten om kortet har djup och botten är brant, annars ber han oss gå upp; stjärnfixen föreslår han själv i skymningen) · `kurs mot <plats>` (också `kurs mot banken`: närmaste botten grundare än provdjupet enligt kortet) · `följ S-1` (i kontaktens kölvatten) · `anfall S-1` (till skjutläge 1,2 nm från målets väg, efter konvojens baskurs om plottet har den) · `ekolod` · `isekolod` · `vak` (gå till och stoppa under en loggad öppning i isen; en öppning vi nyss passerat går han tillbaka till, och en där ytläget misslyckats föreslår han inte igen; under en råk i fart saktar han in, mäter upp den och backar till mitten, och `back` under tiden stoppar fortare men hörs) · `drivstationen` (styr mot Nord-7) · `botten` (lägg oss stilla på botten; `djup` eller `fart` lättar) |
@@ -167,13 +198,13 @@ De gamla ordformerna (`läge S-1`, `plot S-1`, `skjutlösning S-1`, `stjärnfix`
 | Vakthavande | `läget` (djup, kurs, fart, kontakter och besticket) · `periskop` (svep runt i låg förstoring, 15 s) · `periskop S-3` eller `periskop 047` (kort titt: söker ±16° i låg och mäter i hög förstoring med stadimetern); att hissa, fälla, vrida och byta förstoring görs med tangenterna i periskopbilden · i ytläge med folk på bryggan tittar vakthavande med kikaren i stället, utan mast och fartgräns · `radar` (periskopdjup; radarvarnaren är automatisk) · `foto` (periskopfoto av ankarplatsen) |
 | Radio | `sänd rapport` (allt besättningen vet; periskopdjup, kan pejlas) · `sänd kort rapport` (eget läge och det som hänt, kortast) · `avlyssna` (amerikansk trafik en minut, antenndjup) · `radio moskva` · `radio` |
 | Torped | `torped` (tuberna och torpederna i vattnet) · `eld S-1` (torpedrummet väljer tub: målsökande före raka, aldrig kärnladdningen) · `salva S-1` (raka torpeder i solfjäder efter lösningens osäkerhet) · `eld tub 1 kurs 045` · `ladda tub 7 SET-53` · `kapa tråden` (trådstyrd torped: målsökaren tar över) · `skenmål` · `kärnvapenråd` |
-| Ljud | `ljud` (av och på; också `ctrl+l`), `ljud larm 50`, `ljud hydrofon 50`, `ljud bakgrund 50` (volymen i procent, också i inställningarna; larmen lägst 50): besättningen talar med webbläsarens röster (de ryska fraserna med en rysk röst, Milena på Mac, om den finns), larmen går det sonaren hör spelas i stereo (babord till vänster) och båten låter: reaktor, turbin, skrov, is, brand och kontakternas propellrar |
+| Ljud | `ljud` (av och på; också `ctrl+l`), `ljud larm 50`, `ljud hydrofon 50`, `ljud bakgrund 50` (volymen i procent, också i inställningarna; larmen lägst 50): besättningen talar med webbläsarens röster, larmen går det sonaren hör spelas i stereo (babord till vänster) och båten låter: reaktor, turbin, skrov, is, brand och kontakternas propellrar |
 | Vyer | Huvudskärmen är översikten med loggremsan under. `PageUp` fäller ned hela loggboken över den vy som är öppen (PageUp bläddrar bakåt, PageDown framåt och upp igen, `Esc` upp; order går att ge under tiden), och `logg` gör detsamma. `Tab` förstorar panelerna i tur och ordning (instrumenten → sjökortet → sonar → ubåten → översikten); utsikten är tornet (periskopbilden under ytan och bryggans panorama när folk står på bryggan); `Esc` eller `översikt` går till centralen, översikten (allt kaptenen vet på en skärm: sjökortet, vattenfallet, djupprofilen, kontakterna med plottets lösningar och bäringsdriften, uppdraget med nästa samband och systemtavlan). Orden `central` (centralen på hela skärmen: gyro, roder, telegraf, djup, fart, klocka och på en hög skärm lutning, trim, batteri och läns), `sjökort`, `sonar` (eller `vattenfall`), `ubåt` (eller `profil`, `system`), `utsikt` (eller `periskopbild`, `brygga`) öppnar en vy direkt; `telegram` fäller ned loggboken med bara telegrammen (ordern, stabens radiogram och Radio Moskva, som också står som remsor i loggen), och `logg` växlar till hela loggen. Order kan ges i alla vyer: varje vy har en orderrad, som också visar ett väntande förslag (`ja`/`nej`). Vyns tangenter (pilar, `+`/`-`, mellanslag, `Esc`) styr vyn när orderraden är tom; har den text redigerar de texten och `Esc` tömmer den. I utsikten under ytan hissar ↑ periskopet och ↓ fäller det; medan det är uppe vrider ← → okularet 5°, mellanslag vänder det förut och `+`/`-` byter förstoring när det hålls uppe, när det är nere byter ← → föremål i okularet, och med bryggan bemannad visar utsikten bryggans panorama: ← → vrider blicken 15°, mellanslag tittar rakt förut igen, `+` visar kikaren (7×, 7°) och `-` ögat, ↓ byter till kikarens okular mot det panoramat tittar på (← → byter föremål, ↑ tillbaka); i sonarvyn (vattenfallet: bäring mot tid, bara det sonarrummet hört) vrider ← → 30°, `+`/`-` byter tidsfönster (10, 30, 60 min), ↓ växlar sann och relativ bäring, ↑ döljer eller visar plottets lösning (på från början) och mellanslag sätter norr (eller fören) i mitten; neutrala kontakter (handelsfartyg, isljud) är nedtonade men syns; i ubåtsvyn byter `+`/`-` djupskala och ← → tidsskala, som annars väljs så att historiken fyller profilen, och mellanslag går tillbaka till automatiskt |
 | Centralen | Huvudvyn i stora fönster: instrumenten på väggarna (gyro, sidroder, telegraf, djup, fart, klocka, djuproder). Plottets kontakter står som nummer på gyrots ring (bäringsrepeatern, hot i rött). Julgranen under högra pulpeten visar lucka, periskop, radar, antenn och ventil (rött öppet) och blåsning (gult). När periskopet är uppe vrids okularet dit det ser, och bäringen och förstoringen står under det |
 | Sjökort | Navigatörens sjökort i helskärm; `+`/`-` zoomar, pilarna flyttar, mellanslag centrerar |
 | Ubåten | Djupprofilen och systemtavlan i en vy: genomskärningen överst, profilen till vänster och panelerna till höger (i smala fönster under profilen). Panelerna med varning och fara står först; lugna paneler samlas på en rad när det är trångt. Tavlan: ubåtens system: genomskärning av de nio avdelningarna (brand, rök, skador, reaktorns läge, vatten i kölsvinet), maskin (reaktor, framdrivning, batteri, tryckluft, skrov, vatten, koldioxid, rök), skador och reparationer per komponent, navigation, torpedtuberna med laddning, sonar och samband. Allt ur besättningens egna instrument; ▲ varning, ■ fara |
 | ↳ djupprofilen | Visar ubåten från sidan över tid: vårt djup, beordrat djup, ytan, periskopdjup, språngskiktet, prov- och krossdjup, isen ovanför, botten där ekolodet lodat och det sonar hört; `+`/`-` djupskala, pilarna tidsskala, mellanslag automatisk skala. Djupmätaren till höger om loggen visar samma sak i kort form |
-| Övrigt | `hjälp` · `avbryt uppdraget` (vakthavande frågar, `ja` avbryter med slutrapport) |
+| Övrigt | `hjälp` (`hjälp vapen` …) · `avbryt uppdraget` (vakthavande frågar, `ja` avbryter med slutrapport) |
 
 Flera order kan ges på en rad, åtskilda med komma, semikolon eller "och":
 `kurs 090, fart 5; djup 100`. De verkställs i tur och ordning. Ett komma
@@ -200,6 +231,7 @@ en del säger de vilken, och resten verkställs ändå. Ett värde utanför det 
 | Torped i vattnet | Sonar ropar bäringen och föreslår undanmanöver. Står bäringen still räknar sonar ned tiden tills torpeden är framme, ur hur fort ljudet växer, med kvalitet; under en och en halv minut var tionde sekund. Står bäringen still men ljudet växer inte, kommer torpeden inte närmare (den söker troligen kring skenmålet): sonar säger det, utan larm. Springer vi ifrån torpeden hamnar den i döda sektorn akterut och tystnar; då säger sonar att den troligen går kvar och hur länge, och besättningen föreslår inget som saktar in eller girar förrän dess. |
 | Jagarna | Jagarkaptenerna jagar olika: metodiskt, envist (saktare och längre) eller ivrigt (fort, hör sämre, ger upp tidigare). Efter tio minuters jakt säger plottet hur tätt jagaren pingar, och efter 25 minuter att han inte ger upp. |
 | Passiv och aktiv sonar | Passiv ger bäringar; aktiv ger avstånd men avslöjar oss. |
+| Beredskap och stridslarm | Vakthavande följer plottet och hörseln. Är en jagare eller patrullbåt på väg mot oss, en fientlig ubåt eller flyget nära, eller har du beordrat `anfall`, säger han skälet och minuterna lugnt: "Klart till strid." Stridslarmet (*Boevaja trevoga*) går när de är högst fem minuter bort, när de har oss eller skjuter, och i skjutläge. Samma steg kommer igen först efter en halvtimmes lugn. Har starpom befälet ringer telefonen för beredskap, och stridslarmet kallar dig till centralen. |
 | Jagarens pingar | Pingarna hörs mycket längre än jagaren får eko från oss. Sonar bedömer avståndet på styrkan: tät pingtakt med starka pingar betyder att jagaren troligen har oss (stridslarm, förslag om nytt djup); tät takt med svaga pingar betyder att den jagar något långt bort, och då blir det inget larm. |
 | Periskop, radar, radarvarnare | Avstånd och kurs på periskopdjup, med risk att synas. Ser periskopet, radarn, bryggan eller den aktiva sonarn fyra fartyg eller fler i samma svep blir det en rad (hur många, det närmaste och örlogsfartygen), som läses upp, och en tabell med alla under den i loggen. Radarvarnaren ropar ut en radar igen bara när styrkan ändrats, den flyttat sig eller efter en halvtimme; känner den igen alla när vi kommer upp säger den det med en rad. Periskopet ser också kusten i de riktningar det tittat, och vakthavande ropar ut land i sikte. Plask, vattenpelare från sjunkbomber och explosioner syns i okularet om de når över horisonten (ögat sitter bara 1,5 m över vattnet: ett plask syns några sjömil, en pelare ett tiotal); vakthavande ropar ut pelare och träffar, och plottet skriver ett blyertsmärke där det syntes. Fartygen ritas som siluetter efter sin verkliga vinkelstorlek (men aldrig mindre än att de syns), vända efter vinkeln på bogen och skurna av horisonten och vågorna; bogvågen visar farten och ångarna ryker. I grov sjö sköljs periskopet över en del av tiden. |
 | Bryggan | I ytläge öppnas tornluckan och utkikarna går upp (20 s). De ropar ut fartyg, flyg och ljus med bäring och ett grovt avstånd bedömt med ögat, och plottet får en observation per fartyg och minut. Före dykning måste bryggan utrymmas och luckan stängas, cirka 20 sekunder. Från bryggan syns också land, plask och vattenpelare från sjunkbomber, explosioner och spåret efter en ångtorped. Utkiken säger till när sjön ökar eller mojnar. Vyn `brygga` visar utsikten. |
@@ -207,7 +239,7 @@ en del säger de vilken, och resten verkställs ändå. Ett värde utanför det 
 | Lotsen | Andra fartyg går inte på land: jagare, patrullbåtar och handelsfartyg girar undan grunt vatten och stränder. Vår egen båt styrs av besättningen och kan gå på grund. |
 | Havsbotten | Botten varierar: vid Kuba en bank på 120–200 m längs ena sidan, ett undervattensberg och en ränna i djuphavet; i Arktis en rygg vars krön når cirka 1 000 m. Sjökortet har djupkurvor från ett gammalt kort, förskjutna och utjämnade, och ibland saknas berget. Ekolodet (`ekolod`) ger det verkliga djupet men hörs. Går vi in i botten i mer än 2 knop går vi på grund: skador på skrov, sonar eller roder och läckor i högre fart. Navigatören varnar när kortet eller en färsk lodning visar grundare vatten framåt, och osäkrare ju äldre besticket är. Grundare än provdjup kan vi lägga oss stilla på botten (`botten`): maskinen stoppas, kylpumparna går på lågvarv och jagarens eko drunknar i bottenekot. Sand och lera är mjuka; klippbotten (berg, ryggar, branta sluttningar) skrapar skrovet. Bottentypen står på sjökortet, som kan ha fel. Navigatören föreslår det när vi är jagade över grunt, mjukt vatten. Fix mot botten (`bottenfix`) går utan periskop, även under isen: nio lodningar i minst två knop matchas mot kortet. Längs en rak sluttning ger det bara en lägeslinje, vid ett berg eller en ränna läget i båda led, och aldrig bättre än kortet (0,5 nm vid Kuba, 0,8 i Arktis). Saknar kortet något säger navigatören det och låter besticket vara. Lodningarna hörs. Kortets stränder kan ligga fel: står besticket på kortets land fast vi flyter säger navigatören det och föreslår kursen mot närmaste vatten på kortet, och plottets kursförslag prövas mot kortet. Tar båten i land i låg fart kommer den loss när den styr bort; trycker den mot land står den still (besticket glider inte) och maskin säger till. |
 | Radio | `sänd rapport` (allt besättningen vet; periskopdjup, kan pejlas) · `sänd kort rapport` (eget läge och det som hänt, kortast) · `avlyssna` (amerikansk trafik en minut, antenndjup) · `radio moskva` · `radio` |
-| Starpom och hytten | Förste officeren (старпом) kan hålla befälet medan kaptenen vilar. Han beslutar om besättningens förslag inom ett fast mandat: kurs, fart, djup, smygmotor, periskop, fix, ventilera, skenmål och omladdning. Ordern kan vidga det: är uppdraget ett anfall går han själv mot skjutläget (`anfall S-x`). Han väger förslagen mot ordern och säger nej till det som skulle bryta anfallet eller följandet (t.ex. plottets TMA-gir) eller ta oss under antenndjup när ordern kräver en rapport; larm och jakt går alltid före. En order kaptenen gett per telefon de senaste tio minuterna ändrar han inte själv på ett förslag; då ringer han. Avfyring, radiosändning, ytläge och att avbryta uppdraget är alltid kaptenens; då ringer han. Före skjutläget, och när ett stort fartyg är inom 3,5 sjömil med en anfallsorder, ropar han kaptenen till centralen i tid. Han väcker på tre sätt: lampan på snabbtelefonen lyser (civil kontakt), telefonen ringer (ny hotkontakt, konvoj, telegram, förslag utanför mandatet, tidsgränsen nära; svarar ingen inom 20 s knackar ordonnansen) och vid fara ropar högtalaren kaptenen till centralen (sjunkbomber, torped, skada, jakttecken). I hytten (avdelning 2) finns almanackan, repeatrarna för kurs och djup och telefonen; ringer den svarar Enter, och när starpom ber om ett beslut visar ett kort mitt i hytten vem som föreslår vad och med vilka skäl, tills ni skrivit ja eller nej; starpom läser upp skälen i telefonen; centralens rapporter står i loggboken men hörs inte där, och båten låter dämpad genom skottet. |
+| Starpom och hytten | Förste officeren (старпом) har befälet när kaptenen är i hytten. Han beslutar om besättningens förslag inom ett fast mandat: kurs, fart, djup, smygmotor, periskop, fix, ventilera, skenmål och omladdning. Ordern kan vidga det: är uppdraget ett anfall går han själv mot skjutläget (`anfall S-x`). Han väger förslagen mot ordern och säger nej till det som skulle bryta anfallet eller följandet (t.ex. plottets TMA-gir) eller ta oss under antenndjup när ordern kräver en rapport; larm och jakt går alltid före. En order kaptenen gett per telefon de senaste tio minuterna ändrar han inte själv på ett förslag; då ringer han. Avfyring, radiosändning, ytläge och att avbryta uppdraget är alltid kaptenens; då ringer han. Före skjutläget, och när ett stort fartyg är inom 3,5 sjömil med en anfallsorder, ropar han kaptenen till centralen i tid. Han hör av sig på tre sätt: en lapp på skrivbordet (civil kontakt), telefonen ringer (ny hotkontakt, konvoj, telegram, förslag utanför mandatet, tidsgränsen nära; svarar ingen inom 20 s knackar ordonnansen) och vid fara ropar högtalaren kaptenen till centralen (sjunkbomber, torped, skada, jakttecken). I hytten (avdelning 2) finns skrivbordet, almanackan, repeatrarna för kurs och djup och telefonen; ringer den svarar Enter, och när starpom ber om ett beslut visar ett kort mitt i hytten vem som föreslår vad och med vilka skäl, tills ni skrivit ja eller nej; starpom läser upp skälen i telefonen; centralens rapporter står i loggboken men hörs inte där, och båten låter dämpad genom skottet. |
 | Kvadrat 7, kort (`kuba-kort`) | Vakthavande har gått på smygmotor i en kvart och plottat en jagare som patrullerar 3–4 sjömil bort. Sambandstillfället öppnar fem minuter efter att ni tagit befälet och står öppet en kvart. Ordern kräver att rapporten sänds (`sänd rapport` eller `sänd kort rapport` på periskopdjup; ju längre sändning, desto lättare pejlas den). Radiooperatören föreslår att vi väntar på djupet så länge plottet har jagaren närmare än fem sjömil, och föreslår antenndjup och sedan sändningen när den gått längre bort och ingen har oss. När fönstret stänger får jagaren inte ha kontakt med er (en pejling av sändningen räknas inte). Flyget kommer efter 5–10 minuter; har det drivit ned er föreslår radiomannen periskopdjup igen när det varit tyst i två minuter. Omkring 25 minuters spel. |
 | Jagade (`jagad`) | Spelet börjar mitt i jakten, kl 00:40: en jagare har just fått kontakt på 2–3 sjömil och en till kommer söderifrån. Jagarna delar sina fix över radio. Efter tre anfall med signalsjunkbomber går de över till skarpa. Smyga hjälper inte när de redan har oss: djupt och fort, och sväng när de går in för anfall, för skrovsonaren ser inte rakt ned och efter detonationerna är den döv en minut. Målet är att lämna kvadrat 7 (en sjömil utanför kanten, längre följer jagarna inte efter) utan att någon jagare eller något plan har kontakt. Navigatören föreslår kortaste vägen ut som inte leder mot en hotkontakt, och banken på ena sidan ger möjlighet att lägga sig på botten. Flyget kommer efter 25–45 minuter. Stabens andra telegram tillåter T-5 bara om ni angrips med skarpa sjunkbomber (signalbomber räknas inte); då frågar torpedrummet en gång och skjuter på upprepad order, aldrig i salva. |
 | Jagade, kort (`jagad-kort`) | Samma natt, men jagaren fäller redan skarpa sjunkbomber och går in för nästa anfall på en och en halv sjömil. Kvadraten är liten (7 sjömil) och vi ligger 2–2,5 sjömil från djupvattensidans kant, men den andra jagaren kommer in från just det hållet. Plottet ber inte om kursändringar för sin plottning medan vi är jagade. Tiden är ute efter 30 minuter. Omkring 25 minuters spel. |
@@ -257,8 +289,8 @@ kanoner: de första salvorna missar, så dyk när bryggan varnar. I fred och kri
 
 Spelet slutar om ubåten förloras, sänker jagaren,
 när patrullen är slut kl 08:00 eller när kaptenen skriver `avsluta`. Då visas
-en kort rapport: först starpoms berättelse om patrullen i tre till fem meningar, sedan tid i befäl, order, kontakter, torpeder, sjunkbomber,
-skador, radio och de viktigaste händelserna. Rapporten bygger på
+en kort rapport: först vad som ledde dit ur facit, sedan starpoms berättelse om patrullen i tre till fem meningar, sedan tid i befäl, order, kontakter, torpeder, sjunkbomber,
+skador, radio och de viktigaste händelserna. Resten av rapporten bygger på
 loggboken (`sim/logbook.py`), alltså på vad besättningen rapporterat. Under
 den står sambandet: hur många sambandstillfällen som fick en rapport, och hur
 fel det vi rapporterade var mot sanningen (eget läge, kontakternas läge och
@@ -337,7 +369,7 @@ sim/                 ren Python, ingen Textual
   periscope.py       periskopbilden: synlig del, vinkel på bogen, lanternor (kunskap)
   convoy.py          SANNING: konvojens ledpunkt, sicksack, formation och nödgir
   theatre.py         SANNING: krigsskådeplatsen: krigspatrullens uppgifter, telegrammen, hemkallelsen, följderna
-  botkapten/         botkaptenen, medbåtarnas kapten: spelar genom GameView, aldrig sanningen (inte inkopplad än)
+  botkapten/         botkaptenen, medbåtarnas kapten: spelar genom GameView, aldrig sanningen
   radiogram.py       ett radiogram från staben: text, flaggor, position (scenarierna och krigsskådeplatsen)
   stations/          ett system ombord per modul
     base.py          Station: COMMANDS, on_order, update, say, suggest
@@ -368,7 +400,7 @@ ui/                  Textual: verkstaden i terminalen (uv run main.py), fryst se
   boat.py            vyn Ubåten i helskärm (djupprofil och systemtavla)
   boat_render.py     vyns layout efter fönstret
   cabin.py           kaptenens hytt medan starpom har befälet
-  cabin_render.py    kojen, repeatrarna, Kasjtan-telefonen och dörren
+  cabin_render.py    hytten, repeatrarna, Kasjtan-telefonen och dörren
   strips.py          telegramremsor i loggboken (ordern, staben, Radio Moskva, våra rapporter)
   profile_render.py  rastrering av djupprofilen och djupmätaren
   systems_render.py  genomskärning och paneler till tecken
@@ -419,7 +451,7 @@ Ställen där spelet kan byggas ut utan att `Game` eller kärnan ändras:
 - **Rapporternas innehåll:** rapportfilter i `ReportQueue.filters` ändrar en rapports `data` innan den formuleras,
   och besättningens skicklighet går genom `CrewMember.effective_skill()`.
 - **Något som ska reagera på rapporterna:** prenumerera på `ReportDelivered` på händelsebussen. Rapporten bär
-  `type`, `data`, sin rang (`rank`, `spoken`) och den ryska repliken (`speech`).
+  `type`, `data`, sin rang (`rank`, `spoken`) och den ryska repliken (`speech`, som bara verkstaden läser upp).
 - **Talet:** i spelet läser webbklienten upp rapporterna med webbläsarens talsyntes (`web/client/src/tal.ts`, efter
   talnivån); i verkstaden i terminalen gör `ui/voices.py` det med macOS `say`.
 - **Stabens order och telegram:** en ny uppgiftstyp är en ny gren i `sim/theatre.py`; världens havsområden är klasser i

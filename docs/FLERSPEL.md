@@ -122,7 +122,11 @@ märks inte. Under 60× komprimering skickar servern bara det senaste läget per
   servern bör därför byggas från samma commit och klienten säga ifrån vid fel version.
 - **Rum:** inget konto. Den som startar ett spel får en kort rumskod (t.ex. "KVADRAT-7-412") att ge till
   den andra; servern tar bort rum som stått tomma i 10 min. Begränsa antalet rum och ordrar per sekund per
-  anslutning, och kontrollera `Origin`. Inga personuppgifter sparas; loggarna håller bara rum och tider.
+  anslutning, och kontrollera `Origin`. Inga namn och ingen e-post sparas.
+  Det servern sparar (SP1, 2026-12-23; detaljerna i `docs/SERVER.md` § 3): båten, knuten till spelarnyckelns SHA-256; orderna så
+  länge en kopia av havet kan behöva spelas upp (oftast ett halvt dygn, i ett hav som går högst 30 dygn), utan text som inte är en order;
+  de 80 första tecknen av `fel`; och händelseloggen i 30 dygn (nyckelns och nätadressens hash, aldrig dem själva). Arkiverade
+  världar har ingen av texterna.
 - **Pengar och tid:** ~6–8 €/mån med moms och IPv4. Det verkliga priset är underhållet: en publik server
   ska uppdateras och vaktas, och repot är offentligt.
 

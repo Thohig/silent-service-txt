@@ -66,6 +66,7 @@ class PositionFix(NavTask):
     quiet: bool = False             # navigatörens egen pejling från bryggan
     bridge: bool = False            # pejlskivan på bryggan, inte periskopet
     sigma: float | None = None      # fyrarna på natten: fixens osäkerhet (annars efter coast)
+    lights: tuple[str, ...] = ()    # fyrarna vi pejlar
 
     def abort(self, nav: NavigationStation) -> Abort | None:
         gone = nav.own.sys.bridge != "manned" if self.bridge \
@@ -87,6 +88,8 @@ class PositionFix(NavTask):
                        COAST_FIX_SIGMA if self.coast else PERISCOPE_FIX_SIGMA)
         if not self.quiet or err >= BRIDGE_FIX_QUIET_NM:
             nav.say("nav.fix.done", {"error": err, "bearing": b})
+        if self.lights:
+            nav.light_fix = (nav.now, self.lights, (nav.est_x, nav.est_y, nav.uncertainty()))
         return True
 
 
@@ -219,6 +222,7 @@ class Attack(Steering):
     designation: str
     eta_t: int | None = None            # beräknad ankomst till skjutläget (simtid)
     behind: int = 0                     # så många steg i rad bakom målet
+    own: bool = False                   # kaptenens egen order (inte ett råd han sagt ja till): följdråden väntar inte
 
     def step(self, nav: NavigationStation) -> None:
         nav._attack_step(self)
@@ -230,6 +234,7 @@ class Wait(Steering):
     goal: ClassVar[str] = "wait"
     STEP_S: ClassVar[int] = WAIT_STEP_S
     arrived: bool = False
+    back: bool = False              # på väg tillbaka: vi har drivit från platsen (väntläget vid Polarisbåtens väg)
 
     def step(self, nav: NavigationStation) -> None:
         nav._wait_step(self)
@@ -261,3 +266,20 @@ class Station(Steering):
     def step(self, nav: NavigationStation) -> None:
         nav._steer_to_station(self)
 
+
+@dataclass
+class Lead(Steering):
+    """`sök råk`: till platsen där staben vill ha oss upp genom isen (9.5), sedan i en vidgande spiral runt den."""
+    goal: ClassVar[str] = "lead"
+    STEP_S: ClassVar[int] = 5
+    circle: tuple[float, float] | None = None    # spiralens mitt, när vi söker
+    circle_t: int = 0
+    under_way: bool = False             # djupt nog: farten dit är beordrad
+    again: bool = False                 # spiralen har redan gått ett varv ut: säg det inte igen
+    still_t: int = 0                    # då försöket under en råk senast pågick
+    tried: bool = False                 # vi stoppade under en råk (annars var det en fix eller sambandstiden)
+    start_t: int = 0
+    dive: str = ""                      # "order": väntar på att kaptenen tar oss ned
+
+    def step(self, nav: NavigationStation) -> None:
+        nav._lead_step(self)

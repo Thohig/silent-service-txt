@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from .rooms import RoomsView
     from .sonar_view import SonarView
     from .systems import SystemsView
+    from .world_map import WorldMapView
 
 # händelserna gränssnittet lyssnar på (bussen i ett `RemoteGame` får bara dessa)
 UI_EVENTS = ("ReportDelivered", "SoundHeard", "OwnSoundMade", "TimeScaleChanged", "GameEnded")
@@ -48,6 +49,7 @@ class GameView(Protocol):
     def systems(self) -> SystemsView: ...
     def overview(self) -> OverviewView: ...
     def rooms(self) -> RoomsView: ...
+    def world_map(self) -> WorldMapView | None: ...      # None utanför den gemensamma världen (V3)
 
     @property
     def bridge_picture(self) -> PeriscopePicture | None: ...
@@ -61,4 +63,4 @@ class GameView(Protocol):
 # namnen gränssnittet får använda (testet jämför med det `ui/` läser)
 NAMES = frozenset({"bus", "secret_order", "over", "time_scale", "now", "warmup_pending", "command", "tick", "poll",
                    "warm_up", "warm_up_steps", "clock_str", "status", "chart", "profile", "sonar", "systems",
-                   "overview", "rooms", "bridge_picture", "periscope_picture", "periscope_blocked", "heard_contacts"})
+                   "overview", "rooms", "world_map", "bridge_picture", "periscope_picture", "periscope_blocked", "heard_contacts"})

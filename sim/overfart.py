@@ -202,5 +202,5 @@ def trip_lines(bag: dict, waiting: str | None = None) -> list[str]:
     elif waiting == WORLD:
         out.append("Världen är full just nu: båten väntar vid kanten, och vi går in så snart en kapten går i land.")
     else:
-        out.append("Starpom har befälet och väcker er när vi är framme.")
+        out.append("Starpom har befälet och ringer när vi är framme.")
     return out

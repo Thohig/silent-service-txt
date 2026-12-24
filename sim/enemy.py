@@ -44,7 +44,7 @@ import random
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from . import acoustics
+from . import acoustics, facit
 from .entities import Emission, Transient, Vessel
 from .environment import MOON_SIL_DEG, MOON_SIL_LIGHT, radar_clutter_f, sea_ping_loss_db
 from .geo import angle_diff, bearing_to, distance, norm360
@@ -355,6 +355,14 @@ class DestroyerAI:
         self._set_datum(world, s.x + r_est * math.sin(b), s.y + r_est * math.cos(b),
                         depth_guess, rel_err * r + 0.3)
 
+    def _noted(self, world: World, boat_id: str, how: str, station: bool = False, **more) -> None:
+        """Facit (SF1): jagaren fann båten nu, om den tog emot läget. `station`: pejlnätet, inte jagaren själv."""
+        if self.datum is None or self.datum.t != world.time:
+            return
+        boat = next((b for b in world.boats if b.id == boat_id), None)
+        if boat is not None:
+            facit.found(world, boat, how, None if station else self.vessel, **more)
+
     # ------------------------------------------------------------------ sensorer
     def _passive(self, world: World, noise: float) -> None:
         if world.time >= self.next_passive:
@@ -368,6 +376,7 @@ class DestroyerAI:
                 if se + self.rng.gauss(0, 2) > 0:
                     self._datum_from_bearing(world, tgt.state.x, tgt.state.y, 0.4,
                                              depth_guess=self.rng.gauss(100, 40))
+                    self._noted(world, tgt.id, "hörde")
         friendly = {v.id for v in world.contacts if v.side == self.vessel.side}
         for tr in world.transients:
             if tr.source_id in friendly or tr.kind in ("splash", "uwt", "breakup"):
@@ -384,6 +393,7 @@ class DestroyerAI:
                            "collision"):
                 self._datum_from_bearing(world, tr.x, tr.y, 0.25 if tr.kind == "ping" else 0.3,
                                          depth_guess=max(20.0, tr.depth + self.rng.gauss(0, 40)))
+                self._noted(world, tr.source_id, {"ping": "ping", "launch": "skott"}.get(tr.kind, "buller"))
 
     def glitter_factor(self, world: World, boat=None) -> float:
         """Utkiken ser plymen efter periskopet lättare i månglittret: på natten, när månen
@@ -418,6 +428,7 @@ class DestroyerAI:
             self._set_datum(world, own.state.x + self.rng.gauss(0, 0.05),
                             own.state.y + self.rng.gauss(0, 0.05), own.state.depth, 0.1, fix=True)
             self.last_contact_t = world.time
+            self._noted(world, own.id, "ytläge" if own.surfaced else "torn" if own.broached(world.time) else "mast")
             if own.surfaced and (own.id == self.sight_id or world.time - self.sight_t > SIGHT_FRESH_S):
                 self.sight_id, self.sight_t = own.id, world.time
 
@@ -429,6 +440,7 @@ class DestroyerAI:
             r = distance(s.x, s.y, em.x, em.y)
             if em.kind == "radar" and r < 25:
                 self._datum_from_bearing(world, em.x, em.y, 0.3, depth_guess=15.0)
+                self._noted(world, em.source_id, "radar")
             elif em.kind == "hf" and r < 200:
                 # pejlnätet: en kort sändning hinner de inte pejla, en lång pejlas skarpare
                 if self.rng.random() >= df_probability(em.duration):
@@ -436,6 +448,7 @@ class DestroyerAI:
                 sigma = df_sigma(em.duration)
                 self._set_datum(world, em.x + self.rng.gauss(0, sigma),
                                 em.y + self.rng.gauss(0, sigma), 15.0, sigma + 0.5)
+                self._noted(world, em.source_id, "sändning", s=em.duration, station=True)
 
     def _threats(self, world: World, noise: float) -> None:
         s = self.vessel.state
@@ -455,6 +468,8 @@ class DestroyerAI:
                 lx, ly = t.launch_xy
                 self._set_datum(world, lx + self.rng.gauss(0, 0.7), ly + self.rng.gauss(0, 0.7),
                                 100.0, 1.0)
+                if t.owner_id is not None:
+                    self._noted(world, t.owner_id, "torpedbana")
 
     def _ping(self, world: World, noise: float) -> None:
         s = self.vessel.state
@@ -490,6 +505,7 @@ class DestroyerAI:
         self._set_datum(world, tgt.state.x + self.rng.gauss(0, 0.03),
                         tgt.state.y + self.rng.gauss(0, 0.03),
                         max(15.0, tgt.depth + self.rng.gauss(0, 35)), 0.08, fix=True)
+        self._noted(world, tgt.id, "eko")
 
     def _in_dead_zone(self, tgt: Vessel) -> bool:
         s = self.vessel.state

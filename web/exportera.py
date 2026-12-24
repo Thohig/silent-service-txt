@@ -29,10 +29,27 @@ CHART_COLOUR_WORDS = {"sjökort färger": "byt", "sjökort ljust": "ljusa", "sj�
 
 # Mobilvyn (MV1, web/client/src/mobil/): telefonens egna texter. De finns bara i klienten, men står här med de andra, så
 # att allt spelaren läser går att översätta på ett ställe.
+SKRIVBORD = {
+    "direktiven": "Direktiven:", "direktiv": "{uppgift} · {fart} · starpom ringer: {ring}", "tiden": "Tiden går:",
+    "vantar": "Tiden står på 1×: starpom väntar på ert svar. Svara, och låt sedan tiden gå vidare (fortsätt).",
+    "beslut": "Tiden står på 1×: starpom väntar på ert ja eller nej. Fortsätt låter den gå vidare {vart}.",
+    "star": "Tiden står på 1×. Fortsätt låter den gå vidare {vart}.",
+    "andra": "Tiden går i {takt}×: en annan kapten i havet behöver lägre takt.",
+    "frammest": "Tiden går i {takt}×: ni ligger främst i världen.",
+    "grupper": {"tiden": "Tiden till", "uppgiften": "Uppgiften", "farten": "Farten", "ring": "Ring mig vid", "staben": "Till staben"},
+    "fortsatt": "Fortsätt", "samband": "Sambandet", "malet": "Målet", "kontakt": "Nästa kontakt",
+    "posten": "Till posten", "patrullera": "Patrullera här", "folj": "Följ", "undan": "Håll undan", "inget": "Håll kursen",
+    "tyst": "Tyst", "normal": "Normal", "snabb": "Snabb",
+    "ring_alltid": "Varje kontakt", "ring_orlog": "Örlogsfartyg", "ring_fara": "Bara fara",
+    "uppdrag": "Begär uppdrag",
+    "haven": [["karibien", "Till Karibien", "karibien"], ["clyde", "Till Clyde", "clyde"], ["norska", "Till Norska havet", "norska havet"],
+              ["nord3", "Till Barents", "barents"]],
+    "telegram": "Telegrammen", "logg": "Loggboken", "sjokort": "Sjökortet", "varldskarta": "Världskartan",
+}
+
 MOBIL = {
-    "flikar": {"laget": "Läget", "styr": "Styr", "karta": "Karta", "kontakter": "Kontakter", "hytten": "Hytten"},
-    "topp": {"kurs": "Kurs", "fart": "Fart", "djup": "Djup", "befal": "Befäl", "ni": "Ni", "starpom": "Starpom",
-             "sover": "ni sover"},
+    "flikar": {"laget": "Läget", "centralen": "Centralen", "styr": "Styr", "karta": "Karta", "kontakter": "Kontakter", "hytten": "Hytten"},
+    "topp": {"kurs": "Kurs", "fart": "Fart", "djup": "Djup", "befal": "Befäl", "ni": "Ni", "starpom": "Starpom"},
     "flikarna": "Flikarna",
     "skriv": "Skriv en order", "ge_skriven": "Ge",
     "ny_order": "Ny order:", "ge_order": "Ge order", "angra": "Ångra",
@@ -45,30 +62,64 @@ MOBIL = {
     "rundtur": "Starpom visar runt i båten.", "vidare": "Vidare", "rundtur_slut": "Avsluta rundturen",
     "slut": "Uppdraget är slut. Slutrapporten står under Läget.", "till_menyn": "Till menyn",
     "hjalp": "Skriv hjälp för en lista över order. Besättningens frågor står under alla flikar, med Ja och Nej.",
-    "vyer": "Flikarna längst ned: Läget (loggen och skrivna order), Styr (mätarna och knapparna), Karta, Kontakter och "
-            "Hytten. Eld, salva, kärnladdning och nödblåsning skrivs alltid.",
+    "vyer": "Flikarna längst ned: Läget (loggen och skrivna order), Centralen (stationerna: sonar, periskop, ubåten, avdelningarna), "
+            "Styr (mätarna och knapparna), Karta, Kontakter och Hytten. Eld, salva, kärnladdning och nödblåsning skrivs alltid.",
     "logg": "Loggen står under Läget: dra i den för att läsa bakåt.",
-    "inte_byggd": "{vy} finns inte i mobilvyn än, bara på en dator. Besättningen rapporterar som vanligt.",
-    "vynamn": {"sonar": "Sonarns vattenfall", "ubåt": "Ubåten och djupprofilen", "utsikt": "Utsikten",
-               "telegram": "Loggboken med bara telegrammen"},
     "styr": {"dra": "Dra visaren och släpp. Ordern går när ni trycker Ge order.", "fart": "Fart",
              "stopp": "Stopp", "sakta": "Sakta {n}", "halv": "Halv {n}", "full": "Full {n}"},
     "karta": {"narmare": "Närmare", "langre": "Längre ut", "egen": "Egen båt", "tecken": "Tecken"},
+    "varning": {"aktiv sonar": "Pingen hörs långt och avslöjar oss."},
+    "centralen": {"ni_ar": "ni är i {rum}", "uppe": "periskopet är uppe", "om": "Tryck på en station för att öppna den. Tryck på Centralen längst ned för att komma tillbaka hit.",
+                  "stationer": {"utsikt": ["Periskop och brygga", "det utkiken ser"], "styr": ["Rodret", "kurs, fart och djup"],
+                                "sonar": ["Sonar", "vattenfallet"], "karta": ["Kartbordet", "sjökortet"],
+                                "ubat": ["Ubåten", "djupprofilen och systemen"], "rummen": ["Avdelningarna", "gå i båten"],
+                                "varldskarta": ["Världskartan", "haven och våra båtar"], "telegram": ["Telegrammen", "loggboken"]}},
+    "rummen": {"hemma": "Ni är i centralen. Tryck på ett rum för att gå dit.", "ga": "Gå till", "hytten": "Hytten"},
+    "ubat": {"profil": "Djupprofil", "tavla": "Systemen", "auto": "Automatiskt", "grundare": "Djup +", "djupare": "Djup −", "langre": "Längre tid"},
+    "telegram": {"bara": "Bara telegrammen visas.", "allt": "Visa hela loggen"},
+    "utsikt": {"dra": "Dra i bilden för att vrida blicken.", "namn": "Periskopet", "upp": "Periskop upp", "ned": "Periskop ned", "svep": "Svep runt", "hog": "Hög förstoring",
+               "lag": "Låg förstoring", "forut": "Förut", "foto": "Foto", "periskopdjup": "Periskopdjup",
+               "nere": "periskopet är nere", "hall": "förstoringen byts när periskopet hålls uppe",
+               "framme": "djupet räcker redan", "forra": "◂ Förra", "nasta": "Nästa ▸", "kikare": "Kikaren", "ogat": "Ögat",
+               "okular": "Okularet", "panoramat": "Panoramat"},
+    "sonar": {"minuter": "{n} min", "relativ": "Relativ", "vrid": "Vrid 90°", "losning": "Lösning", "aktiv": "Aktiv sonar …",
+              "dra": "Dra i sidled eller tryck i vattenfallet för att ställa bäringen.", "baring": "Bäring {b}: {vad}",
+              "inget": "inget spår", "tappad": "tappad"},
     "kontakter": {"inga": "Inga kontakter.", "baring": "Bäring", "avstand": "Avstånd", "losning": "Lösning", "klassning": "Klassning",
                   "eld": "Eld ges alltid som skriven order."},
     "hytten": {"ni": "Ni har befälet. Lämna över innan ni lägger undan telefonen.",
                "starpom": "Starpom har befälet. Ni kan lägga undan telefonen.",
-               "sover": "Ni sover. Starpom har befälet och väcker er.",
                "lamna": "Lämna befälet", "ta": "Ta befälet", "rapport": "Lägesrapport", "svara": "Svara i telefonen",
                "centralen": "Till centralen", "ringer": "Snabbtelefonen från centralen ringer.",
                "lampan": "Lampan på snabbtelefonen lyser: starpom har något att säga.", "beslut": "Ert beslut",
-               "bordet": "Kortbordet finns inte i mobilvyn än. Korten spelas som skrivna order under Läget.",
-               "utsikten": "Utsikten finns inte i mobilvyn än. Utkiken rapporterar i loggen.",
+               "rummet": "Avdelningarna", "kartan": "Världskartan",
                "almanackan": "Almanackan: {datum}.", "overfart": "Överfarten", "pavag": "{bat} är på väg", "tak": "Högst {tak}×: ni ligger främst i världen.",
                "vantar": "{bat} väntar vid kanten"},
-    "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
+    "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "visa_haven": "Visa haven", "dolj_haven": "Dölj haven", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
              "farger": "Spelets vyer i ljusa eller mörka färger. Orden färger, sjökort ljust och sjökort mörkt gör samma "
                        "sak i spelet."},
+}
+
+# Världskartan (V3): vyns och menysidans texter (`web/client/src/varldskarta.ts`)
+VARLDSKARTA = {
+    "namn": "världskarta", "ord": ["världskarta", "världskartan", "världen"],
+    "rubrik": "VÄRLDSKARTAN", "skala": "ej i skala",
+    "utanfor": "Världskartan finns bara i världen.",
+    "fot": "← → väljer hav · Esc tillbaka", "fot_meny": "← → välj hav · Enter till havet i listan · Esc tillbaka",
+    "i_menyn": "Haven, vägarna mellan dem och våra båtar, som staben ser dem nu.", "meny": "Världskartan",
+    "i_menyn_enter": "Enter öppnar kartan.",
+    "lage": "{datum} 1962 · {lage}", "fragar": "Frågar servern om läget …",
+    "nere": "Servern svarar inte just nu: båtarna syns när den gör det.",
+    "lage_nar": "Läget är {lage} enligt staben {nar}.", "lage_okant": "Staben har inte sagt något om läget än.",
+    "har_bat": "Er båt, {bat}, är här.", "egen_vag": "{bat} är på väg hit från {fran}.",
+    "egen_bort": "{bat} är på väg härifrån till {till}.",
+    "bat": "{bat}: enligt staben {nar}.", "bat_nu": "{bat}.", "bat_borta": "Kaptenen är borta: {bat}.",
+    "bat_hit": "{bat} är på väg hit från {fran}", "bat_bort": "{bat} är på väg till {till}",
+    "egen_pass": "Er båt, {bat}, är i {passet}.", "bat_pass": "{bat} går genom {passet}",
+    "enligt": "enligt staben {nar}", "borta": "kaptenen är borta",
+    "ingen": "Staben har inte sagt något om någon annan båt här.", "ingen_nu": "Ingen båt här nu.",
+    "antal": ["1 båt", "{n} båtar"], "gar_till": "Härifrån går vägen till {haven}.", "genom": "{hav} genom {passet}",
+    "beskrivning": "Karta över världens fyra hav. Pilarna väljer hav, och texten under kartan säger vad som finns där.",
 }
 
 # Bäringsdriftens provvärden (sim/sonar_view.py drift_words), grader per minut; None: okänd.
@@ -91,6 +142,17 @@ def runs(text) -> list[list[str]]:
         elif seg.text:
             out.append([seg.text, style])
     return out
+
+
+def world_map() -> dict:
+    """Världskartan (V3): haven, vägarna och passen ur `sim/overfart.py`, i vägarnas ordning, med texterna."""
+    from sim import overfart
+    gates = {overfart.BJORNO: "bjorno", overfart.GIUK: "giuk"}
+    ways = [{"mellan": [a, b], "pass": gates[leg.gate] if leg.gate is not None else None}
+            for (a, b), leg in overfart.LEGS.items() if (b, a) not in list(overfart.LEGS)[:list(overfart.LEGS).index((a, b))]]
+    seas = list(dict.fromkeys(k for w in ways for k in w["mellan"]))
+    return {**VARLDSKARTA, "hav": [{"nyckel": k, "namn": overfart.AREA_NAMES[k]} for k in seas], "vagar": ways,
+            "pass": [{"nyckel": k, "namn": g.name} for g, k in gates.items()]}
 
 
 def menu() -> dict:
@@ -155,6 +217,8 @@ def sound() -> dict:
     """Ljudets tabeller (ui/audio.py, ui/ambience.py, ui/menu_audio.py) för klientens mixer (6.2–6.3); ljuden själva
     förrenderas av `web/ljud.py`. Bakgrundsljudets regler (`ambient_targets`) är kod i klienten, provad mot
     fixturen `ljudmal.json` (`web/fixturer.py`)."""
+    from sim import rooms
+    from sim.krisdagar import SPOKEN
     from sim.stations.torpedo_room import RELOAD_CLANK_S, RELOAD_QUIET_S, RELOAD_S
     from ui import ambience, audio, menu_audio
     return {
@@ -174,38 +238,67 @@ def sound() -> dict:
         "meny": {"volym": menu_audio.GAIN, "under_radio": menu_audio.MUSIC_UNDER_RADIO,
                  "telegraf": menu_audio.TELEGRAPH_GAIN, "ratt": menu_audio.TUNING_GAIN, "rost": menu_audio.RADIO_GAIN,
                  "efter_s": menu_audio.OFF_AIR_S},
+        # Radio Moskva ombord (ljud/moskva.ts): radiohyttens rad före och efter texten, och de sändningar som är inspelade
+        "moskva": {"rad": rooms.text("radio.moscow", {"text": "|"}).split("|"),
+                   "inslag": [[b.sv, menu_audio.recording_path(b.ru).stem] for b in SPOKEN
+                              if menu_audio.recording_path(b.ru).is_file()]},
     }
 
 
 def manual() -> dict:
     """Order och ordlista (ui/manual.py): orderna per roll ur stationernas `COMMANDS`, vyernas och ljudets ord,
-    tangenterna (ljudet med ctrl+l, `ui.keys.CLIENT_SOUND_KEY`) och besättningens ryska ord."""
+    tangenterna (ljudet med ctrl+l, `ui.keys.CLIENT_SOUND_KEY`) och besättningens ryska ord. Talets språk väljs bara i
+    verkstaden: i klienten läses de ryska orden inte upp."""
     from sim.russian import WORDS
-    from ui import manual as m, menu
+    from ui import app, manual as m, menu
     from ui.keys import CLIENT_SOUND_KEY
     return {
         "rubrik": m.TITLE, "tangenter_rad": m.KEYS_LINE, "i_menyn": menu.MANUAL_BRIEF,
         "order_rubrik": m.ORDERS, "order_inledning": m.ORDERS_INTRO,
         "order": [[h, helps] for h, helps in m.order_sections()],
-        "vyer_rubrik": m.VIEWS_SOUND, "vyer": [m.VIEWS, m.VIEW_WORDS], "ljud": [m.SOUND, m.SOUND_WORDS],
+        "vyer_rubrik": m.VIEWS_SOUND, "vyer": [m.VIEWS, m.VIEW_WORDS], "ljud": [m.SOUND, [w for w in m.SOUND_WORDS if w not in app.SPEECH_WORDS] + [f"tal {CALM}"]],
         "tangenter": [list(k) for k in m.keys(CLIENT_SOUND_KEY)],
-        "ord_rubrik": m.WORDS_HEADING, "ord_inledning": m.WORDS_INTRO,
+        "ord_rubrik": m.WORDS_HEADING, "ord_inledning": CLIENT_WORDS_INTRO,
         "ord": [[w.latin, w.cyrillic, w.meaning] for w in WORDS.values()],
     }
 
 
+# Klientens besättning talar spelarens språk (2026-12-23); verkstadens texter om ryskt tal gäller inte där.
+CLIENT_WORDS_INTRO = "Fraserna står i besättningens rapporter i loggen. De läses inte upp: besättningen talar svenska."
+CLIENT_SETTINGS_BRIEF = "Ljud, uppläsning och slumpfrö."
+
+
+# Klientens egen talnivå (kaptenen 2026-12-24: tystare som standard): larm, förslag och svaren på kaptenens order.
+# Verkstaden (ui/audio.py) är fryst och har kvar sina fyra.
+CALM = "lugnt"
+CALM_TEXT = "larm, förslag och svar på era order"
+CALM_CYCLE = (CALM, "viktigt", "allt", "larm", "av")
+CALM_HELP = ("{level}. Lugnt: larm, förslag och svaren på det ni beordrar eller frågar. Viktigt: också kontakter, lösningar och annat "
+             "besättningen rapporterar. Allt: varje replik; annars är kvittenserna bara \"Uppfattat\". Larm: bara larm och förslag. Loggen har alltid allt. "
+             "Under spelet: tal lugnt, tal viktigt, tal allt, tal larm, tal av.")
+
+
+def speech_levels() -> dict:
+    from ui import audio
+    return {"talnivaer": [audio.ALL, audio.IMPORTANT, CALM, audio.ALARMS, audio.SILENT],
+            "talniva_rang": audio.LEVEL_RANK | {CALM: 2}, "talniva_standard": CALM,
+            "talniva_text": audio.LEVEL_TEXT | {CALM: CALM_TEXT}}
+
+
 def settings() -> dict:
     """Inställningarna (ui/settings.py): raderna, värdena, hjälptexterna (platshållarna `{key}` … fyller klienten i)
-    och uppläsningens ordning i menyn."""
-    from ui import audio, menu, settings as st
+    och uppläsningens ordning i menyn. Valet av talets språk finns bara i verkstaden."""
+    from ui import audio, settings as st
     from ui.keys import CLIENT_SOUND_KEY
     return {
-        "rubrik": st.TITLE, "i_menyn": menu.SETTINGS_BRIEF, "namn": st.NAMES, "tillbaka": st.BACK_LABEL, "tangenter_rad": st.KEYS_LINE,
-        "pa": st.ON, "av": st.OFF, "ryska": st.RUSSIAN, "svenska": st.SWEDISH, "slumpat": st.RANDOM,
-        "hjalp": {st.SOUND: st.SOUND_HELP.format(key=CLIENT_SOUND_KEY), st.SPEECH: st.SPEECH_HELP, st.LEVEL: st.LEVEL_HELP,
+        "rubrik": st.TITLE, "i_menyn": CLIENT_SETTINGS_BRIEF,
+        "namn": {k: v for k, v in st.NAMES.items() if k != st.SPEECH}, "tillbaka": st.BACK_LABEL, "tangenter_rad": st.KEYS_LINE,
+        "pa": st.ON, "av": st.OFF, "slumpat": st.RANDOM,
+        "hjalp": {st.SOUND: st.SOUND_HELP.format(key=CLIENT_SOUND_KEY),
+                  st.LEVEL: CALM_HELP,
                   st.SEED: st.SEED_HELP, st.BACK: st.BACK_HELP},
         "senaste_fro": st.SEED_LAST, "fro_plats": st.SEED_PLACEHOLDER, "fro_fel": st.SEED_BAD,
-        "uppl_ordning": list(st.LEVEL_CYCLE), "uppl_text": audio.LEVEL_TEXT,
+        "uppl_ordning": list(CALM_CYCLE), "uppl_text": audio.LEVEL_TEXT | {CALM: CALM_TEXT},
     }
 
 
@@ -224,16 +317,16 @@ def seat_words() -> dict:
 
 def command_taken() -> dict:
     """Fjärrskrivarens fot och raderna när kaptenen tar befälet (ui/app.py _show_footer, _start), med vakthavandes
-    utrop i högtalaren per scenario och rum (ui/telegram.py crew_announcement): [ryska, svenska]. Platshållarna är
+    utrop i högtalaren per scenario och rum (ui/telegram.py crew_announcement), på svenska. Platshållarna är
     Pythons (`{course}` …): klienten fyller i dem."""
     from sim.scenario import ROOMS, SCENARIOS
     from ui import app, telegram
     titles = {**{k: d.title for k, d in SCENARIOS.items()}, **{k: d.title for k, d in ROOMS.items()}}
     return {
         "fot_klar": app.FOOTER_READY, "fot_vanta": app.FOOTER_WAIT, "inledning": app.COMMAND_TAKEN,
-        "hjalp": app.HELP_LINE, "ryska": app.RUSSIAN_LINE, "vyer": app.VIEWS_LINE, "rum": app.ROOM_LINE,
+        "hjalp": app.HELP_LINE, "vyer": app.VIEWS_LINE, "rum": app.ROOM_LINE,
         "loggbok": app.LOGBOOK_LINE, "utrop": app.ANNOUNCE_LINE, "slut": app.OVER_PLACEHOLDER,
-        "utrop_text": {k: list(telegram.crew_announcement(k, t)) for k, t in sorted(titles.items())},
+        "utrop_text": {k: telegram.crew_announcement(k, t)[1] for k, t in sorted(titles.items())},
     }
 
 
@@ -252,7 +345,6 @@ def data() -> dict:
     from sim.scenario import ROOMS, SCENARIOS
     from ui import logdrawer, menutext, strips, telegram, teletype
     from ui import cabin, cabin_render
-    from sim import durak
 
     vyer = []
     for v in views.REGISTRY:
@@ -276,18 +368,16 @@ def data() -> dict:
         "ljud": sound(),
         "vyer": vyer,
         "ljudord": sorted(app.SOUND_WORDS),
-        "talord": dict(sorted(app.SPEECH_WORDS.items())),
+        "talord": sorted(app.SPEECH_WORDS),          # inga order: klienten svarar att besättningen talar svenska
         "fargord": COLOUR_WORDS,
         "kortord": CHART_COLOUR_WORDS,
         "mobil": MOBIL,
-        "talnivaer": list(audio.LEVELS),
-        "talniva_rang": audio.LEVEL_RANK,
-        "talniva_standard": audio.DEFAULT_LEVEL,
-        "talniva_text": audio.LEVEL_TEXT,
+        "varldskarta": world_map(),
+        **speech_levels(),
         "upprepa_s": audio.REPEAT_S,
         "komprimerad_takt": audio.COMPRESSED_SCALE,
         "snabb_takt": audio.FAST_SCALE,
-        "kortkvittens": {"sv": audio.SHORT_ACK, "ru": audio.SHORT_ACK_RU},
+        "kortkvittens": audio.SHORT_ACK,
         "max_ko": audio.MAX_QUEUE,
         "gammal_s": audio.STALE_S,
         # rösten där kaptenen är (audio.speech_effect): telefonen och tystnaden som volym; det dämpade hörs inte
@@ -378,17 +468,14 @@ def data() -> dict:
                       # knapparna i avdelningarna (rumsknappar.ts): radion och länspumparna
                       "antenn_m": ANTENNA_DEPTH, "torr_t": DRY_T},
         },
-        # hytten och mässen (ui/cabin.py, ui/cabin_render.py, sim/durak.py): skyltarna, rubrikerna, raderna om telefonen
-        # och beslutet, och vems tur det är vid kortbordet
+        # hytten (ui/cabin.py, ui/cabin_render.py): skylten, rubriken, raderna om telefonen och beslutet
         "hytt": {
             "skylt": f"{cabin_render.CABIN_RU} · kaptenens hytt",
-            "skylt_massen": f"{cabin_render.MESS_RU} · mässen",
             "rubrik": cabin.CABIN_TITLE, "order": cabin.CABIN_HINT,
-            "rubrik_massen": cabin.MESS_TITLE, "order_massen": cabin.MESS_HINT,
             "ringer": cabin_render.CALL_RING, "lampan": cabin_render.CALL_LAMP, "beslut": cabin_render.DECISION_WAITS,
-            "tur": cabin_render.TURNS, "utfall": cabin_render.OUTCOMES, "langsamt": cabin_render.MESS_SLOW,
-            "roda": [s for s in durak.SUITS if s in "♥♦"],
         },
+        # skrivbordet i hytten (H3, vyer/skrivbord.ts): knapparna för tiden, direktiven till starpom, staben och papperen
+        "skrivbord": SKRIVBORD,
         # avdelningarna på båtremsan (sim/rooms.py), förut till akterut och tornet sist
         "avdelningar": [{"rum": k, "nummer": n, "namn": namn, "ru": ru, "kort": kort, "ga": ga, "text": rooms.text(k) if k in rooms.TEXT else ""}
                         for k, (n, namn, ru, kort, ga) in rooms.NAMES.items()],
@@ -448,7 +535,7 @@ def render() -> str:
 
 def client_words() -> list[str]:
     d = data()
-    return [w for v in d["vyer"] for w in v["ord"]] + d["ljudord"] + list(d["talord"]) + \
+    return [w for v in d["vyer"] for w in v["ord"]] + d["varldskarta"]["ord"] + d["ljudord"] + d["talord"] + \
         [f"tal {lv}" for lv in d["talnivaer"]] + list(d["fargord"]) + list(d["kortord"])
 
 

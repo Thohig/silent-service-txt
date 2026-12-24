@@ -27,23 +27,6 @@ export interface Cable {
   _typ: "Cable";
 }
 
-/** sim.durak:CardTable */
-export interface CardTable {
-  _typ: "CardTable";
-  hand: string[];
-  playable: boolean[];
-  table: string[][];
-  trump: string;
-  deck: number;
-  others: number[];
-  attacker: number;
-  defender: number;
-  turn: string;
-  durak: number | null;
-  played: number;
-  lost: number;
-}
-
 /** sim.profile:ChartBottom */
 export interface ChartBottom {
   _typ: "ChartBottom";
@@ -230,6 +213,15 @@ export interface LostMark {
   t: number;
   designation: string;
   bearing: number;
+}
+
+/** sim.world_map:MapBoat */
+export interface MapBoat {
+  _typ: "MapBoat";
+  name: string;
+  area: string;
+  to: string | null;
+  told: string;
 }
 
 /** sim.chart:Mark */
@@ -509,7 +501,6 @@ export interface StatusSnapshot {
   command: string;
   captain_at: string;
   phone: string | null;
-  sleeping: boolean;
   order_day: number | null;
   days: number;
   date: string | null;
@@ -524,8 +515,11 @@ export interface StatusSnapshot {
   leak_rate: number;
   repairing: string | null;
   hushed: boolean;
-  cards: CardTable | null;
   max_speed: number;
+  spool: string | null;
+  spool_paused: boolean;
+  notes: [string, string][];
+  directives: [string, string, string] | null;
   tour: string | null;
 }
 
@@ -585,12 +579,22 @@ export interface TubeRack {
   tubes: ([number, string | null, string | null, number])[];
 }
 
+/** sim.world_map:WorldMapView */
+export interface WorldMapView {
+  _typ: "WorldMapView";
+  area: string;
+  own: string;
+  date: string;
+  phase: string | null;
+  phase_told: string;
+  boats: MapBoat[];
+}
+
 /** Klassnamnet på tråden (`modul:Klass`) → `_typ`. */
 export const KLASSER: Record<string, string> = {
   "sim.sonar_view:BearingTrace": "BearingTrace",
   "sim.profile:BottomSounding": "BottomSounding",
   "sim.profile:Cable": "Cable",
-  "sim.durak:CardTable": "CardTable",
   "sim.profile:ChartBottom": "ChartBottom",
   "sim.chart:ChartView": "ChartView",
   "sim.systems:Compartment": "Compartment",
@@ -611,6 +615,7 @@ export const KLASSER: Record<string, string> = {
   "sim.profile:Level": "Level",
   "sim.overview:Line": "Line",
   "sim.sonar_view:LostMark": "LostMark",
+  "sim.world_map:MapBoat": "MapBoat",
   "sim.chart:Mark": "Mark",
   "sim.chart:Note": "Note",
   "sim.overview:OverviewView": "OverviewView",
@@ -640,4 +645,5 @@ export const KLASSER: Record<string, string> = {
   "sim.chart:Track": "Track",
   "sim.systems:TrimTanks": "TrimTanks",
   "sim.systems:TubeRack": "TubeRack",
+  "sim.world_map:WorldMapView": "WorldMapView",
 };

@@ -124,10 +124,10 @@ class Anfall(Uppdrag):
     framme_nm = 3.0
 
     def pa_vag(self, k: Botkapten) -> bool:
-        return super().pa_vag(k) and (k.skjuter or k.plats_nm > SKUGGA_NM)
+        return super().pa_vag(k) and (k.far_skjuta or k.plats_nm > SKUGGA_NM)
 
     def handla(self, k: Botkapten, lage: Lage) -> str | None:
-        if k.skjuter and not lage.jagade and k.skott < SKOTT_HOGST and k.forsok < 2 * SKOTT_HOGST and \
+        if k.far_skjuta and not lage.jagade and k.skott < SKOTT_HOGST and k.forsok < 2 * SKOTT_HOGST and \
                 lage.now - max(k.skott_t, k.fraga_sedd_t) >= SKOTT_MELLAN_S:
             mal = lage.mal(k.stil.skott_nm, ej=k.ej_mal)
             order = k.skjut(lage, mal) if mal is not None else None
@@ -164,6 +164,76 @@ class Undkom(Uppdrag):
         return True if f.typ == "off.suggest.evade" else super().svar(k, lage, f)
 
 
+class Inspelning(Uppdrag):
+    """Polarisbåten på band (9.4): navigatörens väntläge och sonars råd."""
+    ord = "spela in ljudet"
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        if f.typ.startswith(("nav.suggest.record", "sonar.suggest.record")) and not lage.jagade:
+            return True
+        return False if f.typ.startswith("plot.suggest") else super().svar(k, lage, f)
+
+
+class Fyrarna(Uppdrag):
+    """Fixen på fyrarna (9.4): dit staben sagt, upp, fix och rapport."""
+    ord = "ta fix på fyrarna"
+    framme_nm = 1.2
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        return True if f.typ in ("nav.suggest.lights", "radio.suggest.lights") and not lage.jagade else super().svar(k, lage, f)
+
+    def ser_malet(self, lage: Lage) -> bool:
+        return False
+
+    def stannar_uppe(self, k: Botkapten, lage: Lage) -> bool:
+        return k.plats is not None and k.plats_nm <= 2.0
+
+
+class Raken(Uppdrag):
+    """Upp genom isen (9.5): navigatören letar råken vid platsen, upp i ytläge och rapport."""
+    ord = "gå upp genom isen"
+    framme_nm = 1.5
+
+    def vagen(self, k: Botkapten, lage: Lage) -> str | None:
+        return None                 # `sök råk` tar oss dit och letar: en kursorder skulle avbryta den
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        ja = ("nav.suggest.lead", "nav.suggest.lead_stop", "nav.suggest.up", "nav.vak.next", "radio.suggest.ice")
+        return True if f.typ in ja and not lage.jagade else super().svar(k, lage, f)
+
+    def ser_malet(self, lage: Lage) -> bool:
+        return False
+
+    def stannar_uppe(self, k: Botkapten, lage: Lage) -> bool:
+        return k.plats is not None and k.plats_nm <= 2.0
+
+
+class Svansen(Uppdrag):
+    """Skuggaren akterut (9.6): vakthavandes väg undan, och upp först när vi är fria."""
+    ord = "skaka av skuggaren"
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        return True if f.typ.startswith("off.suggest.tail") and not lage.jagade else super().svar(k, lage, f)
+
+
+class Duell(Uppdrag):
+    """Den amerikanska ubåten i sin ruta (9.6): vakthavandes sökben och radions rapport."""
+    ord = "söka upp ubåten"
+    framme_nm = 3.0
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        if f.typ.startswith(("off.suggest.duel", "radio.suggest.task_report")) and not lage.jagade:
+            return True
+        return super().svar(k, lage, f)
+
+    def ser_malet(self, lage: Lage) -> bool:
+        return False                # fartygen vi möter är inte ubåten
+
+
+class Ovningsduell(Duell):
+    ord = "övningsduell"
+
+
 class Hem(Uppdrag):
     """Hemkallelsen: ut ur området, och inget annat."""
     ord = "ta oss ut"
@@ -180,7 +250,8 @@ class Overfart(Uppdrag):
         return None
 
 
-UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Undkom(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
+UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Undkom(), Svansen(), Duell(), Ovningsduell(), Inspelning(), Fyrarna(),
+                                 Raken(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
 
 
 def tolka(order: tuple[str, ...]) -> Uppdrag:

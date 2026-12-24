@@ -18,11 +18,13 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from ..advice import Level
 from .. import phrases
 from .. import russian as R
 from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
-from ..events import Boarded, TransferOrdered
+from ..epok import AGREEMENT, WAR
+from ..events import Boarded, ReportDelivered, TransferOrdered
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff, distance
 from ..goals import TrialGoal
@@ -38,6 +40,7 @@ from .navigation import NavigationStation
 from .radio import RadioStation
 from .starpom import FirstOfficer
 
+TURNED = {AGREEMENT: "crisis.relief", WAR: "crisis.war"}      # vändpunkten (E3): starpoms ord efter telegrammet
 ASK_ORDER = "överfart djupt"    # ja på starpoms fråga; nej är `överfart fort`
 STEP_S = 10                     # så ofta ses vägen över
 MOVED_S = 30                    # omplacerad (A4): så länge har kaptenen på sig att läsa ordern innan båten lämnar havet
@@ -71,6 +74,7 @@ RIDGE_SIDE_NM = 1.0            # minst så brett åt sidorna läses kortet
 RIDGE_SPARE_M = 10             # marginal över ryggen: besticket hinner bli osäkrare på vägen
 DEEP_NEAR_M = 20               # ned igen först när det nästan går att gå så djupt som förut
 DEEP_GAIN_M = 40               # så mycket djupare ska det gå att gå för att vara värt en order
+PLAN = "passage."               # `follows`: djupet, luckan och ryggen genom passet är en plan, och benet och kursen tillbaka
 FIXES = ("periskopdjup", "fix", "bottenfix")      # föreslås inte i ett pass: vi ska igenom oupptäckta, och besticket räcker
 
 
@@ -88,6 +92,7 @@ class PassChoice(Order):
 class PassageStation(Station):
     REACHES_WORLD = True        # lämnar havet (utfallet), och sanningen om någon följer efter oss ut
     role = Role.NAVIGATOR
+    HELP_GROUP = "radion"
     COMMANDS = [
         CommandSpec(r"överfart|overfart", lambda m: Transit(),
                     "överfart (vid kanten, när staben skickar oss till nästa område)"),
@@ -103,6 +108,8 @@ class PassageStation(Station):
     deep_m = 0                      # så djupt har kaptenen gått i passet (högst `QUIET_M`): dit föreslås djupet igen efter ryggen
     orders_t: int | None = None     # när ordern som redan gällde vid inträdet ges (`WorldTheatre.standing_orders`)
 
+    turned: tuple | None = None     # (läget, telegrammets nummer): vändpunkten som starpom säger något om när den är läst (E3)
+
     def __init__(self, game):
         super().__init__(game)
         self.leaving: tuple[int, str | None] | None = None      # (när vi lämnar havet, valet i passet)
@@ -111,6 +118,7 @@ class PassageStation(Station):
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(Boarded, self._on_boarded)
+        bus.subscribe(ReportDelivered, self._on_delivered)
 
     def _on_boarded(self, e: Boarded) -> None:
         bag = self.game.scenario.arrival
@@ -217,6 +225,7 @@ class PassageStation(Station):
         if self.now % STEP_S or self._here() is None:
             return
         self._trial_done()
+        self._urgent()
         if self._here() in PASS_AREAS:
             self._in_pass()
         leg = self._leg()
@@ -224,10 +233,28 @@ class PassageStation(Station):
             self._steer(leg)
 
     # --- i ett spelat pass (V4) -----------------------------------------------------
+    def _urgent(self) -> None:
+        """Det viktiga från staben genast, på långvåg: i ett pass, och i haven vändpunkten (kriget eller överenskommelsen, E3),
+        som når alla båtar i samma stund. Starpom säger vad den betyder ombord."""
+        staff = getattr(self.game.scenario.theatre, "urgent", None)
+        for msg in staff(self.world, self.own) if staff is not None else ():
+            radio = self.game.station(RadioStation)
+            radio.relayed(msg, via="vlf")
+            phase = msg.world.phase if msg.world is not None else None
+            if phase in TURNED:
+                self.turned = (phase, radio.received)
+
+    def _on_delivered(self, e: ReportDelivered) -> None:
+        """Telegrammet om vändpunkten är läst: först nu säger starpom vad det betyder. Ingen sjunger medan de har oss."""
+        if self.turned is None or e.report.data.get("telegram") != self.turned[1]:
+            return
+        phase, self.turned = self.turned[0], None
+        k = self.game.knowledge
+        tense = phase == AGREEMENT and (k.hunted(self.now) or k.torpedo_alarm(self.now))
+        self.game.say(Role.XO, "crisis.relief_quiet" if tense else TURNED[phase], {}, kind="info")
+
     def _in_pass(self) -> None:
-        """Det viktiga från staben genast (långvåg), starpoms förslag om djupet och farten, och navigatörens lucka."""
-        for msg in self.game.scenario.theatre.urgent(self.world, self.own):
-            self.game.station(RadioStation).relayed(msg, via="vlf")
+        """Starpoms förslag om djupet och farten, och navigatörens lucka."""
         k = self.game.knowledge
         hunted = k.hunted(self.now)
         self.chased = self.chased or hunted
@@ -239,7 +266,8 @@ class PassageStation(Station):
             if depth is not None:
                 self.game.station(FirstOfficer).suggest(
                     "pass_quiet", "passage.suggest.quiet", {"depth": depth, "speed": QUIET_KN},
-                    order=f"smygmotor, djup {depth}, fart {QUIET_KN}", cooldown=1800)
+                    order=f"smygmotor, djup {depth}, fart {QUIET_KN}", cooldown=1800,
+                    level=Level.MISSION, follows=PLAN)
         elif self.now % GAP_CHECK_S == 0 and not self._ridge():
             self._gap()
 
@@ -327,10 +355,11 @@ class PassageStation(Station):
         if nav._over(min(ahead[:int(near / 0.2) + 1])[0]) < st.ordered_depth:
             return up > PERISCOPE_DEPTH and self.suggest(
                 "pass_ridge", "passage.suggest.ridge", {"shoal": round(shoal, -1), "dist": dist, "depth": up},
-                order=f"djup {up}", cooldown=1200)
+                order=f"djup {up}", cooldown=1200, level=Level.MISSION, follows=PLAN)
         deep = min(self.deep_m, clear)
         if not self._off_way() and deep >= max(st.ordered_depth + DEEP_GAIN_M, self.deep_m - DEEP_NEAR_M):       # i ett steg, inte vartefter
-            return self.suggest("pass_deep", "passage.suggest.deep", {"depth": deep}, order=f"djup {deep}", cooldown=1200)
+            return self.suggest("pass_deep", "passage.suggest.deep", {"depth": deep}, order=f"djup {deep}", cooldown=1200,
+                                level=Level.MISSION, follows=(PLAN, "nav.suggest.shoal"))
         return False
 
     def _gap(self) -> None:
@@ -347,7 +376,8 @@ class PassageStation(Station):
         top = int(self.own.max_speed())                             # smygmotorn går bara 5 knop
         if left <= -PAST_LINE_NM:                                   # förbi linjen: luckan är inget skäl att gå långsamt längre
             if 1 <= st.ordered_speed < QUIET_KN <= top and not st.ordered_astern:
-                self.suggest("pass_on", "passage.suggest.on", {"speed": QUIET_KN}, order=f"fart {QUIET_KN}", cooldown=1800)
+                self.suggest("pass_on", "passage.suggest.on", {"speed": QUIET_KN}, order=f"fart {QUIET_KN}", cooldown=1800,
+                             level=Level.MISSION, follows=PLAN)
             return
         turn = angle_diff(st.ordered_course, out)
         if abs(turn) > GAP_TURN:
@@ -382,7 +412,7 @@ class PassageStation(Station):
             return
         self.suggest("pass_gap", "passage.suggest.gap",
                      {"contact": name, "mins": max(1, round(run / kn * 60)), "speed": kn, "dist": round(d, 1),
-                      "quality": quality.label}, order=f"fart {kn}", cooldown=900)
+                      "quality": quality.label}, order=f"fart {kn}", cooldown=900, level=Level.MISSION, follows=PLAN)
 
     def _shown_around(self) -> bool:
         """Den nya kaptenen får båten visad (rundturen, manöverprovet): stabens första uppgift (9.2) väntar tills det är klart,
@@ -451,10 +481,10 @@ class PassageStation(Station):
                 depth = self.dive_depth(DIVE_M)
                 if depth is not None:
                     self.suggest("passage_dive", "passage.suggest.dive", {"to": to, "depth": depth},
-                                 order=f"djup {depth}", cooldown=READY_EVERY_S)
+                                 order=f"djup {depth}", cooldown=READY_EVERY_S, level=Level.MISSION, follows="passage.")
                 return
             self.suggest("passage_go", "passage.suggest.go", {"to": to, "edge": leg.edge}, order="överfart",
-                         cooldown=READY_EVERY_S)
+                         cooldown=READY_EVERY_S, level=Level.MISSION, follows="passage.")
             return
         if nav.vak is not None or self.now % 60:        # på väg till en öppning; och vägen räknas en gång i minuten
             return
@@ -470,7 +500,8 @@ class PassageStation(Station):
         self.suggest("passage_course", "passage.suggest.course",
                      {"to": to, "course": round(course) % 360, "dist": dist, "edge": leg.edge, "speed": speed,
                       **({"back": True} if in_pass and nav.course_set_t > 0 else {})},
-                     order=order, cooldown=LEG_S if in_pass else COURSE_EVERY_S)
+                     order=order, cooldown=LEG_S if in_pass else COURSE_EVERY_S,
+                     level=Level.MISSION, follows=(PLAN, "plot.suggest") if in_pass else "")
 
     def _report_arrival(self) -> None:
         bag = self.game.scenario.arrival
@@ -535,7 +566,7 @@ def _ask(d: dict) -> str:
 def _leaving(d: dict) -> str:
     how = {DEEP: " Vi går djupt och långsamt genom passet.", FAST: " Vi går fort genom passet."}.get(d["mode"], "")
     if d.get("gate"):
-        how = f" Jag väcker er vid {AREA_NAMES[d['gate']]}."
+        how = f" Jag ringer er vid {AREA_NAMES[d['gate']]}."
     start = "Kapten, starpom. Staben omplacerar oss." if d.get("moved") else "Uppfattat, kapten."
     return (f"{start} Vi lämnar området och går mot {AREA_NAMES[d['to']]}.{how} Jag tar "
             "befälet, gå ni och vila.")
@@ -590,6 +621,12 @@ def _rebuilt(d: dict) -> str:
 
 
 PHRASES = {
+    "crisis.relief": lambda d: "Kapten, starpom. Då blir det inget krig. Karlarna sjunger i förliga avdelningen, och jag låter "
+    "dem hållas. Vi går hem.",
+    "crisis.relief_quiet": lambda d: "Kapten, starpom. Då blir det inget krig. Men de söker efter oss än. Jag säger det tyst till "
+    "avdelningarna.",
+    "crisis.war": lambda d: "Kapten, starpom. Det är krig. Jag har sagt det till besättningen, och ingen sade ett ord. Från och "
+    "med nu skjuter de för att sänka oss.",
     "passage.refused": _refused,
     "passage.ask": _ask,
     "passage.leaving": _leaving,
@@ -636,6 +673,9 @@ def _arrived_ru(d: dict) -> str:
 
 
 RU_PHRASES = {
+    "crisis.relief": lambda d: f"{R.CAPTAIN}, старпом. Войны не будет. Идём домой.",
+    "crisis.relief_quiet": lambda d: f"{R.CAPTAIN}, старпом. Войны не будет. Но нас ещё ищут.",
+    "crisis.war": lambda d: f"{R.CAPTAIN}, старпом. Война. Экипаж оповещён.",
     "passage.refused": _refused_ru,
     "passage.ask": lambda d: f"{R.CAPTAIN}, старпом. Рубеж охраняется. Глубоко и медленно, или полным ходом? Предлагаю "
     "глубоко и медленно.",

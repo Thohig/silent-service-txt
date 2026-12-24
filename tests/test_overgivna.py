@@ -265,7 +265,7 @@ def test_a_captain_with_a_boat_elsewhere_is_not_stopped_by_an_old_notice(tmp_pat
 
 def test_the_notice_is_tried_again_when_the_order_goes_to_the_area(tmp_path):
     class Fake:
-        closing, closed = False, 0
+        closing, closed, staff = False, 0, 0
 
         def __init__(self):
             self.conns, self.aboard, self.done = set(), set(), asyncio.Event()
@@ -394,6 +394,24 @@ def test_the_mark_of_a_full_sea_goes_when_a_place_is_free(tmp_path):
     assert Crossings(tmp_path).find("h", "norska") is not None
 
 
+def test_the_menu_says_when_the_next_place_is_free_but_never_whose(tmp_path):
+    """SP3: alla platser hör till frånvarande kaptener. Menyn får tiden då den som varit borta längst tidigast mister sin."""
+    srv = Server(data=tmp_path)
+    a, keys = _full(tmp_path, [20, 23, 1, 2, 3, 4, 5, 6], key="clyde")
+    a.save()
+
+    def rows():
+        return {o["nyckel"]: o for o in srv.areas.status()["omraden"]}
+    row = rows()["clyde"]
+    assert abs(row["plats_kl"] - (time.time() + 1 * H)) < 5                 # 23 timmar borta: en timme kvar till dygnet
+    text = json.dumps(row)
+    assert not any(k in text or owner(k)[:16] in text for k in keys)
+    assert all("plats_kl" not in o for k, o in rows().items() if k != "clyde")
+    a.seen[1] -= 2 * H                                                      # någon har varit borta ett dygn: det finns en plats
+    a.save()
+    assert "plats_kl" not in rows()["clyde"]
+
+
 def test_a_boat_between_two_seas_is_never_taken(tmp_path):
     now = [0.0]
     c = Crossings(tmp_path, clock=lambda: now[0])
@@ -407,7 +425,7 @@ def test_the_twelfth_captain_comes_in_and_the_thirteenth_does_not(tmp_path):
     assert (BOATS, MAX_WORLD_BOATS) == (8, 12)
 
     class Fake:
-        closing = False
+        closing, staff = False, 0
 
         def __init__(self, key):
             self.key, self.done = key, asyncio.Event()

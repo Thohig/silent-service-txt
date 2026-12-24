@@ -23,6 +23,7 @@ from .reports import Quality
 from . import tma
 from .geo import angle_diff
 from .tma import HUNTER_MANEUVER_Q, BearingObs, Solution, solve
+from .world_map import WorldPicture
 from .zigzag import ConvoyEstimate, LegFix
 
 
@@ -342,6 +343,15 @@ def submerged_submarine(classification: str | None) -> bool:
     return "undervattens" in c or ("ubåt" in c and "ytläge" not in c)
 
 
+FOREIGN_SUBS = ("Polaris", "atomdriven", "amerikansk")   # säkert klassad: sonarmannen hade känt igen vår egen klass
+
+
+def foreign_submarine(classification: str | None) -> bool:
+    """Säger klassningen en ubåt som inte är en av våra? ("Trolig ubåt" kan vara vems som helst.)"""
+    c = classification or ""
+    return "ubåt" in c and "sovjetisk" not in c and any(w in c for w in FOREIGN_SUBS)
+
+
 @dataclass
 class Hunt:
     """En jakt på oss som besättningen uppfattat den: från första tecknet till det senaste (`HUNT_JOIN_S` emellan är
@@ -386,7 +396,9 @@ class Knowledge:
     fairway_to: str | None = None
     best_photo: Quality | None = None    # bästa spaningsfotot hittills
     recorded: set = field(default_factory=set)   # kontakter sonar har en färdig inspelning av
+    recorded_t: int = -10**9             # när den senaste inspelningen blev klar
     hunt_t: int = -10**9                 # senast sonar hörde att fienden har oss
+    hunt_why: str = ""                    # … och på vad: "ping", "splash", "torpedo", "doors" eller "guns"
     pinged_t: int = -10**9               # senast det tecknet var deras aktiva sonar (snabb pingtakt)
     torpedo_t: int = -10**9              # senaste bäringen på en fientlig torped
     torpedo_astern_until: int = -10**9   # en torped tappad i döda sektorn: troligen kvar till dess
@@ -403,6 +415,7 @@ class Knowledge:
     telegrams: list[TelegramReceived] = field(default_factory=list)   # det radion tagit emot
     order_tasks: frozenset[str] = frozenset()   # vad ordern kräver (Scenario.tasks, TasksOrdered)
     order_tasks_t: int = 0                      # när ordern senast byttes (TasksOrdered)
+    order_until: int | None = None              # … och hur länge den gäller, om telegrammet säger det (9.6)
     transfer: str | None = None                 # området staben skickar oss till (TransferOrdered, 7.7)
     task_place: str | None = None               # positionen den senaste uppgiften gäller
     photo_t: int | None = None                  # senaste spaningsfotot
@@ -414,7 +427,7 @@ class Knowledge:
     hunts: list[Hunt] = field(default_factory=list)            # jakterna på oss (B1)
     # de andra av våra båtar som staben meddelat i området (7.0): namnen; läget är positionen med samma namn
     friendly_boats: list[str] = field(default_factory=list)
-
+    fleet: WorldPicture = field(default_factory=WorldPicture)       # världens läge och båtarna enligt staben (V3)
 
     def __post_init__(self) -> None:
         """Kortets vrak är kända platser ("kurs mot vraket"): läget som kortet anger, med kortets fel."""
@@ -464,7 +477,10 @@ class Knowledge:
         self.ice.on_sounding(e.obs)
 
     def _on_telegram(self, e: TelegramReceived) -> None:
-        self.telegrams.append(e)
+        if e.world is not None:
+            self.fleet.hear(e.t, e.world)
+        if e.kind != "order":               # ordern vid inträdet är inget telegram (V3)
+            self.telegrams.append(e)
 
     def _on_charge(self, e: ChargeHeard) -> None:
         self.charges.append(e)
@@ -476,6 +492,7 @@ class Knowledge:
 
     def _on_recording(self, e: RecordingMade) -> None:
         self.recorded.add(e.designation)
+        self.recorded_t = e.t
 
     def _on_convoy(self, e: ConvoyAssessed) -> None:
         self.convoy = e.estimate
@@ -494,6 +511,8 @@ class Knowledge:
 
     def _on_friendly_boat(self, e: FriendlyBoatReported) -> None:
         """Staben meddelar en annan av våra båtar (7.0): in i området, eller ut (då glöms läget)."""
+        if not e.staff or e.present:    # världskartan är kaptenernas båtar: en medbåt med en borta båts namn tar bort den
+            self.fleet.here(e.t, e.name, e.present and not e.staff)
         if e.present:
             if e.name not in self.friendly_boats:
                 self.friendly_boats.append(e.name)
@@ -528,6 +547,7 @@ class Knowledge:
 
     def _on_tasks(self, e: TasksOrdered) -> None:
         self.order_tasks, self.order_tasks_t = frozenset(e.tasks), e.t
+        self.order_until = e.until
 
     def _on_transfer(self, e: TransferOrdered) -> None:
         self.transfer = e.area
@@ -586,7 +606,7 @@ class Knowledge:
             self.best_photo = e.quality
 
     def _on_hunt(self, e: HuntSigns) -> None:
-        self.hunt_t = e.t
+        self.hunt_t, self.hunt_why = e.t, e.reason
         if e.reason == "ping":
             self.pinged_t = e.t
         if e.reason == "doors":

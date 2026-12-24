@@ -1,5 +1,6 @@
 // Kontrollpunkt C (docs/BYTET.md § 4, steg 8.1): startsidan utan servern (punkt 6), det spelaren hade i den gamla
 // webben (punkt 3, listan i web/README.md) och storleken och starttiden (punkt 8). I alla tre webbläsarna.
+import { GA_IN } from "./menyn";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,11 +11,12 @@ import { DOD_SERVER, felPaSidan } from "./hjalp";
 const DIST = fileURLToPath(new URL("../dist-e2e/", import.meta.url));
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
 const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;             // i utvecklingsläget (7.6)
-const HAV = ORD.meny.omraden[0]!;
 
 /** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
  * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen, och fartygens konturer
- * (`siluetter.json`) när spelets skärm öppnas: provet nedan ser att startsidan inte hämtar dem. */
+ * (`siluetter.json`) när spelets skärm öppnas, och menyns sida om det servern sparar (`sparas.js`, SP1) när raden öppnas: provet nedan
+ * ser att startsidan inte hämtar dem.
+ * `social-preview.png` hämtar spelaren aldrig: bara länken till bilden står i sidans `og:image`, för andra sidors förhandsvisning. */
 function klientensStorlek(): { byte: number; filer: string[] } {
   const filer: string[] = [];
   const ga = (dir: string, rel: string) => {
@@ -22,7 +24,8 @@ function klientensStorlek(): { byte: number; filer: string[] } {
       const p = join(dir, f);
       if (statSync(p).isDirectory()) {
         if (f !== "py" && f !== "ljud" && f !== "kort") ga(p, `${rel}${f}/`);
-      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE") && f !== "siluetter.json") filer.push(`${rel}${f}`);
+      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE") && f !== "siluetter.json" && f !== "sparas.js"
+        && f !== "social-preview.png") filer.push(`${rel}${f}`);
     }
   };
   ga(DIST, "");
@@ -45,7 +48,7 @@ function hamtat(page: Page): Map<string, number> {
 async function tillMenyn(page: Page): Promise<void> {
   const knapp = page.getByRole("button", { name: "Tillbaka till menyn" });
   if (await knapp.isVisible()) await knapp.click();
-  await expect(page.getByRole("option", { name: HAV.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
 }
 
 const mb = (n: number) => `${(n / 1e6).toFixed(2)} MB`;
@@ -54,7 +57,7 @@ test("menyns rubriker ryms i listan", async ({ page }) => {
   for (const width of [1000, 1200, 1600]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`/?utveckling=1&${NERE}`);                   // alla avdelningar, också uppdragens
-    await expect(page.locator(".startmeny .avdelning").first()).toContainText("VÄRLDEN · välj hav");
+    await expect(page.locator(".startmeny .avdelning").first()).toContainText("VÄRLDEN · fyra hav");
     const klippta = await page.locator(".startmeny .avdelning").evaluateAll((rader) => rader
       .filter((r) => r.scrollWidth > r.clientWidth || r.scrollHeight > r.clientHeight + 1
         || r.firstElementChild!.getBoundingClientRect().right > r.parentElement!.getBoundingClientRect().right)
@@ -70,14 +73,18 @@ test("storleken och starttiden", async ({ page }, info) => {
   console.log(`${info.project.name} klienten utan workern: ${mb(byte)} (${filer.join(", ")})`);
   expect(byte, "klienten utan workern under 1 MB (BYTET.md § 4, punkt 8)").toBeLessThan(1e6);
   const per = hamtat(page);
-  let konturer = 0;
-  page.on("request", (r) => { if (r.url().endsWith("/siluetter.json")) konturer++; });
+  let konturer = 0, sparas = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/siluetter.json")) konturer++;
+    if (r.url().endsWith("/sparas.js")) sparas++;
+  });
   const start = Date.now();
   await page.goto(`/?utveckling=1&${NERE}`);
   const rad = page.getByRole("option", { name: FORSTA.etikett });
   await expect(rad).toBeVisible();
   const meny = (Date.now() - start) / 1000;
   expect(konturer, "startsidan hämtar inte fartygens konturer").toBe(0);
+  expect(sparas, "startsidan hämtar inte sidan om det servern sparar").toBe(0);
   await rad.dblclick();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
   expect(konturer, "konturerna hämtas när spelet börjar").toBe(1);
@@ -94,14 +101,14 @@ test("startsidan när servern ligger nere: menyn säger det, försöker igen och
   const fel = felPaSidan(page);
   const start = Date.now();
   await page.goto(`/?${NERE}`);
-  await expect(page.getByRole("option", { name: HAV.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
   expect((Date.now() - start) / 1000, "menyn väntar inte på servern").toBeLessThan(10);
   await expect(page.locator(".startmeny .nere")).toContainText("Servern svarar inte just nu", { timeout: 20_000 });
-  // bara världen, sidorna och färgerna: inga uppdrag och inga rum
-  expect(await page.getByRole("option").count()).toBe(ORD.meny.omraden.length + 4);
+  // stabens val, "Välj hav själv" (IN1), sidorna och färgerna: inga uppdrag och inga rum
+  expect(await page.getByRole("option").count()).toBe(7);
   await expect(page.getByRole("option", { name: /nytt rum$/ })).toHaveCount(0);
   const nere = page.getByText(/Kommer inte fram|Det gick inte/);
-  await page.getByRole("option", { name: HAV.etikett }).dblclick();
+  await page.getByRole("option", { name: GA_IN }).dblclick();
   await expect(nere).toBeVisible({ timeout: 30_000 });
   await tillMenyn(page);
   expect(fel).toEqual([]);
@@ -117,7 +124,7 @@ test.describe("första gången", () => {
     await page.keyboard.press("Enter");
     await expect(sida).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole("option", { name: HAV.etikett })).toBeVisible();
+    await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
     await expect(sida).toHaveCount(0);
     await page.getByRole("option", { name: /^Inledningen/ }).dblclick();
     await expect(sida).toContainText("B-59");
@@ -150,13 +157,15 @@ test("det spelaren hade i den gamla webben", async ({ page }) => {
   await expect(logg).toContainText("Ljudet av.");
   await rad.press("Control+l");
   await expect(logg.locator(".rad.system").last()).toContainText("Ljudet på.");
-  // talet: nivån och språket
+  // talet: nivån, och det gamla valet av språk får ett besked
   await order("tal allt");
   await expect(logg).toContainText("Talet:");
   await order("tal svenska");
-  await expect(logg).toContainText("Besättningen talar svenska.");
+  await expect(logg.locator(".rad.system").last()).toContainText("Besättningen talar svenska.");
+  await order("ljud av");
   await order("tal ryska");
-  await expect(logg.locator(".rad.system").last()).toContainText(/Besättningen talar ryska\.|Ingen rysk röst/);
+  await expect(logg.locator(".rad.system").last()).toContainText("Besättningen talar svenska.");
+  await order("ljud på");
   // loggboken: logg öppnar, PageUp och PageDown bläddrar utan att stänga, logg igen stänger; telegram bara remsorna,
   // logg allt, igen stänger
   const lagret = page.locator(".spel section.logg");

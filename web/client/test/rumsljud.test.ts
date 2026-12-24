@@ -134,12 +134,12 @@ describe("rummets engångsljud", () => {
     expect(spelat.at(-1)).toBe("avdelning/skott");
   });
 
-  it("given i mässen hörs fast korten blandas i samma sekund som han kommer", async () => {
+  it("det som händer i samma sekund som kaptenen kommer hörs", async () => {
     const { b, i, spelat } = await bord();
-    await i(rum("kojer"), status(), 50);                      // ljuden är hämtade
+    await i(rum("radiohytt"), status(), 50);                  // ljuden är hämtade
     b.lage(status(), [], undefined, rum("central"), 100);
-    b.lage(status(), [], undefined, rum("kojer", cue("kort_blandas", 1, 100)), 100);
-    expect(spelat).toEqual(["avdelning/kort_blandas"]);
+    b.lage(status(), [], undefined, rum("radiohytt", cue("ratten", 1, 100)), 100);
+    expect(spelat).toEqual(["larm/shortwave"]);
   });
 
   it("när speltiden hoppar bakåt (havet började om) hörs rummet igen", async () => {
@@ -159,21 +159,14 @@ describe("rummets engångsljud", () => {
     expect(spelat).toEqual(["avdelning/skott"]);
   });
 
-  it("korten läggs efter att de blandats", async () => {
-    const { i, ctx } = await bord();
-    await i(rum("kojer", cue("kort_blandas", 1, 5), cue("kort_laggs", 1, 5)), status(), 5);
-    const start = (n: string) => ctx.kallor.find((k) => k.buffer?.namn === n)!.startad![0];
-    expect(start("avdelning/kort_laggs")).toBeGreaterThan(start("avdelning/kort_blandas") + 1);
-  });
-
   it("tränger aldrig undan ett larm", async () => {
     const { b, i, spelat } = await bord();
     const alla = Object.keys(RUMSMIX).filter((n) => !AVDELNINGSLJUD[n as AvdelningsljudNamn].slinga);
-    expect(alla.length).toBeGreaterThanOrEqual(ORD.ljud.max_ljud);
     await i(rum("torpedrum", ...alla.map((n) => cue(n, 1, 10))), status(), 10);
     await vanta();
     b.lage(status(), [], undefined, rum("torpedrum", ...alla.map((n) => cue(n, 1, 10))), 10);
-    expect(b.mixer.antalSkott).toBeGreaterThanOrEqual(ORD.ljud.max_ljud);
+    // fullt: rummets ljud och så många till som behövs
+    while (b.mixer.antalSkott < ORD.ljud.max_ljud) expect(b.mixer.spela("avdelning/skott", 1, 0, "rum")).toBeGreaterThan(0);
     b.rapport({ _typ: "Report", type: "sonar.doors", data: {}, role: "sonar", kind: "contact", alarm: true } as unknown as Report);
     expect(spelat.at(-1)).toBe("larm/attention");
   });

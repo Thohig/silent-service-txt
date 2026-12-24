@@ -19,7 +19,8 @@ Användning (från repots rot):
 `takt` (M9, 9.2) är tiden mellan händelserna i väggtid i tid 10 (`server/dotid.py`: kontakt, order, telegram, förslag, larm)
 i havet som på servern: åtta båtar, en kapten som går in och sju som vilar, och epoken i `skede` (fred, kris, krig; flera ger en mätning var).
 Målen är median högst 5 min och 95:e percentilen högst 15 min, för tiden med och utan uppdrag. Dessutom "tomt": tiden i
-havet utan både kontakt och uppdrag mer än 30 speltidsminuter i sträck.
+havet utan både kontakt och uppdrag mer än 30 speltidsminuter i sträck. Med `medbatar=0,3` (M10.3) samma hav utan och med
+medbåtar, och hur ofta spelaren märker dem (`kalibrering/medbatar.py`).
 
 Argumenten kan också ges med namn i vilken ordning som helst: `timmar=6 botar=ja frön=1-16 scenario=krig`. Fröna: ett
 tal N är 1–N som förut, `3,7,9` en lista, `1-16` ett intervall, `frö=3` bara frö 3. `ihop` läser filerna från `--ut`
@@ -59,7 +60,7 @@ import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
-from kalibrering import dotid
+from kalibrering import dotid, medbatar
 from sim.area import AREAS
 from sim.botkapten import Botkapten
 from sim.epok import CRISIS, CRISIS_W, END_W, PEACE, PHASES, WAR, WAR_W
@@ -620,12 +621,13 @@ class Quiet:
 
 
 def run_takt(args):
-    key, bot, seed, hours, phase = args
+    key, bot, seed, hours, phase, crew = args
     g = epoch_game(WORLD_SCENARIOS[key], seed, phase=phase)
     cap = Captain(bot)
     cap.begin(g)
     g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
-    dt, quiet = dotid.follow(g, start=cap.start), Quiet()
+    dt, quiet, hunted = dotid.follow(g, start=cap.start), Quiet(), 0
+    rigg = medbatar.Rigg(g, crew, seed) if crew is not None else None
     for _ in range(int(hours * 3600)):
         if g.over:
             break
@@ -633,15 +635,19 @@ def run_takt(args):
             quiet.sample(g)
             if g.knowledge.hunted(g.now):
                 dt.busy(g.now - cap.start)
+                hunted += 60
         g.tick()
         cap.step(g)
+        if rigg is not None:
+            rigg.step()
     end = g.now - cap.start
     a = g.scenario.theatre.assignment(g.boat)
     with_, without = quiet.split(dt.spans(end, dotid.STRICT))
     return {"seed": seed, "bot": bot, "phase": phase, "hours": round(end / 3600, 1),
             "out": (g.world.boat_outcome(g.boat.id) or {}).get("outcome") or "pågår",
             "tasks": [f"{x['kind']}:{x['result']}" for x in a.done], "given": a.n, "dotid": dt.summary(end),
-            "gaps_task": with_, "gaps_free": without, "task_s": 60 * sum(quiet.task), "empty": quiet.empty_runs()}
+            "gaps_task": with_, "gaps_free": without, "task_s": 60 * sum(quiet.task), "empty": quiet.empty_runs(),
+            **({"crew": crew, "hunted_s": hunted, "marks": rigg.summary()} if rigg is not None else {})}
 
 
 def _fmt_wall(gaps: list[float]) -> str:
@@ -652,6 +658,8 @@ def _fmt_wall(gaps: list[float]) -> str:
 
 
 def report_takt(rows: list[dict], key: str, hours: float) -> None:
+    if any("crew" in r for r in rows):
+        return medbatar.report(rows)
     for phase, b in dict.fromkeys((r["phase"], r["bot"]) for r in rows):
         mine = [r for r in rows if (r["phase"], r["bot"]) == (phase, b)]
         gaps = [x for r in mine for x in r["dotid"]["gaps_strict"]]
@@ -801,7 +809,7 @@ def parse_args(argv: list[str]) -> dict:
             out = a.pop(0)
         elif x.startswith("--ut="):
             out = x[len("--ut="):]
-        elif "=" in x and x.split("=", 1)[0] in ("timmar", "botar", "frön", "frö", "scenario", "skede"):
+        elif "=" in x and x.split("=", 1)[0] in ("timmar", "botar", "frön", "frö", "scenario", "skede", "medbatar"):
             k, v = x.split("=", 1)
             named[k] = v
         else:
@@ -825,13 +833,16 @@ def parse_args(argv: list[str]) -> dict:
     phases = named.get("skede", PEACE).split(",")
     if any(x not in PHASES for x in phases) or "skede" in named and mode not in ("takt", "ihop"):
         raise SystemExit(f"skede {named['skede']!r}: {', '.join(PHASES)}, bara med takt")
+    crews = [int(x) for x in named["medbatar"].split(",")] if "medbatar" in named else [None]
+    if crews != [None] and (mode not in ("takt", "ihop") or any(not 0 <= n <= 6 for n in crews)):
+        raise SystemExit("medbatar: 0–6, bara med takt")
     if mode in ("riktmärke", "takt") and "botkapten" in named.get("botar", ""):
         raise SystemExit("botkapten mäts i standardläget (riktmärket står i dess rapport)")
     if mode in ("varld", "takt") and key not in WORLD_SCENARIOS:
         raise SystemExit(f"standardläget mäter bara världspatrullerna ({', '.join(WORLD_SCENARIOS)}); "
                          "andra scenarier med riktmärke")
     return {"mode": mode, "hours": hours, "bots": named.get("botar", "passiv,ja,verktyg").split(","),
-            "seeds": seeds, "key": key, "phases": phases, "out": out, "files": files,
+            "seeds": seeds, "key": key, "phases": phases, "crews": crews, "out": out, "files": files,
             "given": {k for k in named if k != "frö"} | ({"frön"} if "frö" in named else set())}
 
 
@@ -850,8 +861,8 @@ def measure(args: dict, parallel: bool = True) -> list[dict]:
     if args["mode"] == "riktmärke":
         fn, jobs = run_attention, [(args["key"], b, s, args["hours"]) for b in args["bots"] for s in args["seeds"]]
     elif args["mode"] == "takt":
-        fn, jobs = run_takt, [(args["key"], b, s, args["hours"], p) for b in args["bots"] for p in args["phases"]
-                              for s in args["seeds"]]
+        fn, jobs = run_takt, [(args["key"], b, s, args["hours"], p, n) for b in args["bots"] for p in args["phases"]
+                              for n in args["crews"] for s in args["seeds"]]
     else:
         fn, jobs = run, [(b, s, args["hours"], args["key"]) for b in args["bots"] for s in args["seeds"]]
     if parallel and len(jobs) > 1:
@@ -889,7 +900,7 @@ def merge(files: list[str], expect: dict | None = None) -> tuple[dict, list[dict
             raise SystemExit(f"{f}: okänt format {d.get('format')}")
         metas.append(d)
         for r in d["rows"]:
-            k = (r["bot"], r.get("phase"), r["seed"])
+            k = (r["bot"], r.get("phase"), r.get("crew"), r["seed"])
             if k in rows:
                 raise SystemExit(f"{f}: {r['bot']} frö {r['seed']} finns redan i en annan fil")
             rows[k] = r
@@ -907,11 +918,11 @@ def merge(files: list[str], expect: dict | None = None) -> tuple[dict, list[dict
                     raise SystemExit(f"filerna har {name} {meta[k]!r}, argumenten {expect[k]!r}")
         bots = list(expect.get("bots") or bots)
         for s in expect.get("seeds") or []:
-            gone = [b for b in bots if not any((b, p, s) in rows for p in (None, *PHASES))]
+            gone = [b for b in bots if not any(k[0] == b and k[-1] == s for k in rows)]
             if gone:
                 missing.append(f"frö {s} ({', '.join(gone)})" if len(gone) < len(bots) else f"frö {s}")
     order = {b: i for i, b in enumerate(bots)}
-    merged = sorted((r for r in rows.values() if r["bot"] in order), key=lambda r: (order[r["bot"]], PHASES.index(r.get("phase", PEACE)), r["seed"]))
+    merged = sorted((r for r in rows.values() if r["bot"] in order), key=lambda r: (order[r["bot"]], PHASES.index(r.get("phase", PEACE)), r.get("crew") or 0, r["seed"]))
     meta["bots"] = bots
     meta["seeds"] = sorted({r["seed"] for r in merged})
     return meta, _normal(merged), missing

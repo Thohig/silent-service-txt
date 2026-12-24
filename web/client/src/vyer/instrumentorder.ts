@@ -120,16 +120,17 @@ export class Klickorder {
     return k;
   }
 
-  /** Klicket på `kalla` (mätaren eller knappen), på en mätare vid punkten `vid`: true om ordern gavs. */
-  ge(kalla: string, order: string, vid: Punkt | null = null): boolean {
+  /** Klicket på `kalla` (mätaren eller knappen), på en mätare vid punkten `vid`: true om ordern gavs. `samma`: vad som är
+   *  samma order igen, när orden inte säger det (kortet i handen: numret kan vara ett annat kort). */
+  ge(kalla: string, order: string, vid: Punkt | null = null, samma = order): boolean {
     if (this.hinder() !== null) return false;
     const nu = this.nu();
     const m = this.minne, f = m.senast.get(kalla);
     const dubbel = f !== undefined && nu - f.t < DUBBELKLICK_S
       && !(vid && f.vid && Math.hypot(vid.x - f.vid.x, vid.y - f.vid.y) > SAMMA_STALLE_PX);
-    if (dubbel || (m.forra?.order === order && nu - m.forra.t < SAMMA_ORDER_S)) return false;
+    if (dubbel || (m.forra?.order === samma && nu - m.forra.t < SAMMA_ORDER_S)) return false;
     m.senast.set(kalla, { t: nu, vid });
-    m.forra = { order, t: nu };
+    m.forra = { order: samma, t: nu };
     this.skicka(order);
     return true;
   }

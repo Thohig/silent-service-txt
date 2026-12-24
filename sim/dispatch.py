@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .duellen import DUELS
 from .fmt import fmt_course, nm
+from .geo import distance
 from .knowledge import ContactTrack, Knowledge
 from .overfart import AREA_NAMES
 from .reports import Quality
@@ -23,10 +25,17 @@ POSITION_GROUPS = 2
 CONTACT_GROUPS = 3          # klass, läge, kurs och fart
 CONVOY_GROUPS = 2
 EVENT_GROUPS = 1
+LIGHT_GROUPS = 1            # fyrarna som lyser (9.4), alla i en grupp
+ICE_GROUPS = 1              # uppe genom isen (9.5): råken och isen runt om
 AREA_GROUPS = 1                     # begäran om ett nytt område (7.7), eller om att staben omplacerar en annan båt (A4)
 MAX_CONTACTS = 5            # fler än så får inte plats i en rapport: de viktigaste först
 REPORT_MIN_QUALITY = Quality.OSAKER
+ICE_REPORT_NM = 1.5             # rapporten efter uppgången genom isen (9.5) ska vara sänd så nära platsen i ordern …
+ICE_REPORT_SIGMA_NM = 0.7       # … utöver lägets osäkerhet, högst så här mycket
 TASK_REPORT_SIGMA_NM = 2.0      # fartyget staben frågat om (9.3): också en dålig lösning, om läget är känt så här väl
+
+
+AGED_S = 180                # ett läge äldre än så: telegrammet säger hur gammalt det är
 
 
 @dataclass(frozen=True)
@@ -65,17 +74,25 @@ class SentReport:
     number: int = 0                     # utgående nummer ombord
     area: str | None = None             # begäran: områdets nyckel (`overfart.AREA_NAMES`)
     move: str | None = None             # begäran om omplacering: båtens namn (A4)
+    lights: tuple[str, ...] = ()        # fyrarna vi sett lysa, när staben frågat (9.4)
+    ice: str = ""                       # uppe genom isen sedan staben frågade: råken och isen runt om (9.5)
     task: str | None = None             # begäran om ett uppdrag: slaget (`TASK_WORDS`), "" vilket som helst (9.2)
 
     @property
     def groups(self) -> int:
         return (HEADER_GROUPS + POSITION_GROUPS + CONTACT_GROUPS * len(self.contacts)
-                + (CONVOY_GROUPS if self.convoy else 0) + EVENT_GROUPS * len(self.events)
+                + (CONVOY_GROUPS if self.convoy else 0) + EVENT_GROUPS * len(self.events) + (LIGHT_GROUPS if self.lights else 0)
+                + (ICE_GROUPS if self.ice else 0)
                 + (AREA_GROUPS if self.area or self.move or self.task is not None else 0))
 
     @property
     def duration_s(self) -> int:
         return BASE_S + GROUP_S * self.groups
+
+
+def at_ice_place(position: tuple[float, float, float], place: tuple[float, float]) -> bool:
+    """Duger läget (x, y, osäkerhet) för rapporten om isen (9.5)? Radion ombord och staben räknar med samma villkor."""
+    return distance(position[0], position[1], *place) <= ICE_REPORT_NM + min(position[2], ICE_REPORT_SIGMA_NM)
 
 
 def reportable(k: Knowledge, tr: ContactTrack) -> bool:
@@ -85,11 +102,12 @@ def reportable(k: Knowledge, tr: ContactTrack) -> bool:
     if sol is None or sol.quality >= REPORT_MIN_QUALITY:
         return sol is not None
     asked = "linjen" in k.order_tasks and "jagare" in tr.classification or \
-        "frakt" in k.order_tasks and tr.photo_t is not None and tr.photo_t >= k.order_tasks_t
+        "frakt" in k.order_tasks and tr.photo_t is not None and tr.photo_t >= k.order_tasks_t or \
+        bool(k.order_tasks & DUELS) and "ubåt" in tr.classification        # duellerna (9.6): den hörs bara på någon sjömil
     return asked and sol.range_sigma <= TASK_REPORT_SIGMA_NM
 
 
-def _contacts(k: Knowledge, target: str | None) -> list[ReportedContact]:
+def contacts_of(k: Knowledge, target: str | None = None) -> list[ReportedContact]:
     out = []
     for tr in k.tracks.values():
         sol = tr.solution
@@ -118,15 +136,16 @@ def _convoy(k: Knowledge, now: int) -> ReportedConvoy | None:
 
 
 def compose(k: Knowledge, now: int, position: tuple[float, float, float], kind: str = "full",
-            target: str | None = None, events: tuple[str, ...] = (), number: int = 0) -> SentReport:
+            target: str | None = None, events: tuple[str, ...] = (), number: int = 0,
+            lights: tuple[str, ...] = (), ice: str = "") -> SentReport:
     """Rapporten ur kunskapen. kind: full (allt), short (läge och det som hänt), contact (en
     kontakt, `target`)."""
     if kind == "short":
-        return SentReport(now, kind, position, events=events, number=number)
-    contacts = tuple(_contacts(k, target if kind == "contact" else None))
+        return SentReport(now, kind, position, events=events, number=number, lights=lights, ice=ice)
+    contacts = tuple(contacts_of(k, target if kind == "contact" else None))
     convoy = _convoy(k, now) if kind == "full" else None
     return SentReport(now, kind, position, contacts, convoy, events if kind == "full" else (),
-                      number)
+                      number, lights=lights if kind == "full" else (), ice=ice if kind == "full" else "")
 
 
 EVENT_TEXT = {"photo": "SPANINGSFOTO TAGET", "hit": "FARTYG SÄNKT, BRYTNINGSLJUD HÖRT",
@@ -142,7 +161,8 @@ def report_text(r: SentReport) -> str:
     parts = [f"TILL HUVUDSTABEN. EGET LÄGE {nm(x)} Ö {nm(y)} N I KVADRATEN, ± {nm(sigma)} NM."]
     for c in r.contacts:
         ship = f", {c.ship.upper()}," if c.ship else ""
-        parts.append(f"{c.designation} {c.classification.upper()}{ship} I {nm(c.x)} Ö {nm(c.y)} N, "
+        age = f" FÖR {round((r.t - c.t) / 60)} MINUTER SEDAN" if r.t - c.t >= AGED_S else ""
+        parts.append(f"{c.designation} {c.classification.upper()}{ship} I {nm(c.x)} Ö {nm(c.y)} N{age}, "
                      f"KURS {fmt_course(c.course)}, {c.speed:.0f} KNOP ({c.quality.label.upper()}).")
     if r.convoy is not None:
         cv = r.convoy
@@ -151,12 +171,16 @@ def report_text(r: SentReport) -> str:
                      f"({cv.quality.label.upper()}).")
     for e in r.events:
         parts.append(EVENT_TEXT.get(e, e.upper()) + ".")
+    if r.lights:
+        parts.append(f"FYRAR TÄNDA: {', '.join(r.lights).upper()}.")
+    if r.ice:
+        parts.append(f"UPPE I YTLÄGE GENOM ISEN: {r.ice.upper()}.")
     if r.area is not None:
         parts.append(f"BEGÄR NYTT OMRÅDE: {AREA_NAMES[r.area].upper()}.")
     if r.move is not None:
         parts.append(f"BEGÄR OMPLACERING AV {r.move}.")
     if r.task is not None:
         parts.append(f"BEGÄR UPPDRAG: {TASK_WORDS[r.task]}." if r.task else "BEGÄR UPPDRAG.")
-    if r.kind == "short" and not r.events:
+    if r.kind == "short" and not r.events and not r.lights and not r.ice:
         parts.append("INGET ATT RAPPORTERA.")
     return " ".join(parts)

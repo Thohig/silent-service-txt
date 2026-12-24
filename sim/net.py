@@ -15,6 +15,7 @@ och botarna: inget lösenord, ingen kryptering. Servern hos Hetzner tar samma ru
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import queue
 import secrets
@@ -23,11 +24,13 @@ import threading
 import time
 from typing import Any, Callable, Iterable
 
-from . import chartfile, wire
+from . import chartfile, medbatar, wire
+from .botkapten import botkapten_i
 from .events import BY_ROOM
 from .game import QUIT_CONFIRMED
 from .remote import PROTOCOL, ChartItems, GameHost, ProfileItems, PushGame, SonarItems
 from .sea import open_room
+from .taktfragan import Tempo, tempo_text
 
 DEFAULT_PORT = 8714
 MAX_LINE = 64 * 1024 * 1024
@@ -37,8 +40,8 @@ MAX_ORDER_CHARS = 200          # en order är en rad, inget annat
 VIEW_GAP_S = 0.25              # vyerna högst fyra gånger i sekunden (tid 10: inte varje steg); händelserna direkt
 GRACE_S = 120.0                # en kapten borta så länge: havet väntar; sedan tar starpom befälet
 REST_AFTER_S = 900             # starpom har haft befälet så här länge (speltid) medan andra spelar: båten vilar
-SHARED_SCALE_CAP = 10          # takten på servern när flera båtar är i havet (planens beslut 5, M5.4): sömnen och
-                               # mässen i 30× och 60× bara för den som är ensam i havet
+SHARED_SCALE_CAP = 10          # takten på servern när flera båtar är i havet (planens beslut 5, M5.4): hyttens
+                               # 60× bara för den som är ensam i havet
 # platsraden i klienten (`Seat.who`, web/exportera.py): det som behöver förklaras; kapten, starpom och ledig står som de är
 SEAT_WORDS = {"borta": "kaptenen borta, starpom för", "vila": "kaptenen borta, båten vilar",
               "slut": "patrullen slut"}
@@ -49,6 +52,7 @@ CAPTAIN_TAKES = "jag har befälet"
 # är antecknat. Ordet och svaret går till klienten genom `web/exportera.py` (ord.json `fel`).
 MARK_WORD = "fel"
 MARK_REPLY = "Antecknat."
+MARK_CHARS = 80                # så mycket av kaptenens text sparas (SP1, docs/SERVER.md § 3)
 MARKS_KEPT = 100               # markeringarna i ett område (de äldsta går först)
 JOURNAL_KEPT = 50_000          # rummets journal (`Room.journal`): det som ändrar havet utanför spelets egna steg
 # Mot den som håller havet för de andra (planens A3, kaptenens beslut 2026-12-20), i verklig tid (`Room.real_s`):
@@ -132,6 +136,8 @@ class Seat:
         self.starpom_t: int | None = None   # speltiden när starpom tog befälet (båten som kaptenen lämnat)
         self._sent_v: list | None = None
         self._sent_seats: list | None = None
+        self._sent_takt: dict = {}
+        self._sent_map = None                   # världskartan som den senast skickades (V3)
         self._views_t = -1e9
         self.fixed: chartfile.FixedChart | None = None      # områdets fasta kort som anslutningen redan har (7.5)
         self._items = ChartItems()
@@ -161,23 +167,30 @@ class Seat:
         return self.n in self.room.games[self.n].sea.resting
 
     @property
+    def staffed(self) -> bool:
+        """En medbåt (M10.2, `sim/medbatar.py`): under stabens befäl, aldrig en spelares."""
+        return self.n in self.room.bots
+
+    @property
     def who(self) -> str:
         """Vem som för båten: kapten, vila (ur havet), starpom, borta (väntar på kaptenen), ledig (ingen har
-        kommit) eller slut (patrullen är slut och båten ur havet, `Sea.retire`)."""
+        kommit), staben (en medbåt, M10.2: datorn för den) eller slut (patrullen är slut och båten ur havet, `Sea.retire`)."""
         if self.connected:
             return "kapten"
+        if self.staffed:
+            return "staben"                 # också när den är slut: platsraden visar den aldrig (`skarm.ts`)
         if self.resting:                    # en ledig båt i ett område väntar i vila tills någon tar den (M5.4)
             return "slut" if self.room.games[self.n].over else "vila" if self.claimed else "ledig"
         return "starpom" if self.starpom else "borta" if self.claimed else "ledig"
 
     def hand_over(self) -> None:
         """Starpom tar befälet (kaptenen har gått, eller ingen har kommit); hade kaptenen redan lämnat över (han
-        sover, eller är i mässen) behåller starpom det, och kaptenen får det tillbaka när han kommer."""
+        är i hytten) behåller starpom det, och kaptenen får det tillbaka när han kommer."""
         self.room.record(self.n, "starpom")
         self.starpom = True
         game = self.room.games[self.n]
         self.starpom_t = game.now
-        if not game.over and game.status().command != "starpom":
+        if not game.over:       # också när starpom redan har det: den som loggar ut i hytten går inte bara igenom den
             game.command(STARPOM_TAKES, by=BY_ROOM)     # tyst: kaptenen är inte där och hör det inte
 
     def connect(self, chart: str | None = None) -> None:
@@ -200,7 +213,7 @@ class Seat:
             self.starpom_t = None
             if not game.over:
                 game.command(CAPTAIN_TAKES)
-        self._sent_v = self._sent_seats = None
+        self._sent_v = self._sent_seats = self._sent_map = None
         self._views_t = -1e9
         self.fixed = chartfile.for_game(chart, game)
         self._items = ChartItems(self.fixed)
@@ -213,13 +226,16 @@ class Seat:
         text = order_text(line)
         note = mark_text(text)
         self.touch_real = self.room.real_s
+        if (tempo := tempo_text(text)) is not None:     # tiden i havet (KM4): till rummet, aldrig till båten
+            self.room.tempo.order(self.n, tempo)
+            return
         if note is None or self.room.marks is None:     # en order till båten (inte en markering)
             self.order_real = self.room.real_s
         if note is not None and self.room.marks is not None:
             self.room.note(self.n, note)
             self.noted += 1
             return
-        self.room.record(self.n, "order", text)
+        self.room.record(self.n, "order", self.host.game.registry.readable(text))
         self.host.game.command(text)
 
     def touch(self) -> None:
@@ -237,20 +253,28 @@ class Seat:
         v = self.host.version()
         events = self.host.drain()
         seats = [[s.name, s.who] for s in self.room.seats]
+        takt = self.room.tempo.view(self.n)
         now = time.monotonic()
         send_views = v != self._sent_v and now - self._views_t >= min_gap
-        if not send_views and not events and seats == self._sent_seats and not self.noted:
+        if not send_views and not events and seats == self._sent_seats and takt == self._sent_takt and not self.noted:
             return None
-        self._sent_seats = seats
+        self._sent_seats, self._sent_takt = seats, takt
         views: dict[str, Any] = {}
         if send_views:
             views = self.host.views()
             views["chart"] = self._items.pack(views["chart"])
             views["sonar"] = self._sonar.pack(views["sonar"])
             views["profile"] = self._profile.pack(views["profile"])
+            # världskartan (V3) ändras sällan: med bara när den gjort det, och aldrig utanför världen. Som ren JSON: en sida
+            # som laddades före den känner inte klassen, och PROTOCOL står
+            world = views.pop("world_map")
+            if world is not None and world != self._sent_map:
+                self._sent_map = world
+                views["world_map"] = dataclasses.asdict(world)
             self._sent_v, self._views_t = v, now
         state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats,
-                 **({"tak": self.room.world_cap} if self.room.world_cap is not None else {})}
+                 **({"tak": self.room.world_cap} if self.room.world_cap is not None else {}),
+                 **({"takt": takt} if takt else {})}
         push: dict[str, Any] = {"ev": events, "s": state, "views": views}
         if self.noted:
             push["noted"], self.noted = self.noted, 0
@@ -266,6 +290,7 @@ class Room:
         shared_cap: takten högst så här när mer än en båt är i havet (servern: `SHARED_SCALE_CAP`)."""
         self.key, self.seed, self.code = key, seed, code
         self.shared_cap = shared_cap
+        self.tempo = Tempo(self)                # varför takten är som den är, och frågan om fortare tid (KM4)
         self.world_cap: int | None = None       # det främsta havet i världen (V2, `omrade.Area.pace`): takten högst så här
         self.games = games if games is not None else open_room(key, seed)
         # verkliga sekunder som rummets klocka gått (summan av `advance`:s dt): kaptenernas order och närvaro räknas
@@ -281,6 +306,8 @@ class Room:
         self.journal_seq = 0
         self.marks: list[dict] | None = None
         self._scale_said: int | None = None
+        # medbåtarna (M10.2): platsen → botkaptenen, som sparas med sitt spel. Servern för in dem (`staff_in`)
+        self.bots = {n: bot for n, g in enumerate(self.games) if (bot := botkapten_i(g)) is not None}
 
     @classmethod
     def scenario(cls, key: str, seed: int, truth_log=None) -> Room:
@@ -296,7 +323,9 @@ class Room:
 
     def record(self, n: int, kind: str, value: Any = None) -> None:
         """En rad i journalen (om rummet för en): [löpnummer, världens tid, plats (-1: rummet), slag, värde].
-        Löpnumret (`journal_seq`, det senaste) räknas genom hela havet: en sparfil vet vilka rader den redan har med."""
+        Löpnumret (`journal_seq`, det senaste) räknas genom hela havet: en sparfil vet vilka rader den redan har med.
+        En order står som `CommandRegistry.readable` skriver den, och bara så länge en uppspelning kan behöva den: sedan är
+        värdet None (`forget_orders`)."""
         if self.journal is None:
             return
         self.journal_seq += 1
@@ -304,9 +333,19 @@ class Room:
         if len(self.journal) > JOURNAL_KEPT:
             del self.journal[:len(self.journal) - JOURNAL_KEPT]
 
+    def forget_orders(self, seq: int) -> None:
+        """Texten i orderna till och med rad `seq` stryks (SP1): ingen sparad fil är så gammal att uppspelningen behöver
+        dem. Raderna står kvar, så att den ser att de saknas."""
+        for row in self.journal or ():
+            if row[0] > seq:
+                break
+            if row[3] == "order":
+                row[4] = None
+
     def note(self, n: int, text: str) -> dict:
         """Kaptenen på plats n skrev `fel <text>`: tiden, båten och texten (och var båten låg, för den som spelar upp
         området: följer uppspelningen sparfilen?). Säger inget till spelet."""
+        text = text[:MARK_CHARS]
         g = self.games[n]
         b = g.boat.state
         mark = {"t": g.world.time, "boat": n, "id": g.boat.id, "clock": g.clock_str(), "text": text,
@@ -323,8 +362,18 @@ class Room:
         if self.seats[n].connected:
             raise ValueError("platsen har en kapten")
         self.record(n, "ny", bag)
+        self.bots.pop(n, None)
         self.games[n] = game
         self.seats[n] = Seat(self, n)
+        return self.seats[n]
+
+    def extend(self, game) -> Seat:
+        """En plats till, åt en medbåt (`Sea.extend`, M10.2), i journalen."""
+        n = len(self.seats)
+        self.record(n, "medbat_plats")
+        if len(self.games) == n:            # `Sea.games` är ofta samma lista
+            self.games.append(game)
+        self.seats.append(Seat(self, n))
         return self.seats[n]
 
     def captain(self, n: int, who: str) -> None:
@@ -333,6 +382,12 @@ class Room:
         if (epoch := self.games[0].world.epoch) is not None:
             self.record(n, "kapten", who)
             epoch.captains[self.games[n].boat.id] = who
+
+    def avoid(self, n: int, at: list[float]) -> None:
+        """Båten på plats n går in långt från `at` (x, y), där kaptenens förra båt slutade (SF1, `server/nybat.py`). I journalen:
+        uppspelningen väljer samma plats."""
+        self.record(n, "undvik", at)
+        self.games[n].world.mission.setdefault("avoid", {})[self.games[n].boat.id] = at
 
     def world_state(self, state: dict) -> bool:
         """Världens läge ur lobbyn (V1, `campaign.WorldTheatre.world_state`). Ändrade det havet står det i journalen, så att
@@ -354,6 +409,15 @@ class Room:
         from .stations.harbor_officer import HarborOfficer
         self.record(n, "erbjud", list(what))
         self.games[n].station(HarborOfficer).welcome(what)
+
+    def sent_here(self, n: int, why: str) -> None:
+        """Staben valde havet åt den nya båten på plats n (IN1, `server/intradet.py`): skälet står i ordern."""
+        import dataclasses
+        from .scenario.varld import with_reason
+        self.record(n, "staben", why)
+        game = self.games[n]
+        game.scenario = dataclasses.replace(game.scenario, secret_order=with_reason(game.scenario.secret_order, why))
+        game.secret_order = game.scenario.secret_order
 
     # --- omplaceringen (A4): serverns beslut (`server/omplacering.py`) når båtarna här, i journalen för uppspelningen
     def _radio(self, n: int):
@@ -396,6 +460,32 @@ class Room:
         self.record(n, "lamnad")
         self.games[n].command(QUIT_CONFIRMED, by=BY_ROOM)
 
+    # --- medbåtarna (M10.2): servern bestämmer när (`server/medbatar.py`), rummet gör det, i journalen
+    def staff_in(self, n: int, seed: str) -> None:
+        """Den lediga båten på plats n går ut under stabens befäl, med en botkapten ur fröet `seed`."""
+        seat = self.seats[n]
+        if seat.claimed or not seat.resting or self.games[n].over or n in self.bots:
+            raise ValueError("platsen är inte ledig")
+        self.record(n, "medbat", seed)
+        self.bots[n] = medbatar.board(self.games[n], n, seed)
+
+    def staff_recall(self, n: int) -> None:
+        """Medbåten på plats n kallas hem och går ut själv."""
+        self.record(n, "medbat_hem")
+        medbatar.recall(self.games[n])
+
+    def staff_out(self, n: int) -> None:
+        """Medbåten på plats n tas ur havet genast (platsen behövs): dess patrull är avbruten, som när en kapten lämnar sin."""
+        self.record(n, "medbat_ut")
+        self.bots[n].lamna(self.games[n])
+        self.games[n].command(QUIT_CONFIRMED, by=BY_ROOM)
+
+    def step_bots(self) -> None:
+        """Botkaptenerna efter en sekund i havet, i platsernas ordning."""
+        for n in sorted(self.bots):
+            if not self.games[n].over and not self.seats[n].resting:
+                medbatar.step(self.bots[n], self.games[n])
+
     def take(self, token: str | None = None, any_free: bool = False, chart: str | None = None) -> Seat | None:
         """En plats åt en ny anslutning: den med nyckeln `token`, annars nästa som ingen haft. `any_free`
         (servern på samma dator): också en plats någon lämnat. `chart`: klientens fasta kort (`Seat.connect`).
@@ -405,9 +495,9 @@ class Room:
             if seat is None or seat.connected:
                 return None
         else:
-            seat = next((s for s in self.seats if not s.claimed), None)
+            seat = next((s for s in self.seats if not s.claimed and not s.staffed), None)
             if seat is None and any_free:
-                seat = next((s for s in self.seats if not s.connected), None)
+                seat = next((s for s in self.seats if not s.connected and not s.staffed), None)
         if seat is not None:
             seat.connect(chart)
         return seat
@@ -453,7 +543,7 @@ class Room:
         """Båtarna som ingen tagit förs av starpom medan den första kaptenen spelar; kaptenen som kommer tar
         befälet (`Seat.connect`)."""
         for s in self.seats:
-            if not s.claimed and not s.starpom and not s.resting:     # en ledig båt i vila väntar utanför havet
+            if not s.claimed and not s.starpom and not s.resting and not s.staffed:     # en ledig båt i vila väntar utanför havet
                 s.hand_over()
 
     def step(self, dt: float, now: float | None = None) -> int:
@@ -467,8 +557,13 @@ class Room:
 
     @property
     def in_sea(self) -> int:
-        """Båtarna i havet: inte slut och inte i vila (de som kostar att stega)."""
+        """Båtarna i havet: inte slut och inte i vila (de som kostar att stega), också medbåtarna."""
         return sum(1 for s, g in zip(self.seats, self.games) if not g.over and not s.resting)
+
+    @property
+    def staff_n(self) -> int:
+        """Medbåtarna i havet nu."""
+        return sum(1 for n in self.bots if not self.games[n].over and not self.seats[n].resting)
 
     def _live(self) -> list[tuple[Seat, Any]]:
         """De anslutna kaptenerna med en båt i havet."""
@@ -513,12 +608,12 @@ class Room:
     def scale(self) -> int:
         """Takten: den lägsta någon ansluten kapten valt (larm sänker den egna båtens till 1). Starpoms båtar
         räknas inte: den som spelar ensam ska kunna komprimera tiden. Med `shared_cap` och mer än en båt i havet
-        (också starpoms) högst så mycket: sömnen och mässen i 60× bara för den som är ensam i havet.
+        (också starpoms, men inte medbåtarna) högst så mycket: hyttens 60× bara för den kapten som är ensam i havet.
         Planens A3: en kapten utan order på `IDLE_SCALE_S` räknas inte (`_captains`), och den som ensam hållit havet
         under `HOLD_FLOOR` i `HOLD_MAX_S` räknas som `HOLD_FLOOR` (`_judge`)."""
         live = [max(g.time_scale, HOLD_FLOOR) if s.lifted else g.time_scale for s, g in self._captains()]
         scale = min(live) if live else 1
-        if self.shared_cap is not None and self.in_sea > 1:
+        if self.shared_cap is not None and self.in_sea - self.staff_n > 1:
             scale = min(scale, self.shared_cap)
         if self.world_cap is not None:
             scale = min(scale, self.world_cap)
@@ -528,6 +623,7 @@ class Room:
         """Så här många verkliga sekunder har gått: stega havet; antalet spelsekunder."""
         self.real_s += max(0.0, dt)
         self._judge()
+        self.tempo.tend()
         if not self.manned or self.over:
             self._acc = 0.0
             return 0
@@ -541,8 +637,8 @@ class Room:
                 self._scale_said = before
             for s, g in zip(self.seats, self.games):
                 if not g.over and not s.resting:
-                    g.room_scale = before   # takten havet går i (mässens motspelare räknar verklig tid med den)
                     g.tick()            # låstakten: havet går när alla bett om sekunden (`Sea.request`)
+            self.step_bots()
             self._acc -= 1.0
             n += 1
             if self.scale() < before:

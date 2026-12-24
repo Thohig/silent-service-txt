@@ -23,7 +23,7 @@ inte sparfilen, och är varningar; reglerna om havet, sanningens id:n och undant
 Felkod: 0 allt gick, 1 provet föll (lägg inte ut), 2 provet gick inte att köra (fel commit, de gamla filerna gick inte att bygga).
 
 Filen körs också av den gamla koden (`--bygg`, `--samla`): finns den i den gamla commiten används den versionen, som passar den
-koden. Därför bara standardbiblioteket på modulnivå, och ändras `plan.json` ska äldre planer gå att läsa.
+koden (`--egen`: den här kopians, för ett läge som bara den bygger). Därför bara standardbiblioteket på modulnivå, och ändras `plan.json` ska äldre planer gå att läsa.
 """
 from __future__ import annotations
 
@@ -194,9 +194,14 @@ def build(key: str, out: Path, minutes: float) -> None:
         total = minutes * 60
         bots.play(max(60.0, total - 1200))
         if len(roles) > 2:
+            a.message(3, _cmd("gå kojerna"))        # avdelning 2 som den hette före hytten (H4)
+            bots.play(5)
             a.leave(3, grace=False)                 # vilar efter en kvart med starpom i befälet
         bots.play(1080)
         if len(roles) > 2:
+            for text in ("starpom har befälet", "väck mig 04:30", "sov"):      # före hytten: kaptenen sover i kojen
+                a.message(2, _cmd(text))
+            bots.play(5)
             a.leave(2, grace=False)
         # en båt på väg till varje granne, och en till den första som lobbyn inte kvitterat
         posts, unsent = [], []
@@ -227,6 +232,7 @@ def build(key: str, out: Path, minutes: float) -> None:
                 a.message(1, _cmd(f"eld {tr}"))
         for text in ("skenmål", "periskopdjup", "kurs 200", "fel provets markering"):
             a.message(1, _cmd(text))
+        a.message(0, _cmd("mässen"))                # före hytten: vid kortbordet, mitt i given (en senare version säger nej)
         bots.play(5)
         a.save()
     finally:
@@ -428,6 +434,8 @@ def _play(area, plan: dict, hours: float, fel: list[str], varning: list[str]) ->
 
     def after() -> None:
         for n, g in enumerate(area.room.games):
+            if n == len(known):                     # en plats till, åt en medbåt
+                known.append(None)
             if known[n] is not g:                   # en ny båt på platsen
                 known[n] = g
                 orakel.attach(n)
@@ -765,13 +773,13 @@ def _stop(*_) -> None:
     raise SystemExit(2)
 
 
-def build_old(ref: str, tmp: Path, minutes: float, only: list[str] | None) -> tuple[str, dict]:
+def build_old(ref: str, tmp: Path, minutes: float, only: list[str] | None, own: bool = False) -> tuple[str, dict]:
     """Filerna från den gamla versionen i `tmp/data`; commiten och planen."""
     code, data = tmp / "kod", tmp / "data"
     code.mkdir()
     data.mkdir()
     sha = unpack(ref, code)
-    script = code / SELF if (code / SELF).exists() else ROOT / SELF
+    script = code / SELF if (code / SELF).exists() and not own else ROOT / SELF
     try:
         keys = [k for k in json.loads(run_self(script, code, "--omraden")) if not only or k in only]
         if not keys:
@@ -809,6 +817,8 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Provar att den nya koden läser sparfilerna från den utlagda versionen (docs/SERVER.md § 5)")
     p.add_argument("--fran", metavar="COMMIT", help="den utlagda versionen (standard: den pages.yml senast lade ut, med gh)")
     p.add_argument("--timmar", type=float, default=1.0, help="så länge spelas varje område vidare (spelets tid, standard 1; Actions kör 3)")
+    p.add_argument("--egen", action="store_true", help="bygg de gamla filerna med den här kopians skript: nya lägen att pröva "
+                   "(kaptenen i mässen och kojen) i en version som hade dem")
     p.add_argument("--gammal", type=float, default=30.0, help="så många spelminuter har den gamla versionen gått (standard 30)")
     p.add_argument("--omrade", action="append", help="bara det området (flera gånger går)")
     p.add_argument("--behall", action="store_true", help="låt filerna ligga kvar, och skriv var")
@@ -842,7 +852,7 @@ def main(argv: list[str] | None = None) -> int:
     tmp = Path(tempfile.mkdtemp(prefix="k114-"))
     try:
         ref = args.fran or deployed()
-        sha, plan = build_old(ref, tmp, args.gammal, args.omrade)
+        sha, plan = build_old(ref, tmp, args.gammal, args.omrade, args.egen)
         from_new = run_self(ROOT / SELF, ROOT, "--omraden")
         keys = [k for k in plan["omraden"] if k in json.loads(from_new)]
         print(f"sparfilerna från {sha[:9]} ({', '.join(plan['omraden'])}), byggda på {time.monotonic() - t0:.0f} s, "

@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import re
 
+from ...advice import Level
 from ...firecontrol import intercept
 from ...geo import angle_diff
 from ...reports import Quality
@@ -82,7 +83,7 @@ class WireMixin:
             if (self.now - r.launch_t) % GUIDE_STEP_S == 0 and self.now > r.launch_t:
                 self._steer(r, torp)
         if any(r.wired for r in self.in_water) and self.game.knowledge.torpedo_alarm(self.now):
-            self.suggest("cutwire", "torp.suggest.cut_wire", order="kapa tråden", cooldown=180)
+            self.suggest("cutwire", "torp.suggest.cut_wire", order="kapa tråden", cooldown=180, level=Level.SAVE)
 
     def _wire_vetoes(self, order: str) -> bool:
         """Ett annat förslag som sliter av tråden: gir över WIRE_MAX_TURN från skjutkursen, fart över

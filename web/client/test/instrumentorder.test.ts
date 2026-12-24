@@ -219,13 +219,13 @@ describe("mätarna i översikten och den stora vyn", () => {
     expect(c.knappar!.kort.hidden).toBe(true);
   });
 
-  it("inga klick efter slutet, i mässen, i ett annat rum eller innan befälet", () => {
+  it("inga klick efter slutet, i hytten, i ett annat rum eller innan befälet", () => {
     const { skarm, spel, order, lage } = duell();
     const prova = () => {
       matare(skarm.oversikt.el, "gyro").vid("click", 90);
       for (const b of skarm.oversikt.knappar!.el.querySelectorAll("button")) b.click();
     };
-    for (const rum of ["mess", "cabin", "torn", "maskinrum"]) {
+    for (const rum of ["cabin", "torn", "maskinrum"]) {
       lage({ captain_at: rum });
       prova();
       expect(order, rum).toEqual([]);

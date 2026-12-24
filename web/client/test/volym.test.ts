@@ -128,7 +128,7 @@ describe("volymerna i mixern", () => {
 describe("volymerna i inställningarna och i spelet", () => {
   it("raderna ändras med Enter och pilarna, och larmen stannar på 50 %", () => {
     const andrat: number[] = [];
-    const s = new Installningar({ varde: standard(), andra: (i) => andrat.push(i.volym.larm), senastFro: null, ryskRost: true });
+    const s = new Installningar({ varde: standard(), andra: (i) => andrat.push(i.volym.larm), senastFro: null });
     s.markera("larm");
     expect(s.el.textContent).toContain("Lägst 50 %");
     for (let i = 0; i < 4; i++) expect(s.tangent(tangent("ArrowLeft"))).toBe(true);
@@ -154,7 +154,7 @@ describe("volymerna i inställningarna och i spelet", () => {
     expect(ljud.volymer.larm).toBe(75);
     await vanta();
     expect(ctx.spelar("larm/attention")).toHaveLength(1);
-    k.andraInstallning({ ...k.installning, sprak: "sv" });         // en annan inställning: inget prov
+    k.andraInstallning({ ...k.installning, niva: "allt" });         // en annan inställning: inget prov
     await vanta();
     expect(ctx.kallor.filter((x) => x.buffer?.namn === "larm/attention")).toHaveLength(1);
     k.ljudet(false);

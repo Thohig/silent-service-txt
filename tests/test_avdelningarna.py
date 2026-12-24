@@ -17,10 +17,8 @@ from sim.orders import REST_SCALE
 from sim.remote import RemoteGame
 from sim.scenario import build_scenario
 from sim.stations import NavigationStation
-from sim.stations.mess import MESS_SCALE
 from sim.stations.officer import OfficerStation
 from sim.stations.sonar_room import SonarRoom
-from sim.stations.starpom import FirstOfficer
 from sim.stations.torpedo_room import TorpedoRoom
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,7 +47,7 @@ def _alarm(g):
 # ------------------------------------------------------------------ gå
 @pytest.mark.parametrize("order,room", [
     ("gå 1", "torpedrum"), ("gå torpedrummet", "torpedrum"), ("ga till torpedrummet", "torpedrum"),
-    ("gå 2", "kojer"), ("gå till kojerna", "kojer"), ("gå 4", "radiohytt"), ("gå radiohytten", "radiohytt"),
+    ("gå 4", "radiohytt"), ("gå radiohytten", "radiohytt"),
     ("gå avdelning 5", "maskinrum"), ("gå till maskinrummet", "maskinrum"), ("gå tornet", "torn"), ("gå upp i tornet", "torn"),
 ])
 def test_the_captain_goes_to_a_room_and_keeps_the_command(order, room):
@@ -81,12 +79,10 @@ def test_a_room_that_is_not_there_is_refused():
     assert _at(g) == "central" and any("avdelningarna är 1–5" in r.text for r in reports)
 
 
-def test_go_to_the_mess_is_the_mess_order_and_the_old_words_still_mean_the_reports():
+def test_the_cabin_is_compartment_two_and_the_old_words_still_mean_the_reports():
     g, reports = _game()
-    g.command("gå mässen")
-    assert _at(g) == "mess" and g.status().command == "starpom" and g.rooms().at == "kojer"
-    g.command("gå 2")                                           # från bordet till kojen: starpom behåller befälet
-    assert _at(g) == "cabin" and g.status().command == "starpom" and g.time_scale == 1
+    g.command("gå 2")
+    assert _at(g) == "cabin" and g.status().command == "starpom" and g.rooms().at == "kojer" and g.time_scale == 1
     g.command("gå 3")
     assert _at(g) == "central" and g.status().command == "captain"
     g.command("torpedrum")                                      # utan gå: torpedrummets rapport, som förut
@@ -95,7 +91,7 @@ def test_go_to_the_mess_is_the_mess_order_and_the_old_words_still_mean_the_repor
 
 def test_orders_and_the_phone_work_in_every_room():
     g, reports = _game()
-    for room in ("gå 1", "gå 2", "gå 4", "gå 5", "gå tornet"):
+    for room in ("gå 1", "gå 4", "gå 5", "gå tornet"):
         g.command(room)
         g.command("kurs 090")
         assert g.boat.state.ordered_course == 90
@@ -106,10 +102,11 @@ def test_orders_and_the_phone_work_in_every_room():
     assert any(r.type == "off.situation" for r in reports)
 
 
-def test_starpom_keeps_the_command_when_the_captain_walks_and_the_card_time_ends():
+def test_starpom_keeps_the_command_when_the_captain_walks_and_the_cabins_time_ends():
     g, _ = _game()
-    g.command("mässen")
-    assert g.time_scale == MESS_SCALE
+    g.command("gå hytten")
+    g.command("tid 60")
+    assert g.time_scale == 60
     g.command("gå 1")
     assert _at(g) == "torpedrum" and g.status().command == "starpom" and g.time_scale <= REST_SCALE
     _alarm(g)                                                   # fara: högtalaren, och kaptenen är i centralen
@@ -255,23 +252,6 @@ def test_nobody_calls_him_in_the_central_or_when_he_is_looking_out():
         assert not any(r.type == "off.call_room" for r in reports), room
 
 
-def test_silence_in_the_boat_stops_the_cards():
-    g, reports = _game("ovning")
-    g.command("mässen")
-    xo = g.station(FirstOfficer)
-    g.station(OfficerStation).hushed = True
-    g.command("spela vidare")
-    table = [list(p) for p in xo.cards.table]
-    hands = [len(h) for h in xo.cards.hands]
-    g.command("lägg 1")
-    for _ in range(3):
-        xo._mess_update()
-    assert [list(p) for p in xo.cards.table] == table and [len(h) for h in xo.cards.hands] == hands
-    for _ in range(4):
-        g.tick()
-    assert any(r.type == "mess.refused" and "Tystnad" in r.text for r in reports)
-
-
 # ------------------------------------------------------------------ det som märks
 def test_what_is_felt_comes_from_the_boats_own_state():
     g, _ = _game()
@@ -377,22 +357,6 @@ def test_the_cues_are_the_clients_sounds():
     assert used <= mix | elsewhere, used - mix - elsewhere
     assert mix <= used, mix - used
     assert names == mix | elsewhere, names - mix - elsewhere
-
-
-def test_the_mess_is_heard_until_the_boat_is_silent():
-    g, _ = _game()
-    g.command("gå kojerna")
-    cues = lambda: {c.name for c in g.rooms().cues}  # noqa: E731
-    assert "sorl" in cues()
-    g.command("mässen")
-    assert {"sorl", "kort_blandas", "kort_laggs"} <= cues()
-    from sim.stations.officer import OfficerStation
-    g.station(OfficerStation).hushed = True
-    g.invalidate_views()
-    assert "sorl" not in cues()
-    for _ in range(130):
-        g.tick()
-    assert "kort_blandas" not in cues()
 
 
 # ------------------------------------------------------------------ över nätet och i sparfilen

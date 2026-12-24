@@ -40,7 +40,7 @@ function spela(status: Partial<StatusSnapshot>, sv = tavla()) {
     skarm.sandning(spel, []);
   };
   lage({ command: "captain", over: false, depth: 12, flooding: 0, leak_rate: 0, repairing: null, hull: 1, pumps: null,
-    propulsion: "turbine", reactor: "online", transmitting: false, sleeping: false, cards: null, ...status }, sv);
+    propulsion: "turbine", reactor: "online", transmitting: false, ...status }, sv);
   const v = () => skarm.vy as Avdelningar;
   const synliga = () => (v().knappar!.el.hidden ? [] : [...v().knappar!.el.querySelectorAll<HTMLButtonElement>("button")]
     .filter((b) => !b.closest("[hidden]")));
@@ -111,17 +111,12 @@ describe("rummen", () => {
     expect(skal(s.knapp("drift"))).toContain("reaktorn");
   });
 
-  it("kojerna och hytten: mässen, och sova först när starpom har befälet; vid bordet inga knappar", () => {
-    const s = spela({ captain_at: "kojer" });
-    expect(s.ord()).toEqual(["Mässen", "Sov"]);
-    expect(skal(s.knapp("sov"))).toContain("lämna befälet först");
-    s.lage({ captain_at: "cabin", command: "starpom" });
-    expect(skal(s.knapp("sov"))).toBeNull();
-    s.knapp("sov").click();
-    s.knapp("massen").click();
-    expect(s.order).toEqual(["sov", "mässen"]);
-    s.lage({ captain_at: "mess" });
+  it("hytten har skrivbordet i stället för knappar för rummet", () => {
+    const s = spela({ captain_at: "cabin", command: "starpom" });
     expect(s.ord()).toEqual([]);
+    expect(s.v().skrivbord!.el.hidden).toBe(false);
+    s.lage({ captain_at: "maskinrum", command: "captain" });
+    expect(s.v().skrivbord!.el.hidden).toBe(true);
   });
 
   it("inga knappar i centralen, efter slutet eller under en överfart", () => {

@@ -66,12 +66,11 @@
   --c-larm-hot: #ff5f5f; --c-larm-brand: #ffaf00;
   --roll-sonar: #5fd7ff; --roll-navigator: #87ff87; --roll-plot: #ff87ff; --roll-engineer: #ffaf5f; --roll-torpedo: #ff5f5f;
   --roll-officer: #a0c0ff; --roll-radio: #d0a8ff; --roll-starpom: #f0f0b0; --roll-trim: #8fd7c6;
-  /* hytten och mässen: trä, mässing och lampsken; kortbordets duk */
+  /* hytten: trä, mässing och lampsken */
   --h-vagg: #3a3024; --h-golv: #2a2219;
   --h-text: #e8dcb8; --h-dim: #a09070; --h-lampa-pa: #ffaf00;
   --h-lampa-ring: #ff5f5f; --h-sken: #f0c060;
-  --h-duk: #1e3a26; --h-duk-kant: #5e4a2e; --h-kort: #f4eedc; --h-kort-text: #1a160c; --h-kort-rod: #a02020;
-  --h-baksida: #7a2a2a; --h-spelbar: #f0c674; --h-tur: #f0d070; --h-plat: #a08850; --h-plat-text: #1a160c;
+  --h-plat: #a08850; --h-plat-text: #1a160c;
   /* utsikten: himlen efter ljuset, sjön, land och is, fartygen, lanternorna, okularet och bryggan */
   --ut-himmel-dag: #9fc0d8; --ut-himmel-skymning: #5a6f96; --ut-himmel-nautisk: #2c3a5c; --ut-himmel-natt: #0d1420;
   --ut-ljus-dag: #dfe8ea; --ut-ljus-skymning: #e0a070; --ut-ljus-nautisk: #4a5a8a; --ut-ljus-natt: #1c2636;
@@ -150,8 +149,7 @@ body[data-farger=morka] {
   --h-vagg: #1e1913; --h-golv: #15110c;
   --h-text: #d8cca8; --h-dim: #8a7c60; --h-lampa-pa: #f0a000;
   --h-lampa-ring: #f05a50; --h-sken: #c09840;
-  --h-duk: #13261a; --h-duk-kant: #3e3220; --h-kort: #d8d2c0; --h-kort-text: #14110a; --h-kort-rod: #8a1c1c;
-  --h-baksida: #5a1e1e; --h-spelbar: #f0c674; --h-tur: #e0c060; --h-plat: #8a7444; --h-plat-text: #14110a;
+  --h-plat: #8a7444; --h-plat-text: #14110a;
   /* utsikten i mörkt: samma hav, dämpat */
   --ut-himmel-dag: #7f9ab0; --ut-himmel-skymning: #46587a; --ut-himmel-nautisk: #222e4a; --ut-himmel-natt: #080d16;
   --ut-ljus-dag: #b8c4c8; --ut-ljus-skymning: #b8845c; --ut-ljus-nautisk: #3c4a72; --ut-ljus-natt: #141c28;
@@ -214,8 +212,7 @@ body.rott {
   --h-vagg: #1f0b09; --h-golv: #140706;
   --h-text: #ffb0a0; --h-dim: #b8574c; --h-lampa-pa: #ff9060;
   --h-lampa-ring: #ff3020; --h-sken: #b05050;
-  --h-duk: #1a0806; --h-duk-kant: #3a1410; --h-kort: #e8a090; --h-kort-text: #1a0806; --h-kort-rod: #6a0c08;
-  --h-baksida: #5a1e1a; --h-spelbar: #ff8a7a; --h-tur: #ffc8b8; --h-plat: #5a2a24; --h-plat-text: #ffb0a0;
+  --h-plat: #5a2a24; --h-plat-text: #ffb0a0;
   --ut-himmel-dag: #3a1410; --ut-himmel-skymning: #2a0f0c; --ut-himmel-nautisk: #1f0b09; --ut-himmel-natt: #0b0605;
   --ut-ljus-dag: #5a2a24; --ut-ljus-skymning: #6a2c25; --ut-ljus-nautisk: #3a1410; --ut-ljus-natt: #1a0b09;
   --ut-glod-skymning: #8a3a2a; --ut-glod-nautisk: #5a2a24; --ut-stjarna: #b8574c; --ut-sol: #ffc8b8; --ut-sol-lag: #ff9060;
@@ -503,6 +500,15 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 .svep th { color: var(--blek); font-weight: 400; }
 
 .platser { display: flex; gap: 16px; font-size: var(--text-liten); color: var(--dim); }
+.havsrad { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+/* tiden i ett delat hav (KM4): varför den går långsammare, och frågan om fortare */
+.taktrad { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--text-liten); color: var(--dim); }
+.taktrad[hidden] { display: none; }
+.batnamn { white-space: nowrap; }
+.taktrad .taktfraga { color: var(--ljus); font-weight: 700; }
+.taktknapp { font: var(--text-liten) var(--sans); padding: 2px 10px; }
+.mobilspel .taktrad { padding: 4px 12px; }
+.mobilspel .taktknapp { min-height: 44px; padding: 0 16px; }
 .plats.egen { color: var(--ljus); }
 .plats.borta { color: var(--order); }
 .plats.vila { color: var(--order); opacity: .7; font-style: italic; }
@@ -536,7 +542,7 @@ input.order:focus { border-color: var(--order); }
 .spel > .huvudrad { grid-row: 2; }
 .spel > .mitt { grid-row: 3; }
 .spel > .logg { grid-row: 4; }
-.spel > .platser { grid-row: 5; }
+.spel > .havsrad { grid-row: 5; }
 .spel > .orderrad { grid-row: 6; }
 .logg { flex-direction: column; }
 .spel.loggbok-nere > .mitt, .spel.loggbok-nere > .djup { display: none; }
@@ -638,6 +644,7 @@ input.order:focus { border-color: var(--order); }
 .startmeny .avdelning > :first-child { min-width: 0; white-space: pre-wrap; }   /* en lång rubrik bryts, den klipps aldrig */
 .startmeny .avdelning .streck { flex: 1; border-bottom: 1px solid var(--m-rule); margin: 0 1ch .68em 0; }
 .startmeny .val { display: flex; cursor: pointer; padding-left: 2ch; }
+.startmeny .lista [hidden] { display: none; }          /* också på datorn: .val har display */
 .startmeny .val .etikett { width: var(--m-etikett); overflow: hidden; text-overflow: ellipsis; }
 .startmeny .val .langd { width: 9ch; text-align: right; color: var(--m-dim); }
 .startmeny .val.fet { font-weight: 700; padding-left: 0; }
@@ -1164,7 +1171,7 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
   .batremsa .forkortningar .punkt { color: var(--order); }
 }
 
-/* ---- avdelningarna (R1): rummen som text, och mässen (5.3) som kortbordets duk med korten ---- */
+/* ---- avdelningarna (R1): rummen som text, och hytten med skrivbordet ---- */
 .avdelningar { position: relative; display: flex; flex-direction: column; gap: var(--mellan); min-height: 0; overflow: hidden;
   background: var(--h-vagg); color: var(--h-text); border-radius: var(--radie); padding: 0 var(--luft) var(--mellan); }
 .avdelningar [hidden] { display: none !important; }
@@ -1175,7 +1182,6 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .avdelningar .rumsrubrik b { color: var(--h-text); letter-spacing: .06em; }
 .avdelningar .lapp .resrad { margin-top: .3em; }
 .avdelningar .rumsrader { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: var(--luft) 0; }
-.avdelningar.i-massen .rumsrader { flex: 0 0 auto; padding: 0; }
 .avdelningar .rumsrader p { max-width: 90ch; margin: 0 0 .5em; }
 .avdelningar .rumsrader .t-dim, .avdelningar .marks { color: var(--h-dim); }
 .avdelningar .rumsrader .t-warn { color: var(--h-lampa-pa); }
@@ -1190,6 +1196,22 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .avdelningar .knappar.smal .orderknapp.galler { color: var(--h-lampa-pa); border-color: var(--h-lampa-pa); }
 .avdelningar .knappar.smal .orderknapp[aria-disabled=true] { background: none; color: var(--h-dim); border-color: var(--h-dim); }
 @media (prefers-reduced-motion: reduce) { .avdelningar .samtal.ringer .plat { animation: none; } }
+/* skrivbordet i hytten (H3): papperen till vänster, knapparna till höger */
+.avdelningar.vid-skrivbordet .rumsrader { flex: none; padding: 0; }
+.avdelningar .skrivbord { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto; gap: var(--mellan) calc(2 * var(--luft)); }
+.avdelningar .skrivbord .papper { background: var(--h-golv); padding: var(--luft); }
+.skrivbord .papper p { margin: 0 0 .4em; }
+.skrivbord .papper .etikett { color: var(--h-dim); }
+.skrivbord .papper .t-warn { color: var(--h-lampa-pa); }
+.skrivbord .papper .t-alarm { color: var(--h-lampa-ring); font-weight: 700; }
+.avdelningar .skrivbord .knappar { display: flex; flex-direction: column; align-items: stretch; gap: var(--mellan); margin: 0; grid-row: 1 / 3; grid-column: 2; }
+.avdelningar .skrivbord .knappgrupp { display: flex; flex-direction: row; align-items: baseline; gap: var(--mellan); }
+.avdelningar .skrivbord .gruppnamn { flex: 0 0 8em; color: var(--h-dim); font-size: var(--text-liten); }
+.avdelningar .skrivbord .vyknappar { grid-row: 2; display: flex; flex-wrap: wrap; gap: var(--mellan); }
+.avdelningar .skrivbord .orderknapp { flex: none; padding: 4px 10px; background: var(--h-golv); color: var(--h-text); border: 1px solid var(--h-dim); font: inherit; }
+.avdelningar .skrivbord .orderknapp.galler { color: var(--h-lampa-pa); border-color: var(--h-lampa-pa); }
+.avdelningar .skrivbord .orderknapp[aria-disabled=true] { background: none; color: var(--h-dim); }
 .avdelningar .rumsfot { font-size: var(--text-liten); color: var(--h-dim); white-space: nowrap; overflow: hidden; }
 .avdelningar .rumsfot b { color: var(--h-text); }
 .avdelningar .durkskylt { background: var(--h-plat); color: var(--h-plat-text); font-weight: 700; padding: 0 6px; }
@@ -1207,34 +1229,6 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .avdelningar .lapp .vem { font-weight: 700; margin-top: var(--mellan); }
 .avdelningar .lapp .citat { font-style: italic; color: var(--h-dim); }
 .avdelningar .lapp .vantar { color: var(--h-dim); margin-top: var(--mellan); }
-/* mässen: duken, motspelarnas baksidor, omgångens par, leken med trumfen och kaptenens numrerade hand */
-.avdelningar .bord { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--luft); background: var(--h-duk);
-  border: 6px solid var(--h-duk-kant); border-radius: 18px; padding: var(--luft) calc(2 * var(--luft)); overflow: hidden; }
-.avdelningar .motspelarna { display: flex; justify-content: space-between; gap: var(--luft); }
-.avdelningar .motspelare, .avdelningar .egen { display: flex; align-items: center; gap: var(--mellan); min-height: 3.2em; }
-.avdelningar .marke { color: var(--h-tur); width: 1ch; }
-.avdelningar .kortrad { display: flex; }
-.avdelningar .kortrad .kort + .kort { margin-left: -18px; }
-.avdelningar .kort { display: inline-flex; align-items: center; justify-content: center; width: 2.6em; height: 3.6em;
-  border-radius: 4px; background: var(--h-kort); color: var(--h-kort-text); font: 700 var(--text) var(--mono);
-  border: 1px solid var(--h-duk-kant); }
-.avdelningar .kort.rod { color: var(--h-kort-rod); }
-.avdelningar .kort.baksida { background: var(--h-baksida); background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--h-duk-kant) 3px 4px); }
-.avdelningar .duken { flex: 1; display: flex; align-items: center; gap: calc(3 * var(--luft)); min-height: 0; }
-.avdelningar .leken { position: relative; display: flex; align-items: center; gap: 2px; }
-.avdelningar .leken .trumf { transform: rotate(90deg); margin-left: -10px; }
-.avdelningar .leken .antal { color: var(--h-dim); margin-left: var(--mellan); }
-.avdelningar .trumffarg { color: var(--h-tur); font-size: 1.6em; }
-.avdelningar .omgangen { display: flex; flex-wrap: wrap; gap: var(--luft); }
-.avdelningar .par { position: relative; width: 3.4em; height: 4.4em; }
-.avdelningar .par .forsvar { position: absolute; left: .8em; top: .8em; }
-.avdelningar .handen { display: flex; flex-wrap: wrap; gap: var(--mellan); }
-.avdelningar .handkort { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-.avdelningar .handkort .nummer { color: var(--h-dim); font-size: var(--text-liten); }
-.avdelningar .handkort.spelbar .nummer { color: var(--h-spelbar); }
-.avdelningar .handkort.spelbar .kort { border: 2px solid var(--h-spelbar); transform: translateY(-4px); }
-.avdelningar .tur { color: var(--h-tur); font-weight: 700; }
-.avdelningar .givar { color: var(--h-dim); font-size: var(--text-liten); }
 
 /* ---- mobilvyn (MV1, mobil/): bara på en telefon (telefon.ts); datorns regler ovanför rörs inte ----
    Skärmen fyller den synliga ytan (mobil/yta.ts sätter --yta-hojd när tangentbordet är uppe), tryckytorna är minst 44 px,
@@ -1302,8 +1296,12 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .styr .knappgrupp:first-child .knapppar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mobilspel .styr .knappgrupp:first-child .orderknapp { padding: 8px 2px; }
 .mobilspel .hytt .knappar.smal .knapppar { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.mobilspel .skrivbord { margin-top: 14px; }
+.mobilspel .skrivbord .knappar { display: flex; flex-direction: column; gap: 12px; }
+.mobilspel .skrivbord .knapppar { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+.mobilspel .skrivbord .orderknapp { padding: 8px 4px; }
 .mobilspel .tryckkort { max-width: min(60ch, calc(100vw - 8px)); box-sizing: border-box; font-size: 13px; padding: 5px 10px; }   /* platsen: tryck.ts */
-.mobilspel .knappkort:not(.tryckkort) { left: 10px !important; right: 10px; top: auto !important; bottom: calc(env(safe-area-inset-bottom) + 64px); max-width: none; font-size: 14px; padding: 8px 12px; }
+.mobilspel .knappkort:not(.tryckkort) { left: 10px !important; right: 10px; max-width: none; font-size: 14px; padding: 8px 12px; pointer-events: auto; }   /* höjden: knappar.ts */
 /* Läget */
 .mobilspel .laget { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .mobilspel .lagesrad { flex: none; background: var(--c-tak); padding: 4px 10px; color: var(--c-namn); font-size: 13px; }
@@ -1379,6 +1377,8 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
   .mobilspel .ruta > .text { max-height: 5.6em; overflow-y: auto; }
   .mobilspel > .senaste { grid-row: 3; grid-column: 2; align-self: start; }
   .mobilspel .tryckkort { max-width: min(60ch, calc(100vw - 226px)); }     /* ryms bredvid frågans spalt */
+  .mobilspel .knappkort:not(.tryckkort) { right: 220px; }
+  .mobilspel:is([data-flik=utsikt], [data-flik=sonar]) .knappkort:not(.tryckkort) { left: 108px !important; }     /* och knapparnas */
   .mobilspel .senaste > span { -webkit-line-clamp: 6; }
   .mobilspel > .fjarrknapp { grid-row: 5; grid-column: 1 / -1; }
   .mobilspel > .flikar { grid-row: 5; grid-column: 1 / -1; }
@@ -1437,3 +1437,160 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .startmeny.telefon input { font-size: 16px; min-height: var(--tryck); box-sizing: border-box; }
 @media (orientation: landscape) { .startmeny.telefon .remsa, .startmeny.telefon .hemlig .sv { display: none; } }
 .telefon .laddar button { min-height: var(--tryck); }
+
+/* ---- världskartan (V3): samma blad ombord, i menyn och på telefonen, i sjökortets färger ---- */
+.varldskarta { display: flex; flex-direction: column; gap: var(--mellan); min-height: 0; height: 100%; box-sizing: border-box; outline: none;
+  background: var(--k-papper); color: var(--k-text); border-radius: var(--radie); padding: var(--luft); overflow: hidden; }
+.varldskarta [hidden] { display: none !important; }
+.vk-rubrik { font-size: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vk-rubrik b { letter-spacing: .06em; margin-right: 1ch; }
+.vk-duk { flex: 1 1 0; min-height: 0; min-width: 0; }
+.vk-ram { fill: none; stroke: var(--k-ram); stroke-width: 1; }
+.vk-karta { display: block; width: 100%; height: 100%; }
+.vk-karta text { font-family: inherit; fill: var(--k-text); stroke: var(--k-papper); stroke-width: 4; paint-order: stroke; stroke-linejoin: round; }
+.vk-land path { fill: var(--k-land); stroke: var(--k-kust); stroke-width: 1.2; stroke-linejoin: round; }
+.vk-vag { fill: none; stroke: var(--k-farled); stroke-width: 2; stroke-dasharray: 9 6; }
+.vk-pass circle { fill: var(--k-papper); stroke: var(--k-punkt); stroke-width: 2; }
+.vk-karta .vk-passnamn { font-size: 13px; font-style: italic; fill: var(--k-punkt); }
+.vk-hav { cursor: pointer; }
+.vk-traff { fill: transparent; }
+.vk-punkt { fill: var(--k-papper); stroke: var(--k-text); stroke-width: 2; }
+.vk-hav.valt .vk-punkt { fill: var(--k-punkt); stroke: var(--k-punkt); }
+.vk-karta .vk-havnamn { font-size: 19px; font-weight: 700; }
+.vk-hav.valt .vk-havnamn { fill: var(--k-punkt); }
+.vk-karta .vk-namn { font-size: 15px; }
+.vk-karta .egen { fill: var(--k-egen); font-weight: 700; }
+.vk-karta .dampad { fill-opacity: .55; }
+.vk-karta .vk-skala { font-size: 13px; font-style: italic; }
+.vk-bat path { fill: var(--k-papper); stroke: var(--k-egen); stroke-width: 1.6; }
+.vk-bat.egen path { fill: var(--k-egen); }
+.vk-bat.dampad path { stroke-opacity: .55; }
+.vk-karta.smal .vk-havnamn, .vk-karta.smal .vk-antal { font-size: 23px; }
+.vk-karta.smal .vk-skala { font-size: 19px; }
+.vk-blad { flex: 1 1 0; min-height: 0; display: flex; gap: calc(2 * var(--luft)); }
+.vk-text { flex: none; width: 36ch; overflow-y: auto; display: flex; flex-direction: column; gap: var(--luft); }
+.vk-val { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.vk-val button { font: inherit; text-align: left; padding: 2px 10px; background: none; color: var(--k-text); border: 1px solid var(--k-ram);
+  border-radius: var(--radie); cursor: pointer; }
+.vk-val button[aria-pressed=true] { background: var(--k-text); color: var(--k-papper); }
+.vk-om h3, .startmeny .vk-om h3 { font: inherit; font-weight: 700; margin: 0 0 .3em; }
+.vk-om p, .startmeny .varldskarta p, .vk-not { margin: 0 0 .4em; max-width: none; }
+.vk-not { color: var(--k-text); font-style: italic; }
+.vk-fot { flex: none; margin: 0; }
+
+/* ---- mobilvyn, MV2: sex flikar, centralen, utsikten och sonarn. Knapparna står överst (liggande: till vänster), så att
+   en fråga som kommer aldrig flyttar dem ---- */
+.mobilspel .flikar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.mobilspel .flikar button { font-size: min(13px, 3.1vw); padding: 0 1px; }
+.mobilspel .stationer { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.mobilspel .station { min-height: 64px; font: 600 15px/1.2 var(--mono); background: var(--c-vagg); color: var(--c-text); border-color: var(--c-lucka); }
+.mobilspel .flik.utsikt, .mobilspel .flik.sonar { padding: 0; border-radius: 0; overflow: hidden; }
+.mobilspel .flik [hidden] { display: none !important; }
+.mobilspel svg.utsiktbild, .mobilspel svg.horisontremsa, .mobilspel .sonarskarm { touch-action: none; }
+.mobilspel .bildknappar, .mobilspel .sonarknappar, .mobilspel .sonarkontakt { flex: none; padding: 6px; background: var(--c-tak); }
+.mobilspel .bildknappar { display: flex; flex-direction: column; gap: 6px; }
+.mobilspel .bildknappar .knappar.smal .knapppar, .mobilspel .egna, .mobilspel .sonarknappar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mobilspel .bildknappar .knappar.smal .orderknapp, .mobilspel .egna .orderknapp, .mobilspel .sonarknappar .orderknapp, .mobilspel .sonarkontakt .knappar.smal .orderknapp { padding: 4px 1px; font-size: 12px; color: var(--c-text); border-color: var(--c-lucka); min-width: 0; }
+.mobilspel .sonarknappar .orderknapp[aria-pressed=true] { color: var(--c-order); border-color: var(--c-order); }
+.mobilspel .sonarkontakt { padding-top: 0; }
+.mobilspel .sonarkontakt .knappar.smal .knapppar { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mobilspel .sonarkontakt.ingen > * { visibility: hidden; }
+.mobilspel .utsiktrubrik .hjalp, .mobilspel .sonarrubrik .tangentrad, .mobilspel .sonarrader { display: none; }
+.mobilspel .utsiktrubrik, .mobilspel .sonarrubrik { flex: none; }
+.mobilspel .utsiktrubrik .rubrik, .mobilspel .sonarrubrik .rubrik { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mobilspel .utsikt .datarad, .mobilspel .sonarom { flex: none; box-sizing: border-box; height: 44px; padding: 4px 10px; background: var(--falt); color: var(--ljus); font-size: 13px;
+  line-height: 18px; overflow: hidden; }
+.mobilspel .utsikt .tornet { max-height: 3em; overflow-y: auto; font-size: 13px; }
+.mobilspel .luren { flex: none; padding: 4px 10px; }
+.mobilspel .sonar footer { display: none; }
+.mobilspel .sonar.med-tecken footer { display: flex; max-height: 35%; overflow-y: auto; }
+.baringsstreck line { stroke: var(--s-fora); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.baringsstreck text { font-weight: 700; paint-order: stroke; stroke: var(--s-skarm); stroke-width: 4px; }
+@media (orientation: landscape) {
+  /* den breda bilden: spalten till höger bara när besättningen frågar, och den senaste raden bredvid texten under bilden */
+  .mobilspel:is([data-flik=utsikt], [data-flik=sonar]):not(:has(.fraga > *)) { grid-template-columns: minmax(0, 1fr) 0; }
+  .mobilspel:is([data-flik=utsikt], [data-flik=sonar]):not(:has(.fraga > *)) > .senaste { grid-row: 4; grid-column: 1; align-self: end; justify-self: end; width: 50%; height: 44px;
+    min-height: 44px; padding: 3px 8px; font-size: 12px; z-index: 1; overflow: hidden; }
+  .mobilspel:is([data-flik=utsikt], [data-flik=sonar]):not(:has(.fraga > *)) > .senaste > span { -webkit-line-clamp: 2; }
+  .mobilspel:not(:has(.fraga > *)) :is(.utsikt .datarad, .sonarom) { width: calc(50% - 50px); }
+  .mobilspel .flik.utsikt, .mobilspel .flik.sonar { position: relative; padding-left: 100px; }
+  .mobilspel .bildknappar, .mobilspel .sonarknappar { position: absolute; left: 0; top: 0; bottom: 0; width: 100px; box-sizing: border-box; overflow-y: auto; }
+  .mobilspel .bildknappar .knappar.smal .knapppar, .mobilspel .egna, .mobilspel .sonarknappar { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; }
+  .mobilspel .bildknappar { padding: 6px 3px; }     /* "Periskopdjup" ryms */
+  .mobilspel .sonarkontakt { padding: 0 0 0 4px; }
+}
+
+/* ---- mobilvyn, MV3: centralen som rummet, avdelningarna, ubåten och världskartan ---- */
+.mobilspel .stationer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mobilspel .station { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 4px; }
+.mobilspel .station .under { font-weight: 400; font-size: 12px; color: var(--c-namn); }
+.mobilspel .st-utsikt { grid-column: 1 / -1; }
+.mobilspel .filterrad, .mobilspel .vyknappar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; }
+.mobilspel .filterrad { flex: none; justify-content: space-between; font-size: 13px; }
+.mobilspel .filterrad .orderknapp { flex: none; }
+.mobilspel .vyknappar { flex-wrap: wrap; padding: 8px 0 0; }
+.mobilspel .logg.bara-telegram.utan-remsor .tomt { display: block; }
+.mobilspel .ubatknappar { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 6px; background: var(--c-tak); }
+.mobilspel .ubatknappar .orderknapp { grid-column: span 3; padding: 4px 1px; font-size: 13px; color: var(--c-text); border-color: var(--c-lucka); }
+.mobilspel .ubatknappar .orderknapp:nth-child(n + 3) { grid-column: auto / span 3; }
+.mobilspel .ubatknappar .orderknapp[aria-pressed=true] { color: var(--c-order); border-color: var(--c-order); }
+.mobilspel .flik.ubat { padding: 0; border-radius: 0; overflow: hidden; }
+.mobilspel .flik.varldskarta { padding: 6px 10px 0; border-radius: 0; overflow: hidden; }
+.mobilspel .i-centralen > :not(.hemma, .knappar, .samtal) { display: none; }
+.mobilspel .ubatrubrik { flex: none; font-size: 12px; }
+.mobilspel .ubatrubrik .skalrad, .mobilspel .ubat .forklaring, .mobilspel .ubat .kropp > .tavla { display: none; }
+.mobilspel .ubat .kropp { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.mobilspel .ubat .hela { display: none; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 6px 10px; font-size: 13px; line-height: 1.5; }
+.mobilspel .visar-tavlan .hela { display: block; }
+.mobilspel .visar-tavlan .kropp { display: none; }
+.mobilspel .flik.avdelningar { overflow-y: auto; border-radius: 0; font-size: 14px; }
+.mobilspel .avdelningar .rumsrader { flex: none; overflow: visible; }
+.mobilspel .avdelningar .knappar.smal { flex: none; }
+.mobilspel .avdelningar .knappar.smal .knapppar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mobilspel .avdelningar .knappar.smal .orderknapp { padding: 4px 1px; font-size: 13px; }
+.mobilspel .avdelningar .rumsknappar .knappar.smal .knapppar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mobilspel .avdelningar .rumsfot, .mobilspel .avdelningar .massing { white-space: normal; }
+.mobilspel .avdelningar .skrivbord { display: flex; flex-direction: column; align-items: stretch; flex: none; overflow: visible; }
+.mobilspel .avdelningar .lapp { position: static; transform: none; max-width: none; }
+.mobilspel .vk-blad, .startmeny.telefon .vk-blad { flex-direction: column; overflow-y: auto; }
+.mobilspel .vk-duk, .startmeny.telefon .vk-duk { flex: none; height: 48%; min-height: 170px; }
+.mobilspel .vk-text, .startmeny.telefon .vk-text { width: auto; overflow: visible; }
+.mobilspel .vk-val button, .startmeny.telefon .vk-val button { min-height: var(--tryck); }
+@media (orientation: landscape) {
+  .mobilspel .stationer { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mobilspel .st-utsikt { grid-column: auto; }
+  .mobilspel .vk-blad, .startmeny.telefon .vk-blad { flex-direction: row; overflow: hidden; }
+  .mobilspel .vk-duk, .startmeny.telefon .vk-duk { flex: 1 1 0; height: auto; min-height: 0; }
+  .mobilspel .vk-text, .startmeny.telefon .vk-text { width: 40%; overflow-y: auto; }
+  .mobilspel .flik.ubat { position: relative; padding-left: 104px; }
+  .mobilspel .ubatknappar { position: absolute; left: 0; top: 0; bottom: 0; width: 104px; box-sizing: border-box; grid-template-columns: 1fr; align-content: start; gap: 4px; overflow-y: auto; }
+  .mobilspel .ubatknappar { grid-template-columns: 1fr 1fr; }
+  .mobilspel .ubatknappar .orderknapp { grid-column: 1 / -1; }
+  .mobilspel .ubatknappar .orderknapp:nth-child(n + 3) { grid-column: 1 / -1; }
+  .mobilspel .ubatknappar .orderknapp:nth-child(4), .mobilspel .ubatknappar .orderknapp:nth-child(5) { grid-column: auto; }
+  .mobilspel .avdelningar .knappar.smal .knapppar { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+  .mobilspel .avdelningar .rumsknappar .knappar.smal .knapppar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---- slutet (SF1, vyer/slutet.ts): de sista sekunderna, beskedet och facit. Alltid mörkt, i båda färgerna ---- */
+.slutblad { position: fixed; inset: 0; z-index: 40; overflow: auto; background: var(--skarm); color: var(--ljus);
+  font: 400 var(--text)/1.6 var(--mono); outline: none; cursor: pointer; display: flex;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.slutblad .blad { margin: auto; width: 100%; max-width: 76ch; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.slutblad .besked { text-align: center; }
+.slutblad .rubrik { font-size: 1.6em; font-weight: 700; line-height: 1.3; }
+.slutblad .orsak { font-weight: 700; }
+.slutblad .sluttext { color: var(--dim); }
+.slutblad .djupet { font-size: 1.6em; text-align: center; color: var(--dim); }
+.slutblad .rosterna { min-height: 14em; }
+.slutblad .slutfot { text-align: center; padding-top: 8px; }
+.slutblad .vidare { min-height: 44px; padding: 6px 20px; background: transparent; color: var(--ljus); border-color: var(--dim); }
+.facit { display: flex; flex-direction: column; gap: 8px; }
+.facit .slutrubrik { font-weight: 700; padding-left: 0; }
+.facit .facitrad { display: grid; grid-template-columns: 6ch minmax(0, 1fr); gap: 1ch; }
+.facit .tid, .facit .trodde { color: var(--blek); }
+.slutblad .facit .tid, .slutblad .facit .trodde { color: var(--dim); }
+.facit .trodde { font-style: italic; }
+.slutrapport .slutknappar { display: flex; gap: 10px; padding: 8px 0 0 2ch; }
+.slutrapport .slutknappar button { min-height: 36px; }
+.mobilspel .slutrapport .slutknappar { display: none; }      /* knapparna står i frågans plats */

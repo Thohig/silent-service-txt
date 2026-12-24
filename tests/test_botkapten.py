@@ -376,7 +376,8 @@ def test_waits_for_the_question_and_never_answers_an_old_one():
 def test_every_task_the_staff_has_is_known():
     """Orden i översikten (`TASK_TEXT`) som världen använder: byter de namn ska botkaptenen med."""
     ord_ = {u.ord for u in uppdrag.UPPDRAG}
-    assert {TASK_TEXT[t] for t in ("patrull", "rapport", "anfall", "foto", "ut", "överfart", "frakt", "linjen", "jagad")} == ord_
+    assert {TASK_TEXT[t] for t in ("patrull", "rapport", "anfall", "foto", "ut", "överfart", "frakt", "linjen", "jagad",
+                                      "inspelning", "fyrar", "råken", "svansen", "duell", "övningsduell")} == ord_
 
 
 def test_unknown_order_is_a_patrol_and_the_most_important_comes_first():
@@ -412,8 +413,8 @@ def test_goes_back_to_the_staffs_place():
 def test_follows_the_crew_when_hunted_but_not_upwards():
     u = uppdrag.UPPDRAG[-1]
     jagade = laget(hunted=True)
-    assert omdome.svara(jagade, u, Forslag(0, "sonar.suggest.depth_change", "djup 200", larm=True))
-    assert omdome.svara(jagade, u, Forslag(0, "eng.suggest.sprint", "djup 220, turbin, fart 13"))
+    assert omdome.svara(jagade, u, Forslag(0, "off.suggest.shake", "djup 200", larm=True))
+    assert omdome.svara(jagade, u, Forslag(0, "off.suggest.shake", "djup 220, turbin, fart 13"))
     for order in ("periskopdjup", "sänd kort rapport", "djup 40, periskop"):
         assert not omdome.svara(jagade, u, Forslag(0, "x", order))
         assert omdome.svara(laget(), u, Forslag(0, "x", order))

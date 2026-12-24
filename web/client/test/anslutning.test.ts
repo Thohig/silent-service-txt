@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  Anslutning, type Forvaring, iOmradet, type Lyssnare, MAX_ORDER, NARVARO_S, nySpelarNyckel, type Oppning, sparadPlats,
+  Anslutning, type Forvaring, glomSlutLast, iOmradet, type Lyssnare, MAX_ORDER, NARVARO_S, nySpelarNyckel, type Oppning, slutLast, sparadPlats,
   spelarNyckel, TAKT_FOLJD, TAKT_PER_S,
 } from "../src/anslutning";
 import { serverAdress } from "../src/adress";
@@ -459,13 +459,56 @@ describe("spelaren i världen (M5.2)", () => {
     const { a, sockets, minne: m2 } = upp(oppning!);
     a.oppna();
     sockets[0]!.oppnas();
-    expect(JSON.parse(sockets[0]!.sent[0]!)).toEqual(oppning);
+    expect(JSON.parse(sockets[0]!.sent[0]!)).toEqual({ ...oppning, kvitterar: true });
     sockets[0]!.close(1006);                                                  // fliken stängs före hälsningen …
     vi.advanceTimersByTime(1000);
     sockets[1]!.oppnas();
-    expect(JSON.parse(sockets[1]!.sent[0]!)).toEqual(oppning);                // … nyckeln är densamma
+    expect(JSON.parse(sockets[1]!.sent[0]!)).toEqual({ ...oppning, kvitterar: true });                // … nyckeln är densamma
     sockets[1]!.tar(halsning("spelarens-nyckel-123456", true));
     expect(sparadPlats(m2, "ws://x/k114")).toBeNull();                       // ingen rumsplats
+  });
+
+  /** Den första sändningen, med båtens slut i den. */
+  const slutet = (outcome: string) => {
+    const p = JSON.parse(fixtur.pushes[0]!) as { push: { ev: unknown[] } };
+    p.push.ev.push({ __c: "sim.events:GameEnded", f: { t: 100, outcome, summary: { outcome } } });
+    return JSON.stringify({ ...p, nr: 7 });
+  };
+
+  it("bryts förbindelsen under slutrapporten går klienten aldrig in igen av sig själv: det vore en ny båt", () => {
+    for (const outcome of ["lost", "transferred"]) {
+      const { a, sockets, logg } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+      a.oppna();
+      sockets[0]!.oppnas();
+      sockets[0]!.tar(halsning("spelarens-nyckel-123456", true));
+      sockets[0]!.tar(slutet(outcome));
+      sockets[0]!.close(1006);
+      a.vakna();
+      vi.advanceTimersByTime(120_000);
+      expect(sockets, outcome).toHaveLength(outcome === "lost" ? 1 : 2);       // en överfart: båten går vidare
+      expect(logg.some((r) => r.startsWith("nere"))).toBe(outcome !== "lost");
+    }
+  });
+
+  it("säger till när slutet är läst, och igen nästa gång om det inte kom fram", () => {
+    const { a, sockets, minne } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+    const sagt = (i: number) => sockets[i]!.sent.map((t) => JSON.parse(t) as Record<string, unknown>);
+    a.oppna();
+    sockets[0]!.oppnas();
+    expect(sagt(0)[0]!["sett"]).toBeUndefined();
+    sockets[0]!.tar(halsning("spelarens-nyckel-123456", true));
+    sockets[0]!.tar(slutet("lost"));
+    expect(sagt(0).some((m) => m["slut"])).toBe(false);                        // framme, men inte läst
+    a.slutLast();
+    expect(sagt(0).at(-1)).toEqual({ op: "sedd", sedd: 7, slut: true });
+    slutLast(minne, "ws://x/k114");
+    a.oppna();
+    sockets[1]!.oppnas();
+    expect(sagt(1)[0]!["sett"]).toBe(true);
+    sockets[1]!.tar(halsning("spelarens-nyckel-123456", true));
+    a.oppna();
+    sockets[2]!.oppnas();
+    expect(sagt(2)[0]!["sett"]).toBeUndefined();                               // en gång: nästa slut är ett annat
   });
 
   it("en webbläsare som inte sparar nyckeln går inte in", () => {
@@ -541,6 +584,24 @@ describe("spelaren i världen (M5.2)", () => {
     sockets[0]!.oppnas();
     sockets[0]!.tar(JSON.stringify({ error: "området stängdes" }));
     expect(logg.at(-1)).toBe("nere området stängdes 1");
+  });
+
+  it("slutet är läst och havet stängt: menyn får veta det, och kvittensen glöms bara för sin server (SF1)", () => {
+    const { a, sockets, minne } = upp({ op: "enter", area: "clyde", player: "spelarens-nyckel-123456" });
+    const stangs = vi.fn();
+    (a as unknown as { lyssnare: Lyssnare }).lyssnare.stangs = stangs;
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(halsning("spelarens-nyckel-123456", false));
+    sockets[0]!.tar(JSON.stringify({ stangt: { omrade: "clyde", till: 7200 } }));
+    expect(stangs).toHaveBeenCalledWith({ omrade: "clyde", till: 7200 });
+    expect(sockets[0]!.readyState).toBe(1);                                  // inget fel: han läser vidare
+    slutLast(minne, "ws://x/k114");
+    expect(minne.getItem("k114.slutlast")).toBe("ws://x/k114");
+    glomSlutLast(minne, "ws://annan/k114");
+    expect(minne.getItem("k114.slutlast")).toBe("ws://x/k114");
+    glomSlutLast(minne, "ws://x/k114");
+    expect(minne.getItem("k114.slutlast")).toBeNull();
   });
 
   it("hemkallad efter en sänkt egen båt, eller borta i 20 minuter: försöker inte igen (planens A3)", () => {

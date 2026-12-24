@@ -353,6 +353,7 @@ class AreaDef:
     entries: tuple[Entry, ...] = ()
     apart_nm: float = 15.0
     start_clear_nm: float = 12.0
+    staff_most: int | None = None       # högst så många medbåtar (M10.3); None: serverns antal
     helos: bool = True
     # Barents (7.2): havets ljudprofil ("arctic": `environment.ArcticProfile`, under isen; annars språngskiktet), strömmens
     # riktning, sikten i mörker (polarnatten), packisen och farleden genom fjorden
@@ -612,6 +613,10 @@ class Readiness:
         self.log.append((t, "lugn", round(self.level, 3)))
         return self.level
 
+    def lower_floor(self, floor: float) -> None:
+        """Golvet sjunker till högst `floor` (krisen är löst, eller blev krig, E3); nivån klingar av därifrån."""
+        self.floor = min(self.floor, floor)
+
     def raise_floor(self, t: int, floor: float) -> float:
         """Krisens kalender (3.13): beredskapen höjs till minst `floor` och sjunker inte under den igen."""
         self.floor = max(self.floor, floor)
@@ -781,6 +786,7 @@ CLYDE = AreaDef(
         (12.0, 1.5, 80.0), (17.5, 1.5, 10.0), (22.5, 3.0, 350.0), (15.0, 6.0, 20.0), (20.0, 7.5, 0.0),
         (25.0, 7.5, 340.0), (17.0, 12.0, 90.0), (22.5, 12.0, 270.0))),
     apart_nm=4.5, start_clear_nm=5.0,
+    staff_most=1,       # litet hav: med tre blev jaktgruppen kvar längre och fick tag i spelaren också (mätt 2026-12-23)
     helos=False,
     epoch_start="21 OKTOBER 1962",      # världens första dag (V1), i fred
 )

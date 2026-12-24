@@ -206,6 +206,11 @@ def table(rows: list[dict]) -> str:
                      + ["(* skadad båt; första min: första kontakten, pingen eller förslaget i tid 10, median och högst)"])
 
 
+def seeds_of(o: dict) -> list[int]:
+    """`frö=9` är bara 9 (ett jobb i Actions), `frön=9` är 1–9."""
+    return parse_seeds(o["frö"], single=True) if "frö" in o else parse_seeds(o.get("frön", "1-16"))
+
+
 def main() -> int:
     a, out = sys.argv[1:], None
     if "--ut" in a:
@@ -213,7 +218,7 @@ def main() -> int:
         out = Path(a[i + 1])
         del a[i:i + 2]
     o = dict(x.split("=", 1) for x in a if "=" in x and not x.endswith(".json"))
-    seeds = parse_seeds(o.get("frön", o.get("frö", "1-16")))
+    seeds = seeds_of(o)
     missing: list[int] = []
     if a[:1] == ["ihop"]:
         rows = [r for f in a[1:] if f.endswith(".json") for r in json.loads(Path(f).read_text())]

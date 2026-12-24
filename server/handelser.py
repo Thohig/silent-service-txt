@@ -4,7 +4,8 @@ sköter servern (`k114-admin logg`, `server/admin.py`).
 En fil per område och en för lobbyn, `<datamapp>/logg/<område>.jsonl` och `logg/lobby.jsonl`: en JSON-rad per
 händelse, och varje fil har bara en skrivare (områdets process, eller lobbyn). Filen roteras när den är större än
 `MAX_BYTES` (`<namn>.1.jsonl` … `<namn>.<KEEP>.jsonl`, den äldsta faller bort), så att loggen aldrig växer utan gräns
-och gamla rader försvinner av sig själva (~`MAX_BYTES` · (`KEEP` + 1) per fil).
+och gamla rader försvinner av sig själva (~`MAX_BYTES` · (`KEEP` + 1) per fil). Rader äldre än `KEPT_S` (30 dygn, SP1) gallras
+en gång per dygn (`prune`): av den som skriver filen, och av lobbyn för de områden som är stängda (`Server.prune_logs`).
 
 En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <havets tid i s>, …}`, och efter slaget:
 - i området (`Watch`, `Area` i `server/omrade.py`): `in` och `ut` (kaptenen; `ut` med `skal` (`sparkad`, `overksam`,
@@ -18,7 +19,10 @@ En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <hav
   (platsen gick till en annan kapten efter `borta_h` timmar, 7.10), `omplacering` (planens A4, `vad`: `begaran` med
   `nekad` om staben inte prövar den, `rost` med `svar`, `utfall` med `ja` och `nej`, och `skal` när det inte räckte: `roster`
   eller `samma_adress`, `utford` med `till`; `mot` är den utpekade kaptenen) och `epok` (världen började om);
-- i lobbyn (`server/app.py`): `varld` (V1, `server/varldslaget.py`: världens nummer, `vad`: `lage` med läget, världstiden och
+- `medbat` (M10.2, `server/medbatar.py`): en datorstyrd båt under stabens befäl, `vad`: `in`, `hem` (kallad hem), `slut` med
+  `utfall`, eller `ut` med `skal` (`plats`: en kapten behövde platsen, `last`: servern hade för mycket att göra); `ute` är
+  hur många som är ute sedan. Raderna `skott`, `sankt`, `bat_sankt` och `hemkallad` om en medbåt har `medbat: true`;
+- i lobbyn (`server/app.py`): `medbat_tak` (lastens tak för medbåtarna, `medbatar.Governor`), `varld` (V1, `server/varldslaget.py`: världens nummer, `vad`: `lage` med läget, världstiden och
   vilka som tippade det, eller `slut` med skälet och datumet), `sparr` och `sparr_hav` (spärrlistan, `server/sparrar.py`; `auto` när servern själv
   spärrat, planens A3), `nekad` (en spärrad eller en hemkallad som väntar försökte komma in; högst en rad per timme
   och spärr), `sparkad` och `starta_om` (`k114-admin`).
@@ -43,6 +47,8 @@ RECALLED = {"own_boat_sunk": "egen_bat", "peace_broken": "fredsbrott", "peace_sh
             "nuclear": "karnladdning"}
 MAX_BYTES = 2_000_000
 KEEP = 5
+KEPT_S = 30 * 86400.0
+PRUNE_EVERY_S = 86400.0
 PREFIX = 16                     # tecken av hasharna i loggen: nog för att skilja spelare och adresser åt
 LOBBY = "lobby"
 SUFFIX = ".jsonl"
@@ -61,6 +67,43 @@ def stamp(t: float | None = None) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() if t is None else t))
 
 
+def _first(path: Path) -> str | None:
+    """Tiden i filens första rad som går att läsa: loggen är i tidsordning, så är den ny är allt nytt."""
+    return next((str(row.get("tid")) for row in read([path])), None)
+
+
+def prune(root: Path, name: str, now: float | None = None) -> int:
+    """Ta bort raderna äldre än `KEPT_S` ur en logg, också de som inte går att läsa bland dem; hur många. Bara den som skriver
+    loggen får anropa den, och lobbyn när områdets process är borta."""
+    limit, gone = stamp((time.time() if now is None else now) - KEPT_S), 0
+    for p in files(root, name):
+        first = _first(p)
+        if first is not None and first >= limit:
+            continue
+        kept, n = [], 0
+        with open(p, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                try:
+                    old = str(json.loads(line)["tid"]) < limit
+                except (ValueError, KeyError, TypeError):
+                    old = not kept                  # en halv rad utan tid: så gammal som raden före
+                if old:
+                    n += 1
+                else:
+                    kept.append(line if line.endswith("\n") else line + "\n")
+        gone += n
+        if not kept:
+            p.unlink(missing_ok=True)
+        elif n:
+            tmp = p.with_name(p.name + ".tmp")
+            with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+                f.writelines(kept)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, p)
+    return gone
+
+
 class EventLog:
     """En fil i loggen med en skrivare. Ett fel när den skrivs stoppar aldrig spelet (en rad i stderr)."""
 
@@ -71,6 +114,15 @@ class EventLog:
         self.max_bytes = MAX_BYTES if max_bytes is None else max_bytes
         self.keep = KEEP if keep is None else keep
         self._warned = False
+        self._pruned: float | None = None
+
+    def prune(self) -> None:
+        """Gallra loggen, högst en gång per `PRUNE_EVERY_S`."""
+        now = time.time()
+        if self._pruned is not None and 0 <= now - self._pruned < PRUNE_EVERY_S:
+            return
+        self._pruned = now
+        prune(self.dir.parent, self.name, now)
 
     def rotated(self, i: int) -> Path:
         return self.dir / f"{self.name}.{i}{SUFFIX}"
@@ -80,6 +132,7 @@ class EventLog:
         line = json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n"
         try:
             self.dir.mkdir(parents=True, exist_ok=True)
+            self.prune()
             try:
                 size = self.path.stat().st_size
             except FileNotFoundError:
@@ -298,7 +351,7 @@ class Watch:
         if n is None:
             return {}
         return {"bat": n, "spelare": short(self.area.owners[n] if n < len(self.area.owners) else None),
-                "adress": short(self.area.addr_of(n))}
+                "adress": short(self.area.addr_of(n)), "medbat": True if self.room.seats[n].staffed else None}
 
     def poll(self) -> None:
         if self.room is not self.area.room or self.area.room.games[0].world is not self.room.games[0].world:

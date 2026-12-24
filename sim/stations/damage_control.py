@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from ..advice import Level
 from .. import phrases, rooms
 from . import engine_room
 from .. import russian as R
@@ -323,7 +324,7 @@ class DamageControlStation(Station):
             self._repair_said = None
         if self.repair_first not in (None, "planes") and self._planes_urgent():
             self.suggest("repair_planes", "dc.suggest.repair_planes", {}, order="reparera roder",
-                         cooldown=300, alarm=True)
+                         cooldown=300, alarm=True, level=Level.SAVE)
 
     def status_fields(self) -> dict:
         """Länspumparna, läckorna och reparationen till statusraden (ljudet i centralen)."""
@@ -386,7 +387,7 @@ class DamageControlStation(Station):
                 self._hushed_said = False
             if hushed and not on and rising and water >= BILGE_SUGGEST_T:
                 self.suggest("bilge", "dc.suggest.bilge", {"water": water}, order="länsa",
-                             cooldown=BILGE_SUGGEST_EVERY_S)
+                             cooldown=BILGE_SUGGEST_EVERY_S, level=Level.SAVE)
         # larmet en gång per tillfälle: från att faran startar pumparna tills de stannat igen
         if self._danger_pump and not self._danger_said:
             self._danger_said = True
@@ -412,10 +413,12 @@ class DamageControlStation(Station):
             return
         if dmg.bearing_heat_s >= BEARING_WARN_S and st.ordered_speed >= BEARING_HOT_KN:
             speed = int(BEARING_HOT_KN) - 4
-            self.suggest("bearings", "dc.suggest.bearings", {"speed": speed}, order=f"fart {speed}", cooldown=600)
+            self.suggest("bearings", "dc.suggest.bearings", {"speed": speed}, order=f"fart {speed}", cooldown=600,
+                         level=Level.ESCAPE)
         if dmg.deep_s >= DEEP_WARN_S and st.ordered_depth > DEEP_FRAC * own.test_depth():
             depth = int(DEEP_FRAC * own.test_depth() - 20) // 10 * 10
-            self.suggest("deep", "dc.suggest.deep", {"depth": depth}, order=f"djup {depth}", cooldown=600)
+            self.suggest("deep", "dc.suggest.deep", {"depth": depth}, order=f"djup {depth}", cooldown=600,
+                         level=Level.SAVE)
 
     def _jam_advice(self) -> None:
         dmg, st = self.own.sys.dmg, self.own.state
@@ -424,11 +427,11 @@ class DamageControlStation(Station):
         down = dmg.planes_jam > 0
         if down and not st.astern:
             self.suggest("jam", "dc.suggest.jam", {"down": True, "speed": JAM_BACK_KN},
-                         order=f"back {JAM_BACK_KN}", cooldown=60, alarm=True)
+                         order=f"back {JAM_BACK_KN}", cooldown=60, alarm=True, level=Level.SAVE)
         else:
             # i dykläge och back drar rodren oss uppåt akterut: stopp även då
             self.suggest("jam", "dc.suggest.jam", {"down": down, "astern": down}, order="stopp",
-                         cooldown=60, alarm=True)
+                         cooldown=60, alarm=True, level=Level.SAVE)
 
     def _test_depth_watch(self) -> None:
         """Provdjupet när skrovet tagit skada: när det sjunkit 10 m, inte oftare än var 90:e s (under
@@ -467,7 +470,7 @@ class DamageControlStation(Station):
         enough = rate * inflow_factor(target) / inflow_factor(st.depth) <= pumps
         self.suggest("leak_up", "dc.suggest.leak_up",
                      {"rate": rate, "depth": round(st.depth), "target": target, "enough": enough},
-                     order=f"djup {target}", cooldown=LEAK_UP_EVERY_S)
+                     order=f"djup {target}", cooldown=LEAK_UP_EVERY_S, level=Level.SAVE)
 
 
 __all__ = ["DamageControlStation", "LEAK_KINDS"]

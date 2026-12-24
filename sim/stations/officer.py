@@ -18,6 +18,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from ..advice import ASKED, Level
 from .. import phrases, rooms
 from ..crew import ROLE_LABEL, Role
 from ..entities import Emission
@@ -34,9 +35,14 @@ from ..reports import Quality
 from .. import russian as R
 from ..russian import ru
 from ..tma import BearingObs
+from .alert import AlertMixin
 from .barometer import BarometerMixin
 from .base import Proposal, Station
+from .escort_words import escort_ru, escort_sv
+from .evasion import EvasionMixin
 from .freighter import FreighterMixin
+from .duel import DuelMixin
+from .tail import TailMixin
 from .sonar_room import SonarRoom
 from .sweep import SweepCalls
 
@@ -54,6 +60,7 @@ ESM_REPEAT_S = 1800        # radarvarnaren ropar ut samma radar igen först efte
 ESM_MOVED_DEG = 15.0       # eller när styrkan ändrats eller den flyttat sig så här mycket i bäring
 AIR_ESM_NM = 40.0          # flygradar hörs så här långt
 AIR_STRENGTHS = ("svag", "medel", "stark", "mycket stark")
+READY_SHOWN_S = 300        # översikten: beredskapens hot gällde så nyss
 QUIET_S = 600              # tystnad från kaptenen innan besättningen tar initiativ
 IDLE_RETRY_S = 60          # om ingen station hade något att föreslå
 REPEAT_S = 1200            # samma order föreslås inte igen inom denna tid
@@ -188,8 +195,6 @@ def situation(d: dict) -> list[str]:
     return out
 
 
-BATTLE_CALM_S = 1800        # så länge utan jakttecken innan nytt stridslarm
-BATTLE_DELAY_S = 6          # vakthavande ropar efter sonars rapport
 
 PHRASES = {
     "off.hush": lambda d: "Tystnad i båten. Inga verktyg, inga luckor, bara det nödvändiga. "
@@ -205,8 +210,6 @@ PHRASES = {
     "off.no_salvo": lambda d: "Kapten, vakthavande. Salvan blev inte skjuten: "
     + ("ett neutralt fartyg låg i banan när vi hade lösning" if d.get("neutral")
        else "vi fick ingen skjutlösning") + ". Inga torpeder i vattnet.",
-    "off.battle_stations": lambda d: f"{ru('Boevaja trevoga')}! Stridslarm, alla man till "
-    "stridsstationerna. Fienden har troligen kontakt med oss.",
     "off.periscope.net": lambda d: f"Periskop: rad av små bojar tvärs farleden, närmast i bäring "
     f"{fmt_course(d['bearing'])}, cirka {nm(d['range'])} sjömil. Ett nät! Grinden i bäring "
     f"{fmt_course(d['gate_bearing'])} är " + ("öppen." if d["gate_open"] else "stängd."),
@@ -248,7 +251,8 @@ PHRASES = {
     "off.suggest.look": lambda d: "Kapten, vakthavande. Vi är på periskopdjup och har inte "
     "tittat på en stund. Föreslår ett periskopsvep.",
     "off.suggest.convoy_up": lambda d: "Kapten, vakthavande. Sonar hör stora fartyg, men bara "
-    "utkiken ser vart de styr. Föreslår periskopdjup för en titt.",
+    "utkiken ser vart de styr" + (", och staben väntar på kurs och fart på styrkan" if d.get("scout") else "")
+    + ". Föreslår periskopdjup för en titt." + escort_sv(d),
     "off.suggest.convoy_look": lambda d: f"Kapten, vakthavande. Föreslår en kort titt mot "
     f"{d['designation']}, så att plottet får kursen ur vinkeln på bogen.",
     "off.suggest.fire_look": lambda d: f"Kapten, vakthavande. {d['designation']} är "
@@ -349,10 +353,9 @@ RU_PHRASES = {
     "off.suggest.none": _none_ru,
     "off.briefing": _briefing_ru,
     "off.situation": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Докладываю обстановку.",
-    "off.battle_stations": lambda d: "Боевая тревога! Боевая тревога! Противник, видимо, "
-    "обнаружил нас.",
     "off.suggest.convoy_up": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Слышим большие суда. "
-    "Предлагаю всплыть на перископную глубину и посмотреть.",
+    + ("Штаб ждёт курс и скорость отряда. " if d.get("scout") else "") +
+    "Предлагаю всплыть на перископную глубину и посмотреть." + escort_ru(d),
     "off.suggest.convoy_look": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Предлагаю короткий "
     f"взгляд в перископ на {R.contact(d['designation'], True)}.",
     "off.suggest.fire_look": lambda d: f"{R.CAPTAIN}, вахтенный офицер. "
@@ -367,13 +370,20 @@ phrases.register_ru(RU_PHRASES)
 TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfalla", "foto": "fotografera",
              "ut": "ta oss ut", "station": "nå målet", "övning": "övning", "inspelning": "spela in ljudet",
              "överfart": "gå till ett annat område", "följ": "följa målet", "bevakning": "bevaka posten",
-             "frakt": "fotografera fraktfartyget", "linjen": "bevaka linjen", "jagad": "undkomma jagarna"}
+             "frakt": "fotografera fraktfartyget", "linjen": "bevaka linjen", "jagad": "undkomma jagarna",
+             "fyrar": "ta fix på fyrarna", "råken": "gå upp genom isen", "svansen": "skaka av skuggaren",
+             "duell": "söka upp ubåten", "övningsduell": "övningsduell"}
 
 
-class OfficerStation(FreighterMixin, BarometerMixin, Station):
+class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMixin, BarometerMixin, Station):
     REACHES_WORLD = True        # radarn, radarvarnaren och kameran (sensorer)
     role = Role.OFFICER
     MAST_ORDERS = (RadarSweep, Photograph)
+    # när flygradarn nära och den mycket starka fartygsradarn hördes första gången i omgången (rådens ordning);
+    # klassvärden för äldre sparfiler
+    _air_since: int = -10**9
+    _radar_since: int = -10**9
+    HELP_GROUP = "spaning"
     COMMANDS = [
         CommandSpec(r"radar|radarsvep", lambda m: RadarSweep(), "radar"),
         CommandSpec(r"läget|laget|hur är läget\??|hur ar laget\??|situationen", lambda m: Situation(),
@@ -392,7 +402,7 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
         self._next_esm = 0
         self._esm_fresh = True      # första svepet efter att vi kommit upp: sammanfatta de kända
         self._idle_t = -10**9       # senaste initiativ (eller försök) vid tystnad
-        self._hunt_seen = -10**9    # senaste jakttecken vakthavande har tagit ställning till
+        self._hunt_seen = -10**9    # senast stridslarmets hot gällde (`alert.py`)
         self.hushed = False         # tystnad i båten: jagade och vi smyger
         self._hush_off_t: int | None = None
 
@@ -407,7 +417,7 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
         öppningen i isen och ventilation väntar tills jakten är över (nödblåsning och tät rök undantagna)."""
         if super().vetoes(order):
             return True
-        if self._radar_sees_masts() and self._goes_to_periscope(order):
+        if self._radar_sees_masts() and self._goes_to_periscope(order) and not self._nav().fix_first():
             return True     # mycket stark radar nyss: masterna syns (fixen tas mot botten i stället)
         if not self.game.knowledge.hunted(self.now) or self.own.sys.smoke >= SMOKE_MUST_VENT:
             return False
@@ -422,6 +432,10 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
             if isinstance(o, SetDepth) and o.depth <= HUNTED_UP_DEPTH and o.depth < ordered:
                 return True
         return False
+
+    def _nav(self):
+        from .navigation import NavigationStation
+        return self.game.station(NavigationStation)
 
     def _radar_sees_masts(self) -> bool:
         """En radar har varit mycket stark de senaste ESM_STRONG_S: masterna kan ses."""
@@ -477,6 +491,7 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
 
     # --- överlämnandet efter vakten före kaptenen ---------------------------------
     def _on_handover(self, e: Handover) -> None:
+        self._alert_handover()
         self.say("off.briefing", self.briefing_data(e.warm_s // 60))
 
     def situation_report(self) -> None:
@@ -553,15 +568,6 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
                 self.radar_done_t = self.now + RADAR_S
                 self.say("off.radar.start", kind="ack")
 
-    def _battle_watch(self) -> None:
-        """Stridslarm när sonar hör att fienden har oss, om det var lugnt en halvtimme."""
-        ht = self.game.knowledge.hunt_t
-        if ht <= self._hunt_seen:
-            return
-        if ht - self._hunt_seen > BATTLE_CALM_S:
-            self.say("off.battle_stations", kind="info", alarm=True, extra_delay=BATTLE_DELAY_S)
-        self._hunt_seen = ht
-
     # --- initiativ när kaptenen är tyst ------------------------------------------
     def _idle_watch(self) -> None:
         g = self.game
@@ -580,10 +586,10 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
         self._idle_t = self.now - QUIET_S + IDLE_RETRY_S
 
     def _candidates(self, role: Role | None = None) -> list[tuple[Station, Proposal]]:
-        """Alla stationers förslag, viktigast först (lika prioritet: stationsordning)."""
-        out = [(p.priority, i, st, p) for i, st in enumerate(self.game.stations)
+        """Alla stationers förslag, viktigast först (nivån, sedan prioriteten i den, sedan stationsordning)."""
+        out = [((p.level, p.priority, i), st, p) for i, st in enumerate(self.game.stations)
                if role is None or st.role == role for p in st.idle_proposals()]
-        return [(st, p) for _, _, st, p in sorted(out, key=lambda c: (c[0], c[1]))]
+        return [(st, p) for _, st, p in sorted(out, key=lambda c: c[0])]
 
     def _answer_request(self, role: Role | None, other: bool) -> None:
         g = self.game
@@ -593,7 +599,8 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
             if p.order == skip:
                 continue
             # kaptenen frågade: ingen väntan och ingen spärr mot upprepning
-            if st.suggest(p.key, p.type, p.data, order=p.order, cooldown=0, quality=p.quality):
+            if st.suggest(p.key, p.type, p.data, order=p.order, cooldown=0, quality=p.quality,
+                          level=p.level, follows=ASKED):
                 g.log(f"FÖRSLAG på begäran: {p.key} -> {p.order!r}")
                 return
         k = g.knowledge
@@ -617,9 +624,14 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
         if self._fog_hides(big):
             return
         if st.depth > PERISCOPE_DEPTH + 1:
-            if not held_back:
-                self.suggest("convoy_up", "off.suggest.convoy_up", order="periskopdjup",
-                             cooldown=600)
+            # spaningen: eskorten pingar hela tiden, och väntan på tystnad (`advice.masts_hold`) höll oss nere tills styrkan gått
+            # förbi. Titten är uppdraget: vi går upp när plottet inte har ett örlogsfartyg nära, och säger risken
+            radio = self._radio()
+            scout = radio.scouting()
+            if not held_back and not (scout and (radio.warship_near() or any(r.why == "ship" for r in self.game.mast_risks()))):
+                self.suggest("convoy_up", "off.suggest.convoy_up", {"scout": True, **radio.escort_word()} if scout else None, order="periskopdjup",
+                             cooldown=600, level=Level.MISSION, needed=scout,
+                             about="styrkan" if scout and not self.game.driven_lately() else "")
             return
         if self._periscope().busy or st.speed > 7:
             return
@@ -628,7 +640,7 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
         if not held_back and self.now - self._periscope().last_look_t >= CONVOY_LOOK_S:
             d = c.members[0] if c is not None and c.members else big[0].designation
             self.suggest("convoy_look", "off.suggest.convoy_look", {"designation": d},
-                         order=f"periskop {d}", cooldown=CONVOY_LOOK_S)
+                         order=f"periskop {d}", cooldown=CONVOY_LOOK_S, level=Level.MISSION)
 
     def _fire_look(self, big, escort: tuple[str, float] | None) -> bool:
         """Det närmaste stora fartyget inom FIRE_LOOK_NM enligt plottet (lösning ≥ osäker):
@@ -647,7 +659,7 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
             if escort is not None:
                 data["escort"], data["escort_range"] = escort
             self.suggest(f"fire_look{d}", "off.suggest.fire_look", data,
-                         order=f"periskop {d}", cooldown=FIRE_LOOK_S)
+                         order=f"periskop {d}", cooldown=FIRE_LOOK_S, level=Level.MISSION)
         return True
 
     def _fog_hides(self, big) -> bool:
@@ -683,13 +695,15 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
 
     def idle_proposals(self) -> list[Proposal]:
         st = self.own.state
+        if shake := self._idle_shake():
+            return shake
         held = self.game.knowledge.threat_held()
         if st.depth <= PERISCOPE_DEPTH and not held and st.speed <= 7 and \
                 not self.own.bridge_open and \
                 not self.game.knowledge.ice.under_ice(self.now) and \
                 self.now - self._periscope().last_look_t >= LOOK_INTERVAL_S and \
                 self._periscope().mode is None:
-            return [Proposal(5, "idle_look", "off.suggest.look", "periskop", cooldown=900)]
+            return [Proposal(5, "idle_look", "off.suggest.look", "periskop", cooldown=900, level=Level.LEARN)]
         return []
 
     def _observe(self, v, bearing_sigma: float, range_sigma: float, source: str,
@@ -781,10 +795,11 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
         st = self.own.state
         d = {"range": r, "day": self.world.env.daylight(self.now)}
         if st.ordered_depth > PERISCOPE_DEPTH:
-            self.suggest("photo_up", "off.suggest.photo_up", d, order="periskopdjup", cooldown=600)
+            self.suggest("photo_up", "off.suggest.photo_up", d, order="periskopdjup", cooldown=600, level=Level.MISSION,
+                         needed=True)
         elif st.depth <= PERISCOPE_DEPTH + 0.5 and self._periscope().mode is None and \
                 self.now - self._periscope().last_look_t >= PHOTO_LOOK_S:
-            self.suggest("photo_look", "off.suggest.photo_look", d, order="periskop", cooldown=300)
+            self.suggest("photo_look", "off.suggest.photo_look", d, order="periskop", cooldown=300, level=Level.MISSION)
 
     def _suggest_photo(self) -> None:
         """Efter ett periskopsvep: ankarplatsen nära nog för en bättre bild än vi har."""
@@ -801,7 +816,7 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
         if q is None or (best is not None and q <= best):
             return
         self.suggest("photo", "off.suggest.photo", {"range": r, "quality": q.label},
-                     order="foto", cooldown=300, quality=q)
+                     order="foto", cooldown=300, quality=q, level=Level.MISSION)
 
     def _esm_air(self) -> None:
         """Flygradar: stark på långt håll, och bäringen drar snabbt."""
@@ -825,13 +840,16 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
                 self.say("off.esm.air", {"bearing": b, "strength": strength}, kind="contact",
                          alarm=close)
             if close:
+                if self.now - self._air_close_t > ESM_STRONG_S:
+                    self._air_since = self.now
                 self._air_close_t = self.now
             if close and (d := self.down_depth(60)) is not None:   # också när vi kommer upp igen
                 # obesvarat glesas det ut (flygradarn och fartygsradarn turades om, "djup 60" en gång i
                 # minuten medan kaptenen teg); ett annat skäl har egen nyckel och kommer fram
                 self.suggest("down_air", "off.suggest.down",
                              {"reason": "Flygradar, nära. De kan se våra master.", "why": "air", "depth": d},
-                             order=f"djup {d}", cooldown=120, alarm=True, alarm_backoff=True)
+                             order=f"djup {d}", cooldown=120, alarm=True, alarm_backoff=True, level=Level.ESCAPE,
+                             follows="nav.suggest.fix" if self._nav().fix_taken() else "")
         self.game.bus.publish(AirRadarHeard(self.now, strongest))
 
     def _surface_ships(self):
@@ -853,21 +871,31 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
                               "varning" if left < 30 else "info"))
         if k.hunted(self.now):
             items.append(Line("UPPDRAG", "Läget", "fienden har oss", "fara"))
+        elif self.now - self.ready_shown_t() <= READY_SHOWN_S:
+            items.append(Line("UPPDRAG", "Läget", "klart till strid", "varning"))
         elif k.threat_held():
             items.append(Line("UPPDRAG", "Läget", "fiende i närheten", "varning"))
         return items
+
+    def _log_shaken(self) -> None:
+        """Vakthavandes bedömning att vi är fria från skuggaren (`tail.py`), som staben går efter (9.6). Bara skrivet, inget läst."""
+        self.world.mission.setdefault("shaken", []).append({"boat": self.own.id, "t": self.now})
 
     def update(self) -> None:
         world, st, rng = self.world, self.own.state, self.rng
         self._idle_watch()
         self._battle_watch()
         self._hush_watch()
+        self._evasion_watch()
         self._barometer_watch()
         if self.now % CONVOY_STEP_S == 0:
             self._convoy_watch()
             self._photo_task_watch()
             self._freighter_watch()
             self._escape_watch()
+            self._task_time_watch()
+            self._tail_watch()
+            self._duel_watch()
         if self.photo_done_t is not None and self.now >= self.photo_done_t:
             self.photo_done_t = None
             self._photo_done()
@@ -905,6 +933,8 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
                 strength = ("mycket stark" if r < 4 else "stark" if r < 8
                             else "medel" if r < 15 else "svag")
                 true_b = world.true_bearing(v, boat=self.own)
+                if strength == "mycket stark" and not self._radar_sees_masts():
+                    self._radar_since = self.now
                 self._esm_last[v.id] = (strength, self.now)
                 prev = self._esm_said.get(v.id)
                 if prev is not None and prev[0] == strength and self.now - prev[1] <= ESM_REPEAT_S \
@@ -920,12 +950,13 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
                              alarm=strength == "mycket stark")
                 if strength == "mycket stark" and (d := self.down_depth(60)) is not None and \
                         self._suggested.get("down_air", -10**9) < self.now - 5 and \
-                        not (self.own.surfaced and self.game.knowledge.followed(self.now)):
+                        not self._nav().fix_first() and not (self.own.surfaced and self.game.knowledge.followed(self.now)):
                     # (följer de oss i ytläge utan att skjuta är radarn ingen nyhet)
                     # (inte samma sekund som flygradarns förslag om samma djup: ett räcker)
                     self.suggest("down_esm", "off.suggest.down",
                                  {"reason": "Radarn är mycket stark.", "why": "esm", "depth": d},
-                                 order=f"djup {d}", cooldown=300, alarm=True, alarm_backoff=True)
+                                 order=f"djup {d}", cooldown=300, alarm=True, alarm_backoff=True, level=Level.ESCAPE,
+                                 follows="nav.suggest.fix" if self._nav().fix_taken() else "")
             if self._esm_fresh and known:
                 self.say("off.esm.same", {"n": known}, kind="contact")
             self._esm_fresh = False

@@ -36,6 +36,7 @@ function tryck(skarm: Spelskarm, key: string, repeat = false): KeyboardEvent {
 describe("vyregistret", () => {
   it("varje vy i klienten finns i ui/views.py som en skärm (beslut 7)", () => {
     for (const namn of VYER.keys()) {
+      if (namn === "världskarta") continue;      // V3: bara i webbklienten, med kaptenens ja 2026-12-22 (CLAUDE.md)
       const v = ORD.vyer.find((x) => x.namn === (namn === "avdelningarna" ? "hytt" : namn));   // verkstadens hytt (R1)
       expect(v, namn).toBeDefined();
       expect(v!.skarm, namn).not.toBeNull();

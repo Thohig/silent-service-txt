@@ -10,13 +10,19 @@ förrenderas ur samma syntes (`web/ljud.py`). Ändras menyn eller ljudet för sp
 syntesen bor där, och klienten annars; Textual-versionen får inga nya funktioner (planens beslut 6).
 
 - **Klientens startmeny** (`web/client/src/meny.ts`, sedan H2, 2026-12-21): bara haven. ER BÅT överst när spelaren har en ute
-  ("Fortsätt i Karibien", markerad), VÄRLDEN med de fyra haven (`omraden` i `ord.json`), kaptenerna i högra kolumnen och datum,
-  dygn och epok i beskrivningen. Karibien är markerad för den som är ny. `minbat.ts` minns senaste båten (`k114.hamn`:
+  ("Fortsätt i Karibien", markerad), annars **Gå in i världen** (IN1, markerad): staben väljer havet, och beskrivningen säger vilket och varför
+  (`gaInText`, ur `staben` i `/k114/omraden`; reglerna står i `server/intradet.py`, och servern väljer på nytt vid inträdet, `docs/SERVER.md` § 3).
+  Under den **Välj hav själv** (`visaHaven`; på telefonen säger knappen "Visa haven" eller "Dölj haven"), som fäller ut världskartan (V3, `menykarta.ts`: båtarnas namn och hav,
+  Enter går till havet i listan; `docs/system/vyer.md`) och sedan de fyra haven (`omraden` i `ord.json`), kaptenerna i högra kolumnen och datum,
+  dygn och epok i beskrivningen. I utvecklingsläget är haven alltid utfällda. `minbat.ts` minns senaste båten (`k114.hamn`:
   havet, namnet, klockan, slutrapportens mening) och vad starpom erbjudit (`k114.erbjudet`), per server och bara i webbläsaren.
   Har spelaren en båt i ett annat hav svarar servern med den, och menyn frågar en gång (`LamnaBaten` i `sidor.ts`: fortsätt med
   båten, lämna den, tillbaka). En båt som låg i hamnen när den stängde: en rad om att välja hav. Menyn frågar servern om läget
   var 30:e sekund, och var 10:e när
   den inte svarar (`FRAGA_S`, `FRAGA_NERE_S`); då står `SERVERN_NERE` under sidhuvudet, och inget ensamspel erbjuds.
+  Raden **Det servern sparar** (SP1, `sparas.ts`) säger vad servern sparar om spelaren och hur länge, också när servern är nere.
+  Sidan är en egen fil (`sparas.js`, `bygg.mjs`) som hämtas när raden öppnas.
+  Hör ett havs platser till frånvarande kaptener säger menyn "fullt" och när nästa tidigast blir ledig (SP3, `nastaPlats`), först i beskrivningen.
   **Utvecklingsläget** (`?utveckling=1`) lägger till uppdragen med sina korta varianter, rummen, att gå med med kod, och hamnen när
   servern har den öppen (`K114_HAMNEN`);
   inget i menyn pekar dit. **Inledningen** (`sidor.ts`, texten `PROLOGUE` i `ui/menutext.py`) visas första gången
@@ -104,6 +110,14 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   inte vid tyst gång eller jakt (`SoundBoard._ship_bell`). Vid överlämnandet läser vakthavande ett utrop i
   högtalaren (`crew_announcement` i `ui/telegram.py`: övning, operation eller krig efter stämpeln;
   `SoundBoard.announce`, ryska med Milena annars svenska; översättningen i loggen).
+- **Talet i webbklienten** (`web/client/src/tal.ts`, 2026-12-23): besättningen talar svenska; det ryska talet ovan finns bara i
+  verkstaden. `BESATTNINGEN` är rösten (Alva, annars en annan svensk, annars webbläsarens standard med `sv-SE`).
+  `ryska.ts` `utanRyska` tar bort de ryska formlerna ur det som läses, med skiljetecknet som hörde till, och läser
+  ordlistans betydelse när hela repliken är rysk ("Jest." ⇒ "Uppfattat."). `tal ryska` och `tal svenska` ger bara beskedet
+  "Besättningen talar svenska.", och ett sparat `sprak` i inställningarna läses förbi. Radio Moskva: menyns sändningar är
+  inspelade. Radiohyttens (`krisdagar.SPOKEN`, också krisens dagar, alla inspelade 2026-12-24) spelas ur sin inspelning när den finns (`ljud/moskva.ts`, `Moskva`; `ord.json` `ljud.moskva.inslag` säger vilka):
+  ur högtalaren när kaptenen sitter där, och när radiomannen fått in dem (`radio.moscow`). Annars står de som text, och rapporten läses av webbläsarens
+  ryska röst eller i översättning. Nya filer: `web/spela_in_radio.py` på en Mac, sedan `web/exportera.py`.
 - **Ljudet i webbklienten** (`web/client/src/ljud/`, M6.2): samma ljud förrenderade (`web/ljud.py`, MP3 i
   `ljud/` bredvid sidan) och samma regler i TypeScript: `mal.ts` (`ambient_targets`, provad mot `ljudmal.json`),
   `mixer.ts` (`Ambience` med Web Audio: slingorna loopar exakt slingan inne i det vikta, glidningen med
@@ -179,12 +193,11 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   nedan. Nya: torpedrummets bakgrund (hydraulik, droppar), kättingen och vinschen (4 s), bakluckan
   (1,6 s), skottet inifrån (3,2 s), trådtrumman; turbinen nära i tre farter att blanda (`turbin_lag`/`halv`/`full`),
   ånga och värme; morse som tas emot (en femsiffergrupp, takten med lagrets `takt`) och sändarens sidoton med relä;
-  vinden och sjön vid luckan, vattnet som rinner av (6 s), kondensdroppar; mässens sorl utan ord, korten som blandas
-  (1,9 s) och läggs (1,6 s), muggen som glider (1,2 s); sjunkbomben inifrån (`dan`, 3,8 s). Gamla under nya namn:
+  vinden och sjön vid luckan, vattnet som rinner av (6 s), kondensdroppar; muggen som glider (1,2 s); sjunkbomben inifrån (`dan`, 3,8 s). Gamla under nya namn:
   smygmotorn (`ombord/electric`), reaktorpumparna (`reactor`), läckan (`flooding`), reparationen (`repair`,
   `repair_quiet`), länspumpen (`pumps`), sjön (`waves`), skrovknak och stön (`creak`, `groan`), ventilationen
   (`aircon`), kortvågsbruset (`meny/static`) och ratten (`larm/shortwave`). ~0,5 MB, hämtat
-  först när ett rum ber om det (alla ljud tillsammans högst 2,5 MB, `test_webbljud.py`). Klientens prov (`test/avdelningsljud.test.ts`) läser namnen ur
+  först när ett rum ber om det (alla ljud tillsammans högst 2,5 MB, `test_webbljud.py`; radiohyttens sändningar, högst 1 MB, hämtas en i taget). Klientens prov (`test/avdelningsljud.test.ts`) läser namnen ur
   `test/fixturer/ljudnamn.json`: ändras ljuden, kör `uv run python web/ljud.py --namn` och committa.
 - **Rumsljuden** (R1–R6, 2026-12-22, `src/ljud/rum.ts`): det som hörs i avdelningen kaptenen är i, ur `RoomsView.cues`. Blandningen
   (styrkan, vad i bakgrunden ljudet ersätter) står i `src/ljud/rumsmix.json`, som `ljudmat.py --rum` läser. Allt hör till volymen bakgrund.
@@ -203,6 +216,9 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   inflödet), vatten utan läcka droppar och skvalpar i kölsvinet (`drip`), pumparna dunkar (`pumps`, länspumpen
   djupare än trimpumpen), reparationen slår mot stål (`repair`) eller filar tyst (`repair_quiet`), och i tystnad i
   båten står fläktarna (inget `aircon`). Alla hörs dämpade i hytten. Styrkorna är vägda mot varandra i L3 (`ljudmat.py --ombord`).
+- **Talnivån i klienten** (`web/client/src/tal.ts`, 2026-12-24): `tal lugnt` är standard: larm, förslag, och svaren på kaptenens order (rang 1
+  inom `SVAR_S` 15 s efter ordern, högst `SVAR_MAX` 3, aldrig en ny kontakt). Ett sparat `viktigt` från före nivån räknas som den gamla standarden
+  (`installning.ts`, `v`). Orden står i `web/exportera.py` (`speech_levels`); de andra nivåerna är verkstadens:
 - **Talnivån** (`ui/audio.py`, `SoundBoard.level`, `wanted`, 2026-11-24): `tal viktigt` (standard), `tal allt`, `tal larm`,
   `tal av`; i inställningarna "Uppläsning" (`SubApp.speech_level`, gäller över uppdragen). Loggen har alltid allt, och
   larmljuden går oavsett nivå. `speech_rank`: 2 larm (`alarm`) och förslag, 0 rutin (`kind == "done"` utom
@@ -211,7 +227,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   mellansteg, utom när de gäller ett fartyg som kan jaga oss, `knowledge.hunter_class`), annars 1. Plottets manöver
   (`plot.maneuver`) är larm bara för jagare, patrullbåtar och ubåtar i undervattensläge (handprovet 2026-12-20).
   `allt` läser 0–2, `viktigt` 1–2, `larm` 2, `av` inget (inte heller högtalarutropen). Utom med `allt`: kvittenserna
-  läses bara "Есть" (`SHORT_ACK_RU`; svenskt tal "Jest"), och samma typ från samma roll om samma kontakt
+  läses bara "Есть" (`SHORT_ACK_RU`; svenskt tal "Jest", i klienten "Uppfattat"), och samma typ från samma roll om samma kontakt
   (`data["designation"]`) läses inte igen inom 3 min speltid (`REPEAT_S`) om inte kvaliteten ändrats; larm och förslag
   upprepas alltid. Tidskomprimering: från ×2 (`COMPRESSED_SCALE`) tystnar rutinen, från ×8 (`FAST_SCALE`) allt utom
   larm och förslag. Mätningen i `kalibrering/README.md` (Siffrorna): viktigt läser upp 42 % mindre än allt (loggen oförändrad).

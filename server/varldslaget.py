@@ -6,14 +6,14 @@ Haven talar aldrig med varandra: de rapporterar hit (ramen `v`, `omrade.Area.wor
 
 - **Världstiden W** är sekunder sedan världens start (`sim/epok.py`: den 21 oktober 1962 klockan 19.00 UTC). Världens datum är
   det hav i den här världen som kommit längst (`w`): det går aldrig bakåt och står still när ingen spelar.
-- **Läget** (fred, kris, krig) byts i alla haven på en gång: efter kalendern (`CRISIS_W`, `WAR_W`), eller tidigare av
-  spelarna med samma regel som ett ensamt hav har (`epok.tips`). Tiden för en händelse är W när den kom hit: annars
+- **Läget** (fred, kris, krig, avtal) byts i alla haven på en gång: krisen och överenskommelsen efter kalendern (`CRISIS_W`,
+  `AGREEMENT_W`), krisen tidigare och kriget bara av spelarna, med samma regel som ett ensamt hav har (`epok.tips`). Tiden för en händelse är W när den kom hit: annars
   hade ett hav som ligger efter aldrig kunnat räknas ihop med ett som ligger före. Tar läget ett steg är händelserna förbrukade.
 - **Kaptensnumren:** samma spelare i två hav är en kapten, och det är också två nycklar från samma nät (`Guard.same`).
   Numret (`captain`) följer med `enter`; adressen står aldrig i filen.
 - **Händelserna** har ett slumpat id och ett revisionsnummer. Havet sparar dem innan de skickas och skickar dem tills de är
   kvitterade; här räknas var och en en gång. En båt som går upp på signalerna (B1) stryker sitt eget havs händelser.
-- **Världens slut** är en vecka efter krigsutbrottet. `ENDING_S` före säger `message` att slutet är nära, och haven kallar hem
+- **Världens slut** är ett dygn efter överenskommelsen, eller en vecka efter ett krigsutbrott (`epok.end_at`). `ENDING_S` före säger `message` att slutet är nära, och haven kallar hem
   sina båtar. Vid slutet börjar en ny värld (`nummer` räknas upp); stängda hav hör då till den gamla och börjar om när de
   öppnas. Ägarna till båtarna i dem får veta varför var de än går in (`former`, `why`, `told`).
 - **Datumet** (V2): ett hav som legat stilla byggs om på världens dag när det öppnas (`omrade.Area._behind`: minst
@@ -38,8 +38,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from sim.epok import (CRISIS, CRISIS_W, END_W, HEAVY_WEIGHT, PEACE, PHASES, WAR, WAR_LASTS_S, WAR_W, WORLD_DAY,
-                      WORLD_UTC_S, tips)
+from sim.epok import (AGREEMENT, AGREEMENT_W, CRISIS, CRISIS_W, ENDING_S, HEAVY_WEIGHT, LAGEN, PEACE, WAR, WORLD_DAY,
+                      WORLD_UTC_S, end_at, tips)
 from sim.state import EPOCH
 
 from . import sparande
@@ -48,7 +48,6 @@ from .overfarter import Crossings
 FILE = "varldslaget.json"
 VERSION = 1
 BEFORE = "fore-varlden"             # kopian av haven från före den gemensamma världen
-ENDING_S = 24 * 3600                # så lång världstid före slutet kallas båtarna hem
 REBUILD_BEHIND_S = 12 * 3600        # världstid: ett hav så här långt efter världens datum byggs om på dess dag när det öppnas …
 REBUILD_AWAY_S = 8 * 3600.0         # … om ingen kapten varit där så här länge (verklig tid)
 LEAD_S = 3600                       # världstid: havet ligger främst när det är mindre än så efter världens datum …
@@ -58,7 +57,10 @@ LEAD_RECENT_S = 24 * 3600.0         # verklig tid: en spelare räknas så länge
 W_SAVE_S = 60.0                     # verklig tid: har bara världstiden ändrats sparas filen högst så ofta (haven har den också)
 SEEN_KEPT = 2000                    # så många mottagna händelsers id minns lobbyn
 RECOVERED_CAPTAINS = 1000           # återskapad ur haven: numren börjar här, så att ingen får ett som redan finns i ett hav
-WAR_END, DEPLOYED = "krigsslut", "driftsattning"
+DEEDS_KEPT = 200                     # båtarnas bragder i världen (KM1): så många som epokens slutrapport kan behöva
+ABOARD_S = 60.0                      # verklig tid: så länge efter sitt senaste livstecken räknas kaptenen som ombord (V3)
+GONE_HIDDEN_S = 24 * 3600.0          # … och så länge står hans båt kvar på menyns världskarta
+WAR_END, PEACE_END, DEPLOYED = "krigsslut", "avtal", "driftsattning"
 
 
 @dataclass(frozen=True)
@@ -98,6 +100,8 @@ class WorldState:
         self.seas: dict[str, int] = {}              # havet → dess senaste världstid
         self.last: dict[str, Any] | None = None     # hur den förra världen slutade: {epok, skal, datum}
         self.boats: dict[str, dict[str, list]] = {}     # havet → ägaren (SHA-256) → [båtens namn, när den senast hade sin kapten]
+        self.deeds: list[dict[str, str]] = []       # båtarnas bragder (KM1): {id, hav, bat, vad, fartyg, nr} (nr: vilken av båtarna med namnet)
+        self.quiet: dict[str, list[str]] = {}       # havet → namnen på de förlorade båtarna som staben ännu tror är där (`Area.quiet`)
         self._leads: set[str] = set()               # haven som ligger främst (`pace`)
         self.ending_told = False                    # har haven fått veta att slutet är nära (sparat: `_advance`)
         self._unsaved = False                       # den senaste sparningen misslyckades: inget kvitteras förrän en gått
@@ -135,10 +139,10 @@ class WorldState:
     def _blank() -> dict[str, Any]:
         return {"number": 1, "rev": 1, "w": 0, "phase": PEACE, "steps": [], "events": [], "seen": {}, "news": {},
                 "captains": {}, "_captain_n": 0, "seas": {}, "last": None, "former": {}, "boats": {}, "_leads": set(),
-                "ending_told": False}
+                "ending_told": False, "deeds": [], "quiet": {}}
 
     def _read(self, raw: Any) -> None:
-        if not isinstance(raw, dict) or raw.get("version") != VERSION or raw["lage"] not in PHASES:
+        if not isinstance(raw, dict) or raw.get("version") != VERSION or raw["lage"] not in LAGEN:
             raise ValueError("filen är inget världsläge i den här versionen")
         self.number, self.rev, self.w = int(raw["nummer"]), int(raw["rev"]), int(raw["w"])
         self.phase = raw["lage"]
@@ -155,13 +159,14 @@ class WorldState:
             self.last = {"epok": int(self.last["epok"]), "skal": str(self.last["skal"]), "datum": self.last["datum"]}
         self.former = {str(k): str(v) for k, v in raw["former"].items()}
         self.ending_told = bool(raw.get("slut_sagt"))
+        self.deeds = [{**{k: str(d[k]) for k in ("id", "hav", "bat", "vad", "fartyg")}, "nr": str(d.get("nr", ""))} for d in raw.get("bragder", ())]
         int(raw["kod"])
 
     def _state(self) -> dict[str, Any]:
         return {"version": VERSION, "nummer": self.number, "kod": EPOCH, "rev": self.rev, "w": self.w, "lage": self.phase,
                 "steg": self.steps, "handelser": self.events, "mottagna": self.seen, "nyheter": self.news,
                 "kaptener": self.captains, "kapten_n": self._captain_n, "haven": self.seas, "forra": self.last,
-                "former": self.former, "slut_sagt": self.ending_told}
+                "former": self.former, "slut_sagt": self.ending_told, "bragder": self.deeds}
 
     def save(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -210,7 +215,7 @@ class WorldState:
         self._captain_n = RECOVERED_CAPTAINS
         worlds = {k: _world_of(s) for k, s in seas.items()}
         self.seas = {k: v["w"] for k, v in worlds.items()}
-        best = max(worlds.values(), key=lambda v: (PHASES.index(v["lage"]), len(v["steg"]), v["w"]))
+        best = max(worlds.values(), key=lambda v: (LAGEN.index(v["lage"]), len(v["steg"]), v["w"]))
         self.phase, self.steps = best["lage"], best["steg"]
         self.rev = 1 + max(v["rev"] for v in worlds.values())
         self.w = max(self.seas.values())
@@ -247,6 +252,7 @@ class WorldState:
             seen = seen if isinstance(seen, dict) else {}
             self.boats[key] = {str(h): [str(name), seen.get(h) if isinstance(seen.get(h), (int, float)) else 0.0]
                                for h, name in owners.items()}
+        self.quiet[key] = _strings(summary.get("tysta"))
         if world["w"] != self.seas.get(key):
             self._reached(key, world["w"])
             self._advance()
@@ -274,9 +280,8 @@ class WorldState:
     # ------------------------------------------------------------------ tiden och läget
     @property
     def end_w(self) -> int:
-        """Världens slut: en vecka efter krigsutbrottet, senast efter kalendern."""
-        war = next((s["w"] for s in self.steps if s["lage"] == WAR), None)
-        return END_W if war is None else war + WAR_LASTS_S
+        """Världens slut som läget är nu (`epok.end_at`): ett dygn efter överenskommelsen, eller krigets vecka."""
+        return end_at(self.phase, next((s["w"] for s in self.steps if s["lage"] == self.phase), None))
 
     @property
     def ending(self) -> bool:
@@ -318,16 +323,16 @@ class WorldState:
     def _advance(self) -> bool:
         """Läget efter kalendern och händelserna, och världens slut. Sant om det som haven ska veta ändrades."""
         rev = self.rev
-        for phase, at in ((CRISIS, CRISIS_W), (WAR, WAR_W)):
-            if self.w >= at and PHASES.index(self.phase) < PHASES.index(phase):
+        for before, phase, at in ((PEACE, CRISIS, CRISIS_W), (CRISIS, AGREEMENT, AGREEMENT_W)):
+            if self.w >= at and self.phase == before:
                 self._step(phase, at, [])
-        if self.phase != WAR:
+        if self.phase in (PEACE, CRISIS):
             tipped = max((s["w"] for s in self.steps if s["batar"]), default=None)
             by = tips((Shot(e["t"], e["kapten"], e["vikt"], e) for e in self.events), self.w, tipped)
             if by:
                 self._step(CRISIS if self.phase == PEACE else WAR, self.w, [e.row for e in by])
         if self.w >= self.end_w:
-            self._new_world(WAR_END)
+            self._new_world(WAR_END if self.phase == WAR else PEACE_END)
         if self.ending != self.ending_told:         # mot det som sagts, inte mot nyss: `w` har redan höjts
             self.ending_told = self.ending
             self.rev += 1
@@ -386,6 +391,7 @@ class WorldState:
         self._reached(key, int(msg["w"]))
         if isinstance(msg.get("batar"), dict):
             self.boats[key] = {str(h): [str(name), float(seen)] for h, (name, seen) in msg["batar"].items()}
+            self.quiet[key] = _strings(msg.get("tysta"))
         acks, new = [], False
         for e in msg.get("handelser") or ():
             id, n = str(e["id"]), int(e["rev"])
@@ -395,6 +401,11 @@ class WorldState:
             known, new = id in self.seen, True
             self.seen.pop(id, None)
             self.seen[id] = n
+            if e["slag"] == "kamrat":               # en bragd, till de andra haven: inget som ändrar läget
+                self.deeds = [*self.deeds, {"id": id, "hav": key, **{k: str(e[k]) for k in ("bat", "vad", "fartyg")},
+                                            "nr": str(e.get("nr", ""))}][-DEEDS_KEPT:]
+                self.rev += 1
+                continue
             if e["slag"] == "lugn":
                 self.events = [x for x in self.events if x["hav"] != key]
                 continue
@@ -403,7 +414,7 @@ class WorldState:
                 if row is not None:
                     row.update({k: int(e[k]) for k in ("vikt", "skott", "sankt")})
                 continue
-            if self.phase != WAR:
+            if self.phase in (PEACE, CRISIS):
                 self.events.append({"id": id, "hav": key, "bat": str(e["bat"]), "kapten": str(e["kapten"]),
                                     "vikt": max(1, min(HEAVY_WEIGHT, int(e["vikt"]))), "skott": int(e["skott"]),
                                     "sankt": int(e["sankt"]), "t": self.w})
@@ -428,6 +439,35 @@ class WorldState:
         """Båtnamnen som är upptagna i de andra haven och på väg mellan dem."""
         return sorted({n for k in self.boats if k != key for n in self._names(k)} | {name for _, name, _ in self.crossing()})
 
+    def comrades(self, key: str) -> list[list]:
+        """Båtarna i de andra haven och på väg mellan dem, till havet `key` (V3, världskartan): [namnet, havet, målet eller
+        None]. En båt på väg räknas bara där. En förlorad båt står kvar tills staben märkt att den är tyst (`Area.quiet`), om
+        ingen ny har namnet. Aldrig ägaren, läget i havet eller varför båten går."""
+        sailing = {p["owner"]: [p["bag"]["name"], p["bag"]["from"], p["bag"]["to"]] for p in self._posts()}
+        out = [*sailing.values(), *([name, k, None] for k, boats in self.boats.items() if k != key
+                                    for h, (name, _) in boats.items() if h not in sailing)]
+        out += [[n, k, None] for k, names in self.quiet.items() if k != key for n in names if not any(b[0] == n for b in out)]
+        return sorted(out, key=lambda b: b[0])
+
+    def _posts(self) -> list[dict]:
+        return list(self.crossings.posts.values()) if self.crossings else []
+
+    def map_boats(self) -> tuple[dict[str, list[dict]], list[dict]]:
+        """Båtarna som menyn visar dem (V3): per hav, och de på väg. `borta`: kaptenen är inte ombord (dämpad på kartan); efter
+        `GONE_HIDDEN_S` står båten inte alls. Bara namnen och haven: `/k114/omraden` läser den som vill."""
+        now, posts = self.clock(), self._posts()
+        sailing = {p["owner"] for p in posts}
+
+        def row(name: str, seen: float) -> dict[str, Any]:
+            return {"namn": name, "slag": "spelare", **({"borta": True} if now - seen > ABOARD_S else {})}
+        seas = {k: sorted((row(name, seen) for h, (name, seen) in self.boats.get(k, {}).items()
+                           if h not in sailing and now - seen <= GONE_HIDDEN_S), key=lambda r: r["namn"]) for k in self.areas}
+        for k, rows in seas.items():            # förlorade utan att staben märkt det: som en båt vars kapten är borta
+            rows += [row(n, 0.0) for n in self.quiet.get(k, ()) if not any(r["namn"] == n for r in rows)]
+            rows.sort(key=lambda r: r["namn"])
+        return seas, sorted(({**row(p["bag"]["name"], p["due"]), "fran": p["bag"]["from"], "till": p["bag"]["to"]}
+                             for p in posts if now - p["due"] <= GONE_HIDDEN_S), key=lambda r: r["namn"])
+
     def captain(self, h: str, same: Iterable[str] = ()) -> str:
         """Kaptenens nummer i världen: spelarens (SHA-256), annars det som en annan nyckel från samma nät har, annars ett nytt."""
         who = self.captains.get(h) or next((self.captains[o] for o in same if o in self.captains), None)
@@ -445,7 +485,8 @@ class WorldState:
         ändrats ger ingen ny `rev` och ingen ny order. `namn` (V2) kan ändras utan en ny `rev`."""
         return {"op": "varlden", "rev": self.rev, "nummer": self.number, "w": self.w, "lage": self.phase, "steg": self.steps,
                 "nyheter": [{"id": i, "hav": k} for k, i in self.news.items()], "slut_w": self.end_w,
-                "slut_nara": self.ending, "forra": self.last, "namn": self.names_away(key)}
+                "slut_nara": self.ending, "forra": self.last, "namn": self.names_away(key), "kamrater": self.comrades(key),
+                "bragder": self.deeds}
 
     def why(self, h: str) -> str | None:
         """Varför spelarens förra värld slutade, om han hade en båt i den och inte fått veta det."""
@@ -462,14 +503,19 @@ class WorldState:
             self._saved()
 
     def status(self) -> dict[str, Any]:
-        """Världen i menyn (`/k114/omraden`): inga spelare och inga händelser."""
-        return {"nummer": self.number, "datum": date_words(self.w), "lage": self.phase, "slut_nara": self.ending,
-                "forra": self.last}
+        """Världen i menyn (`/k114/omraden`): inga spelare och inga händelser. `skede` är läget; `lage` är vad en sida öppnad före
+        E3 känner till (den kraschar på `avtal`)."""
+        return {"nummer": self.number, "datum": date_words(self.w), "lage": CRISIS if self.phase == AGREEMENT else self.phase,
+                "skede": self.phase, "slut_nara": self.ending, "forra": self.last}
 
 
 def _owners(summary: dict) -> list[str]:
     owners = summary.get("owners")
     return [str(h) for h in owners] if isinstance(owners, dict) else []
+
+
+def _strings(v: Any) -> list[str]:
+    return [str(x) for x in v] if isinstance(v, list) else []
 
 
 def _last_ok(last: Any) -> bool:
@@ -479,7 +525,7 @@ def _last_ok(last: Any) -> bool:
 def _world_of(summary: dict) -> dict | None:
     """Världens läge i ett havs läge (`Area.summary`, `varld`), eller None: ett hav från före V1, eller fel form."""
     v = summary.get("varld")
-    if not isinstance(v, dict) or not isinstance(summary.get("epoch"), int) or v.get("lage") not in PHASES or \
+    if not isinstance(v, dict) or not isinstance(summary.get("epoch"), int) or v.get("lage") not in LAGEN or \
             not all(isinstance(v.get(k), int) for k in ("w", "rev")) or not isinstance(v.get("steg"), list):
         return None
     return v

@@ -2,13 +2,17 @@
 from __future__ import annotations
 
 
+from ...advice import ANY, Level
 from ...broadcasts import broadcasts_for, day_now, first_day
 from ...headquarters import MAX_PER_WINDOW
+from ...krisdagar import moscow
+from ...epok import PEACE
 from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, TasksOrdered, TransferOrdered,
                       TelegramReceived)
 from ...ownship import ANTENNA_DEPTH
+from ...world_map import FleetWord
 from .common import (
-    RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, garble,
+    LISTEN_S, NEWS_UP_S, RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, garble,
 )
 
 
@@ -20,12 +24,17 @@ class ReceptionMixin:
         self._listen_until = None
         sc = self.game.scenario
         day = day_now(first_day(sc) if sc else None, self.game.start_clock, self.now)
-        if day is not None and day != self._broadcast_day:      # en ny dag: dagens sändningar (3.13)
+        epoch = self.world.epoch
+        if epoch is not None:                                   # världens läge och dag (E3)
+            if (now := moscow(epoch, self.now)) != self.broadcasts:
+                self.broadcasts, self._broadcast_n = now, 0
+        elif day is not None and day != self._broadcast_day:      # en ny dag: dagens sändningar (3.13)
             self._broadcast_day = day
             self.broadcasts = broadcasts_for(day)
         if not self.broadcasts:
             return
         self.moscow_t = self.now
+        self.news_heard = self.broadcasts[0].sv
         b = self.broadcasts[self._broadcast_n % len(self.broadcasts)]
         self._broadcast_n += 1
         self.received += 1
@@ -35,6 +44,23 @@ class ReceptionMixin:
             self.say("radio.moscow", {**strip, "ru": b.ru, "read_aloud": b.sv}, kind="info")
         else:
             self.say("radio.moscow.silent", strip, kind="info")
+
+    def _moscow_news(self) -> None:
+        """Krisens nyheter (E3): har antennen varit uppe en stund hör radiomannen dagens första inslag av sig själv, en gång per
+        dag och läge. Inte i fred, inte medan vi sänder, lyssnar efter staben eller är jagade."""
+        epoch = self.world.epoch
+        if epoch is None or epoch.phase == PEACE or not self._antenna_up() or self.own.sys.health["radio"] < 0.3:
+            self.news_wait = None
+            return
+        if self.news_wait is None:
+            self.news_wait = self.now
+        i = self.window_pending()
+        if self.now - self.news_wait < NEWS_UP_S or self.tx_done_t is not None or self._listen_until is not None \
+                or i is not None and self.windows[i] <= self.now + LISTEN_S or self.game.knowledge.hunted(self.now) \
+                or self.game.knowledge.torpedo_alarm(self.now):
+            return
+        if moscow(epoch, self.now)[0].sv != self.news_heard:
+            self._broadcast()
 
     def _receive(self, i: int) -> None:
         """Sambandstillfället är öppet: masten på antenndjup, annars flytkabeln på långvåg."""
@@ -58,10 +84,10 @@ class ReceptionMixin:
                     self._cable_said.add(i)
                     self.say("radio.cable.out", {"minutes": VLF_RECEIVE_S // 60})
             if st.speed > VLF_SPEED + 0.1:
-                if i not in self._cable_fast:
+                if i not in self._cable_fast and self.suggest(
+                        f"cable_fast{i}", "radio.cable.fast", {}, order=f"fart {VLF_SLOW_KN}", cooldown=120,
+                        level=Level.MISSION, follows="radio.", deadline=self.windows[i] + self.window_len):
                     self._cable_fast.add(i)
-                    self.suggest(f"cable_fast{i}", "radio.cable.fast", {}, order=f"fart {VLF_SLOW_KN}",
-                                 cooldown=120)
                 return
             self._vlf += 1
             if self._vlf >= VLF_RECEIVE_S:
@@ -106,7 +132,7 @@ class ReceptionMixin:
         d = {"why": why, "what": what, "telegram": "?", "telegram_kind": "telegram",
              "text": garble(text, self.game.rng_for("radio"))}
         if what:
-            self.suggest("garbled", "radio.garbled", d, order=what, cooldown=300)
+            self.suggest("garbled", "radio.garbled", d, order=what, cooldown=300, level=Level.MISSION, follows=ANY)
         else:
             self.say("radio.garbled", d)
 
@@ -132,7 +158,7 @@ class ReceptionMixin:
 
     def _radiogram(self, msg, via: str) -> None:
         """Ett radiogram från staben (`radiogram.RadioMessage`): texten och det flaggorna säger."""
-        self._telegram(msg.text, via)
+        self._telegram(msg.text, via, world=msg.world)
         if "nuclear" in msg.flags or "war" in msg.flags:
             self.game.bus.publish(NuclearOrderRead(self.now, msg.flags.get("nuclear"),
                                                    msg.flags.get("war"),
@@ -140,7 +166,7 @@ class ReceptionMixin:
         self.world.mission.update(msg.flags)
         if "tasks" in msg.flags:
             self.game.bus.publish(TasksOrdered(self.now, tuple(msg.flags["tasks"]),
-                                               f"telegram {self.received}"))
+                                               f"telegram {self.received}", msg.flags.get("task_until")))
         if msg.flags.get("transfer"):       # till ett annat område (7.7)
             self.game.bus.publish(TransferOrdered(self.now, msg.flags["transfer"]))
         if msg.flags.get("report_requested"):
@@ -149,6 +175,10 @@ class ReceptionMixin:
             self.hq.cancel_report_request()
         if msg.friend is not None:         # en annan av våra båtar (7.0): före läget, som då hör till den
             self.game.bus.publish(FriendlyBoatReported(self.now, *msg.friend))
+        for name, present, at in msg.staff:     # medbåtarna (M10.2)
+            self.game.bus.publish(FriendlyBoatReported(self.now, name, present, staff=True))
+            if at is not None:
+                self.game.bus.publish(PositionReported(self.now, name, *at))
         if msg.also is not None:
             self.game.bus.publish(PositionReported(self.now, *msg.also[0], motion=msg.also[1]))
         if msg.waypoint is not None:
@@ -162,10 +192,10 @@ class ReceptionMixin:
         self.hq.read_order(msg.flags)
         self._radiogram(msg, via)
 
-    def _telegram(self, text: str, via: str = "mast", **more) -> None:
+    def _telegram(self, text: str, via: str = "mast", world: FleetWord | None = None, **more) -> None:
         self.delivered.append(text)
         self.received += 1
-        self.game.bus.publish(TelegramReceived(self.now, text, "telegram", self.received))
+        self.game.bus.publish(TelegramReceived(self.now, text, "telegram", self.received, world))
         self.say("radio.message", {"text": text, "telegram": self.received, "via": via,
                                    "telegram_kind": "telegram", "read_aloud": text, **more},
                  kind="info", alarm=True)

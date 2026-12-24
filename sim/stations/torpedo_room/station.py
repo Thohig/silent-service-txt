@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 
+from ...advice import Level
 from ...chart import LAYER_RAY, Mark, Ray, Track
 from ...crew import Role
 from ...events import CouncilHeld, HuntSigns, OwnSoundMade, OwnTorpedoHeard
@@ -16,7 +17,7 @@ from ...weapons import TORPEDO_TYPES, launch_decoy
 from ..base import Proposal, Station
 from . import compartment
 from .common import (
-    DECOY_SUGGEST_S, EARLY_FRACTION, EARLY_MIN_S, END_GRACE_S, CutWire, FireAt, FireSalvo, FireTube, FiringSolution, LaunchDecoy, LoadTube, N_TUBES,
+    DECOY_ASK_S, DECOY_SUGGEST_S, EARLY_FRACTION, EARLY_MIN_S, END_GRACE_S, CutWire, FireAt, FireSalvo, FireTube, FiringSolution, LaunchDecoy, LoadTube, N_TUBES,
     LEVEL_WAIT_S, MAX_LAUNCH_PITCH, RELOAD_CLANK_S, RELOAD_COOLDOWN_S, RELOAD_QUIET_S, RELOAD_S, RELOAD_SUGGEST_S,
     RELOAD_URGENT_COOLDOWN_S, RUN_REPORT_AFTER, Running, TRACK_FADE_S,
     TRACK_KEEP_S, TorpedoReport, TorpedoStatus, Tube, TubeStatus, load_order,
@@ -30,7 +31,10 @@ TUBE_BATCH_S = 2          # rader om torpederna i en salva inom så här kort ti
 
 class TorpedoRoom(FiringMixin, WireMixin, Station):
     REACHES_WORLD = True        # torpeder och skenmål i vattnet, uppdragets flaggor
+    _decoy_ask: int = -10**9       # senaste jakttecknet som gör ett skenmål aktuellt (klassvärden för äldre sparfiler)
+    _decoy_before: int = -10**9    # föregående skenmålsråd, om vakthavandes råd med det dras tillbaka
     role = Role.TORPEDO
+    HELP_GROUP = "vapen"
     COMMANDS = [
         CommandSpec(rf"(?:eld|avfyra|fyr|skjut)\s+(?:mot\s+)?{DESIG}",
                     lambda m: FireAt(desig(m[1])), "eld S-1 (torpedrummet väljer tub)"),
@@ -193,6 +197,10 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
                     "bearings": [d.get("bearing") for d, _ in items]}
             self.say(type, data, **items[0][1])
 
+    def drop_waiting_shot(self) -> None:
+        """Skottordern som väntar på att båten blir rak gäller inte längre (en medbåt vars mål gått till en spelare)."""
+        self._await_level = None
+
     # --- löpande -----------------------------------------------------------------
     def _level_watch(self) -> None:
         """En skottorder som väntar på att båten blir rak: skjuts då, eller ges upp efter LEVEL_WAIT_S."""
@@ -214,6 +222,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
     def update(self) -> None:
         if any(self.now - r.end_t >= TRACK_KEEP_S for r in self.finished):
             self.finished = [r for r in self.finished if self.now - r.end_t < TRACK_KEEP_S]
+        self._decoy_watch()
         self._level_watch()
         self._flush_tubes()
         for t in self.tubes:
@@ -266,7 +275,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
                     self.suggest(f"ready{tr.designation}", "torp.ready",
                                  {"designation": tr.designation, "tube": tube.n,
                                   "type": tube.load, "run_s": aim[1]},
-                                 quality=sol.quality, cooldown=0)
+                                 quality=sol.quality, cooldown=0, level=Level.LESSON)
                     break
 
     # --- omladdning ------------------------------------------------------------------
@@ -303,7 +312,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         n, typ = offer
         self.suggest("reload_now" if urgent else f"reload{n}", "torp.suggest.reload",
                      {"tube": n, "type": typ}, order=f"ladda tub {n} {typ}",
-                     cooldown=RELOAD_URGENT_COOLDOWN_S if urgent else RELOAD_COOLDOWN_S)
+                     cooldown=RELOAD_URGENT_COOLDOWN_S if urgent else RELOAD_COOLDOWN_S, level=Level.ORDER if urgent else Level.ROUTINE)
 
     # --- initiativ vid tystnad -------------------------------------------------------
     def vetoes(self, order: str) -> bool:
@@ -317,7 +326,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
             return []
         n, typ = offer
         return [Proposal(5, f"idle_reload{n}", "torp.suggest.reload",
-                         f"ladda tub {n} {typ}", {"tube": n, "type": typ})]
+                         f"ladda tub {n} {typ}", {"tube": n, "type": typ}, level=Level.ROUTINE)]
 
     # --- avdelningarna och systemtavlan ------------------------------------------------
     def room_items(self, at: str) -> list:
@@ -446,7 +455,33 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         långt bort (sonar.ping.fast_far) är någon annans jakt och ger inget förslag."""
         if self.own.surfaced and self.game.knowledge.followed(self.now):
             return                      # de följer oss i ytläge utan att skjuta
-        if self.decoys > 0 and e.reason in ("ping", "splash"):
-            # glest: sex skenmål räcker annars en timme i en lång jakt
+        if e.reason in ("ping", "splash"):
+            self._decoy_ask = self.now          # vakthavandes samlade råd tar med det, annars `_decoy_watch`
+
+    def decoy_due(self) -> bool:
+        """Ska ett skenmål ut nu? Glest: sex räcker annars en timme i en lång jakt."""
+        return self.decoys > 0 and self.now - self._decoy_ask <= DECOY_ASK_S and \
+            self.now - self._suggested.get("decoy", -10**9) >= DECOY_SUGGEST_S
+
+    def decoy_offered(self) -> bool:
+        """Står vårt eget förslag om skenmål obesvarat? Då skulle jaktens larm skriva över det."""
+        sug = self.game.active_suggestion()
+        return self.decoys > 0 and (sug is not None and sug[0] == "skenmål" or any(
+            r.type == "torp.suggest.decoy" for r in self.game.queue.queued()))
+
+    def take_decoy(self) -> None:
+        """Skenmålet är med i vakthavandes råd (`stations/evasion.py`): föreslå det inte själv."""
+        self._decoy_before = self._suggested.get("decoy", -10**9)
+        self._suggested["decoy"] = self.now
+        self.game.queue.drop(lambda r: r.type == "torp.suggest.decoy")
+
+    def decoy_back(self) -> None:
+        """Rådet med skenmålet nådde aldrig kaptenen, eller drogs tillbaka."""
+        self._suggested["decoy"] = self._decoy_before
+
+    def _decoy_watch(self) -> None:
+        """Skenmålet för sig, när jaktens råd inte tog med det; medan det rådet är obesvarat väntar det."""
+        from ..officer import OfficerStation
+        if self.decoy_due() and not self.game.station(OfficerStation).shake_open():
             self.suggest("decoy", "torp.suggest.decoy", {"left": self.decoys}, order="skenmål",
-                         cooldown=DECOY_SUGGEST_S)
+                         cooldown=DECOY_SUGGEST_S, level=Level.ESCAPE)

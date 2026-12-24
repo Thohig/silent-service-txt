@@ -15,6 +15,13 @@ Ett område (`server/omrade.py`) sparas var 5:e spelminut, när en kapten går o
   `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (`end_epoch`), och de `ARCHIVED_EPOCHS` senaste epokerna behålls. Varför
   världen börjar om avgör området: havets tid är slut, eller en driftsättning som inte går att migrera.
 
+  Arkivet har inte kaptenernas text (SP1): ordertexten i journalen och `fel`-texten stryks när filen läggs där
+  (`without_text`). En fil som inte går att läsa går inte att stryka i: den ligger som den är.
+- **Åldern** (SP1): en kopia äldre än `TEXT_KEPT_S` tas bort när en ny tas (av säkerhetskopiorna står de `BACKUPS_KEPT`
+  nyaste kvar ändå). Redan efter halva tiden (`COPY_TEXT_S`) stryks kaptenernas text ur den, och journalen håller orderna bara så
+  långt bak som den äldsta kopian med text (`oldest_start`): ingen order blir äldre än `TEXT_KEPT_S`. Åldern är havets, också när
+  en gammal fil kopieras på nytt (`_age`).
+
 - **Markeringarna** (planens V3): när en kapten skriver `fel` sparas området genast och en kopia läggs i
   `omraden/fel/<nyckel>-<tid>.json.gz` (`mark_copy`): läget när det skrevs, som `kalibrering/spela_upp.py` kan börja
   från. De `MARK_COPIES` senaste behålls, och de följer med epoken till arkivet.
@@ -33,6 +40,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import time
 import zlib
 from pathlib import Path
@@ -44,6 +52,9 @@ BACKUPS = 12                        # säkerhetskopior per område
 BACKUP_EVERY_S = 3600.0             # verklig tid mellan två kopior när området sparas
 BACKUP_OPEN_GAP_S = 600.0           # en kopia när området öppnas, om den senaste är äldre än så
 MARK_COPIES = 20                    # kopior vid markeringarna (`fel`) per område
+BACKUPS_KEPT = 3                    # … så många står kvar hur gamla de än är
+TEXT_KEPT_S = 30 * 86400.0          # verklig tid: äldre kopior tas bort, och händelseloggens rader (`handelser.KEPT_S`)
+COPY_TEXT_S = TEXT_KEPT_S / 2        # äldre kopior har ingen text: huvudfilens order går högst så långt bak, och kopian av den blir högst så gammal
 REBUILT_KEPT = 3                    # filerna från före de senaste ombyggnaderna (V2) per område
 ARCHIVED_EPOCHS = 3                 # avslutade epoker per område som står kvar i arkivet
 
@@ -54,6 +65,106 @@ _EPOCH = re.compile(r"(?P<key>[a-z0-9_]+)-epok(?P<n>\d+)-(?P<t>\d{8}-\d{6}-\d{3}
 
 # det som kan gå fel när en fil läses: den saknas, är trasig, är ingen gzip eller ingen JSON
 READ_ERRORS = (OSError, EOFError, zlib.error, UnicodeDecodeError, ValueError)
+
+
+_SEA = b',"sea":'                    # havet står sist i filen (`Area.state_parts`), efter områdets eget
+
+
+def _strip(state: dict) -> int:
+    """Stryk texten; hur många texter det var."""
+    n = 0
+    for row in state.get("journal") or ():
+        if row[3] in ("order", "fel"):
+            n += row[4] is not None
+            row[4] = None
+    for m in state.get("marks") or ():
+        n += bool(m.get("text"))
+        m["text"] = ""
+    return n
+
+
+def without_text(data: bytes) -> bytes:
+    """Områdets fil (byten, packad eller inte) utan kaptenernas text: för arkivet (SP1). Havet kopieras som det är, utan att
+    läsas in: en hel fil är hundratals MB som objekt. ValueError (eller `READ_ERRORS`) om filen inte går att läsa."""
+    return _stripped(data)[0]
+
+
+def _stripped(data: bytes) -> tuple[bytes, int]:
+    """`without_text`, och hur många texter som ströks."""
+    packed = data[:2] == _GZIP
+    raw = gzip.decompress(data) if packed else data
+    at = raw.find(_SEA)
+    head = None
+    if at > 0:
+        try:
+            head = json.loads(raw[:at] + b"}")
+        except ValueError:                          # en annan ordning i filen (en äldre version): läs den hel
+            pass
+    try:
+        if isinstance(head, dict) and "journal" in head:
+            n = _strip(head)
+            raw = json.dumps(head, separators=(",", ":")).encode()[:-1] + raw[at:]
+        else:
+            state = json.loads(raw)
+            n = _strip(state)
+            raw = json.dumps(state, separators=(",", ":")).encode()
+    except (TypeError, AttributeError, KeyError, IndexError) as e:
+        raise ValueError(f"filen har fel form ({type(e).__name__}: {e})") from None
+    return (gzip.compress(raw, compresslevel=LEVEL, mtime=0) if packed else raw), n
+
+
+def archive_file(src: Path, dst: Path) -> None:
+    """`src` till arkivet utan kaptenernas text, med filens tid. `src` står kvar."""
+    try:
+        data = without_text(src.read_bytes())
+    except (*READ_ERRORS, RecursionError) as e:
+        print(f"{src}: arkiveras som den är ({type(e).__name__}: {e})", file=sys.stderr)
+        shutil.copy2(src, dst)
+        return
+    _replace(dst, data, src)
+
+
+def _replace(dst: Path, data: bytes, src: Path) -> None:
+    """Skriv `dst` helt eller inte alls, med tiden och rättigheterna från `src`. En ny fil: en hårdlänk till den gamla behåller sitt."""
+    tmp = dst.with_name(dst.name + ".tmp")
+    try:
+        with open(tmp, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        shutil.copystat(src, tmp)
+        os.replace(tmp, dst)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def clean_archives(root: Path, do: bool) -> tuple[list[tuple[Path, int]], list[Path]]:
+    """Arkiven från före SP1 utan kaptenernas text (`k114-admin rensa-arkiv`): `omraden/arkiv/`, och haven från före den
+    gemensamma världen (`fore-varlden*/omraden`, med sina egna arkiv och kopior). do False: bara vad som skulle göras. Svaret:
+    filerna med text (och hur många texter), och de som inte går att läsa, som ligger orörda. Haven som spelas (`omraden/` utanför
+    arkivet) rörs aldrig: `fore-varlden` kan ha hårda länkar dit, och filen byts därför mot en ny. Inget raderas."""
+    root = Path(root)
+    found, unread = [], []
+    for d in (root / "omraden" / "arkiv", *sorted(root.glob("fore-varlden*/omraden"))):
+        for p in sorted(d.rglob("*.json*")):
+            if p.is_symlink() or any(x.endswith(".tmp") for x in p.relative_to(root).parts):    # lobbyn arkiverar just nu
+                continue
+            try:
+                data, n = _stripped(p.read_bytes())
+            except FileNotFoundError:               # en äldre epok föll bort medan vi läste
+                continue
+            except (*READ_ERRORS, RecursionError):
+                unread.append(p)
+                continue
+            if n:
+                if do:
+                    try:
+                        _replace(p, data, p)
+                    except FileNotFoundError:
+                        continue
+                found.append((p, n))
+    return found, unread
 
 
 def area_file(root: Path, key: str) -> Path:
@@ -127,6 +238,7 @@ class Store:
         self.copies = self.dir / "kopior"
         self.archive = self.dir / "arkiv"
         self.marked_dir = self.dir / "fel"
+        self._cleaned: set[Path] = set()            # kopiorna som redan strukits (eller inte går att läsa)
 
     def now(self) -> float:
         return self.clock() if self.clock is not None else _now()
@@ -167,9 +279,43 @@ class Store:
         if dst.exists():
             return None
         shutil.copy2(src, dst)
-        for p in self.marked()[MARK_COPIES:]:
-            p.unlink(missing_ok=True)
+        self._age_out()
         return dst
+
+    def _age(self, p: Path) -> float:
+        """Så gammalt är havet i kopian: tiden i namnet, eller filens egen om den är äldre (en kopia av en fil som legat)."""
+        t = _when(p.name) or 0.0
+        try:
+            t = min(t, p.stat().st_mtime)
+        except OSError:
+            pass
+        return self.now() - t
+
+    def _too_old(self, copies: list[Path], age_s: float = TEXT_KEPT_S) -> list[Path]:
+        return [p for p in copies if self._age(p) >= age_s]
+
+    def _age_out(self) -> None:
+        """Kopiorna som är för många eller för gamla tas bort, och de som är äldre än `COPY_TEXT_S` men står kvar mister texten."""
+        for p in self.backups()[BACKUPS:] + self._too_old(self.backups()[BACKUPS_KEPT:]) \
+                + self.marked()[MARK_COPIES:] + self._too_old(self.marked()):
+            p.unlink(missing_ok=True)
+        for p in self._too_old(self.backups() + self.marked(), COPY_TEXT_S):
+            if p in self._cleaned:
+                continue
+            try:
+                data, n = _stripped(p.read_bytes())
+                if n:
+                    _replace(p, data, p)            # en ny fil: huvudfilen kan vara samma fil på disken
+            except (*READ_ERRORS, RecursionError) as e:
+                print(f"{p}: texten går inte att stryka ({type(e).__name__})", file=sys.stderr, flush=True)
+            self._cleaned.add(p)
+
+    def oldest_start(self) -> float | None:
+        """Tiden för den äldsta kopian som en uppspelning kan börja ur (`kalibrering/spela_upp.py`), av dem som inte är äldre
+        än `COPY_TEXT_S`; None: ingen kopia."""
+        copies = self.backups() + self.marked()
+        old = self._too_old(copies, COPY_TEXT_S)
+        return min((_when(p.name) or 0.0 for p in copies if p not in old), default=self.now() - COPY_TEXT_S if old else None)
 
     @property
     def summary_path(self) -> Path:
@@ -226,6 +372,8 @@ class Store:
         """Spara, och ta en kopia om den senaste är äldre än `BACKUP_EVERY_S`; filens storlek. `state` är en dict, eller
         JSON-texten i bitar (`write_parts`)."""
         n = write(self.path, state) if isinstance(state, dict) else write_parts(self.path, state)
+        now = self.now()
+        os.utime(self.path, (now, now))             # filens ålder på samma klocka som kopiornas (`_age`)
         if self.legacy.exists():
             self.legacy.unlink()                    # den packade har tagit över
         self.backup(BACKUP_EVERY_S, link=False)
@@ -255,29 +403,26 @@ class Store:
                 os.link(src, dst)
             except OSError:
                 shutil.copy2(src, dst)
-        for p in self.backups()[BACKUPS:]:
-            p.unlink(missing_ok=True)
+        self._age_out()
         return dst
 
     def set_aside(self, path: Path, why: str) -> Path:
-        """En fil som inte gick att läsa, flyttad till arkivet (för felsökningen); vart."""
+        """En fil som inte gick att läsa (`olasbar`), eller som en kopia ersätter (`ersatt`), flyttad till arkivet; vart."""
         self.archive.mkdir(parents=True, exist_ok=True)
         dst = self.archive / f"{self.key}-{why}-{_stamp(self.now())}{''.join(path.suffixes)}"
-        os.replace(path, dst)
+        archive_file(path, dst)
+        path.unlink()
         return dst
 
     def keep_rebuilt(self) -> Path | None:
         """Huvudfilen från före en ombyggnad (V2, `omrade.Area._rebuild`) till arkivet (`<nyckel>-ombyggd-<tid>`), de
-        `REBUILT_KEPT` senaste. En länk: filen står kvar och gäller tills det nya havet är skrivet."""
+        `REBUILT_KEPT` senaste. Filen står kvar och gäller tills det nya havet är skrivet."""
         src = next(iter(self.files()), None)
         if src is None:
             return None
         self.archive.mkdir(parents=True, exist_ok=True)
         dst = self.archive / f"{self.key}-ombyggd-{_stamp(self.now())}{''.join(src.suffixes)}"
-        try:
-            os.link(src, dst)
-        except OSError:
-            shutil.copy2(src, dst)
+        archive_file(src, dst)
         for p in sorted(self.archive.glob(f"{self.key}-ombyggd-*"))[:-REBUILT_KEPT]:
             p.unlink(missing_ok=True)
         return dst
@@ -290,19 +435,24 @@ class Store:
                       if p.is_dir() and (m := _EPOCH.fullmatch(p.name)) and m["key"] == self.key)
 
     def end_epoch(self, epoch: int) -> Path | None:
-        """Epoken `epoch` är slut: filen och kopiorna till arkivet (`<nyckel>-epok<n>-<tid>/`); de
-        `ARCHIVED_EPOCHS` senaste epokerna står kvar. Var de står, eller None om det inte fanns något."""
-        moving = self.files() + self.backups()
+        """Epoken `epoch` är slut: filen och kopiorna till arkivet (`<nyckel>-epok<n>-<tid>/`), utan kaptenernas text; de
+        `ARCHIVED_EPOCHS` senaste epokerna står kvar. Var de står, eller None om det inte fanns något. Arkivet är helt innan
+        något tas bort, och huvudfilen går sist: dör processen mitt i slutar samma epok igen nästa gång området öppnas."""
+        moving, marked = self.files() + self.backups(), self.marked()       # markeringarnas kopior hör till epoken
         if not moving:
             return None
         dst = self.archive / f"{self.key}-epok{epoch}-{_stamp(self.now())}"
-        dst.mkdir(parents=True)
-        for p in moving:
-            os.replace(p, dst / p.name)
-        if marked := self.marked():                 # markeringarnas kopior hör till epoken
-            (dst / "fel").mkdir()
-            for p in marked:
-                os.replace(p, dst / "fel" / p.name)
+        for left in self.archive.glob(f"{self.key}-epok*.tmp"):
+            shutil.rmtree(left, ignore_errors=True)
+        tmp = dst.with_name(dst.name + ".tmp")
+        tmp.mkdir(parents=True)
+        if marked:
+            (tmp / "fel").mkdir()
+        for p in moving + marked:
+            archive_file(p, (tmp / "fel" if p in marked else tmp) / p.name)
+        os.replace(tmp, dst)
+        for p in reversed(moving + marked):
+            p.unlink()
         for d in (self.copies, self.marked_dir):
             if d.is_dir() and not any(d.iterdir()):
                 d.rmdir()

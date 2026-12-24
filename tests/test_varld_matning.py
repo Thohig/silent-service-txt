@@ -113,7 +113,9 @@ def test_takt_plan_and_arguments():
     a = parse_args(["takt", *p["args"].split(), "frö=2"])
     assert (a["phases"], a["key"], a["seeds"]) == (["fred", "krig"], "clyde-varld", [2])
     assert parse_args(["ihop", "a.json", *p["args"].split()])["mode"] == "ihop"
-    for bad in (["takt", "skede=vapenvila"], ["riktmärke", "skede=fred"], ["takt", "scenario=krig"]):
+    crew = matning_ci.plan(matning_ci.to_config(["takt", "timmar=2", "botar=ja", "frön=2", "medbatar=0,3"])[0])["args"]     # M10.3
+    assert crew.endswith("medbatar=0,3") and parse_args(["takt", *crew.split(), "frö=2"])["crews"] == [0, 3]
+    for bad in (["takt", "skede=vapenvila"], ["riktmärke", "medbatar=3"], ["riktmärke", "skede=fred"], ["takt", "scenario=krig"]):
         with pytest.raises(SystemExit):
             matning_ci.plan(matning_ci.to_config(bad)[0])
 
@@ -289,3 +291,20 @@ def test_error_after_push_stops_the_run(monkeypatch):
     fake = _FakeRun(monkeypatch, matning_ci, watch)
     assert matning_ci.measure(["timmar=1", "botar=ja", "frön=1", "namn=prov"]) == 1
     assert fake.cancelled() and fake.deleted()
+
+
+def test_the_seas_plan_takes_only_known_words():
+    """`matning_ci.py haven …` (VK1): spelen delas på jobben, och bara kända ord når kommandoraden."""
+    import matning_ci
+    p = matning_ci.plan({"läge": "haven", "argument": {"läge": "fullt", "hav": "nord3,clyde", "frön": "1-4"}})
+    assert p["mode"] == "haven" and p["args"] == "läge=fullt hav=nord3,clyde frön=1-4 delar=16" and p["seeds"].count(",") == 15
+    for bad in ({"hav": "nord3;ls"}, {"mot": "main"}, {"frön": "1 2"}, {"ut": "x"}, {"bot": ""}):
+        with pytest.raises(SystemExit):
+            matning_ci.plan({"läge": "haven", "argument": bad})
+
+
+def test_the_parts_of_the_seas_plan_are_the_whole_plan():
+    import skytt
+    a = {"läge": "fullt", **dict.fromkeys(("hav", "skede", "bot", "frön", "timmar", "uppdrag"), "")}
+    plan = skytt.sea_plan(a)
+    assert sorted(j for i in range(16) for j in plan[i::16]) == sorted(plan) and any(j[0] == "par" for j in plan)

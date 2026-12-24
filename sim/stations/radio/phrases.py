@@ -6,6 +6,7 @@ from ... import phrases
 from ... import russian as R
 from ...fmt import fmt_course, minutes, nm
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
+from ..escort_words import escort_ru, escort_sv
 from .common import VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH
 
 
@@ -17,10 +18,20 @@ KIND_RU = {"full": "донесение", "short": "короткое донесе
            "task": "запрос о задании"}
 # det staben vill ha i uppdraget (`radio.suggest.task_report`, 9.2); utan nyckeln styrkans kurs och fart
 TASK_SV = {"följ": "kurs och fart på fartyget vi följer", "bevakning": "fartygen vid vår post",
-           "frakt": "rapporten om fraktfartyget vi fotograferat", "linjen": "läget på jagarna vid linjen"}
+           "frakt": "rapporten om fraktfartyget vi fotograferat", "linjen": "läget på jagarna vid linjen",
+           "duell": "läget på den amerikanska ubåten", "övningsduell": "läget på båten vi övar mot"}
 TASK_RU = {"följ": "курс и скорость цели, за которой следим", "bevakning": "донесение с нашего поста",
-           "frakt": "донесение о транспорте, который мы сняли", "linjen": "донесение об эсминцах на линии"}
+           "frakt": "донесение о транспорте, который мы сняли", "linjen": "донесение об эсминцах на линии",
+           "duell": "место американской лодки", "övningsduell": "место лодки, с которой идёт учение"}
 RISK_RU = {"liten": "малый", "måttlig": "умеренный", "stor": "большой"}
+
+
+def _age_sv(d: dict) -> str:
+    return f", {minutes(d['age'])} gammal" if d.get("age") else ""
+
+
+def _age_ru(d: dict) -> str:
+    return f", давность {R.count(d['age'], R.MINUTE)}" if d.get("age") else ""
 
 
 def _groups(n: int) -> str:
@@ -72,7 +83,7 @@ def _closing_why(d: dict) -> str:
                 "den pejlas.")
     if why == "poor":
         return (f"Plottet har {d['designation']} på kanske {nm(d['range'])} sjömil, men lösningen är dålig. Tiden går "
-                "ut: " + (f"vi behöver {d['what']} och sedan sänd rapport." if d.get("held")
+                "ut: " + ("vi hinner inte upp innan dess." if d.get("late") else f"vi behöver {d['what']} och sedan sänd rapport." if d.get("held")
                           else f"föreslår {d['what']} och sedan sänd rapport." if d.get("what")
                           else "vi är uppe, sänd rapport, så går den."))
     if why == "attack":
@@ -92,7 +103,7 @@ def _closing_why_ru(d: dict) -> str:
         return f"{R.contact(d['designation']).capitalize()} в {R.dec(d['range'], R.MILE, "prep")}, слишком близко."
     if why == "poor":
         return (f"{R.contact(d['designation']).capitalize()}, возможно, в {R.dec(d['range'], R.MILE, "prep")}, решение "
-                "плохое. Время выходит: " + ("нужно подвсплыть и передать." if d.get("held")
+                "плохое. Время выходит: " + ("всплыть уже не успеем." if d.get("late") else "нужно подвсплыть и передать." if d.get("held")
                                          else "предлагаю подвсплыть и передать." if d.get("what")
                                          else "можно передавать."))
     if why == "attack":
@@ -126,6 +137,12 @@ def _why_garbled(why: list[str]) -> str:
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " och " + words[-1]
 
 
+
+# varför sambandet får vänta (`sim/advice.py`)
+WAIT_WHY = {"hunted": "Sambandet får vänta, de jagar oss.", "radar": "Sambandet får vänta, en radar är mycket nära.",
+            "air": "Sambandet får vänta, det finns flyg nära.", "torpedo": "Sambandet får vänta, vi har en torped i vattnet.",
+            "doors": "Sambandet får vänta, de gör klart att skjuta.",
+            "steady": "Sambandet får vänta, vi står fast vid djupet vi nyss tog."}
 
 PHRASES = {
     "radio.prewarn": lambda d: (
@@ -167,11 +184,20 @@ PHRASES = {
     + (f" Nästa order väntas vid sambandstillfället kl {d['clock']}." if d.get("clock") else ""),
     "radio.task_done": lambda d: "Kapten, radio. " + (
         "Staben har fått rapporten om fraktfartyget." if d["task"] == "frakt" else
+        "Bandet med Polarisbåten är det staben ville ha." if d["task"] == "inspelning" else
+        "Staben har fått vårt läge och vet vilka fyrar som lyser." if d["task"] == "fyrar" else
+        "Staben har fått rapporten om isen." if d["task"] == "råken" else
         "Staben har fått rapporten om jagarna vid linjen.") + " Uppgiften är löst."
     + (f" Nästa order väntas vid sambandstillfället kl {d['clock']}." if d.get("clock") else ""),
+    "radio.suggest.lights": lambda d: f"Kapten, radio. Navigatören har {d['n']} fyrar, och staben väntar på rapporten. Föreslår "
+    + (f"kort rapport nu, {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}." if d["now"]
+       else "periskopdjup för att sända den."),
+    "radio.suggest.ice": lambda d: "Kapten, radio. Vi är uppe genom isen vid platsen i ordern, och staben väntar på rapporten. "
+    f"Föreslår kort rapport nu, {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
     "radio.sending": lambda d: f"Sänder {KIND_SV[d['kind']]} på kortvåg, {_groups(d['groups'])}, "
     f"cirka {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
-    "radio.sent": lambda d: "Begäran sänd och kvitterad. Staben svarar om en minut, om antennen är uppe." if d.get("reply") else
+    "radio.sent": lambda d: ("Rapport" if d["reply"] == "rapport" else "Begäran")
+    + " sänd och kvitterad. Staben svarar om en minut, om antennen är uppe." if d.get("reply") else
     "Rapport sänd och kvitterad"
     + (f", {_contacts_sv(d['contacts'])} rapporterade." if d["contacts"] else "."),
     "radio.aborted": lambda d: "Sändningen avbröts, antennen kom under ytan.",
@@ -206,7 +232,9 @@ PHRASES = {
     "radio.suggest.look": lambda d: "Kapten, radio. Vi är på periskopdjup för lägesrapporten. Föreslår en "
     "rundblick i periskopet innan vi sänder: flyg eller fartyg nära ser vi först.",
     "radio.suggest.leave": lambda d: "Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna "
-    + (f"här först. Djupet är redan beordrat. Föreslår att vi lämnar platsen fortare: fart {d['speed']}."
+    + (f"här först, och vi är under kölarna. Föreslår att vi lämnar platsen: fart {d['speed']}." if d.get("deep") else
+       f"här först. Föreslår djup {d['depth']}, under isens kölar, innan vi går härifrån." if d.get("ice") else
+       f"här först. Djupet är redan beordrat. Föreslår att vi lämnar platsen fortare: fart {d['speed']}."
        if d.get("ordered") else
        f"här först. Föreslår att vi lämnar platsen{'' if d.get('no_layer') else ' under skiktet'}: djup {d['depth']}, "
        f"fart {d['speed']}." if not d.get("shallow") else
@@ -214,10 +242,11 @@ PHRASES = {
        f"fart {d['speed']}." if d["depth"] is None else
        f"här först. Föreslår att vi lämnar platsen så djupt vi kan här: djup {d['depth']}, fart {d['speed']}."),
     "radio.suggest.task_report": lambda d: f"Kapten, radio. Staben vill ha "
-    f"{TASK_SV.get(d.get('task'), 'kurs och fart på styrkan')}, och plottet har en lösning på {d['designation']}. " + (
+    f"{TASK_SV.get(d.get('task'), 'kurs och fart på styrkan')}, och plottet har en lösning på {d['designation']}{_age_sv(d)}. " + (
         f"Föreslår att vi sänder rapporten nu. Det tar cirka {d['seconds']} sekunder, och risken "
         f"att de pejlar oss är {d['risk']}." if d["now"] else
-        "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup."),
+        "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup.")
+    + escort_sv(d),
     "radio.closing": lambda d: f"Kapten, radio. Sambandstillfället stänger kl {d['clock']}, om "
     f"{minutes(d['minutes'])}, och rapporten är inte sänd. " + _closing_why(d),
     "radio.wait": lambda d: f"Kapten, radio. Sambandstillfälle kl {d['clock']}, men plottet har "
@@ -230,6 +259,10 @@ PHRASES = {
     "radio.wait_lost": lambda d: f"Kapten, radio. Sambandstillfälle kl {d['clock']}, men plottet tappade "
     f"{d['designation']} för {minutes(d['minutes'])} sedan, och vi vet inte var den är. Där uppe ligger vi över "
     "skiktet och hörs. Föreslår att vi väntar på djupet en stund.",
+    "radio.wait_advice": lambda d: f"Kapten, radio. {WAIT_WHY.get(d['why'], WAIT_WHY['steady'])} Sambandstiden stänger "
+    f"kl {d['close']}, och jag säger till när vi kan gå upp.",
+    "radio.wait_over": lambda d: "Kapten, radio. Sambandstiden stängde innan vi kunde gå upp." + (
+        f" Nästa är kl {d['next']}." if d.get("next") else ""),
     "radio.clear": lambda d: "Kapten, radio. " + (
         "Anfallet är över" if d.get("attack_over") else
         f"Inget hört av {d['designation']} på {minutes(d['quiet'])}" if d.get("quiet") else
@@ -252,6 +285,24 @@ PHRASES = {
 }
 phrases.register(PHRASES)
 
+
+def _ru_leave(d: dict) -> str:
+    """Lämna platsen efter en sändning: djupet och farten."""
+    speed = R.count(d["speed"], R.KNOT)
+    if d.get("ordered"):
+        return f"будут здесь. Глубина уже задана. Предлагаю уйти с места быстрее: ход {speed}."
+    if d["depth"] is None:
+        return f"будут здесь. Глубже перископной здесь нельзя. Предлагаю всё равно уйти с места: ход {speed}."
+    if d.get("deep"):
+        return f"будут здесь, а мы уже ниже килей. Предлагаю уйти с места: ход {speed}."
+    depth = R.count(d["depth"], R.METER)
+    if d.get("ice"):
+        return f"будут здесь. Предлагаю сначала глубину {depth}, ниже килей."
+    if d.get("shallow"):
+        return f"будут здесь. Предлагаю уйти с места, глубже здесь нельзя: глубина {depth}, ход {speed}."
+    return f"будут здесь. Предлагаю уйти с места{'' if d.get('no_layer') else ' под слой скачка'}: глубина {depth}, ход {speed}."
+
+
 RU_PHRASES = {
     "radio.refused": lambda d: f"{R.CAPTAIN}, радист. Выполнить не могу.",
     "radio.post_done": lambda d: f"{R.CAPTAIN}, радист. " + (
@@ -259,7 +310,14 @@ RU_PHRASES = {
         "Час на посту прошёл, задание выполнено.") + " Ждём нового приказа.",
     "radio.task_done": lambda d: f"{R.CAPTAIN}, радист. " + (
         "Штаб получил донесение о транспорте." if d["task"] == "frakt" else
+        "Запись ракетоносца готова." if d["task"] == "inspelning" else
+        "Штаб получил донесение о маяках." if d["task"] == "fyrar" else
+        "Штаб получил донесение о льде." if d["task"] == "råken" else
         "Штаб получил донесение об эсминцах на линии.") + " Задание выполнено.",
+    "radio.suggest.lights": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт донесение о маяках. Предлагаю "
+    + ("передать короткое донесение." if d["now"] else "всплыть под перископ для передачи."),
+    "radio.suggest.ice": lambda d: f"{R.CAPTAIN}, радист. Мы всплыли во льдах на заданном месте, штаб ждёт донесения. "
+    "Предлагаю передать короткое донесение.",
     "radio.intercept.start": lambda d: "Есть, слушаем американский трафик, одну минуту.",
     "radio.intercept.lost": lambda d: "Перехват прерван, антенна ушла под воду.",
     "radio.intercept": _intercept_ru,
@@ -316,7 +374,8 @@ RU_PHRASES = {
     "radio.sending": lambda d: f"Есть, передаём {KIND_RU[d['kind']]} на коротких волнах, "
     f"{R.count(d['groups'], ('группа', 'группы', 'групп'))}, около {R.count(d['seconds'], R.SECOND, "gen")}. "
     f"Риск пеленгации {RISK_RU[d['risk']]}.",
-    "radio.sent": lambda d: "Запрос передан. Ждём ответа штаба, антенну не опускать." if d.get("reply") else
+    "radio.sent": lambda d: ("Донесение передано" if d["reply"] == "rapport" else "Запрос передан")
+    + ". Ждём ответа штаба, антенну не опускать." if d.get("reply") else
     "Донесение передано, квитанция получена.",
     "radio.aborted": lambda d: "Передача прервана, антенна ушла под воду.",
     "radio.closing": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи закончится через "
@@ -327,6 +386,9 @@ RU_PHRASES = {
     "Ждём на глубине до залпа.",
     "radio.wait_lost": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}, но "
     f"{R.contact(d['designation'])} потеряли {R.count(d['minutes'], R.MINUTE_ACC)} назад. Предлагаю ждать на глубине.",
+    "radio.wait_advice": lambda d: f"{R.CAPTAIN}, радист. Связь подождёт, наверх пока нельзя. Сеанс до {d['close']}.",
+    "radio.wait_over": lambda d: f"{R.CAPTAIN}, радист. Сеанс закончился, подвсплыть не успели."
+    + (f" Следующий в {d['next']}." if d.get("next") else ""),
     "radio.clear": lambda d: f"{R.CAPTAIN}, радист. " + (
         "Атака окончена. " if d.get("attack_over") else
         f"{R.contact(d['designation']).capitalize()} не слышно {R.count(d['quiet'], R.MINUTE_ACC)}. "
@@ -336,18 +398,13 @@ RU_PHRASES = {
     "radio.suggest.look": lambda d: f"{R.CAPTAIN}, радист. Мы на перископной глубине для донесения. Предлагаю "
     "осмотреться в перископ перед передачей.",
     "radio.suggest.leave": lambda d: f"{R.CAPTAIN}, радист. Донесение передано. Если нас запеленговали, искать "
-    + ("будут здесь. Глубина уже задана. Предлагаю уйти с места быстрее: ход " if d.get("ordered") else
-       f"будут здесь. Предлагаю уйти с места{'' if d.get('no_layer') else ' под слой скачка'}: "
-       f"глубина {R.count(d['depth'], R.METER)}, ход " if not d.get("shallow") else
-       "будут здесь. Глубже перископной здесь нельзя. Предлагаю всё равно уйти с места: ход "
-       if d["depth"] is None else
-       f"будут здесь. Предлагаю уйти с места, глубже здесь нельзя: глубина {R.count(d['depth'], R.METER)}, ход ")
-    + f"{R.count(d['speed'], R.KNOT)}.",
+    + _ru_leave(d),
     "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт "
-    f"{TASK_RU.get(d.get('task'), 'курс и скорость отряда')}. Есть решение: {R.contact(d['designation'])}. " + (
+    f"{TASK_RU.get(d.get('task'), 'курс и скорость отряда')}. Есть решение: {R.contact(d['designation'])}{_age_ru(d)}. " + (
         f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d["now"] else
-        "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ."),
+        "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ.")
+    + escort_ru(d),
     "radio.suggest.report": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи идёт, штаб ждёт донесения. " + (
         f"Предлагаю короткое донесение о месте, около {R.count(d['short_s'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d.get("position") and d["now"] else

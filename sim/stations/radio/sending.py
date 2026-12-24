@@ -1,22 +1,41 @@
 """Sändningen: rapporten, pejlrisken, kortvågens utstrålning och råden om när vi går upp."""
 from __future__ import annotations
 
+import dataclasses
 import math
 
+from ...advice import EVASIONS, Level
+from ...duellen import DUELS, KEPT_S, is_quarry
 from ...entities import Emission
-from ...dispatch import SentReport, compose, reportable
+from ...dispatch import MAX_CONTACTS, ReportedContact, SentReport, compose, contacts_of, reportable
 from ...geo import angle_diff, distance
 from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
+from ..officer import is_big_ship
 from .common import (
-    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, LOOK_WAIT_S, LOST_RECENT_S, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
+    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, HURRY_KN, ICE_SUGGEST_S, LOOK_WAIT_S, LOST_RECENT_S, LIGHTS_NEED, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S, SCOUT_KEPT_S, SCOUT_NEAR_S, SCOUT_SAFE_NM,
     RISK_LONG_S, RISK_MID_NM,
-    RISK_MID_S, RISK_NEAR_NM, VLF_DEPTH,
+    RISK_MID_S, RISK_NEAR_NM, UP_RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_UP_DEPTH, WAIT_SOON_S,
 )
+
+NOT_THE_FORCE = frozenset({"följ", "bevakning", "frakt", "linjen", "fyrar", "råken"}) | DUELS     # `rapport` om något annat än styrkan
+
+
+def _warship(tr) -> bool:
+    return "jagare" in tr.classification or "ubåt" in tr.classification
+
+
+def _at_least(sol) -> float:
+    """Avståndet att räkna med. En dålig lösning: kanske närmare (1σ, högst POOR_NEAR_F av avståndet: annars var varje
+    örlogsfartyg med dålig lösning nära), avståndet är bara en gissning."""
+    return sol.range_nm - (min(sol.range_sigma, POOR_NEAR_F * sol.range_nm) if sol.quality < Quality.OSAKER else 0.0)
 
 
 class SendingMixin:
     """Sändningen och dess risk, som RadioStation ärver. Risken bedöms ur plottet (kunskap)."""
+
+    _force: tuple[ReportedContact, ...] = ()     # spaningens lösningar, antecknade medan plottet har dem (`_keep_force`)
+    _ranges: tuple[tuple[int, str, float], ...] = ()     # örlogsfartygens avstånd i plottet nyss: (tid, beteckning, sjömil) (`_keep_ranges`)
 
     # --- rapporten ------------------------------------------------------------------
     def _events(self) -> tuple[str, ...]:
@@ -36,8 +55,29 @@ class SendingMixin:
         nav = self._nav()
         x, y = self.game.own_position_estimate()
         sigma = nav.uncertainty() if nav is not None else 0.0
-        return compose(self.game.knowledge, self.now, (x, y, sigma), kind, target,
-                       self._events(), number=len(self.sent) + 1)
+        lights = nav.lights_seen() if nav is not None else ()
+        r = compose(self.game.knowledge, self.now, (x, y, sigma), kind, target, self._events(), number=len(self.sent) + 1, lights=lights,
+                    ice=nav.ice_word() if nav is not None else "")
+        if kind == "full":
+            now = {c.designation for c in r.contacts}
+            r = dataclasses.replace(r, contacts=(*r.contacts, *(c for c in self._kept_force() if c.designation not in now))[:MAX_CONTACTS])
+        return r
+
+    def _keep_force(self) -> None:
+        """Spaningen: medan plottet har lösningar på det som kommit efter uppgiften antecknar radion dem. Jagade, eller med eskorten nära,
+        sänder vi dem när det blivit lugnare; förut var lösningen då för gammal för plottet och uppgiften förlorad."""
+        k = self.game.knowledge
+        if not self.scouting():
+            self._force = ()
+            return
+        new = {c.designation: c for c in contacts_of(k) if (tr := k.tracks[c.designation]).held and not tr.friendly and not tr.benign
+               and tr.first_t >= k.order_tasks_t}
+        self._force = (*(c for c in self._force if c.designation not in new and self.now - c.t <= SCOUT_KEPT_S), *new.values())
+
+    def _kept_force(self) -> tuple[ReportedContact, ...]:
+        """De antecknade lösningarna som är yngre än SCOUT_KEPT_S, den senaste först."""
+        since = max(self.now - SCOUT_KEPT_S, self.game.knowledge.order_tasks_t)
+        return tuple(sorted((c for c in self._force if c.t >= since), key=lambda c: -c.t)) if self.scouting() else ()
 
     def risk(self, seconds: float) -> tuple[str, Quality]:
         """Radiomannens bedömning av pejlrisken: sändningens längd och hotet i plottet."""
@@ -63,9 +103,14 @@ class SendingMixin:
         x, y, _ = r.position
         out = {"t": self.now, "own_err_nm": distance(x, y, own.x, own.y), "contacts": [],
                "boat": self.own.id, "pos": [x, y, r.position[2]]}      # det staben fick veta om vårt läge
+        if r.lights:
+            out["lights"] = list(r.lights)
+        if r.ice:
+            out["ice"], out["ice_t"] = r.ice, r.t
         sensor = next((st.sensor for st in self.game.stations if isinstance(st, SonarRoom)), None)
+        others = [b for b in w.all_boats if b is not self.own] if w.epoch is not None else []      # de andra spelarnas båtar (9.6)
         for c in r.contacts:
-            v = next((v for v in w.contacts if sensor is not None
+            v = next((v for v in (*w.contacts, *others) if sensor is not None
                       and sensor.designation_of(v.id) == c.designation), None)
             if v is None:
                 continue
@@ -96,25 +141,73 @@ class SendingMixin:
         st = self.own.state
         self.world.emit_em(Emission("hf", st.x, st.y, self.own.id, self.now, duration=seconds))
 
-    def _threat_near(self, sure_only: bool = False) -> tuple[str, float] | None:
-        """Närmaste hotkontakt som plottet har inom RADIO_SAFE_NM (beteckning, sjömil). sure_only: bara de med en
-        lösning som är minst osäker (inte örlogsfartygen på en dålig lösning)."""
+    def _sought(self, tr) -> bool:
+        """Ubåten duellernas order (9.6) säger att vi ska söka upp och rapportera: den är inget skäl att vänta på djupet. Förut
+        "vi väntar på djupet för S-1" och strax "gå upp och rapportera S-1"."""
+        return bool(self.game.knowledge.order_tasks & DUELS) and "ubåt" in tr.classification and "ytläge" not in tr.classification \
+            and tr.designation not in self.quarry_sent()
+
+    def scouting(self) -> bool:
+        """Spaningsuppgiften (`rapport` i stabens order): väntar staben ännu på kurs och fart på styrkan? Då är titten mot den och
+        rapporten uppdraget, och anfall får enligt ordern ske först när rapporten är sänd."""
+        k = self.game.knowledge
+        return "rapport" in k.order_tasks and not self.report_required and not k.order_tasks & NOT_THE_FORCE \
+            and self._task_reported_t < k.order_tasks_t
+
+    def warship_near(self, within: float = RADIO_SAFE_NM) -> bool:
+        """Spaningen: har vi en jagare, patrullbåt eller ett okänt fartyg inom `within`, inte styrkans egna transporter? Inte bara
+        enligt plottet nu: börjar lösningen om hoppar avståndet ut (1,9 sjömil blev 7,0 ± 6,5), och tappar sonar honom är han ändå
+        kvar. I SCOUT_NEAR_S gäller därför det närmaste vi haft honom på, om inte en ny lösning som duger säger något annat, och
+        så stark ping att han är där."""
+        from ..sonar_room import SonarRoom
+        return self._threat_near(transports=False, within=within) is not None \
+            or any(r < within and self.now - t < SCOUT_NEAR_S for t, _, r in self._ranges) \
+            or self.game.station(SonarRoom).ping_within(within, SCOUT_NEAR_S)
+
+    def _keep_ranges(self) -> None:
+        """Plottets avstånd till örlogsfartygen, för `warship_near`. En lösning som duger ersätter det vi antecknat."""
+        old = [x for x in self._ranges if self.now - x[0] < SCOUT_NEAR_S]
+        for tr in self.game.knowledge.tracks.values():
+            if (sol := tr.solution) is None or not tr.threat or not _warship(tr) or self._sought(tr):
+                continue
+            if sol.quality >= Quality.OSAKER:
+                old = [x for x in old if x[1] != tr.designation]
+            old.append((self.now, tr.designation, _at_least(sol)))
+        self._ranges = tuple(old)
+
+    def _too_near_to_report(self) -> bool:
+        """Är hotet för nära för uppgiftens rapport? Styrkan har alltid eskort: med fem sjömil till varje jagare blev
+        rapporten aldrig sänd, så spaningen tar risken ned till tre, och säger den (`escort_word`)."""
+        return self.warship_near(SCOUT_SAFE_NM) if self.scouting() else self._threat_near() is not None
+
+    def escort_word(self) -> dict:
+        """Risken att säga i spaningens råd: örlogsfartyget inom RADIO_SAFE_NM och hur säkert avståndet är, annars det som
+        plottet tappat och inte vet var det är."""
+        if not self.scouting():
+            return {}
+        near = self._threat_near(transports=False)
+        if near is not None:
+            q = self.game.knowledge.tracks[near[0]].solution.quality
+            return {"escort": near[0], "escort_range": near[1], **({"escort_q": int(q)} if q < Quality.GOD else {})}
+        lost = self._threat_lost()
+        return {"escort": lost[0], "escort_lost": lost[1]} if lost is not None else {}
+
+    def _threat_near(self, sure_only: bool = False, transports: bool = True, within: float = RADIO_SAFE_NM) -> tuple[str, float] | None:
+        """Närmaste hotkontakt som plottet har inom `within` (beteckning, sjömil). transports: falskt räknar inte de stora
+        fartygen (de är målet, och har varken sonar eller sjunkbomber). sure_only: bara de med en
+        lösning som är minst osäker (inte örlogsfartygen på en dålig lösning). Ubåten ordern säger att vi ska rapportera räknas inte (`_sought`)."""
         best = None
         for tr in self.game.knowledge.tracks.values():
             sol = tr.solution
-            if not tr.threat or not tr.held or sol is None or sure_only and sol.quality < Quality.OSAKER:
+            if not tr.threat or not tr.held or sol is None or sure_only and sol.quality < Quality.OSAKER \
+                    or self._sought(tr) or not transports and is_big_ship(tr):
                 continue
             # ett örlogsfartyg räknas också på en dålig lösning (konvoj-kort frö 5: jagaren var säker på
             # 4,1 nm, plottet började om efter en manöver och radion föreslog djup 40; två minuter senare
             # hade jagaren oss)
-            warship = "jagare" in tr.classification or "ubåt" in tr.classification
-            if sol.quality < Quality.OSAKER and not warship:
+            if sol.quality < Quality.OSAKER and not _warship(tr):
                 continue
-            # en dålig lösning: kanske närmare (1σ, högst POOR_NEAR_F av avståndet: annars var varje
-            # örlogsfartyg med dålig lösning nära), avståndet är bara en gissning
-            near = sol.range_nm - (min(sol.range_sigma, POOR_NEAR_F * sol.range_nm)
-                                   if sol.quality < Quality.OSAKER else 0.0)
-            if near < RADIO_SAFE_NM and (best is None or sol.range_nm < best[1]):
+            if _at_least(sol) < within and (best is None or sol.range_nm < best[1]):
                 best = (tr.designation, sol.range_nm)
         return best
 
@@ -125,7 +218,7 @@ class SendingMixin:
         sure_only: inte de som bara har en dålig lösning (de räknas som den dåliga lösningen, `_only_poor_holds`)."""
         best = None
         for tr in self.game.knowledge.tracks.values():
-            if tr.held or tr.sunk or tr.benign or tr.friendly or not tr.observations:
+            if tr.held or tr.sunk or tr.benign or tr.friendly or not tr.observations or self._sought(tr):
                 continue
             c = tr.classification
             if "jagare" not in c and "ubåt" not in c:
@@ -189,6 +282,15 @@ class SendingMixin:
                 and tr.solution.quality >= Quality.OSAKER]
         return min(sols, key=lambda p: p[1]) if sols else None
 
+    def _too_late(self, end: int, up: str) -> bool:
+        """Hinner vi inte upp och lyssna innan tiden stänger? Rodrens djupändring i farten vi går (som navigatören
+        räknar); kräver ordern rapporten räknar radion med att vi ökar farten."""
+        st = self.own.state
+        vlf = up.startswith(f"djup {VLF_UP_DEPTH}")
+        climb = max(0.0, st.depth - (VLF_DEPTH if vlf else ANTENNA_DEPTH if up == "antenndjup" else PERISCOPE_DEPTH))
+        rate = 0.25 + 0.12 * max(st.speed, HURRY_KN if self.report_required else 0.0)
+        return end - self.now < climb / rate + (VLF_RECEIVE_S if vlf else UP_RECEIVE_S)
+
     def _clear_advice(self, i: int, w0: int) -> None:
         """Vi väntar på djupet: föreslå antenndjup när hotet gått längre bort."""
         if self._threat_near() is not None or self.game.knowledge.hunted(self.now) or \
@@ -197,35 +299,64 @@ class SendingMixin:
         again = self._clear_open is not None and self._clear_open[0] == i
         if again and self.now - self._clear_open[1] < CLEAR_REPEAT_S:
             return
-        self._waiting.discard(i)
         far = self._far_threat()
-        lost = self._lost_wait.pop(i, None)
+        lost = self._lost_wait.get(i)
         d = {"designation": far[0] if far else "kontakten", "range": far[1] if far else RADIO_SAFE_NM,
              "close": self.game.clock_str(w0 + self.window_len)[:5]}
         if i in self._attack_wait:
-            self._attack_wait.discard(i)
             d = {**d, "attack_over": True}
-        elif far is None and lost is not None:
+        elif far is None and lost is not None and not (
+                (risk := self.game.mast_risk()) is not None and risk.why == "hunted"):     # då säger rådet jakten i stället
             d = {"designation": lost, "quiet": LOST_RECENT_S // 60, "close": d["close"]}
         elif far is None:
             d = {"none": True, "close": d["close"]}    # förut "plottet har nu kontakten på 5,0 sjömil"
         up, _ = self._up_order()
         if up is None:
             return
+        if self._too_late(w0 + self.window_len, up):
+            self._waiting.discard(i)                # "vi kan gå upp", och fyrtio sekunder senare "vi missade tillfället"
+            return
         if again:
             self._clear_open = None
-            self.suggest(f"clear{i}again", "radio.clear", {**d, "what": up, "again": True}, order=up, cooldown=0)
-        elif self.suggest(f"clear{i}", "radio.clear", {**d, "what": up}, order=up, cooldown=0):
+            self._waiting.discard(i)
+            self._advise(i, f"clear{i}again", "radio.clear", {**d, "what": up, "again": True}, order=up, cooldown=0)
+        elif self._advise(i, f"clear{i}", "radio.clear", {**d, "what": up}, order=up, cooldown=0):
             self._waiting.add(i)                    # en gång till om det inte besvaras (`_clear_watch`)
             self._clear_open = (i, self.now, up, False)
+            self._lost_wait.pop(i, None)
+            self._attack_wait.discard(i)
+        elif self.game.suggestion_redundant(up, self.now):
+            self._waiting.discard(i)                # redan beslutat
+
+    def _advise(self, i: int, key: str, type: str, data: dict, **kw) -> bool:
+        """Ett förslag för sambandstiden i. Får det vänta (en fara går före, eller ett råd vi nyss följt) säger radion det
+        en gång, och varför: en tid som stänger försvinner inte tyst."""
+        end = self.windows[i] + self.window_len
+        if self.suggest(key, type, data, level=Level.MISSION, deadline=end, **kw):
+            self._wait_open = None if self._wait_open == i else self._wait_open
+            return True
+        if self.waits is not None and self.waits.until is not None and self.waits.until - self.now <= WAIT_SOON_S:
+            return False                # släpper strax: inget "får vänta" och ett råd om att gå upp i samma minut
+        why = self.waits.why if self.waits is not None else \
+            next((c.why for c in self.game.concerns() if "shallow" in c.blocks and c.level <= Level.ESCAPE), None)
+        if why is not None and i not in self._wait_said:
+            self._wait_said = (*(j for j in self._wait_said if j >= i - 1), i)
+            self._wait_open = i
+            steady = self.waits is not None and self.waits.rule == "steady"
+            self.say("radio.wait_advice", {"why": "steady" if steady else why, "close": self.game.clock_str(end)[:5]})
+        return False
 
     def _task_target(self) -> tuple[str, Quality] | None:
         """Spaningsuppgiftens fartyg som rapporten kan säga något om (beteckning, lösningens kvalitet), eller None:
         staben vill ha rapporten och ingen rapport med kontakter har gått sedan uppgiften. Den korta lägesrapporten
         vid sambandstiderna (3.10) bär inga kontakter och räknas inte (`_task_reported_t`)."""
         k = self.game.knowledge
+        if k.order_tasks & {"fyrar", "råken"}:
+            return None                     # staben vill veta om fyrarna, inte om fartygen (`_lights_report_advice`)
         if k.order_tasks & {"frakt", "linjen"}:
             return self._wanted_ship() if self.tx_done_t is None else None
+        if k.order_tasks & DUELS:
+            return self._quarry() if self.tx_done_t is None else None
         if self.report_required or "rapport" not in k.order_tasks or self.tx_done_t is not None \
                 or ("bevakning" not in k.order_tasks and self._task_reported_t >= k.order_tasks_t):
             return None
@@ -241,6 +372,28 @@ class SendingMixin:
                 continue
             if follow and not any(w in tr.classification for w in ("jagare", "patrull", "ubåt")) \
                     or tr.first_t < k.order_tasks_t and not follow and not post:
+                continue
+            if best is None or sol.quality > best[1]:
+                best = (tr.designation, sol.quality)
+        return best
+
+    def quarry_sent(self) -> set[str]:
+        """Kontakterna vi sedan ordern rapporterat som ubåten staben söker."""
+        k = self.game.knowledge
+        wp = k.waypoints.get(k.task_place)
+        return {c.designation for kind in k.order_tasks & DUELS for r in self.sent if r.t >= k.order_tasks_t for c in r.contacts
+                if is_quarry(kind, c.classification, c.x, c.y, (wp.x, wp.y))} if wp is not None else set()
+
+    def _quarry(self) -> tuple[str, Quality] | None:
+        """Ubåten staben söker i duellerna (9.6), klassad och med en lösning, och inte redan rapporterad sedan ordern: svarade
+        staben att det inte var den, rapporterar vi inte samma kontakt en gång till."""
+        k, best = self.game.knowledge, None
+        kind, wp, sent = next(iter(k.order_tasks & DUELS)), k.waypoints.get(k.task_place), self.quarry_sent()
+        for tr in k.tracks.values():
+            sol = tr.solution
+            if wp is None or tr.sunk or tr.designation in sent or sol is None or not reportable(k, tr) \
+                    or not tr.held and self.now - sol.t > KEPT_S \
+                    or not is_quarry(kind, tr.classification, sol.x, sol.y, (wp.x, wp.y)):
                 continue
             if best is None or sol.quality > best[1]:
                 best = (tr.designation, sol.quality)
@@ -294,12 +447,25 @@ class SendingMixin:
         oss), först periskopdjup om vi är djupt. Under en sambandstid gäller den också som lägesrapport, och då
         föreslås den i stället för den korta (efter rundblicken, `_report_advice`)."""
         k = self.game.knowledge
-        if k.hunted(self.now) or self._threat_near() is not None or k.air_close_now() or self._attacking():
+        self._keep_force()
+        self._keep_ranges()
+        if k.hunted(self.now) or self._too_near_to_report() or k.air_close_now() or self._attacking():
+            return
+        if "fyrar" in k.order_tasks:
+            self._lights_report_advice()
+            return
+        if "råken" in k.order_tasks:
+            self._ice_report_advice()
             return
         best = self._task_target()
+        kept = self._kept_force() if best is None and self.tx_done_t is None else ()
+        if kept:
+            best = (kept[0].designation, kept[0].quality)
         if best is None:
             return
-        kind = next(({"task": t} for t in ("följ", "bevakning", "frakt", "linjen") if t in k.order_tasks), {})
+        word = {"age": max(1, round((self.now - kept[0].t) / 60))} if kept else {}
+        word |= self.escort_word()
+        kind = next(({"task": t} for t in ("följ", "bevakning", "frakt", "linjen", *DUELS) if t in k.order_tasks), {})
         i = next((i for i, w0 in enumerate(self.windows) if w0 <= self.now < w0 + self.window_len
                   and self._report_due(i)), None) if self._report_pending() else None
         st = self.own.state
@@ -310,11 +476,59 @@ class SendingMixin:
             risk, q = self.risk(full.duration_s)
             self.suggest("task_report", "radio.suggest.task_report",
                          {"now": True, "designation": best[0], "seconds": full.duration_s,
-                          "risk": risk, **kind}, order="sänd rapport", cooldown=REPORT_SUGGEST_S, quality=q)
+                          "risk": risk, **kind, **word}, order="sänd rapport", cooldown=REPORT_SUGGEST_S, quality=q,
+                         level=Level.MISSION)
         else:
             self.suggest("task_report_up", "radio.suggest.task_report",
-                         {"now": False, "designation": best[0], **kind}, order="periskopdjup",
-                         cooldown=REPORT_SUGGEST_S, quality=best[1])
+                         {"now": False, "designation": best[0], **kind, **word}, order="periskopdjup",
+                         cooldown=REPORT_SUGGEST_S, quality=best[1], level=Level.MISSION, needed=True,
+                         about="" if kept or self.scouting() and self.game.driven_lately() else best[0],
+                         follows=EVASIONS)       # jakten är över och tyst: undanmanövern är klar
+
+    def _lights_sent(self) -> bool:
+        """Har vi sedan ordern sänt en rapport som staben godtar: fyrarna, och läget vid platsen (rapportens, som staben räknar)?"""
+        k, nav = self.game.knowledge, self._nav()
+        return nav is not None and any(r.t >= k.order_tasks_t and len(r.lights) >= LIGHTS_NEED and nav.near_lights_place(r.position)
+                                       for r in self.sent)
+
+    def _lights_report_advice(self) -> None:
+        """Fyrarna (9.4): när navigatören har sin fix på dem, sänd läget och vilka som lyste."""
+        nav = self._nav()
+        if nav is None or not nav.lights_done() or self._lights_sent() or self.tx_done_t is not None:
+            return
+        r = self.draft("short")
+        if not nav.near_lights_place(r.position):
+            return                          # vi har gått från platsen sedan fixen: navigatören föreslår kursen dit
+        now = self.own.state.depth <= PERISCOPE_DEPTH + 0.5
+        risk, q = self.risk(r.duration_s)
+        self.suggest("lights_report" if now else "lights_report_up", "radio.suggest.lights",
+                     {"now": now, "n": len(r.lights), "seconds": r.duration_s, "risk": risk},
+                     order="sänd kort rapport" if now else "periskopdjup",
+                     cooldown=REPORT_SUGGEST_S if now else 2 * REPORT_SUGGEST_S, quality=q, level=Level.MISSION,
+                     needed=True)
+
+    def _ice_sent(self) -> bool:
+        """Har vi sedan ordern sänt en rapport som staben godtar (9.5): uppe genom isen, vid platsen i ordern?"""
+        k, nav = self.game.knowledge, self._nav()
+        wp = nav.lead_place() if nav is not None else None
+        return wp is not None and any(k.order_tasks_t <= r.t <= wp.t and r.ice and nav.near_lead_place(r.position) for r in self.sent)
+
+    def _ice_soon(self) -> bool:
+        """Är vi på väg upp, eller uppe, i råken vid platsen i ordern, och rapporten därifrån inte sänd (9.5)?"""
+        nav = self._nav()
+        return nav is not None and bool(nav.lead_here()) and not nav.lead_late() and not self._ice_sent() \
+            and self.own.state.ordered_depth < 5        # ytläge beordrat; på periskopdjup gäller lägesrapporten som förut
+
+    def _ice_report_advice(self) -> None:
+        """Uppe i råken (9.5): sänd läget och isen. Är antennen under isen är det navigatören som tar oss dit igen."""
+        if self.tx_done_t is not None or self.own.state.depth > PERISCOPE_DEPTH + 0.5 or not self.masts_free or self._ice_sent() or self._nav().lead_late():
+            return
+        r, nav = self.draft("short"), self._nav()
+        if not r.ice or not nav.near_lead_place(r.position):
+            return
+        risk, q = self.risk(r.duration_s)
+        self.suggest("ice_report", "radio.suggest.ice", {"seconds": r.duration_s, "risk": risk}, order="sänd kort rapport",
+                     cooldown=ICE_SUGGEST_S, quality=q, level=Level.MISSION, follows=("nav.", "radio."))
 
     def _look_first(self, i: int, w0: int) -> bool:
         """Vid sambandstiden (3.10): en rundblick i periskopet före sändningen (flyg eller fartyg nära ser vi först).
@@ -334,7 +548,8 @@ class SendingMixin:
         asked = self._look_asked.get(i)
         if asked is None:
             self._look_asked[i] = self.now
-            self.suggest(f"report_look{i}", "radio.suggest.look", {}, order="periskop", cooldown=LOOK_WAIT_S)
+            self.suggest(f"report_look{i}", "radio.suggest.look", {}, order="periskop", cooldown=LOOK_WAIT_S,
+                         level=Level.MISSION)
             return True
         return self.now - asked < LOOK_WAIT_S
 
@@ -345,6 +560,8 @@ class SendingMixin:
         if not self._report_due(i) or self.tx_done_t is not None:
             return
         position_only = not self.report_required
+        if position_only and self._ice_soon():
+            return                              # rapporten uppifrån isen är också lägesrapporten (`_ice_report_advice`)
         poor_closing = self._closing_time(i, w0) and self._only_poor_holds() is not None
         if self.game.knowledge.hunted(self.now) or self._threat_near() is not None and not poor_closing or \
                 self._attacking():
@@ -354,7 +571,7 @@ class SendingMixin:
         if st.depth <= PERISCOPE_DEPTH + 0.5:
             if position_only and self._look_first(i, w0):
                 return
-            if position_only and self._task_target() is not None:
+            if position_only and (self._task_target() is not None or self._kept_force()):
                 return                          # spaningens rapport gäller som lägesrapport (`_task_report_advice`)
             if not k.air_close_now():           # flyget nära: vakthavande föreslår djup 60
                 full, short = self.draft("full"), self.draft("short")
@@ -363,21 +580,21 @@ class SendingMixin:
                 if position_only:
                     use_short = True
                     risk, q = self.risk(short.duration_s)
-                self.suggest("report_send", "radio.suggest.report",
-                             {"now": True, "seconds": full.duration_s, "risk": risk,
-                              "short": use_short, "short_s": short.duration_s,
-                              **({"position": True} if position_only else {})},
-                             order="sänd kort rapport" if use_short else "sänd rapport",
-                             cooldown=REPORT_SUGGEST_S, quality=q)
+                self._advise(i, "report_send", "radio.suggest.report",
+                                {"now": True, "seconds": full.duration_s, "risk": risk,
+                                 "short": use_short, "short_s": short.duration_s,
+                                 **({"position": True} if position_only else {})},
+                                order="sänd kort rapport" if use_short else "sänd rapport",
+                                cooldown=REPORT_SUGGEST_S, quality=q)
         elif st.depth > ANTENNA_DEPTH + 0.5 and k.air_close_t is not None and k.air_close_t >= w0 \
                 and not air_recent \
                 and w0 + self.window_len - self.now >= AIR_LEFT_S:
             # flyget drev ned oss under fönstret: gå upp och se om det gått
-            self.suggest(f"report_air{k.air_close_t}", "radio.suggest.air_clear",
-                         {"minutes": round((self.now - k.air_close_t) / 60),
-                          "close": self.game.clock_str(w0 + self.window_len)[:5]},
-                         order="periskopdjup", cooldown=REPORT_SUGGEST_S)
+            self._advise(i, f"report_air{k.air_close_t}", "radio.suggest.air_clear",
+                            {"minutes": round((self.now - k.air_close_t) / 60),
+                             "close": self.game.clock_str(w0 + self.window_len)[:5]},
+                            order="periskopdjup", cooldown=REPORT_SUGGEST_S)
         elif st.depth <= VLF_DEPTH + 0.5 and not air_recent and any(
                 i in self._handled for i, w in enumerate(self.windows) if w == w0):
-            self.suggest("report_depth", "radio.suggest.report", {"now": False},
-                         order="periskopdjup", cooldown=REPORT_SUGGEST_S)
+            self._advise(i, "report_depth", "radio.suggest.report", {"now": False},
+                            order="periskopdjup", cooldown=REPORT_SUGGEST_S)

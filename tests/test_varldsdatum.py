@@ -14,7 +14,7 @@ from server.varldslaget import LEAD_CAP, LEAD_OFF_S, LEAD_S, REBUILD_AWAY_S, REB
 from sim.area import AREAS, date_day
 from sim.broadcasts import day_words, order_day
 from sim.campaign import CRISIS_FLOOR, Transfer
-from sim.epok import CRISIS, CRISIS_W, END_W, PEACE, WAR, WAR_LASTS_S, WAR_W, Epoch, local_time
+from sim.epok import AGREEMENT_W, CRISIS, CRISIS_W, END_W, PEACE, WAR, WAR_LASTS_S, WAR_W, Epoch, local_time
 from sim.ownship import BOAT_NAMES, NAMED_SEAS, NAMES_PER_SEA, boat_id, boat_name, home_names
 from sim.stations.passage import PassageStation
 from sim.stations.torpedo_room import TorpedoRoom
@@ -38,6 +38,9 @@ class World2(World):
         """Världen har gått till `w` i ett annat hav."""
         self.ws.w = w
         self.ws._advance()
+
+    def war(self, w=WAR_W):
+        self.ws._step(WAR, w, [])
 
 
 def _away(a: Area, hours: float) -> None:
@@ -70,6 +73,8 @@ def _reports(g, seconds: int) -> list:
 def test_a_sea_left_behind_is_rebuilt_on_the_worlds_day(tmp_path, key, w0, w1, phase):
     w = World2(tmp_path)
     w.reach(w0)
+    if w0 > WAR_W:
+        w.war()
     a = w.open(key)
     ep = a.room.games[0].world.epoch
     assert ep.base_s == w0 and a._world_t() == w0
@@ -85,6 +90,8 @@ def test_a_sea_left_behind_is_rebuilt_on_the_worlds_day(tmp_path, key, w0, w1, p
     a.leave(1)
     _away(a, 9)
     seen = list(a.seen)
+    if phase == WAR and w.ws.phase != WAR:
+        w.war()
     w.reach(w1)
 
     b = w.open(key, seed=9)
@@ -103,7 +110,9 @@ def test_a_sea_left_behind_is_rebuilt_on_the_worlds_day(tmp_path, key, w0, w1, p
     frames = b.enter(2, player, captain="K1")
     hello = next(json.loads(t)["hello"] for _, k, t in frames if k == "o" and "hello" in t)
     assert hello["name"] == name and hello["new_boat"] is False and "epoch_end" not in hello
-    assert g2.scenario.theatre._recall_at(g2.world, g2.boat) - g2.world.time == pytest.approx(recall, abs=2)
+    left = g2.scenario.theatre._recall_at(g2.world, g2.boat) - g2.world.time
+    # medan krisen pågår slutar världen ett dygn efter den 28; ett krig ger båten hela sin tid igen (E3)
+    assert left == pytest.approx(recall, abs=2) or w0 < WAR_W <= w1 and left > recall
     assert g2.world.boarded_t(g2.boat.id) == g2.world.time          # aldrig negativ: sonars rad och loggboken räknar därifrån
     said = [r for r in _reports(g2, 90) if r.type.startswith("passage")]
     assert [r.type for r in said] == ["passage.rebuilt"]
@@ -305,6 +314,7 @@ def test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed(tmp_path, key):
     _, player = w.enter(key, 1)
     a.leave(1)
     _away(a, 9)
+    w.war()
     w.reach(WAR_W + 2 * H)
     b = w.open(key)
     b.enter(1, player)
@@ -483,7 +493,7 @@ def test_the_dates_after_the_thirty_first_of_october():
 def test_the_calendar_in_the_cabin_in_november(tmp_path):
     w = World2(tmp_path)
     w.reach(WAR_W)
-    w.ws.steps[-1]["w"] = WAR_W
+    w.war()
     w.reach(11 * 86400 + 12 * H)                    # 2 november i alla haven
     a = w.open("clyde")
     w.enter("clyde", 1)
@@ -543,7 +553,7 @@ def test_the_order_that_stood_is_given_at_once_after_a_rebuilding_with_time_to_o
 
 def test_a_boat_that_goes_in_when_the_world_is_ending_is_called_home_at_once(tmp_path):
     w = World2(tmp_path)
-    w.reach(END_W - 12 * H)
+    w.reach(AGREEMENT_W + 12 * H)
     a = w.open("karibien")
     _, player = w.enter("karibien", 1)
     g = _boat(a, owner(player))
@@ -598,6 +608,7 @@ def test_the_one_who_is_about_to_be_called_home_for_a_sinking_sees_it(tmp_path, 
 def test_the_soviet_ships_have_turned_in_a_sea_that_starts_after_the_order(tmp_path, seed):
     from sim.traffic import MerchantAI, TrafficGenerator
     w = World2(tmp_path)
+    w.war()
     w.reach(WAR_W + 20 * H)                         # den 29 oktober: Moskvas order kom den 28 klockan 12
     world = w.open("karibien", seed=seed).room.games[0].world
     assert all(s.soviet_turned for s in world.spawners if isinstance(s, TrafficGenerator))

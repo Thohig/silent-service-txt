@@ -127,6 +127,8 @@ class Botkapten:
             self.forslag = Forslag(e.t, r.type, r.data["order"], r.alarm, r.data.get("sigma"))
             if r.type == "nav.suggest.task":
                 self.plats, self.plats_nm = r.data["name"], r.data["range"]
+            elif r.type == "nav.suggest.lead" and self.plats is not None:
+                self.plats_nm = r.data["range"]     # råken i ordern (9.5): navigatören säger avståndet när han vill dit
         elif r.type == "nav.steer" and r.data["name"] == self.plats:
             self.plats_nm, self.plats_sigma = r.data["range"], r.data["sigma"]
         elif r.type == "sonar.ping.close":
@@ -140,6 +142,12 @@ class Botkapten:
             mal = r.data.get("target") or r.data.get("designation")
             if r.type[5:] in EJ_PA_DET and mal and mal not in self.ej_mal:
                 self.ej_mal.append(mal)
+
+    @property
+    def far_skjuta(self) -> bool:
+        """Skjuter han på ordern, och får han det nu? `skjuter` avgörs när ordern kommer; `vapen` ändras under anfallet
+        (en medbåts mål går till en spelare, `sim/medbatar.py`) och prövas därför vid varje skott."""
+        return self.skjuter and self.vapen
 
     # --- tanken -------------------------------------------------------------------
     def step(self, game: GameView) -> None:
@@ -231,6 +239,8 @@ class Botkapten:
         if ja is None:
             ja = omdome.svara(lage, uppdrag, f)
         ja = ja and omdome.tillaten(f.order)
+        if f.order.startswith("anfall") and not self.vapen:
+            ja = False                              # målet är en annan båts: vi går inte till skjutläget
         if ja and f.order.startswith("anfall"):
             self.vagen_t = lage.now + ANFALL_S      # navigatören styr mot skjutläget: ingen annan kurs under tiden
         return self._ja(ja)
@@ -252,7 +262,7 @@ class Botkapten:
         self.fraga_t = None
         if f is not None and f[1] == "torp.weapons_hold":
             self.skjuter = False                        # fred: inte på den här ordern
-        ja = f is not None and f[1] == "torp.confirm" and not f[2] and not lage.jagade \
+        ja = f is not None and f[1] == "torp.confirm" and not f[2] and self.vapen and not lage.jagade \
             and lage.now - self.skott_t < SKOTTFRAGA_S
         if not ja:
             self.fraga_sedd_t = lage.now

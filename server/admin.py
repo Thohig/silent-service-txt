@@ -20,6 +20,7 @@ områdena läser det direkt ur datamappen.
     k114-admin kopior OMRADE                  områdets säkerhetskopior (och kopiorna vid `fel`), nyast först
     k114-admin starta-om OMRADE [KOPIA]       starta om området från en kopia (utan: den nyaste som inte är samma
                                               hav som huvudfilen)
+    k114-admin rensa-arkiv [--ja]             stryk kaptenernas text ur arkiven från före SP1 (utan --ja: visa bara)
 
 HASH är början av en hash som i loggen (minst 12 tecken): en spelare (spelarnyckelns SHA-256) eller en adress (den
 saltade hashen). En spelarnyckel som någon själv lämnat (22 tecken, `k114.spelare` i webbläsaren) går också för en
@@ -284,6 +285,26 @@ def cmd_starta_om(args) -> int:
     return 0
 
 
+def cmd_rensa_arkiv(args) -> int:
+    """Rör bara arkiven, som lobbyn aldrig skriver om: servern får gå."""
+    try:
+        found, unread = sparande.clean_archives(args.data, args.ja)
+    except OSError as e:
+        print(f"Det gick inte: {e}. Det som hunnit rensas är rensat; kör igen.", file=sys.stderr)
+        return 1
+    _out([f"{p.relative_to(args.data)}  {n} texter" for p, n in found])
+    if not found:
+        print("Ingen text från kaptenerna i arkiven.")
+    elif args.ja:
+        print(f"Texten är struken ur {len(found)} filer. Haven står kvar.")
+    else:
+        print(f"{len(found)} filer har text. Inget är ändrat: kör igen med --ja för att stryka den. Det går inte att ångra.")
+    if unread:
+        _out([f"{p.relative_to(args.data)}  går inte att läsa" for p in unread])
+        print(f"{len(unread)} filer gick inte att läsa och är orörda: de kan ha text kvar.")
+    return 1 if unread else 0
+
+
 def _days(text: str) -> float:
     n = float(text.replace(",", "."))
     if not 0 < n <= 3650:
@@ -332,6 +353,9 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("omrade")
     s.add_argument("kopia", nargs="?")
     s.set_defaults(go=cmd_starta_om)
+    s = sub.add_parser("rensa-arkiv", help="stryk kaptenernas text ur arkiven från före SP1")
+    s.add_argument("--ja", action="store_true", help="gör det (utan: visa bara vilka filer)")
+    s.set_defaults(go=cmd_rensa_arkiv)
     return p
 
 

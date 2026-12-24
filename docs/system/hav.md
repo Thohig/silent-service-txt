@@ -163,7 +163,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   60 m under kortets botten (`SETTLE_EXTRA_M`); den som lättar eller avbryter den utan ett eget djup får därför ett säkert
   (`_lift`, `_depth_off_bottom`): djupet vi är på, men 30 m över den botten vi känner till, och har vi legat på den räknat från
   vår egen djupmätare. Navigatören säger det ("Vi avbryter vägen ned till botten och går på 90 meter", `nav.settle.aborted`;
-  "Vi lättar från botten, upp till 90 meter", `nav.settle.lift`). Ett djup eller en fart som navigatören nekar avbryter inte nedläggningen och lättar inte.
+  "Vi lättar från botten, upp till 90 meter", `nav.settle.lift`). Lättar vi på ett djup utan fart ber
+  navigatören efter 30 s om `fart 4` (`nav.suggest.way`, `_lifted_watch`), var 5:e min tills vi går; kaptenens eget `fart 0` gäller, också om det gavs på botten eller före djupet på samma rad (inte ett från före nedläggningen). Ett djup eller en fart som navigatören nekar avbryter inte nedläggningen och lättar inte.
   Ger kaptenen ett eget djup på samma rad efter farten säger navigatören inte sitt (`_forget_lift_depth`). Har fienden oss, och grundet
   framåt skulle ta oss upp i skiktet eller över det, räknas djupet i stället mot botten där vi är. Navigatören föreslår
   giren undan, och svarar kaptenen inte stoppar han båten före grundet (`_shoal_guard`, `nav.settle.shoal_stop`), så länge

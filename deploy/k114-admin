@@ -4,7 +4,7 @@
 # tjänsten heter) och samma StateDirectory, och talar med lobbyn genom admin.sock där, aldrig över nätet.
 #
 #   sudo k114-admin batar | logg [-n 50] [--vem HASH] | statistik [karibien] [--dygn 7] | sparka HASH | sparra spelare|adress HASH 7d [--skal TEXT]
-#   sudo k114-admin hav HASH | sparrar | kopior karibien | starta-om karibien [KOPIA]
+#   sudo k114-admin hav HASH | sparrar | kopior karibien | starta-om karibien [KOPIA] | rensa-arkiv [--ja]
 set -eu
 [ "$(id -u)" -eq 0 ] || { echo "Kör som root: sudo k114-admin $*" >&2; exit 1; }
 [ -x /opt/k114/aktuell/.venv/bin/python ] || { echo "Ingen version utlagd (/opt/k114/aktuell)." >&2; exit 1; }

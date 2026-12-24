@@ -1,7 +1,7 @@
 // Spelet som klienten ser det: hälsningen, läget och vyerna ur serverns sändningar (som sim/remote.py PushGame).
 import type {
-  ChartView, GameEnded, HeardContact, OverviewView, OwnSoundMade, PeriscopePicture, ProfileView, RoomsView,
-  ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, TimeScaleChanged,
+  ChartView, GameEnded, HeardContact, OverviewView, MapBoat, OwnSoundMade, PeriscopePicture, ProfileView, RoomsView,
+  ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, TimeScaleChanged, WorldMapView,
 } from "./kontrakt";
 import type { Kortfil } from "./kortfil";
 import { ChartTable, type ChartPacket, ProfileTable, type ProfilePacket, SonarTable, type SonarPacket } from "./tabeller";
@@ -18,9 +18,11 @@ export interface Hello {
   /** Världens område (M5): området, spelarens nyckel (server/spelare.py) och om båten blev spelarens nu. */
   area?: string; player?: string; new_boat?: boolean;
   /** Världens epok i området, och varför den förra slutade om spelarens båt var i den (M5.5, server/omrade.py). */
-  epoch?: number; epoch_end?: "havet" | "driftsattning" | "hamnen" | "krigsslut" | "karnladdning";
+  epoch?: number; epoch_end?: "havet" | "driftsattning" | "hamnen" | "krigsslut" | "avtal" | "karnladdning";
   /** Det fasta kort som servern räknar med att klienten har (kortfil.ts, 7.5): dess delar skickas inte. */
   kort?: string;
+  /** Havet i menyn gick inte längre, och staben valde ett annat (IN1): varför. */
+  bytt?: string;
 }
 
 /** Raden i loggen när spelarens förra värld har slutat sedan sist (M5.5). */
@@ -28,6 +30,7 @@ export function epokSlut(h: Hello): string | null {
   if (!h.epoch_end) return null;
   if (h.epoch_end === "hamnen") return "Hamnen i Poljarnyj är stängd, och er förra båt är hemkallad: ni har en ny båt i havet ni valde.";
   const ny = h.epoch ? ` (epok ${h.epoch})` : "";
+  if (h.epoch_end === "avtal") return `Krisen löstes den 28 oktober, och epoken är slut: världen har börjat om${ny}, och ni har en ny båt.`;
   if (h.epoch_end === "krigsslut") return `Kriget har pågått i en vecka och epoken är slut: världen har börjat om${ny}, och ni har en ny båt.`;
   if (h.epoch_end === "karnladdning") {
     return `En kärnladdning avfyrades och epoken är slut: världen har börjat om${ny}, och ni har en ny båt.`;
@@ -37,13 +40,21 @@ export function epokSlut(h: Hello): string | null {
     : `Staben har kallat hem alla båtar: världen har börjat om${ny} efter en ändring som inte gick att föra över.`;
 }
 
-export type Plats = "kapten" | "starpom" | "borta" | "vila" | "ledig" | "slut";
+export type Plats = "kapten" | "starpom" | "borta" | "vila" | "ledig" | "slut" | "staben";
 
 export interface Lage {
   over: boolean; time_scale: number; now: number; warmup_pending: boolean;
   room_scale: number; seats: [string, Plats][];
   /** Havet ligger främst i världen (V2, server/varldslaget.py `pace`): takten är högst så här. */
   tak?: number;
+  /** Varför havet går långsammare än vi valt, och frågan om fortare tid (KM4, sim/taktfragan.py). */
+  takt?: Taktlage;
+}
+
+export interface Taktlage {
+  skal?: "jagad" | "vald" | "delat" | "framst"; batar?: string[]; fragbar?: boolean;
+  fraga?: { bat: string; tid: number };
+  svar?: { lage: "vantar" | "ja" | "nej" | "tyst"; batar: string[] };
 }
 
 export interface Vyer {
@@ -52,6 +63,8 @@ export interface Vyer {
   heard: HeardContact[];
   /** Rummet kaptenen är i och skenen på båtremsan (R1); saknas från en äldre server. */
   rooms: RoomsView;
+  /** Världskartan (V3): bara i världen, och bara när den ändrats, som ren JSON utan `_typ`. */
+  world_map: Omit<WorldMapView, "_typ" | "boats"> & { boats: Omit<MapBoat, "_typ">[] };
 }
 
 export type Handelse = ReportDelivered | SoundHeard | OwnSoundMade | TimeScaleChanged | GameEnded;
@@ -66,15 +79,16 @@ export interface Overfart {
 /** Spelarens båt i ett annat hav än det han valde (H2, server/app.py HasBoat). */
 export interface HarBat { omrade: string; bat: string; pavag: boolean; epok?: number }     // epok: världen den är i (V2)
 
-/** Spelarens plats har gått till en annan kapten medan han var borta (7.10, server/app.py LostPlace). */
-export interface Borta { omrade: string; bat: string; slut?: string }     // slut: båten slutade i ett pass medan han var borta (V4)
+/** Spelarens plats har gått till en annan kapten medan han var borta (7.10, server/app.py LostPlace).
+ *  `slut`: båten slutade medan han var borta (V4, SF1), och `facit` det slutrapporten säger om varför (vyer/slutet.ts). */
+export interface Borta { omrade: string; bat: string; slut?: string; facit?: unknown; stangt?: Omplacerad }
 /** Staben har omplacerat spelaren från `omrade`, dit han får komma igen `till` (unix-tid i sekunder; planens A4,
  * server/app.py Moved). `bat`, `vart`: båten väntar vid kanten till ett fullt område. */
 export interface Omplacerad { omrade: string; till: number; bat?: string; vart?: string }
 
 export class ServerFel extends Error {
   constructor(text: string, readonly har: HarBat | null = null, readonly borta: Borta | null = null,
-    readonly omplacerad: Omplacerad | null = null) {
+    readonly omplacerad: Omplacerad | null = null, readonly stangt: Omplacerad | null = null) {
     super(text);
   }
 }
@@ -87,6 +101,8 @@ export class Spel {
   senast: "hello" | "push" | "overfart" | null = null;
   /** Överfarten som pågår (7.7), tills hälsningen från nästa område. */
   overfart: Overfart | null = null;
+  /** Havet är stängt för en ny båt en stund (SF1, server/app.py `_closed_word`), i det här meddelandet. */
+  stangt: Omplacerad | null = null;
   /** Kaptenens `fel` som rummet antecknat i den senaste sändningen (sim/net.py `Seat.noted`, planens V3). */
   antecknat = 0;
   /** Bredvid `hello` och `push` (server/forbindelse.py; `nr` null från en äldre server och i ensamspelet): sändningens
@@ -112,7 +128,9 @@ export class Spel {
     this.kvitto = (msg["kvitto"] as number[] | undefined) ?? [];
     this.kastade = (msg["kastade"] as [number | null, string, number?][] | undefined) ?? [];
     if ("error" in msg) throw new ServerFel(String(msg["error"]), (msg["har"] as unknown as HarBat | undefined) ?? null,
-      (msg["borta"] as unknown as Borta | undefined) ?? null, (msg["omplacerad"] as unknown as Omplacerad | undefined) ?? null);
+      (msg["borta"] as unknown as Borta | undefined) ?? null, (msg["omplacerad"] as unknown as Omplacerad | undefined) ?? null,
+      (msg["stangt"] as unknown as Omplacerad | undefined) ?? null);
+    this.stangt = (msg["stangt"] as unknown as Omplacerad | undefined) ?? null;
     if ("overfart" in msg) {
       this.overfart = msg["overfart"] as unknown as Overfart;
       this.senast = "overfart";

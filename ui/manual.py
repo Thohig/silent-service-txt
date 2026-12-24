@@ -13,7 +13,7 @@ from textual.screen import Screen
 from textual.widgets import Static
 
 from sim.crew import ROLE_LABEL
-from sim.orders import HELP_COMMAND, QUIT_COMMAND, SUGGESTION_COMMANDS, TIME_COMMAND
+from sim.orders import COMMON_ORDERS, HELP_COMMAND, QUIT_COMMAND, SUGGESTION_COMMANDS, TIME_COMMAND
 from sim.russian import WORDS
 from sim.stations import DEFAULT_STATIONS
 
@@ -42,13 +42,14 @@ ORDERS_INTRO = ("Flera order på en rad: kurs 090, fart 5; djup 100 (eller \"och
 VIEWS_SOUND = "Vyer och ljud"
 VIEWS, SOUND = "Vyer", "Ljud"
 GENERAL = "Allmänt"
+COMMON = "Vanligast"
 WORDS_HEADING = "Ryska ord"
 WORDS_INTRO = "Besättningen talar ryska när talet är på ryska. Loggen är alltid på svenska."
 KEYS_LINE = "↑ ↓ bläddra · Esc tillbaka"
 
 
 def order_sections() -> list[tuple[str, list[str]]]:
-    """(rubrik, order) per roll i stationernas ordning, sist allmänna order."""
+    """(rubrik, order): de vanligaste, sedan per roll i stationernas ordning, sist allmänna order."""
     sections: dict[str, list[str]] = {}
     for cls in DEFAULT_STATIONS:
         helps = [s.help for s in cls.COMMANDS if s.help]
@@ -56,7 +57,7 @@ def order_sections() -> list[tuple[str, list[str]]]:
             sections.setdefault(ROLE_LABEL[cls.role], []).extend(helps)
     general = [s.help for s in (*SUGGESTION_COMMANDS, TIME_COMMAND, HELP_COMMAND, QUIT_COMMAND)
                if s.help]
-    return list(sections.items()) + [(GENERAL, general)]
+    return [(COMMON, list(COMMON_ORDERS))] + list(sections.items()) + [(GENERAL, general)]
 
 
 def _grid(rows: list[tuple[str, str]], first: int = 13) -> Table:

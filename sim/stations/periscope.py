@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
+from ..advice import Level
 from .. import phrases
 from .. import russian as R
 from ..arctic import STATION_LIGHT_NM
@@ -230,6 +231,7 @@ class PeriscopeWatch(Station):
     REACHES_WORLD = True        # periskopet (sensor)
     role = Role.OFFICER
     MAST_ORDERS = (PeriscopeLook,)
+    HELP_GROUP = "spaning"
     COMMANDS = [
         # resten (upp, ned, vrid, förstoring) sköts med tangenterna i periskopbilden
         CommandSpec(r"periskop|titta", lambda m: PeriscopeLook(), "periskop (svep)"),
@@ -493,7 +495,7 @@ class PeriscopeWatch(Station):
         if threats:
             self.suggest("mast_down", "off.suggest.mast_down",
                          {"seconds": self.up_s, "designation": threats[0].designation},
-                         order="periskop ned", cooldown=MAST_WARN_EVERY_S)
+                         order="periskop ned", cooldown=MAST_WARN_EVERY_S, level=Level.ESCAPE)
 
     def _step(self) -> None:
         if self.t_end is not None and self.now >= self.t_end:
@@ -688,10 +690,11 @@ class PeriscopeWatch(Station):
             elif v.kind == "merchant" and sil:
                 self.game.station(OfficerStation).see_flag(v, desig_, bearing, r)
         if kind == "destroyer" and r_meas < CLOSE_NM and (d := self.down_depth(100)) is not None:
+            self.note("close")
             self.suggest("down_close", "off.suggest.down",
                          {"reason": f"{desig_} är nära.", "why": "close",
                           "designation": desig_, "depth": d}, order=f"djup {d}",
-                         cooldown=300)
+                         cooldown=300, level=Level.ESCAPE)
         return SightedObject(kind, short, bearing, r_meas, range_quality(r_meas, r_sig),
                              designation=desig_, visible=part, aob=aob,
                              aob_quality=aob_quality(c_sig), course=course, speed=speed,
@@ -720,10 +723,11 @@ class PeriscopeWatch(Station):
             self.say("off.periscope.aircraft", {"bearing": bearing, "range": r_meas, "low": low,
                                                 "helo": getattr(v, "helo", False)},
                      kind="contact", alarm=True)
+        self.note("air")
         if (d := self.down_depth(60)) is not None:
             self.suggest("down_air", "off.suggest.down", {"reason": "Flygplan i sikte.", "why": "aircraft",
                                                            "depth": d},
-                         order=f"djup {d}", cooldown=300, alarm=True, alarm_backoff=True)
+                         order=f"djup {d}", cooldown=300, alarm=True, alarm_backoff=True, level=Level.ESCAPE)
         return SightedObject("aircraft", "helikopter" if getattr(v, "helo", False) else "flygplan",
                              bearing, r_meas, Quality.OSAKER,
                              detail="lågt" if low else "", seen_t=self.now)
@@ -751,7 +755,7 @@ class PeriscopeWatch(Station):
             room = True
         if r_meas < 1.4 and self.own.state.depth > 1.0 and room:
             self.suggest("surface_station", "off.suggest.surface_station", {"range": r_meas},
-                         order="ytläge", cooldown=300)
+                         order="ytläge", cooldown=300, level=Level.MISSION)
         return SightedObject("station", "drivstation", bearing, r_meas,
                              range_quality(r_meas, r_sig), lights=("ljus",), seen_t=self.now)
 

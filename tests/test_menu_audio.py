@@ -177,12 +177,13 @@ def test_one_shot_ending_while_another_plays_keeps_the_sound_going():
 def test_every_bulletin_has_a_recording():
     """Webbklienten har bara inspelningarna (`web/spela_in_radio.py`, `web/ljud.py`): kör om skriptet när en
     sändning ändrats."""
+    from sim.krisdagar import SPOKEN
     from ui.menutext import BULLETINS
-    for b in BULLETINS:
+    for b in (*BULLETINS, *SPOKEN):           # menyns, och radiohyttens
         x = menu_audio.recorded(b.ru)
         assert x is not None, f"ingen inspelning av {b.sv!r}: kör web/spela_in_radio.py"
         assert 2 * RATE < len(x) < 15 * RATE and 0.05 < np.max(np.abs(x)) <= 1.0
-    names = {menu_audio.recording_path(b.ru).name for b in BULLETINS}
+    names = {menu_audio.recording_path(b.ru).name for b in (*BULLETINS, *SPOKEN)}
     assert {p.name for p in menu_audio.RECORDINGS.glob("*.wav")} == names   # inga gamla kvar
     assert menu_audio.recorded("Говорит Ленинград.") is None
     assert menu_audio.speak_to_samples(BULLETINS[0].ru) is not None        # också utan Milena

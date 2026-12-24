@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Report, StatusSnapshot } from "../src/kontrakt";
-import { Tal } from "../src/tal";
+import { lasInstallning, sparaInstallning, standard } from "../src/installning";
+import { BESATTNINGEN, RADIO_MOSKVA, SVAR_MAX, SVAR_S, Tal } from "../src/tal";
 
 function rapport(f: Partial<Report>): Report {
   return { _typ: "Report", t_due: 0, speaker: "Sonar (Volkov)", type: "sonar.bearing", data: {}, role: "sonar",
@@ -15,6 +16,32 @@ describe("talets urval (ui/audio.py wanted)", () => {
     const t = new Tal(utanRost, "larm");
     expect(t.onskad(rapport({ rank: 2, alarm: true }), status())).toBe(true);
     expect(t.onskad(rapport({ rank: 1 }), status())).toBe(false);
+  });
+
+  it("standarden är lugn: larm, förslag och svaren på kaptenens order, men inte besättningens egna rapporter", () => {
+    let nu = 0;
+    const t = new Tal(utanRost, undefined, () => nu);
+    const svar = (type: string, f: Partial<Report> = {}) => t.onskad(rapport({ type, rank: 1, ...f }), status());
+    expect(t.niva).toBe("lugnt");
+    expect(t.onskad(rapport({ rank: 2, kind: "suggest" }), status())).toBe(true);
+    expect(svar("a")).toBe(false);
+    t.order();
+    expect(svar("sonar.new", { kind: "contact" })).toBe(false);       // en ny kontakt är inget svar
+    expect(t.onskad(rapport({ type: "rutin", rank: 0 }), status())).toBe(false);
+    for (let i = 0; i < SVAR_MAX; i++) expect(svar(`s${i}`)).toBe(true);
+    expect(svar("en till")).toBe(false);
+    t.order();
+    nu += SVAR_S + 1;
+    expect(svar("för sent")).toBe(false);
+  });
+
+  it("ett sparat viktigt från före nivån lugnt var standarden; ett som valts efteråt gäller", () => {
+    const las = (v: object) => lasInstallning({ getItem: () => JSON.stringify(v) }).niva;
+    expect(las({ niva: "viktigt" })).toBe("lugnt");
+    expect(las({ niva: "allt" })).toBe("allt");
+    let sparat = "";
+    sparaInstallning({ setItem: (_k, v) => { sparat = v; } }, { ...standard(), niva: "viktigt" });
+    expect(las(JSON.parse(sparat) as object)).toBe("viktigt");
   });
 
   it("upprepar inte samma sak om samma kontakt inom tre minuter", () => {
@@ -33,19 +60,25 @@ describe("talets urval (ui/audio.py wanted)", () => {
     expect(t.onskad(rapport({ spoken: false, rank: 2 }), status())).toBe(false);
   });
 
-  it("utan rysk röst läses texten på svenska, och kvittensen är kort", () => {
+  it("besättningen talar svenska: de ryska orden läses inte upp, och kvittensen är kort utan att bli tyst", () => {
     const t = new Tal(utanRost, "viktigt");
-    expect(t.bitar(rapport({ text: "Ny kontakt i bäring 270." }))).toEqual([["sv", "Ny kontakt i bäring två sju noll."]]);
-    expect(t.bitar(rapport({ kind: "ack", text: "Jest, kurs 090." }))).toEqual([["sv", "Jest."]]);
+    const sagt = (f: Partial<Report>) => t.uttal(rapport(f)).text;
+    expect(sagt({ text: "Ny kontakt i bäring 270." })).toBe("Ny kontakt i bäring två sju noll.");
+    expect(sagt({ text: "Jest, smygmotor. Högsta fart 5 knop." })).toBe("Smygmotor. Högsta fart 5 knop.");
+    expect(sagt({ text: "Boevaja trevoga!", alarm: true, rank: 2 })).toBe("Stridslarm!");
+    expect(sagt({ kind: "ack", text: "Jest, kurs 090." })).toBe("Uppfattat.");
+    t.niva = "allt";
+    expect(sagt({ kind: "ack", text: "Jest, kurs 090." })).toBe("Kurs noll nio noll.");
   });
 });
 
 describe("talets kö (ui/audio.py Speaker)", () => {
   class Uttal { onend: (() => void) | null = null; onerror: (() => void) | null = null; voice: unknown; lang = ""; rate = 1; volume = 1; constructor(public text: string) {} }
-  function upp(rost = true) {
+  const MILENA = { name: "Milena", lang: "ru-RU", localService: true };
+  const ALVA = { name: "Alva", lang: "sv-SE", localService: true };
+  function upp(roster: object[] = [MILENA, ALVA]) {
     (globalThis as Record<string, unknown>)["SpeechSynthesisUtterance"] = Uttal;
     const sagt: Uttal[] = [];
-    const roster = rost ? [{ name: "Milena", lang: "ru-RU", localService: true }, { name: "Alva", lang: "sv-SE", localService: true }] : [];
     let t = 0;
     const talare = {
       speak: (u: unknown) => { sagt.push(u as Uttal); },
@@ -56,18 +89,17 @@ describe("talets kö (ui/audio.py Speaker)", () => {
     return { tal, sagt, tick: (s: number) => { t += s; } };
   }
 
-  it("tal av mitt i en replik säger inte resten", () => {
+  it("tal av mitt i en replik säger inte det som väntar", () => {
     const { tal, sagt } = upp();
-    tal.sprak = "sv";
     tal.rapport(rapport({ text: "Tovarisjtj komandir, sonar! Ny kontakt.", rank: 2 }), status());
-    expect(sagt.map((u) => u.text)).toEqual(["Товарищ командир"]);
+    tal.rapport(rapport({ text: "Bäring 090.", rank: 2 }), status());
+    expect(sagt.map((u) => u.text)).toEqual(["Sonar! Ny kontakt."]);
     tal.tyst();
     expect(sagt.length).toBe(1);
   });
 
   it("kön är först in först ut, och gammal rutin släpps när nästa ska sägas", () => {
     const { tal, sagt, tick } = upp();
-    tal.sprak = "sv";
     tal.rapport(rapport({ text: "Larm.", rank: 2, alarm: true, data: { designation: "a" } }), status());
     tal.rapport(rapport({ text: "Rutin ett.", rank: 1, data: { designation: "b" } }), status());
     tal.rapport(rapport({ text: "Förslag.", rank: 2, kind: "suggest", data: { designation: "c" } }), status());
@@ -76,16 +108,37 @@ describe("talets kö (ui/audio.py Speaker)", () => {
     expect(sagt.map((u) => u.text)).toEqual(["Larm.", "Förslag."]);
   });
 
-  it("med rysk röst säger kvittensen Есть också när besättningen talar svenska", () => {
-    const { tal } = upp();
-    tal.sprak = "sv";
-    tal.niva = "viktigt";
-    expect(tal.bitar(rapport({ kind: "ack", text: "Jest, kurs 090." }))).toEqual([["ru", "Есть."]]);
+  it("besättningen talar likadant med och utan rysk röst i webbläsaren, också utan svensk", () => {
+    const horda = [[MILENA, ALVA], [ALVA], [MILENA], []].map((roster) => {
+      const { tal, sagt } = upp(roster);
+      tal.niva = "viktigt";
+      tal.rapport(rapport({ text: "Avarijnaja trevoga! Brand i avdelning 5!", rank: 2, alarm: true }), status());
+      sagt[0]!.onend!();
+      tal.rapport(rapport({ kind: "ack", text: "Jest, kurs 090.", rank: 2 }), status());
+      sagt[1]!.onend!();
+      tal.sag("Till besättningen: intag stationerna.");
+      expect(sagt.map((u) => u.lang)).toEqual(["sv-SE", "sv-SE", "sv-SE"]);
+      expect(sagt[0]!.voice).toBe(roster.includes(ALVA) ? ALVA : undefined);
+      return sagt.map((u) => u.text);
+    });
+    for (const h of horda) expect(h).toEqual(["Brand i avdelning 5!", "Uppfattat.", "Till besättningen: intag stationerna."]);
+  });
+
+  it("Radio Moskva i radiohytten hörs på ryska som förut, och utan rysk röst läses översättningen", () => {
+    const ru = "Говорит Москва. Передаём музыку.";
+    const moskva = rapport({ type: "radio.moscow", role: "radio", text: "Kapten, radio. Radio Moskva hörs, remsa nummer 3.", speech: ru,
+      data: { ru, read_aloud: "Här är Moskva. Vi sänder musik." } });
+    const { tal, sagt } = upp();
+    tal.rapport(moskva, status());
+    expect(sagt.map((u) => [u.text, u.lang, u.voice])).toEqual([[ru, RADIO_MOSKVA.kod, MILENA]]);
+    const svensk = upp([ALVA]);
+    svensk.tal.rapport(moskva, status());
+    expect(svensk.sagt.map((u) => [u.text, u.lang])).toEqual([
+      ["Kapten, radio. Radio Moskva hörs, remsa nummer 3. Här är Moskva. Vi sänder musik.", BESATTNINGEN.kod]]);
   });
 
   it("väntar på larmet som just gick (SoundBoard._cue_until), och centralen hörs inte i hytten", async () => {
     const { tal, sagt, tick } = upp();
-    tal.sprak = "sv";
     tal.vanta(0.02);
     tal.rapport(rapport({ text: "Torped!", rank: 2, alarm: true }), status());
     expect(sagt).toHaveLength(0);
@@ -100,7 +153,6 @@ describe("talets kö (ui/audio.py Speaker)", () => {
 
   it("starpom i telefonen och stationerna utanför i högtalartelefonen lägre, tystnaden viskad (speech_effect)", () => {
     const { tal, sagt } = upp();
-    tal.sprak = "sv";
     const hytt = status({ command: "starpom", captain_at: "cabin" } as Partial<StatusSnapshot>);
     tal.rapport(rapport({ role: "starpom", type: "xo.report", text: "Starpom här.", rank: 2 }), hytt);
     expect(sagt.map((u) => [u.text, u.volume])).toEqual([["Starpom här.", 0.9]]);

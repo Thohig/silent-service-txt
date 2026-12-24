@@ -34,6 +34,9 @@ först och klienten under "I klienten".
   rad ur `Report.data`, ordern skrivs först ut på fjärrskrivaren (Enter, Esc, Tab eller en order stänger, inte när en
   sparad båt tas tillbaka) och slutrapporten är донесение och `ending_rows` sist i loggen, med boken öppen
   (fjärrskrivaren stängs först, så att ordern blir en remsa före). Stämplarna och staberna ur `ord.json loggbok`.
+- **Slutet** i webbklienten (SF1, `web/client/src/vyer/slutet.ts`, dator och mobil): ett mörkt blad över skärmen när slutrapporten har facit. De sista
+  sekunderna (bara förluster på djupt vatten; aldrig rök), beskedet, facit; Enter, mellanslag, Esc eller ett tryck går vidare (tangenterna låsta 1,5 s per blad, mellanslag bara med tom orderrad). Lugn skärm
+  (`prefers-reduced-motion`): allt står på en gång och inget går av sig själv. Den som var borta får bladet i menyn, från beskedet.
 - **Loggen** (`ReportLog` i `ui/widgets.py`, en `RichLog`): `min_width` 20, så raderna bryts efter panelens
   bredd; `RichLog`s standard 78 klippte loggen i fönster upp till ~100 kolumner (80×24: ord saknades).
   En rapport med färdiga rader (`data["table"]`, `table_header`) får en tabell under raden; den läses upp bara
@@ -259,18 +262,17 @@ först och klienten under "I klienten".
   baskursen utan egen lösning, och det vet inte klienten: då svarar han själv.
   **Knapparna i avdelningarna** (KN3, 2026-12-23; `vyer/rumsknappar.ts`, `Avdelningar`): i den tomma ytan under rummets rader står
   det kaptenen kan göra där han är. Torpedrummet: Ladda för varje tom tub (`ladda tub 7 SET-53`) och Skenmål; radiohytten:
-  Sänd rapport, Avlyssna, Radio Moskva; maskinrummet: Smygmotor/Turbin, Länsa, Reparera; kojerna och hytten: Mässen, Sov. Vid
-  bordet i mässen står inga knappar: korten behöver ytan. Typen i tuben är minörens eget val (`minorensVal`: en 53-62T när ingen
+  Sänd rapport, Avlyssna, Radio Moskva; maskinrummet: Smygmotor/Turbin, Länsa, Reparera. Hytten har skrivbordets knappar (Avdelningarna, nedan). Typen i tuben är minörens eget val (`minorensVal`: en 53-62T när ingen
   tub har en, annars det mesta av SET-53 och 53-61, aldrig kärnladdningen), räknad ur systemtavlans förråd och prövad mot
   `TorpedoRoom._reload_offer` med fixturen `omladdning.json` (`web/fixturer.py` `RELOADS`). Knapparna gäller också när starpom har
   befälet, som de skrivna orderna, men aldrig efter slutet eller under en överfart. De delar minnet av de senaste klicken med
   instrumenten (`Klickorder.med`). Skälen: periskop- och antenndjupet, radion under 30 %, torr båt, inget att laga, inga skenmål
-  eller torpeder kvar, och Sov kräver att starpom har befälet.
+  eller torpeder kvar.
   Ordern `under skiktet` (`sim/stations/sonar_room.py`, `BelowLayer`): sonar väljer djupet ur skiktet, bottnen och skrovet
   (`_layer_order`, samma djup som sonars eget förslag, `_below_layer`) och `resolve` gör den till en vanlig djuporder, så att navigatören svarar och frågar som för `djup 120` (nekar han, som under nödblåsningen, är sonar tyst). Utan skikt, med
   för grund botten eller när vi redan ligger under svarar sonar i stället.
 - **Båtremsan** (R1, 2026-12-22; `web/client/src/vyer/batremsa.ts`, `nav.batremsa`): båten i genomskärning överst i alla
-  vyer, förut till vänster, i instrumentens linjespråk: 1 torpedrummet, 2 kojerna och mässen, 3 centralen, 4 radiohytten,
+  vyer, förut till vänster, i instrumentens linjespråk: 1 torpedrummet, 2 kaptenens hytt, 3 centralen, 4 radiohytten,
   5 maskinrummet och tornet. En pil under rummet där kaptenen är. Sken där något händer (`RoomsView.glows`): gult i
   torpedrummet vid laddning, rött där det läcker (läckan går före), en punkt i radiohytten medan ett telegram tas emot
   och 2 min efter. Ett klick går dit. I ett litet fönster (under 760 px brett eller 640 högt) en rad förkortningar.
@@ -281,9 +283,9 @@ först och klienten under "I klienten".
   (`RoomsView.lines`, tonen dim/warn/alarm), en kursiv rad med det man märker och hör (`senses`: lutning över 8°, knak,
   turbinen eller smygmotorn, mörkret, sjön, tystnaden, starka pingar, sjunkbomber, propellrar, eget skott; aldrig bäringar
   eller siffror), vem som har befälet, och telefonen: vakthavandes kallelse (`call`) eller starpoms samtal. Hytten
-  (`cabin`) och mässen (`mess`) är avdelning 2: i hytten almanackan (`StatusSnapshot.date`, "2 november"), repeatrarna och dörren som rader, ERT BESLUT som en
-  lapp, Enter svarar när det ringer; i mässen kortbordet (duken, motspelarnas baksidor med ◆ anfaller och ◇ försvarar,
-  leken med trumfen, omgångens par, handen numrerad, turen och givarna) med färgerna `--h-*`. Under en överfart
+  (`cabin`) är avdelning 2: almanackan (`StatusSnapshot.date`, "2 november"), repeatrarna och dörren som rader, ERT BESLUT som en
+  lapp, Enter svarar när det ringer, och *skrivbordet* (H3, `vyer/skrivbord.ts`, `.skrivbord`): ordern, direktiven, tiden, lapparna och knapparna, som är de
+  skrivna orderna. Telegrammen, loggboken, sjökortet och världskartan slås upp utan att kaptenen lämnar hytten; `Esc` går tillbaka till bordet. Under en överfart
   lappen om resan. Kärnan är `Station.room_items(at)` → `Game.rooms()` (`sim/rooms.py`; se `docs/system/besattning.md`).
   Tornets rader (R5) står överst i utsikten, ovanför okularet eller panoramat (`.tornet`, `visaTornet` i `vyer/utsikt.ts`).
   Tipset om pilarna vid orderraden står bara där de är båtens (`Orderrad.pilarna`, `Spelskarm.harPilar`).
@@ -308,9 +310,9 @@ först och klienten under "I klienten".
   T-5 finns ombord (`stations/council.py`, se `docs/system/besattning.md`). Sonaren säger om sjunkbomberna
   "troligen signalsjunkbomber, eller skarpa långt bort" när den inte kan avgöra (kvaliteten i loggen).
 - **Mobilvyn** (MV1, 2026-12-23; `web/client/src/mobil/`, bara webbklienten på en telefon): `Mobilskarm` ärver `Spelskarm` (loggen,
-  orderraden, rösten, larmen, fjärrskrivaren, resan) men lägger ut allt i fem flikar: Läget (loggen, lägesraden och
-  orderfältet), Styr (`styr.ts`), Karta (`karta.ts`, samma `Sjokort` med drag och nyp), Kontakter (`kontakter.ts`, med
-  KN2:s knappar) och Hytten (`hytt.ts`: lämna och ta befälet, svara, sova, mässen). I alla flikar: kurs, fart, djup och befäl överst (`topp`), loggens
+  orderraden, rösten, larmen, fjärrskrivaren, resan) men lägger ut allt i sex flikar: Läget (loggen, lägesraden och
+  orderfältet), Centralen (`centralen.ts`, stationerna, MV2), Styr (`styr.ts`), Karta (`karta.ts`, samma `Sjokort` med drag och nyp), Kontakter (`kontakter.ts`, med
+  KN2:s knappar) och Hytten (`hytt.ts`: lämna och ta befälet, svara, och skrivbordet). I alla flikar: kurs, fart, djup och befäl överst (`topp`), loggens
   senaste rad och besättningens fråga med Ja och Nej (`fraga.ts`).
   - *Tryck på det som flyttat sig* (`tryck.ts`, `Tryckvakt`, också på datorn): se Knapparna på kontakterna.
   - *Kontaktraden* har fast höjd: namnet, en rad klassning (kvaliteten först; en lång kortas och står hel när raden är utfälld) och två
@@ -320,8 +322,20 @@ först och klienten under "I klienten".
   - *Trångt*: med tangentbordet uppe och liggande ryms Ja och Nej alltid; frågan står före den dragna ordern och en lång text rullar.
   - *Ytan* (`yta.ts`): höjden följer `visualViewport`, så att tangentbordet aldrig täcker orderfältet; flikarna viker undan medan kaptenen
     skriver. Liggande står frågan och senaste raden i en egen spalt till höger.
-  - *Vyer som inte är byggda* (`VYFLIK`): vyns ord säger det i loggen. MV2 och MV3 lägger sin vy i `VYFLIK` och en flik i
-    `FLIKAR`, eller öppnar den från en knapp. Stilen står sist i `stil.css` under `.mobilspel`.
+  - *Vyerna under Centralen* (`UNDER`, MV2) har ingen egen flik; fliken går tillbaka till stationerna. Knapparna står överst
+    (liggande: till vänster), så att en fråga aldrig flyttar dem, och liggande tar bilden hela bredden när ingen frågar.
+  - *Utsikten* (`utsikt.ts`, ärver `Utsikt`): draget sätter `malVrid` efter bildens synfält, och bilden följer fingret (`sikte`) tills
+    besättningen svarat, högst 3 s. Vridningen är kaptenens hand (ingen Ge order), ihopslagen till 4/s. Med masten nere byter draget föremål.
+  - *Sonarn* (`sonar.ts`, ärver `Sonar`): bäringen är vyns egen. Den som hörs där är kontaktraden inom 6°, en hållen före en tappad.
+    Kontaktens knappar har fast plats, så att vattenfallet inte flyttar sig.
+  - *Centralen* (MV3) är vägen till alla vyer: utsikten, Styr, sonarn, kartan, ubåten, avdelningarna, telegrammen och i världen världskartan.
+    Datorns vyord fungerar som skrivna order (`VYFLIK`): `hytt` öppnar fliken Hytten, `telegram` visar Läget med bara telegrammen
+    och en knapp till hela loggen, `logg` hela loggen. Loggboken har ingen egen vy här, för Läget är redan loggen över hela ytan.
+  - *Avdelningarna* (`rummen.ts`, ärver `Avdelningar`): en knapp per rum är den skrivna ordern (`gå maskinrummet`). Går kaptenen mellan rummen
+    står vyn kvar; tillbaka i centralen öppnas Centralen.
+  - *Ubåten* (`ubat.ts`, ärver `Ubat`): djupprofilen eller hela systemtavlan, en i taget, och knappar för djupskalan och tiden.
+  - *Världskartan* (`varlden.ts`): den smala kartan också liggande (datorns text blir för liten), öppen också under en överfart.
+  - Stilen står sist i `stil.css` under `.mobilspel`.
 - **Utsikten** (`utsikt`, `brygga`, `periskopbild`; `ui/lookout.py`, bryggan och periskopet i `docs/system/utkik.md`).
   I klienten (M4.10–4.13, `web/client/src/vyer/utsikt.ts`, `utsiktritning.ts`, `siluett.ts`, `utkik.ts`) är
   utsikten SVG: okularet (periskopet låg 32°/hög 8°, kikaren 7°) som en rund lins med sikte, gradering och
@@ -336,3 +350,22 @@ först och klienten under "I klienten".
   terminalens ord är desamma (prövade mot Python i `utsikt.json`). Periskopets tangenter är kaptenens hand (order utan
   rad i loggen, vridningen ihopslagen till högst 4/s, en nedhållen tangent en order; mellanslaget och ↓ tar över en
   väntande vridning); blicken, kikaren och valet är vyns egna.
+- **Världskartan** (En värld V3, bara i webbklienten; `web/client/src/varldskarta.ts` ritningen, `vyer/varldskarta.ts` ombord,
+  `menykarta.ts` i menyn): de fyra haven, vägarna och passen över en egen grov kustlinje, "ej i skala", med datum och läge överst. Den
+  egna båten är fylld och flyttas med restiden under en överfart; kamraternas båtar står vid namn i det hav staben skickat dem till,
+  eller på vägen. Det valda havet står också som text, med allt kartan visar där.
+  - *Orden* `världskarta`, `världskartan`, `världen`, raden på skrivbordet i hytten (också på väg) och raden överst under VÄRLDEN i
+    menyn. Inte i Tab-ordningen. `Esc` eller samma ord: vyn kaptenen kom från; `Tab`: översikten
+    (på väg, eller i ett rum medan starpom har befälet: tillbaka dit kaptenen är). ← → väljer hav, som foten på datorn säger; i
+    menyn går Enter till havet i listan. Kaptenen byter inte plats, och servern får inte veta att kartan är öppen.
+  - *Två källor som aldrig blandas.* Ombord: det båten hört. Läget och båtarna står i ordern när kaptenen går in (VÅRA ANDRA BÅTAR),
+    och ändringarna kommer samlade i högst ett telegram per sambandstillfälle; en båt som är borta sägs vara det först när den varit
+    det i 30 min. `Knowledge.fleet` (`sim/world_map.py`) minns det med tiden, och kartan skriver "enligt staben den 26, kl. 14.00": en
+    båt som ligger djupt har en gammal karta. I menyn: `batar` och `pa_vag` i `/k114/omraden`, ur det lobbyn redan vet
+    (`WorldState.map_boats`), utan att öppna något hav. En båt vars kapten är borta är dämpad i ett dygn och sedan inte med.
+  - *Aldrig:* fiendens lägen, beredskapen, jakter, lägen i havet, id:n, ägare, eller att en båt omplacerats (den syns som en överfart).
+  - *Sändningen:* vyn `world_map` skickas bara när den ändrats (~1 kB med elva andra båtar) och bara i världen, som ren JSON utan
+    klassnamn, så att en sida från före kartan läser vidare. `PROTOCOL` är oförändrad.
+  - *Passen* är egna element (`g[data-pass=bjorno|giuk]`, platsen i `PASS`), där en båt i ett pass (V4) ritas,
+    den egna och kamraterna. En halv väg (hav till pass) ritas på den halvan av vägen (`passvag`). Haven på båda sidor nämner båten i
+    text. I menyn kommer de ur `i_pass` i `/k114/omraden`, som bara finns när någon är i ett pass.

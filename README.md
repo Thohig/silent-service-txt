@@ -9,7 +9,7 @@ Svenska: [README.sv.md](README.sv.md)
 
 ![The overview: instruments, sonar waterfall, chart, contacts with the plot's solutions, depth profile and the log](docs/bilder/oversikt.png)
 
-> **Language:** the game is in Swedish today, with the crew's fixed phrases and speech in Russian. English is
+> **Language:** the game is in Swedish today, with the crew's fixed phrases in Russian. English is
 > planned and designed (steps E1–E6 in [docs/ENGELSKA.md](docs/ENGELSKA.md)) but not built yet.
 
 ## What it is
@@ -25,38 +25,60 @@ position.
   covariance of the target motion solution), never rolled at random. A good solution can still be wrong, and the
   crew says how sure it is.
 - **The crew recommends.** Stations propose actions ("Recommend speed 4"), and you answer yes or no (`ja`/`nej`).
+  Saving the boat comes first, then evading, then the mission. Advice you have followed stands for ten minutes unless
+  something important happens, and the crew says why when it changes its mind.
   Firing a weapon is never offered as a yes-order: that is always the captain's own decision.
+- **The crew sees trouble coming.** The watch officer reports readiness calmly, with the reason and the minutes left, when
+  a destroyer closes in, and sounds battle stations (*Boevaja trevoga*) when it is close, when they have you, or in firing position.
 - **Truth and knowledge are kept apart.** Only the sensors read the real world. The chart, the plot and the reports
   are built from what the crew has observed, so the chart is exactly as wrong as the dead reckoning until the next
   fix.
 - **Real time, with time compression** (up to 10×, dropping back to 1× on an alarm). The executive officer (the
   *starpom*) can take the watch while you rest in your cabin, and calls you when something needs the captain.
-- **Period voices:** the crew speaks Russian through the browser's speech synthesis, with the
-  meaning always written beside it in the log. Music, ambience and the sounds of the boat are pre-rendered.
+- **Voices:** the crew speaks Swedish through the browser's speech synthesis. Their fixed Russian phrases stay in the
+  log, with the meaning beside them, and Radio Moscow still broadcasts in Russian. Music, ambience and the sounds of the boat are pre-rendered.
 
 ## What there is to play
 
-Everything is played on the game's server. Pick a sea in the menu and you are aboard a new boat at once:
+Everything is played on the game's server. Choose **Gå in i världen** ("Enter the world") in the menu and you are aboard a new boat at
+once. The staff picks the sea: preferably one where a few captains already are, and the Caribbean the first time. The menu says which
+and why. **Välj hav själv** ("Choose a sea yourself") shows all four and the world map:
 
 - **The Caribbean:** north of Cuba. The US Navy, the quarantine, then the blockade, convoys and the hunt.
 - **The Firth of Clyde:** Scotland's west coast. Polaris boats go out; you listen and report.
 - **The Barents Sea – under the ice:** beneath the pack ice, with American nuclear submarines.
 - **The Norwegian Sea:** NATO forces off northern Norway, convoys once the war comes, and hunter submarines astern.
 
-The four seas are one world and share one situation. It starts on 21 October 1962, at peace. The quarantine comes on the 22nd and
-the war on the 28th, or sooner if captains open fire, in whichever sea, but never on a single shot.
+The four seas are one world and share one situation. It starts on 21 October 1962, at peace. The quarantine comes on the 22nd, and the
+crisis then follows the real days, with a telegram from headquarters and news on Radio Moscow for each. On the 28th it is resolved and every
+boat is called home, unless captains have opened fire and tipped the world into war, in whichever sea, but never on a single shot.
 
 A sea keeps going while you are not aboard: up to eight captains, one boat each (twelve across all four seas), with convoys, task forces and the enemy's
 hunt following their own schedule, and staff orders written from the situation. A patrol lasts two days of game time from
 when you go in. No login: the browser remembers your boat, and if you log out the starpom takes command and the boat waits
 for you. If nobody has been in a sea for eight hours the staff may have moved your boat to the world's current day: the boat is as you
-left it, but the plot and the task start afresh. In a full sea your place can go to another captain once you have been away for more than a day. The world ends a week after the war breaks out, and then a new one starts.
+left it, but the plot and the task start afresh. In a full sea your place can go to another captain once you have been away for more than a day. The world ends a day after the agreement, or a week after a war breaks out, and then a new one starts.
+
+**When a boat is lost or its patrol ends** a notice says where and when, and then what really led to it: who found you, how, at what range and what
+the boat was doing, next to what the crew believed. Then the final report, and a new boat. In the same sea it starts at least 30 nautical miles
+away. The Firth of Clyde and the Barents Sea are too small for that, so they stay closed to you for two hours and the menu says until when; if no other sea
+has room you may go in anyway. If it ended while you were away, the notice waits in the menu.
+
+Headquarters tells you what the other boats have done, never who commands them. When the sea runs slower than you chose, a line says why and for
+whom, and one button asks the others for faster time; a hunted captain is never asked.
+
+**Boats under the staff's command.** When there are few captains in a sea the staff sends out a few boats of its own, so that it isn't empty:
+three when you are alone (one in the Clyde), none when you are four. They are run by the computer, and the game says so: in the telegrams and in the menu, which
+counts them separately. They never take your place, your task or your target. Don't shoot at them: they are ours, like the other captains' boats.
 
 You have **one boat at a time**. Choose another sea and the menu asks once whether you leave the boat you have. To bring
 it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
 your cabin. If you asked for the trip yourself (`begär clyde`) you take the boat through the guarded passes on the way, the Bear Island passage
 and the Faroe–Iceland passage: about 21 nautical miles, usually 25–30 minutes at 10× speed, past hydrophones, patrol ships and aircraft. When the
 staff sends you on, the starpom takes her through and only asks: deep and slow, or fast. If you were heard the enemy is ready for you.
+
+**The world map** (`världskartan`, on the desk in your cabin, or in the menu) shows the four seas, the routes and where our other
+boats are. On board it knows only what the staff has told you in orders and signals, and says when.
 
 **Tasks:** you get an order as you go in, and the staff sends a new one when it is done: reconnoitre, photograph, follow a ship or
 watch a post, and in war also attack. Alone in a sea you can ask for one yourself (`begär uppdrag`, or `begär uppdrag spaning`).
@@ -89,26 +111,38 @@ Firefox) or on a phone. The menu page is under 1 MB; the world runs on the game'
 downloads about 9 MB more (Python and numpy, which it runs in the browser), and after that it is cached.
 
 - `Tab` enlarges the next panel, `Esc` goes back to the control room, `PageUp` scrolls the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.
-- On a phone the same game has its own view with tabs along the bottom: the log and written orders, steering, the chart,
-  contacts and your cabin. Course, speed, depth and who has command are always at the top, and the crew's questions with
+- On a phone the same game has its own view with tabs along the bottom: the log and written orders, the control room (sonar, periscope, the boat,
+  her compartments, the world map), steering, the chart, contacts and your cabin. Course, speed, depth and who has command are always at the top, and the crew's questions with
   yes and no show under every tab. Drag a needle and press "Ge order" to give the order. If the screen goes dark, the first
-  officer takes command in the world, and you are back on board when you return. The sonar waterfall, the lookout, the boat
-  and the compartments are still for the computer only.
-- You can walk through the boat: with an empty order line `←` `→` take you to the next compartment (torpedo room, bunks and
-  mess, control room, radio room, engine room), `↑` up the tower and `↓` back to the control room. Each room has its own life in text and sound: tubes being
+  officer takes command in the world, and you are back on board when you return. Turn the periscope by dragging the
+  picture, and drag a bearing across the sonar waterfall to hear who is there. The cabin tab is your
+  desk.
+- You can walk through the boat: with an empty order line `←` `→` take you to the next compartment (torpedo room, your
+  cabin, control room, radio room, engine room), `↑` up the tower and `↓` back to the control room. Each room has its own life in text and sound: tubes being
   reloaded, the turbine, Morse and Radio Moscow, the hatch and the weather. The boat at the top shows
   where you are and where something is happening.
+- In your cabin (`gå hytten`) the executive officer has the watch and you lead the patrol from your desk. Let time run, up to 60×, to the next
+  radio window, the destination, a new contact or a time (`tid till samband`, `tid till 04:30`), and give him standing directives: go to the
+  post, patrol here, follow a contact, keep clear; quiet, normal or fast; and when to ring you. He slows down in time, rings when he
+  needs a decision and calls you to the control room at once in danger.
 - Click the gyro, the depth gauge, the speed gauge or the telegraph to order a course, depth or speed (a dashed needle
   shows the order first), and use the eight buttons below them for the most common orders. The overview has the gauges in
   a window from about 1400 pixels wide and the buttons from 900; otherwise open the large view with `instrument` (a very
   small window shows only figures there). Click a contact's row in the overview for four buttons on that contact: its
   solution, the periscope, follow it, and move into firing position (nothing is fired). Each compartment has buttons
-  for what you can do there: load a tube, listen to Radio Moscow, switch to the quiet motor, go to bed. A click is the same as typing the order; weapons are always typed.
+  for what you can do there: load a tube, listen to Radio Moscow, switch to the quiet motor. A click is the same as typing the order; weapons are always typed.
 - Being on the surface never ends a patrol, but in wartime a destroyer that sees you opens fire. The first salvos miss: dive
   when the bridge warns you. In peace and in the crisis it follows you and signals without shooting.
-- Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the orders, and the main menu has the full
+- Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the common orders and the groups with
+  the rest (`hjälp vapen` for weapons), and the main menu has the full
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.
+
+**What the server keeps.** No name, no e-mail and no network address in plain text. The server knows your browser by a fingerprint of a random key and
+remembers your boat. The orders you type are kept only while they may be needed to recompute the sea after a fault, usually half a day and at
+most 30 days in a sea somebody plays in. Text that is not an order is not kept. If you report a fault with `fel …`, the first 80
+characters are kept until the world ends, so write nothing private there. A log of who came aboard and who fired, with fingerprints
+instead of both names and network addresses, is deleted after 30 days. When a world is over the sea is archived, but not what you typed.
 
 A few orders to start with (the Swedish word, then what it does):
 
@@ -122,6 +156,7 @@ A few orders to start with (the Swedish word, then what it does):
 | `smygmotor` · `turbin` | creep motor (quiet) · main turbine |
 | `anfall S-1` · `eld S-1` | close to a firing position · fire at S-1 |
 | `starpom har befälet` | hand the watch to the executive officer and go to your cabin |
+| `tid till samband` · `direktiv tyst` | in the cabin: run time to the next radio window · tell him to go quietly |
 | `tid 5` | time compression 5× |
 
 ## How it is built

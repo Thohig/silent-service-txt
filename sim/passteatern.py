@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 from .campaign import AIR_GAP_S, NOTICE_AT, STEP_S, Assignment, CrisisNews, WorldTheatre
 from .enemy import DestroyerAI
 from .entities import Vessel
+from .epok import LAGEN
 from .geo import bearing_to, distance
 from .harbor import HydrophoneLine, PatrolBoatAI, phone_line
 from .overfart import LINE_MARK
@@ -154,7 +155,7 @@ class PassLine:
     depth_m: float = 40.0
     floor_db: float = 60.0
     noise_nm: float = 2.0           # närmare än så dränker ett fartyg hydrofonen; med 5 dövade bevakningen sin egen linje
-    guards: tuple[tuple[str, int], ...] = (("fred", 1), ("kris", 1), ("krig", 2))
+    guards: tuple[tuple[str, int], ...] = (("fred", 1), ("kris", 1), ("krig", 2), ("avtal", 1))
     mark_sigma_nm: float = 1.5      # så osäkert läge ordern ger
 
 
@@ -328,10 +329,18 @@ class PassTheatre(WorldTheatre):
         return []
 
     def urgent(self, world: World, boat) -> list[RadioMessage]:
-        """Det kaptenen måste få veta genast (kris och krig): på långvåg, utan mast."""
+        """Det kaptenen måste få veta genast (kris, krig och överenskommelsen): på långvåg, utan mast."""
         a = self.assignment(boat)
-        a.queue = [i for i in a.queue if isinstance(i, CrisisNews)]
+        a.queue = [i for i in a.queue if isinstance(i, CrisisNews) and i.kind in LAGEN]
         return self.deliver(world, boat) if a.queue else []
+
+    def _comrades_message(self, world: World, boat, a: Assignment) -> None:
+        """Båtarna i de andra haven (V3) står i ordern in i passet; här sänds bara det viktiga (`urgent`). Nästa hav säger det nya."""
+        return None
+
+    def _deeds_message(self, world: World, boat, a: Assignment) -> None:
+        """Nyheterna om kamraterna (KM1) väntar också till nästa hav: annars kom de ihop med det viktiga."""
+        return None
 
     def new_phase(self, world: World, phase: str, text: str) -> None:
         super().new_phase(world, phase, text)

@@ -23,7 +23,9 @@ uv run python web/bygg.py                               # spelet: klienten, ljud
 python3 -m http.server -d web/dist 8000                 # prova startsidan på localhost (servern: python -m server --alla-origin)
 cd web/client && npm run check && npm run e2e           # klienten: typer och vitest, Playwright (CI kör dem, tests/ci.py)
 uv run python web/spela_in_radio.py                     # Radio Moskva med Milena till ui/radio (efter ändrade BULLETINS)
+uv run python kalibrering/matning_ci.py haven [läge=snabbt]   # provköraren: botar i världens hav, larm mot sanningen (skytt.py haven)
 uv run python kalibrering/matning_ci.py [riktmärke] [timmar] [botar] [frön]  # varld.py i GitHub Actions, ett frö per jobb
+python3 docs/andringar/bygg.py                          # ändringsloggen ur småfilerna, efter en hopslagning (inte på en gren)
 uv run python tests/valj.py   # före varje commit: testerna ändringen behöver, valda ur git diff (--visa, --mot REF)
 uv run pytest -q              # snabba tester, parallellt (~18 s på 4 kärnor)
 uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 4 kärnor); större steg
@@ -46,6 +48,12 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
    kaptenen svarar `ja`/`nej` (`j`/`n`). **Vapenavfyring föreslås aldrig som ja-order** (`Order.WEAPON`, också
    inte som "Menade ni …?", `CommandRegistry.guess`). Frågar en station om kaptenens egen order (`Game.asked()`)
    verkställer `ja` den som en upprepad order (`Game.active_question`); kärnladdningen kräver upprepad order.
+   **Råden har en ordning** (`sim/advice.py`, `docs/system/besattning.md`): varje förslag anger sin nivå (`level=Level.SAVE`, `ESCAPE`,
+   `MISSION`, `LEARN`, `ROUTINE`; `ORDER` för följdråd på kaptenens egen order; testet kräver det). Lägre väntar medan en fara pågår
+   (`Station.concerns`), ett följt råd vänds inte inom 10 min utan skäl (`Game.followed`), och vänds det säger rapporten varför
+   (`data["change"]`). Ett råd som väntar förbrukar ingen cooldown: `suggest` ger False och `self.waits` säger varför, så sätt egna
+   spärrar först när den gett True. Vägen upp till masterna väntar när fienden nyss kunde se dem (`Station.mast_risks`); är rådet
+   nödvändigt: `needed=True`, då säger det risken själv. Under jakt ger vakthavande ett samlat råd (`stations/evasion.py`), inte sonar och maskin var för sig.
    Förslag om sådant kaptenen redan beordrat släpps (`Game.suggestion_redundant`,
    `Order.STANDING`). Ett larmförslag står 30 s mot vanliga förslag (`ALARM_HOLD_S`): ett vanligt
    förslag väntar då i `Game.held` (det nyaste vinner) och kommer när larmet är besvarat, om det inte
@@ -82,6 +90,10 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 - **Avdelningarna** (R1–R6, båten som karta): kaptenens plats är `FirstOfficer.captain_at` (`stations/rooms.py`), rummen och
   deras texter `sim/rooms.py` (`RoomsView`: skenen på båtremsan, rader, sinnen, `Cue` för ljudet). Text och ljud, inga
   bilder av rummen, inga figurer; aldrig bäringar eller sanningen om andra fartyg. Instrumenten finns bara i centralen.
+- **Kaptenens hytt** (H1–H4, avdelning 2, `docs/system/besattning.md`): starpom har alltid befälet när kaptenen är där. `stations/cabin.py`
+  (tiden till en händelse, lapparna), `cabin_goal.py` (vägen till målet), `stations/directives.py` (direktiven till starpom), skrivbordet i `web/client/src/vyer/skrivbord.ts`. Mät med
+  `kalibrering/hytten.py`. Kojen, sömnen, mässen och kortspelet är borta (kaptenens beslut): föreslå dem inte igen.
+- **Hjälpen:** `hjälp` visar de vanligaste orderna (`orders.COMMON_ORDERS`), resten står i grupper (`hjälp vapen`): `Station.HELP_GROUP`.
 - **Navigatören** är paketet `sim/stations/navigation/`: `station.py` (stationen, bestick, order,
   `update`), `common.py` (konstanter och order), `phrases.py`, och delarna som `NavigationStation` ärver:
   `fixes.py`, `bottom.py`, `ice.py`, `steering.py`, `exit_route.py`, `current.py` (strömmen ur fixarna).
@@ -137,18 +149,31 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   `arktis`, `duell`, och världen `barents-varld`: under isen styr beredskapen jaktubåtarna, inga jagare eller flyg).
   Norska havet (7.4) är `area.NORSKA` (världen `norska-varld`, i krig), med svansens hav (`area.NORSKA_SVANSEN`) i mitten.
 - **Epoken** (7.8, `sim/epok.py`, `World.epoch`, bara haven på servern): alla haven börjar när
-  världen gör det (W 0: 21 oktober 19.00 UTC, i fred; lokal klocka `local_time`), sedan kris och krig efter kalendern eller tippat av spelarna (`tips`: aldrig på ett enda skott), och slutet. `World.epoch` är None i scenarierna: allt nytt i
+  världen gör det (W 0: 21 oktober 19.00 UTC, i fred; lokal klocka `local_time`), sedan krisen dag för dag (E3, `sim/krisdagar.py`) till överenskommelsen
+  den 28 (läget `avtal`, `LAGEN`), eller kriget, som bara spelarna tippar (`tips`: aldrig på ett enda skott), och slutet (`end_at`). Vändpunkten når alla på en gång (`WorldTheatre.urgent`). `World.epoch` är None i scenarierna: allt nytt i
   epoken villkoras med det. Omstarten av ett slutat hav bor i `server/omrade.py` (`Area._ending`, `RESTART_AFTER_S`).
+- **Kamraterna och tiden** (KM1, KM4): `sim/kamrater.py` (stabens nyheter om de andra båtarna, bara det staben kan veta; bara båtnamnen) och
+  `sim/taktfragan.py` (`Room.tempo`: varför havet går långsammare, och frågan om fortare tid; orden når rummet, aldrig båten).
+- **Slutet** (SF1): `sim/facit.py` (sanning) antecknar vem som fann, sköt på och träffade varje båt (`note`, `found`, i `World.mission["facit"]`) och skriver
+  slutrapportens `summary["facit"]` (`build`, bara i `Game._end`; `Knowledge` når det aldrig). Aldrig id:n, bäringar eller var någon annan är nu. Nytt
+  vapen, ny sensor eller nytt utfall: anteckna där det händer och ge det ord i `facit.py`. Klienten: `vyer/slutet.ts`. En ny båt efter slutet: `server/nybat.py`.
 - **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`): lobbyn äger läget (`server/varldslaget.py`, `varldslaget.json`), haven rapporterar
   (ramen `v`, `Area.world_up`) och lyder (`varlden`, `Area.world_state` → `Room.world_state` → `WorldTheatre.world_state`). En epok är då
   ledd (`Epoch.led`) och byter aldrig läge själv. Ett datum (V2): ett hav som legat stilla byggs om på världens dag när det
   öppnas (`Area._behind`, `_rebuild`, `inpassering.rebuilt`; nytt som ska följa med båten: `condition` och `fit`), det
   främsta havet går högst 10× (`WorldState.pace`), och varje hav har tolv egna båtnamn (`ownship.home_names`). `Area(world=None)` är ett hav för sig (testerna).
+- **Världskartan** (En värld V3, `docs/system/vyer.md`, bara webbklienten): ett blad (`web/client/src/varldskarta.ts`) med två källor som
+  aldrig blandas: ombord det staben sagt båten (`sim/world_map.py`, `Knowledge.fleet`, `Game.world_map`), i menyn lobbyns läge
+  (`batar`, `pa_vag` i `/k114/omraden`). Bara namn, hav och väg; aldrig läge, ägare, omplacering eller fienden. Passen har sin plats (`data-pass`).
 - **Haven öppnas direkt** (H2): en ny båt börjar i det hav spelaren väljer (`server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
   norska), en båt per spelare i hela världen (`app.Server._elsewhere`, `lamna`). Hamnen (`kola`, 7.6) och provturen är verkstad:
   kola öppnas bara med `K114_HAMNEN=1` på en lokal server (aldrig på den riktiga), menyn visar den bara med `?utveckling=1` mot en
   sådan. Ingen övning och inget ensamspel i menyn. Rundturen (`stations/harbor_officer.py`) och manöverprovet
   (`stations/maneuver_trial.py`) erbjuds av starpom ombord, en gång per spelare (klienten minns, `erbjud`).
+- **Spelarnas text** (SP1, `docs/SERVER.md` § 3): journalen har orderna bara så långt bak som den äldsta kopian (`Area._forget_text`), arkivet
+  har ingen text (`sparande.without_text`), händelseloggen gallras efter 30 dygn. Inget nytt som en kapten skriver sparas utan att det står där.
+- **Staben väljer havet** (IN1, `server/intradet.py`: alla regler och konstanter): menyns "Gå in i världen". Menyn visar, `Server._staff_sends`
+  avgör. Ett nytt skäl att stänga ett hav för en spelare: in i `Server._shut` och klientens `stangdaHav` (`meny.ts`), bara där.
 - **Platserna i världen** (7.10): åtta båtar per område (`omrade.BOATS`, står i sparfilerna: höj aldrig utan migrering, då börjar
   världen om) och tolv kaptener inne på servern (`MAX_WORLD_BOATS`, räknar anslutna kaptener, inte båtar;
   åtta om tjänsten har under 1 GB minne, `Areas.max_boats`). Är ett område fullt tar
@@ -166,6 +191,14 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   ett upplägg, "följ", "bevakning"), aldrig samma mål åt två; ordern vid inträdet, `begär uppdrag` och takten (`_pace`: trafik mot
   den som inget hör). Mät med `varld.py takt`.
   Karibiens egna (9.3): `frakt`, `linjen`, `jagad`; ombord `stations/freighter.py`, mät med `kalibrering/karibiens_uppdrag.py`.
+  Clydes egna (9.4): `inspelning`, `fyrar`; ombord `stations/navigation/staff_tasks.py` (väntläget), mät med `kalibrering/clydes_uppdrag.py`.
+  Barents eget (9.5): `råken` (`sim/isuppdrag.py`); ombord `stations/navigation/ice_task.py` (`sök råk`), mät med `kalibrering/barents_uppdrag.py`.
+  Norska havets egna (9.6, `sim/norska.py`): `svansen`, `duell`, `övningsduell` (två kaptener, `Task.rival`); ombord `stations/tail.py`,
+  `stations/duel.py`; rätt ubåt avgörs ombord och hos staben av samma funktion (`sim/duellen.py`), mät med `kalibrering/norska_uppdrag.py`.
+- **Medbåtarna** (M10.2, `sim/medbatar.py`, `server/medbatar.py`): datorstyrda båtar (`sim/botkapten/`) när kaptenerna är få. `World.mission["staff_boats"]`
+  säger vilka (`is_staff`, `players`): kod som räknar eller väljer bland spelarnas båtar tar `players(world)`, aldrig `world.boats`. De är aldrig
+  kaptener i menyn, hälsan eller statistiken, och har egna platser efter kaptenernas `BOATS` (`omrade.staff_place`, `Area.captains_seats`: det som väljer plats åt en kapten går bara där). `K114_MEDBATAR=0` stänger av dem. Mät med
+  `varld.py takt … medbatar=0,3` (`kalibrering/medbatar.py`).
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
   `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena
   JSON-värden) i `scenario/inpassering.py`, och båtarna på väg i `server/overfarter.py`. Bara i `World.separate`. Nytt som ska
@@ -201,14 +234,15 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   (medietangenter på Mac) och ctrl-tangenter som orderraden (`Input`) redan använder.
 - **Ryska** (`sim/russian.py`): fasta fraser i `WORDS` (translitterering, kyrilliska, svensk
   betydelse). Skriv dem med `ru("Jest")` i fraserna; betydelsen ska framgå av svensk text bredvid,
-  aldrig siffror eller bedömningar på ryska. `segments()` delar texten; talet läser ryskan med
-  `RU_VOICE` (Milena) och resten med Alva. Ordlistan visas i `hjälp`. Stridslarm (`off.battle_stations`,
-  revun) när jakttecken kommer efter 30 min lugn (snabb pingtakt räknas bara med starka pingar,
+  aldrig siffror eller bedömningar på ryska. `segments()` delar texten; verkstadens tal läser ryskan med
+  `RU_VOICE` (Milena) och resten med Alva (klienten läser inte upp ryskan, se nedan). Ordlistan visas i `hjälp ryska`. Beredskap (`off.ready`, lugn rapport)
+  och stridslarm (`off.battle_stations`, revun) i två steg ur plottet och hörseln (`stations/alert.py`, samma steg igen efter 30 min lugn; mät med
+  `kalibrering/stridslarm.py`; snabb pingtakt räknas bara med starka pingar,
   ≥ 142 dB mottaget, ~8 nm: `PING_NEAR_RL`; svagare ger `sonar.ping.fast_far` utan larm); avdelningarna rapporterar (`eng.inspected`)
   60 s efter haverilarm eller kraftig tryckvåg.
-- **Ryskt tal**: varje station registrerar `RU_PHRASES` med `phrases.register_ru()` ur samma `data`;
+- **Ryskt tal** (bara verkstaden sedan 2026-12-23; replikerna ska städas, `docs/TODO.md`): varje station registrerar `RU_PHRASES` med `phrases.register_ru()` ur samma `data`;
   `render()` fyller `Report.speech` (kyrilliskt), annars `russian.fallback()` (vem som rapporterar).
-  Vad som läses upp avgör talnivån i `ui/audio.py` (`tal viktigt` standard, `allt`, `larm`, `av`) efter rapportens
+  Vad som läses upp avgör talnivån i `ui/audio.py` (`tal viktigt` standard, i klienten `tal lugnt`: larm, förslag, svar på order, `allt`, `larm`, `av`) efter rapportens
   rang, som `phrases.render` fyller i (`Report.rank` ur `phrases.speech_rank`, `ROUTINE_TYPES`; `Report.spoken`), så att
   den följer med över nätet: ny rapport som är rutin ⇒ lägg typen i `sim/phrases.py`; larm och förslag läses alltid.
   Hjälp i `russian.py`: `course` (siffra för siffra), `count`/`dec`/`mmss` med rätt böjning (kasus efter preposition: `"gen"` efter около/от/до, `"prep"` efter в, `"acc"` för tid och efter через/на; `CASES`), `contact`
@@ -217,7 +251,11 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   läses upp: systemrader och tabeller). Svensk fritext i `data` (t.ex. `reason`) läses inte på ryska:
   lägg en nyckel bredvid (`why`) eller säg det allmänt ("Выполнить не могу").
   Talsyntesen i terminalen bor bara i `ui/voices.py` (`backend()`, `MacSay`: röst per språk, `start`, `render`); `say`
-  utanför den filen fångas av `tests/test_voices.py`. Webbklienten talar med webbläsarens talsyntes (`web/client/src/tal.ts`).
+  utanför den filen fångas av `tests/test_voices.py`.
+- **Talet i webbklienten** (`web/client/src/tal.ts`, webbläsarens talsyntes): besättningen talar svenska, med och utan rysk röst i
+  webbläsaren. `BESATTNINGEN` är enda platsen för röstens språk. De ryska formlerna i texten läses inte upp (`ryska.ts`
+  `utanRyska`; är hela repliken rysk läses betydelsen, kvittensen "Uppfattat"). `Report.speech` används inte. Rysk text står kvar
+  överallt. Bara Radio Moskva hörs på ryska: inspelad, i menyn och i radiohytten (`krisdagar.SPOKEN`; en ny sändning: `web/spela_in_radio.py` på en Mac).
 - **Webbversionen** (`web/`, GitHub Pages; sedan bytet M8, `docs/BYTET.md`) är webbklienten `web/client/` (TypeScript,
   esbuild): menyn, Världen och Flerspel mot servern, och uppdragen i en Web Worker (`src/worker.ts`, `ensam.ts`) som kör
   `sim/` i Pyodide (`web/worker.py`, `Ensam`: ett rum med en båt, uppvärmningen i steg med `Game.warm_up_steps`, inga
@@ -231,9 +269,10 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   https://thohig.github.io/silent-service-txt/ av sig själv när testerna för en push till main gått igenom
   (`.github/workflows/pages.yml` startar efter `tester.yml`, `workflow_run`, och bygger den testade commiten; för hand
   `workflow_dispatch`, utan att vänta på testerna). `web/README.md`.
-- **Mobilvyn** (MV1, `web/client/src/mobil/`): på en telefon gör `main.ts` `Mobilskarm` (ärver `Spelskarm`) med flikar i stället för
+- **Mobilvyn** (MV1–MV3, `web/client/src/mobil/`): på en telefon gör `main.ts` `Mobilskarm` (ärver `Spelskarm`) med flikar i stället för
   datorns vyer; samma rum, order och kunskap. En ändring i `Spelskarm` eller en vy gäller båda: kör också
-  `e2e/mobil.spec.ts`. Datorns utseende ändras aldrig av mobilvyn. En vy utan mobil form står som inte byggd (`VYFLIK`).
+  `e2e/mobil.spec.ts`. Datorns utseende ändras aldrig av mobilvyn. Fliken Centralen öppnar
+  vyerna (`UNDER`); alla datorns vyer finns, och en ny vy behöver sin mobila form där (`VYFLIK`).
 - **Båtarna och havet** (`sim/sea.py`, `World.boats`): `Sea` äger världen och ett `Game` per båt; `Game.boat` är
   båtens `OwnShip` och `Station.own`. `sim/` tar båten som argument (`boat=`) och går aldrig genom `world.own`
   (bara tester och verktyg; `tests/test_boats.py` vaktar). Med flera båtar är `Game.tick()` en begäran och världen
@@ -268,9 +307,9 @@ Systemen i detalj (läs filen för det system du ändrar, och uppdatera den där
   Sjögången, Vädret
 - `docs/system/utkik.md`: Bryggan, Periskopet, Periskopbilden (båda i utsikten)
 - `docs/system/besattning.md`: Skadekontrollen (läckor, avdelningar, länspumpar, reparation, belastning), Radion och telegrammen, Rapporten till staben, Huvudstaben,
-  Slutrapportens samband, Radiospaning, Kärnvapenrådet, Starpom, Mässen och kortspelet, Hytten som utloggning och vilan, Trim och flytkraft, Lutningen (stampvinkeln), Back i maskin,
+  Slutrapportens samband, Radiospaning, Kärnvapenrådet, Starpom, Kaptenens hytt (tiden, direktiven, skrivbordet), Hytten som utloggning och vilan, Trim och flytkraft, Lutningen (stampvinkeln), Back i maskin,
   Trimmaren, Besättningen under jakt, Fråga en gång
-- `docs/system/vyer.md`: Huvudskärmen, Loggboken, Loggen, Översikten, Sjökortet, Sonarvyn, Huvudraden och sjögången, Ubåten, Djupprofilen, Centralen, Hytten i webbklienten, Systemtavlan
+- `docs/system/vyer.md`: Huvudskärmen, Loggboken, Loggen, Översikten, Sjökortet, Sonarvyn, Huvudraden och sjögången, Ubåten, Djupprofilen, Centralen, Hytten i webbklienten, Världskartan, Systemtavlan
 - `docs/system/granssnitt.md`: Huvudmenyn, Ljud
 
 Avslagna förslag (föreslå inte igen): tal på Linux (piper/espeak-ng), animering på sjökortet, bilder i
@@ -281,13 +320,15 @@ moral; starpom räcker), scenarierna Haveri (K-19), Räddningen, Spaningen och A
 kriser, svårighet via besättningens kunskap, ljuskulor, undervattenstelefon i fler scenarier,
 primärkrets och strålningsdos, nödutrymning, tjänsteblad (spelade uppdrag sparade mellan körningar), luften som system (syre, regenereringspatroner), huvudbarlast och hydraulik som system, tröghets- och
 radionavigering i Arktis. Riktlinje: realismen ligger hos besättningen (rapporter, förslag, fel som
-märks), högst en ny order per system, inga nya vyer (översikten, 2026-11-24, är undantaget: den samlar
-de andra; se `docs/IDEER.md`).
+märks), högst en ny order per system, inga nya vyer (undantagen: översikten, 2026-11-24, som samlar
+de andra, se `docs/IDEER.md`, och världskartan i webbklienten, kaptenens ja 2026-12-22; `ui/` får den inte).
 
 Idéer som inte är beställda: `docs/IDEER.md`. Konkreta öppna uppgifter (köra om, prova för hand,
 utreda, beslut som väntar): `docs/TODO.md`. Stryk det som blir gjort där. Det som gjorts står i
 `docs/ANDRINGAR.md` (nyast först: vad det betyder i spel, var det bor, vad kalibreringen visade);
-för in varje färdigt steg där.
+varje färdigt steg är en egen fil, `docs/andringar/ÅÅÅÅ-MM-DD-namn.md` med rubriken `## ÅÅÅÅ-MM-DD – …`. En gren rör
+aldrig `ANDRINGAR.md`; den som slår ihop bygger in filerna med `python3 docs/andringar/bygg.py` (`tests/test_andringar.py`
+vaktar, en pull request mot main ska ha dem inbyggda). De äldre posterna står kvar i filen och rörs inte.
 
 ## Kalibrering (ändra medvetet, kör sedan provspel)
 - Språngskikt 60 m, 7 dB (`Thermocline` i `environment.py`). Arktis (`ArcticProfile`):
@@ -343,7 +384,7 @@ för in varje färdigt steg där.
   Mätskripten: `kalibrering/tma_kvalitet.py` (`GAP_S`, `SURE_MIN_SPAN_S`, `TMA_Q`, `PINGER_Q` ur miljön), `kalibrering/skott_saker.py`.
 - Radion: rapporten 6 s + 4 s per femsiffergrupp (kort ~22 s); fiendens pejlnät pejlar aldrig under
   10 s, alltid över 25 s, σ = 1,5 nm · √(30 s / längd), 0,7–3 nm (`DF_*` i `enemy.py`). Radion väntar på
-  djupet för ett hot inom 5 nm (`RADIO_SAFE_NM`; jagare och ubåtar också på dålig lösning, avståndet − 1σ, högst
+  djupet för ett hot inom 5 nm (`RADIO_SAFE_NM`; spaningens rapport 3 nm, `SCOUT_SAFE_NM`, där det närmaste avståndet gäller i 5 min, `SCOUT_NEAR_S`, och starka pingar räknas, `PING_RANGE_DB`; jagare och ubåtar också på dålig lösning, avståndet − 1σ, högst
   30 %, `POOR_NEAR_F`) eller en jagare/ubåt tappad de senaste 15 min (`LOST_RECENT_S`), och säger 5 min före
   stängning om rapporten ordern kräver inte är sänd (`CLOSING_WARN_S`, `radio.closing`).
 - Back i maskin: broms 0,15 kn/s mot farten, backfart 8 kn (turbin) / 3 kn (smygmotor), gir ⅓ och
@@ -440,18 +481,20 @@ för in varje färdigt steg där.
 - Världspatrullens mätning (`kalibrering/varld.py`) kan köras i GitHub Actions: `kalibrering/matning_ci.py` med samma
   argument gör en commit av arbetsträdet som det är (också ocommittat; grenen, indexet och stashen rörs inte), pushar
   den till en gren `matning/<namn>` (`.github/workflows/matning.yml`, ett frö per jobb, `varld.py ihop` slår ihop till
-  samma rapport som lokalt), väntar, skriver rapporten (sparad i `.matning/`) och tar bort grenen. Grenarna
+  samma rapport som lokalt), väntar, hämtar
+  rapporten med git (jobbet lägger den som en commit överst på mätgrenen, `kalibrering/ci_rapport.py`, och skriver den i loggen: en molnsession når
+  inte artefakterna), sparar den i `.matning/` och tar bort grenen (`behåll=1`: den ligger kvar, `hämta <namn>` senare). `matning_ci.py kontroll` kör `kontroll.py` så. Grenarna
   `matning/*` får pushas för det; aldrig main. Commiten blir offentlig: av ospårade filer kommer bara spelets slag i spelets
   kataloger med (`sim/`, `ui/`, `tests/`, `kalibrering/`, `server/`, `web/`; `.py`, `.json`, `.md` …), aldrig sådant som liknar en hemlighet (`.env`, nycklar; `.gitignore` har dem) eller
   inbäddade repon (`matning_ci.split_untracked`). Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
-  `matning.yml` kör bara mätningen (testerna och `kontroll.py` har sina egna flöden, fingeravtrycket körs lokalt):
+  `matning.yml` kör bara mätningarna (testerna har sitt eget flöde, fingeravtrycket körs lokalt):
   Linux och Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
 - **Testerna i Actions så mycket som möjligt** (beslutat 2026-12-19): `uv run python tests/ci.py [namn=…] [alla=1]` gör en
   commit av arbetsträdet på samma sätt, pushar den till `test/<namn>`, startar `tester.yml` på grenen
   (`workflow_dispatch`: alla tester med `--slow`, klienten och e2e; proven per uppdrag i workern, `@uppdrag`, bara i
   Chromium, där de delas på två jobb med `--shard`, i alla tre webbläsarna med `alla=1` som vid push till main, på
-  natten och inför en utläggning), väntar, skriver de jobb som föll och tar bort
-  grenen. `test/*` får pushas för det; Pages publicerar bara efter main. Lokalt körs bara det som måste köras på
+  natten och inför en utläggning), väntar, skriver de jobb och tester som föll (samma väg som mätrapporten, jobbet `rapport`) och tar bort
+  grenen (`behåll=1`: den ligger kvar). `test/*` får pushas för det; Pages publicerar bara efter main. Lokalt körs bara det som måste köras på
   Macen: fingeravtrycket (`kalibrering/fingeravtryck.py` eller `tests/valj.py`, som också kör de snabba testerna)
   och `kontroll.py`; de långsamma testerna och klientens tester går i Actions. Före commit: fingeravtrycket lokalt och
   `tests/ci.py` gröna.
@@ -463,6 +506,11 @@ för in varje färdigt steg där.
   `skytt.py ja|skjut|lyssna alla` kör botarna med oraklet (larm mot sanningen: grund utan varning, tjat, låg
   fart kvar, säker men fel …) och skriver JSON-loggar som `sok.py` söker i. Nytt fel hittat för hand ⇒ nytt larm
   i `orakel.py`.
+- Provköraren för haven (`skytt.py haven`, VK1): världens hav och passen med epoken, botarna ja, nej, passiv, slump och borta,
+  och reglerna i `orakel.HavsOrakel` (råd som vänds eller drar åt var sitt håll, stilla, uppdraget oense, fara utan råd …). Kör den
+  efter en ändring av råden, uppdragen eller haven (`matning_ci.py haven`, ~3 min i Actions); `provkorare.yml` kör den på pull
+  requests som rör `sim/` och fullt varje natt. Ett rättat fynd: stryk raden i `skytt.KNOWN`. `uppdrag=<slag>` jämför förlusterna med
+  uppdraget och utan, `mot=<commit>` spelar en äldre commit med dagens regler.
 - Verifiera spelkänslan med en huvudlös genomspelning: skapa `Game`, prenumerera
   på `ReportDelivered`, skriv ut rapporter, kör `g.tick()` i en loop (gärna med
   en bot som svarar `ja` på förslag). Tillfälliga skript i scratchpad; botar som ger siffrorna ligger i

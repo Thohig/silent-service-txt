@@ -25,7 +25,7 @@ import random
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from . import acoustics
+from . import acoustics, facit
 from .air import BUOY_DEPTH_M, BUOY_LIFE_S, Sonobuoy
 from .enemy import DestroyerAI
 from .entities import Transient
@@ -155,7 +155,7 @@ class BuoySearch:
         b = heard[0].state
         self.note(world.time, b.x, b.y, CONTACT_SIGMA_NM)
         world.mission["war_field_contacts"] = world.mission.get("war_field_contacts", 0) + 1
-        ai._detect(world, b.x, b.y, 100.0, CONTACT_SIGMA_NM, "bojfält")
+        ai._detect(world, b.x, b.y, 100.0, CONTACT_SIGMA_NM, "bojfält", world.nearest_boat(b.x, b.y).id)
 
     def _hears(self, world: World, b: Sonobuoy) -> bool:
         x, y = b.state.x, b.state.y
@@ -167,5 +167,6 @@ class BuoySearch:
                 continue
             tl = acoustics.transmission_loss(r, BUOY_DEPTH_M, o.depth, world.env) + world.land_loss(x, y, o.x, o.y)
             if boat.radiated_level(world.env) - tl - noise - FIELD_DT + self.rng.gauss(0.0, 2.0) > 0:
+                facit.found(world, boat, "boj")
                 return True
         return False

@@ -59,7 +59,7 @@ from typing import Any, Callable, Iterator
 import numpy as np
 
 FORMAT = "k114"
-FORMAT_VERSION = 6
+FORMAT_VERSION = 7
 # Världens epok (planens M5.5, `server/omrade.py`): höj den när en ändring i `sim/` inte går att migrera (en ny klass
 # med fält som en äldre sparfil saknar och som inte är en dataklass, ett system som byggts om). Världarna som sparats
 # med en lägre epok slutar när de öppnas efter driftsättningen ("staben kallar hem alla båtar") och börjar om.
@@ -164,6 +164,45 @@ def _v5_to_v6(state: dict) -> dict:
     return {**state, "objects": objects}
 
 
+def _v6_to_v7(state: dict) -> dict:
+    """Version 6 → 7 (H4): mässen, kortspelet och sömnen är borta. Starpoms fält för dem tas bort, kortleken och mässens
+    order blir tomma order som inget pekar på, och rapporterna om dem i kön stryks. Ett klockslag kaptenen bett bli väckt
+    blir tiden till det klockslaget (`cabin.Spool`). Platsen (mässen, kojerna ⇒ hytten) rättar `CabinMixin.load_state`."""
+    objects = list(state["objects"])
+    for i, o in enumerate(objects):
+        if _gone(o["c"]):
+            objects[i] = {"c": "sim.orders:Unknown", "s": {"text": "", "reason": ""}}
+        elif o["c"] == "sim.game:Game" and "_ordered" in o["s"]:        # senaste ordern av varje slag, med klassen som nyckel
+            _put(objects, i, "_ordered", lambda v: {"$d": [p for p in v["$d"] if not _gone(p[0].get("$c", ""))]} if "$d" in v else v)
+        elif o["c"] == "sim.reports:ReportQueue":
+            _put(objects, i, "_heap", lambda heap: sorted(
+                (e for e in heap if not str(_fields(objects, e["$t"][3])["type"]).startswith(_GONE_REPORTS)),
+                key=lambda e: e["$t"][:3]))        # sorterad är den fortfarande en hög
+        elif o["c"] == "sim.stations.starpom:FirstOfficer":
+            s = {k: v for k, v in o["s"].items() if k not in _GONE_FIELDS}
+            wake = o["s"].get("wake_at")
+            if wake is not None and s.get("in_command") and s.get("captain_at") in ("cabin", "mess", "kojer") and s.get("spool") is None:
+                s["spool"] = {"$r": len(objects)}
+                objects.append({"c": "sim.stations.cabin:Spool",
+                                "s": {"what": "clock", "t": wake, "name": "", "known": {"$t": []}, "nearest": None, "paused": False}})
+            objects[i] = {**o, "s": s}
+    return {**state, "objects": objects}
+
+
+_GONE_CLASSES = frozenset({"sim.durak:Durak", "sim.stations.starpom:Sleep", "sim.stations.starpom:WakeAt"})
+_GONE_REPORTS = ("mess.", "xo.mess", "xo.sleep", "xo.wake_at")
+_GONE_FIELDS = frozenset({"cards", "cards_played", "cards_lost", "dealt_t", "cards_wait_s", "sleeping", "wake_at",
+                          "talk_wait_s", "talk_seat_s", "talk_said", "talk_count", "up_t"})
+
+
+def _gone(tag: str) -> bool:
+    return tag in _GONE_CLASSES or tag.startswith("sim.stations.mess:")
+
+
+def _fields(objects: list, ref: dict) -> dict:
+    return objects[ref["$r"]]["s"]
+
+
 def _games_without(objects: list, tag: str) -> list[int]:
     """Spelen i tabellen som saknar stationen `tag`."""
     out = []
@@ -213,7 +252,7 @@ def _add_station(objects: list, g: int, tag: str, fields: dict, events: tuple[tu
 # En migrering från version 2 och framåt ändrar inte dicten den får (områdena är stora, och minnet tar slut): den ger en
 # ny med det oförändrade delat. Version 1 skrivs om i en kopia (`migrate`).
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4,
-                                                 4: _v4_to_v5, 5: _v5_to_v6}
+                                                 4: _v4_to_v5, 5: _v5_to_v6, 6: _v6_to_v7}
 
 
 class StateError(ValueError):

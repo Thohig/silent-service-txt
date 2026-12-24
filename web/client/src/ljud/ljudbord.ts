@@ -8,8 +8,9 @@ import { GENOM_SKOTT, Omladdningar, RUMSGLES_S, RUMSLJUD, FORSIKTIGT, type Rumsl
 import { hydrofonklang, type Klang } from "./klang";
 import { bakgrund, HYTT_STYRKA, iHytten, type Mal, plottetsFarter } from "./mal";
 import type { Mixer } from "./mixer";
+import { Moskva } from "./moskva";
 import { Larmgles } from "./larm";
-import { AVDELNINGSLJUD, type Rum } from "./avdelning";
+import { AVDELNINGSLJUD, type AvdelningsljudNamn, type Rum } from "./avdelning";
 import { bakomSkott, egetIRummet, rummet, Rumsljuden } from "./rum";
 import { type Pinglage, Pinggles, PINGSLAG } from "./pingar";
 import { Transientgles } from "./transienter";
@@ -81,6 +82,7 @@ export class Ljudbord {
   private omladdningar = new Omladdningar();
   private forladdat = false;
   private rumsljuden: Rumsljuden;
+  private radion: Moskva;
   /** Avdelningen kaptenen är i (null: en server utan rummen). */
   private rum: Rum | null = null;
   /** Larmens styrka: spelarens volym genom mixerns huvudvolym (WebPlayer.volume). */
@@ -89,6 +91,7 @@ export class Ljudbord {
   constructor(readonly mixer: Mixer, private tal: Talkon | null, private nu: () => number = () => mixer.bank.ctx.currentTime) {
     this.styrka = L.ljudvolym / Math.max(0.05, mixer.volym);
     this.rumsljuden = new Rumsljuden(mixer, this.styrka);
+    this.radion = new Moskva(mixer, this.styrka);
   }
 
   get pa(): boolean {
@@ -124,6 +127,7 @@ export class Ljudbord {
     for (const [k, m] of Object.entries(bakgrund(s, sparen, plottetsFarter(oversikt)))) mal[k] = { ...m, ljud: `ombord/${m.ljud}` };
     this.mixer.satt(this.rumsljuden.lager(mal, rum, s));
     if (this.pa) this.rumsljuden.slag(rum, takt ?? s.time_scale, t, this.nu());
+    if (this.pa) this.radion.hogtalaren(rum, this.nu());
   }
 
   /** Vid varje hel och halv timme slår klockan glasen, utom vid tyst gång och jakt. */
@@ -135,6 +139,11 @@ export class Ljudbord {
     }
     this.halvtimme = halv;
     if (this.pa && s.propulsion !== "electric" && !s.hunted) this.spela(`bells${glas(s.clock)}`, 0, L.klocka_volym);
+  }
+
+  /** De sista sekunderna (vyer/slutet.ts): skrovet, en gång. Havets eget ljud har tystnat. */
+  avdelningsljud(namn: AvdelningsljudNamn): void {
+    this.mixer.spela(AVDELNINGSLJUD[namn].ljud, this.styrka * 0.6, 0, "cue");
   }
 
   private spela(larm: string, pan: number, volym: number, mapp = "larm", fara = false, klang: Klang | null = null): number {
@@ -172,6 +181,11 @@ export class Ljudbord {
     return true;
   }
 
+  /** Rösten till en rapport är inspelad (Radio Moskva) och hörs nu: talsyntesen läser den inte. */
+  inspelad(r: Report): boolean {
+    return this.pa && this.radion.rapport(r, this.nu());
+  }
+
   /** Det sonaren hör, panorerat efter den relativa bäringen. */
   hort(e: SoundHeard): void {
     if (!this.pa || !(e.kind in HYDROFON)) return;
@@ -204,7 +218,7 @@ export class Ljudbord {
     const s = this.status;
     if (!this.pa || nu - (this.senast.get(e.kind) ?? -Infinity) < (RUMSGLES_S[e.kind] ?? L.samma_ljud_s)) return;
     const skrovet = e.kind === "collision";
-    // slammer hörs där det slamrar: i mässen, muggarna på bordet
+    // slammer hörs där det slamrar: i hytten, muggen på skrivbordet
     const har = e.kind === "clatter" && this.rum === "kojer";
     let volym = !har && (bakomSkott(this.rum) || (s && iHytten(s))) ? HYTT_STYRKA : 1;
     if (e.kind === "reload" && s && (s.propulsion === "electric" || s.hunted)) volym *= FORSIKTIGT;

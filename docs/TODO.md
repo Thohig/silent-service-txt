@@ -6,14 +6,25 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ## Köra om
 
+- **Passens siffror ur Actions** (2026-12-23): `passet.py` spelade fröna 1–N i jobbet för frö N, så sammanslagningen räknade låga frön flera
+  gånger. Rättat; andelarna i `kalibrering/README.md` ("De spelade passen") som mätts i Actions är vägda mot de låga fröna och ska
+  mätas om efter rådens ordning. De som mätts lokalt berörs inte.
 
+
+- **Uppdragsråd mellan två jaktlarm** (2026-12-23, inte rättat): kursen mot uppgiften, sambandet eller fixen kan komma i luckan när jaktfönstret just gått ut och dras
+  undan samma minut (18 gånger på 1 237 h). Pröva att låta faran "hunted" hålla nivå 3–5 i några minuter till, och mät om rapporterna då uteblir oftare.
+- **Rapporten om fartyget efter rådens ordning** (2026-12-23): ja-boten rapporterar i 53 av 128 spel mot 60 före (karibien och duellen i krig). Regel (e) är rättad; resten
+  är inte förklarat. Fler frön, och jämför varför målet är "jagad" eller för nära oftare. Samtidigt: fler råd upp blir ned i karibien i krig (12 av 25 mot 6 av 20).
+- **`kontroll.py` mot baslinjen** efter rådens ordning och rättelserna: inte kört efter de sista ändringarna (~30 min).
 - **Radions råd efter en djuporder** (2026-12-23): kommer ordern att gå djupare sedan radions råd att lämna platsen skapats men innan
   det sagts, levereras rådet ändå med sitt eget, kanske grundare djup. Pröva det mot det beordrade djupet vid leveransen
   (`Game._suggestion_stale`).
 - **Mobilvyn på en riktig telefon** (MV1, 2026-12-23; provad bara i emulerad telefon): iPhone med Safari och helst en Android med
   Chrome. Tangentbordet mot orderfältet (också med förslagsraden), urtaget och hemstrecket stående och liggande, drag och
   nyp på sjökortet utan att sidan rullar, draget på gyrot, släckt skärm och bytt app i 10 s, 1 min och 10 min mitt i en
-  jakt, byte mellan wifi och mobilnät, ljudet och talet efter släckt skärm, batteriet under en timme. Ensamspelets minne på telefon hör till MV3.
+  jakt, byte mellan wifi och mobilnät, ljudet och talet efter släckt skärm, batteriet under en timme. Dessutom (MV2, MV3):
+  draget i utsikten och i sonarn, skrivbordet i hytten, och ensamspelet: hur länge man väntar på ordern på mobilnät, om `kuba` går i 60× utan att
+  släpa efter, och om telefonen stänger sidan när minnet tryter (emuleringen har datorns processor och minne, `web/README.md`).
 
 - **Serverns last och trafik en vecka efter bytet** (M8.6, *den 27 december 2026 eller senare*; bytet lades ut
   2026-12-20): på servern `systemctl show k114 -p CPUUsageNSec,MemoryPeak,MemoryCurrent,IPIngressBytes,IPEgressBytes,
@@ -35,6 +46,17 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Vraket under jakt** (`nav.suggest.wreck`, `wreck_settle`): föreslås än när de har oss. Bara två förslag om att lägga sig vid vraket i
   mätningen 2026-12-22, så det är inte prövat om det skadar som den öppna botten gör.
 
+- **Efter hopslagningen till utläggning 7** (2026-12-24):
+  - Linux-referensbilderna för hytten, båtremsan och skrivbordet är från före H1: `tests/ci.py bilder=1`, och bilderna in i `web/client/bilder/referens/linux/`.
+  - `kontroll.py` mot baslinjen: stridslarmet och spaningen är ändrade, och spela sedan in en ny med `--spara`.
+  - Lasten på servern med alla fyra haven, medbåtarnas egna platser och passen samtidigt (`docs/SERVER.md` § 6): räknat 0,54 kärna på Macen, aldrig mätt i en körning.
+  - `varld.py takt` med medbåtarnas platser i hav med många frånvarande: jagad tid och förluster är bara mätta i hav med lediga platser.
+  - Backas utläggningen: version 6 läser inte sparformat 7 (`sim/state.py`). Bestäm före utläggningen vad som då görs med havens filer (kopiorna från före?).
+  - Bildprovet av världskartan ombord är ostadigt: 1 av 5 på en belastad Mac (och hyttens första körning). `pageshow` eller `online` väcker klienten,
+    provets låtsasserver är tyst, och provets klocka går förbi `VAKNA_S`: "förbindelsen dog medan sidan vilade" står i loggraden på bilden.
+- **Beredskapen för ubåten** (2026-12-24): 6 av 16 torpeder i `duell-kort` kommer utan beredskap före, för att sonar inte är säker på klassen.
+- **`direktiv posten` mot styrkorna i Norska havet** (2026-12-24): de går fortare än vi, och starpom når dem i 4 av 48. Han säger det inte.
+
 ## Prova för hand (klienten)
 
 Handproven i terminalen och i den gamla webben (Textual i Pyodide) är strukna i M8.5: klienten är spelet, och Textual
@@ -42,7 +64,7 @@ Handproven i terminalen och i den gamla webben (Textual i Pyodide) är strukna i
 som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spelet, som gäller i klienten:
 - ~~Bandet i Clyde (2026-11-26)~~ Besvarat huvudlöst 2026-12-20 och rättat i H1 (2): "hinner inte ikapp" är rätt mot
   sanningen (Polarisbåten har redan passerat tvärs), förföljelsen efter den och fixen under bandet är borta. Väntläget
-  vid farleden i hela Clyde (6 av 8 spel hörde aldrig Polarisbåten) hör till Clydes uppdrag i världen, planens 9.4.
+  (6 av 8 spel i hela Clyde hörde aldrig Polarisbåten) är byggt i världens Clyde, 9.4; scenariot är oförändrat.
 - ~~Torpedlarmet (2026-11-26): för länge i 28 knop?~~ Besvarat huvudlöst 2026-12-20: lagom, Mk 37 går nästan alltid
   hela gångtiden (11,6 min), 1,8 % av larmtiden utan torped i vattnet; ingen ändring.
 - ~~Radion i kuba-kort och konvoj-kort (2026-11-25)~~ Besvarat huvudlöst 2026-12-20 och rättat i H1 (3): lagom i
@@ -60,6 +82,47 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Utreda
 
+- **Provkörarens fynd** (VK1, 2026-12-23, `skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat.
+  - **Råden som ännu krockar med rådens nya ordning** (version 6, frön 80–84 och 91–92; hav skede bot frö, kl. i spelet). Varje par är en rad i `KNOWN`:
+    - Sökbenet (`nav.suggest.search`) eller plottets ben, och under en minut senare lastens kurs åt andra hållet: karibien fred borta 81
+      14.48.34 och 82 14.48.32, fred ja 82 14.48.32, fred borta 83 14.45.32 (likadant i kris).
+    - Kanten av havet: navigatören tar oss tillbaka, 23 s senare vill sonar ha den gamla kursen: nord3 fred ja 81 21.02.50.
+    - Radion vill upp i en råk som är för smal, navigatören ned 38 s senare: nord3 fred ja 82 20.30.42.
+    - Radion vill upp till periskopdjup två minuter efter att vi stött i isen, och igen: nord3 fred ja 83 20.54.06 och 21.09.03. Båten kommer
+      upp under is ("masterna kommer inte upp här") och navigatören tar den ned igen.
+    - `sök råk` på 60 m medan båten trycker sig upp genom nyisen: nord3 fred borta 83 20.52.02, krig 20.22.02.
+    - Fixen på periskopdjup, och under en minut senare ned till 50 m för Polarisbåten: clyde krig ja 80 21.15.05, 81 20.45.02, 82 20.57.05,
+      83 20.51.04 (alla fyra fröna).
+    - Ned till 60 m för radarn, 8 s senare upp till 40 m för bandet: clyde krig ja 81 20.45.28.
+    - Sonars två girar för döda sektorn inom 16 s: karibien fred borta 81 15.17.04, norska krig ja 81 19.31.04.
+    - `fart 4` för att höra, strax tillbaka till marschfart, eller mot den fart mötesplatsen behöver: karibien fred ja 81 15.12.18, norska
+      fred borta 83 20.20.48, krig borta 84 20.13.15, kris borta 81 21.59.26 och 22.00.04, clyde kris borta 83 21.30.04.
+    - Sonar ger tillbaka en fart som kaviterar eller som är för hög för sonar: karibien krig borta 81 15.21.26, norska krig borta 81 20.57.17,
+      fred borta 82 21.59.38.
+    - Under skiktet, och två minuter senare upp för titten på lasten: karibien kris borta 80 14.55.34, fred slump 82 15.31.04.
+    - Två girar för grundet åt var sitt håll inom en minut: clyde krig slump 80 22.22.23, fred borta 1 21.13.22.
+    - Radion föreslår `fart 8`, och 20 s senare `fart 3` för kabeln: karibien fred borta 83 15.16.17.
+    - Upp för rapporten fem minuter efter att vakthavande tagit oss ned för helikoptern: karibien krig borta 84 15.45.35.
+  - Samma råd om och om igen fast kaptenen sagt ja: `kurs mot vrak 3` fyra gånger på en timme (clyde fred borta 80 21.38.22, kris borta 81
+    21.52.23) och rapporten uppe (karibien krig borta 84 15.45.35).
+  - `off.suggest.shake` fyra gånger på 7–14 min till en kapten som säger nej eller tiger: norska krig nej och passiv 81 (21.04.02), bjorno
+    krig nej 82, giuk krig nej 81 och kris passiv 80 (20.50.47). Inget undantag: larmar som nytt.
+  - Fart 4 kvar i 30 min efter att sonar hört klart: norska fred borta 83 21.16.00. Inget undantag.
+  - Nya i frön 91–92, inget undantag: plottets ben och 29 s senare passets kurs åt andra hållet (bjorno fred och kris borta 91 21.53.04); upp i en
+    öppning och 52 s senare ned till 60 m för nästa post (nord3 krig och kris ja 91 22.07.04); `anfall S-2` fem gånger på 56 min, ja varje gång
+    (norska krig borta 91 20.19.02).
+  - Båten blir liggande i fart 0 mitt i uppgiften (det efter botten är rättat 2026-12-24, `nav.suggest.way`): `kurs mot fyrplatsen 3` läggs med fart 0, och båten ligger still på 40 m (clyde krig ja 91 kl. 22.05–22.20;
+    larmet kom också i clyde fred, kris och krig ja 92, kris borta 91 och krig ja 83, som inte är lästa hela vägen).
+  - `frakt`: titten i periskopet föreslås var femte minut fast sikten är 0,3 nm (karibien kris ja frö 13 och 21), och `sök`-kursen kommer
+    en minut före lastens kurs åt andra hållet (frö 41, 42 och 23).
+  - Bombad i smygfart eller stilla i fem minuter utan ett råd (clyde krig ja frö 1, 22.15–22.20).
+  - Undanmanövern föreslår `djup 220` och `djup 250` där botten är 210 och 206 m (karibien fred borta frö 12, 17.12).
+  - Posten (`bevakning`): staben räknar 5 nm från båtens sanna läge, radion 3,5 nm efter besticket. De är oense i upp till 20 min.
+  - Väntläget, `sänd kort rapport` och plottets ben kommer tätt efter kaptenens nej.
+  - Inträdet: en jagare 5–6 nm bort när ingen prövad plats uppfyller båda kraven (`entry.place`).
+- **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
+  `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
+  protokollet, och `tal ryska` i verkstaden. Ordlistan (`WORDS`, `ru()`), all rysk text och Radio Moskvas `ru` ska stå kvar.
 - **Starpom lämnar befälet åt en utloggad kapten** (V6, 2026-12-20, `kalibrering/anslutningsprov.py`): när rummet låtit
   starpom ta befälet för en kapten som loggat ut (`Seat.hand_over`, `by=BY_ROOM`) och ett larm på nivån fara kommer
   (`starpom.alarm_level`, alla larm som inte står i `ALARM_LEVELS`: pingar nära, sjunkbomber …), kallar starpom
@@ -67,7 +130,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   tror att starpom för båten (`Seat.starpom`, platsen säger "starpom"), men båten har ingen som svarar på förslagen förrän
   vilan; kaptenen som kommer tillbaka får "Kapten, ni har befälet" (`xo.captain_has`) i stället för lägesrapporten.
   Provet med 6 botar i 2 h: 1–2 av ~18 återkomster från starpom eller vilan. Förslag: stationen vet att kaptenen loggat ut
-  (överlämningen `BY_ROOM`) och väcker då inte (lampan och besluten inom mandatet som i sömnen), eller väcker bara en
+  (överlämningen `BY_ROOM`) och ringer då inte (lapparna och besluten inom mandatet), eller ringer bara en
   kapten som är ombord. Rör `sim/` (inte fingeravtrycket, bara rummen): kaptenens beslut.
 
 - B-36 som hålls nere i världspatrullen (M3b 3.12): i två spel av 32 hölls den nere 7 gånger på ett dygn, och staben
@@ -86,9 +149,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
-- **Uppdraget ur menyn** (9.2, 2026-12-23): den som är ensam i ett hav ber om ett uppdrag i radion (`begär uppdrag spaning`), och
-  alla får en order vid inträdet. Planen (M9) vill ha det också i menyn, under havet. Det är inte byggt: ett nytt val i menyn syns
-  för spelarna, och menyn byggs om i molnet (KN2, KN3, MV1). Ska det in efter dem, eller räcker radion?
 - **Omplaceringen** (A4, 2026-12-22, `docs/SERVER.md` § 3; ja från två nätadresser är beslutat och byggt samma dag): (1) den som begärt
   räknas som ett ja, för med tre kaptener går det annars aldrig; (2) orden `staben ja` och `staben nej` i
   stället för `ja` och `nej`; (3) "fullt överallt" är grannområdena, för överfarterna går bara dit (från Karibien bara till
@@ -103,25 +163,18 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   till Poljarnyj … tidigast … (UTC)», «spärrad … : två egna båtar sänkta på ett dygn» och «ingen order och ingen tangent
   på 20 minuter …», i UTC som A2:s spärr: lokal tid i klienten i stället? (2) Takten: när en kapten lyfts till tid 5
   (eller inte räknas för att han inte gett order) säger inget honom varför havet går fortare än han bett om; en rad i
-  loggen eller i platsraden? (3) En kapten som sover i hytten (starpom har befälet) och inte rör något på 20 min tas
-  också till menyn, och väcks då inte av telefonen; ska den som sover undantas? (Han håller inte takten: han räknas
+  loggen eller i platsraden? (3) En kapten i hytten (starpom har befälet) och inte rör något på 20 min tas
+  också till menyn, och väcks då inte av telefonen; ska den som är i hytten undantas? (Han håller inte takten: han räknas
   inte efter 5 min utan order.) (4) `hemkallade.json` håller ägarens hela SHA-256 i ett dygn, som områdets sparfil.
 
-- **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) loggen knyter spelarnyckelns hash till
-  adressens hash, och raderna står kvar tills rotationen tar dem (2 MB per fil, fem gamla, ingen tidsgräns): räcker
-  det, eller ska raderna gallras efter en tid (t.ex. 30 dygn) och det skrivas i `docs/FLERSPEL.md` § 4? (2) Det
+- **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) Det
   spelarna ser på ett nytt sätt: "spärrad från servern till den … (UTC)" och "servern tog er ur spelet: starpom har
-  befälet"; ska skälet visas för den spärrade? (3) `sparka` håller ingen ute (en omladdad sida går in igen): ska den
-  ge en kort spärr av sig själv? (4) `deploy/k114-admin` (systemd-run med
+  befälet"; ska skälet visas för den spärrade? (2) `sparka` håller ingen ute (en omladdad sida går in igen): ska den
+  ge en kort spärr av sig själv? (3) `deploy/k114-admin` (systemd-run med
   tjänstens dynamiska användare) installerades för hand på servern 2026-12-21: är kommandot provat där?
 
-- **Spelarnas text i områdets sparfil** (V3, 2026-12-20): journalen (`Room.journal`, högst 50 000 rader) håller varje
-  order som kaptenen skrev, ordagrant (upp till 200 tecken, också text som inte är en order), och `fel` sparar
-  kaptenens text. Det står i huvudfilen, kopiorna, `fel/` och epokens arkiv, knutet till båten och genom ägaren till
-  nyckelns SHA-256. Får spelarnas egen text sparas på servern, och hur länge? Vägar: godkänn (och skriv det i
-  `docs/FLERSPEL.md` § 4 och `docs/SERVER.md`), eller begränsa: bara order som går att tolka i journalen, `fel`-texten
-  kortad eller utan, journalen bort ur arkiverade epoker. Uppspelningen behöver orderna som de skrevs (en order som
-  inte förstods ger också en rapport).
+- **Rensa arkiven från före SP1** (kaptenens beslut 2026-12-23), när versionen med SP1 och SP3 är ute: `ssh <administratören>@<servern> sudo k114-admin rensa-arkiv`
+  visar filerna, och med `--ja` stryks texten. Filer som inte går att läsa nämns och rörs inte: titta på dem för hand.
 - Flerspel via en Hetzner-server (`docs/FLERSPEL.md`): vilken väg, delad båt eller båt mot båt, och ska
   steg 1 (gränssnittets protokoll, utan nät) göras ändå? Flera ubåtar i samma hav (`docs/FLERA_UBATAR.md`):
   läge A (samma hav, egna order) eller B (övningsduell) först, och tiden som rummets lägsta önskan?
@@ -129,11 +182,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   avslaget tjänsteblad), finns en egen värld lokalt som reserv, och ska steg 3–4 där (spara världen, Norska
   havet som värld för en båt) provas före nätet?
 
-- Världens båt och nyckeln (M5.2, 2026-12-20): ska nyckeln gå att flytta till en annan webbläsare (visa den och klistra
-  in), eller räcker det att den följer webbläsaren? (Hur länge båten hör till en nyckel som inte kommer tillbaka är
-  beslutat i 7.10: ett dygn i ett fullt hav.)
 - Tiden i världens hytt (M5.3, 2026-12-20): planens beslut 5 säger "tak 10×, hytten och sömnen i 60× bara lokalt",
-  men `VARLDEN.md` § 2 och 5.3 säger 1–60× med en ombord. Byggt: ensam i området går sömnen och mässen i 60× också på
+  men `VARLDEN.md` § 2 och 5.3 säger 1–60× med en ombord. Byggt: ensam i området går tiden från hytten (`tid till …`) i 60× också på
   servern (havet väntar ändå på den enda båten); sedan 5.4 högst 10× med mer än en båt i havet. Gäller det, eller ska
   servern ha 10× också för den som är ensam?
 - Havets egen tid (M5.4 rättat, 2026-12-20): patrullen räknas nu från båtens inträde (hemkallelsen efter 48 h, tiden
@@ -161,9 +211,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   kvar i menyn.
 - Överfarten (7.7, 2026-12-21), beslut som väntar: väntan vid kanten har ingen övre gräns (men sedan 7.10 ger en kapten som
   varit borta ett dygn sin plats).
-- Menyn och ett hav fullt av frånvarande (7.10, 2026-12-22): menyn räknar kaptenerna som är inne. Hör alla åtta båtarna till
-  kaptener som varit borta kortare än ett dygn visar den "0 av 8", och en ny kapten får "området är fullt". Ska menyn säga det
-  före (servern vet när en plats tidigast blir ledig, `Area.place_from`)?
 - **Första utläggningen med provet** (U2, 2026-12-22): läs jobbet `prov` i `pages` och bekräfta att boten var inne och att
   hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
@@ -181,3 +228,11 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 ## Små brister i bilden
 
 Inget just nu.
+
+### Efter omprovet av rådens ordning (2026-12-23, frön 600–619, 654 h per sida)
+
+- **Packisen är oförändrat orolig** (upp-och-ned 51 ⇒ 58 på 60 h).
+- **Spaningen rapporterar ibland fel fartyg:** 4–6 av ~70 spel sänder en annan jagares läge, och uppgiften blir "missad" (också i den
+  gamla versionen). Radion borde välja den kontakt som ligger där staben sagt.
+- **Stoppet för fastnade djuproder ligger kvar:** clyde i krig frö 88 låg 78 min i fart 0 efter maskins eget `stopp`, hårt jagad.
+  Ingen föreslår fart när rodren står på handstyrning igen.

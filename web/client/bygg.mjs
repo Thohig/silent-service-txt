@@ -14,7 +14,7 @@ const out = resolve(args.find((a) => !a.startsWith("--")) ?? join(here, "dist"))
 
 mkdirSync(join(out, "fonts"), { recursive: true });
 copyFileSync(join(here, "index.html"), join(out, "index.html"));
-copyFileSync(join(here, "src", "stil.css"), join(out, "stil.css"));
+if (watch) copyFileSync(join(here, "src", "stil.css"), join(out, "stil.css"));
 for (const size of [32, 180]) copyFileSync(join(here, "..", "..", "ikon", `k114-${size}.png`), join(out, `k114-${size}.png`));
 // förhandsbilden för länkar (og:image i index.html, 1280×640); samma bild som docs/bilder/social-preview.png
 copyFileSync(join(here, "social-preview.png"), join(out, "social-preview.png"));
@@ -26,6 +26,11 @@ for (const f of readdirSync(join(here, "fonts"))) {
   if (f.endsWith(".woff2") || f.startsWith("LICENSE")) copyFileSync(join(here, "fonts", f), join(out, "fonts", f));
 }
 
+// menyns sida om det servern sparar (src/sparas.ts, SP1): en egen fil, hämtad när raden öppnas och inte med startsidan
+const senare = { name: "senare", setup(b) {
+  b.onResolve({ filter: /^\.\/sparas$/ }, (a) => a.kind === "dynamic-import" ? { path: "./sparas.js", external: true } : null);
+} };
+
 const options = {
   entryPoints: [join(here, "src", "main.ts")],
   bundle: true,
@@ -34,6 +39,8 @@ const options = {
   outfile: join(out, "app.js"),
   sourcemap: true,
   minify: !watch,
+  plugins: [senare],
+  charset: "utf8",                                 // å, ä, ö och ryskan som de är, inte som kodpunkter (storleken)
   logLevel: "info",
   // serverns värd (GitHub-variabeln K114_SERVER i pages.yml); tom: bara ?server= och localhost
   // commiten (K114_COMMIT i pages.yml) först i app.js och worker.js: provet efter utläggningen (U2) ser att sidan är den nya
@@ -42,8 +49,12 @@ const options = {
 };
 // ensamspelets worker (M6.4): ett klassiskt skript (importScripts för Pyodide), inte en modul
 const worker = { ...options, entryPoints: [join(here, "src", "worker.ts")], format: "iife", outfile: join(out, "worker.js") };
+const sparas = { ...options, entryPoints: [join(here, "src", "sparas.ts")], outfile: join(out, "sparas.js") };
 if (watch) {
-  for (const o of [options, worker]) await (await context(o)).watch();
+  for (const o of [options, worker, sparas]) await (await context(o)).watch();
 } else {
-  await Promise.all([build(options), build(worker)]);
+  // stilmallen utan kommentarer (storleken: docs/BYTET.md § 4, punkt 8); typsnitten hämtas som förut, var för sig
+  const stil = { entryPoints: [join(here, "src", "stil.css")], outfile: join(out, "stil.css"), bundle: true, minify: true, charset: "utf8",
+    external: ["*.woff2"], logLevel: "info" };
+  await Promise.all([build(options), build(worker), build(sparas), build(stil)]);
 }

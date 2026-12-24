@@ -34,6 +34,10 @@ class Order:
     INSTRUMENT: ClassVar[bool] = False
     WEAPON: ClassVar[bool] = False      # vapen (eld, salva, kärnvapenrådet): föreslås aldrig, inte heller som "menade ni"
 
+    def remembered(self) -> Order:
+        """Ordern som spelet minns att den getts (`Game._ordered`, sparfilen): utan kaptenens egna ord (SP1)."""
+        return self
+
 
 @dataclass(frozen=True)
 class Unknown(Order):
@@ -43,7 +47,8 @@ class Unknown(Order):
 
 @dataclass(frozen=True)
 class Help(Order):
-    pass
+    """`hjälp`: de vanligaste orderna och grupperna; `hjälp vapen`: gruppens order."""
+    group: str = ""
 
 
 @dataclass(frozen=True)
@@ -124,6 +129,10 @@ def desig(s: str | None) -> str | None:
 _ORDER_SEP = re.compile(r"\s*;\s*|\s*,(?!\d)\s*|\s+och\s+", re.IGNORECASE)
 
 
+# det journalen har i stället för text som inte är en order (`CommandRegistry.readable`): går själv inte att tolka
+UNREADABLE = "…"
+
+
 def split_orders(text: str) -> list[str]:
     return [p for p in (part.strip() for part in _ORDER_SEP.split(text)) if p]
 
@@ -137,6 +146,7 @@ class CommandSpec:
     pattern: str
     build: Callable[[re.Match], Order]
     help: str = ""
+    now: str | None = None          # ett äldre ord som ännu förstås: ordern "Menade ni …?" föreslår i stället ("": ingen)
     regex: re.Pattern = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -146,11 +156,13 @@ class CommandSpec:
 class CommandRegistry:
     def __init__(self, specs: Iterable[CommandSpec] = ()):
         self._specs: list[CommandSpec] = []
+        self._helps: list[tuple[str, str]] = []         # (gruppen i hjälpen, ordern som den skrivs)
         self._vocab: list[str] | None = None
         self.register(*specs)
 
-    def register(self, *specs: CommandSpec) -> None:
+    def register(self, *specs: CommandSpec, group: str = "") -> None:
         self._specs.extend(specs)
+        self._helps += [(group, s.help) for s in specs if s.help]
         self._vocab = None
 
     def parse(self, text: str) -> Order:
@@ -169,32 +181,88 @@ class CommandRegistry:
         """Menade kaptenen något annat? En felstavad order med ett ord bytt mot det närmaste ordet i
         ordförrådet (`difflib`), eller två ord ihopskrivna, som då går att tolka. Aldrig vapen eller
         avbryt uppdraget (det föreslås inte som ja-order), och aldrig svar på förslag (ja, nej)."""
-        import difflib
         words = normalize(text).split()
         if not words:
             return None
         if self._vocab is None:
-            self._vocab = sorted({w for s in self._specs
-                                  for w in re.findall(r"[a-zåäö]{3,}", s.pattern + " " + s.help)})
-        tries: list[list[str]] = []
-        for i, w in enumerate(words):
-            if len(w) >= 3 and w.isalpha():
-                for c in difflib.get_close_matches(w, self._vocab, n=3, cutoff=0.75):
-                    tries.append(words[:i] + [c] + words[i + 1:])
-        for i in range(len(words) - 1):
-            tries.append(words[:i] + [words[i] + words[i + 1]] + words[i + 2:])
-        for ws in tries:
+            self._vocab = self._words(s for s in self._specs if s.now is None)
+        old = [s for s in self._specs if s.now]
+        for ws in self._near(words, self._vocab):
             cand = " ".join(ws)
+            if any(s.now is not None and s.regex.fullmatch(cand) for s in self._specs):
+                continue                    # ett äldre ord föreslås aldrig, bara det som finns i stället (nedan)
             order = self.parse(cand)
             # ja/nej/vad föreslås gissas aldrig: frågan "Menade ni …?" skulle ersätta förslaget den gällde
             if not isinstance(order, (Unknown, Quit, AcceptSuggestion, DeclineSuggestion, AskSuggestion)) \
                     and not order.WEAPON and cand != normalize(text):
                 return cand
-        return None
+        return next((s.now for ws in self._near(words, self._words(old)) for s in old if s.regex.fullmatch(" ".join(ws))), None)
 
-    def help_text(self) -> str:
-        return ("Order: " + " · ".join(s.help for s in self._specs if s.help)
-                + ". Flera order på en rad: kurs 090, fart 5; djup 100 (eller \"och\").")
+    @staticmethod
+    def _words(specs: Iterable[CommandSpec]) -> list[str]:
+        return sorted({w for s in specs for w in re.findall(r"[a-zåäö]{3,}", s.pattern + " " + s.help)})
+
+    @staticmethod
+    def _near(words: list[str], vocab: list[str]) -> list[list[str]]:
+        """Raden med ett ord bytt mot ett nära, eller med två ord ihopskrivna."""
+        import difflib
+        tries: list[list[str]] = []
+        for i, w in enumerate(words):
+            if len(w) >= 3 and w.isalpha():
+                for c in difflib.get_close_matches(w, vocab, n=3, cutoff=0.75):
+                    tries.append(words[:i] + [c] + words[i + 1:])
+        for i in range(len(words) - 1):
+            tries.append(words[:i] + [words[i] + words[i + 1]] + words[i + 2:])
+        return tries
+
+    def readable(self, text: str) -> str:
+        """Raden som rummets journal sparar den (SP1): varje del som varken är en order eller nära en ("Menade ni …?") blir
+        `UNREADABLE`. Den svaras lika ("Kapten?"), så uppspelningen (`kalibrering/spela_upp.py`) går som på servern; bara
+        citatet i svaret på en rad med flera order är borta. Fria ord efter en order ("begär …", "förslag …", "ladda tub 7 …")
+        som den inte känner blir också `UNREADABLE`: svaret är detsamma utan dem."""
+        parts = split_orders(text)
+        if len(parts) <= 1:
+            return self._readable(text)
+        kept = [self._readable(p) for p in parts]
+        return text if kept == parts else "; ".join(kept)
+
+    def _readable(self, text: str) -> str:
+        order = self.parse(text)
+        if not isinstance(order, Unknown) or order.reason:
+            return self._without_words(text)
+        if (guess := self.guess(text)) is None:
+            return UNREADABLE
+        if self._without_words(guess) == guess:
+            return text
+        # "begärr <fria ord>": nära en order, men orden säger inget ("Menade ni …?" frågar likadant utan dem)
+        words = normalize(text).split()
+        for n in range(1, len(words)):
+            cut = " ".join([*words[:n], UNREADABLE])
+            if (g := self.guess(cut)) is not None and self.parse(g) == self.parse(guess):
+                return cut
+        return UNREADABLE
+
+    def _without_words(self, text: str) -> str:
+        """Ordern utan de fria ord som den inte känner: står det något annat där blir den ändå densamma."""
+        t = normalize(text)
+        found = next(((s, m) for s in self._specs if (m := s.regex.fullmatch(t))), None)
+        if found is None:
+            return text
+        spec, m = found
+        for i in range(1, spec.regex.groups + 1):
+            if m[i] and m[i] != UNREADABLE:
+                cut = t[:m.start(i)] + UNREADABLE + t[m.end(i):]
+                if (c := spec.regex.fullmatch(cut)) and spec.build(c) == spec.build(m):
+                    return cut
+        return text
+
+    def help_text(self, group: str = "") -> str:
+        """De vanligaste orderna och vad mer det finns hjälp om, eller en grupps alla order."""
+        if group:
+            return f"Order, {group}: " + " · ".join(h for g, h in self._helps if g == group) + "."
+        general = [h for g, h in self._helps if not g]
+        return ("Vanligast: " + " · ".join([*COMMON_ORDERS, *general]) + ". Flera order på en rad: kurs 090, fart 5; djup 100 "
+                "(eller \"och\"). Fler order: " + " · ".join(f"hjälp {g}" for g in HELP_GROUPS) + ".")
 
 
 def _time_scale(m: re.Match) -> Order:
@@ -210,7 +278,21 @@ QUIT_COMMAND = CommandSpec(
     r"avbryt (?:patrullen|uppdraget|uppdrag|övningen|ovningen)|sluta spela)"
     r"(?P<confirmed> bekräftat| bekraftat)?",
     lambda m: Quit(confirmed=bool(m.group("confirmed"))), "avbryt uppdraget")
-HELP_COMMAND = CommandSpec(r"hjälp|hjalp|\?|order", lambda m: Help(), "hjälp")
+HELP_GROUPS = ("styrning", "spaning", "vapen", "radion", "båten", "hytten", "ryska")     # `Station.HELP_GROUP`, och ordlistan
+COMMON_ORDERS = ("kurs 090", "fart 5", "djup 100", "läget", "periskop", "S-1", "eld S-1", "sänd rapport",
+                 "starpom har befälet")
+
+
+def _help(m: re.Match) -> Order:
+    word = m[1] or ""
+    if not word:
+        return Help()
+    plain = str.maketrans("åäö", "aao")
+    group = next((g for g in HELP_GROUPS if word in (g, g.translate(plain)) or (g == "radion" and word == "radio")), None)
+    return Help(group) if group else Unknown("", "hjälp finns om " + ", ".join(HELP_GROUPS[:-1]) + f" och {HELP_GROUPS[-1]}")
+
+
+HELP_COMMAND = CommandSpec(r"(?:hjälp|hjalp|\?|order)(?:\s+(?:om\s+)?([a-zåäö]+|…))?", _help, "hjälp")
 
 SUGGESTION_COMMANDS = [
     CommandSpec(r"ja|j|verkställ|verkstall|gör så|gor sa|utför|utfor|aye|jest|есть",

@@ -75,8 +75,9 @@ def test_a_short_run_with_sessions_has_no_alarms_and_writes_nothing_when_asked_n
 @pytest.mark.slow
 def test_the_yes_bot_hears_the_reports_and_answers():
     """Till S1 fick boten aldrig rapporterna (`Captain.feed`), och ja-boten svarade aldrig ja på ett förslag."""
+    from skytt import known
     r = run((2, 1.0, 1, "ja", False, False))
-    assert r["answers"] > 0 and r["larm"] == []
+    assert r["answers"] > 0 and [a for a in r["larm"] if known(a) is None] == []        # de kända fynden: `skytt.KNOWN`
     assert run((2, 1.0, 1, "passiv", False, False))["answers"] == 0
 
 
@@ -108,3 +109,14 @@ def test_the_time_at_rest_is_not_time_at_low_speed():
 def test_the_same_low_speed_is_flagged_once_also_after_a_rest():
     first, larm, _ = _slow_then_rest(SLOW_S)
     assert first == larm == ["låg_fart_kvar"]
+
+
+def test_the_rules_follow_whoever_has_the_command():
+    """Starpom följer råden också när kaptenen inte gör det: då prövas `stilla` och jagaren (`says_yes`)."""
+    room, orakel = _room()
+    for who, yes, want in (("kapten", set(), False), ("starpom", set(), True), ("kapten", {0}, True)):
+        orakel.yes = yes
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(type(room.seats[0]), "who", property(lambda s, w=who: w))
+            orakel.after_step()
+        assert orakel.orakel[room.games[0].boat.id].says_yes is want

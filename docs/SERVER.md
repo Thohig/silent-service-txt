@@ -76,7 +76,7 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
   utan spelare stängs efter 10 min, ett rum stängs efter 3 timmar.
 - **Tappad anslutning:** båten väntar (havet står) i 2 min; sedan tar **starpom** befälet med spelets egen
   överlämning (`starpom har befälet`, `stations/starpom.py`: håller orderna, beslutar inom sitt mandat, skjuter
-  aldrig, väcker kaptenen vid fara) tills kaptenen ansluter igen med koden och platsens nyckel (i hälsningen;
+  aldrig, kallar kaptenen vid fara) tills kaptenen ansluter igen med koden och platsens nyckel (i hälsningen;
   webbläsaren sparar den i `localStorage`), och då `jag har befälet`. Ingen kapten ansluten på 10 min: rummet
   stängs.
 - *Byggt 2026-12-17:* `server/lobby.py` (koderna, gränserna, stängningen, hälsan), `server/app.py` (websocket,
@@ -160,13 +160,38 @@ slumpade bitar), sparar den i `localStorage` (`k114.spelare`, en per server) inn
 alltid in med den (`"player"`). Servern skapar aldrig nyckeln: utan en (eller med något som inte ser ut som en) svarar
 den "ingen spelarnyckel: ladda om sidan". Båten hör till nyckeln: samma båt tillbaka, och ingen annan nyckel får den;
 en spelare utan båt får en båt som ingen äger, i ett fullt område en övergiven (nedan), annars "området är fullt". Sparfilen har nyckelns SHA-256 och när
-båten senast hade sin kapten, inga adresser eller namn; sedan V3 också rummets journal med kaptenens order som de
-skrevs och `fel`-texten (ett beslut väntar: `docs/TODO.md`).
+båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skriver bara det uppspelningen behöver
+(Spelarnas text, nedan).
+
+**Spelarnas text** (SP1, 2026-12-23): det en kapten skriver sparas bara så länge havets uppspelning behöver det.
+
+- **Orderna** står i rummets journal så länge en kopia finns att spela upp dem från: när området sparas stryks texten i order äldre än
+  den äldsta kopian (`Area._forget_text`, `Store.oldest_start`; raden står kvar utan text). Med tolv kopior, högst en i timmen, är det
+  oftast ett halvt dygn. Huvudfilens order går högst 15 dygn bak (`sparande.COPY_TEXT_S`), så ett hav som går har aldrig order äldre än
+  30 dygn, inte heller i kopiorna (nedan). Ett hav som ingen öppnar sparas inte om: dess text står kvar
+  tills någon går in eller världen börjar om.
+- **Text som inte är en order** sparas inte: den står som "…" (`CommandRegistry.readable`). "…" får samma svar av besättningen ("Kapten?"), så
+  uppspelningen ger samma rapporter; bara citatet i "förstod inte «…»" på en rad med flera order skiljer. Fria ord som en order inte
+  känner blir också "…" ("begär …", "förslag …", "ladda tub 7 …"): svaret är detsamma. En felskrivning nära en order ("kusr 090") står kvar,
+  och likaså platsen i `kurs mot <plats>`: vilka platser som finns vet bara havet.
+- **`fel`-texten** sparas till de 80 första tecknen (`sim.net.MARK_CHARS`); en längre text från före SP1 kortas när havet öppnas.
+- **Kopiorna** (`kopior/`, `fel/`) följer huvudfilen: en kopia äldre än 30 dygn tas bort när en ny tas (`sparande.TEXT_KEPT_S`), men de tre
+  nyaste säkerhetskopiorna står kvar hur gamla de än är. Efter 15 dygn (`COPY_TEXT_S`) stryks ordertexten och `fel`-texten ur en kopia: havet i den går
+  att öppna men inte att spela upp. En kopia av en fil som legat räknas från när filen skrevs, inte från när den kopierades.
+- **Havet självt** minns vilka order som getts men inte platsen i `kurs mot` (`Order.remembered`). Undantaget är en rapport som inte är levererad
+  när filen skrivs: den kan citera kaptenen ("vi har ingen position för …", "förstod inte «…»") och är borta ur havet några sekunder senare. Fångas den
+  av den sista filen före ett arkiv står citatet där. I hav från före rättelsen står en plats kvar tills nästa `kurs mot`.
+- **Arkivet** har ingen text utom de två undantagen ovan: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
+  ersatta hav). Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
+  men inte att spela upp förbi en order. Arkiven från före SP1, och `fore-varlden/`,
+  rensas en gång med `k114-admin rensa-arkiv --ja` (kaptenens beslut 2026-12-23; `sparande.clean_archives`): haven står kvar, och haven som spelas rörs inte.
+- **I menyn** står det i klarspråk på sidan **Det servern sparar** (`web/client/src/sparas.ts`); ändras något här ändras det där och i README.
+- **Prov:** `tests/test_spelarnas_text.py`.
 
 **Flera båtar i ett område** (M5.4, `server/omrade.py`, `sim/net.py`): ett område har 8 båtar (`BOATS`). De som ingen
 haft väntar i vila utanför havet (`Sea.rest`) och kostar inget; den som går in tar en, och dess patrull börjar då
 (`events.Boarded`: inga missade sambandstider, besticket från inträdet). Takten är den lägsta önskan bland kaptenerna,
-och med mer än en båt i havet högst 10× (`SHARED_SCALE_CAP`, beslut 5; ensam i havet går sömnen och mässen i 60× som i
+och med mer än en båt i havet högst 10× (`SHARED_SCALE_CAP`, beslut 5; ensam i havet går tiden från hytten i 60× som i
 5.3). Samma tak gäller lobbyns övningsrum. Varje båt slutar för sig (`World.separate`): en sänkt båt, en kapten som
 avbryter, en båt som sänkt ett civilt fartyg, eller en båt som gått hem är slut och tas ur havet
 (`Sea.retire`, platsen `slut`), och spelarens nyckel får en ny ledig båt i samma hav. Finns ingen ledig ersätts en båt
@@ -186,6 +211,16 @@ område. Är världen full är alla tolv alltså anslutna, och ingen av dem kan 
 Har tjänsten mindre än 1 GB (`memory.max` i dess cgroup, läst när lobbyn startar) är taket åtta som före 7.10
 (`Areas.max_boats`), och journalen säger det.
 
+**Staben väljer havet** (IN1, `server/intradet.py`, där reglerna och konstanterna står): klienten går in med `"area": "staben"`, `ny`,
+`senast` och `forslag` (havet menyn visade). `Areas.status` har ordningen i `staben` (`ny` och `van`, med skälet), menyn visar den
+första som gäller spelaren, och lobbyn väljer på nytt (`Server._staff_sends`): förslaget om det fortfarande tar emot, annars nästa.
+Säger havet självt nej, två om den sista platsen, prövas nästa utan att klienten ser felet (`_refusals`). Skälet till bytet står i
+hälsningens `bytt`, och skälet till havet i en ny båts order (`Room.sent_here`, `staben` i journalen). Den som redan har en båt kommer
+till den. En frånvarande kaptens plats tar staben bara när inget av haven som kan komma i fråga har en ledig, också åt en ny kapten (`TAKES`), och
+havet får veta det (`ledig` i ordern `enter`): hann den lediga platsen gå åt säger det nej i stället för att ta en frånvarandes. Svarar havet inte
+i tid kan spelaren ha fått en båt där: han får ett nej och prövar igen, aldrig en båt i ett annat hav (`NoAnswer`). Är processen död, och ingen båt
+sparad, prövas nästa hav. Inget nytt sparas om spelaren: klienten minns om han haft en båt och var. En spärr från ett hav (omplaceringen) gäller också här.
+
 **Övergivna båtar** (7.10, kaptenens beslut 2026-12-21; `Area._abandoned`, `_evict`): vill en kapten in i ett område där alla
 åtta platser hör till någon får han platsen vars kapten varit borta längst, om det är minst 24 timmar i verklig tid
 (`ABANDONED_S`). Det gäller en ny kapten och den som kommer med sin båt över en överfart och väntar vid kanten.
@@ -202,6 +237,19 @@ Har tjänsten mindre än 1 GB (`memory.max` i dess cgroup, läst när lobbyn sta
 - Kaptenen får veta det en gång, nästa gång han går in i något hav: `{"error": "er plats i Karibien har gått till en annan
   kapten …", "borta": {"omrade", "bat"}}`. Klienten visar det i menyn, och han väljer hav. Området säger till med ramen `t`
   när havet är sparat, och lobbyn minns det i `$STATE_DIRECTORY/overgivna.json` (0600, nyckelns SHA-256, högst 500).
+- Samma besked, med `slut` och `facit`, får den vars båt slutade medan han var borta (SF1, i passen sedan V4; `Area._lost_away`), en gång.
+  Också den som var ombord men inte läst klart: klienten kvitterar sista bladet (`{"op": "sedd", "sedd": n, "slut": true}`, `Area.end_seen`), och beskedet i
+  menyn med `sett: true` nästa gång hen går in. Klienter som inte skickar `kvitterar: true` i `enter` (äldre) räknas som förut.
+  Den som kommer tillbaka efter ett avbrott (`igen`) till en båt som slutat får ingen ny (`app.BOAT_ENDED`).
+  Laddas sidan om medan slutet visas väntar lobbyn på havets besked (högst 8 s, `Server._settled`) innan den svarar något annat, också en hemkallad kapten.
+  Kommer han med `sett: true` medan den gamla anslutningen är öppen men död får havet kvittensen där först, och beskedet kommer inte en gång till.
+  Dog servern medan han läste lämnar havet beskedet när det läses in, också när det byggs om, och lobbyn öppnar det för att fråga
+  (`Areas.unread`, `slut_olast` i läget bredvid sparfilen) innan han får en ny båt någonstans. Var han ombord vid slutet (`ombord`, `slut_ombord` i
+  filen) säger texten inte "medan ni var borta".
+- **En ny båt efter slutet** (SF1, `server/nybat.py`): området säger var en båt slutade (ramen `n`), och lobbyn minns det i `slut.json` (0600: nyckelns
+  SHA-256, havet, platsen, tiden) i 24 h. I samma hav går den nya båten in minst 30 nm därifrån (`undvik` till området, `entry.AVOID_NM`, i journalen
+  som `undvik`). Når havet inte så långt (Clyde, packisen) är det stängt för honom i 2 h: `{"error": …, "stangt": {"omrade", "till"}}`. Är inget
+  annat hav öppet med plats åt honom släpps han in ändå, så långt bort som möjligt. Gäller inte en lämnad eller övergiven båt, en överfart eller världens slut.
 - Beskedet prövas när spelaren väljer hav, igen när ordern går till området, och av området självt (ramen `b`): tas platsen
   medan han är på väg in får han beskedet och ingen ny båt. Har han en levande båt någonstans är beskedet gammalt, till
   exempel när området inte hann skicka det förrän det öppnades nästa gång. Då stryks det och stoppar honom inte.
@@ -280,8 +328,8 @@ spelens egna steg (kaptenernas order, kaptenen in och ut, starpom, vilan, nya b�
 50 000 senaste raderna), och den sparas med området (filens version 5). En kapten som skriver `fel <kort text>` får
 "Antecknat." (`noted` i sändningen); rummet antecknar tiden, båten, texten och var båten låg (`Room.note`, de 100
 senaste), området sparas genast (högst var 30:e sekund, `MARK_SAVE_GAP_S`) och en kopia läggs i `omraden/fel/` (de 20
-senaste, följer med epoken till arkivet).
-Inga spelare och inga nycklar i markeringen, bara kaptenens egen text (högst 200 tecken). `spela_upp.py` spelar upp
+senaste, högst 30 dygn; följer med epoken till arkivet, utan texten).
+Inga spelare och inga nycklar i markeringen, bara början av kaptenens egen text (80 tecken). `spela_upp.py` spelar upp
 filen med journalen som servern spelade den; kommandot som hämtar filerna står i `kalibrering/README.md`.
 
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`), och
@@ -293,6 +341,30 @@ räknade som datumet) och datum (inte för ett stängt hav: det kan byggas om p�
 för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.json`) när området öppnas och varje gång
 det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten
 minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och säger i menyn om den världen har slutat.
+
+### Medbåtarna (M10.2–M10.3, 2026-12-23)
+
+Datorstyrda båtar under stabens befäl i världens hav (`server/medbatar.py`; reglerna i havet: `docs/system/scenarier.md`).
+
+- **Antalet:** `K114_MEDBATAR` på servern, så många som en ensam kapten får omkring sig (standard 3, och aldrig fler, **0 stänger av dem**: de som är
+  ute kallas hem). Med fler kaptener blir de färre: båtarna är tillsammans antalet + 1. Med fyra kaptener i havet tas de som är kvar ur det så snart ingen
+  spelare märker det. I Clyde högst en (`AreaDef.staff_most`). De går in en i taget (den första efter en
+  minut, sedan var femte), blir de för många kallas en hem efter tio minuter, och en som sänkts eller gått hem ersätts efter en halvtimme (speltid).
+  Aldrig i passen eller i hamnen. Är ingen inne står havet stilla, och de med det.
+- **Platserna** är deras egna, efter kaptenernas åtta (`omrade.BOATS` är oförändrat; `staff_place`, `Sea.extend`): de läggs till medan havet går när den
+  första behövs, högst tre, och en som är slut får en ny båt. De finns i sparfilen; en fil utan dem läses som förut, och med dem börjar inget om. En medbåt har ingen ägare och räknas inte
+  mot de tolv, och ingen kapten sätts på hennes plats. Fullt beror aldrig på dem, och åtta frånvarande kaptener tränger inte ut dem. De räknas inte heller mot
+  60×-taket: den som är ensam kapten i havet behåller hyttens takt.
+- **Lasten:** varje hav säger sin processortid och hur sen klockan är i pulsen (ramen `p`). Går haven tillsammans över 1,1 kärna, eller ligger något
+  efter mer än en fjärdedel av tiden, sänker lobbyn taket för medbåtarna ett steg i halvminuten, när det varat i en kvarts minut (`Governor`; en rad i journalen och `medbat_tak` i
+  händelseloggen), och höjer det igen efter tio lugna minuter under 0,85 kärna. Det rör aldrig spelarnas båtar.
+- **Uppmätt** (i molnet på en Linuxmaskin, inte på servern; `kalibrering/README.md`, Medbåtarna): fyra kaptener och tolv medbåtar i tid 10 0,88 kärna
+  och 489 MB efter 6 h; tolv kaptener och fyra medbåtar 1,08 kärna och 533 MB, och då tar servern hem medbåtarna; tolv och tolv i tid 5 0,94 kärna
+  och 567 MB (`MemoryMax` 1536 MB). På Macen 2026-12-24, med alla åtta platserna tagna i varje hav (en kapten inne, sju borta) och tio medbåtar: 0,54 kärna, och
+  omkring 815 MB som högst när servern startar om och tolv kaptener går in på en gång (två mätningar om två hav, summerade).
+- **Ärligt:** `/k114/omraden` och `/k114/halsa` har `medbatar` för sig, `k114-admin batar` skriver `staben`, händelseloggen har `medbat` (in, hem,
+  slut, ut) och `medbat: true` på deras skott och förluster, och statistiken räknar dem på en egen rad.
+- **Rummets journal** har `medbat_plats` (en plats till), `medbat`, `medbat_hem` och `medbat_ut`, så att `kalibrering/spela_upp.py` spelar upp dem likadant.
 
 ### Gränserna mot missbruk (A1, 2026-12-20)
 
@@ -365,7 +437,8 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
 - **Händelseloggen** (`server/handelser.py`): en fil per område och en för lobbyn, `$STATE_DIRECTORY/logg/<område>.jsonl`
   och `logg/lobby.jsonl`, en JSON-rad per händelse med tiden (UTC) och havets tid. Varje fil har en skrivare (områdets
   process, eller lobbyn) och roteras vid 2 MB (`<namn>.1.jsonl` … `.5.jsonl`, den äldsta faller bort): högst ~12 MB per
-  fil, och gamla rader försvinner av sig själva. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
+  fil. Rader äldre än 30 dygn gallras (SP1, `handelser.prune`, `KEPT_S`), högst en gång per dygn av den som skriver filen och en gång i
+  timmen av lobbyn för de hav som är stängda. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
   skarp torped ur en båt, inte övningstorpeder), `sankt` (vems torped), `bat_sankt` (av vem), `hemkallad` (`skal`: `egen_bat`,
   `fredsbrott`, `skott_i_fred`, `karnladdning`), `kris` (ett steg i krisens kalender, och `kris`/`krig` när läget ändras, med
   `tippad`: båtarna och spelarna som tippade det), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `slut` (en spelares patrull är
@@ -396,6 +469,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   | `hav HASH` | häv spärren |
   | `sparrar` | spärrarna som gäller |
   | `kopior OMRADE` | områdets säkerhetskopior och kopiorna vid `fel`, nyast först |
+  | `rensa-arkiv [--ja]` | stryk kaptenernas text ur arkiven från före SP1 och `fore-varlden/`; utan `--ja` visas bara filerna. Servern får gå |
   | `starta-om OMRADE [KOPIA]` | starta om området från en kopia (utan: den nyaste som inte är samma hav som huvudfilen efter stängningen; att spara tar en kopia varje timme, och den vore samma hav): kaptenerna inne får "området startas om" (klienten går in igen av sig själv), området sparas och stängs, huvudfilen går till arkivet (`karibien-ersatt-<tid>`) och kopian blir huvudfil |
 
   HASH är hashens början som i loggen. En spelare som själv lämnat sin nyckel (`k114.spelare` i webbläsaren) kan anges
@@ -620,6 +694,54 @@ uv run python kalibrering/sparprov.py                    # den som pages.yml sen
 - **Vilken commit som ligger ute** står i namnet på körningen (`run-name` i `pages.yml`); provet tar den senaste körningen
   vars steg `Skicka` gick bra. Väntar servern på att rum ska stängas kan en ännu äldre version gå där: då provas inte den.
 - `tests/test_sparprov.py` har en sparad fil i formatet från 2026-12-21 (`tests/data/sparprov/`), som ska gå att läsa framöver.
+
+### Att backa en utläggning (2026-12-24)
+
+En äldre version läser inte en nyare sparfil: havets format står i filen (`sim.state.FORMAT_VERSION`, 7 sedan utläggning 7; före den 6) och
+migreringarna går bara framåt. Att bara byta tillbaka koden tar därför båtarna från kaptenerna. **Prövat 2026-12-24** på en egen dator: filer
+byggda av version 6 (`967438b6`), öppnade och sparade av den nya, och sedan version 6:s server på samma mapp:
+
+| Mappen version 6 får | Vad den gör |
+|---|---|
+| havens filer i format 7, en kopia i format 6 i `omraden/kopior/` | servern startar ("sparfilens version 7 är nyare än koden (6)" i loggen), filen läggs i `omraden/arkiv/<nyckel>-olasbar-<tid>` och havet öppnas ur kopian. Kaptenerna har sina båtar, som de var då. Båtarna som kommit fram från ett annat hav efter kopian är borta, för `overfarter.json` har dem som framme |
+| detsamma, men alla kopior är i format 7 (den nya har gått i tolv timmar med någon inne: `BACKUPS`) | servern startar, men **havet börjar om**: filen och kopiorna går till `omraden/arkiv/<nyckel>-epok<n>-<tid>/` och alla får en ny båt med beskedet om driftsättningen |
+| mappen som den var före utläggningen | allt som då: båtarna, ägarna, och båtarna på väg kommer fram |
+
+Servern stannar alltså aldrig på en för ny fil, och säger inget utom i loggen. Hittar den gamla versionen läget `avtal` i `varldslaget.json` läggs
+också den filen undan (`.olasbar-<tid>`) och läget tas ur havens. Därför: **ta en kopia av hela mappen före varje utläggning som höjer
+`FORMAT_VERSION`**, och lägg tillbaka den *innan* den gamla versionen startar. Kommandona för filerna är prövade med version 6 på en egen dator och
+`misslyckad` i `tests/test_deploy.py`; på servern är de inte körda. Som root:
+
+```bash
+# före utläggningen, när ingen spelar (stoppet sparar haven)
+D=/var/lib/private/k114
+systemctl stop k114 && tar -C $D --exclude=./admin.sock -cpf /root/k114-fore.tar . ; systemctl start k114
+
+# backa: 1. stoppa tjänsten och bytet (timern hade annars bytt fram igen inom en minut)
+systemctl stop k114-byt.timer k114-byt.service k114
+# 2. undan med det nya (det ligger kvar i /root/k114-efter), och tillbaka med kopian. Loggen, saltet och spärrarna står kvar som de är
+mkdir /root/k114-efter
+cd $D && find . -mindepth 1 -maxdepth 1 ! -name logg ! -name salt ! -name sparrar.json -exec mv {} /root/k114-efter/ \;
+tar -C $D --exclude=./logg --exclude=./salt --exclude=./sparrar.json -xpf /root/k114-fore.tar
+# 3. den förra versionen, och den nya prövas inte igen förrän vid nästa utläggning
+readlink /opt/k114/forra                                          # ska vara den gamla versionens mapp
+ln -sfn "$(readlink /opt/k114/forra)" /opt/k114/aktuell
+head -n 1 /opt/k114/utlagg/nasta > /opt/k114/misslyckad
+# 4. starta, och se att haven öppnas ur sina egna filer
+systemctl start k114 && sleep 5 && curl -fsS http://127.0.0.1:8802/k114/halsa
+journalctl -u k114 -n 50 | grep -E "nyare än koden|epok .* slut"  # ska inte ge något
+systemctl start k114-byt.timer
+```
+
+- **Hela mappen, inte bara `omraden/`:** båtarna på väg (`overfarter.json`), världens datum och läge (`varldslaget.json`) och hemkallelserna hör
+  till samma ögonblick. Läggs bara haven tillbaka försvinner båtarna som var på väg då och har kommit fram sedan dess.
+- **Spelarna förlorar** allt sedan kopian: resor, rapporter och träffar, och världens dag går tillbaka. En båt som sänkts sedan dess lever igen. En
+  båt som börjat efter kopian finns inte: kaptenen får en ny. Den som flyttat sin båt till en annan webbläsare sedan dess har den i den förra igen.
+- **Finns ingen kopia** är säkerhetskopiorna i `omraden/kopior/` reserven, och bara de som är från före utläggningen. Backa då inom
+  tolv timmar, eller rätta framåt i stället: den nya versionen läser alla äldre filer.
+- **`k114-byt` som backar av sig självt** (den nya svarar inte inom 15 s) behöver inget av detta: inget hav har då öppnats av den nya.
+- **Sidan** backas inte av det här: Pages har kvar den nya klienten. En push av den gamla koden stoppas av `sparprov` (den läser inte den utlagda
+  versionens filer), och det är rätt så: rätta framåt.
 
 ### Provet efter utläggningen (U2, 2026-12-22)
 

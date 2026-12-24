@@ -31,7 +31,7 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
 - `typer.py`, `fixturer.py`, `exportera.py`: klientens kontrakt (`src/kontrakt.ts`), fixturerna och `src/ord.json`
   (spelets texter och tabeller ur `sim/` och `ui/`).
 - `ljud.py` (M6.1): webbklientens ljud som filer, ur samma syntes som terminalen (`ui/ambience.py`,
-  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt)
+  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget)
   i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/`, `radio/`, `avdelning/` och `handelser/`, och `ljud.json` (fil, slinga
   eller inte, längd i rutor, kontrollsumma, varianterna och händelserna, L2). En slinga får 0,25 s av sig själv vikt runt i båda ändar, så att MP3-avkodarens
   fördröjning inte ger en skarv: klienten loopar exakt `rutor` rutor därinne. Klientens egna bygge (`bygg.mjs`) har
@@ -80,9 +80,9 @@ adressen går före, och på localhost ansluter sidan till `ws://localhost:8802/
 Sidan sparar platsen i rummet och spelarens nyckel i världen (per server), inställningarna och färgerna i
 `localStorage`, och inget annat.
 
-**Telefoner** (MV1, 2026-12-23; planens beslut 8): `telefon.ts` avgör när sidan läses in om det är en telefon (pekskärm och en
+**Telefoner** (MV1–MV3, 2026-12-23; planens beslut 8): `telefon.ts` avgör när sidan läses in om det är en telefon (pekskärm och en
 kort sida under 500 px, eller pekskärm utan mus, så att också en platta får den), och `main.ts` gör då `mobil/skarm.ts` (`Mobilskarm`) i stället för `Spelskarm`, med samma
-förbindelse, sändningar och order. Datorns vy är orörd, också i ett litet fönster. Se `docs/system/vyer.md`, Mobilvyn.
+förbindelse, sändningar och order. Datorns vy är orörd, också i ett litet fönster, och alla datorns vyer finns på telefonen. Se `docs/system/vyer.md`, Mobilvyn.
 
 **Avbrott** (`anslutning.ts`): har klienten en gång varit inne försöker den så länge det behövs, efter 1, 2, 4, 8, 15 och 30 s.
 Tänds skärmen eller kommer nätet tillbaka (`Klient.vakna`) försöker den genast, högst var 8:e sekund (servern tar emot 10
@@ -116,7 +116,7 @@ Uppdragen står i menyn bara med `?utveckling=1` (7.6) och startar där (6.5): o
 Skärmbilder av menyn och varje vy, jämförda med referensbilderna i `web/client/bilder/referens/<plattform>/`
 (`bilder/bilder.spec.ts`, `playwright.bilder.config.ts`, bara Chromium, 1600×1000): menyn, inledningen, och översikten, centralen,
 sjökortet (i spelets färger och i de andra, `sjökort ljust/mörkt`), sonar, ubåten, utsikten, torpedrummet,
-loggboken, hytten och mässen i `kuba-kort` (på djupet, jagaren) och `konvoj-kort` (periskopet ger ett svep), och översikten och bryggan i
+loggboken och hytten med skrivbordet i `kuba-kort` (på djupet, jagaren) och `konvoj-kort` (periskopet ger ett svep), och översikten och bryggan i
 `ovning-kort` i ytläge; i mörka och ljusa färger, utom `kuba-kort`, som går på natten i rött ljus (`body.rott`), samma
 i båda färgsättningarna: det prövas bara i mörka (`test/bilder.test.ts` ser att ingen ljus referens är lik den mörka), ~20 s.
 Bildjämförelsen körs av `tests/valj.py` när klientens utseende, bygget, nätet eller `sim/` ändrats (rapporterna,
@@ -143,7 +143,7 @@ Det som ska vara sant innan klienten tar startsidan (M8, bytet), mätt med Playw
 `tester.yml` (jobbet `e2e`, ett jobb per webbläsare: Chromium, Firefox och WebKit; `npm run e2e -- --project=webkit`).
 Mobilvyn provas i fyra projekt till med pekskärm i telefonstorlek (`telefon-chromium`, `telefon-webkit` och `-liggande` av båda;
 `e2e/mobil.spec.ts`), i samma jobb som sin webbläsare. Avbrottet mitt i en jakt går mot en egen server (`e2e/jaktserver.py`) genom en
-ledning som provet kan bryta, laga och frysa (`e2e/ledning.ts`). En emulerad telefon är ingen riktig telefon: tangentbordet,
+ledning som provet kan bryta, laga och frysa (`e2e/ledning.ts`). Världskartan (V3) prövas mot en inspelad värld (`e2e/fejkvarld.ts`), i e2e och i bilderna. En emulerad telefon är ingen riktig telefon: tangentbordet,
 urtaget och en app i bakgrunden provas för hand (`docs/TODO.md`).
 Servern och rummen (`duell.spec.ts`, `varlden.spec.ts`) provas bara i Chromium, resten i alla tre.
 
@@ -164,8 +164,8 @@ gamla webben") om inget annat står.
 |---|---|---|
 | `?scenario=` och `?seed=` | `main.ts` (`klient.ensam`, `seed`) | `uppdrag.spec.ts`: `?scenario=` fyra uppdrag; `?seed=` i `ovning-kort` (Inställningarna efteråt: "Senaste uppdraget hade frö 5", fröets inställning slumpad) |
 | ljudet: `ljud`, `ljud av/på`, `ctrl+t`/`ctrl+l` | `Klient` (tangenten), `Spelskarm.vaxlaLjud` | `ljud av`, `ctrl+l` |
-| talet: `tal viktigt\|allt\|larm\|av` | `orderrad.ts` (`talniva`), `tal.ts` | `tal allt` |
-| talet: `tal ryska\|svenska` | `orderrad.ts` (`sprak`); utan rysk röst svenska | båda |
+| talet: `tal lugnt\|viktigt\|allt\|larm\|av` | `orderrad.ts` (`talniva`), `tal.ts` | `tal allt` |
+| talet: `tal ryska\|svenska` | borttaget 2026-12-23: besättningen talar svenska, orden ger det beskedet (`orderrad.ts`, `sprak`) | båda |
 | loggboken: PageUp ned och bakåt, PageDown framåt och upp förbi slutet, `logg` | `vyer/loggbok.ts` | alla |
 | `telegram`: bara remsorna | `vyer/loggbok.ts` | `telegram`, `logg` |
 | `hjälp`: orderna och ordlistan | `system.help` ur spelet (samma som i Textual) | `hjälp` |
@@ -194,6 +194,19 @@ ny webbläsarprofil utan cache). Siffrorna på Pages står under tabellen (8.6).
 
 Målet < 1 MB för klienten utan workern håller provet (`expect`). Firefox gick inte att starta lokalt (Playwrights
 Firefox på den här Macen: "Could not find profile folder"); den mäts i Actions.
+
+**Ensamspelet på en telefon** (MV3, provet "ensamspelets starttid och minne" i `mobil.spec.ts`, som skriver siffrorna). Mätt
+2026-12-23 i Actions, två körningar, stående och liggande, i emulerad telefon: datorns processor, nät och minne. Tiderna är ett golv, inte
+vad en riktig telefon tar; det provas för hand (`docs/TODO.md`).
+
+| | Chromium | WebKit |
+|---|---|---|
+| ordern på fjärrskrivaren | 2,9–5,6 s | 3,6–6,6 s |
+| befälet: `kuba` / `konvoj-kort` / `krig-kort` | 5–15 / 18–20 / 20–23 s | 14–17 / 19–22 / 10–25 s |
+| Pythons minne (WebAssembly), vid befälet och efter 6 min speltid | 44 MB | 44 MB |
+| hinner den med 10×, kaptenens högsta takt? | ja | ja |
+
+Klienten utan workern är nu 0,99 MB på disk (världskartan och mobilvyerna): nästan hela målet är förbrukat.
 
 **På Pages** (8.6, `node mat_pages.mjs [adress] [--webblasare chromium,webkit] [--varv 3]` i `web/client/`). Mätt
 2026-12-20 mot startsidan (utlagd från `a4b6ac4`), från Sverige över fast bredband, tre kalla varv (ny profil) och ett

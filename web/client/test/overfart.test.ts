@@ -29,7 +29,7 @@ interface Sock {
 
 const resa = (over: Partial<Overfart> = {}): Overfart => ({ fran: "nord3", till: "norska", bat: "B-59", resa_s: 60,
   kvar_s: 60, vantar: false, rader: ["B-59 går från Barents hav till Norska havet.",
-    "Djupt och långsamt genom Björnöpassagen.", "Starpom har befälet och väcker er när vi är framme."], ...over });
+    "Djupt och långsamt genom Björnöpassagen.", "Starpom har befälet och ringer när vi är framme."], ...over });
 
 function halsning(area: string, ny: boolean): string {
   const h = JSON.parse(fixtur.hello) as { hello: Record<string, unknown> };
@@ -97,6 +97,29 @@ describe("överfarten", () => {
     sockets[2]!.onopen!();
     expect(sockets[2]!.skickat[0]).toMatchObject({ area: "norska", igen: true });   // servern följer båten, frågar inte
     expect(sockets[0]!.skickat[0]).not.toHaveProperty("igen");               // valt i menyn
+  });
+
+  it("världskartans tidtagare stannar när kaptenen går till menyn eller kommer fram med kartan öppen", async () => {
+    for (const ut of ["menyn", "framme"]) {
+      const { k, sockets } = klient();
+      k.varlden("nord3");
+      await vanta();
+      sockets[0]!.onopen!();
+      ta(sockets[0]!, halsning("nord3", false));
+      ta(sockets[0]!, fixtur.pushes[0]!);
+      const skarm = k.skarm!;
+      ta(sockets[0]!, { overfart: resa() });
+      skarm.order("världskartan");
+      expect(skarm.vy?.namn).toBe("världskarta");
+      const ritas = vi.spyOn(skarm.vy!, "visa");
+      vi.advanceTimersByTime(4100);
+      expect(ritas.mock.calls.length).toBe(2);
+      if (ut === "menyn") skarm.efterSlut!();
+      else ta(sockets[0]!, halsning("norska", true));
+      ritas.mockClear();
+      vi.advanceTimersByTime(10_000);
+      expect(ritas).not.toHaveBeenCalled();
+    }
   });
 
   it("den som går in medan båten är på väg får veta det, och går aldrig in i det förra området igen", async () => {

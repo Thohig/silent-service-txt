@@ -32,6 +32,7 @@ from ..enemy import RingSearch, DestroyerAI
 from ..entities import Vessel
 from ..entry import neighbours
 from ..geo import bearing_to, distance, norm360
+from ..medbatar import players
 from ..subpatrol import SSN_DEPTH_M, PatrolSSN
 from ..theatre import HUNT_BOX_NM, HUNT_LEASH_NM, HunterGroup, Task
 from .arktis import ARCTIC_SUB_NM, sub_bound_for
@@ -68,7 +69,7 @@ ANCHOR_NM = (9.0, 13.0)             # ankarplatsen så här långt från båten,
 ANCHOR_STAY_S = 6 * 3600
 SUB_STAY_S = 6 * 3600               # ubåtarna i sin ruta, sedan ut ur området
 SUB_BOX_NM = 4.0                    # rutans halva sida
-TAIL_MIN_KN = 5.0                   # svansen kräver en båt i fart: annars ligger ingen i dess döda sektor
+TAIL_MIN_KN = 3.5                   # svansen kräver en båt i fart: annars ligger ingen i dess döda sektor (vid sambandstiden går den ofta 4)
 NIGHT_STEP_S = 15 * 60
 POLARIS_WAIT_S = (5 * 60, 20 * 60)  # Polarisbåten går ut så långt efter att den lagts ut
 POLARIS_AFTER_S = 30 * 60           # natten ska räcka tills den passerat båten, och så länge till
@@ -350,7 +351,7 @@ def _ice_sub(g: Ground) -> Task | None:
     return None
 
 
-def _duel(g: Ground) -> Task | None:
+def _duel(g: Ground, provoked: bool = True) -> Task | None:
     camp = next((c for c in g.world.contacts if c.kind == "station" and c.id.startswith("T3")
                  and distance(c.state.x, c.state.y, g.o.x, g.o.y) <= 2 * ISLAND_NM[1]), None)
     vid = f"SSN-{g.theatre.subs.n + 1}"
@@ -367,8 +368,13 @@ def _duel(g: Ground) -> Task | None:
             ix, iy = g.o.x + r * math.sin(b), g.o.y + r * math.cos(b)
         if g.free(us.state.x, us.state.y, SUB_NEAR_NM, SSN_DEPTH_M + SUB_KEEL_M):
             g.sub_id()
-            return g.submarine(us, g.box(ix, iy, SUB_BOX_NM), provoked=True)[0]
+            return g.submarine(us, g.box(ix, iy, SUB_BOX_NM), provoked=provoked)[0]
     return None
+
+
+def _sub_guard(g: Ground) -> Task | None:
+    """Duellens ubåt utan order att skjuta (9.6: fred och kris)."""
+    return _duel(g, provoked=False)
 
 
 def _tail(g: Ground) -> Task | None:
@@ -397,6 +403,7 @@ SETUPS: dict[str, Setup] = {s.key: s for s in (
     Setup("polaris", "clyde", "ssbn", ("clyde",), _polaris, night=True),
     Setup("packisen", "arktis", "jaktubåt", ("nord3",), _ice_sub),
     Setup("duellen", "duell", "jaktubåt", ("norska", "nord3"), _duel, war=True),
+    Setup("jakten", "duell", "jaktubåt", ("norska",), _sub_guard),
     Setup("svansen", "svansen", "jaktubåt", ("norska",), _tail, moving=True),
 )}
 
@@ -426,7 +433,7 @@ def refusal(theatre: WorldTheatre, world: World, boat: OwnShip, key: str) -> str
         return "natt"
     if s.moving and boat.state.speed < TAIL_MIN_KN:
         return "fart"
-    if sum(1 for b in world.boats if not b.sunk and world.boat_outcome(b.id) is None) < s.captains:
+    if sum(1 for b in players(world) if not b.sunk and world.boat_outcome(b.id) is None) < s.captains:
         return "kaptener"
     return None
 

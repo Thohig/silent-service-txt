@@ -2,19 +2,19 @@
 // det sparade i webbläsaren följer med, och ett litet fönster på en dator har datorns vy (telefonen: mobil.spec.ts).
 // I alla tre webbläsarna (playwright.config.ts). Bygget här är e2e-bygget (`node bygg.mjs dist-e2e`), som har samma
 // filer i roten som `_site/` (web/bygg.py; tests/test_bygg.py provar `_site/`, i e2e-jobbet i Actions).
+import { GA_IN } from "./menyn";
 import { expect, test } from "@playwright/test";
 import ORD from "../src/ord.json" with { type: "json" };
 import { DOD_SERVER, felPaSidan } from "./hjalp";
 
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
-const FORSTA = ORD.meny.omraden[0]!;            // Karibien, menyns första rad (H2)
 
 test("startsidan är klienten", async ({ page }) => {
   const fel = felPaSidan(page);
   const svar = await page.goto(`/?${NERE}`);
   expect(svar?.status()).toBe(200);
   await expect(page).toHaveTitle("K-114");
-  await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
   for (const fil of ["k114-32.png", "k114-180.png", "social-preview.png"]) expect((await page.request.get(`/${fil}`)).status()).toBe(200);
   expect((await page.request.get("/k114.zip")).status()).toBe(404);   // den gamla webbens paket finns inte längre
   expect(fel).toEqual([]);
@@ -30,7 +30,7 @@ test("flerspel/ skickar vidare till startsidan med frågan och #", async ({ page
   // utan fråga: menyn; flerspel/index.html också
   await page.goto(`/flerspel/index.html?${NERE}`);
   await expect(page).toHaveURL((u) => u.pathname === "/");
-  await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
 });
 
 test("det sparade följer med från flerspel/ till startsidan", async ({ page }) => {
@@ -44,7 +44,7 @@ test("det sparade följer med från flerspel/ till startsidan", async ({ page })
   await expect(page).toHaveTitle("före");
   await page.goto(`/flerspel/?${NERE}`);
   await expect(page).toHaveURL((u) => u.pathname === "/");
-  await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("k114.spelare"))).toBe(spelare);
   // inställningarna gäller i klienten på startsidan: fröet står i menyns Inställningar
   await page.getByRole("option", { name: "Inställningar" }).dblclick();

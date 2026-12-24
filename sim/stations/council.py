@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..advice import Level
 from ..fmt import count, hours, minutes
 from .. import phrases
 from .. import russian as R
@@ -202,6 +203,7 @@ class NuclearCouncil(Station):
     role = Role.ZAMPOLIT
     # B1, på klassen: en sparfil från före fälten har standardvärdena
     raised_t: int | None = None              # zampoliten har tagit upp frågan själv (en gång per patrull)
+    HELP_GROUP = "vapen"
     COMMANDS = [
         CommandSpec(r"kärnvapenråd(?:et)?|karnvapenrad(?:et)?|förbered kärnladdningen|"
                     r"forbered karnladdningen|vrid nycklarna",
@@ -345,7 +347,8 @@ class NuclearCouncil(Station):
                 if depth is None or depth <= self.own.state.ordered_depth:
                     return                              # för grunt, eller redan så djupt
                 order = f"djup {depth}"
-            fo.suggest("council_instead", "council.suggest", {"why": s.why}, order=order, cooldown=60)
+            fo.suggest("council_instead", "council.suggest", {"why": s.why}, order=order, cooldown=60,
+                       level=Level.ORDER)
 
     # --- systemtavlan ---------------------------------------------------------------
     def system_items(self) -> list:

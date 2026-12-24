@@ -92,8 +92,7 @@ class StatusBar(Static):
         t.append(f"{s.time_scale}", style="bold red" if s.time_scale > 1 else "bold")
         if s.command == "starpom":
             t.append("  │ ")
-            t.append("STARPOM HAR BEFÄLET" + (" · ni sover" if s.sleeping else ""),
-                     style="bold #e0e0a0")
+            t.append("STARPOM HAR BEFÄLET", style="bold #e0e0a0")
             if s.phone == "ring":
                 t.append(" ☎", style="bold red blink")
             elif s.phone == "lamp":
@@ -277,7 +276,7 @@ def epoch_rows(steps: list[dict] | None) -> list[tuple[str, str]]:
         text = f"den {day} kl {s['clock']}"
         if s["boats"]:
             text += f", utlöst av {' och '.join(s['boats'])} (skarpa skott: {s['shots']}, sänkta fartyg: {s['sunk']})"
-        rows.append(("Krisen kom" if s["phase"] == "kris" else "Kriget kom", text))
+        rows.append(({"kris": "Krisen kom", "avtal": "Krisen löstes"}.get(s["phase"], "Kriget kom"), text))
     return rows
 
 

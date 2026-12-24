@@ -1,11 +1,12 @@
 """Testerna i GitHub Actions i stället för på Macen (beslutat 2026-12-19: "så mycket som möjligt").
 
-    uv run python tests/ci.py [namn=…] [alla=1] [bilder=1]
+    uv run python tests/ci.py [namn=…] [alla=1] [bilder=1] [behåll=1]
 
 Gör en commit av arbetsträdet som det är (som `kalibrering/matning_ci.py`: grenen, indexet och stashen rörs inte;
 av ospårade filer bara spelets slag i spelets kataloger), pushar den till en gren `test/<namn>`, startar
 `tester.yml` på den (`workflow_dispatch`: alla tester med `--slow` i sex delar, klienten och e2e), väntar, skriver
-vilka jobb som föll och slutet av deras logg, och tar bort grenen. Pages publicerar bara efter tester på main, så
+vilka jobb och tester som föll och slutet av deras logg, och tar bort grenen (`behåll=1`: den ligger kvar). Det fallna
+kommer som en commit på grenen (jobbet `rapport`, `kalibrering/ci_rapport.py`), så att också en molnsession når det. Pages publicerar bara efter tester på main, så
 en `test/*`-gren når aldrig webben. Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
 
 Proven per uppdrag i workern (@uppdrag, web/client/e2e/uppdrag.spec.ts) går här bara i Chromium; Firefox och WebKit
@@ -20,7 +21,6 @@ Fingeravtrycket körs inte här: Linux och Mac skiljer i sista decimalen, så de
 """
 from __future__ import annotations
 
-import json
 import signal
 import subprocess
 import sys
@@ -36,20 +36,18 @@ WORKFLOW = "tester.yml"
 
 
 def failed_log(run_id: int, lines: int = 60) -> str:
-    r = m.gh("run", "view", str(run_id), "--log-failed", check=False)
-    return "\n".join((r.stdout or "").splitlines()[-lines:])
+    r = m.ci_rapport.gh_log("run", "view", str(run_id), "--log-failed", cwd=ROOT)
+    if r.returncode and not r.stdout:
+        return f"loggen kunde inte hämtas: {(r.stderr or '').strip()[:300]}"
+    return "\n".join(r.stdout.splitlines()[-lines:])
 
 
-def conclusion(run_id: int, tries: int = 90, poll_s: float = 20) -> str:
-    """Körningens utfall ur GitHub, med omförsök: väntar medan den går och tål tillfälliga fel (502)."""
-    for _ in range(tries):
-        r = m.gh("run", "view", str(run_id), "--json", "status,conclusion", check=False)
-        if r.returncode == 0:
-            d = json.loads(r.stdout)
-            if d.get("status") == "completed":
-                return d.get("conclusion") or ""
-        time.sleep(poll_s)
-    return ""
+def fallen(run_id: int, branch: str, sha: str) -> str:
+    """De fallna testerna ur commiten på grenen (`ci_rapport.py`), annars slutet av jobbens logg."""
+    out = ROOT / ".matning" / branch.replace("/", "-")
+    if "fallna.txt" in m.ci_rapport.fetch(ROOT, branch, sha, out):
+        return (out / "fallna.txt").read_text()
+    return failed_log(run_id)
 
 
 BILDER_CI = ROOT / "web" / "client" / "bilder-ci"
@@ -76,6 +74,7 @@ def run(argv: list[str]) -> int:
     name = None
     bilder = False
     alla = False
+    keep = False
     for x in argv:
         if x.startswith("namn="):
             name = x[len("namn="):]
@@ -83,8 +82,10 @@ def run(argv: list[str]) -> int:
             bilder = True
         elif x in ("alla=1", "alla=ja"):
             alla = True
+        elif x == "behåll=1":
+            keep = True
         else:
-            raise SystemExit(f"okänt argument {x!r} (bara namn=…, alla=1 och bilder=1)")
+            raise SystemExit(f"okänt argument {x!r} (bara namn=…, alla=1, bilder=1 och behåll=1)")
     if name is not None and not m.NAME.match(name):
         raise SystemExit(f"namn {name!r}: bokstäver, siffror, . _ -")
     m.check_gh(WORKFLOW)
@@ -108,17 +109,13 @@ def run(argv: list[str]) -> int:
         found = m.find_run(branch, sha, workflow=WORKFLOW)
         run_id = found["databaseId"]
         m.say(f"  körningen {found['url']}")
-        status = 0 if m.watch(run_id) == 0 else 1
-        if status:
-            # `gh run watch` svarar fel också när GitHub ger 502 medan jobben går (2026-12-20: körningen var grön,
-            # skriptet sa misslyckat). Fråga efter körningens eget utfall, och vänta ut den om den inte är klar.
-            status = 0 if conclusion(run_id) == "success" else 1
+        status = 0 if m.succeeded(run_id) else 1
         if bilder:
             fetch_images(run_id)
         if status:
             for j in m.failed_jobs(run_id):
                 m.say(f"  misslyckat: {j}")
-            m.say(failed_log(run_id))
+            m.say(fallen(run_id, branch, sha))
         else:
             m.say("Allt gick igenom i Actions.")
     except (KeyboardInterrupt, SystemExit) as e:
@@ -137,7 +134,9 @@ def run(argv: list[str]) -> int:
         status = 130 if interrupted else 1
     finally:
         handler.hit = True
-        if pushed:
+        if pushed and keep:
+            m.say(f"  grenen {branch} ligger kvar")
+        elif pushed:
             r = subprocess.run(["git", "push", "--quiet", "origin", "--delete", branch], cwd=ROOT,
                                capture_output=True, text=True)
             if r.returncode:
