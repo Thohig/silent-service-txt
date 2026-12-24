@@ -85,6 +85,9 @@ PING_DOUBLE_DB = 2.0        # nytt datum, på samma nivå och bäring: två ping
 # långt bort: sonar säger det, men inget stridslarm (HuntSigns) och inget förslag om att undvika.
 SLOW_AFTER_BACK_S = 1800        # sonar föreslog den gamla farten igen: så länge ber den inte om låg fart
 PING_NEAR_RL = 142.0
+# Styrkan som avstånd (spaningen, `ping_within`): med skiktets avdrag är pingaren inom så här många sjömil (nm, dB). Mätt 2026-12-24
+# (3 700 pingar från jagare, Norska havet och Karibien i krig): 142 dB under skiktet 3,6–4,5 nm, 148 dB 2,0–2,6; över skiktet sju dB till.
+PING_RANGE_DB = ((3.0, 154.0), (5.0, 149.0))
 # Svaga pingar (under PING_NEAR_RL) i en jakt: är pingaren långt bort har den inte oss längre. Styrkan ensam säger
 # inte det: hamnens patrullbåt (196 dB) är lika svag på 0,3 nm som jagaren på 8 nm, och den svänger ut ur sitt anfall
 # i minuter. Operatören går därför på hur jakten började: kom pingarna aldrig säkert nära (`_ping_near`, ett skikt
@@ -94,6 +97,7 @@ PING_NEAR_RL = 142.0
 # svaga pingar i rad släppte jakten mitt i patrullbåtens anfall på 0,3 nm).
 HUNT_FAR_PINGS = 3
 HUNT_FAR_SURE_S = 1800
+PING_KEPT_S = 900           # så länge minns operatören en stark ping (`ping_within`)
 PING_LAYER_DB = 7.0         # operatörens tumregel för vad skiktet tar av en ping
 PING_FAR_REPORT_S = 900     # en avlägsen jakt från samma pingare rapporteras inte oftare
 # I världen (P1, en båt som gått in i ett område, `mission["boarded_t"]`): eskorterna i området pingar jämt, 12–40 nm
@@ -503,6 +507,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     # "under skiktet" på väg genom `Game.command`: skiktet och djupet sonar valde (aldrig kvar efter ordern)
     _under: dict | None = None
     heard_ping_t: int = -1      # senaste pingen, också från en avlägsen pingare
+    _ping_levels: tuple[tuple[int, float], ...] = ()     # de starkaste pingarna nyss: (tid, nivå med skiktets avdrag) (`ping_within`)
     _near_ping_t: int = -1     # senaste pingen från en nära pingare (`mast_risks`; klassvärde)
     _back_t: int = -10**9      # när sonar senast föreslog den gamla farten efter lyssnandet akterut (`baffles.py`)
     _layer_for: str = ""       # det nya som fick sonar att föreslå skiktet (`_suggest_layer`; klassvärde)
@@ -1190,6 +1195,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             self.heard_ping_t = self.now
             if near:
                 self._near_ping_t = self.now
+                self._note_ping(ev.rl)
             world = self._in_world()
             # lyssnar ännu: också i sekunden då lyssnandet slutar, innan `update` sagt sammanfattningen (världens tick
             # går före stationerna), annars kom pingen både ensam och i sammanfattningen
@@ -1457,9 +1463,22 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         """Är pingaren nära nog att jaga oss? Operatören bedömer på styrkan (mottagen nivå), med
         tumregeln att skiktet tar PING_LAYER_DB när vi ligger under det. Ger (nära, säker): säker
         när styrkan är minst ett skikt från gränsen, så att ett felbedömt skikt inte ändrar svaret."""
-        ld = self.layer_depth()
-        level = rl + (PING_LAYER_DB if ld is not None and self.own.state.depth > ld else 0.0)
+        level = self._ping_level(rl)
         return level >= PING_NEAR_RL, abs(level - PING_NEAR_RL) >= PING_LAYER_DB
+
+    def _ping_level(self, rl: float) -> float:
+        ld = self.layer_depth()
+        return rl + (PING_LAYER_DB if ld is not None and self.own.state.depth > ld else 0.0)
+
+    def _note_ping(self, rl: float) -> None:
+        level = self._ping_level(rl)            # en svagare ping säger inget nytt så länge en starkare gäller
+        self._ping_levels = (*(p for p in self._ping_levels if self.now - p[0] < PING_KEPT_S and p[1] > level), (self.now, level))
+
+    def ping_within(self, nm: float, seconds: int) -> bool:
+        """Har en ping de senaste `seconds` varit så stark att pingaren är inom `nm` (3 eller 5)? Tumregeln `PING_RANGE_DB`: styrkan
+        säger det också när plottets lösning just börjat om."""
+        db = dict(PING_RANGE_DB)[nm]
+        return any(self.now - t < seconds and level >= db for t, level in self._ping_levels)
 
     def _call_evade(self, cause: str) -> None:
         """De har oss: vakthavande väger sonars djup mot maskins fart och ger ett råd (`stations/evasion.py`)."""

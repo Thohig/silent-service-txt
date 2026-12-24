@@ -35,6 +35,9 @@ ICE_REPORT_SIGMA_NM = 0.7       # … utöver lägets osäkerhet, högst så hä
 TASK_REPORT_SIGMA_NM = 2.0      # fartyget staben frågat om (9.3): också en dålig lösning, om läget är känt så här väl
 
 
+AGED_S = 180                # ett läge äldre än så: telegrammet säger hur gammalt det är
+
+
 @dataclass(frozen=True)
 class ReportedContact:
     designation: str
@@ -104,7 +107,7 @@ def reportable(k: Knowledge, tr: ContactTrack) -> bool:
     return asked and sol.range_sigma <= TASK_REPORT_SIGMA_NM
 
 
-def _contacts(k: Knowledge, target: str | None) -> list[ReportedContact]:
+def contacts_of(k: Knowledge, target: str | None = None) -> list[ReportedContact]:
     out = []
     for tr in k.tracks.values():
         sol = tr.solution
@@ -139,7 +142,7 @@ def compose(k: Knowledge, now: int, position: tuple[float, float, float], kind: 
     kontakt, `target`)."""
     if kind == "short":
         return SentReport(now, kind, position, events=events, number=number, lights=lights, ice=ice)
-    contacts = tuple(_contacts(k, target if kind == "contact" else None))
+    contacts = tuple(contacts_of(k, target if kind == "contact" else None))
     convoy = _convoy(k, now) if kind == "full" else None
     return SentReport(now, kind, position, contacts, convoy, events if kind == "full" else (),
                       number, lights=lights if kind == "full" else (), ice=ice if kind == "full" else "")
@@ -158,7 +161,8 @@ def report_text(r: SentReport) -> str:
     parts = [f"TILL HUVUDSTABEN. EGET LÄGE {nm(x)} Ö {nm(y)} N I KVADRATEN, ± {nm(sigma)} NM."]
     for c in r.contacts:
         ship = f", {c.ship.upper()}," if c.ship else ""
-        parts.append(f"{c.designation} {c.classification.upper()}{ship} I {nm(c.x)} Ö {nm(c.y)} N, "
+        age = f" FÖR {round((r.t - c.t) / 60)} MINUTER SEDAN" if r.t - c.t >= AGED_S else ""
+        parts.append(f"{c.designation} {c.classification.upper()}{ship} I {nm(c.x)} Ö {nm(c.y)} N{age}, "
                      f"KURS {fmt_course(c.course)}, {c.speed:.0f} KNOP ({c.quality.label.upper()}).")
     if r.convoy is not None:
         cv = r.convoy

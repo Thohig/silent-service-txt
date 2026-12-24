@@ -547,6 +547,11 @@ class Game:
     def _drives_now(self) -> tuple[int, ...]:
         return tuple(t for t in self.drives if self.now - t < advice.DRIVEN_MAX_S)
 
+    def driven_lately(self) -> bool:
+        """Har de drivit ned oss från masterna här (inom `DRIVEN_MAX_S`)? Då är nästa väg upp ingen kort chansning till: spaningen väntar
+        som det nödvändiga."""
+        return bool(self._drives_now()) and not self._moved()
+
     def _moved(self) -> bool:
         """Har vi flyttat oss från platsen där de senast drev ned oss?"""
         return self.drives_at is not None and distance(*self.drives_at, *self.own_position_estimate()) >= advice.MOVED_NM
@@ -608,7 +613,7 @@ class Game:
             self.drives = (*(old[:-1] if old and self.now - old[-1] < advice.HOLD_S else old), self.now)
             self.drives_at = self.own_position_estimate()
         if Level.MISSION <= a["level"] <= Level.ROUTINE and advice.goes_up(parts, depth) and r.type not in advice.TELLS_RISK \
-                and (risk := self.mast_risk()) is not None:
+                and (risk := self.mast_risk()) is not None and not (risk.why == "ship" and r.data.get("escort")):     # rådet säger själv vem
             r.data["mast_risk"] = {"why": risk.why, "minutes": round((self.now - risk.t) / 60)}
         if broken:
             f, level = min(broken, key=lambda f: list(advice.STEPS).index(f.axis) if f.axis in advice.STEPS else 9), \

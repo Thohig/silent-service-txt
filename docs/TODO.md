@@ -228,9 +228,10 @@ Inget just nu.
 
 ### Efter omprovet av rådens ordning (2026-12-23, frön 600–619, 654 h per sida)
 
-- **Spaningsuppdragen löses mer sällan** av den som följer råden: rapporterade 8 av 36 ⇒ 2 av 35 i Karibien och Norska havet
-  (upp-och-ned 477 ⇒ 252, förluster 5 ⇒ 3). Packisen är oförändrat orolig (upp-och-ned 51 ⇒ 58 på 60 h).
-- **Lättar från botten på eget råd och blir liggande** i fart 0 utan att någon föreslår fart (provköraren: clyde krig frö 62 och 71,
-  karibien krig frö 71).
+- **Packisen är oförändrat orolig** (upp-och-ned 51 ⇒ 58 på 60 h).
+- **Spaningen rapporterar ibland fel fartyg:** 4–6 av ~70 spel sänder en annan jagares läge, och uppgiften blir "missad" (också i den
+  gamla versionen). Radion borde välja den kontakt som ligger där staben sagt.
+- **Stoppet för fastnade djuproder ligger kvar:** clyde i krig frö 88 låg 78 min i fart 0 efter maskins eget `stopp`, hårt jagad.
+  Ingen föreslår fart när rodren står på handstyrning igen.
 - **Bryts förbindelsen vid slutskärmen** går klienten in igen av sig själv och får en ny båt under den gamla rapporten. Rättas med
   krisens gren (PR 20).

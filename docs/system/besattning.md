@@ -487,7 +487,18 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     2 h och 3 h när de drivit ned oss igen inom tre timmar (`Game.drives`), 30 min efter en nära ping (uppdragets råd 15). Har båten flyttat
     sig 5 nm räcker 30 min. Det nödvändiga (`needed=True`: rapporten ordern kräver, fyrarna, fotot, fixen som inte får vänta) väntar 10 min,
     30 när vi drivits ned. Rapporten om ett fartyg (`about`, `radio.suggest.task_report`) väntar 3 min efter jakt, radar och flyg och inte alls på
-    pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
+    pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. Har vi drivits ned härifrån de
+    senaste tre timmarna (`Game.driven_lately`) väntar spaningens titt och rapport som det nödvändiga. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
+  - *Spaningen* (`RadioStation.scouting`: `rapport` i ordern och inget sänt): eskorten pingar hela tiden, så titten mot styrkan (`convoy_up`)
+    väntar som rapporten om den, inte på pingarna i sig, men bara när vi inte har ett örlogsfartyg inom 5 nm (`warship_near`; inte heller
+    plottets eget "nära", 6 nm). Rapporten går med eskorten ned till 3 nm (`SCOUT_SAFE_NM`); transporterna själva räknas inte som hot.
+    *Hur nära är han?* Börjar plottets lösning om, eller tappas han, gäller det närmaste vi haft honom på i 5 min (`SCOUT_NEAR_S`,
+    `_keep_ranges`), tills en ny lösning som duger säger något annat. En ping som är så stark att pingaren är inom 3 eller 5 nm
+    räknas lika länge, vad plottet än säger (`SonarRoom.ping_within`, `PING_RANGE_DB`). Rådet säger risken med lösningens kvalitet
+    (`escort_word`, `stations/escort_words.py`): "Obs, S-2 på kanske 5,1 sjömil, lösningen är dålig och den kan vara närmare", eller
+    att plottet tappat honom och för hur länge sedan. Stark
+    radar, flyget och jakten stänger som förut. Radion antecknar lösningarna (`_keep_force`) och sänder dem upp till en timme senare
+    (`SCOUT_KEPT_S`, "12 minuter gammal"); telegrammet säger åldern ("FÖR 12 MINUTER SEDAN", `dispatch.AGED_S`). Anfall föreslås först när rapporten är sänd, som ordern säger (`_report_first`).
   - *Fixen som inte får vänta* (`fix_must`): σ ≥ 1,2 nm med vatten under 21 m inom räckhåll de närmaste 45 min, eller σ ≥ 3 nm var som helst.
     Den tas före fartygsradarn (`fix_first`: på väg upp, högst 7 min, medan fixen tas, och 60 s uppe så att den hinner börja, `FIX_ASK_S`);
     `nav.suggest.fix_now` är då nivå 3 och kursen mot uppgiften väntar på fixen. Flyget, en ping och jakten avbryter den.

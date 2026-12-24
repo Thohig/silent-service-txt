@@ -987,6 +987,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self._sound_ice()
         self._run_task("bfix")
         self._settle_watch()
+        self._lifted_watch()
         self._unstick_watch()
         self._shoal_watch()
         self._keel_watch()

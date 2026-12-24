@@ -219,6 +219,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 |---|---|---|
 | `kontroll.py` (också i Actions: `kalibrering.yml`, söndagar och för hand) | alla utom världspatrullen (`UTAN`, mäts med `varld.py`) | passiv och ja-boten, 8 frön (16 där slumpen avgör, `FLER_FRÖN`), mot `baslinje.json` (`--par n` processer; `--spara` skriver den, med commit och utfall per frö, och visar först vad som flyttat mot den förra); listar fröna som bytt utfall och kommandot för `skillnad.py` |
 | `radbyten.py` | scenarier eller `alla`, frön, timmar, `ja`/`passiv`, `--spara`, `--par` | hur ofta besättningen vänder på ett råd kaptenen följt, och vilka par |
+| `spaning.py` | hav:läge, frön, timmar | ja-boten i världen: spaningsuppdragen, upp till masterna och strax ned igen, och tiden utan fart efter botten |
 | `skillnad.py` | ett scenario, ett frö, `--mot COMMIT`, `--bot`, `--minuter`, `--sammanhang` | samma frö med arbetskopian och en äldre commit (utpackad i `logs/skillnad/`); första rapport som skiljer, med sammanhang från båda. `spela.py` spelar och skriver flödet som JSON |
 | `skytt.py` | läge (`ja`, `skjut`, `lyssna`, `nej`), scenarier eller `alla`, frön, minuter | ja-boten, skyttebot (eld/salva på säkra lösningar, går förbi frågorna), lyssnande skyttebot (avstår vid långt skott, tar anfallet, skjuter på god i skjutläget) och nej-boten (nej på varje förslag); oraklet (`orakel.py`) larmar för grund utan varning, skjutläge för djupt, tjat, samma rapport 4 gånger på 60 s (`upprepar`), låg fart kvar, säker men fel, neutral utan varning, textfel, undantag; flödet som JSON till `logs/skytt/<läge>/` |
 | `skytt.py haven` | `läge=snabbt` eller `fullt`, `hav=`, `skede=`, `bot=`, `frön=`, `timmar=`, `uppdrag=`, `mot=<commit>`, `ihop` | provköraren för haven (VK1, ovan): ja, nej, passiv, slump och borta i världens hav och passen, med havens regler ur `orakel.py` |
@@ -1026,6 +1027,47 @@ De frånvarande vilar utanför havet och kostar minne, inte processor. Servern �
 går i tid 10 samtidigt, över regulatorns 1,1, så då tar den hem några. Minnet är långt under 1,5 GB.
 
 En medbåt vars mål går till en spelare mitt i anfallet (frön 931–938): torpeder i 4 av 8 före, 0 av 8 efter.
+
+**Spaningen (2026-12-24, `kalibrering/spaning.py`).** Ja-boten i Karibien (fred och krig) och Norska havet (krig), 4 h per spel. "Före rådens
+ordning" är e2be8f0, "före" fb50ace0. Frön 720–759 (Karibien fred, Norska krig) användes när reglerna ställdes in; 800–839 var orörda.
+600–619 är omprovets frön, där tappet först syntes (358 h, också Clyde): reglerna ställdes inte in på dem, men orsaken söktes där.
+
+| | före rådens ordning | före | efter |
+|---|---|---|---|
+| 800–839: spaning rapporterad | 14 av 72 | 7 av 73 | 22 av 75 |
+| … råd upp, ned inom 10 min | 521, 422 | 244, 144 | 268, 182 |
+| … utan att ärendet blev gjort | 323 | 81 | 106 |
+| … råd per timme | 14,3 | 10,0 | 10,3 |
+| … tid under jakt | 43 % | 34 % | 37 % |
+| … förlorade båtar | 0 | 0 | 0 |
+| 600–619: spaning rapporterad | 8 av 36 | 2 av 35 | 19 av 34 |
+| … ned inom 10 min | 214 | 103 | 119 |
+| … råd per timme | 12,6 | 9,8 | 10,2 |
+| … förlorade båtar | 3 | 2 | 1 |
+| 720–759: spaning rapporterad | 20 av 69 | 4 av 69 | 27 av 72 |
+| … ned inom 10 min | 286 | 95 | 127 |
+
+Tappet var ingen slump: på 700–759 26 av 106 ⇒ 7 av 105. **Priset** är en fjärdedel till en tredjedel fler vändor än före rättelsen (800–839: 144 ⇒ 182, granskningens 900–939: 114 ⇒ 153, mest i
+Norska havet och Karibien i fred), men mindre än hälften av de gamla. Prövat och förkastat (720–759): bara titten, med rapporten kvar på 5 nm: 10 av 71; antecknad lösning med tre minuters
+väntan: 32 av 68, men 168 vändor och 43 % under jakt. Andra uppdrag, hav och scenarier (frön 800–807, 147 h) rör sig inte utom i Clyde.
+**Hur nära är jagaren? (samma dag, efter granskningen)** Spärren öppnade ofta just när plottets lösning börjat om eller jagaren tappats. Nu
+gäller det närmaste avståndet i 5 min, och en stark ping räknas (`RadioStation.warship_near`, `SonarRoom.ping_within`). Siffrorna ovan är
+från före den ändringen. Följda råd om periskopdjup för spaningen, ja-boten, samma tre hav, 480 h per rad; "nära" är en jagare inom 3 nm i sanningen:
+
+| | rapporterade | titten: följda, nära, jagade inom 15 min | rapporten: följda, nära, jagade | upp, ned inom 10 min | sagt avstånd utan förbehåll ≥ 1,5 nm för långt |
+|---|---|---|---|---|---|
+| 1000–1039 (orörda), före | 15 av 73 | 25, 10, 15 | 34, 11, 18 | 271, 191 | 4 av 33 |
+| … efter | 18 av 73 | 12, 0, 4 | 33, 4, 16 | 255, 174 | 1 av 16 |
+| 900–939 (granskningens, där felet hittades), före | 23 av 72 | 31, 7, 14 | 39, 13, 20 | 254, 153 | 8 av 49 |
+| … efter | 19 av 72 | 13, 0, 3 | 43, 3, 21 | 242, 141 | 0 av 29 |
+
+**Titten** kostar alltså hälften så många vägar upp och ger lika många rapporter ihop (38 ⇒ 37 av 145). Rapporten blir vi jagade efter lika ofta som förut: det är
+sändningen och masterna, med en eskort 3–5 nm bort. Fönstret 2, 5 eller 10 min (frön 720–739) gav samma sak (11, 10 och 11 av 40 rapporterade, 89, 89 och 91 ned):
+det är pingen som gör det mesta. Pingens styrka mot sant avstånd (3 700 pingar under skiktet, 900 över): 142 dB under skiktet
+3,6–4,5 nm, 148 dB 2,0–2,6; över skiktet sju dB till för samma avstånd. Clyde (frön 1000–1009, 80 h, ingen spaning): oförändrat.
+**Fart efter botten** (`_lifted_watch`), minuter i fart 0 efter att ha lättat, Clyde och Karibien i krig: frön 70–74, 6 h: 165 ⇒ 0; orörda frön 80–89, 5 h: 362 ⇒ 0.
+**Fingeravtrycket är oförändrat**, också med 120 min och frön 0–3: inget av spelen får spaning som uppgift (`krig` och
+`karibien` börjar med anfall eller patrull), och nya råd om fart efter botten kom inte.
 
 **Vägen upp (2026-12-23, `sim/advice.py`, regel e).** Ett följt råd om periskopdjup som följs av ett råd ned till minst 50 m inom tio
 minuter. Ja-boten: åtta scenarier (sundet, kuba-kort, konvoj-kort, krig-kort, clyde-in, konvoj-mot, jagad-kort, svansen-kort) och tre av världens hav

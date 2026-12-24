@@ -279,7 +279,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   2 kn). Navigatören föreslår `kurs mot <plats>` när uppgiften kommer och igen var 15:e min om vi gått mer
   än 30° ifrån den (tills vi är 3 nm från platsen eller plottet har ett hot); till en fast plats > 6 nm bort
   med marschfart (`turbin, fart 8`). Radion föreslår rapporten under en spaningsuppgift när plottet har en
-  lösning ≥ osäker på en kontakt som kommit efter uppgiften (inte jagade, inget hot inom 5 nm).
+  lösning ≥ osäker på en kontakt som kommit efter uppgiften, eller hade en för högst en timme sedan (inte jagade, inget örlogsfartyg
+  inom 3 nm; `docs/system/besattning.md`, Spaningen).
   Vakthavande föreslår periskopdjup och svep inom 3,5 nm (+ σ) från ankarplatsen; fotot föreslås efter
   svepet som förut. **Avgörandet** (sanning, var 10:e s): `sänkt` (minst ett mål sänkt och 10 min sedan
   utan jägare, eller allt sänkt), `rapporterad` (en rapport efter telegrammet med något av styrkans fartyg,

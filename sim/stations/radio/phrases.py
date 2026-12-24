@@ -6,6 +6,7 @@ from ... import phrases
 from ... import russian as R
 from ...fmt import fmt_course, minutes, nm
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
+from ..escort_words import escort_ru, escort_sv
 from .common import VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH
 
 
@@ -23,6 +24,14 @@ TASK_RU = {"följ": "курс и скорость цели, за которой 
            "frakt": "донесение о транспорте, который мы сняли", "linjen": "донесение об эсминцах на линии",
            "duell": "место американской лодки", "övningsduell": "место лодки, с которой идёт учение"}
 RISK_RU = {"liten": "малый", "måttlig": "умеренный", "stor": "большой"}
+
+
+def _age_sv(d: dict) -> str:
+    return f", {minutes(d['age'])} gammal" if d.get("age") else ""
+
+
+def _age_ru(d: dict) -> str:
+    return f", давность {R.count(d['age'], R.MINUTE)}" if d.get("age") else ""
 
 
 def _groups(n: int) -> str:
@@ -233,10 +242,11 @@ PHRASES = {
        f"fart {d['speed']}." if d["depth"] is None else
        f"här först. Föreslår att vi lämnar platsen så djupt vi kan här: djup {d['depth']}, fart {d['speed']}."),
     "radio.suggest.task_report": lambda d: f"Kapten, radio. Staben vill ha "
-    f"{TASK_SV.get(d.get('task'), 'kurs och fart på styrkan')}, och plottet har en lösning på {d['designation']}. " + (
+    f"{TASK_SV.get(d.get('task'), 'kurs och fart på styrkan')}, och plottet har en lösning på {d['designation']}{_age_sv(d)}. " + (
         f"Föreslår att vi sänder rapporten nu. Det tar cirka {d['seconds']} sekunder, och risken "
         f"att de pejlar oss är {d['risk']}." if d["now"] else
-        "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup."),
+        "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup.")
+    + escort_sv(d),
     "radio.closing": lambda d: f"Kapten, radio. Sambandstillfället stänger kl {d['clock']}, om "
     f"{minutes(d['minutes'])}, och rapporten är inte sänd. " + _closing_why(d),
     "radio.wait": lambda d: f"Kapten, radio. Sambandstillfälle kl {d['clock']}, men plottet har "
@@ -390,10 +400,11 @@ RU_PHRASES = {
     "radio.suggest.leave": lambda d: f"{R.CAPTAIN}, радист. Донесение передано. Если нас запеленговали, искать "
     + _ru_leave(d),
     "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт "
-    f"{TASK_RU.get(d.get('task'), 'курс и скорость отряда')}. Есть решение: {R.contact(d['designation'])}. " + (
+    f"{TASK_RU.get(d.get('task'), 'курс и скорость отряда')}. Есть решение: {R.contact(d['designation'])}{_age_ru(d)}. " + (
         f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d["now"] else
-        "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ."),
+        "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ.")
+    + escort_ru(d),
     "radio.suggest.report": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи идёт, штаб ждёт донесения. " + (
         f"Предлагаю короткое донесение о месте, около {R.count(d['short_s'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d.get("position") and d["now"] else

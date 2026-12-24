@@ -386,7 +386,7 @@ vaktar, en pull request mot main ska ha dem inbyggda). De äldre posterna står 
   Mätskripten: `kalibrering/tma_kvalitet.py` (`GAP_S`, `SURE_MIN_SPAN_S`, `TMA_Q`, `PINGER_Q` ur miljön), `kalibrering/skott_saker.py`.
 - Radion: rapporten 6 s + 4 s per femsiffergrupp (kort ~22 s); fiendens pejlnät pejlar aldrig under
   10 s, alltid över 25 s, σ = 1,5 nm · √(30 s / längd), 0,7–3 nm (`DF_*` i `enemy.py`). Radion väntar på
-  djupet för ett hot inom 5 nm (`RADIO_SAFE_NM`; jagare och ubåtar också på dålig lösning, avståndet − 1σ, högst
+  djupet för ett hot inom 5 nm (`RADIO_SAFE_NM`; spaningens rapport 3 nm, `SCOUT_SAFE_NM`, där det närmaste avståndet gäller i 5 min, `SCOUT_NEAR_S`, och starka pingar räknas, `PING_RANGE_DB`; jagare och ubåtar också på dålig lösning, avståndet − 1σ, högst
   30 %, `POOR_NEAR_F`) eller en jagare/ubåt tappad de senaste 15 min (`LOST_RECENT_S`), och säger 5 min före
   stängning om rapporten ordern kräver inte är sänd (`CLOSING_WARN_S`, `radio.closing`).
 - Back i maskin: broms 0,15 kn/s mot farten, backfart 8 kn (turbin) / 3 kn (smygmotor), gir ⅓ och
