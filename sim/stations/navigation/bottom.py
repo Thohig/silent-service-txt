@@ -107,6 +107,7 @@ class BottomMixin:
     # djupet navigatören höll oss kvar på under jakt fast det är grundare framåt (`_shoal_guard`); i klassen, så att
     # äldre sparfiler utan fältet går att läsa
     _stay_down_depth: int | None = None
+    _lay: bool = False                          # låg vi på botten förra sekunden
     _lifted_t: int = -1                         # när vi lättade från botten utan fart (`_lifted_watch`)
     _stay_down_course: float | None = None      # kursen då: girar kaptenen gäller de vanliga varningarna
 
@@ -248,7 +249,7 @@ class BottomMixin:
                 if abs(s.depth - safe) > 1:
                     self._pending.add("depth")
         if lying:
-            self._lifted_t, self._own_stop = self.now, False       # ett fart 0 före nedläggningen gäller inte längre
+            self._lifted_t = self.now
             self.say("nav.settle.lift", data, kind="ack")
         elif not new_depth:
             self.say("nav.settle.aborted", data, kind="ack")
@@ -349,6 +350,9 @@ class BottomMixin:
     def _settle_watch(self) -> None:
         self._shoal_guard()
         s, sys = self.ship, self.own.sys
+        if sys.on_bottom and not self._lay:
+            self._own_stop = False              # ett fart 0 före nedläggningen gäller inte längre, ett som ges här gör det
+        self._lay = sys.on_bottom
         if sys.blowing and (sys.settle or sys.on_bottom):
             sys.settle = sys.on_bottom = False
             return

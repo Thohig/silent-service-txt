@@ -611,7 +611,7 @@ class Game:
             self.drives = (*(old[:-1] if old and self.now - old[-1] < advice.HOLD_S else old), self.now)
             self.drives_at = self.own_position_estimate()
         if Level.MISSION <= a["level"] <= Level.ROUTINE and advice.goes_up(parts, depth) and r.type not in advice.TELLS_RISK \
-                and (risk := self.mast_risk()) is not None:
+                and (risk := self.mast_risk()) is not None and not (risk.why == "ship" and r.data.get("escort")):     # rådet säger själv vem
             r.data["mast_risk"] = {"why": risk.why, "minutes": round((self.now - risk.t) / 60)}
         if broken:
             f, level = min(broken, key=lambda f: list(advice.STEPS).index(f.axis) if f.axis in advice.STEPS else 9), \

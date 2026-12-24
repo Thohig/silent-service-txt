@@ -6,6 +6,7 @@ import pytest
 
 from sim import phrases
 from sim.advice import SIGN_NEEDED_S
+from sim.dispatch import report_text
 from sim.events import HuntSigns
 from sim.game import Game
 from sim.knowledge import ContactTrack
@@ -15,8 +16,8 @@ from sim.stations import NavigationStation, SonarRoom
 from sim.stations.navigation.bottom import LIFTED_ASK_S
 from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
-from sim.stations.radio.common import SCOUT_KEPT_S, SCOUT_SAFE_NM
-from sim.tma import Solution
+from sim.stations.radio.common import SCOUT_KEPT_S, SCOUT_NEAR_S, SCOUT_SAFE_NM
+from sim.tma import BearingObs, Solution
 
 TRANSPORT, DESTROYER = "stort fartyg, trolig trupptransport", "jagare, ångturbiner"
 
@@ -135,6 +136,84 @@ def test_the_report_with_the_escort_some_miles_off_says_the_risk():
     assert "Obs, S-2 på 4,0 sjömil" in text
 
 
+def _restarted(g, name, nm, sigma):
+    """Plottet har börjat om lösningen: långt bort, dålig, σ nästan lika stor som avståndet."""
+    tr = g.knowledge.tracks[name]
+    tr.solution = dataclasses.replace(tr.solution, quality=Quality.DALIG, range_nm=nm, range_sigma=sigma)
+    g.invalidate_views()
+
+
+@pytest.mark.parametrize("what", ["omstart", "tappad"])
+def test_a_destroyer_that_was_close_is_still_close_when_the_plot_starts_over_or_loses_it(what):
+    """Norska krig frö 938: S-1 på 1,9 sjömil, lösningen började om på 7,0 ± 6,5 och rådet sade "Obs, S-1 på 7,0 sjömil"."""
+    g = _game()
+    radio, off = g.station(RadioStation), g.station(OfficerStation)
+    _track(g, "S-1", TRANSPORT, 6.0)
+    _track(g, "S-2", DESTROYER, 2.0)
+    assert not _asked(radio, radio._task_report_advice)
+    g.world.time += 5
+    if what == "omstart":
+        _restarted(g, "S-2", 7.5, 5.0)
+    else:
+        tr = g.knowledge.tracks["S-2"]
+        tr.held = False
+        tr.observations.append(BearingObs(g.now, 0.0, 1.0, *g.own_position_estimate(), 0.0))
+        tr.solution = dataclasses.replace(tr.solution, quality=Quality.DALIG)
+        g.invalidate_views()
+    assert not _asked(radio, radio._task_report_advice) and not _asked(off, off._convoy_watch)
+    g.world.time += SCOUT_NEAR_S
+    (type, data), = _asked(radio, radio._task_report_advice)        # sedan tas risken, men den sägs
+    text = phrases.PHRASES[type](data)
+    assert ("vi vet inte var den är" if what == "tappad" else "") in text and "på 7,5 sjömil" not in text
+
+
+def test_a_new_usable_solution_replaces_the_close_one():
+    g = _game()
+    radio = g.station(RadioStation)
+    _track(g, "S-2", DESTROYER, 2.0)
+    radio._keep_ranges()
+    assert radio.warship_near(SCOUT_SAFE_NM)
+    _track(g, "S-2", DESTROYER, 8.0)
+    radio._keep_ranges()
+    assert not radio.warship_near()
+
+
+def test_a_poor_solution_is_said_as_a_guess():
+    g = _game(depth=17.0)
+    radio = g.station(RadioStation)
+    radio._look_first = lambda i, w0: False
+    _track(g, "S-1", TRANSPORT, 6.0)
+    _track(g, "S-2", DESTROYER, 5.1)
+    _restarted(g, "S-2", 5.1, 5.0)
+    (type, data), = _asked(radio, radio._task_report_advice)
+    assert "Obs, S-2 på kanske 5,1 sjömil, lösningen är dålig och den kan vara närmare" in phrases.PHRASES[type](data)
+    assert "может быть ближе" in phrases.RU_PHRASES[type](data)
+
+
+def test_a_very_strong_ping_is_a_destroyer_close_by_whatever_the_plot_says():
+    """Under skiktet är 142 dB fyra sjömil och 148 dB drygt två: titten väntar på båda, rapporten bara på den senare."""
+    g = _game()
+    sonar, radio = g.station(SonarRoom), g.station(RadioStation)
+    assert sonar.layer_depth() is None or g.boat.state.depth > sonar.layer_depth()
+    sonar._note_ping(154.0 - sonar._ping_level(0.0) - 5)
+    assert radio.warship_near() and not radio.warship_near(SCOUT_SAFE_NM)
+    sonar._note_ping(154.0 - sonar._ping_level(0.0))
+    assert radio.warship_near(SCOUT_SAFE_NM)
+    g.world.time += SCOUT_NEAR_S
+    assert not radio.warship_near()
+
+
+def test_the_look_does_not_say_a_warship_is_close_when_its_condition_is_that_none_is():
+    """Norska krig frö 920: titten kom i samma sekund som lösningen började om, med orden "Plottet har ett örlogsfartyg nära"."""
+    g = _game()
+    off = g.station(OfficerStation)
+    _track(g, "S-1", TRANSPORT, 7.0)
+    _track(g, "S-2", DESTROYER, 5.5)
+    assert g.mast_risk().why == "ship" and not _asked(off, off._convoy_watch)
+    _track(g, "S-2", DESTROYER, 8.0)
+    assert g.mast_risk() is None and _asked(off, off._convoy_watch)
+
+
 def test_the_solution_is_kept_until_it_is_calm_enough_to_send():
     g = _game(depth=17.0)
     radio, k = g.station(RadioStation), g.knowledge
@@ -149,6 +228,7 @@ def test_the_solution_is_kept_until_it_is_calm_enough_to_send():
     (type, data), = _asked(radio, radio._task_report_advice)
     assert data["age"] == 20 and "20 minuter gammal" in phrases.PHRASES[type](data)
     assert "S-1" in [c.designation for c in radio.draft("full").contacts]
+    assert "N FÖR 20 MINUTER SEDAN, KURS 090" in report_text(radio.draft("full"))      # staben får veta hur gammalt läget är
     assert not radio.draft("short").contacts
     g.world.time = seen + SCOUT_KEPT_S + 60                 # för gammal: ingen rapport om det
     radio._suggested.clear()
@@ -173,6 +253,7 @@ def _lifted(order):
     g.knowledge.order_tasks = frozenset({"patrull"})
     s.halt()
     g.boat.sys.on_bottom = g.boat.sys.bottom_contact = True
+    nav._settle_watch()
     g.command(order)
     assert not g.boat.sys.on_bottom
     return g, nav
@@ -190,7 +271,7 @@ def test_the_navigator_asks_for_speed_when_we_lie_still_after_the_bottom():
     assert not _asked(nav, nav._lifted_watch) and nav._lifted_t < 0
 
 
-@pytest.mark.parametrize("order", ["djup 60, fart 6", "djup 60, fart 0"])
+@pytest.mark.parametrize("order", ["djup 60, fart 6", "djup 60, fart 0", "fart 0, djup 60"])
 def test_no_question_about_speed_the_captain_has_given(order):
     g, nav = _lifted(order)
     g.world.time += LIFTED_ASK_S
@@ -203,6 +284,7 @@ def test_a_stop_before_the_bottom_does_not_count_after_it():
     g.command("fart 0")
     assert nav._own_stop
     g.boat.sys.on_bottom = True
+    nav._settle_watch()
     g.command("djup 60")
     g.boat.state.speed = 0.0
     g.world.time += LIFTED_ASK_S

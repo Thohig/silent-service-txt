@@ -6,6 +6,7 @@ from ... import phrases
 from ... import russian as R
 from ...fmt import fmt_course, minutes, nm
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
+from ..escort_words import escort_ru, escort_sv
 from .common import VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH
 
 
@@ -245,7 +246,7 @@ PHRASES = {
         f"Föreslår att vi sänder rapporten nu. Det tar cirka {d['seconds']} sekunder, och risken "
         f"att de pejlar oss är {d['risk']}." if d["now"] else
         "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup.")
-    + (f" Obs, {d['escort']} på {nm(d['escort_range'])} sjömil: de kan höra och pejla oss." if d.get("escort") else ""),
+    + escort_sv(d),
     "radio.closing": lambda d: f"Kapten, radio. Sambandstillfället stänger kl {d['clock']}, om "
     f"{minutes(d['minutes'])}, och rapporten är inte sänd. " + _closing_why(d),
     "radio.wait": lambda d: f"Kapten, radio. Sambandstillfälle kl {d['clock']}, men plottet har "
@@ -403,7 +404,7 @@ RU_PHRASES = {
         f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d["now"] else
         "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ.")
-    + (f" Внимание, {R.contact(d['escort'])}, дистанция {R.dec(d['escort_range'], R.MILE)}." if d.get("escort") else ""),
+    + escort_ru(d),
     "radio.suggest.report": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи идёт, штаб ждёт донесения. " + (
         f"Предлагаю короткое донесение о месте, около {R.count(d['short_s'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d.get("position") and d["now"] else

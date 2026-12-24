@@ -37,6 +37,7 @@ from ..russian import ru
 from ..tma import BearingObs
 from .barometer import BarometerMixin
 from .base import Proposal, Station
+from .escort_words import escort_ru, escort_sv
 from .evasion import EvasionMixin
 from .freighter import FreighterMixin
 from .duel import DuelMixin
@@ -253,7 +254,7 @@ PHRASES = {
     "tittat på en stund. Föreslår ett periskopsvep.",
     "off.suggest.convoy_up": lambda d: "Kapten, vakthavande. Sonar hör stora fartyg, men bara "
     "utkiken ser vart de styr" + (", och staben väntar på kurs och fart på styrkan" if d.get("scout") else "")
-    + ". Föreslår periskopdjup för en titt.",
+    + ". Föreslår periskopdjup för en titt." + escort_sv(d),
     "off.suggest.convoy_look": lambda d: f"Kapten, vakthavande. Föreslår en kort titt mot "
     f"{d['designation']}, så att plottet får kursen ur vinkeln på bogen.",
     "off.suggest.fire_look": lambda d: f"Kapten, vakthavande. {d['designation']} är "
@@ -358,7 +359,7 @@ RU_PHRASES = {
     "обнаружил нас.",
     "off.suggest.convoy_up": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Слышим большие суда. "
     + ("Штаб ждёт курс и скорость отряда. " if d.get("scout") else "") +
-    "Предлагаю всплыть на перископную глубину и посмотреть.",
+    "Предлагаю всплыть на перископную глубину и посмотреть." + escort_ru(d),
     "off.suggest.convoy_look": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Предлагаю короткий "
     f"взгляд в перископ на {R.contact(d['designation'], True)}.",
     "off.suggest.fire_look": lambda d: f"{R.CAPTAIN}, вахтенный офицер. "
@@ -638,8 +639,8 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
             # förbi. Titten är uppdraget: vi går upp när plottet inte har ett örlogsfartyg nära, och säger risken
             radio = self._radio()
             scout = radio.scouting()
-            if not held_back and not (scout and radio.warship_near() is not None):
-                self.suggest("convoy_up", "off.suggest.convoy_up", {"scout": True} if scout else None, order="periskopdjup",
+            if not held_back and not (scout and (radio.warship_near() or any(r.why == "ship" for r in self.game.mast_risks()))):
+                self.suggest("convoy_up", "off.suggest.convoy_up", {"scout": True, **radio.escort_word()} if scout else None, order="periskopdjup",
                              cooldown=600, level=Level.MISSION, needed=scout,
                              about="styrkan" if scout and not self.game.driven_lately() else "")
             return

@@ -849,9 +849,24 @@ ordning" är e2be8f0, "före" fb50ace0. Frön 720–759 (Karibien fred, Norska k
 | 720–759: spaning rapporterad | 20 av 69 | 4 av 69 | 27 av 72 |
 | … ned inom 10 min | 286 | 95 | 127 |
 
-Tappet var ingen slump: på 700–759 26 av 106 ⇒ 7 av 105. **Priset** är ungefär en fjärdedel fler vändor än före rättelsen (800–839), men mindre än
-hälften av de gamla. Prövat och förkastat (720–759): bara titten, med rapporten kvar på 5 nm: 10 av 71; antecknad lösning med tre minuters
+Tappet var ingen slump: på 700–759 26 av 106 ⇒ 7 av 105. **Priset** är en fjärdedel till en tredjedel fler vändor än före rättelsen (800–839: 144 ⇒ 182, granskningens 900–939: 114 ⇒ 153, mest i
+Norska havet och Karibien i fred), men mindre än hälften av de gamla. Prövat och förkastat (720–759): bara titten, med rapporten kvar på 5 nm: 10 av 71; antecknad lösning med tre minuters
 väntan: 32 av 68, men 168 vändor och 43 % under jakt. Andra uppdrag, hav och scenarier (frön 800–807, 147 h) rör sig inte utom i Clyde.
+**Hur nära är jagaren? (samma dag, efter granskningen)** Spärren öppnade ofta just när plottets lösning börjat om eller jagaren tappats. Nu
+gäller det närmaste avståndet i 5 min, och en stark ping räknas (`RadioStation.warship_near`, `SonarRoom.ping_within`). Siffrorna ovan är
+från före den ändringen. Följda råd om periskopdjup för spaningen, ja-boten, samma tre hav, 480 h per rad; "nära" är en jagare inom 3 nm i sanningen:
+
+| | rapporterade | titten: följda, nära, jagade inom 15 min | rapporten: följda, nära, jagade | upp, ned inom 10 min | sagt avstånd utan förbehåll ≥ 1,5 nm för långt |
+|---|---|---|---|---|---|
+| 1000–1039 (orörda), före | 15 av 73 | 25, 10, 15 | 34, 11, 18 | 271, 191 | 4 av 33 |
+| … efter | 18 av 73 | 12, 0, 4 | 33, 4, 16 | 255, 174 | 1 av 16 |
+| 900–939 (granskningens, där felet hittades), före | 23 av 72 | 31, 7, 14 | 39, 13, 20 | 254, 153 | 8 av 49 |
+| … efter | 19 av 72 | 13, 0, 3 | 43, 3, 21 | 242, 141 | 0 av 29 |
+
+**Titten** kostar alltså hälften så många vägar upp och ger lika många rapporter ihop (38 ⇒ 37 av 145). Rapporten blir vi jagade efter lika ofta som förut: det är
+sändningen och masterna, med en eskort 3–5 nm bort. Fönstret 2, 5 eller 10 min (frön 720–739) gav samma sak (11, 10 och 11 av 40 rapporterade, 89, 89 och 91 ned):
+det är pingen som gör det mesta. Pingens styrka mot sant avstånd (3 700 pingar under skiktet, 900 över): 142 dB under skiktet
+3,6–4,5 nm, 148 dB 2,0–2,6; över skiktet sju dB till för samma avstånd. Clyde (frön 1000–1009, 80 h, ingen spaning): oförändrat.
 **Fart efter botten** (`_lifted_watch`), minuter i fart 0 efter att ha lättat, Clyde och Karibien i krig: frön 70–74, 6 h: 165 ⇒ 0; orörda frön 80–89, 5 h: 362 ⇒ 0.
 **Fingeravtrycket är oförändrat**, också med 120 min och frön 0–3: inget av spelen får spaning som uppgift (`krig` och
 `karibien` börjar med anfall eller patrull), och nya råd om fart efter botten kom inte.

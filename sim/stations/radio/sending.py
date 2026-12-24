@@ -13,7 +13,7 @@ from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from ..officer import is_big_ship
 from .common import (
-    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, HURRY_KN, ICE_SUGGEST_S, LOOK_WAIT_S, LOST_RECENT_S, LIGHTS_NEED, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S, SCOUT_KEPT_S, SCOUT_SAFE_NM,
+    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, HURRY_KN, ICE_SUGGEST_S, LOOK_WAIT_S, LOST_RECENT_S, LIGHTS_NEED, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S, SCOUT_KEPT_S, SCOUT_NEAR_S, SCOUT_SAFE_NM,
     RISK_LONG_S, RISK_MID_NM,
     RISK_MID_S, RISK_NEAR_NM, UP_RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_UP_DEPTH, WAIT_SOON_S,
 )
@@ -21,10 +21,21 @@ from .common import (
 NOT_THE_FORCE = frozenset({"följ", "bevakning", "frakt", "linjen", "fyrar", "råken"}) | DUELS     # `rapport` om något annat än styrkan
 
 
+def _warship(tr) -> bool:
+    return "jagare" in tr.classification or "ubåt" in tr.classification
+
+
+def _at_least(sol) -> float:
+    """Avståndet att räkna med. En dålig lösning: kanske närmare (1σ, högst POOR_NEAR_F av avståndet: annars var varje
+    örlogsfartyg med dålig lösning nära), avståndet är bara en gissning."""
+    return sol.range_nm - (min(sol.range_sigma, POOR_NEAR_F * sol.range_nm) if sol.quality < Quality.OSAKER else 0.0)
+
+
 class SendingMixin:
     """Sändningen och dess risk, som RadioStation ärver. Risken bedöms ur plottet (kunskap)."""
 
     _force: tuple[ReportedContact, ...] = ()     # spaningens lösningar, antecknade medan plottet har dem (`_keep_force`)
+    _ranges: tuple[tuple[int, str, float], ...] = ()     # örlogsfartygens avstånd i plottet nyss: (tid, beteckning, sjömil) (`_keep_ranges`)
 
     # --- rapporten ------------------------------------------------------------------
     def _events(self) -> tuple[str, ...]:
@@ -143,20 +154,43 @@ class SendingMixin:
         return "rapport" in k.order_tasks and not self.report_required and not k.order_tasks & NOT_THE_FORCE \
             and self._task_reported_t < k.order_tasks_t
 
-    def warship_near(self) -> tuple[str, float] | None:
-        """Närmaste jagare, patrullbåt eller okända fartyg inom RADIO_SAFE_NM, inte styrkans egna transporter: vad som håller
-        spaningens titt på djupet."""
-        return self._threat_near(transports=False)
+    def warship_near(self, within: float = RADIO_SAFE_NM) -> bool:
+        """Spaningen: har vi en jagare, patrullbåt eller ett okänt fartyg inom `within`, inte styrkans egna transporter? Inte bara
+        enligt plottet nu: börjar lösningen om hoppar avståndet ut (1,9 sjömil blev 7,0 ± 6,5), och tappar sonar honom är han ändå
+        kvar. I SCOUT_NEAR_S gäller därför det närmaste vi haft honom på, om inte en ny lösning som duger säger något annat, och
+        så stark ping att han är där."""
+        from ..sonar_room import SonarRoom
+        return self._threat_near(transports=False, within=within) is not None \
+            or any(r < within and self.now - t < SCOUT_NEAR_S for t, _, r in self._ranges) \
+            or self.game.station(SonarRoom).ping_within(within, SCOUT_NEAR_S)
 
-    def _threat_to_report(self) -> tuple[str, float] | None:
-        """Hotet som är för nära för uppgiftens rapport. Styrkan har alltid eskort: med fem sjömil till varje jagare blev
-        rapporten aldrig sänd, så spaningen tar risken ned till tre, och säger den (`_escort_word`)."""
-        return self._threat_near(transports=False, within=SCOUT_SAFE_NM) if self.scouting() else self._threat_near()
+    def _keep_ranges(self) -> None:
+        """Plottets avstånd till örlogsfartygen, för `warship_near`. En lösning som duger ersätter det vi antecknat."""
+        old = [x for x in self._ranges if self.now - x[0] < SCOUT_NEAR_S]
+        for tr in self.game.knowledge.tracks.values():
+            if (sol := tr.solution) is None or not tr.threat or not _warship(tr) or self._sought(tr):
+                continue
+            if sol.quality >= Quality.OSAKER:
+                old = [x for x in old if x[1] != tr.designation]
+            old.append((self.now, tr.designation, _at_least(sol)))
+        self._ranges = tuple(old)
 
-    def _escort_word(self) -> dict:
-        """Risken att säga i spaningens rapportråd: örlogsfartyget inom RADIO_SAFE_NM."""
-        near = self.warship_near() if self.scouting() else None
-        return {"escort": near[0], "escort_range": near[1]} if near is not None else {}
+    def _too_near_to_report(self) -> bool:
+        """Är hotet för nära för uppgiftens rapport? Styrkan har alltid eskort: med fem sjömil till varje jagare blev
+        rapporten aldrig sänd, så spaningen tar risken ned till tre, och säger den (`escort_word`)."""
+        return self.warship_near(SCOUT_SAFE_NM) if self.scouting() else self._threat_near() is not None
+
+    def escort_word(self) -> dict:
+        """Risken att säga i spaningens råd: örlogsfartyget inom RADIO_SAFE_NM och hur säkert avståndet är, annars det som
+        plottet tappat och inte vet var det är."""
+        if not self.scouting():
+            return {}
+        near = self._threat_near(transports=False)
+        if near is not None:
+            q = self.game.knowledge.tracks[near[0]].solution.quality
+            return {"escort": near[0], "escort_range": near[1], **({"escort_q": int(q)} if q < Quality.GOD else {})}
+        lost = self._threat_lost()
+        return {"escort": lost[0], "escort_lost": lost[1]} if lost is not None else {}
 
     def _threat_near(self, sure_only: bool = False, transports: bool = True, within: float = RADIO_SAFE_NM) -> tuple[str, float] | None:
         """Närmaste hotkontakt som plottet har inom `within` (beteckning, sjömil). transports: falskt räknar inte de stora
@@ -171,14 +205,9 @@ class SendingMixin:
             # ett örlogsfartyg räknas också på en dålig lösning (konvoj-kort frö 5: jagaren var säker på
             # 4,1 nm, plottet började om efter en manöver och radion föreslog djup 40; två minuter senare
             # hade jagaren oss)
-            warship = "jagare" in tr.classification or "ubåt" in tr.classification
-            if sol.quality < Quality.OSAKER and not warship:
+            if sol.quality < Quality.OSAKER and not _warship(tr):
                 continue
-            # en dålig lösning: kanske närmare (1σ, högst POOR_NEAR_F av avståndet: annars var varje
-            # örlogsfartyg med dålig lösning nära), avståndet är bara en gissning
-            near = sol.range_nm - (min(sol.range_sigma, POOR_NEAR_F * sol.range_nm)
-                                   if sol.quality < Quality.OSAKER else 0.0)
-            if near < within and (best is None or sol.range_nm < best[1]):
+            if _at_least(sol) < within and (best is None or sol.range_nm < best[1]):
                 best = (tr.designation, sol.range_nm)
         return best
 
@@ -419,7 +448,8 @@ class SendingMixin:
         föreslås den i stället för den korta (efter rundblicken, `_report_advice`)."""
         k = self.game.knowledge
         self._keep_force()
-        if k.hunted(self.now) or self._threat_to_report() is not None or k.air_close_now() or self._attacking():
+        self._keep_ranges()
+        if k.hunted(self.now) or self._too_near_to_report() or k.air_close_now() or self._attacking():
             return
         if "fyrar" in k.order_tasks:
             self._lights_report_advice()
@@ -434,7 +464,7 @@ class SendingMixin:
         if best is None:
             return
         word = {"age": max(1, round((self.now - kept[0].t) / 60))} if kept else {}
-        word |= self._escort_word()
+        word |= self.escort_word()
         kind = next(({"task": t} for t in ("följ", "bevakning", "frakt", "linjen", *DUELS) if t in k.order_tasks), {})
         i = next((i for i, w0 in enumerate(self.windows) if w0 <= self.now < w0 + self.window_len
                   and self._report_due(i)), None) if self._report_pending() else None

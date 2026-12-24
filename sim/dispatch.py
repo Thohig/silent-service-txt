@@ -35,6 +35,9 @@ ICE_REPORT_SIGMA_NM = 0.7       # … utöver lägets osäkerhet, högst så hä
 TASK_REPORT_SIGMA_NM = 2.0      # fartyget staben frågat om (9.3): också en dålig lösning, om läget är känt så här väl
 
 
+AGED_S = 180                # ett läge äldre än så: telegrammet säger hur gammalt det är
+
+
 @dataclass(frozen=True)
 class ReportedContact:
     designation: str
@@ -158,7 +161,8 @@ def report_text(r: SentReport) -> str:
     parts = [f"TILL HUVUDSTABEN. EGET LÄGE {nm(x)} Ö {nm(y)} N I KVADRATEN, ± {nm(sigma)} NM."]
     for c in r.contacts:
         ship = f", {c.ship.upper()}," if c.ship else ""
-        parts.append(f"{c.designation} {c.classification.upper()}{ship} I {nm(c.x)} Ö {nm(c.y)} N, "
+        age = f" FÖR {round((r.t - c.t) / 60)} MINUTER SEDAN" if r.t - c.t >= AGED_S else ""
+        parts.append(f"{c.designation} {c.classification.upper()}{ship} I {nm(c.x)} Ö {nm(c.y)} N{age}, "
                      f"KURS {fmt_course(c.course)}, {c.speed:.0f} KNOP ({c.quality.label.upper()}).")
     if r.convoy is not None:
         cv = r.convoy
