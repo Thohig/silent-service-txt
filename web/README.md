@@ -31,7 +31,7 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
 - `typer.py`, `fixturer.py`, `exportera.py`: klientens kontrakt (`src/kontrakt.ts`), fixturerna och `src/ord.json`
   (spelets texter och tabeller ur `sim/` och `ui/`).
 - `ljud.py` (M6.1): webbklientens ljud som filer, ur samma syntes som terminalen (`ui/ambience.py`,
-  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt)
+  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget)
   i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/`, `radio/`, `avdelning/` och `handelser/`, och `ljud.json` (fil, slinga
   eller inte, längd i rutor, kontrollsumma, varianterna och händelserna, L2). En slinga får 0,25 s av sig själv vikt runt i båda ändar, så att MP3-avkodarens
   fördröjning inte ger en skarv: klienten loopar exakt `rutor` rutor därinne. Klientens egna bygge (`bygg.mjs`) har

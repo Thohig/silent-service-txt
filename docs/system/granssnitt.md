@@ -197,7 +197,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   smygmotorn (`ombord/electric`), reaktorpumparna (`reactor`), läckan (`flooding`), reparationen (`repair`,
   `repair_quiet`), länspumpen (`pumps`), sjön (`waves`), skrovknak och stön (`creak`, `groan`), ventilationen
   (`aircon`), kortvågsbruset (`meny/static`) och ratten (`larm/shortwave`). ~0,5 MB, hämtat
-  först när ett rum ber om det (alla ljud tillsammans högst 2,5 MB, `test_webbljud.py`). Klientens prov (`test/avdelningsljud.test.ts`) läser namnen ur
+  först när ett rum ber om det (alla ljud tillsammans högst 2,5 MB, `test_webbljud.py`; radiohyttens sändningar, högst 1 MB, hämtas en i taget). Klientens prov (`test/avdelningsljud.test.ts`) läser namnen ur
   `test/fixturer/ljudnamn.json`: ändras ljuden, kör `uv run python web/ljud.py --namn` och committa.
 - **Rumsljuden** (R1–R6, 2026-12-22, `src/ljud/rum.ts`): det som hörs i avdelningen kaptenen är i, ur `RoomsView.cues`. Blandningen
   (styrkan, vad i bakgrunden ljudet ersätter) står i `src/ljud/rumsmix.json`, som `ljudmat.py --rum` läser. Allt hör till volymen bakgrund.
