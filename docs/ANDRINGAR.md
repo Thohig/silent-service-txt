@@ -12,6 +12,30 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   kaptener i havet ned (de kom tillbaka när de anslöt igen). Nu står navigatörens "Menade ni …?" i loggen som vanligt, och ingen ringer om det.
 - **Var:** `FirstOfficer.on_suggestion` och `suggestion_why` i `sim/stations/starpom.py`. Hittat när kaptenens hytt granskades; felet är äldre.
 
+<!-- 2026-12-24-hall-undan-och-att-backa.md -->
+## 2026-12-24 – Håll undan ger fart, och att backa en utläggning
+
+- **För spelarna:** `direktiv håll undan` gav en kurs bort från fienden men ingen fart, så en båt som låg nästan stilla blev kvar. Nu går den undan i
+  8 kn (5 på smygmotorn) eller den fart `tyst`, `normal` och `snabb` säger, aldrig så fort att propellern kaviterar, och bara när plottet har någon
+  att hålla undan från. Har ni själv beordrat `fart 0` eller `ligg still` ligger båten kvar, och en lapp på skrivbordet säger det. I väntläget och på
+  botten ligger den också kvar, och det som räddar båten går före.
+- **Var:** `_away`, `_away_speed` och `stopped_t` i `sim/stations/directives.py`. **Tester:** `tests/test_hytten.py`, ett per regel.
+- **Mätt:** Clyde och Norska havet, kris och krig, 16 nya frön var (`kalibrering/README.md`, Direktiven). Båten går i 5 kn när direktivet får styra, men
+  avståndet till fienden och tiden under jakt ändras inte säkert: det mesta av stillaliggandet i Clyde är väntläget och botten.
+- **Att backa en utläggning** (`docs/SERVER.md`): prövat vad version 6 gör med havsfiler i format 7. Servern startar, tar en äldre kopia om det finns en och
+  börjar annars om havet. Därför: stoppa, lägg tillbaka hela mappen från kopian före utläggningen, byt version, starta. `tests/test_deploy.py` vaktar
+  att bytet inte går fram igen av sig självt.
+- **Jobbloggarna:** nya `gh` vägrar skriva ut en logg med styrkoder. `ci_rapport.gh_log` ber om den med flaggan, utan den när `gh` är äldre, och tar bort
+  koderna. `tests/ci.py` skriver de fallna jobbens logg genom den; `matning_ci.py` hämtar ingen jobblogg själv.
+
+<!-- 2026-12-24-lugnare-tal.md -->
+## 2026-12-24 – Besättningen talar mindre: `tal lugnt` är standard
+
+- **I spel:** bara larm, förslag och svaren på det kaptenen beordrar eller frågar läses upp. Nya kontakter, plottets lösningar och annat som
+  besättningen rapporterar av sig själv står i loggen. `tal viktigt` ger tillbaka den gamla standarden, `tal allt`, `tal larm` och `tal av` finns kvar.
+- **Den som spelat förut** får också den nya standarden, om han inte valt `allt`, `larm` eller `av` i inställningarna.
+- **Var:** `web/client/src/tal.ts` (`order`, `SVAR_S`, `SVAR_MAX`), `installning.ts`, `web/exportera.py` (`speech_levels`). Verkstaden är oförändrad.
+
 <!-- 2026-12-24-medbatarnas-platser.md -->
 ## 2026-12-24 – Medbåtarna: egna platser, ert mål är ert och den levande båten glöms aldrig
 
@@ -29,6 +53,21 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Mätt:** torpeder mot en spelares mål i 4 av 8 nya frön före och 0 av 8 efter. Med åtta platser tagna i alla fyra haven och tio medbåtar 0,54 kärna och
   omkring 815 MB som högst vid en omstart (Macen, `kalibrering/README.md`). Scenarierna är oförändrade (fingeravtrycket), och sparfilerna från version 6
   går att läsa (`sparprov.py`).
+
+<!-- 2026-12-24-radio-moskva-i-krisen.md -->
+## 2026-12-24 – Radio Moskva inspelad i radiohytten, också i krisen
+
+- Alla sändningar som hallåmannen läser i radiohytten är inspelade med samma röst som i menyn: scenariernas tolv och krisens dagar med
+  överenskommelsen (`krisdagar.SPOKEN`, 19 inspelningar). Förut läste webbläsarens röst dem, eller ingen alls utan rysk röst.
+- `web/spela_in_radio.py` spelar in dem på en Mac, och ett prov säger till när en ny sändning saknar inspelning.
+
+<!-- 2026-12-24-radiohytten-i-haven.md -->
+## 2026-12-24 – Slutgranskningen inför utläggning 7: radiohytten i haven, och kaptenens felstavade order
+
+- **Radiohytten på antenndjup** fällde havets klocka i de hav som har krisen dag för dag (`moscow` var inte importerad i
+  `sim/stations/radio/cabin.py`; aldrig utlagt). Prov i alla fyra haven, och `tester.yml` letar nu efter odefinierade namn (ruff F821).
+- **"Menade ni …?"** på en felstavad order verkställs aldrig av starpom, inte heller inom hans mandat: bara kaptenens ja gör det.
+- **"Förbindelsen är tillbaka."** står i loggen med tiden nu och inte havets startklocka.
 
 <!-- 2026-12-24-spaningen-loses.md -->
 ## 2026-12-24 – Spaningen löses igen, och båten blir inte liggande efter botten
@@ -85,6 +124,15 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `Area._end_aboard`, `Areas.unread`.
 - **Mätt:** nya frön, 260 h: 0,48 ⇒ 0,57 stridslarm/h (målet högst 0,7), 0 av 75 sjunkbomber utan larm före, det första larmet kom
   högst 2 s senare. Beredskap före 10 av 16 torpeder i `duell-kort` (förut 0). Sanningen låg inom minuternas spann i 14 av 23. `kalibrering/README.md`.
+
+<!-- 2026-12-24-svansen-och-direktiven.md -->
+## 2026-12-24 – Slutgranskningen inför utläggning 7: direktiven medan vi skakar av oss en skuggare
+
+- **Svansen:** `direktiv normal` och `snabb` tog båten upp på turbin igen efter varje råd att smyga, så att uppdraget nästan aldrig löstes
+  (3 av 16) och 4 av 8 båtar sänktes i krig. Medan uppdraget pågår väntar nu farten i direktivet (också i `håll undan`), och starpom säger det en
+  gång på skrivbordet (`DirectiveMixin._shaking_tail`). Norska havet, frön 1060–1065, fred och krig: löst i 32 av 32, 0 sänkta.
+- **Frågan om fortare tid** går inte till en kapten vars telefon ringer eller vars eget `tid till …` går: ett ja strök valet utan ett ord.
+- Provköraren känner plottets ben strax före passets kurs (`skytt.KNOWN`).
 
 <!-- 2026-12-24-utlaggning-7-ihop.md -->
 ## 2026-12-24 – Inträdet, krisen, stridslarmet och medbåtarna ihop
