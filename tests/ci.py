@@ -214,7 +214,8 @@ def ta_bort(branch: str, sha: str) -> None:
     r = subprocess.run(["git", "push", "--quiet", f"--force-with-lease=refs/heads/{branch}:{topp}", "origin", f":refs/heads/{branch}"],
                        cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
-        m.say(f"  grenen {branch} kunde inte tas bort: {r.stderr.strip()[:200]}")
+        fel = [x for x in r.stderr.strip().splitlines() if "403" in x or "rejected" in x] or r.stderr.strip().splitlines()[-1:]
+        m.say(f"  grenen {branch} kunde inte tas bort och ligger kvar: {' '.join(fel)[:160]}")
 
 
 def grennamn() -> str | None:
