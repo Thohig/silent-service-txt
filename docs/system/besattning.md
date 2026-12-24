@@ -179,7 +179,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   leverans; sant = beslutat) och ger ordern med `game.command(order, by="starpom")` (`OrderIssued.by`, räknas
   inte i loggboken). Mandat `MANDATE` (orderklasser; aldrig avfyring, salva, sändning, ytläge, avbrott,
   aktiv sonar, radar, foto) plus det ordern lägger till (`ORDER_MANDATE` efter `Knowledge.order_tasks`, ur
-  `Scenario.tasks`: patrull, rapport, anfall, foto, ut, station, övning; testat mot målen): anfall ⇒ `anfall S-x`.
+  `Scenario.tasks`: patrull, rapport, anfall, foto, ut, station, övning; testat mot målen): anfall ⇒ `anfall S-x`,
+  foto, frakt och första uppdraget ⇒ `foto` (kaptenens beslut 2026-12-24; att sända är fortfarande hans).
   Han väger förslag mot ordern (`_objection`, fasta regler, inte vid larm eller jakt): nej (`xo.decline`) till
   styrorder från andra än navigatören medan navigatören anfaller eller följer, råd som bryter uppdragets pågående steg
   ("Uppdraget går före: fraktfartyget.", rådens ordning f), och djupare än radion behöver

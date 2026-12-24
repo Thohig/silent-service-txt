@@ -4,7 +4,8 @@ Kaptenen lämnar över (`starpom har befälet`) och går till sin hytt. Starpom 
 de stående orderna (kurs, fart, djup och pågående uppdrag som farleden, följ eller anfall
 fortsätter som förut) och beslutar om besättningens förslag inom ett fast mandat
 (MANDATE): djup, kurs, fart, smygmotor, periskop, fix, ventilera, skenmål … Ordern
-kan lägga till (ORDER_MANDATE): i ett anfallsuppdrag går han mot skjutläget. Aldrig
+kan lägga till (ORDER_MANDATE): i ett anfallsuppdrag går han mot skjutläget,
+och kräver ordern en bild tar han den. Aldrig
 avfyring, salva, radiosändning, ytläge eller att avbryta uppdraget; då ringer han
 kaptenen. Han väger förslagen mot ordern (`_objection`) och säger nej till det som
 skulle bryta anfallet, följandet eller rapporten. Inga slumpade beslut, och han läser bara kunskapen och egna
@@ -54,7 +55,7 @@ from .engineering import EngineReport, SetPropulsion, Ventilate
 from .navigation import (AttackApproach, BottomFix, EchoSounder, FollowFairway, GoToOpening, GoToStation, SearchLead,
                          GoToWait, IceReport, NavigationStation, ReportPosition, SetCourse,
                          SetDepth, SetSpeed, SettleOnBottom, SteerTo, TakeFix)
-from .officer import is_big_ship, situation
+from .officer import Photograph, is_big_ship, situation
 from .periscope import PeriscopeDown, PeriscopeHold, PeriscopeLook, PeriscopeTrain
 from .plot import QuerySolution, ShowPlot
 from .trim import Hover, TrimHold, TrimNow, TrimReport
@@ -84,8 +85,10 @@ MANDATE: tuple[type[Order], ...] = (
 )
 
 # Det ordern lägger till: i ett anfallsuppdrag får starpom gå mot skjutläget (`anfall S-x`).
-# Avfyringen är alltid kaptenens; i skjutläget ropas han till centralen.
-ORDER_MANDATE: dict[str, tuple[type[Order], ...]] = {"anfall": (AttackApproach,)}
+# Avfyringen är alltid kaptenens; i skjutläget ropas han till centralen. Kräver ordern en bild tar starpom den (kaptenens
+# beslut 2026-12-24); att sända den är kaptenens, för det röjer båten. Under en fara väntar rådet om bilden (`advice.danger`).
+ORDER_MANDATE: dict[str, tuple[type[Order], ...]] = {"anfall": (AttackApproach,), "foto": (Photograph,), "frakt": (Photograph,),
+                                                 "första": (Photograph,)}
 
 
 RESUME_CALM_S = 60          # så länge ska faran vara borta innan han tar upp uppdraget igen

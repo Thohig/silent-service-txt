@@ -11,4 +11,5 @@
 - **Mätt** (`kalibrering/starpom_uppdrag.py`, alla slags uppdrag i de fyra haven, siffrorna i `kalibrering/README.md`): beslut som bröt uppdraget utan fara
   122 ⇒ 38 på 138 patruller, i krig 49 ⇒ 19 på 30, och ingen fler förlorad (0 ⇒ 0 och 1 ⇒ 0). Kvar är mest plottets ben om fartygen vi ska följa och att
   lyssna akterut i tre minuter på vägen. Scenariernas fingeravtryck är detsamma.
-- **Kvar för kaptenen:** fotot och sändningen är hans också när han är utloggad, så ett fraktfartyg blir aldrig fotograferat utan honom.
+- **Starpom fotograferar när ordern kräver det** (kaptenens beslut; `ORDER_MANDATE`): också med kaptenen i hytten eller utloggad. Att sända
+  röjer båten och är fortfarande kaptenens.
