@@ -93,7 +93,20 @@ def radio() -> dict[str, np.ndarray]:
         x = menu_audio.recorded(b.ru)
         if x is not None and len(x):
             out[menu_audio.recording_path(b.ru).stem] = menu_audio.radio_voice(x, seed=i + 1)
+    out["kennedy"] = kennedy()
     return out
+
+
+KENNEDY = ROOT / "web" / "tal" / "kennedy.flac"
+
+
+def kennedy() -> np.ndarray:
+    """Kennedys tal (KT1, `sim/kennedy.py`): hans egen röst ur originalinspelningen, genom kortvågsmottagaren som Moskvas."""
+    import soundfile
+    from ui import menu_audio
+    x, rate = soundfile.read(str(KENNEDY), dtype="float64")
+    n = int(len(x) * menu_audio.RATE / rate)
+    return menu_audio.radio_voice(np.interp(np.arange(n) * rate / menu_audio.RATE, np.arange(len(x)), x), seed=22)
 
 
 # --------------------------------------------------------------------------- avdelningarna

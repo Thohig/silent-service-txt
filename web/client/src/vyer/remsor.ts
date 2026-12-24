@@ -10,7 +10,7 @@ import { ra } from "../sprak";
 
 const L = ORD.loggbok;
 
-export type Slag = "order" | "outgoing" | "broadcast" | "telegram";
+export type Slag = "order" | "outgoing" | "broadcast" | "washington" | "telegram";
 export type Stampelniva = keyof typeof L.stamplar;
 
 /** Staben som sänt ordern, ur raden "FRÅN: …" (ui/telegram.py staff_of): [ryska, svenska]. */
@@ -39,12 +39,13 @@ export function remsrubrik(nr: number | string, slag: Slag, klocka: string, not 
     case "order": return [`ШИФРОГРАММА · Вх. № ${nr} · ${klocka}`, `ordern${not ? `, ${not}` : ""}`];
     case "outgoing": return [`ДОНЕСЕНИЕ · Исх. № ${nr} · ${klocka}`, "rapport till staben"];
     case "broadcast": return [`РАДИО МОСКВА · ${klocka}`, `rundradio, nr ${nr}`];
+    case "washington": return [`ГОВОРИТ ВАШИНГТОН · ${klocka}`, `president Kennedy, nr ${nr}`];      // Kennedys tal (KT1)
     default: return [`РАДИОГРАММА № ${nr} · ${klocka}`, "telegram från staben"];
   }
 }
 
 function slagAv(s: unknown): Slag {
-  return s === "order" || s === "outgoing" || s === "broadcast" ? s : "telegram";
+  return s === "order" || s === "outgoing" || s === "broadcast" || s === "washington" ? s : "telegram";
 }
 
 /** En remsa i loggboken: rubriken på fältet och texten under (pre-wrap, smalare än loggen, som papper). */

@@ -229,12 +229,12 @@ def test_the_client_knows_which_broadcasts_are_recorded(monkeypatch, tmp_path):
     from web import exportera, ljud
     from web.spela_in_radio import write_wav
     monkeypatch.setattr(menu_audio, "RECORDINGS", tmp_path)
-    assert exportera.sound()["moskva"]["inslag"] == [] and ljud.radio() == {}
+    assert exportera.sound()["moskva"]["inslag"] == [] and set(ljud.radio()) == {"kennedy"}      # hans egen röst, ingen talsyntes
     b = next(b for b in BROADCASTS if b.ru)
     path = menu_audio.recording_path(b.ru)
     write_wav(path, np.sin(np.arange(11025) / 5) * 0.5, menu_audio.RECORDING_RATE)
     m = exportera.sound()["moskva"]
-    assert m["inslag"] == [[b.sv, path.stem]] and list(ljud.radio()) == [path.stem]
+    assert m["inslag"] == [[b.sv, path.stem]] and list(ljud.radio()) == [path.stem, "kennedy"]
     before, after = m["rad"]
     assert rooms.text("radio.moscow", {"text": b.sv}) == before + b.sv + after      # klienten finner texten i raden
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Report, StatusSnapshot } from "../src/kontrakt";
 import { lasInstallning, sparaInstallning, standard } from "../src/installning";
 import { BESATTNINGEN, RADIO_MOSKVA, SVAR_MAX, SVAR_S, Tal } from "../src/tal";
@@ -165,5 +165,42 @@ describe("talets kö (ui/audio.py Speaker)", () => {
     tal.rapport(rapport({ text: "Torped!", rank: 2, alarm: true }), hytt);                 // larmet: rakt ut, också i hytten
     sagt[3]!.onend!();
     expect(sagt.map((u) => u.volume)).toEqual([0.9, 0.9, 0.5, 1, 1]);
+  });
+});
+
+describe("bandet med Kennedys tal (KT1)", () => {
+  const talet = rapport({ type: "radio.kennedy", role: "radio", data: { clip: "kennedy" } });
+  function band(niva: ConstructorParameters<typeof Tal>[1]) {
+    let nu = 0, lagt = 0;
+    const t = new Tal(utanRost, niva, () => nu);
+    t.inspelad = () => { lagt++; return true; };
+    return { t, lagt: () => lagt, fram: (s: number) => { nu += s; } };
+  }
+
+  it("hörs på alla nivåer utom larm och av, hur fort tiden än går; på larm när kaptenen ber om det", () => {
+    for (const [niva, vantat] of [["allt", 1], ["viktigt", 1], ["lugnt", 1], ["larm", 0], ["av", 0]] as const) {
+      const b = band(niva);
+      b.t.rapport(talet, status({ time_scale: 30 }));
+      expect(b.lagt(), niva).toBe(vantat);
+      b.fram(100);
+      b.t.order();
+      b.t.rapport(talet, status());
+      expect(b.lagt(), `${niva} på order`).toBe(niva === "av" ? 0 : vantat + 1);
+    }
+  });
+
+  it("medan det går hörs larm, förslag och svar, men inte resten", () => {
+    const { t } = band("viktigt");
+    t.inspelad = null;
+    t.bandet = () => true;
+    const onskad = vi.spyOn(t, "onskad");
+    t.rapport(rapport({ type: "a" }), status());
+    expect(onskad).not.toHaveBeenCalled();
+    t.rapport(rapport({ type: "b", rank: 2, alarm: true }), status());
+    t.rapport(rapport({ type: "c", rank: 2, kind: "suggest" }), status());
+    expect(onskad).toHaveBeenCalledTimes(2);
+    t.order();
+    t.rapport(rapport({ type: "d" }), status());
+    expect(onskad).toHaveBeenCalledTimes(3);
   });
 });

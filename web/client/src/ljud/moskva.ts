@@ -1,6 +1,7 @@
 // Radio Moskva ombord (radiohytten, sim/broadcasts.py): sändningarna som är inspelade spelas upp ur högtalaren när kaptenen
 // sitter i radiohytten, och när radiomannen fått in dem (`radio moskva`, radio.moscow). En sändning utan inspelning är text
-// och tal som förut. Inspelningarna görs på en Mac (web/spela_in_radio.py); ord.json säger vilka som finns.
+// och tal som förut. Också bandet med Kennedys tal (KT1, `data.clip`): hans egen röst, en gång när radiomannen lägger på det, i
+// verklig tid hur fort havet än går. Det tystnar vid larm och jakt. Inspelningarna görs på en Mac (web/spela_in_radio.py); ord.json säger vilka som finns.
 import type { Report, RoomsView } from "../kontrakt";
 import ORD from "../ord.json";
 import type { Mixer } from "./mixer";
@@ -8,13 +9,23 @@ import type { Mixer } from "./mixer";
 /** Märket på rösten: den räknas inte mot mixerns tak, så den tränger aldrig undan ett larm. */
 export const MOSKVA = "moskva";
 const M = ORD.ljud.moskva as { rad: string[]; inslag: [string, string][] };
-const STYRKA = 0.5;
+const STYRKA = 0.5, BANDET = 0.7;
+/** Så länge efter rapporten (s) får bandet börja, om det inte var hämtat än. */
+const HAMTA_S = 20;
+
+/** Bandet som rapporten lägger på (sim/stations/radio/president.py). */
+export function klippet(r: Report): string | null {
+  const k = (r.data as Record<string, unknown>)["clip"];
+  return typeof k === "string" ? k : null;
+}
 
 export class Moskva {
   /** Inslaget som spelats i hytten, tills ett annat kommer eller kaptenen går. */
   private hort: string | null = null;
   private slut = -Infinity;
   private urHogtalaren = false;
+  /** Bandet som går, eller som hämtas: filen och när det begärdes. */
+  private band: { fil: string; t: number } | null = null;
   private filer: Map<string, string>;
 
   /** inslag: den svenska texten och filen i radio/. */
@@ -24,6 +35,8 @@ export class Moskva {
 
   /** Rummets läge: inslaget i högtalaren, om det är inspelat. */
   hogtalaren(v: RoomsView | undefined, nu: number): void {
+    if (this.band && nu >= this.slut) this.spelaBandet(nu);
+    if (this.band) return;
     const rad = v?.at === "radiohytt" ? v.lines.find((l) => l.key === "radio.moscow") : undefined;
     if (!rad) {
       if (this.urHogtalaren && nu < this.slut) this.tyst();       // han gick, eller radiomannen tog mottagaren
@@ -40,9 +53,19 @@ export class Moskva {
 
   /** Radiomannen har fått in Moskva. True: rösten hörs, så talsyntesen läser inte. */
   rapport(r: Report, nu: number): boolean {
+    const klipp = klippet(r);
+    if (klipp) {
+      if (!this.mixer.pa) return false;
+      this.tyst();
+      this.urHogtalaren = false;
+      this.band = { fil: `radio/${klipp}`, t: nu };
+      this.spelaBandet(nu);
+      return true;
+    }
     const text = r.type === "radio.moscow" ? (r.data as Record<string, unknown>)["read_aloud"] : null;
+    if (this.talar(nu) && r.type === "radio.moscow") return true;         // Kennedy talar till punkt; Moskva står i loggen
     if (typeof text !== "string" || !this.filer.has(text)) return false;
-    if (nu < this.slut) this.tyst();
+    this.tyst();
     this.urHogtalaren = false;
     return this.spela(text, nu);
   }
@@ -59,7 +82,31 @@ export class Moskva {
     return true;
   }
 
+  /** Går bandet nu (inte medan det hämtas)? */
+  talar(nu: number): boolean {
+    return this.band !== null && nu < this.slut;
+  }
+
+  /** Larm eller jakt, eller talet av: bandet stannar, och börjar inte av sig självt igen. */
+  stoppaBandet(): void {
+    if (this.band) this.tyst();
+  }
+
+  /** Bandet börjar om det är hämtat och inte har gått; är det slut, eller dröjde hämtningen, är det av. */
+  private spelaBandet(nu: number): void {
+    const b = this.band!;
+    if (this.slut > -Infinity || nu - b.t > HAMTA_S || !this.mixer.pa) {
+      this.band = null;
+      this.slut = -Infinity;
+      return;
+    }
+    const langd = this.mixer.spela(b.fil, this.styrka * BANDET, 0, MOSKVA, Infinity, nu, null, "bakgrund");
+    if (langd > 0) this.slut = nu + langd;
+    else void this.mixer.bank.ladda(b.fil);
+  }
+
   private tyst(): void {
+    this.band = null;
     this.mixer.tysta(MOSKVA);
     this.slut = -Infinity;
   }

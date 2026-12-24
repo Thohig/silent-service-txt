@@ -616,7 +616,7 @@ input.order:focus { border-color: var(--order); }
 .telegramremsa.telegram .remsfalt, .donesenie .remsfalt { background: var(--remsa-falt-telegram); color: var(--remsa-rubrik-telegram); }
 .remsfalt .ru { color: inherit; border: 0; }
 .remstext { white-space: pre-wrap; padding: 2px 0 2px 3ch; color: var(--remsa-text); font-weight: 700; }
-.telegramremsa.broadcast .remstext { font-style: italic; font-weight: 400; }
+.telegramremsa:is(.broadcast, .washington) .remstext { font-style: italic; font-weight: 400; }
 .stampel { padding: 0 1ch; font-weight: 700; border: 2px solid currentColor; letter-spacing: .06em; }
 .stampel.tjanst { color: var(--stampel-tjanst); font-weight: 400; }
 .stampel.hemligt { color: var(--stampel-hemligt); }

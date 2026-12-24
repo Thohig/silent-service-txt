@@ -41,6 +41,7 @@ INTERCEPT_SHIP_NM = 60       # fartygens radiotelefoni
 INTERCEPT_AGAIN_S = 1800     # radiomannen föreslår en ny avlyssning högst så här ofta
 INTERCEPT_HUNT_S = 600       # jagarna har haft kontakt så nyss: deras trafik är livlig
 NEWS_UP_S = 60               # så länge har antennen varit uppe innan radiomannen hör dagens nyhet (E3)
+SPEECH_UP_S = 20             # … och innan han hör eller berättar om Kennedys tal (KT1): före stabens telegram (`RECEIVE_S`)
 LISTEN_S = 20                # så länge radiomannen letar upp Moskva på kortvåg
 RADIO_VAK_MAX_M = 2500        # öppningar längre bort hinner vi inte till
 VLF_DEPTH = 50.0             # flytkabeln: djupare än så räcker den inte till ytan
@@ -109,6 +110,11 @@ class RadioStatus(Order):
 @dataclass(frozen=True)
 class ListenBroadcast(Order):
     pass
+
+
+@dataclass(frozen=True)
+class PlaySpeech(Order):
+    """Bandet med Kennedys tal (KT1)."""
 
 
 @dataclass(frozen=True)

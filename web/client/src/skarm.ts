@@ -683,7 +683,10 @@ export class Spelskarm {
         return volymsvar(e.grupp, this.volym(e.grupp, e.procent), e.procent);
       case "talniva":
         this.tal.niva = e.niva;
-        if (e.niva === "av") this.tal.tyst();
+        if (e.niva === "av") {
+          this.tal.tyst();
+          this.ljudbord?.stoppaBandet();
+        }
         return `Talet: ${NIVATEXT[e.niva]}.`;
       case "sprak":
         return "Besättningen talar svenska.";

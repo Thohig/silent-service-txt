@@ -26,6 +26,7 @@ from .. import russian as R
 from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
 from ..crisis_story import FACTS, FOXTROTS, facts_for
+from ..epok import PEACE
 from ..events import Boarded, OrderIssued
 from ..orders import CommandSpec, DeclineSuggestion, Order, Quit, Unknown
 from ..overfart import AREA_NAMES, PASS_AREAS
@@ -368,7 +369,7 @@ class HarborOfficer(Station):
         k = self.game.knowledge
         onward = "hem" if self.game.recalled() else k.transfer      # ordern gällde redan när vi gick in (V2)
         waiting = not onward and any(st.orders_waiting() for st in self.game.stations if isinstance(st, PassageStation))
-        return {**({"onward": onward} if onward else {}), **({"orders": True} if waiting else {}), "boat": sc.boat_name, "day": day, "facts": facts_for(day), "area": sc.area_name, "at_war": sc.at_war,
+        return {**({"onward": onward} if onward else {}), **({"orders": True} if waiting else {}), "boat": sc.boat_name, "day": day, "facts": facts_for(min(day, 21) if k.fleet.phase == PEACE else day), "area": sc.area_name, "at_war": sc.at_war,
                 "no_nuclear": sc.nuclear_order == "forbidden",
                 "exercise": "övning" in self.game.knowledge.order_tasks}
 

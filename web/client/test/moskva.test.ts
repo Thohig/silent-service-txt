@@ -58,3 +58,59 @@ describe("Radio Moskva ombord", () => {
     expect(m.rapport(rapport("Skörden."), 20)).toBe(false);
   });
 });
+
+describe("bandet med Kennedys tal (KT1)", () => {
+  const talet = (mer = {}) => ({ _typ: "Report", type: "radio.kennedy", data: { clip: "kennedy", ...mer } }) as unknown as Report;
+  async function band(hamtad = true) {
+    const f = fejkljud({ "radio/kennedy": { slinga: false, langd: 60 }, "radio/a": { slinga: false, langd: 5 } });
+    const mixer = f.ljud.mixer();
+    const m = new Moskva(mixer, 1, [["Skörden.", "a"]]);
+    const spelat: string[] = [];
+    const spela = mixer.spela.bind(mixer);
+    mixer.spela = (...a: Parameters<typeof spela>) => { const l = spela(...a); if (l > 0) spelat.push(a[0]); return l; };
+    await Promise.all((hamtad ? ["radio/kennedy", "radio/a"] : ["radio/a"]).map((n) => mixer.bank.ladda(n)));
+    await vanta();
+    return { m, mixer, spelat };
+  }
+
+  it("går en gång till slut, var kaptenen än är, och Moskva avbryter det inte", async () => {
+    const { m, spelat } = await band();
+    expect(m.rapport(talet(), 0)).toBe(true);
+    m.hogtalaren(rum("central"), 10);
+    m.hogtalaren(rum("radiohytt", "Skörden."), 20);
+    expect(m.rapport(rapport("Skörden."), 30)).toBe(true);
+    expect(spelat).toEqual(["radio/kennedy"]);
+    expect([m.talar(59), m.talar(61)]).toEqual([true, false]);
+    m.hogtalaren(rum("radiohytt", "Skörden."), 61);
+    m.hogtalaren(rum("radiohytt", "Skörden."), 62);
+    expect(spelat).toEqual(["radio/kennedy", "radio/a"]);
+  });
+
+  it("tystnar vid larm och börjar inte om, men går att lägga på igen", async () => {
+    const { m, mixer, spelat } = await band();
+    m.rapport(talet(), 0);
+    const tysta = vi.spyOn(mixer, "tysta");
+    m.stoppaBandet();
+    expect(tysta).toHaveBeenCalledWith("moskva");
+    m.hogtalaren(rum("central"), 5);
+    expect(spelat).toEqual(["radio/kennedy"]);
+    m.rapport(talet(), 10);
+    expect(spelat).toEqual(["radio/kennedy", "radio/kennedy"]);
+  });
+
+  it("hämtas när det behövs och börjar då, men inte långt efteråt; med ljudet av hörs inget", async () => {
+    const { m, spelat, mixer } = await band(false);
+    expect(m.rapport(talet(), 0)).toBe(true);
+    expect(spelat).toEqual([]);
+    await vanta();
+    m.hogtalaren(rum("central"), 1);
+    expect(spelat).toEqual(["radio/kennedy"]);
+    const sen = await band(false);
+    sen.m.rapport(talet(), 0);
+    await vanta();
+    sen.m.hogtalaren(rum("central"), 30);
+    expect(sen.spelat).toEqual([]);
+    mixer.pa = false;
+    expect(m.rapport(talet(), 100)).toBe(false);
+  });
+});

@@ -517,6 +517,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   *Vändpunkten är gemensam:* kriget och överenskommelsen sänds på långvåg till alla båtar i havet i samma stund, vilket djup de än har
   (`WorldTheatre.urgent`, `stations/passage.py`), hemkallelsen med överenskommelsen, och starpom säger ett ord. Resten av kön väntar som vanligt.
   *Radio Moskva* följer världens läge (`krisdagar.moscow`), och radion hör dagens nyhet av sig själv en gång när antennen varit uppe en minut.
+  Före den hörs Kennedys tal, som öppnar krisen (KT1, `docs/system/besattning.md`, Radiohytten); Moskva svarar dagen därpå.
   *Kamraterna* (KM1, `sim/kamrater.py`): staben samlar de andra spelarnas bragder (`Deed`: `sänkt`, `uppdrag`, `tyst`) i ett telegram,
   högst ett per tillfälle och tre per dygn. En sänkning är känd när båten sänt en rapport som nämner den, en förlorad båt när den varit
   tyst i 4 h (`SILENT_S`); dessförinnan säger staben inget om den. Lobbyn för dem vidare (`bragder` i ordern `varlden`): namnet, havet, vad.

@@ -4,6 +4,7 @@
 import type { Report, StatusSnapshot } from "./kontrakt";
 import ORD from "./ord.json";
 import { franCentralen, talEffekt } from "./ljud/ljudbord";
+import { klippet } from "./ljud/moskva";
 import { talText, utanRyska } from "./ryska";
 import { engelska } from "./sprak";
 
@@ -40,6 +41,8 @@ export class Tal {
   pa = true;
   /** Är rapportens röst inspelad, och hörs den nu (Ljudbord.inspelad)? */
   inspelad: ((r: Report) => boolean) | null = null;
+  /** Går bandet med Kennedys tal nu (Ljudbord.bandetGar)? Då hörs bara larm, förslag och svaren på kaptenens order. */
+  bandet: (() => boolean) | null = null;
   private sagt = new Map<string, [number, number | null]>();
   private ko: Replik[] = [];
   private talar = false;
@@ -120,10 +123,20 @@ export class Tal {
     this.inteFore = Math.max(this.inteFore, this.nu() + sekunder);
   }
 
+  /** Bandet (KT1) är något att lyssna på, inte en replik: det hörs på alla nivåer utom `larm` och `av`, på `larm` bara när
+   *  kaptenen begär det. Det går i verklig tid, så havets takt spelar ingen roll. */
+  private vill(r: Report): boolean {
+    return r.spoken && this.pa && this.niva !== "av" && (this.niva !== "larm" || this.nu() <= this.svarTill);
+  }
+
   rapport(r: Report, s: StatusSnapshot | undefined): void {
-    if (franCentralen(r, s) || !this.onskad(r, s) || this.inspelad?.(r) || !this.talare) return;
+    if (franCentralen(r, s)) return;
+    if (klippet(r) && (!this.vill(r) || this.inspelad?.(r))) return;
+    const bradskande = r.alarm || r.kind === "suggest";
+    if (!bradskande && this.nu() > this.svarTill && this.bandet?.()) return;
+    if (!this.onskad(r, s) || !klippet(r) && this.inspelad?.(r) || !this.talare) return;
     const effekt = talEffekt(r, s);
-    this.lagg({ ...this.uttal(r), roll: r.role, bradskande: r.alarm || r.kind === "suggest", t: this.nu(),
+    this.lagg({ ...this.uttal(r), roll: r.role, bradskande, t: this.nu(),
       styrka: effekt ? EFFEKT[effekt] ?? 1 : 1 });
   }
 
