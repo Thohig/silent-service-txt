@@ -51,7 +51,7 @@ from .periscope import PeriscopePicture
 from .reports import Quality, Report, ReportQueue
 from .scenario import Scenario
 from .sea import Sea
-from .stations import DEFAULT_STATIONS, NavigationStation, Station
+from .stations import DEFAULT_STATIONS, NavigationStation, PlotTeam, Station
 from .kamrater import SOLVED
 from .goals import NuclearFired, PeaceBroken, council_summary, report_summary
 from .theatre import task_summary
@@ -881,10 +881,10 @@ class Game:
             r["ombord"] = {"som": name, "klass": tr.classification, **self._plotted(tr)} if tr is not None else {}
 
     def _plotted(self, tr) -> dict[str, Any]:
-        """Avståndet som plottet visade just nu (`plot.overview_items`): bara ur en minst osäker lösning, framräknad till nu."""
-        sol = tr.solution
-        if sol is None or sol.quality < Quality.OSAKER:
-            return {"nm": None}
+        """Avståndet som översikten visade just nu (`PlotTeam.shown`), framräknat till nu; annars inget, och om kontakten var tappad."""
+        _, sol = PlotTeam.shown(tr, self.now)
+        if sol is None:
+            return {"nm": None, **({} if tr.held else {"tappad": True})}
         x, y = self.own_position_estimate()
         dt = (self.now - sol.t) / 3600.0
         return {"nm": round(math.hypot(sol.x + sol.state[2] * dt - x, sol.y + sol.state[3] * dt - y), 2), "kval": sol.quality.label}

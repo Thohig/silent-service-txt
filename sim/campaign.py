@@ -72,6 +72,7 @@ from .entry import entries_for, neighbours, place
 from .fishing import FishingFleet
 from .harbor import HarborDefense
 from .geo import bearing_to, distance
+from .knowledge import FOREIGN_SUBS
 from .ownship import boat_name
 from .overfart import AREA_NAMES, LEGS, ONWARD, TASK, next_step
 from .kamrater import SILENT, ComradesMixin, Deed
@@ -209,7 +210,6 @@ FRIEND_CONTACT_MAX_S = 3600         # … inte heller en kontakt vars lösning v
 FRIEND_REPORT_SIGMA_NM = 1.5        # läget i telegrammet, och så mycket osäkrare per timme som lösningen var gammal
 FRIEND_REPORT_DRIFT_KN = 4.0
 OWN_SUB_NEAR_NM = 5.0               # en rapporterad ubåt så nära en egen båt (eller 2σ) kan vara den: förs inte vidare
-FOREIGN_SUBS = ("Polaris", "atomdriven", "amerikansk")   # säkert klassad: sonarmannen hade känt igen vår egen klass
 FRIEND_REPORT_WORDS = (("jagare", "JAGARE"), ("patrullbåt", "PATRULLBÅT"), ("ubåt", "UBÅT"),
                        ("tanker", "TANKFARTYG"), ("transport", "TRANSPORTFARTYG"))    # klassningen → telegrammets ord
 RHYTHM_N = 2                # pejlade vid så många sambandstider i rad: fienden väntar på oss vid nästa

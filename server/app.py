@@ -71,7 +71,7 @@ from .handelser import EventLog, short
 from .hamnen import ClosedHarbor
 from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
 from .overfarter import EDGE_RETRY_S, Crossings
-from .omrade import (AREA_FULL, HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_ANSWER, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull,
+from .omrade import (AREA_FULL, HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_ANSWER, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull, NoAnswer,
                      AreaProcess, Areas, all_areas, data_dir, harbor_open, world_areas)
 from .omplacering import HOUR_S
 from .nybat import Ends
@@ -133,10 +133,11 @@ class LostPlace(LobbyError):
         self.lost = {"omrade": area, "bat": name, **({"stangt": closed} if closed else {})}
         if end is not None:
             how = "gick förlorad" if end == "forlorad" else "är hemkallad"
-            self.lost["slut"] = f"{how} i {where} medan ni var borta. Starpom hade befälet."
+            away = "" if post.get("ombord") else " medan ni var borta"      # han var ombord, men läste inte klart
+            self.lost["slut"] = f"{how} i {where}{away}." + (" Starpom hade befälet." if away else "")
             if post.get("facit"):
                 self.lost["facit"] = post["facit"]
-            super().__init__(f"{name} {how} i {where} medan ni var borta")
+            super().__init__(f"{name} {how} i {where}{away}")
             return
         super().__init__(f"er plats i {where} har gått till en annan kapten: ni var borta i mer än ett "
                          f"dygn och havet var fullt. {name} är hemkallad")
@@ -526,9 +527,12 @@ class Server:
         if (ban := self.bans.match("spelare", me)) is not None:
             self._refused(ban.slag, ban.hash, addr, me, key)
             raise LobbyError(banned_text(ban))
-        if first.get("sett") is True:                   # han har läst beskedet om sin förra båt till sista bladet (SF1)
+        read = first.get("sett") is True                # han har läst beskedet om sin förra båt till sista bladet (SF1)
+        if read:
             self.abandoned.told(me)
-        await self._settled(me)
+        waited = await self._settled(me, read)
+        if (await self.areas.unread(me) or waited) and read:       # beskedet kom efter kvittensen: han har redan läst det
+            self.abandoned.told(me)
         if (until := self.recalls.wait_until(me)) is not None:
             if (lost := self.abandoned.of(me)) is not None and lost.get("facit"):     # först vad som hände, sedan väntan
                 raise self._lost(me, lost)
@@ -761,19 +765,25 @@ class Server:
         """Världen som en båt i havet hör till: den förra medan kaptenerna där spelar klart. Hamnen är ingen del av den."""
         return None if key not in self.world.areas else self.world.number - self.areas.in_old_world(key)
 
-    async def _settled(self, me: str) -> None:
+    async def _settled(self, me: str, read: bool = False) -> bool:
         """Laddade spelaren om sidan medan slutet visades: den gamla anslutningen går ut (den kan vara död utan att servern märkt
-        det), och beskedet med facit hinner hit innan något annat svar ges. Förut kunde en snabb spelare få bara väntetiden."""
+        det), och beskedet med facit hinner hit innan något annat svar ges. Förut kunde en snabb spelare få bara väntetiden.
+        read: han har läst slutet, men kvittensen fastnade i den gamla anslutningen: området får veta det först, och har inget besked
+        att lämna. Sant om det fanns något att vänta på."""
         if (reading := self._reading.get(me)) is None:
-            return
+            return False
         area, c = reading
         end = time.monotonic() + SETTLE_S
         if (p := self.areas.open.get(area)) is not None:
+            if read and c in p.conns:
+                p.end_seen(c)
+                self._reading.pop(me, None)
             await self.areas.leave(p, c, False)
         while self._reading.get(me) == reading and time.monotonic() < end:
             await asyncio.sleep(0.05)
         if self._reading.get(me) == reading:
             del self._reading[me]
+        return True
 
     async def _lost_place(self, me: str, key: str, elsewhere: list[HasBoat]) -> None:
         """Har spelarens plats gått till en annan medan han var borta (7.10) får han veta det i stället för en ny båt. Har han
@@ -848,7 +858,9 @@ class Server:
                            first: dict) -> tuple[str, AreaProcess | None]:
         """Staben väljer havet åt spelaren (IN1, reglerna i `intradet.py`), och han går in där. Har han redan en båt är svaret
         dess hav och None: dit går han som vanligt. Menyns förslag gäller om havet fortfarande tar emot honom; säger ett hav nej
-        först när han är på väg in (två om den sista platsen) prövas nästa, och klienten får aldrig se det nejet (`_refusals`)."""
+        först när han är på väg in (två om den sista platsen) prövas nästa, och klienten får aldrig se det nejet (`_refusals`). En
+        frånvarandes plats tas bara när inget av haven har en ledig (`intradet.TAKES`). Svarar havet inte alls kan han ha fått en
+        båt där: då prövas inget annat hav (hellre ett nej än två båtar)."""
         if has := await self._elsewhere(me, intradet.STAFF):
             return has[0].has["omrade"], None
         if (lost := self.abandoned.of(me)) is not None:
@@ -856,25 +868,37 @@ class Server:
         seas = world_areas()
         new, last, shown = first.get("ny") is True, first.get("senast"), first.get("forslag")
         no: dict[str, str] = {}                     # haven som sagt nej → varför
+        crowded: set[str] = set()                   # haven som visade sig bara ha frånvarandes platser
         while True:
             status = self.areas.status()
             if status["kaptener"] >= status["max"]:
                 raise LobbyError(WORLD_FULL)
             shut = {k: why for k in seas if (why := self._shut(me, k)) is not None} | no
-            order = status["staben"]["ny" if new else "van"]
-            pick = next((o for o in order if o["hav"] == shown and shown not in shut), None) or intradet.choose(order, last, shut)
+            order = intradet.taken_last(status["staben"]["ny" if new else "van"], crowded)
+            pick = intradet.pick(order, shown, last, shut)
             if pick is None:
                 raise LobbyError(ALL_FULL)
-            key, staff = pick["hav"], {"skal": pick["skal"]}
+            key, staff = pick["hav"], {"skal": pick["skal"], "ledig": pick["grupp"] != intradet.TAKES}
             if isinstance(shown, str) and shown in seas and shown != key:
                 row = next(r for r in status["omraden"] if r["nyckel"] == shown)
-                staff["bytt"] = intradet.changed(shown, shut.get(shown) or intradet.closed(row) or "tar inte emot er just nu", key)
+                staff["bytt"] = intradet.changed(shown, shut.get(shown) or intradet.closed(row) or "har ingen ledig plats", key)
             self._refusals[c] = None
             area = None
             try:
                 area = await self._new_sea(key, c, player, addr, chart, offers, [], first.get("kvitterar") is True, staff)
-                await self.areas.boat_of(key, me)   # svaret kommer efter områdets ja eller nej
+                has = await self.areas.boat_of(key, me)     # svaret kommer efter områdets ja eller nej
                 refused = self._refusals.get(c)
+                if refused is not None and has is not None:         # processen dog när båten redan var sparad: den är hans
+                    raise NoAnswer
+            except NoAnswer:
+                if area is None:                    # `_new_sea` har lämnat havet
+                    raise
+                dead = area.done.is_set()
+                await self.areas.leave(area, c, False)
+                if not dead or await self.areas.boat_of(key, me) is not None:
+                    raise
+                no[key] = "svarar inte"
+                continue
             except AreaFull as e:                   # fullt redan i lobbyn, eller processen startade inte
                 no[key] = "hann bli fullt" if str(e) == AREA_FULL else "svarar inte"
                 continue
@@ -887,7 +911,10 @@ class Server:
             if refused is None:
                 return key, area
             await self.areas.leave(area, c, False)
-            no[key] = "hann bli fullt" if refused == AREA_FULL else "tar inte emot er just nu"
+            if refused == AREA_FULL and staff["ledig"] and key not in crowded:
+                crowded.add(key)                    # kanske en frånvarandes plats, om inget annat hav har en ledig
+            else:
+                no[key] = "hann bli fullt" if refused == AREA_FULL else "tar inte emot er just nu"
 
     async def _give_up(self, me: str, leaves: list[HasBoat]) -> None:
         for b in leaves:
@@ -1128,7 +1155,7 @@ class Server:
         """Områdets process: en övergiven plats har gått till en annan (7.10), eller slutet är inte läst (SF1)."""
         if post.get("slut"):
             self._reading.pop(str(post["spelare"]), None)
-        return self.abandoned.add(post["id"], post["spelare"], area, post["bat"], post.get("slut"), post.get("facit"))
+        return self.abandoned.add(post["id"], post["spelare"], area, post["bat"], post.get("slut"), post.get("facit"), post.get("ombord") is True)
 
     def _finished(self, area: str, post: dict) -> None:
         """Områdets process: en båts patrull är slut (SF1). Var och när, för nästa båt (`server/nybat.py`)."""

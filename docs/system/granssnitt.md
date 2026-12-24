@@ -12,7 +12,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
 - **Klientens startmeny** (`web/client/src/meny.ts`, sedan H2, 2026-12-21): bara haven. ER BÅT överst när spelaren har en ute
   ("Fortsätt i Karibien", markerad), annars **Gå in i världen** (IN1, markerad): staben väljer havet, och beskrivningen säger vilket och varför
   (`gaInText`, ur `staben` i `/k114/omraden`; reglerna står i `server/intradet.py`, och servern väljer på nytt vid inträdet, `docs/SERVER.md` § 3).
-  Under den **Välj hav själv** (`visaHaven`), som fäller ut världskartan (V3, `menykarta.ts`: båtarnas namn och hav,
+  Under den **Välj hav själv** (`visaHaven`; på telefonen säger knappen "Visa haven" eller "Dölj haven"), som fäller ut världskartan (V3, `menykarta.ts`: båtarnas namn och hav,
   Enter går till havet i listan; `docs/system/vyer.md`) och sedan de fyra haven (`omraden` i `ord.json`), kaptenerna i högra kolumnen och datum,
   dygn och epok i beskrivningen. I utvecklingsläget är haven alltid utfällda. `minbat.ts` minns senaste båten (`k114.hamn`:
   havet, namnet, klockan, slutrapportens mening) och vad starpom erbjudit (`k114.erbjudet`), per server och bara i webbläsaren.

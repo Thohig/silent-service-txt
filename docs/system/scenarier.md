@@ -517,7 +517,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Slutrapporten vid epokens slut har raden per båt (`contributions`), där också det orapporterade i det egna havet räknas.
   *Slutet* (SF1, `sim/facit.py`): sanningslagret antecknar per båt vem som fann den (hur, avstånd, djup, fart, kavitation, mast), sköt på och
   träffade den, provdjupet, grunden och de egna skotten (`note`, högst 80, samma fynd inom 15 min är ett). Bredvid antecknar `Game` vad plottet
-  trodde i samma sekund. `build` väljer högst fyra händelser efter utfallet: kedjan före en förlust, det egna skottet och målet, eller
+  trodde i samma sekund. (Avståndet efter översiktens villkor, `PlotTeam.shown`: en tappad kontakt har inget, och facit säger att den var tappad.) `build` väljer högst fyra händelser efter utfallet: kedjan före en förlust, det egna skottet och målet, eller
   det närmaste fienden kom. Bara vår båts läge, som havets del; en annan spelares båt nämns med båtens namn.
   *Ett läge i alla haven:* på servern bestämmer lobbyn läget (`server/varldslaget.py`), och epoken är *ledd* (`Epoch.led`): den
   byter bara läge på världens order (`WorldTheatre.world_state`, `Epoch.follow`; genom `Room.world_state`, i rummets journal).

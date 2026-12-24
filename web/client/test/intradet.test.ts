@@ -45,6 +45,17 @@ describe("stabens val", () => {
 });
 
 describe("raderna", () => {
+  it("telefonens knapp under Välj hav själv säger vad den gör", async () => {
+    const { m } = await meny(lage([v("norska")]), { telefon: true });
+    const knapp = () => m.el.querySelector<HTMLElement>(".utfalld button")!;
+    m.markeraId("_valj_hav");
+    expect(knapp().textContent).toBe("Visa haven");
+    knapp().click();
+    expect([knapp().textContent, m.markerad]).toEqual(["Dölj haven", "_valj_hav"]);
+    knapp().click();
+    expect(knapp().textContent).toBe("Visa haven");
+  });
+
   it.each([false, true])("ett val, med havet och skälet; haven först när de fälls ut (telefon: %s)", async (telefon) => {
     const { m, ga, staben, syns, enter } = await meny(lage([v("norska")], [v("karibien")]), { telefon });
     expect(syns()).toEqual(["_ga_in", "_valj_hav"]);

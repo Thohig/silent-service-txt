@@ -172,8 +172,31 @@ def test_a_captain_aboard_when_the_process_died_is_told_too(tmp_path):
     _frames(a)
     a.save()
     b = _area(tmp_path, "karibien")
-    b.enter(2, new_key())
-    assert len(_posts(_frames(b), "t")) == 1 and not _posts(_frames(b), "t")
+    (post,) = b.taken.values()
+    assert b.enter(2, me) == [(-1, "t", json.dumps(post)), (2, "b", "")]        # han går in först: beskedet, ingen ny båt
+    assert post["ombord"] and post["facit"]["rubrik"] and not _posts(_frames(b), "t")
+    assert str(LostPlace({**post, "omrade": "karibien"})) == f"{post['bat']} gick förlorad i Karibien"
+    b.told(post["id"])                                              # lobbyn har beskedet: nu får han en ny båt
+    assert _hello(b.enter(3, me))["new_boat"]
+
+
+def test_an_unread_end_survives_that_the_sea_is_rebuilt(tmp_path):
+    from test_varldsdatum import World2, _away
+    w = World2(tmp_path)
+    a, me = w.open("karibien"), new_key()
+    a.acks.add(1)
+    a.enter(1, me)
+    _lose(a, a.conns[1].n)
+    _frames(a)
+    a.conns.clear()                                                 # processen dog: `leave` kördes aldrig
+    a.room.release(a.room.seats[a.owners.index(owner(me))])
+    _away(a, 9)
+    assert a.summary()["slut_olast"] == [owner(me)]
+    w.reach(60 * 3600)
+    b = w.open("karibien", seed=9)
+    (post,) = b.taken.values()
+    assert b.rebuilt and post["spelare"] == owner(me) and post["ombord"] and post["slut"] == "forlorad"
+    assert b.enter(2, me)[-1] == (2, "b", "")
 
 
 def test_the_old_boat_is_his_wherever_the_last_one_ended(tmp_path):
@@ -294,3 +317,45 @@ def test_a_quick_reload_waits_for_the_notice(lobby):  # noqa: F811
         late.start()                                # den gamla anslutningen är kvar: servern har inte märkt att sidan laddats om
         assert _answer(_ws(stack, addr, "clyde", key, kvitterar=True))["borta"]["facit"] == facit
         assert me not in srv._reading
+
+
+@pytest.mark.slow
+def test_an_end_read_on_a_dead_connection_is_not_told_again(lobby):  # noqa: F811
+    """Ledningen är tyst men inte bruten: kvittensen kom aldrig fram, och den nya anslutningen säger att han har läst slutet."""
+    addr, srv, _ = lobby
+    key = new_key()
+    with contextlib.ExitStack() as stack:
+        assert _answer(_ws(stack, addr, "karibien", key, kvitterar=True))["hello"]
+        area = srv.areas.open["karibien"]
+        seen, real = [], area.end_seen
+        area.end_seen = lambda c: (seen.append(c), real(c))
+        srv._finished("karibien", {"spelare": owner(key), "x": 1.0, "y": 1.0, "id": "s1", "epok": srv.world.number})
+        t = time.monotonic()
+        assert "hello" in _answer(_ws(stack, addr, "karibien", key, kvitterar=True, sett=True))
+        assert seen and time.monotonic() - t < 7 and owner(key) not in srv._reading and srv.abandoned.of(owner(key)) is None
+        # … också när beskedet redan var på väg
+        srv._reading[owner(key)] = ("karibien", 999)
+        late = threading.Timer(0.5, srv._taken, ("karibien", {"id": "t1", "spelare": owner(key), "bat": "B-4", "slut": "slut"}))
+        late.start()
+        assert "borta" not in _answer(_ws(stack, addr, "karibien", key, kvitterar=True, sett=True))
+        assert srv.abandoned.of(owner(key)) is None
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("sea", ("karibien", "staben"))
+def test_after_a_restart_the_captain_gets_the_notice_and_not_a_new_boat(lobby, sea):  # noqa: F811
+    """Datorn startade om medan han läste slutet: beskedet också om staben hade valt ett annat hav."""
+    addr, srv, root = lobby
+    a, key = _area(root, "karibien"), new_key()
+    a.world = srv.world.message("karibien")
+    a.epoch = srv.world.number
+    a.acks.add(1)
+    a.enter(1, key)
+    _lose(a, a.conns[1].n)
+    _frames(a)
+    a.save()
+    a._write_summary()
+    with contextlib.ExitStack() as stack:
+        no = _answer(_ws(stack, addr, sea, key, kvitterar=True, ny=False, senast="karibien", forslag="norska"))
+        assert no["borta"]["facit"] and "medan ni var borta" not in no["error"], no
+        assert _answer(_ws(stack, addr, "norska", key, kvitterar=True, sett=True))["hello"]["new_boat"]

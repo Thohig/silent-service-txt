@@ -95,7 +95,7 @@ MOBIL = {
                "rummet": "Avdelningarna", "kartan": "Världskartan",
                "almanackan": "Almanackan: {datum}.", "overfart": "Överfarten", "pavag": "{bat} är på väg", "tak": "Högst {tak}×: ni ligger främst i världen.",
                "vantar": "{bat} väntar vid kanten"},
-    "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
+    "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "visa_haven": "Visa haven", "dolj_haven": "Dölj haven", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
              "farger": "Spelets vyer i ljusa eller mörka färger. Orden färger, sjökort ljust och sjökort mörkt gör samma "
                        "sak i spelet."},
 }

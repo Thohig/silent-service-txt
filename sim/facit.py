@@ -189,7 +189,7 @@ def _belief(r: Row, said_of: set[str], heard: set[str]) -> str:
     heard.add(r["sid"])
     said = f"Ombord var det {b['som']}, {b['klass']}"
     if not plot:
-        return f"{said}. Avståndet var okänt."
+        return f"{said}. " + ("Kontakten var tappad och avståndet okänt." if b.get("tappad") else "Avståndet var okänt.")
     return f"{said}. {plot}, sant {nm(r['nm'])}." if "nm" in r else f"{said}. {plot}."
 
 

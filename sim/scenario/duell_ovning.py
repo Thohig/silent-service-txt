@@ -86,7 +86,7 @@ def duel_drill_room(rng: random.Random) -> list[Scenario]:
         scenarios.append(Scenario(
             world, _crew(), order, DRILL_CLOCK,
             known_positions=[(f"{other} vid start", kx, ky, DRILL_SIGMA_NM, 0, None, True)],
-            area_name=f"övningsområde {AREA}", boat_name=name, armament=DRILL_ARMAMENT, nuclear_order="forbidden",
+            area_name=f"övningsområde {AREA}", boat_name=name, armament=DRILL_ARMAMENT, drill=True, nuclear_order="forbidden",
             outcome_text={
                 "duel_won": f"Övningsledningen: {name}s övningstorped gick under {other}. "
                             f"{name} har vunnit övningsduellen.",

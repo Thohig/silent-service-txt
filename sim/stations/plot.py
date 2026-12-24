@@ -412,25 +412,33 @@ class PlotTeam(Station):
         return items
 
     # --- översikten ---------------------------------------------------------------
+    @staticmethod
+    def shown(tr, now: int) -> tuple[bool, Solution | None]:
+        """Översiktens villkor: (står kontakten i tabellen, lösningen som dess avstånd visas ur). Avståndet visas ur en minst
+        osäker lösning på ett hållet fartyg som kan vara ett hot, eller på ett klassat handelsfartyg eller ett eget. Facit
+        (`Game._plotted`) frågar här: det säger aldrig ett avstånd som kaptenen inte såg."""
+        if tr.sunk or not tr.observations or not tr.held and now - tr.observations[-1].t > FORGET_S:
+            return False, None
+        sol = tr.solution
+        good = sol is not None and sol.quality >= Quality.OSAKER and (tr.threat or tr.civil or tr.friendly)
+        return True, sol if good else None
+
     def overview_items(self) -> list:
         """Kontakttabellen: varje kontakt plottet har en bäring på (tappade i FORGET_S), med
         lösningen framräknad till nu där sjökortet visar den (≥ osäker), som på kortet."""
         rows: list = []
         own_x, own_y = self.game.own_position_estimate()
         for tr in self.game.knowledge.tracks.values():
-            if tr.sunk or not tr.observations:
+            listed, shown = self.shown(tr, self.now)
+            if not listed:
                 continue
             o = tr.observations[-1]
             age = self.now - o.t
-            if not tr.held and age > FORGET_S:
-                continue
             drift = bearing_drift([(b.t, b.bearing) for b in tr.observations if b.source == "sonar"],
                                   self.now) if tr.held else None
             row = ContactRow(tr.designation, track_kind(tr), tr.classification, tr.class_quality,
                              tr.held, o.bearing, age, drift=drift)
-            sol = tr.solution
-            if sol is not None and sol.quality >= Quality.OSAKER and \
-                    (tr.threat or tr.civil or tr.friendly):
+            if (sol := shown) is not None:
                 dt = (self.now - sol.t) / 3600.0
                 x, y = sol.x + sol.state[2] * dt, sol.y + sol.state[3] * dt
                 dx, dy = x - own_x, y - own_y
@@ -438,8 +446,8 @@ class PlotTeam(Station):
                     row, bearing=norm360(math.degrees(math.atan2(dx, dy))), bearing_age_s=0,
                     range_nm=math.hypot(dx, dy), course=sol.course, speed=sol.speed,
                     quality=sol.quality)
-            elif sol is not None:
-                row = dataclasses.replace(row, quality=sol.quality)
+            elif tr.solution is not None:
+                row = dataclasses.replace(row, quality=tr.solution.quality)
             rows.append(row)
         return rows
 
