@@ -166,3 +166,9 @@ export function avdelningslarm(sv: SystemsView): HTMLElement | null {
     ...avd.map((a) => el("div", `instr t-${a.state}`, el("span", "marke", MARKEN[a.state] ?? " "),
       el("span", "etikett", `${a.no} ${a.name}`), el("span", "text", a.note)))) : null;
 }
+
+/** Så många mätare och avdelningar i varning eller fara; i det stora rutnätet står sambandet i uppdraget. */
+export function antalLarm(sv: SystemsView, stor: boolean): number {
+  const m = sv.items.filter((i): i is Gauge => i._typ === "Gauge").filter((g) => !(stor && g.panel === ALLTID));
+  return [...m, ...sv.items.filter((i): i is Compartment => i._typ === "Compartment")].filter((i) => allvar(i.state) >= VARNING).length;
+}

@@ -22,7 +22,7 @@ import type { Klickorder } from "./instrumentorder";
 import { Knappar } from "./knappar";
 import { Kontaktknappar } from "./kontaktknappar";
 import { KLICKPANEL } from "./vyord";
-import { ALLTID, ALLVAR, avdelningslarm, avvikelser, falla, falldaRader, matare, NORMALA, rorRaderFor, ritaTavla } from "./systemtavla";
+import { ALLTID, ALLVAR, antalLarm, avdelningslarm, avvikelser, falla, falldaRader, matare, NORMALA, rorRaderFor, ritaTavla } from "./systemtavla";
 
 const SLAG = ["threat", "contact", "civil", "benign", "friendly"];
 const DRIFT_STILLA = 0.3;
@@ -238,7 +238,7 @@ export class Tavla {
 
   /** Raderna i larmlistan utan rubriken: larmen och, i det mindre fönstret, raden med de lugna panelerna. */
   get platta(): number {
-    return this.sv ? larmen(this.sv, this.smal) + (this.smal ? 0 : falla(this.sv, 0).fallda.length ? 1 : 0) : 0;
+    return this.sv ? antalLarm(this.sv, this.smal) + (this.smal ? 0 : falla(this.sv, 0).fallda.length ? 1 : 0) : 0;
   }
 
   visa(sv: SystemsView): void {
@@ -285,7 +285,7 @@ export class Tavla {
   }
 
   private lage(platt: boolean): void {
-    const n = platt ? larmen(this.sv!, this.smal) : 0;
+    const n = platt ? antalLarm(this.sv!, this.smal) : 0;
     this.el.classList.toggle("platt", platt);
     this.el.classList.toggle("lugn", platt && !n);
     this.el.classList.toggle("smal", this.smal);
@@ -301,11 +301,6 @@ function larmrubrik(antal: HTMLElement, rest: HTMLElement): HTMLElement {
 }
 
 const LARM = ".instr:is(.t-fara, .t-varning)";
-/** Mätarna och avdelningarna i varning eller fara; i det stora rutnätet står sambandet i uppdraget. */
-function larmen(sv: SystemsView, stor: boolean): number {
-  return sv.items.filter((i) => (i._typ === "Gauge" && !(stor && i.panel === ALLTID) || i._typ === "Compartment") && (ALLVAR[i.state] ?? 0) >= ALLVAR["varning"]!).length;
-}
-
 /** Raderna i en panel får dess namn efter sig: det syns i larmlistan, där rubrikerna inte står. */
 function medPanelnamn(p: HTMLElement): HTMLElement {
   const namn = p.dataset["panel"];
