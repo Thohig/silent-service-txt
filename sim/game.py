@@ -234,8 +234,8 @@ class Game:
         if self.suggestion is not None:
             order, text, t = self.suggestion
             self.suggestion = (new := self.own_words(order), text.replace(order, new), t)
-        # rapporterna i kön, och de som just levererats (texten är färdig)
-        for r in [*self.queue.queued(), *getattr(self, "_due_now", ())]:
+        # rapporterna i kön, de som just levererats (texten är färdig) och förslaget som väntar bakom ett viktigare
+        for r in [*self.queue.queued(), *getattr(self, "_due_now", ()), *filter(None, (self.held,))]:
             r.text = text_without_orders(r.__dict__, self.own_words)
             if r.type == "order.did_you_mean":
                 r.data["order"] = self.own_words(r.data["order"])

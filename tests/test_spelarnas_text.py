@@ -271,6 +271,22 @@ def test_an_older_sea_saved_the_second_the_report_was_said_loses_the_words(monke
     _forgotten(state)
 
 
+def test_an_older_sea_with_the_question_waiting_behind_an_alarm_loses_the_words(monkeypatch):
+    """Frågan väntar i `Game.held` medan larmet står, och ställs när havet öppnats."""
+    from sim.game import Game
+    g = _patrol()
+    with monkeypatch.context() as m:
+        _before(m)
+        g.suggestion, g.suggestion_alarm = ("djup 120", "Djup 120!", g.now), True
+        g.command(f"kurs mott {WORD}")
+        _run(g, 9)
+        assert g.held is not None and WORD in g.held.data["order"]
+        state = json.loads(json.dumps(g.sea.to_state()))
+    _forgotten(state)
+    h = Game.from_state(state)
+    assert "order.did_you_mean" in [t for _, t, _ in _run(h, 60)] and f"kurs mot {UNREADABLE}" in h.suggested_at
+
+
 def test_the_journal_forgets_the_orders_older_than_the_oldest_copy(tmp_path, real):
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=3, now=0.0)
