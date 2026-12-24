@@ -11,7 +11,8 @@
   - **Efteråt säger han varför de kom:** "troligen" när de har oss, "kanske" när en ny jagare hörs nära platsen. Om de pejlat oss
     vet han aldrig, och en enda kort sändning får inte skulden. Har ni skjutit eller pingat strax före, eller var jagaren där redan, säger
     han inget eller bara "kanske".
-  - **Uppgiftens rapport hålls kort:** blir hela rapporten 60 s eller mer föreslår radion bara kontakten staben frågat om (34 s).
+  - **Uppgiftens rapport hålls kort:** blir hela rapporten 60 s eller mer föreslår radion bara kontakten staben frågat om (34 s),
+    och spaningens rapport om styrkan får högst tre kontakter (58 s).
 - **Var:** `sim/pejlplatsen.py` (regeln, delad), `campaign.py` (`_spot`, `_search`, `_second`), `stations/radio/spot.py` (varningen,
   frågan, förklaringen).
 - **Kalibrering:** 1 152 spel, alla fyra hav, kris och krig. Den som sänder normalt märker inget (förluster 3 ⇒ 3 av 192). Den som sänder tätt

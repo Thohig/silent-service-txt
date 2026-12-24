@@ -73,8 +73,22 @@ class SendingMixin:
             if self.scouting():             # styrkan först: fem får plats
                 found = sorted(found, key=lambda c: not self._of_the_force(c))
             r = dataclasses.replace(r, contacts=tuple(found[:MAX_CONTACTS]))
+            if r.duration_s >= LONG_S and self.scouting() and self._spots():
+                r = self._under_long(r)
         elif kind == "contact" and not r.contacts and self.world.epoch is not None:      # styrkan vi antecknat men tappat: `sänd rapport S-x` duger
             r = dataclasses.replace(r, contacts=tuple(c for c in self._kept_force() if c.designation == target)[:1])
+        return r
+
+    def _under_long(self, r: SentReport) -> SentReport:
+        """Spaningens rapport utan det som gör den så lång att de pejlar oss säkert och söker här (RA5). Flera kontakter får plats (tre är 58 s):
+        vilken av dem som är styrkan vet plottet inte säkert. Styrkans fartyg först, de vi hör nu före de gamla, transporterna före
+        eskorten: en ensam jagare nära kan höra till någon annan."""
+        tracks = self.game.knowledge.tracks
+        best = sorted(r.contacts, key=lambda c: (not self._of_the_force(c), self.now - c.t > LOST_RECENT_S,
+                                                 not is_big_ship(tracks[c.designation]), -int(c.quality)))
+        while r.duration_s >= LONG_S and len(best) > 1:
+            best.pop()
+            r = dataclasses.replace(r, contacts=tuple(best))
         return r
 
     def _of_the_force(self, c: ReportedContact, sigma: float = 0.0) -> bool:

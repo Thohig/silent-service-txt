@@ -393,3 +393,17 @@ def test_a_yes_to_the_crews_advice_is_remembered_as_theirs(g):
     g.accepting = False
     _run(g, 60)
     assert radio._sent_advised == (radio._sent_from[-1].t,)
+
+
+def test_the_scouting_report_keeps_the_ships_most_likely_to_be_the_force(g, monkeypatch):
+    """Med bara en kontakt blev det en gång fel jagare, och uppgiften missad: tre ryms, transporterna vi hör nu först."""
+    from sim.dispatch import SentReport, ReportedContact
+    radio, k = g.station(RadioStation), g.knowledge
+    monkeypatch.setattr(radio, "_of_the_force", lambda c, sigma=0.0: c.designation != "S-6")
+    cs = []
+    for i, (word, age) in enumerate((("jagare", 0), ("stort fartyg", 3600), ("jagare", 60), ("stort fartyg", 60), ("stort fartyg", 0)), 1):
+        k.tracks[f"S-{i}"] = ContactTrack(f"S-{i}", g.now, word, Quality.GOD)
+        cs.append(ReportedContact(f"S-{i}", word, 0.0, 0.0, 90.0, 12.0, Quality.GOD, g.now - age))
+    r = SentReport(g.now, "full", (0.0, 0.0, 0.5), tuple(cs))
+    out = radio._under_long(r)
+    assert [c.designation for c in out.contacts] == ["S-4", "S-5", "S-1"] and out.duration_s < pejlplatsen.LONG_S <= r.duration_s

@@ -63,7 +63,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   örlogsfartyg vi redan hade kan ha hittat oss. Har vi själva skjutit, pingat eller setts i ytläge timmen före, eller är det en kontakt från före
   sändningen som pingar, säger han inget. "Nästa gång kort" lovar han bara när kaptenen själv beordrade en lång sändning, och rådet att gå
   8 sjömil ges inte när ordern säger var vi ska vara (posten, fyrarna, råken, inspelningen). Blir hela rapporten till en uppgift 60 s eller mer
-  föreslår han bara kontakten uppgiften gäller (`sänd rapport om S-x`, 34 s): staben räknar en kontakt. I passen gäller inget av detta. Om
+  föreslår han bara kontakten uppgiften gäller (`sänd rapport om S-x`, 34 s): staben räknar en kontakt. Spaningens rapport
+  om styrkan får i stället de kontakter som ryms under 60 s (tre, 58 s; `_under_long`): plottet vet inte säkert vilken som är styrkan. I passen gäller inget av detta. Om
   nätet pejlat oss vet han aldrig, och en enda kort sändning får aldrig skulden. Avledningens rapport (KM2) räknas inte ombord.
   Före fönstret väntar radion på djupet (`radio.wait`, inget förslag att gå upp, inte heller vakthavandes påminnelse
   vid tystnad) när plottet har ett hot inom 5 nm (`RADIO_SAFE_NM`; jagare och ubåtar också på dålig lösning, då
