@@ -13,7 +13,7 @@ const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
 const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;             // i utvecklingsläget (7.6)
 
 /** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
- * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen, och fartygens konturer
+ * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen, sjökortets omgivning (`sjokort/`, SK1) när kortet slås upp, och fartygens konturer
  * (`siluetter.json`) när spelets skärm öppnas, och menyns sida om det servern sparar (`sparas.js`, SP1) när raden öppnas: provet nedan
  * ser att startsidan inte hämtar dem.
  * `social-preview.png` hämtar spelaren aldrig: bara länken till bilden står i sidans `og:image`, för andra sidors förhandsvisning. */
@@ -23,7 +23,7 @@ function klientensStorlek(): { byte: number; filer: string[] } {
     for (const f of readdirSync(dir)) {
       const p = join(dir, f);
       if (statSync(p).isDirectory()) {
-        if (f !== "py" && f !== "ljud" && f !== "kort") ga(p, `${rel}${f}/`);
+        if (f !== "py" && f !== "ljud" && f !== "kort" && f !== "sjokort") ga(p, `${rel}${f}/`);
       } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE") && f !== "siluetter.json" && f !== "sparas.js"
         && f !== "social-preview.png") filer.push(`${rel}${f}`);
     }
@@ -73,10 +73,11 @@ test("storleken och starttiden", async ({ page }, info) => {
   console.log(`${info.project.name} klienten utan workern: ${mb(byte)} (${filer.join(", ")})`);
   expect(byte, "klienten utan workern under 1 MB (BYTET.md § 4, punkt 8)").toBeLessThan(1e6);
   const per = hamtat(page);
-  let konturer = 0, sparas = 0;
+  let konturer = 0, sparas = 0, sjokort = 0;
   page.on("request", (r) => {
     if (r.url().endsWith("/siluetter.json")) konturer++;
     if (r.url().endsWith("/sparas.js")) sparas++;
+    if (r.url().includes("/sjokort/")) sjokort++;
   });
   const start = Date.now();
   await page.goto(`/?utveckling=1&${NERE}`);
@@ -85,6 +86,7 @@ test("storleken och starttiden", async ({ page }, info) => {
   const meny = (Date.now() - start) / 1000;
   expect(konturer, "startsidan hämtar inte fartygens konturer").toBe(0);
   expect(sparas, "startsidan hämtar inte sidan om det servern sparar").toBe(0);
+  expect(sjokort, "startsidan hämtar inte sjökortets omgivning").toBe(0);
   await rad.dblclick();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
   expect(konturer, "konturerna hämtas när spelet börjar").toBe(1);
