@@ -255,6 +255,9 @@ def test_cancelled_in_the_middle_the_live_heads_go_back_on(how):
     else:
         sea.rest(1)
     left = games if how == "kriget" else games[:1]
+    from sim.stations.passage import PassageStation
+    for g in left:                      # den hemliga ordern är läst: staben väntar inte längre (`passage.ORDERS_S`)
+        g.station(PassageStation).orders_t = None
     from sim.norska import RIVAL_AWAY_S
     from sim.theatre import STEP_S
     for _ in range(RIVAL_AWAY_S // STEP_S + 2):

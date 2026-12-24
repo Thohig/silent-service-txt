@@ -11,6 +11,7 @@ from sim.game import Game
 from sim.geo import distance
 from sim.ownship import boat_name
 from sim.samarbete import ANSWER_S, APART_NM, AWAY_S, CONVOY, DECOY, DIVERT, EVERY_S, GUARD, SPOT, CoopAsk
+from sim.stations.passage import PassageStation
 from sim.stations.radio import RadioStation
 from sim.theatre import STEP_S
 from sim.uppdrag import POST
@@ -35,6 +36,8 @@ def _pair_sea(key="karibien", phase=PEACE, staff=False, seed=1, nm=14.0):
         b.known = (x.boat.state.x, x.boat.state.y, 0.3, sea.world.time)
     th.tasks.clear()
     th.setup_t.clear()
+    for x in games:                     # den hemliga ordern är läst: staben väntar inte längre (`passage.ORDERS_S`)
+        x.station(PassageStation).orders_t = None
     return sea, games, th
 
 

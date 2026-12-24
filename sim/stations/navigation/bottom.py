@@ -40,7 +40,6 @@ from .common import (
     SHOAL_CHECK_S,
     SHOAL_LOOK_MIN,
     SHOAL_LOOK_MIN_NM,
-    SHOAL_MARGIN_M,
     SOUNDING_TRUST_S,
     UNSTICK_AHEAD_KN,
     UNSTICK_CLEAR_S,
