@@ -1,0 +1,209 @@
+13 jobb klara, 3 fallna
+  success    e2e (webkit)
+  success    pytest (5)
+  success    e2e (chromium 1/2)
+  success    klient
+  failure    pytest (1)
+  success    pytest (2)
+  success    e2e (chromium 2/2)
+  failure    pytest (3)
+  success    sparprov / sparprov
+  failure    pytest (4)
+  success    pytest (6)
+  success    e2e (firefox)
+  skipped    bilder
+
+== pytest (1): failure, 1 fallna tester
+  FAILED tests/test_medbatar.py::test_b_no_torpedo_after_the_target_has_gone_to_a_player[False-902] - AssertionError: assert False is not False
+  -- slutet av loggen
+  bringing up nodes...
+  bringing up nodes...
+  
+  ............................F........................................... [ 10%]
+  ........................................................................ [ 21%]
+  ........................................................................ [ 31%]
+  ........................................................................ [ 42%]
+  ........................................................................ [ 52%]
+  ........................................................................ [ 63%]
+  ........................................................................ [ 74%]
+  ........................................................................ [ 84%]
+  ........................................................................ [ 95%]
+  .................................                                        [100%]
+  =================================== FAILURES ===================================
+  ______ test_b_no_torpedo_after_the_target_has_gone_to_a_player[False-902] ______
+  [gw1] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+  seed = 902, taken = False
+  
+      @pytest.mark.slow
+      @pytest.mark.parametrize("seed", [902, 906])
+      @pytest.mark.parametrize("taken", [False, True])
+      def test_b_no_torpedo_after_the_target_has_gone_to_a_player(seed, taken):
+          """Spelaren får målet mitt i anfallet, när medbåten redan bestämt sig: vapnen prövas i skottögonblicket. Utan det skjuter hon."""
+          sea, games, th, bots, t = _attack(seed)
+          if taken:
+              me = th.assignment(games[0].boat)
+              th._give(me, t)
+              medbatar.give_way(th, sea.world, me)
+          _run(games, bots, 240)
+          assert bots[1].skjuter and bots[1].vapen is not taken
+  >       assert bool(_torpedoes(sea, games[1].boat)) is not taken
+  E       AssertionError: assert False is not False
+  E        +  where False = bool([])
+  E        +    where [] = _torpedoes(<sim.sea.Sea object at 0x7f0623398980>, OwnShip(id='OWN2', kind='submarine', state=ShipState(x=38.54611611400655, y=7.081272629377499, course=304.0, speed=4, ...alse, ordered_astern=False, brake_accel=0.15, astern_turn=0.3333333333333333), side='own', sunk=False, 
+  E        +      where OwnShip(id='OWN2', kind='submarine', state=ShipState(x=38.54611611400655, y=7.081272629377499, course=304.0, speed=4, ...alse, ordered_astern=False, brake_accel=0.15, astern_turn=0.3333333333333333), side='own', sunk=False, has_radar=False) = <sim.game.Game object at 0x7f062339
+  
+  tests/test_medbatar.py:152: AssertionError
+  ============================= slowest 15 durations =============================
+  368.74s call     tests/test_hamnen.py::test_all_boats_leave_the_quay_without_touching_each_other_or_the_ground
+  112.49s call     tests/test_campaign.py::test_what_moves_follows_the_calendar_not_the_boat
+  109.04s call     tests/test_overfart.py::test_only_yes_takes_the_boat_out_of_every_area[2]
+  96.85s call     tests/test_campaign.py::test_what_passes_out_of_reach_comes_as_intelligence_once[3-4]
+  83.78s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[konvoj-2]
+  71.60s call     tests/test_granser.py::test_the_fuzz_test_finds_nothing
+  61.77s call     tests/test_state.py::test_a_world_patrol_with_two_boats_is_saved_with_both
+  52.68s call     tests/test_current.py::test_strommen_mats_upp_arligt_over_froen
+  32.26s call     tests/test_training.py::test_yes_bot_gets_out_and_completes_the_programme[1]
+  28.89s call     tests/test_botkapten.py::test_takes_the_boat_to_the_next_area[clyde-norska]
+  28.08s call     tests/test_hamnen.py::test_the_trial_is_done_with_only_yes[2]
+  27.34s call     tests/test_knowledge_prune_game.py::test_pruning_does_not_change_the_game
+  25.21s call     tests/test_barents_varld.py::test_hours_under_the_ice_bring_the_hunter_submarine_and_no_one_is_caught_in_the_ice
+  21.78s call     tests/test_state.py::test_every_scenario_saved_at_three_times_goes_on_the_same[duell-kort]
+  20.44s call     tests/test_sambandstider.py::test_the_radio_asks_for_periscope_depth_before_a_report_time_and_the_cable_otherwise[2]
+  =========================== short test summary info ============================
+  FAILED tests/test_medbatar.py::test_b_no_torpedo_after_the_target_has_gone_to_a_player[False-902] - AssertionError: assert False is not False
+   +  where False = bool([])
+   +    where [] = _torpedoes(<sim.sea.Sea object at 0x7f0623398980>, OwnShip(id='OWN2', kind='submarine', state=ShipState(x=38.54611611400655, y=7.081272629377499, course=304.0, speed=4, ...alse, ordered_astern=False, brake_accel=0.15, astern_turn=0.3333333333333333), side='own', sunk=False, has_rada
+   +      where OwnShip(id='OWN2', kind='submarine', state=ShipState(x=38.54611611400655, y=7.081272629377499, course=304.0, speed=4, ...alse, ordered_astern=False, brake_accel=0.15, astern_turn=0.3333333333333333), side='own', sunk=False, has_radar=False) = <sim.game.Game object at 0x7f0623398da0>.bo
+  1 failed, 680 passed in 421.42s (0:07:01)
+  ##[error]Process completed with exit code 1.
+
+== pytest (3): failure, 1 fallna tester
+  FAILED tests/test_intradet.py::test_a_sea_that_hangs_never_gives_a_second_boat[True] - KeyError: 'hello'
+  -- slutet av loggen
+  monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2df69bb5f0>
+  dead = True
+  
+      @pytest.mark.slow
+      @pytest.mark.usefixtures("_many")
+      @pytest.mark.parametrize("dead", [False, True])
+      def test_a_sea_that_hangs_never_gives_a_second_boat(lobby, monkeypatch, dead):  # noqa: F811
+          """Processen hänger längre än svarstiden när han just gått in: han får ett nej, och aldrig en båt till i ett annat hav. Är
+          den död (och ingen båt sparad) prövas nästa hav."""
+          addr, srv, _ = lobby
+          monkeypatch.setattr(omrade, "ASK_TIMEOUT_S", 2.0)
+          real, hung = srv.areas.enter, []
+  
+          async def enter(key, *a, **kw):
+              p = await real(key, *a, **kw)
+              if not hung:
+                  hung.append(key)
+                  if not dead:
+                      await asyncio.wait_for(p.loaded.wait(), 30)
+                      os.kill(p.proc.pid, signal.SIGSTOP)
+                      asyncio.get_running_loop().call_later(4, os.kill, p.proc.pid, signal.SIGCONT)
+                  else:
+                      p.proc.kill()
+              return p
+          monkeypatch.setattr(srv.areas, "enter", enter)
+          key = new_key()
+          with contextlib.ExitStack() as st:
+              first = _in(st, addr, key, ny=True, forslag="karibien")
+              assert hung == ["karibien"]
+              if dead:
+  >               assert first["hello"]["area"] in ("norska", "clyde") and first["hello"]["bytt"].startswith("Karibien svarar inte")
+                         ^^^^^^^^^^^^^^
+  E               KeyError: 'hello'
+  
+  tests/test_intradet.py:302: KeyError
+  =============================== warnings summary ===============================
+  tests/test_andringar.py::test_the_log_is_in_step
+    /home/runner/work/silent-service-txt/silent-service-txt/tests/test_andringar.py:23: UserWarning: 4 poster i docs/andringar/ byggs in vid hopslagningen: python3 docs/andringar/bygg.py
+      warnings.warn(f"{len(left)} poster i docs/andringar/ byggs in vid hopslagningen: python3 docs/andringar/bygg.py")
+  
+  -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+  ============================= slowest 15 durations =============================
+  310.40s call     tests/test_varldsdatum.py::test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed[karibien]
+  194.44s call     tests/test_norska_varld.py::test_the_passive_boat_hears_the_sea_and_lives_the_first_watch
+  188.31s call     tests/test_anslutningsprov.py::test_bots_that_drop_log_out_and_change_keys_break_no_rule
+  130.38s call     tests/test_clyde.py::test_recording_with_the_crews_tools_over_seeds
+  117.25s call     tests/test_current.py::test_besticket_blir_battre_med_strommen
+  78.08s call     tests/test_war_patrol.py::test_war_patrol_runs_to_an_end_without_errors
+  71.65s call     tests/test_stridslarm.py::test_the_minutes_against_the_truth_over_seeds
+  55.06s call     tests/test_omplacering.py::test_three_captains_vote_through_the_server
+  53.11s call     tests/test_training.py::test_short_variant_with_a_captain_who_fires
+  45.52s call     tests/test_botkapten.py::test_goes_home_when_called
+  41.25s call     tests/test_chartfile.py::test_the_fixed_parts_keep_their_numbers_when_the_tables_forget
+  38.59s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[jagade-2]
+  34.99s call     tests/test_hamnen.py::test_the_trial_is_done_with_only_yes[3]
+  34.61s call     tests/test_fienden_soker.py::test_the_search_widens_outward_and_the_group_gives_up_when_its_time_is_out[1]
+  34.47s call     tests/test_clydes_uppdrag.py::test_the_crew_that_waits_gets_its_tape[3]
+  =========================== short test summary info ============================
+  FAILED tests/test_intradet.py::test_a_sea_that_hangs_never_gives_a_second_boat[True] - KeyError: 'hello'
+  1 failed, 680 passed, 1 warning in 716.91s (0:11:56)
+  ##[error]Process completed with exit code 1.
+
+== pytest (4): failure, 1 fallna tester
+  FAILED tests/test_medbatar.py::test_b_no_torpedo_after_the_target_has_gone_to_a_player[False-906] - AssertionError: assert False is not False
+  -- slutet av loggen
+  bringing up nodes...
+  bringing up nodes...
+  
+  ............................F........................................... [ 10%]
+  ........................................................................ [ 21%]
+  ........................................................................ [ 31%]
+  ........................................................................ [ 42%]
+  ........................................................................ [ 52%]
+  ........................................................................ [ 63%]
+  ........................................................................ [ 74%]
+  ........................................................................ [ 84%]
+  ........................................................................ [ 95%]
+  ................................                                         [100%]
+  =================================== FAILURES ===================================
+  ______ test_b_no_torpedo_after_the_target_has_gone_to_a_player[False-906] ______
+  [gw0] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+  seed = 906, taken = False
+  
+      @pytest.mark.slow
+      @pytest.mark.parametrize("seed", [902, 906])
+      @pytest.mark.parametrize("taken", [False, True])
+      def test_b_no_torpedo_after_the_target_has_gone_to_a_player(seed, taken):
+          """Spelaren får målet mitt i anfallet, när medbåten redan bestämt sig: vapnen prövas i skottögonblicket. Utan det skjuter hon."""
+          sea, games, th, bots, t = _attack(seed)
+          if taken:
+              me = th.assignment(games[0].boat)
+              th._give(me, t)
+              medbatar.give_way(th, sea.world, me)
+          _run(games, bots, 240)
+          assert bots[1].skjuter and bots[1].vapen is not taken
+  >       assert bool(_torpedoes(sea, games[1].boat)) is not taken
+  E       AssertionError: assert False is not False
+  E        +  where False = bool([])
+  E        +    where [] = _torpedoes(<sim.sea.Sea object at 0x7f5e0ad519a0>, OwnShip(id='OWN2', kind='submarine', state=ShipState(x=12.161451559168123, y=16.632282525878757, course=53.0, speed=4,...alse, ordered_astern=False, brake_accel=0.15, astern_turn=0.3333333333333333), side='own', sunk=False, 
+  E        +      where OwnShip(id='OWN2', kind='submarine', state=ShipState(x=12.161451559168123, y=16.632282525878757, course=53.0, speed=4,...alse, ordered_astern=False, brake_accel=0.15, astern_turn=0.3333333333333333), side='own', sunk=False, has_radar=False) = <sim.game.Game object at 0x7f5e0ae9
+  
+  tests/test_medbatar.py:152: AssertionError
+  ============================= slowest 15 durations =============================
+  211.43s call     tests/test_subpatrol.py::test_b36_is_held_down_now_and_then[1-3]
+  203.03s call     tests/test_clyde_varld.py::test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat[2]
+  124.25s call     tests/test_world_sea.py::test_the_world_is_never_empty_of_fishermen_and_merchants[4]
+  109.56s call     tests/test_world_sea.py::test_the_world_is_never_empty_of_fishermen_and_merchants[1]
+  91.92s call     tests/test_starpom.py::test_starpom_keeps_the_watch_over_several_seeds
+  59.18s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[konvoj-3]
+  52.84s call     tests/test_quit.py::test_report_never_reveals_truth_and_is_short
+  52.66s call     tests/test_idle.py::test_ask_never_offers_fire
+  52.32s call     tests/test_campaign.py::test_the_boat_is_recalled_when_its_torpedoes_are_nearly_out
+  47.35s call     tests/test_ice_noise.py::test_ice_contacts_are_classified_as_ice_over_seeds
+  37.51s call     tests/test_varldsorakel.py::test_the_yes_bot_hears_the_reports_and_answers
+  36.83s call     tests/test_varld_matning.py::test_takt_split_and_merged
+  36.25s call     tests/test_sambandstider.py::test_at_periscope_depth_the_radio_suggests_the_short_report_and_the_staff_acknowledges_it
+  35.98s setup    tests/test_webbljud.py::test_the_files_stay_small
+  33.82s call     tests/test_fienden_soker.py::test_the_search_widens_outward_and_the_group_gives_up_when_its_time_is_out[2]
+  =========================== short test summary info ============================
+  FAILED tests/test_medbatar.py::test_b_no_torpedo_after_the_target_has_gone_to_a_player[False-906] - AssertionError: assert False is not False
+   +  where False = bool([])
+   +    where [] = _torpedoes(<sim.sea.Sea object at 0x7f5e0ad519a0>, OwnShip(id='OWN2', kind='submarine', state=ShipState(x=12.161451559168123, y=16.632282525878757, course=53.0, speed=4,...alse, ordered_astern=False, brake_accel=0.15, astern_turn=0.3333333333333333), side='own', sunk=False, has_rada
+   +      where OwnShip(id='OWN2', kind='submarine', state=ShipState(x=12.161451559168123, y=16.632282525878757, course=53.0, speed=4,...alse, ordered_astern=False, brake_accel=0.15, astern_turn=0.3333333333333333), side='own', sunk=False, has_radar=False) = <sim.game.Game object at 0x7f5e0ae9db50>.bo
+  1 failed, 679 passed in 495.52s (0:08:15)
+  ##[error]Process completed with exit code 1.
