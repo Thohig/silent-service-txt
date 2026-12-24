@@ -121,7 +121,7 @@ medbåt den andra rollen, och går den andra kaptenen får du veta det och kan g
 varandra: torpedrummet laddar övningstorpeder, och en som går under den andras skrov avgör övningen utan att skada.
 
 **Vad rapporten leder till:** ser ni en konvoj eller ett viktigt fartyg och rapporterar det med kurs och fart kan staben skicka en annan
-båt dit, en kamrat eller en medbåt. Ni får veta vem, och sedan hur det gick. Är lösningen osäker kan staben be er bekräfta den inom en timme:
+båt dit, en kamrat eller en medbåt. Ni får veta vem, och sedan hur det gick, eller att ingen båt kan gå dit. Är lösningen osäker kan staben be er bekräfta den inom en timme:
 rapportera kontakten igen (`sänd rapport om S-3`, radion säger till när lösningen räcker). Svaret avgör vad som händer: stämmer det kan
 målet bli er nästa uppgift.
 

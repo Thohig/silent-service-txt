@@ -3,11 +3,13 @@
     uv run python kalibrering/rapportens_vag.py [karibien|norska] [fred,krig] [1,2,3]
 
 Kaptenen är passiv, tre medbåtar är inne. Närmaste jagare, transport eller tankfartyg inom 25 nm rapporteras med sitt sanna läge var tionde
-minut tills någon följd kommer. Skriver utfallet, hur nära båten kom det sanna målet och när den själv rapporterade."""
+minut tills en medbåt skickas. Skriver utfallet, hur nära båten kom det sanna målet och när den själv rapporterade, och före det vad de
+andra rapporterna ledde till: målet blev kaptenens eget, eller beskedet att ingen båt kan gå dit."""
 from __future__ import annotations
 
 import math
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent), str(Path(__file__).resolve().parent)]
@@ -41,31 +43,33 @@ def play(area: str, phase: str, seed: int) -> str:
     cap, rigg, th, w = Captain("passiv"), medbatar.Rigg(g, 3, seed), g.scenario.theatre, g.world
     cap.begin(g)
     g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
-    target, start, best = None, 0, 99.0
+    f, target, start, best, sent_of = None, None, 0, 99.0, {}
     while not g.over and g.now < HOURS * 3600:
         g.tick()
         cap.step(g)
         rigg.step()
-        if not th.followups and g.now >= FIRST_S and g.now % 600 == 0:
+        if f is None and g.now >= FIRST_S and g.now % 600 == 0:
             near = [v for v in w.contacts if v.kind in KINDS and not v.sunk and _dist(v, g.boat) < NEAR_NM]
             for v in sorted(near, key=lambda v: _dist(v, g.boat)):
                 _send(g, v)
-                if th.followups:
+                sent_of[w.mission["reports"][-1].number] = v
+                if (f := next((f for f in th.followups if f.receiver not in ("", f.boat)), None)) is not None:
                     target, start = v, g.now
                     break
-        if th.followups:
-            f = th.followups[0]
+        if f is not None:
             other = next((b for b in w.boats if b.id == f.receiver), None)
             if other is not None:
                 best = min(best, _dist(other, target))
             if f.state == "slut":
                 break
-    if not th.followups:
-        return f"{area} {phase} {seed}: ingen följd"
-    f = th.followups[0]
+    noted = w.mission.get("foljder", {}).get(g.boat.id, {})
+    rest = Counter(f"{noted[str(n)]} ({v.kind})" for n, v in sent_of.items() if str(n) in noted and noted[str(n)] != "skickad")
+    extra = f"; {len(sent_of)} rapporter, andra följder: {', '.join(f'{n} {k}' for k, n in rest.items()) or 'inga'}"
+    if f is None:
+        return f"{area} {phase} {seed}: ingen medbåt skickad{extra}"
     sent = [t["t"] // 60 for t in w.mission.get("report_truth", []) if t["boat"] == f.receiver and t["t"] >= start]
-    return (f"{area} {phase} {seed}: {target.kind}, {'egen' if f.receiver == f.boat else 'en annan båt'}, {f.result or f.state} efter "
-            f"{(g.now - start) // 60} min, närmast {best:.1f} nm, rapporter vid {sent}")
+    return (f"{area} {phase} {seed}: {target.kind} i {f.seen.speed:.0f} kn, {f.result or f.state} efter {(g.now - start) // 60} min, "
+            f"närmast {best:.1f} nm, rapporter vid {sent}{extra}")
 
 
 def main(argv: list[str]) -> None:

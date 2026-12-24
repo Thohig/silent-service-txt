@@ -60,7 +60,7 @@ def test_two_boats_in_the_same_area_become_one_picture_for_everybody():
         assert not _relayed(th, boat)               # bilden ersätter de enskilda
     area = th.picture.areas[0].area
     assert area.boats == 2 and abs(area.x - 21.5) < 1e-9 and area.what == ("jagare", "transportfartyg")
-    assert foljder.taken(w, b.id, 1) == FOLLOW_UP and foljder.taken(w, a.id, 1) is None
+    assert foljder.taken(w, b.id, 1) == FOLLOW_UP and foljder.taken(w, a.id, 1) != FOLLOW_UP
     text = next(m.text for m in th.pending(w, c) if "LÄGESBILD" in m.text)
     assert "TVÅ BÅTAR HAR RAPPORTERAT JAGARE OCH TRANSPORTFARTYG I SAMMA OMRÅDE" in text
     assert not any(boat_name(x.id) in text for x in (a, b))

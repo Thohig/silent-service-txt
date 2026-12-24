@@ -200,7 +200,11 @@ def test_alone_and_busy_nothing_is_promised():
     th._give(a, th._own(w, g.boat, FOLLOW, [], w.time + 9999, (0.0, 0.0)))
     a.told_t, a.queue = w.time, []
     _report(th, w, g, [_contact(w, at)])
-    assert not _urgent(th, w, g) and not th.followups
+    assert not _urgent(th, w, g)
+    w.time += STEP_S
+    th._reads_reports(w)
+    m, = _urgent(th, w, g)
+    assert "INGEN ANNAN BÅT I NÄRHETEN KAN GÅ DIT" in m.text and "UPPGIFT" not in m.text
 
 
 def test_a_boat_out_of_reach_is_not_sent():
@@ -212,6 +216,85 @@ def test_a_boat_out_of_reach_is_not_sent():
     b.known = (o.boat.state.x, o.boat.state.y, 0.3, w.time)
     _report(th, w, g, [_contact(w, at)])
     assert b.task is None
+
+
+# ------------------------------------------------------------------ medbåten hinner bara det långsamma, och beskedet att ingen går
+def _staffed(what="jagare, amerikansk", speed=15.0, busy=True, **kw):
+    """En kapten med ett uppdrag, en medbåt intill, och en rapport om ett fartyg i `speed` knop."""
+    sea, games, th = _pair_sea(staff=True, **kw)
+    w, (g, o) = sea.world, games[:2]
+    a = th.assignment(g.boat)
+    if busy:
+        th._give(a, th._own(w, g.boat, FOLLOW, [], w.time + 9999, (0.0, 0.0)))
+        a.told_t, a.queue = w.time, []
+    at = _spot(th, w, g, o)
+    return sea, games, th, at, _report(th, w, g, [_contact(w, at, what, speed=speed)])
+
+
+def _step(th, w, dt=STEP_S):
+    w.time += dt
+    th._reads_reports(w)
+
+
+@pytest.mark.parametrize("what,speed,goes", [
+    ("jagare, amerikansk", 15.0, False), ("patrullbåt, amerikansk", 12.0, False), ("jagare, amerikansk", 7.0, True),
+    ("transportfartyg, amerikansk", 12.0, True), ("tankfartyg, amerikanskt", 12.0, True), ("atomdriven ubåt, amerikansk", 10.0, True)])
+def test_a_medbat_is_sent_only_after_what_she_can_reach(what, speed, goes):
+    sea, games, th, at, r = _staffed(what, speed)
+    w, (g, o) = sea.world, games[:2]
+    t = th.assignment(o.boat).task
+    assert (t is not None and t.origin is not None) is goes
+    _step(th, w)
+    assert foljder.taken(w, g.boat.id, r.number) == ("skickad" if goes else svaret.NOBODY)
+
+
+def test_a_captain_is_sent_after_the_fast_one_as_before():
+    sea, games, th = _pair_sea()
+    w, (g, o) = sea.world, games[:2]
+    _report(th, w, g, [_contact(w, _spot(th, w, g, o), "jagare, amerikansk", speed=15.0)])
+    assert th.assignment(o.boat).task.origin[0] == g.boat.id
+
+
+def test_nobody_goes_and_the_reporter_is_told_once():
+    sea, games, th, at, r = _staffed()
+    w, g = sea.world, games[0]
+    assert not _urgent(th, w, g)                        # först nästa steg: något viktigare kan bli rapportens följd
+    _step(th, w)
+    m, = _urgent(th, w, g)
+    assert m.text == f"FRÅN HUVUDSTABEN. ER RAPPORT NR {r.number} OM JAGAREN ÄR LÄST. INGEN ANNAN BÅT I NÄRHETEN KAN GÅ DIT."
+    _english([m])
+    for _ in range(4):                                  # samma jagare, och en annan inom timmen: tyst
+        w.time += 600
+        _report(th, w, g, [_contact(w, at, "jagare, amerikansk", speed=15.0, name="S-9")])
+        _step(th, w)
+    assert not _urgent(th, w, g)
+    assert sum(v == svaret.NOBODY for v in w.mission["foljder"][g.boat.id].values()) == 1
+
+
+def test_the_word_that_nobody_goes_comes_last():
+    """Har rapporten fått en annan följd i samma steg (bevisen, `bevis.py`) sägs inget om båtarna."""
+    sea, games, th, at, r = _staffed()
+    w, g = sea.world, games[0]
+    foljder.note(w, g.boat.id, r.number, "bevis")
+    _step(th, w)
+    assert not _urgent(th, w, g) and foljder.taken(w, g.boat.id, r.number) == "bevis"
+
+
+def test_nobody_could_go_but_a_captain_can_later():
+    """Beskedet låser inte målet: en ledig kapten som kommer inom räckhåll skickas på nästa rapport."""
+    sea, games, th = _pair_sea()
+    w, (g, o) = sea.world, games[:2]
+    at, b = _spot(th, w, g, o), th.assignment(o.boat)
+    for bt in (g.boat, o.boat):
+        x = th.assignment(bt)
+        th._give(x, th._own(w, bt, FOLLOW, [], w.time + 9999, (0.0, 0.0)))
+        x.told_t, x.queue = w.time, []
+    _report(th, w, g, [_contact(w, at, "jagare, amerikansk", speed=0.0)])
+    _step(th, w)
+    assert len(_urgent(th, w, g)) == 1
+    th.take_back(w, b)
+    r = _report(th, w, g, [_contact(w, at, "jagare, amerikansk", speed=0.0)])
+    assert foljder.taken(w, g.boat.id, r.number) == "skickad" and b.task.origin[0] == g.boat.id
 
 
 @pytest.mark.parametrize("kind,word", [("tanker", svaret.TANKER), ("transport", svaret.TRANSPORT), ("destroyer", svaret.DESTROYER),
