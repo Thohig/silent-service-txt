@@ -155,7 +155,7 @@ class BuoySearch:
         b = heard[0].state
         self.note(world.time, b.x, b.y, CONTACT_SIGMA_NM)
         world.mission["war_field_contacts"] = world.mission.get("war_field_contacts", 0) + 1
-        ai._detect(world, b.x, b.y, 100.0, CONTACT_SIGMA_NM, "bojfält")
+        ai._detect(world, b.x, b.y, 100.0, CONTACT_SIGMA_NM, "bojfält", world.nearest_boat(b.x, b.y).id)
 
     def _hears(self, world: World, b: Sonobuoy) -> bool:
         x, y = b.state.x, b.state.y

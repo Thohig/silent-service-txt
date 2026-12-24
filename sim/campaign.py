@@ -1674,11 +1674,13 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             if names := [n for n in map(boat_name, which) if n not in alive]:
                 out.append(text.format(names=" OCH ".join(filter(None, (", ".join(names[:-1]), names[-1]))), area=area))
                 staff += [(n, False, None) for n in names]
+        # de borta stryks före dem som är här, så att en levande båt med samma namn står kvar i kunskapen
+        staff.sort(key=lambda s: s[1])
         return RadioMessage(f"FRÅN HUVUDSTABEN. {' '.join(out)}", staff=tuple(staff)) if out else None
 
     def _friend_report_message(self, world: World, boat, a: Assignment, item: FriendReport) -> RadioMessage:
         """En annan båts rapport (7.6 (g)): vad den sett, räknat från stabens bild av vårt läge, och läget till plottet."""
-        name = boat_name(item.boat_id)
+        name = boat_name(item.boat_id) + (" UNDER STABENS BEFÄL" if is_staff(world, item.boat_id) else "")
         ox, oy, words = self._origin(world, boat, a)
         at = f"CIRKA {round(distance(ox, oy, item.x, item.y))} SJÖMIL {_compass(bearing_to(ox, oy, item.x, item.y))} {words}"
         moving = item.course is not None and round(item.speed or 0) >= 1
@@ -1686,7 +1688,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         motion = f", KURS CIRKA {c10:03d}, FART {round(item.speed or 0)} KNOP" if moving else ""
         return RadioMessage(FRIEND_REPORT_TEXT.format(name=name, clock=self._clock(item.t), what=item.what, at=at,
                                                       motion=motion), {},
-                            (f"{item.what.lower()} ({name})", item.x, item.y, item.sigma, item.t),
+                            (f"{item.what.lower()} ({boat_name(item.boat_id)})", item.x, item.y, item.sigma, item.t),
                             (float(c10), float(round(item.speed))) if moving else None)
 
     def pending(self, world: World, boat=None) -> list[RadioMessage]:
@@ -1843,12 +1845,16 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
     # ------------------------------------------------------------------ beredskapen
     def _seen(self, world: World) -> None:
         """Tecknen på oss som höjer beredskapen: att jägarna får en båt (högst en gång per `SEEN_GAP_S`, hur
-        många de än är), ett flygplan som själv hittar en båt (en gång per plan), och det som sänkts."""
+        många de än är), ett flygplan som själv hittar en båt (en gång per plan), och det som sänkts. Bara spelarnas båtar
+        räknas: hittar fienden en medbåt blir havet inte farligare för dem (M10.2)."""
         now = world.time
         for ai in world.ais:
             vid = ai.vessel.id
             if getattr(ai.vessel, "airborne", False):
-                if getattr(ai, "found", False) and vid not in self._aware:
+                # listan saknas i en äldre sparfil och hos helikoptern: då räknas fyndet
+                boats = getattr(ai, "found_boats", ())
+                if getattr(ai, "found", False) and vid not in self._aware and \
+                        (not boats or any(not is_staff(world, b) for b in boats)):
                     self._aware.add(vid)
                     self.readiness.rise(now, "flyg")
                 continue
