@@ -1,13 +1,5 @@
 {
  "poster": {
-  "test/prov-a": {
-   "sha": "16682c82bee14443e10c7fa185135bf651da2969",
-   "tid": 1798111742.7240899
-  },
-  "test/prov-c": {
-   "sha": "8127418d92c6298d4c766af1c96f6f5764dde87d",
-   "tid": 1798111742.7240944
-  },
   "test/prov-d": {
    "sha": "ebd70ea4fb0efc4f603f256102a9b5270af07a31",
    "tid": 1798111742.7240953,
@@ -33,24 +25,33 @@
    "bas": [],
    "ihop_med": [],
    "ostadiga": []
+  },
+  "test/prov-a": {
+   "sha": "16682c82bee14443e10c7fa185135bf651da2969",
+   "tid": 1798113572.2258036,
+   "ihop": "69819a47e2e34102fbb0d01f204cad0fbf9a63b2",
+   "med": [
+    "test/prov-c"
+   ],
+   "korning": "https://github.com/Thohig/silent-service-txt/actions/runs/51578418008",
+   "krock": null,
+   "gron": true
+  },
+  "test/prov-c": {
+   "sha": "8127418d92c6298d4c766af1c96f6f5764dde87d",
+   "tid": 1798113572.2258108,
+   "ihop": "69819a47e2e34102fbb0d01f204cad0fbf9a63b2",
+   "med": [
+    "test/prov-a"
+   ],
+   "korning": "https://github.com/Thohig/silent-service-txt/actions/runs/51578418008",
+   "krock": null,
+   "gron": true
   }
  },
  "ledare": {
   "vem": "49017049",
   "slag": 15
  },
- "pagar": {
-  "grupp": [
-   [
-    "test/prov-a",
-    "16682c82bee14443e10c7fa185135bf651da2969"
-   ],
-   [
-    "test/prov-c",
-    "8127418d92c6298d4c766af1c96f6f5764dde87d"
-   ]
-  ],
-  "sha": "69819a47e2e34102fbb0d01f204cad0fbf9a63b2",
-  "korning": 51578418008
- }
+ "pagar": null
 }
