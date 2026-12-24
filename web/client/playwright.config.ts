@@ -51,7 +51,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `node bygg.mjs dist-e2e && uv run python ../sim_paket.py dist-e2e && uv run python ../kortfiler.py dist-e2e && python3 -m http.server -b 127.0.0.1 -d dist-e2e ${KLIENT_PORT}`,
+      command: `node bygg.mjs dist-e2e && uv run python ../sim_paket.py dist-e2e && uv run python ../kortfiler.py dist-e2e && uv run python ../sjokortsfiler.py dist-e2e && python3 -m http.server -b 127.0.0.1 -d dist-e2e ${KLIENT_PORT}`,
       url: `http://127.0.0.1:${KLIENT_PORT}/`,
       stderr: "ignore",                       // http.server skriver varje hämtning
       reuseExistingServer: false,

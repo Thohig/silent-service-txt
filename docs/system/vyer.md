@@ -373,3 +373,24 @@ först och klienten under "I klienten".
   - *Passen* är egna element (`g[data-pass=bjorno|giuk]`, platsen i `PASS`), där en båt i ett pass (V4) ritas,
     den egna och kamraterna. En halv väg (hav till pass) ritas på den halvan av vägen (`passvag`). Haven på båda sidor nämner båten i
     text. I menyn kommer de ur `i_pass` i `/k114/omraden`, som bara finns när någon är i ett pass.
+- **Sjökortet i webbklienten** (SK1–SK4, `web/client/src/vyer/sjokort.ts`, telefonen `mobil/karta.ts` som ärver den): runt havets kvadrat finns ett
+  blad på 600 × 600 sjömil med kust, grova djup, namn, handelsleder och vägarna till grannhaven, blekare; kvadraten har en tydlig ram och är som förut
+  hela det spelbara havet. Längst ut ryms bladet, och ett steg till (`-`, "Längre ut" eller nypet förbi kanten) visar världskartan i samma ruta, bara i
+  världen och ur samma källa som vyn (`kartlage`). I havet: djupsiffror, toner, bottens slag och namn efter zoomen (`NAMNSKALA`). Runt om: latitud och
+  longitud nere och till höger (sjömilen i kvadraten står kvar uppe och till vänster, det är dem besättningen säger), skalstock, kompassros med
+  missvisningen 1962 och noter.
+  - **Aldrig sanningen:** allt är tryckt på kortet i förväg (`web/sjokortsfiler.py`). Djupen kommer ur sjökortet (`chartfile.fixed_chart(key).chart`), inte ur
+    botten: ett berg som saknas på kortet saknas också i siffrorna. Inget om fartyg, minor, hydrofonlinjer eller patruller finns i filerna (testet vaktar).
+    Ett sparat hav med ett äldre kort får inga siffror (`kortgrund.ts` `sammaKort`).
+  - **Ej sjömätt** (`omatt`, Clyde och Kolafjorden): riktigt vatten som är land i spelet ritas som streckat land (`.k-omatt`), aldrig som vatten, för båten går på
+    grund där. Bara det som är stort nog att kännas igen (`unsurveyed` i `web/omgivning.py`).
+  - **Djupen utanför ramen** (`lod`) är grova: räknade mellan de två närmaste kurvorna i samma källa, i hundratal meter, "över 5000" bortom den djupaste. Inget
+    på grundare vatten än 200 m, vid land eller tätt intill ramen: där vet källan för lite. I Karibien möter havets 2 600 m över 5 000 m; botten i spelet ändras inte.
+  - **Namn och gradtal** (`namnen`, `ledigt`): ett namn skrivs helt eller inte alls, aldrig över ramen, bladets kant eller bilden; en ort vänds till vänster om det
+    behövs. Gradtalen viker för namnen, kontakterna och rosen. Rosen och skalstocken ligger under det rörliga, helt på bladet eller helt utanför.
+  - **Uppdragens kvadrater** (en ruta ur ett större hav, `sjokortsdata.ts`) får kust och djup men inte världens vägar och banker.
+  - **Går hämtningen inte** ritas kortet utan omgivning och frågar igen efter 30 s, sedan allt glesare (`IGEN_MS`), med ett nytt register.
+  - **Lagren:** `kortgrund.ts` (omgivningen, tonerna, namnen, siffrorna), `fastlager.ts` (land, kust och kurvor, görs en gång och flyttas sedan bara), `kortkant.ts`
+    (graderna, rosen, skalstocken, noterna), `kortritning.ts` (det som rör sig, som förut). Projektionen (`projektion.ts`) är avståndstrogen från
+    havets mitt och samma som i `web/omgivning.py`. Stilen: `kortgrund.css`, bara ur de färger som finns.
+  - Clydes och Kolafjordens kust i spelet är förenklad: utanför ramen går den över i den riktiga på 8 sjömil. Översiktens lilla kort har inget av det nya.

@@ -170,6 +170,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 - **Världskartan** (En värld V3, `docs/system/vyer.md`, bara webbklienten): ett blad (`web/client/src/varldskarta.ts`) med två källor som
   aldrig blandas: ombord det staben sagt båten (`sim/world_map.py`, `Knowledge.fleet`, `Game.world_map`), i menyn lobbyns läge
   (`batar`, `pa_vag` i `/k114/omraden`). Bara namn, hav och väg; aldrig läge, ägare, omplacering eller fienden. Passen har sin plats (`data-pass`).
+- **Sjökortets omgivning och detaljer** (SK1–SK4, `docs/system/vyer.md`, bara webbklienten): statiska filer (`web/sjokortsfiler.py` ⇒ `sjokort/`) ur Natural Earth,
+  `web/kortnamn.json` och sjökortet (kunskapen), aldrig ur den sanna botten eller `World`. Servern och kortfilernas nummer är orörda. Ändras ett områdes kust:
+  kör om `web/omgivning.py`. Det fasta på kortet ritas en gång (`fastlager.ts`): lägg inget som rör sig där.
 - **Haven öppnas direkt** (H2): en ny båt börjar i det hav spelaren väljer (`server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
   norska), en båt per spelare i hela världen (`app.Server._elsewhere`, `lamna`). Hamnen (`kola`, 7.6) och provturen är verkstad:
   kola öppnas bara med `K114_HAMNEN=1` på en lokal server (aldrig på den riktiga), menyn visar den bara med `?utveckling=1` mot en

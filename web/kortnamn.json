@@ -1,0 +1,135 @@
+{
+  "_": "Namnen, farlederna och noterna på sjökortet (SK1, SK2). Omgivningen: [namn, latitud, longitud, slag, nivå]; nivå 1 syns alltid, 2 och 3 när man zoomar in. I havet (inne): [namn, x, y, slag, nivå] i kvadratens sjömil, efter spelets egen karta. Slag: hav, sund, land, o, bank, ort, udde. Leder och vägar: [latitud, longitud]. Allt stod på ett sjökort 1962. Prövas av tests/test_sjokortsfiler.py.",
+  "karibien": {
+    "missvisning": -5.5,
+    "noter": ["Äldre mätningar. Djupen är osäkra."],
+    "namn": [
+      ["Atlanten", 25.6, -69.3, "hav", 1], ["Karibiska havet", 17.75, -73.6, "hav", 1],
+      ["Windwardpassagen", 20.1, -73.85, "sund", 2], ["Monapassagen", 18.45, -67.85, "sund", 2],
+      ["Caicospassagen", 22.2, -72.62, "sund", 3], ["Gamla Bahamakanalen", 21.65, -75.9, "sund", 3],
+      ["Kuba", 20.65, -75.6, "land", 1], ["Haiti", 19.15, -72.45, "land", 1], ["Dominikanska republiken", 18.85, -70.5, "land", 1],
+      ["Puerto Rico", 18.22, -66.45, "land", 1],
+      ["Great Inagua", 21.05, -73.3, "o", 2], ["Mayaguana", 22.38, -73.0, "o", 2], ["Acklins", 22.35, -74.0, "o", 2],
+      ["Crooked Island", 22.75, -74.2, "o", 3], ["Caicosöarna", 21.8, -71.8, "o", 2], ["Turksöarna", 21.46, -71.14, "o", 2],
+      ["Long Island", 23.2, -75.12, "o", 2], ["San Salvador", 24.05, -74.48, "o", 2], ["Rum Cay", 23.68, -74.84, "o", 3],
+      ["Cat Island", 24.4, -75.5, "o", 2], ["Tortuga", 20.05, -72.8, "o", 3], ["Samana Cay", 23.08, -73.75, "o", 3], ["Mona", 18.08, -67.89, "o", 3],
+      ["Mouchoirbanken", 20.95, -70.75, "bank", 2], ["Silverbanken", 20.55, -69.7, "bank", 2], ["Navidadbanken", 20.05, -68.85, "bank", 3],
+      ["Guantánamo", 20.0, -75.15, "ort", 2], ["Santiago de Cuba", 20.02, -75.82, "ort", 3], ["Baracoa", 20.35, -74.5, "ort", 3],
+      ["Cap-Haïtien", 19.76, -72.2, "ort", 2], ["Port-au-Prince", 18.54, -72.33, "ort", 2], ["Puerto Plata", 19.79, -70.69, "ort", 3],
+      ["Santo Domingo", 18.48, -69.9, "ort", 2], ["San Juan", 18.45, -66.09, "ort", 2],
+      ["Kap Maisí", 20.24, -74.14, "udde", 3], ["Kap Samaná", 19.3, -69.15, "udde", 3], ["Kap Engaño", 18.61, -68.32, "udde", 3]
+    ],
+    "inne": [["Västra banken", 4.3, 33.0, "bank", 2], ["Mittgrundet", 30.0, 27.0, "bank", 2], ["Nordöstra banken", 55.0, 56.4, "bank", 3]],
+    "leder": [
+      ["leden New York–Panama", [[27.45, -74.0], [24.2, -73.9], [22.75, -74.75], [21.9, -74.6], [20.1, -74.0], [18.3, -75.0], [17.55, -75.6]]],
+      ["leden genom Monapassagen", [[27.45, -69.3], [23.4, -68.6], [18.75, -67.95], [18.0, -68.1], [17.55, -68.4]]]
+    ],
+    "vagar": [["clyde", null, [[23.4, -69.8], [27.4, -65.6]]]]
+  },
+  "clyde": {
+    "missvisning": -11.2,
+    "noter": ["Efter brittiskt kort. Fyrarna efter fyrlistan 1962.", "Streckat vatten är inte sjömätt. Båten går på grund där."],
+    "namn": [
+      ["Atlanten", 56.6, -11.3, "hav", 1], ["Irländska sjön", 53.85, -4.75, "sund", 2], ["Nordsjön", 56.6, 1.0, "hav", 1],
+      ["Keltiska sjön", 51.2, -7.2, "hav", 1],
+      ["Nordkanalen", 54.88, -5.45, "sund", 3], ["The Minch", 58.15, -5.75, "sund", 2], ["Sankt Georgskanalen", 52.1, -5.8, "sund", 2],
+      ["Bristolkanalen", 51.35, -4.4, "sund", 2], ["Pentland Firth", 58.72, -3.2, "sund", 3], ["Firth of Lorne", 56.2, -5.95, "sund", 3],
+      ["Moray Firth", 57.85, -3.4, "sund", 3], ["Firth of Forth", 56.12, -2.75, "sund", 3], ["Solway Firth", 54.75, -3.75, "sund", 3],
+      ["Skottland", 57.05, -4.4, "land", 1], ["Nordirland", 54.62, -6.8, "land", 1], ["Irland", 53.15, -7.9, "land", 1],
+      ["England", 53.2, -1.4, "land", 1], ["Wales", 52.35, -3.6, "land", 1],
+      ["Isle of Man", 54.23, -4.53, "o", 2], ["Islay", 55.76, -6.2, "o", 2], ["Jura", 56.02, -5.9, "o", 3], ["Mull", 56.45, -5.95, "o", 2],
+      ["Skye", 57.32, -6.25, "o", 2], ["Lewis", 58.2, -6.6, "o", 2], ["Barra", 57.0, -7.46, "o", 3], ["Tiree", 56.5, -6.88, "o", 3],
+      ["Orkneyöarna", 59.0, -3.0, "o", 2], ["Shetlandsöarna", 60.35, -1.25, "o", 2], ["S:t Kilda", 57.81, -8.58, "o", 2],
+      ["Rockall", 57.6, -13.69, "o", 2], ["Anglesey", 53.28, -4.35, "o", 3], ["Ailsa Craig", 55.25, -5.12, "o", 3],
+      ["Glasgow", 55.86, -4.25, "ort", 2], ["Belfast", 54.6, -5.92, "ort", 2], ["Liverpool", 53.41, -2.98, "ort", 2], ["Dublin", 53.35, -6.26, "ort", 2],
+      ["Londonderry", 55.0, -7.31, "ort", 2], ["Edinburgh", 55.95, -3.2, "ort", 2], ["Aberdeen", 57.15, -2.12, "ort", 2],
+      ["Stornoway", 58.21, -6.38, "ort", 3], ["Oban", 56.41, -5.46, "ort", 3], ["Campbeltown", 55.42, -5.61, "ort", 3],
+      ["Stranraer", 54.9, -5.02, "ort", 3], ["Cardiff", 51.48, -3.18, "ort", 3],
+      ["Malin Head", 55.37, -7.37, "udde", 3], ["Mull of Kintyre", 55.31, -5.78, "udde", 3], ["Cape Wrath", 58.62, -5.0, "udde", 3],
+      ["Doggerbank", 54.8, 2.0, "bank", 2], ["Stantonbanken", 56.2, -7.9, "bank", 3]
+    ],
+    "inne": [
+      ["Arran", 9.4, 12.6, "o", 1], ["Great Cumbrae", 20.9, 20.3, "o", 3], ["Bute", 15.8, 24.2, "o", 2], ["Cowal", 17.2, 30.6, "land", 2], ["Ayrshire", 33.8, 14.0, "land", 2],
+      ["Arrandjupet", 19.6, 12.6, "sund", 2], ["Largsrännan", 22.35, 19.2, "sund", 3], ["Holy Loch", 20.7, 33.2, "sund", 3],
+      ["Dunoon", 20.4, 30.9, "ort", 3], ["Rothesay", 17.0, 24.7, "ort", 3], ["Largs", 23.4, 20.6, "ort", 3], ["Wemyss Bay", 22.6, 27.1, "ort", 3],
+      ["Gourock", 25.2, 33.5, "ort", 3], ["Brodick", 14.1, 13.4, "ort", 3], ["Lamlash", 14.0, 9.7, "ort", 3], ["Ardrossan", 25.3, 16.4, "ort", 3],
+      ["Troon", 30.4, 11.2, "ort", 3], ["Ayr", 31.2, 6.0, "ort", 2],
+      ["Kilbrannan Sound", 6.0, 16.6, "sund", 3], ["Loch Fyne", 8.6, 24.2, "sund", 3], ["ej sjömätt", 7.6, 19.6, "sund", 3]
+    ],
+    "leder": [
+      ["leden Liverpool–Nordamerika", [[53.45, -3.4], [54.05, -5.05], [54.85, -5.4], [55.22, -5.75], [55.42, -6.25], [55.6, -7.2], [55.65, -9.0], [55.3, -13.65]]],
+      ["leden till Clyde", [[54.7, -5.35], [55.1, -5.35], [55.42, -5.03]]]
+    ],
+    "vagar": [["norska", "giuk", [[55.2, -5.3], [55.22, -5.75], [55.42, -6.25], [55.75, -7.7], [57.2, -9.0], [60.6, -10.0]]], ["karibien", null, [[55.2, -5.3], [55.22, -5.75], [55.42, -6.25], [55.55, -8.0], [53.2, -13.0]]]]
+  },
+  "norska": {
+    "missvisning": -9.8,
+    "noter": ["Få lodningar på djupt vatten."],
+    "namn": [
+      ["Norska havet", 69.0, -2.0, "hav", 1], ["Vestfjorden", 67.85, 14.0, "sund", 2],
+      ["Norge", 64.6, 12.3, "land", 1], ["Jan Mayen", 71.0, -8.4, "o", 2], ["Lofoten", 68.2, 13.75, "o", 2], ["Vesterålen", 68.75, 14.85, "o", 3], ["Røst", 67.52, 12.1, "o", 3],
+      ["Træna", 66.5, 12.1, "o", 3], ["Vega", 65.65, 11.92, "o", 3], ["Frøya", 63.71, 8.7, "o", 3], ["Hitra", 63.55, 8.9, "o", 3], ["Smøla", 63.38, 8.0, "o", 3],
+      ["Trondheim", 63.42, 10.4, "ort", 2], ["Bodø", 67.28, 14.42, "ort", 2], ["Kristiansund", 63.11, 7.75, "ort", 2], ["Namsos", 64.47, 11.5, "ort", 3], ["Mo i Rana", 66.31, 14.14, "ort", 3],
+      ["Haltenbanken", 65.0, 7.7, "bank", 2], ["Vöringplatån", 67.0, 5.3, "bank", 2], ["Storegga", 63.4, 5.0, "bank", 2], ["Jan Mayenryggen", 69.6, -8.0, "bank", 3]
+    ],
+    "inne": [],
+    "leder": [["kustleden", [[62.6, 4.6], [63.6, 7.3], [64.7, 9.9], [66.3, 11.3], [67.3, 11.2], [68.6, 12.6], [69.6, 15.0]]]],
+    "vagar": [["nord3", "bjorno", [[68.0, 3.3], [71.4, 13.0]]], ["clyde", "giuk", [[67.0, 1.0], [63.7, -8.0]]]]
+  },
+  "nord3": {
+    "missvisning": -9.6,
+    "noter": ["Packis året om. Kompassen är osäker så här nära polen."],
+    "namn": [
+      ["Norra ishavet", 87.5, -40.0, "hav", 1], ["Nansenbäckenet", 84.0, 40.0, "hav", 2], ["Framsundet", 80.75, 1.0, "sund", 2],
+      ["Grönland", 82.9, -31.0, "land", 1], ["Svalbard", 80.0, 19.5, "land", 1], ["Nordostlandet", 80.15, 23.5, "o", 3], ["Kvitøya", 80.15, 32.5, "o", 2], ["Sjuöarna", 80.7, 20.8, "o", 3],
+      ["Nordpolen", 90.0, 0.0, "o", 1], ["Kap Morris Jesup", 83.63, -32.5, "udde", 2], ["Jermakplatån", 81.4, 7.0, "bank", 2]
+    ],
+    "inne": [],
+    "leder": [],
+    "vagar": [["norska", "bjorno", [[84.8, 10.0], [82.5, 25.0], [81.2, 36.0], [80.3, 39.5]]]]
+  },
+  "bjorno": {
+    "missvisning": 2.6,
+    "noter": ["Drivis kan finnas norr om Björnön."],
+    "namn": [
+      ["Norska havet", 71.6, 8.5, "hav", 1], ["Barents hav", 73.6, 31.5, "hav", 1], ["Grönlandshavet", 76.0, 6.5, "hav", 1],
+      ["Norge", 69.2, 22.6, "land", 1], ["Sverige", 68.2, 19.7, "land", 2], ["Finland", 68.2, 26.6, "land", 1], ["Sovjetunionen", 68.5, 32.0, "land", 1], ["Spetsbergen", 77.15, 16.3, "land", 1],
+      ["Björnön", 74.42, 19.05, "o", 1], ["Hopen", 76.57, 25.1, "o", 2], ["Senja", 69.3, 17.35, "o", 3], ["Sørøya", 70.6, 22.7, "o", 3], ["Magerøya", 71.03, 25.75, "o", 3],
+      ["Tromsø", 69.65, 18.96, "ort", 2], ["Hammerfest", 70.66, 23.68, "ort", 2], ["Vardø", 70.37, 31.1, "ort", 2], ["Kirkenes", 69.72, 30.05, "ort", 3], ["Narvik", 68.43, 17.43, "ort", 2],
+      ["Murmansk", 68.97, 33.09, "ort", 2], ["Alta", 69.97, 23.27, "ort", 3],
+      ["Nordkap", 71.17, 25.78, "udde", 2], ["Sydkap", 76.57, 16.65, "udde", 3],
+      ["Spetsbergenbanken", 75.6, 22.5, "bank", 2], ["Tromsøflaket", 71.1, 18.6, "bank", 3], ["Nordkapbanken", 72.0, 29.0, "bank", 3]
+    ],
+    "inne": [["Björnöbanken", 12.0, 22.2, "bank", 1], ["Rännan", 12.0, 6.4, "sund", 2]],
+    "leder": [["leden till Murmansk", [[69.0, 11.5], [70.6, 17.5], [71.5, 25.0], [70.9, 31.6], [69.7, 34.0]]]],
+    "vagar": [["norska", null, [[72.4, 18.6], [70.4, 8.0]]], ["nord3", null, [[72.6, 21.0], [74.5, 30.0], [76.6, 35.5]]]]
+  },
+  "giuk": {
+    "missvisning": -17.3,
+    "noter": ["Dimma och storm är vanliga."],
+    "namn": [
+      ["Norska havet", 66.4, -4.0, "hav", 1], ["Atlanten", 60.6, -15.8, "hav", 1], ["Färö–Shetlandsrännan", 61.05, -3.9, "sund", 2],
+      ["Island", 64.85, -18.5, "land", 1], ["Färöarna", 62.12, -6.95, "o", 1], ["Shetlandsöarna", 60.35, -1.25, "o", 2], ["Orkneyöarna", 59.05, -3.0, "o", 2],
+      ["Västmannaöarna", 63.42, -20.27, "o", 3], ["North Rona", 59.12, -5.82, "o", 3], ["Fair Isle", 59.53, -1.63, "o", 3],
+      ["Seydisfjördur", 65.26, -14.05, "ort", 2], ["Höfn", 64.27, -15.2, "ort", 3], ["Akureyri", 65.68, -18.09, "ort", 2], ["Torshamn", 62.01, -6.8, "ort", 3], ["Lerwick", 60.16, -1.16, "ort", 3],
+      ["Langanes", 66.37, -14.55, "udde", 3], ["Färöbanken", 60.9, -8.7, "bank", 2], ["Bill Baileybanken", 60.6, -10.35, "bank", 3], ["Lousybanken", 60.4, -12.5, "bank", 3]
+    ],
+    "inne": [["Färö–Islandsryggen", 12.0, 13.4, "bank", 1]],
+    "leder": [["leden Reykjavik–Bergen", [[63.1, -20.9], [62.9, -13.0], [62.75, -7.5], [61.6, -2.0], [61.2, 0.0]]]],
+    "vagar": [["norska", null, [[63.75, -10.3], [65.8, -5.0]]], ["clyde", null, [[63.25, -10.4], [60.0, -10.6], [58.8, -9.6]]]]
+  },
+  "kola": {
+    "missvisning": 11.4,
+    "noter": ["Farleden är utprickad till Poljarnyj."],
+    "namn": [
+      ["Barents hav", 72.2, 35.5, "hav", 1], ["Vita havet", 65.7, 37.6, "hav", 1],
+      ["Norge", 69.75, 25.7, "land", 1], ["Finland", 67.2, 27.4, "land", 1], ["Sovjetunionen", 66.2, 32.4, "land", 1], ["Kolahalvön", 67.6, 36.4, "land", 2],
+      ["Kildin", 69.35, 34.15, "o", 3], ["Fiskarhalvön", 69.72, 32.5, "o", 2],
+      ["Murmansk", 68.97, 33.09, "ort", 2], ["Kirkenes", 69.72, 30.05, "ort", 3], ["Vardø", 70.37, 31.1, "ort", 2], ["Petjenga", 69.55, 31.2, "ort", 3], ["Kandalaksja", 67.15, 32.4, "ort", 3], ["Archangelsk", 64.55, 40.5, "ort", 2],
+      ["Nordkap", 71.17, 25.78, "udde", 2], ["Svjatoj Nos", 68.13, 39.75, "udde", 3]
+    ],
+    "inne": [],
+    "leder": [],
+    "vagar": [["norska", "bjorno", [[69.47, 33.6], [69.8, 33.6], [70.4, 32.4], [71.6, 29.0], [72.4, 20.5]]]]
+  }
+}

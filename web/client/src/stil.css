@@ -2,6 +2,7 @@
    Färgerna är namn med tre uppsättningar värden: ljusa (:root), mörka (body[data-farger=morka], spelarens val)
    och rött ljus (body.rott, natt och stridslarm), som ligger ovanpå båda. Avstånd och storlekar är också namn.
    Ingen regel och ingen vy skriver en färg själv (test/tema.test.ts vaktar det). */
+@import "./kortgrund.css";
 @font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono.woff2") format("woff2"); font-weight: 400; }
 @font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono-bold.woff2") format("woff2"); font-weight: 700; }
 @font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono-oblique.woff2") format("woff2"); font-weight: 400; font-style: italic; }

@@ -8,6 +8,7 @@ import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
+import { sattHamtare } from "./sjokortsdata";
 import { harErbjudits, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaOmplacerad, STANGT_NYCKEL, stangtText } from "./minbat";
 import { Handbok, Inledning, Installningar, LamnaBaten, type Sida } from "./sidor";
 import { Ljud } from "./ljud/ljud";
@@ -530,6 +531,8 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
   const lager = sidminne(() => window.localStorage);           // ett nekat minne får inte stoppa sidan före menyn
   const val = valtSprak({ sok: window.location.search, sprak: navigator.languages, lager });
   const utanEngelska = val.sprak === "en" && !await hamtaOrdboken();
+  sattHamtare((fil, fast) => fetch(new URL(`sjokort/${fil}`, window.location.href), { cache: fast ? "force-cache" : "no-cache" })
+    .then((r) => { if (!r.ok) throw new Error(`${fil}: ${r.status}`); return r.json(); }));
   const klient = new Klient(document.getElementById("app")!, {
     adress: serverAdress(window.location, inbyggdServer()),
     forvaring: lager,

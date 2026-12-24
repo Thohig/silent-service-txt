@@ -14,7 +14,7 @@ const out = resolve(args.find((a) => !a.startsWith("--")) ?? join(here, "dist"))
 
 mkdirSync(join(out, "fonts"), { recursive: true });
 copyFileSync(join(here, "index.html"), join(out, "index.html"));
-if (watch) copyFileSync(join(here, "src", "stil.css"), join(out, "stil.css"));
+if (watch) for (const f of ["stil.css", "kortgrund.css"]) copyFileSync(join(here, "src", f), join(out, f));
 for (const size of [32, 180]) copyFileSync(join(here, "..", "..", "ikon", `k114-${size}.png`), join(out, `k114-${size}.png`));
 // förhandsbilden för länkar (og:image i index.html, 1280×640); samma bild som docs/bilder/social-preview.png
 copyFileSync(join(here, "social-preview.png"), join(out, "social-preview.png"));
