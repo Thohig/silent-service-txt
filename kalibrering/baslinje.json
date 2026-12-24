@@ -608,12 +608,12 @@
   },
   "ja": {
    "utfall": {
-    "escaped": 4,
-    "patrol_end": 4
+    "escaped": 3,
+    "patrol_end": 5
    },
    "frön": {
     "0": "escaped",
-    "1": "escaped",
+    "1": "patrol_end",
     "2": "patrol_end",
     "3": "patrol_end",
     "4": "escaped",
@@ -622,7 +622,7 @@
     "7": "patrol_end"
    },
    "minuter": {
-    "escaped": 46,
+    "escaped": 83,
     "patrol_end": 240
    }
   }
@@ -959,5 +959,5 @@
    }
   }
  },
- "_commit": "32521a9"
+ "_commit": "8734670e"
 }
