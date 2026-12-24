@@ -33,13 +33,14 @@ from .. import phrases
 from .. import russian as R
 from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
+from ..epok import AGREEMENT, WAR
 from ..events import BY_ROOM, Boarded, OrderIssued, Relocated, ReportDelivered
 from ..fmt import clock, count, fmt_course, kn, minutes, nm
 from ..geo import bearing_to
 from ..ownship import ANTENNA_DEPTH
 from ..orders import (REST_SCALE, AcceptSuggestion, CommandSpec, DeclineSuggestion, Order,
                       SetTimeScale, split_orders)
-from ..reports import Quality
+from ..reports import Quality, without_phone_order
 from ..russian import ru
 from .base import Station
 from . import cabin, directives
@@ -68,6 +69,7 @@ SUMMON_S = 120          # så långt före skjutläget ropas kaptenen till centr
 SUMMON_RANGE_NM = 3.5   # anfallsorder: ett stort fartyg så nära enligt plottet ⇒ kaptenen hit
 TIME_WARN_S = 900       # tidsgränsen så här nära: ring kaptenen
 REPEAT_S = 600          # samma fråga ringer inte igen förrän efter så här länge
+LOGGED_OUT_KEEP = 4     # så många skäl i lägesrapporten till en kapten som varit utloggad
 PHONE_ORDER_S = 600     # en telefonorder så här färsk ändrar starpom inte på förslag: han ringer
 
 # Det starpom får besluta om utan kaptenen. Vid allt annat ringer han.
@@ -125,6 +127,7 @@ ALARM_LEVELS = {
 STEERING: tuple[type[Order], ...] = (SetCourse, SteerTo, GoToWait, GoToStation, GoToOpening,
                                      SearchLead, FollowFairway)
 
+TURNED = (WAR, AGREEMENT)       # vändpunkten: telegrammet ringer alltid (som hemkallelsen)
 DANGER_PREFIXES = ("bridge.column", "bridge.hit")
 
 # vad en order bestämmer över: ett förslag om samma sak går emot en färsk telefonorder
@@ -295,8 +298,9 @@ def _report(d: dict) -> str:
 def _handback(d: dict) -> str:
     out = [f"Kapten, starpom. {ru('Komandovanie sdal')}, ni har befälet. Vi går {_standing(d)}."]
     if d.get("moved_nm"):
-        out.append(f"Jag har flyttat båten {nm(d['moved_nm'])} sjömil i kurs {fmt_course(d['moved_course'])}, "
-                   "undan från andra fartyg; besticket är fört dit.")
+        out.append(f"Jag har {'lättat från botten och ' if d.get('moved_lifted') else ''}flyttat båten {nm(d['moved_nm'])} sjömil "
+                   f"i kurs {fmt_course(d['moved_course'])}, "
+                   f"{'till djupare vatten' if d.get('moved_why') == 'shoal' else 'undan från andra fartyg'}; besticket är fört dit.")
     if d.get("reasons"):
         out.append(_reasons(d))
     out += situation(d) + _friends(d)
@@ -350,8 +354,12 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
     # båten kom tillbaka ur vilan på en annan plats (sjömil, kurs dit), till lägesrapporten; klassens värde:
     # en sparfil från före flytten
     moved: tuple[float, float] | None = None
+    moved_why: tuple[str, bool] = ("ships", False)      # … varför, och om vi lättade från botten (`Relocated`)
+    _recall_seen: bool | None = None    # hemkallelsen är sagd (klassens värde: en äldre sparfil, som inte vet det)
     # vem som gav den senaste ordern (OrderIssued.by): rummet lämnar över tyst när kaptenen loggat ut
     _issued_by: str = "captain"
+    # kaptenen har loggat ut (rummet lämnade över): ingen att ringa, och starpom behåller befälet också i fara, tills han är tillbaka
+    logged_out: bool = False
     HELP_GROUP = "hytten"
     COMMANDS = [
         CommandSpec(r"(?:starpom (?:har|tar|övertar|overtar) befälet|starpom (?:har|tar) befalet|"
@@ -395,6 +403,18 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         sc = getattr(game, "scenario", None)
         self.order_day = first_day(sc) if sc and sc.secret_order else None
 
+    def _after_load(self) -> None:
+        """En sparfil från före rättelsen minns kaptenens egna ord i `kurs mot` per telefon (SP1). Spelet är redan inläst."""
+        self.phone_orders = {slot: (t, _canon(self.game.own_words(text))) for slot, (t, text) in self.phone_orders.items()}
+        for p in self.pending:
+            if "ordered" in p:
+                p["ordered"] = _canon(self.game.own_words(p["ordered"]))
+        if self.notes:
+            self.notes = tuple((t, without_phone_order(text, self.game.own_words)) for t, text in self.notes)
+            self.note_data = tuple((without_phone_order(text, self.game.own_words),
+                                    {**d, "ordered": _canon(self.game.own_words(d["ordered"]))} if "ordered" in d else d)
+                                   for text, d in self.note_data)
+
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(ReportDelivered, self._on_report)
@@ -404,11 +424,16 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
 
     def _on_order_issued(self, e: OrderIssued) -> None:
         self._issued_by = e.by              # on_order ser vem som gav ordern
+        if e.by == BY_ROOM:
+            self.logged_out, self.ring_t = isinstance(e.order, HandOver), None
+        elif e.by == "captain":
+            self.logged_out = False
         super()._on_order_issued(e)
 
     def _on_relocated(self, e: Relocated) -> None:
         """Båten kom tillbaka ur vilan på en annan plats (`Sea.wake`): starpom säger det i lägesrapporten."""
         self.moved = (math.hypot(e.dx, e.dy), bearing_to(0.0, 0.0, e.dx, e.dy))
+        self.moved_why = (e.why, e.lifted)
 
     def _on_boarded(self, e: Boarded) -> None:
         """En ny båt går in i området (M5.4): den flyttades till sin plats av staben, inte av starpom."""
@@ -419,7 +444,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         self._note_stop(e.order, e.by == "captain" and not self.game.accepting)
         if self.in_command and e.by == "captain":
             for slot in order_slots(e.order):
-                self.phone_orders[slot] = (e.t, _canon(e.text))
+                self.phone_orders[slot] = (e.t, _canon(self.game.own_words(e.text)))
 
     # --- läget ------------------------------------------------------------------
     def status_fields(self) -> dict:
@@ -479,6 +504,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         self._seen = {t.designation for t in k.tracks.values()}
         self._convoy_seen = k.convoy is not None
         self._telegrams_seen = len(k.telegrams)
+        self._recall_seen = self.game.recalled()
         self._hunt_seen = k.hunted(self.now)
         self._time_warned = False
 
@@ -556,7 +582,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         self.asking = None
         self.lamp = False
         self.spool = None
-        self.notes = ()
+        self.notes = self.note_data = ()
         self._mark_seen()
 
     def keeps_time_scale(self, report) -> bool:
@@ -604,6 +630,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             return {"why": nav.goal, "designation": nav.steer.designation}
         if self._to_goal() and any(isinstance(o, SettleOnBottom) for o in parts):       # som när vi är hemkallade (`_settle_proposal`)
             return {"why": "goal", "name": self.spool.name}
+        if self.directives.task == "evade" and any(isinstance(o, GoToWait) for o in parts):
+            return {"why": "directive", "task": "evade", "designation": ""}     # stilla vid fartygens väg: inte att hålla undan
         if (against := self._steers_against(report, any(isinstance(o, STEERING) for o in parts))) is not None:
             return against
         # ordern kräver en rapport och radion behöver masten: inte djupare än antenndjup
@@ -622,10 +650,11 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         if report.alarm or self.game.knowledge.hunted(self.now):
             return None
         for part in split_orders(order):
-            for slot in order_slots(self.game.registry.parse(part)):
+            wanted = self.game.registry.parse(part)
+            for slot in order_slots(wanted):
                 if slot in self.phone_orders:
                     t, text = self.phone_orders[slot]
-                    if self.now - t <= PHONE_ORDER_S and text != _canon(part):
+                    if self.now - t <= PHONE_ORDER_S and self.game.registry.parse(text) != wanted:
                         return {"ordered": text, "clock": self.game.clock_str(t)[:5]}
         return None
 
@@ -693,7 +722,9 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         """level: info (lampan), question (telefonen ringer) eller danger (högtalaren)."""
         if not self.in_command:
             return
-        level = self._ring_level(level, reason["kind"])
+        if self.logged_out:
+            return self._leave_note(reason)
+        level = self._ring_level(level, "turned" if reason.get("turned") else reason["kind"])
         if level == "question":
             key = f"{reason['kind']}:{reason.get('type') or reason.get('proposed') or ''}"
             if reason["kind"] in ("suggestion", "alarm", "phone_order"):
@@ -702,7 +733,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
                 self._asked[key] = self.now
         self.pending.append(reason)
         self.game.log(f"STARPOM väcker ({level}): {reason}")
-        self._note(reason_text(reason))
+        self._note(reason_text(reason), reason)
         if level == "info":
             self.lamp = True
             if self.captain_at != "cabin":  # i de andra rummen
@@ -719,6 +750,15 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         if self.ring_t is None:
             self.ring_t = self.now
             self.say("xo.ring", kind="system", extra_delay=-1)
+
+    def _leave_note(self, reason: dict[str, Any]) -> None:
+        """Ingen kapten ombord: starpom behåller befälet, beslutar inom mandatet och lägger en lapp på skrivbordet. Det senaste av varje
+        slag står i lägesrapporten när kaptenen kommer tillbaka."""
+        key = lambda r: (r["kind"], r.get("type") or r.get("proposed"))       # noqa: E731
+        self.pending = [*(r for r in self.pending if key(r) != key(reason)), reason][-LOGGED_OUT_KEEP:]
+        self.lamp = True
+        self.game.log(f"STARPOM utan kapten ombord: {reason}")
+        self._note(reason_text(reason))
 
     def _watch(self) -> None:
         k, now = self.game.knowledge, self.now
@@ -748,11 +788,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         if k.convoy is not None and not self._convoy_seen:
             self._convoy_seen = True
             self._wake("question", {"kind": "convoy"})
-        if len(k.telegrams) > self._telegrams_seen:
-            new = [t for t in k.telegrams[self._telegrams_seen:] if t.kind == "telegram"]
-            self._telegrams_seen = len(k.telegrams)
-            for t in new:
-                self._wake("question", {"kind": "telegram", "number": t.number})
+        self._telegram_watch()
         nav = self._nav()
         if nav is not None and nav.goal == "attack" and nav.attack_eta_t is not None and \
                 nav.attack_eta_t - now <= SUMMON_S and \
@@ -766,6 +802,29 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         if end is not None and not self._time_warned and end - now <= TIME_WARN_S:
             self._time_warned = True
             self._wake("question", {"kind": "time", "minutes": max(1, (end - now) // 60)})
+
+    def _telegram_watch(self, recalled: bool = False) -> None:
+        """Telegrammen sedan sist. Kriget, överenskommelsen och hemkallelsen ringer också med `direktiv ring fara`."""
+        k = self.game.knowledge
+        new = [t for t in k.telegrams[self._telegrams_seen:] if t.kind == "telegram"]
+        self._telegrams_seen = len(k.telegrams)
+        for t in new:
+            turned = recalled or t.world is not None and t.world.about_phase and t.world.phase in TURNED
+            self._wake("question", {"kind": "telegram", "number": t.number, **({"turned": True} if turned else {})})
+
+    def _recall_watch(self) -> None:
+        """Staben kallar hem oss, varje sekund: `tid till målet` är slut innan navigatören hinner föreslå kursen hem, annars
+        avslog starpom den gång på gång."""
+        if self._recall_seen is None:       # äldre sparfil: är vi redan hemkallade vet kaptenen det, och hans direktiv gäller
+            self._recall_seen = self.game.recalled()
+        if self._recall_seen or not self.game.recalled():
+            return
+        self._recall_seen = True
+        if self.spool is not None and self.spool.what == "goal":
+            self._reached({"what": "goal_recalled", "name": self.spool.name})
+        if self.directives.task in ("post", "area"):        # … och direktivet förde oss tillbaka till posten
+            self._end_task("Staben har kallat hem oss. Direktivet är avslutat, vi håller kursen.")
+        self._telegram_watch(recalled=True)
 
     def _target_watch(self) -> None:
         """Anfallsorder: ett klassat stort fartyg med färsk lösning närmare än SUMMON_RANGE_NM
@@ -795,6 +854,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             self._clear_calls()
             self.orderly_t = self.now
             self.say("xo.orderly", d, kind="system", extra_delay=-1)
+        self._recall_watch()
         if self.now % WATCH_S == 0:
             self._watch()
         if self.now % DIRECT_S == 0 and not self._passing():     # ett direktiv från förra gången väntar tills han stannat
@@ -809,6 +869,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         d["reasons"] = ([first] if first else []) + list(self.pending)
         if self.moved is not None:
             d["moved_nm"], d["moved_course"] = self.moved
+            d["moved_why"], d["moved_lifted"] = self.moved_why
             self.moved = None
         self.in_command = False
         self.entered = None

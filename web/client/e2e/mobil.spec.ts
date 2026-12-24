@@ -110,7 +110,7 @@ test("ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten", asyn
 
   await flik(page, "Kontakter");
   await page.locator(".kontakt > button").first().tap();
-  await expect(page.locator(".kontakt.vald .orderknapp")).toHaveCount(4);
+  await expect(page.locator(".kontakt.vald .orderknapp:visible")).toHaveCount(4);
   await matten(page);
   await stilla(page);
   await page.locator(".kontakt.vald").getByRole("button", { name: "Lösning", exact: true }).tap();

@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from ..world import World
 
 # tomma tuber laddas som från början, så långt förrådet räcker (7 och 8 är tomma då också)
+LIVE = {"övning": "53-61"}       # en övningstorped är en 53-61 med övningsspets
 TUBE_TYPE = {1: "53-61", 2: "53-61", 3: "53-61", 4: "53-61", 5: "SET-53", 6: "SET-53"}
 STOCK = ("53-61", "SET-53", "53-62T")       # kärnladdningen laddas aldrig av sig själv
 HOME_S = 12 * 3600      # så lång tid har båten kvar av patrullen efter en ombyggnad: den ligger långt från kanten igen
@@ -75,11 +76,12 @@ def condition(game: Game, t: int, h: float | None = None) -> dict:
         bag["fired"] += len(sc.theatre._torpedoes.get(boat.id, ()))
         room = game.station(TorpedoRoom)
         stock = dict(room.inventory)
+        stock["53-61"] = stock.get("53-61", 0) + stock.pop("övning", 0)     # övningsspetsarna av (ÖT)
         tubes = []
         for tube in room.tubes:
             if tube.loading is not None:
-                stock[tube.loading] = stock.get(tube.loading, 0) + 1
-            load = tube.load
+                stock[LIVE.get(tube.loading, tube.loading)] = stock.get(LIVE.get(tube.loading, tube.loading), 0) + 1
+            load = LIVE.get(tube.load, tube.load)
             if load is None and tube.n in TUBE_TYPE:
                 want = (TUBE_TYPE[tube.n], *STOCK)
                 load = next((k for k in want if stock.get(k, 0) > 0), None)

@@ -35,6 +35,7 @@ LOOK_TURN_SIGMAS = 3.0
 SUGGEST_COOLDOWN = 420
 SHIP_NEAR_NM = 6.0          # ett örlogsfartyg så nära: fixen och det andra som kan vänta väntar (`mast_risks`)
 LEG_GAP_S = 300                 # ett benförslag (för vilken kontakt som helst) högst så här ofta
+LAND_FIRST_S = 300          # så länge efter navigatörens råd om en gir undan land ber plottet inte om ett ben
 SUGGEST_MIN_LEG_S = 300         # rak kurs så här länge innan nytt förslag
 TABLE_ROWS = 15
 NEXT_LEG_WINDOW_S = 1800          # nästa ben speglar vår gir inom så här lång tid (_suggest_course)
@@ -122,6 +123,7 @@ def solution_data(sol: Solution) -> dict:
 
 class PlotTeam(Station):
     role = Role.PLOT
+    _ours_said: tuple = ()          # kontakterna plottet sagt kan vara en av våra båtar
     HELP_GROUP = "spaning"
     COMMANDS = [
         CommandSpec(rf"{DESIG}\s*\??", lambda m: AskContact(desig(m[1])),
@@ -393,14 +395,14 @@ class PlotTeam(Station):
                 items.append(Ray(x, y, sol.course, sol.speed * VECTOR_S / 3600, f"{style}_vector",
                                  quality=sol.quality, faded=faded))
                 items.append(Mark(x, y, "◇" if tr.civil else "◆", style,
-                                  f"{tr.designation} {what}, {sol.speed:.0f} kn",
+                                  f"{tr.tag} {what}, {sol.speed:.0f} kn",
                                   quality=sol.quality, faded=faded))
             elif tr.observations:
                 o = tr.observations[-1]
                 age = self.now - o.t
                 if not tr.held and age > FORGET_S:
                     continue
-                label = f"{tr.designation} {fmt_course(o.bearing)}"
+                label = f"{tr.tag} {fmt_course(o.bearing)}"
                 if age >= 60:
                     label += f" ({age // 60} min)"
                 if tr.civil:
@@ -410,6 +412,15 @@ class PlotTeam(Station):
                                  quality=sol.quality if sol else Quality.DALIG,
                                  faded=not tr.held or age > FADE_S))
         return items
+
+    def _maybe_ours(self, tr) -> None:
+        """En ubåt nära stabens läge för en av våra båtar (KM3): plottet säger det en gång per kontakt. Torpedrummet frågar före ett skott."""
+        if tr.designation in self._ours_said or "ubåt" not in tr.classification and "undervattens" not in tr.classification:
+            return
+        name = self.game.knowledge.maybe_comrade(tr, self.now, self.game.own_position_estimate())
+        if name is not None:
+            self._ours_said = (*self._ours_said, tr.designation)
+            self.say("plot.maybe_ours", {"designation": tr.designation, "name": name}, kind="contact", quality=Quality.OSAKER)
 
     # --- översikten ---------------------------------------------------------------
     @staticmethod
@@ -547,6 +558,7 @@ class PlotTeam(Station):
                 continue
             prev_q = tr.solution.quality if tr.solution else None
             sol = self._resolve(tr)
+            self._maybe_ours(tr)
             if sol is None or civil:
                 continue                # handelsfartyg plottas tyst, för kortet
             look = self._look_turn(tr)
@@ -813,8 +825,18 @@ class PlotTeam(Station):
         """Föreslås inget nytt ben på kontakten, varken i update() eller på vakthavandes initiativ
         (idle_proposals)? Vi eller den har nyss girat, den är ett konvojfartyg efter det första, bandets
         mål, eller navigatören styr."""
-        return (self._maneuvered_recently(tr) or self._convoy_sibling(tr)
-                or self._navigator_steers() or self._recording_target(tr))
+        from .officer import OfficerStation
+        return (self._maneuvered_recently(tr) or self._convoy_sibling(tr) or self.game.station(OfficerStation).freight_course_due()
+                or self._navigator_steers() or self._recording_target(tr) or self._land_ahead())
+
+    def _land_ahead(self) -> bool:
+        """Har navigatören nyss bett om en gir undan land eller grund, och har kaptenen inte svarat eller sagt nej? Då väntar benet:
+        plottet bad om 210 tjugo sekunder efter "bara 20 meter vatten framåt, kurs 330"."""
+        from .navigation import NavigationStation
+        try:
+            return self.game.station(NavigationStation).turn_asked_t() > self.now - LAND_FIRST_S
+        except KeyError:
+            return False
 
     def _recording_target(self, tr: ContactTrack) -> bool:
         """Ska bandet spelas in på kontakten (Clyde) och är det inte klart? Då styr sonar mot den, och ett
@@ -933,6 +955,7 @@ def _ru_hunter(d: dict) -> str:
 
 
 PHRASES = {
+    "plot.maybe_ours": lambda d: f"Kapten, plottet. {d['designation']} kan vara {d['name']}: stabens läge för henne ligger nära. Vi är inte säkra.",
     "plot.hunter": _hunter,
     "plot.convoy.found": lambda d: (
         f"Kapten, plottet! {', '.join(d['members'])} går tillsammans, samma kurs och fart. "
@@ -943,7 +966,14 @@ PHRASES = {
     "plot.convoy.base": lambda d: "Kapten, plottet. " + _base_text(d["base"])
     + _leg_text(d.get("mean_leg_s")),
 }
+
+def _ru_maybe_ours(d: dict) -> str:
+    from .. import russian as R
+    return f"{R.CAPTAIN}, планшет. {R.contact(d['designation'])}, возможно, наша лодка. Уверенности нет."
+
+
 RU_PHRASES = {
+    "plot.maybe_ours": _ru_maybe_ours,
     "plot.hunter": _ru_hunter,
     "plot.convoy.found": lambda d: "Товарищ командир, планшет! Цели идут вместе, одним курсом. "
     "Это конвой" + (" с охранением" if d["escorts"] else "") + ".",

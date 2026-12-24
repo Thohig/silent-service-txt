@@ -178,11 +178,15 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
 - **Kopiorna** (`kopior/`, `fel/`) följer huvudfilen: en kopia äldre än 30 dygn tas bort när en ny tas (`sparande.TEXT_KEPT_S`), men de tre
   nyaste säkerhetskopiorna står kvar hur gamla de än är. Efter 15 dygn (`COPY_TEXT_S`) stryks ordertexten och `fel`-texten ur en kopia: havet i den går
   att öppna men inte att spela upp. En kopia av en fil som legat räknas från när filen skrevs, inte från när den kopierades.
-- **Havet självt** minns vilka order som getts men inte platsen i `kurs mot` (`Order.remembered`). Undantaget är en rapport som inte är levererad
-  när filen skrivs: den kan citera kaptenen ("vi har ingen position för …", "förstod inte «…»") och är borta ur havet några sekunder senare. Fångas den
-  av den sista filen före ett arkiv står citatet där. I hav från före rättelsen står en plats kvar tills nästa `kurs mot`.
-- **Arkivet** har ingen text utom de två undantagen ovan: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
-  ersatta hav). Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
+- **Havet självt** har aldrig kaptenens egna ord. Besättningen minns en order utan dem (`Game.own_words`: frågan som väntar på svar, förslagen som getts,
+  telefonordern till starpom): i `kurs mot <plats>` står platsens namn som kortet har det, och en plats ingen känner blir "…". En rapport som
+  väntar på leverans kan citera kaptenen ("vi har ingen position för …", "förstod inte «…»"): citatet sparas inte (`reports.without_quote`), så startar
+  servern om just då står det "den platsen" eller "…" i svaret. I övrigt går havet vidare likadant. Hav från före utläggning 8 rensas när de öppnas.
+- **Signalerna** mellan kaptenerna (KM3) är åtta färdiga ord, aldrig fri text. Områdets sparfil har vilken båt som sände vilken signal till vilken
+  båt, när och från vilket bestick (`World.mission["signals"]`), och vad som blinkats de senaste sekunderna (`["lamp"]`); det följer med till arkivet.
+- **Arkivet** har ingen text: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
+  ersatta hav), och i filer från före utläggning 8 också orden som havet mindes (`sim/own_words.py`; de gamla arkiven med `rensa-arkiv --ja` igen).
+  Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
   men inte att spela upp förbi en order. Arkiven från före SP1, och `fore-varlden/`,
   rensas en gång med `k114-admin rensa-arkiv --ja` (kaptenens beslut 2026-12-23; `sparande.clean_archives`): haven står kvar, och haven som spelas rörs inte.
 - **I menyn** står det i klarspråk på sidan **Det servern sparar** (`web/client/src/sparas.ts`); ändras något här ändras det där och i README.
@@ -199,7 +203,7 @@ som slutat (och vars kapten inte är kvar) av en ny (`Area._renew`, `Sea.renew`)
 under havets livstid. Patrullen räknas från båtens inträde (hemkallelsen efter 48 h, tiden ute efter 60 h) och
 slutrapporten är båtens egen. Havet börjar om när den gemensamma världen slutar, en vecka efter krigsutbrottet och för alla
 haven på en gång (nedan); att alla båtar i ett hav är klara avslutar det inte. Lobbyn säger nej till den nionde i ett område, "området är fullt" (`BOATS` 8), och till den
-trettonde i världen, "världen är full, försök senare" (`MAX_WORLD_BOATS` 12, 7.10; lasten i § 6). En sparfil med färre båtar
+trettonde i världen, "världen är full, försök senare" (`MAX_WORLD_BOATS` 12, 7.10; lasten i § 6), men räknar aldrig en spelares egen döda anslutning mot honom själv. En sparfil med färre båtar
 (före 5.4) börjar om (en ny epok, nedan): `BOATS` får därför inte höjas utan en migrering.
 
 **Vad de tolv räknar** (7.10): kaptenerna som är **inne** (anslutningarna till områdena, också den som väntar vid kanten),
@@ -290,6 +294,14 @@ slutade. Haven talar aldrig med varandra:
   (`varldslaget.json.olasbar-<tid>`), och läget tas ur havens `lage.json`: högsta numret, längsta världstiden, skarpaste läget.
   Kaptenerna i hav som inte öppnats i den världen får beskedet om den förra, hellre en gång till än aldrig.
   Världen börjar aldrig om av det.
+- **Ett fel som består** (S2): faller klockan i ett hav sparas läget och processen stänger, och nästa kapten öppnar det igen. Faller den
+  igen inom två spelminuter (`FALL_NEAR_S`, minnet i `omraden/<nyckel>.fall.json`) sitter felet i filen: då öppnas den nyaste kopian från
+  före det första fallet, och faller den också den före (`Area._go_back`). Båtarna är filens, som lobbyn känner dem: en som finns i kopian
+  ligger där den låg då, en som kommit in sedan dess får en plats med sitt skick, och en som gått vidare finns inte kvar. Kaptenerna
+  förlorar högst tiden sedan kopian (kopiorna tas en gång i timmen). Filen som faller ligger i `omraden/arkiv/<nyckel>-fallen-<tid>`; de tas
+  aldrig bort av sig själva. Raden `aterstalld` i händelseloggen, och servern skriver "klockan har fallit" i sin logg: felsök den.
+- **Sändkön** (S1, `server/utskick.py`): varje anslutning har sin egen kö, så en klient som inte tar emot håller inte upp havet för de andra.
+  Den bryts när 8 MB väntar eller en sändning väntat i 20 s, och klienten går in igen av sig själv.
 - **Datumet** (V2): när ett hav öppnas som ligger minst 12 h efter världens datum, och ingen kapten varit där på 8 h verklig tid
   (`REBUILD_BEHIND_S`, `REBUILD_AWAY_S`), byggs det om på världens dag (`Area._rebuild`): ett nytt hav med de levande båtarna,
   deras ägare och när ägarna senast var inne. `seen` ändras aldrig av det, så en övergiven plats går vidare som förut. Filen
@@ -306,6 +318,14 @@ slutade. Haven talar aldrig med varandra:
   i de andra haven och på väg (`namn`), utan en ny `rev` när bara de ändrats.
 - **Ett hav i taget läses in** (V2): processen säger `l` när havet är laddat, och lobbyn startar nästa först då
   (högst `START_TIMEOUT_S`). Toppen när alla hav öppnas på en gång efter en omstart: siffrorna under Kapaciteten.
+- **Ett hav som hänger** (S4): varje hav har sitt eget lås i lobbyn (`Areas._locks`), och en fråga väntas in utan det. Hörs processen
+  inte (`AreaProcess.hangs`, `ALIVE_S` 8 s) släpps ingen in där ("servern hann inte svara", klienten försöker igen; staben väljer ett annat hav), och lobbyn
+  svarar på vems båten är ur läget bredvid filen (`Areas._silent`): den som har en båt där får ingen till, inte heller den vars inträde processen
+  inte svarat på, eller den som vill lämna båten medan havet läses in (`Areas.unheard`). Medan havet läses in, eller aldrig har sparats, säger lobbyn
+  genast vem som ingen båt har där. Går den siste ur ett hav som hänger väntar ingen på stängningen längre än den hörs (`AreaProcess.wind_down`), och en långsam
+  får spara klart; bara när hela lobbyn stänger, eller havet startas om från en kopia, dödas den efter 20 s (`CLOSE_TIMEOUT_S`). Är den tyst i 60 s (`HUNG_S`; 180 medan havet läses in, `LOAD_HUNG_S`) dödas den, och nästa som går in öppnar havet ur filen, högst 5
+  spelminuter tillbaka; ingen ny startas förrän den gamla är borta. Tiden räknas i lobbyns egna varv, högst 2 s per varv, så en dator i viloläge
+  dödar inget. Raden i journalen: "processen har inte hörts på 60 s". Prov: `tests/test_hangt_hav.py`.
 - **Tillbaka till versionen före V1:** stoppa tjänsten, flytta undan `omraden/`, `overfarter.json` och `varldslaget.json`, flytta
   `fore-varlden/omraden` och `fore-varlden/overfarter.json` till datamappen, lägg ut den gamla versionen och starta. Det som
   spelats i den gemensamma världen följer inte med. Kopian tas bara en gång: ta bort den när vägen tillbaka inte behövs.
@@ -422,6 +442,10 @@ om den gäller (`server/forbindelse.py`, `Link`), aldrig med klientens. Fälten 
   som är `borta`. Kvittenser som ingen sändning tar med går inom en halv sekund.
   I världen går livstecknet bara när områdets process hörts av de senaste 8 s (`ALIVE_S`; den säger till var 5:e, ramen `p`): hänger
   havet märker klienten det efter 20 s och byter förbindelse, som när nätet dör.
+  Under en överfart har klienten inte gått in än, och livstecknet är `{"liv": true}` (`VOYAGE_LIFE`, `Link.voyage`), tills hälsningen
+  kommer. Fältet `liv` i beskedet om resan säger att det går: klienten byter då en tyst förbindelse som annars, och går också in igen
+  60 s efter att resan skulle vara slut (`RESA_MARGINAL_S`; det enda mot en äldre server). Har den döda förbindelsen hunnit ta in
+  båten får den nya vänta tills servern märkt att den är död (`båten har redan en kapten`, högst 8 s mellan försöken): båten är alltid en.
 - **I världen** säger områdets process att ordern är verkställd med ramen `q`; en kastad order når aldrig processen. Lobbyn skickar med när
   den tog emot ordern, och har den legat över 10 s i röret till en process som hängt ger området den inte (ramen `s`). Rummet,
   journalen och sparfilerna vet inget om numren, så uppspelningen är som förut.

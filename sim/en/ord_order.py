@@ -1,0 +1,86 @@
+"""Orderna som de visas (förslagen, frågorna, "Verkställer …", hjälpen, knapparna): svenska → engelska.
+
+Åt andra hållet står `order.py`; `tests/test_engelska.py` prövar att varje order som visas går att skriva."""
+from .order import SIGNAL
+
+# signalerna som de skrivs (`sim/signaler.py`), den första engelska för varje i `order.SIGNAL`
+SIGNALORD: dict[str, str] = {}
+for _en, _sv in SIGNAL.items():
+    SIGNALORD.setdefault(_sv, _en)
+
+ORD: dict[str, str] = {
+    "ja": "yes", "nej": "no", "förslag": "recommendations", "annat förslag": "other recommendation", "tid {n}": "time {}",
+    "avbryt uppdraget": "abort mission", "avbryt uppdraget bekräftat": "abort mission confirmed", "hjälp": "help",
+    "manöverprov": "handling trials", "manöverprov slut": "end handling trials", "överfart": "passage",
+    "överfart djupt": "passage deep", "överfart fort": "passage fast", "djupt": "deep", "fort": "fast", "djupt och långsamt": "deep and slow",
+    "rundtur": "tour", "rundtur slut": "end tour", "vidare": "go on",
+    "kurs {n}": "course {}", "babord {n}": "port {}", "styrbord {n}": "starboard {}", "fart {n}": "speed {}",
+    "stopp": "all stop", "back {n}": "astern {}", "back": "slow astern", "sakta back": "slow astern", "halv back": "half astern", "full back": "full astern",
+    "djup {n}": "depth {}", "periskopdjup": "periscope depth", "antenndjup": "antenna depth", "ytläge": "surface",
+    "fix": "fix", "stjärnfix": "star fix", "bottenfix": "bottom fix", "position": "position", "ström": "current",
+    "ekolod": "sounding", "isekolod": "ice sounding", "vak": "polynya", "drivstationen": "drift station",
+    "anfall {}": "attack {}", "väntläget": "waiting position", "farleden": "fairway", "följ {}": "trail {}",
+    "kurs mot {}": "course for {}", "botten": "bottom", "under skiktet": "below the layer",
+    "smygmotor": "creep motor", "turbin": "turbine", "starta reaktorn": "start the reactor", "stäng reaktorn": "shut down the reactor",
+    "nödblåsning": "emergency blow", "maskin": "engine room", "ventilera": "ventilate",
+    "aktiv sonar": "active sonar", "radar": "radar", "läget": "situation", "foto": "photograph", "periskop": "periscope",
+    "periskop {}": "periscope {}", "periskop upp": "periscope up", "periskop ned": "down periscope",
+    "hög förstoring": "high power", "låg förstoring": "low power", "förstoring hög": "high power", "förstoring låg": "low power",
+    "vrid periskopet mot {}": "train periscope on {}", "vrid periskopet {}": "train periscope {}",
+    "sänd kort rapport": "send short report", "kort rapport": "short report", "sänd rapport": "send report", "sänd rapport om {}": "send report on {}",
+    "begär omplacering": "request relocation", "begär omplacering {}": "request relocation {}", "staben ja": "staff yes",
+    "signal {}": "signal {}", "signalera {}": "signal {}",
+    **{f"{o} {{}} {sv}": f"signal {{}} {en}" for o in ("signal", "signalera") for sv, en in SIGNALORD.items()},
+    "staben nej": "staff no",
+    **{f"staben {sv} om {om}": f"staff {en} on {on}" for sv, en in (("ja", "yes"), ("nej", "no"))
+       for om, on in (("uppdraget", "the mission"), ("omplaceringen", "the relocation"))}, "begär uppdrag": "request mission", "begär {}": "request {}", "begär barents": "request barents", "begär clyde": "request clyde",
+    "begär karibien": "request caribbean",
+    "begär uppdrag spaning": "request mission reconnaissance", "begär uppdrag anfall": "request mission attack",
+    "begär uppdrag foto": "request mission photo", "begär uppdrag följ": "request mission trail",
+    "begär uppdrag bevakning": "request mission surveillance",
+    "radio": "radio", "avlyssna": "monitor traffic", "radio moskva": "radio moscow", "lösning {}": "solution {}", "läge {}": "solution {}",
+    "plott": "plot", "plott {}": "plot {}", "eld {}": "fire at {}", "eld tub {n} mot {}": "fire tube {} at {}", "eld tub {n} kurs {n}": "fire tube {} course {}",
+    "eld tub {n}-{n} mot {}": "fire tubes {}-{} at {}", "salva {}": "salvo {}", "ladda tub {n} {}": "load tube {} {}", "ladda tub {n} med {}": "load tube {} with {}",
+    "torped": "torpedo room", "torpedrummet": "torpedo room", "tuber": "tubes", "torpeder": "torpedoes",
+    "skjutlösning": "firing solution", "skjutlösning {}": "firing solution {}", "skenmål": "decoy",
+    "kapa tråden": "cut the wire", "kapa tråden på tub {n}": "cut the wire on tube {}",
+    "starpom har befälet": "starpom has the conn", "jag har befälet": "I have the conn", "lägesrapport": "status report",
+    "ring centralen": "call control", "svara": "answer",
+    "gå {n}": "go to {}", "gå till {n}": "go to {}", "gå torpedrummet": "go to the torpedo room", "gå tornet": "go to the tower", "gå radiohytten": "go to the radio room",
+    "gå maskin": "go to the engine room", "gå centralen": "to the control room", "till centralen": "to the control room",
+    "trimma": "trim the boat", "trim stopp": "stop trimming", "trim": "trim report", "ligg still": "hover",
+    "kärnvapenråd": "nuclear council", "länsa": "pump the bilges", "läns stopp": "secure the bilge pumps",
+    "väntläge": "waiting position", "vänteläge": "waiting position",
+    "reparera": "repair", "reparera {}": "repair {}", "reparera {} först": "repair {} first",
+    "reparera roder först": "repair planes first", "reparera framdrivning först": "repair propulsion first",
+    "reparera roder": "repair planes", "reparera djuproder": "repair planes", "reparera framdrivning": "repair propulsion",
+    "reparera sonar": "repair sonar", "reparera tuber": "repair tubes", "reparera periskop": "repair periscope", "reparera radio": "repair radio",
+    # gränssnittets ord
+    "översikt": "overview", "central": "control", "sjökort": "chart", "sonar": "sonar", "ubåt": "boat", "utsikt": "lookout",
+    "logg": "log", "loggboken": "logbook", "telegram": "signals", "hytt": "cabin", "instrument": "instruments",
+    "avdelningarna": "compartments", "ljud": "sound", "ljud av": "sound off", "ljud på": "sound on",
+    "ljud ping viktiga": "sound pings important", "ljud ping alla": "sound pings all", "ljud ping av": "sound pings off",
+    "ljud larm {}": "sound alarms {}", "ljud hydrofon {}": "sound hydrophone {}", "ljud bakgrund {}": "sound background {}",
+    "tal ryska": "speech russian", "tal svenska": "speech english", "tal allt": "speech all", "tal viktigt": "speech important", "tal lugnt": "speech calm",
+    "tal larm": "speech alarms", "tal av": "speech off", "färger": "colors", "färger ljusa": "colors light", "färger mörka": "colors dark",
+    "sjökort ljust": "chart light", "sjökort mörkt": "chart dark",
+    # hjälpens förklaringar bredvid orderna (CommandSpec.help)
+    "nej (j och n räcker)": "no (y and n will do)", "tid 1|2|5|10|30|60": "time 1|2|5|10|30|60",
+    "manöverprov (prova båten, ett moment i taget)": "handling trials (try the boat, one step at a time)",
+    "överfart (vid kanten, när staben skickar oss till nästa område)": "passage (at the edge, when the staff sends us to the next area)",
+    "rundtur (båten och besättningen)": "tour (the boat and the crew)",
+    "babord 30 / styrbord 30 (gir från beordrad kurs)": "port 30 / starboard 30 (turn from the ordered course)",
+    "fix (navigatören väljer: periskop, landmärken eller botten)": "fix (the navigator chooses: periscope, landmarks or bottom)",
+    "kurs mot <plats>": "course for <place>", "läget (vakthavande sammanfattar)": "situation (the officer of the watch sums up)",
+    "periskop (svep)": "periscope (sweep)", "periskop S-3 (eller 047: kort titt)": "periscope S-3 (or 047: a short look)",
+    "begär omplacering B-130 (i världen)": "request relocation B-130 (in the world)",
+    "signal B-59 jagad, signalera S-3 (en av våra båtar, i världen)": "signal B-59 hunted, signal S-3 (one of our boats, in the world)",
+    "staben ja, staben nej (stabens fråga; väntar två: staben ja om uppdraget)": "staff yes, staff no (the staff's question; with two at once: staff yes on the mission)",
+    "begär uppdrag, begär uppdrag spaning (ensam i havet, i världen)":
+        "request mission, request mission reconnaissance (alone in the sea, in the world)",
+    "begär norska havet (nytt område, i världen)": "request norwegian sea (new area, in the world)",
+    "S-1 (lösningen, solfjädern på kortet och skjutlösningen)": "S-1 (the solution, the fan on the chart and the firing solution)",
+    "eld S-1 (torpedrummet väljer tub)": "fire at S-1 (the torpedo room picks the tube)",
+    "torped (tuberna och torpederna i vattnet)": "torpedo room (the tubes and the torpedoes in the water)",
+    "kapa tråden (trådstyrd torped: målsökaren tar över)": "cut the wire (wire-guided torpedo: the homing head takes over)",
+}

@@ -5,6 +5,7 @@ from ... import phrases
 from ... import russian as R
 from ...fmt import fmt_course, kn, nm
 from ...icemap import OPEN_M, thickness_words
+from ...orders import UNREADABLE
 from ...russian import ru
 from .common import BOTTOM_WORDS, WAIT_SIDE_NM
 
@@ -155,7 +156,8 @@ PHRASES = {
     "nav.suggest.settle": lambda d: "Kapten, navigatören. Vi är över grunt vatten, kortet visar "
     f"{BOTTOM_WORDS[d['kind']]} på cirka {d['depth']:.0f} meter. Ligger vi stilla på botten "
     "drunknar vårt eko i bottenekot. Föreslår att vi lägger oss på botten.",
-    "nav.suggest.way": lambda d: f"Kapten, navigatören. Vi har lättat från botten men ligger utan fart. Föreslår fart {kn(d['speed'])}.",
+    "nav.suggest.way": lambda d: f"Kapten, navigatören. Vi {'ligger' if d.get('halted') else 'har lättat från botten men ligger'} utan fart. Föreslår "
+    + (f"kurs {fmt_course(d['course'])} och " if d.get("course") is not None else "") + f"fart {kn(d['speed'])}.",
     "nav.bfix.start": lambda d: f"{ru('Jest')}, fix mot botten. Lodar {d['n']} gånger under "
     f"{d['minutes']} minuter. Håll kurs och fart, ekolodet hörs.",
     "nav.bfix.refused": lambda d: f"Kapten, {d['reason']}.",
@@ -293,7 +295,7 @@ PHRASES = {
     + (f", på turbinen i {d['speed']} knop, så är vi där om "
        f"{round(d['range'] / d['speed'] * 60 / 10) * 10} minuter." if d.get("speed") else
        f", {d['slow']} knop." if d.get("slow") else "."),
-    "nav.steer.none": lambda d: f"Kapten, vi har ingen position för {d['name']}."
+    "nav.steer.none": lambda d: f"Kapten, vi har ingen position för {'den platsen' if d['name'] == UNREADABLE else d['name']}."
     + (f" Vi känner till: {', '.join(d['known'])}." if d["known"] else ""),
     "nav.steer.bank": lambda d: f"Kurs {fmt_course(d['course'])} mot banken, {nm(d['range'])} sjömil "
     f"till {d['depth']:.0f} meter enligt kortet, ± {nm(d['sigma'])}.",
@@ -821,7 +823,8 @@ RU_PHRASES = {
     "nav.suggest.settle": lambda d: f"{R.CAPTAIN}, штурман. Мы над мелководьем, по карте около "
     f"{R.count(d['depth'], R.METER, "gen")}. Если ляжем на грунт, наше эхо утонет в донном. "
     "Предлагаю лечь на грунт.",
-    "nav.suggest.way": lambda d: f"{_NAV} Снялись с грунта, но хода нет. Предлагаю ход {R.count(d['speed'], R.KNOT)}.",
+    "nav.suggest.way": lambda d: f"{_NAV} {'Лежим без хода' if d.get('halted') else 'Снялись с грунта, но хода нет'}. Предлагаю "
+    + (f"курс {R.course(d['course'])}, " if d.get("course") is not None else "") + f"ход {R.count(d['speed'], R.KNOT)}.",
     "nav.suggest.test_depth": lambda d: f"{R.CAPTAIN}, мы на глубине {R.count(d['depth'], R.METER)}, "
     f"ниже рабочей глубины. Предлагаю глубину {R.count(d.get('to', 280), R.METER)}.",
     "nav.ice.passed": lambda d: f"Эхоледомер: прошли полынью, около {R.count(d['length'], R.METER, "gen")}. "

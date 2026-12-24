@@ -5,6 +5,7 @@
 // (s-contact, q2, blek); färgerna står i stil.css.
 import type { ChartView, Mark, Ray, Ring, Track } from "../kontrakt";
 import { svg } from "../dom";
+import { ra } from "../sprak";
 import { dela, Fastlager, LANDRUTA_NM } from "./fastlager";
 import type { Ram } from "./sjokort";
 
@@ -45,11 +46,13 @@ export interface Etikett {
   x: number; y: number; dx: number; text: string; lager: number; klass: string; vanster: boolean;
   /** Mitt på punkten och så här bred (bildpunkter): namnen och djupsiffrorna. De flyttas aldrig, de stryks om de krockar. */
   bredd?: number;
+  /** Redan på spelarens språk: bredden räknas på det som visas, och ordboken slår inte upp det igen. */
+  klar?: boolean;
 }
 
 /** Etiketterna som får plats, efter reglerna ovan. `upptaget` är märkenas rutor, `hinder` det som bara det tryckta (namnen och
  *  siffrorna) viker för: axlarnas tal, rosen, skalstocken. `tagna` fylls på med etiketternas rutor. */
-export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinder: Ruta[] = [], tagna: Ruta[] = []): { x: number; y: number; text: string; klass: string; anchor: "start" | "end" }[] {
+export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinder: Ruta[] = [], tagna: Ruta[] = []): { x: number; y: number; text: string; klass: string; anchor: "start" | "end"; klar?: boolean }[] {
   const ut: ReturnType<typeof placera> = [];
   tagna.push(...upptaget);
   const ordning = etiketter.map((e, i) => [e, i] as const).sort((a, b) => b[0].lager - a[0].lager || a[1] - b[1]);
@@ -58,7 +61,7 @@ export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinde
       const x = e.x + e.dx - (e.dx ? 0 : e.bredd / 2), r = { x0: x - 2, y0: e.y - RAD_PX / 2, x1: x + e.bredd + 2, y1: e.y + RAD_PX / 2 };
       if (r.x1 < 0 || r.x0 > w || tagna.some((t) => krockar(r, t)) || hinder.some((t) => krockar(r, t))) continue;
       tagna.push(r);
-      ut.push({ x: Math.round(x), y: e.y, text: e.text, klass: e.klass, anchor: "start" });
+      ut.push({ x: Math.round(x), y: e.y, text: e.text, klass: e.klass, anchor: "start", klar: e.klar });
       continue;
     }
     const bredd = e.text.length * TECKEN_PX;
@@ -181,7 +184,7 @@ export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: Grun
   }
   const text = svg("g", {}, "etiketter");
   for (const e of placera(etiketter, marken, ram.w, grund?.hinder, grund?.tagna)) {
-    text.append(svg("text", { x: e.x, y: e.y, "text-anchor": e.anchor }, `${e.klass} etikett`, e.text));
+    text.append(svg("text", { x: e.x, y: e.y, "text-anchor": e.anchor }, `${e.klass} etikett`, e.klar ? ra(e.text) : e.text));
   }
   return [...lager, text];
 }

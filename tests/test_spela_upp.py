@@ -207,6 +207,41 @@ def test_the_replay_plays_the_same_reports_as_the_server(tmp_path):
 
 
 @pytest.mark.slow
+def test_the_replay_keeps_the_language_of_a_captain_already_aboard(tmp_path):
+    """En felstavad engelsk order blir en fråga bara för den som spelar på engelska: också när startfilen sparades med
+    kaptenen ombord, och raden om språket står före den."""
+    up = _tool()
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=13, now=0.0)
+    clock = _Clock()
+    a.enter(1, KEY, sprak="en")
+    a.enter(2, KEY2)
+    a.message(1, _cmd("time 10"))
+    clock.run(a, 60)
+    a.save()
+    early = path.read_bytes()
+    live = _Reports(a.room)
+    a.message(1, _cmd("coarse 200"))                                # "Menade ni course 200?"
+    a.message(2, _cmd("coarse 200"))                                # den svenske: ingen gissning
+    clock.run(a, 30)
+    a.message(1, _cmd("ja"))
+    clock.run(a, 120)
+    a.message(1, _cmd("fel provet"))
+    a.save()
+    store = sparande.Store(path, "karibien")
+    for p in store.marked():
+        p.unlink()
+    (store.copies / "karibien-20000101-000000-000.json.gz").write_bytes(early)
+    lines: list[str] = []
+    rp = up.main([str(path), "--fel", "-1", "--fore", "2m", "--tyst"], out=lines.append)
+    assert "uppspelningen följer servern" in "\n".join(lines), lines
+    kurser = [round(g.boat.state.ordered_course) for g in a.room.games[:2]]
+    assert [round(g.boat.state.ordered_course) for g in rp.room.games[:2]] == kurser
+    assert kurser[0] == 200 and kurser[1] != 200, kurser
+    assert live.got
+
+
+@pytest.mark.slow
 def test_the_replay_from_an_earlier_copy_reaches_the_mark_where_it_was_written(tmp_path):
     up = _tool()
     path = area_path(tmp_path, "karibien")
@@ -216,6 +251,7 @@ def test_the_replay_from_an_earlier_copy_reaches_the_mark_where_it_was_written(t
     a.message(1, _cmd("tid 10"))
     clock.run(a, 120)
     a.save()                                                        # ett område sparas under spelet
+    t0 = a.room.games[0].now                                        # i tid 10 kan steget gå en sekund förbi
     early = tmp_path / "tidig.json.gz"
     early.write_bytes(path.read_bytes())
     a.message(1, _cmd("kurs 200"))
@@ -230,7 +266,7 @@ def test_the_replay_from_an_earlier_copy_reaches_the_mark_where_it_was_written(t
     lines: list[str] = []
     up.main([str(path), "--fel", "-1", "--fore", "2m", "--tyst"], out=lines.append)
     text = "\n".join(lines)
-    assert "från t=120" in text and "FEL «båten girar inte» — följer sparfilen" in text, text
+    assert f"från t={t0:.0f}" in text and "FEL «båten girar inte» — följer sparfilen" in text, text
     assert "uppspelningen följer servern" in text
     lines = []
     up.main([str(path), "--lista"], out=lines.append)

@@ -10,6 +10,7 @@ import type { PeriscopePicture, SightedObject, StatusSnapshot } from "../kontrak
 import { el, svg, text } from "../dom";
 import { klocka, kurs } from "../format";
 import ORD from "../ord.json";
+import { T, citat, ra } from "../sprak";
 import type { Spel } from "../spel";
 import { ritaOkular, ritaPanorama, ritaRemsa } from "./utsiktritning";
 import {
@@ -263,19 +264,19 @@ export class Utsikt implements Vy {
     if (this.tornet.dataset["n"] === nyckel) return;
     this.tornet.dataset["n"] = nyckel;
     // mallen som alltid står (tornet självt) behövs inte ovanför utsikten
-    const rader: [string, string][] = i.lines.filter((l) => l.key !== "torn").map((l) => [l.tone, l.text]);
+    const rader: [string, string, string?][] = i.lines.filter((l) => l.key !== "torn").map((l) => [l.tone, l.text]);
     for (const s of i.senses) rader.push(["dim", s.text]);
     if (samtal) rader.unshift(samtal);
-    this.tornet.replaceChildren(...rader.flatMap(([ton, t]) => [el("span", ton ? `t-${ton}` : "", t), " "]));
+    this.tornet.replaceChildren(...rader.flatMap(([ton, t, klar]) => [el("span", ton ? `t-${ton}` : "", t, t && klar ? " " : "", klar ? ra(klar) : ""), " "]));
   }
 
-  /** Det som väntar på kaptenen: vakthavandes kallelse, eller starpoms samtal och beslutet han lämnar över. */
-  private samtalet(kallelse: string | null): [string, string] | null {
+  /** Det som väntar på kaptenen (tonen, orden, och det som redan är på spelarens språk): vakthavandes kallelse, eller starpoms samtal och beslutet han lämnar över. */
+  private samtalet(kallelse: string | null): [string, string, string?] | null {
     const s = this.status;
-    if (s?.command !== "starpom") return kallelse ? ["alarm", kallelse] : null;
+    if (s?.command !== "starpom") return kallelse ? ["alarm", "", kallelse] : null;
     if (s.phone === "ring") return ["alarm", `☎ RINGER ${this.telefonen.ringer.replace(/\.$/, "")}.`];
     if (s.decision) {
-      return ["alarm", `ERT BESLUT ${s.decision}. ja verkställer · nej avslår.${s.decision_why ? ` »${s.decision_why}«` : ""}`];
+      return ["alarm", `ERT BESLUT ${s.decision}. ja verkställer · nej avslår.`, s.decision_why ? citat(s.decision_why) : undefined];
     }
     return s.phone === "lamp" ? ["dim", `${this.telefonen.lampan.replace(/\.$/, "")}.`] : null;
   }
@@ -319,7 +320,7 @@ export class Utsikt implements Vy {
   }
 
   private visaDatarad(delar: Del[], extra: string | null = null): void {
-    this.datarad.replaceChildren(...delar.map(([t, k]) => (k ? el("span", k, t) : t)), ...(extra ? [el("span", "sett", extra)] : []));
+    this.datarad.replaceChildren(...delar.map(([t, k]) => (k ? el("span", k, t) : T(t))), ...(extra ? [el("span", "sett", extra)] : []));
   }
 
   private ritaBryggan(st: StatusSnapshot, w: number, h: number, rw: number, t: number): void {

@@ -4,6 +4,7 @@ import type { Report } from "../kontrakt";
 import { medNamn, el, type Barn } from "../dom";
 import { kvalitet } from "../format";
 import { fraser } from "../ryska";
+import { ra } from "../sprak";
 import ORD from "../ord.json";
 import { remsa } from "./remsor";
 
@@ -14,12 +15,12 @@ export function rapportRad(klocka: string, r: Report): HTMLElement {
   const rad = el("div", `rad ${r.kind}${r.alarm ? " larm" : ""}${(r.data as Record<string, unknown>)["hushed"] ? " lagmalt" : ""}`);
   rad.append(el("span", "tid", klocka));
   if (r.kind === "system") {
-    rad.append(el("span", "text", r.text));
+    rad.append(el("span", "text", ra(r.text)));
     return rad;
   }
   if (r.alarm) rad.append(el("span", "marke", "▲"));
   else if (r.kind === "suggest") rad.append(el("span", "marke", "»"));
-  rad.append(el("span", `vem roll-${r.role || "ingen"}`, `${r.speaker}:`));
+  rad.append(el("span", `vem roll-${r.role || "ingen"}`, ra(`${r.speaker}:`)));
   rad.append(el("span", "text", ...textMedRyska(r.text)));
   if (r.quality !== null) rad.append(el("span", `kvalitet q${r.quality}`, `[${kvalitet(r.quality)}]`));
   if (r.table && r.table.length) rad.append(tabell(r.table_header, r.table));
@@ -28,8 +29,8 @@ export function rapportRad(klocka: string, r: Report): HTMLElement {
 
 function textMedRyska(t: string): Barn[] {
   return fraser(t).flatMap((f) => {
-    if (typeof f === "string") return medNamn(f);
-    const span = el("span", "ru", f.latin);
+    if (typeof f === "string") return medNamn(f, true);
+    const span = el("span", "ru", ra(f.latin));
     span.title = f.kyrilliska;
     return span;
   });
@@ -37,8 +38,8 @@ function textMedRyska(t: string): Barn[] {
 
 function tabell(huvud: string[] | null, rader: string[][]): HTMLElement {
   const t = el("table", "svep");
-  if (huvud) t.append(el("tr", "", ...huvud.map((h) => el("th", "", h))));
-  for (const r of rader) t.append(el("tr", "", ...r.map((c) => el("td", "", c))));
+  if (huvud) t.append(el("tr", "", ...huvud.map((h) => el("th", "", ra(h)))));
+  for (const r of rader) t.append(el("tr", "", ...r.map((c) => el("td", "", ra(c)))));
   return t;
 }
 
@@ -67,6 +68,21 @@ export class Logg {
     }
     if (nere) this.remsa.scrollTop = this.remsa.scrollHeight;
     this.andrad();
+  }
+
+  /** Raden på sin plats bakåt i loggen: efter `efter` (den som var sist då), eller först om den är null eller gallrad. */
+  skrivEfter(rad: HTMLElement, efter: Element | null): void {
+    const nere = this.vidSlutet, h0 = this.remsa.scrollHeight;
+    if (efter && efter.parentElement === this.remsa) efter.after(rad);
+    else this.remsa.prepend(rad);
+    if (nere) this.tillSlutet();
+    else this.remsa.scrollTop += this.remsa.scrollHeight - h0;
+    this.andrad();
+  }
+
+  /** Det som står sist i loggen nu, för `skrivEfter`. */
+  get slutet(): Element | null {
+    return this.remsa.lastElementChild;
   }
 
   /** Den senaste raden (inte en remsa eller slutrapporten), eller null. */
@@ -118,7 +134,7 @@ export class Logg {
   }
 
   kapten(klocka: string, order: string): void {
-    this.skriv(el("div", "rad kapten", el("span", "tid", klocka), el("span", "vem", "Kapten:"), el("span", "text", order)));
+    this.skriv(el("div", "rad kapten", el("span", "tid", klocka), el("span", "vem", "Kapten:"), el("span", "text", ra(order))));
   }
 
   system(klocka: string, t: string): void {

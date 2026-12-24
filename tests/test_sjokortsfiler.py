@@ -250,3 +250,15 @@ def test_lodningarna_ligger_mellan_kurvorna(files, key):
             level = max((k for k, r in deep if _inside(r, x, y)), default=0)
             above = min((k for k, _ in deep if k > level), default=None)
             assert (v == -level // 100) if above is None else level < v * 100 < above, (x, y, v, level)
+
+
+def test_allt_som_star_pa_kortet_finns_pa_engelska(files):
+    """Namnen, lederna, vägarna, noterna och bottens slag: varje text i filerna i ordboken (docs/ENGELSKA.md)."""
+    from sim import en
+    texter: set[str] = set()
+    for p in files[0].glob("*-*.json"):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        texter |= {n[0] for n in d.get("namn", ())} | {n[0] for k in ("leder", "vagar") for n in d.get(k, ())}
+        texter |= set(d.get("noter", ())) | set(d.get("slag", ()))
+    assert len(texter) > 150
+    assert {t: b for t in texter if (b := en.saknas(t))} == {}

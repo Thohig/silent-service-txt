@@ -308,3 +308,74 @@ def test_a_sea_that_hangs_never_gives_a_second_boat(lobby, monkeypatch, dead):  
         loop = next(iter(srv.areas.open.values())).proc._transport._loop
         boats = asyncio.run_coroutine_threadsafe(srv._elsewhere(owner(key), ""), loop).result(60)
         assert [b.has["omrade"] for b in boats] == [h["area"]]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("key", ["karibien", "clyde", "nord3", "norska"])
+def test_the_staff_waits_until_the_order_is_read(tmp_path, key):
+    """Kaptenen 2026-12-24: radiogrammen kom innan den hemliga ordern var utskriven."""
+    from server.omrade import Area
+    from server.spelare import new_key
+    from sim.events import ReportDelivered
+    a = Area(key, tmp_path / f"{key}.json", seed=3, now=0.0)
+    a.enter(1, new_key())
+    g = a.room.games[next(iter(a.conns.values())).n]
+    t0, got = g.now, []
+
+    def heard(e):
+        if e.report.type == "radio.message":
+            got.append(g.now - t0)
+    g.bus.subscribe(ReportDelivered, heard)
+    for _ in range(180):
+        a.room.advance(1.0)
+    assert got and 60 <= got[0] <= 120
+
+
+def _entered(area="norska", seed=8):
+    from test_uppdrag import _sea
+    sea, games, th = _sea(area, seed=seed, boats=2, awake=2)
+    said = {g.boat.id: [] for g in games}
+    from sim.events import ReportDelivered
+    for g in games:
+        g.bus.subscribe(ReportDelivered, lambda e, g=g: said[g.boat.id].append((g.now, e.report.type)))
+    return sea, games, th, said
+
+
+def _tick(games, n):
+    for _ in range(n):
+        for g in games:
+            g.tick()
+
+
+def test_a_radio_window_and_the_turning_point_wait_until_the_order_is_read():
+    """Ett sambandstillfälle som är öppet vid inträdet, och överenskommelsen strax efter: inget radiogram före ordern, och
+    ingen säger att vi missade tiden."""
+    from sim.epok import AGREEMENT, CRISIS
+    from sim.stations.passage import ORDERS_S, PassageStation
+    from sim.stations.radio import RadioStation
+    sea, games, th, said = _entered()
+    g, t0 = games[0], games[0].now
+    radio = g.station(RadioStation)
+    radio.windows = [t0, *[t for t in radio.windows if t > t0]]
+    g.boat.state.depth = g.boat.state.ordered_depth = 17.0
+    assert g.station(PassageStation).reading() == t0 + ORDERS_S
+    sea.world.epoch.phase = CRISIS
+    sea.world.epoch._begin(sea.world, th, AGREEMENT, [])
+    _tick(games, ORDERS_S - 5)
+    assert not any(t in ("radio.message", "radio.nothing") for _, t in said[g.boat.id])
+    _tick(games, 90)
+    assert any(t == "radio.message" for _, t in said[g.boat.id]) and g.station(PassageStation).reading() is None
+
+
+def test_the_wait_is_kept_when_the_sea_is_saved_in_the_middle():
+    from sim.events import ReportDelivered
+    from sim.sea import Sea
+    sea, games, _, said = _entered()
+    _tick(games, 40)
+    back = Sea.from_state(sea.to_state()).games
+    late = []
+    back[0].bus.subscribe(ReportDelivered, lambda e: late.append((back[0].now, e.report.type)))
+    n = len(said[games[0].boat.id])
+    _tick(games, 120)
+    _tick(back, 120)
+    assert late == said[games[0].boat.id][n:] and any(t == "radio.message" for _, t in late)

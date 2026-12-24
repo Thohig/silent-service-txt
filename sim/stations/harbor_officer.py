@@ -37,6 +37,7 @@ from .maneuver_trial import ORDER as TRIAL
 from .navigation import AttackApproach, GoToOpening, GoToStation, GoToWait, NavigationStation, SetCourse, SetDepth, \
     SetSpeed, SettleOnBottom, SteerTo
 from .navigation.common import FollowContact
+from .passage import PassageStation
 from .sonar_room import ActivePing
 from .starpom import FirstOfficer
 from .torpedo_room import LaunchDecoy
@@ -353,7 +354,8 @@ class HarborOfficer(Station):
         day = day_now(self.order_day, self.game.start_clock, self.now)
         k = self.game.knowledge
         onward = "hem" if self.game.recalled() else k.transfer      # ordern gällde redan när vi gick in (V2)
-        return {**({"onward": onward} if onward else {}), "boat": sc.boat_name, "day": day, "facts": facts_for(day), "area": sc.area_name, "at_war": sc.at_war,
+        waiting = not onward and any(st.orders_waiting() for st in self.game.stations if isinstance(st, PassageStation))
+        return {**({"onward": onward} if onward else {}), **({"orders": True} if waiting else {}), "boat": sc.boat_name, "day": day, "facts": facts_for(day), "area": sc.area_name, "at_war": sc.at_war,
                 "no_nuclear": sc.nuclear_order == "forbidden",
                 "exercise": "övning" in self.game.knowledge.order_tasks}
 
@@ -444,6 +446,7 @@ def _patrol(d: dict) -> str:
     to = d.get("onward")
     what = ("Patrullen är slut: staben har kallat hem oss." if to == "hem"
             else f"Patrullen här är slut: staben skickar oss vidare till {AREA_NAMES[to]}." if to
+            else "Staben söker oss på radion: nya order kommer strax." if d.get("orders")
             else f"Vi patrullerar {d['area']} tills staben kallar hem oss.")
     return (f"Kapten, starpom. Genomgång{'' if to else ' inför patrullen'}, {_dated(d['day'])}. {_facts(d)} {war} "
             f"{'Kärnvapen får inte användas. ' if d['no_nuclear'] else ''}{what}")

@@ -5,6 +5,7 @@
 import type { ChartView } from "../kontrakt";
 import { svg } from "../dom";
 import type { Detalj, Omgivning, Sjokortsdata } from "../sjokortsdata";
+import { T } from "../sprak";
 import { dela, satt } from "./fastlager";
 import type { Etikett } from "./kortritning";
 import type { Ram } from "./sjokort";
@@ -73,8 +74,8 @@ export function lodningar(ram: Ram, o: Omgivning): Etikett[] {
     for (let i = Math.max(0, Math.floor((x0 - vx) / steg) - 1); i * m < l.n && vx + i * steg <= x1; i++) {
       const a = i * m + (j % 2 ? m >> 1 : 0), d = a < l.n ? l.djup[j * m * l.n + a]! : 0;
       if (!d || (d < 0 && (i % 2 || j % 2))) continue;      // "över" säger samma sak överallt: glesare
-      const text = d < 0 ? `över ${-d * 100}` : String(d * 100);
-      ut.push({ x: ram.x(vx + a * l.steg), y: ram.y(vy + j * steg), dx: 0, text, lager: -1.7, klass: "k-siffra ute", vanster: false, bredd: text.length * SIFFRA });
+      const text = T(d < 0 ? `över ${-d * 100}` : String(d * 100));
+      ut.push({ x: ram.x(vx + a * l.steg), y: ram.y(vy + j * steg), dx: 0, text, lager: -1.7, klass: "k-siffra ute", vanster: false, bredd: text.length * SIFFRA, klar: true });
     }
   }
   return ut;
@@ -184,15 +185,16 @@ export function namnen(ram: Ram, o: Omgivning, size: number, detaljer: boolean):
   const upp = Math.max(0, ram.y(o.my + o.halv)) + 12, ned = Math.min(ram.h, ram.y(o.my - o.halv)) - 12;
   for (const n of o.namn) {
     if (ram.s < NAMNSKALA[n.niva]! || (n.inne && (!detaljer || n.x < 0 || n.y < 0 || n.x > size || n.y > size))) continue;
-    let x = ram.x(n.x), y = ram.y(n.y), text = n.text;
+    let x = ram.x(n.x), y = ram.y(n.y), text = T(n.text).replace(/^the (?=\p{Lu})/u, "");      // "the Barents Sea" i löptext, "Barents Sea" på kortet
+    const namnet = text;
     if (!ram.inne(x, y)) continue;
-    const lagg = (bredd: number) => ut.push({ x, y, dx: 0, text, lager: n.slag === "vag" ? -0.45 : -0.5 - n.niva / 10, klass: `k-namn n-${n.slag}${n.inne ? "" : " ute"}`, vanster: false, bredd });
+    const lagg = (bredd: number) => ut.push({ x, y, dx: 0, text, lager: n.slag === "vag" ? -0.45 : -0.5 - n.niva / 10, klass: `k-namn n-${n.slag}${n.inne ? "" : " ute"}`, vanster: false, bredd, klar: true });
     if (n.slag === "ort" || n.slag === "udde") {  // punkten och namnet är en text, så att de syns eller stryks tillsammans
-      const bredd = (n.text.length + 2) * TECKEN[n.slag], punkt = TECKEN[n.slag] / 2, px = x;
+      const bredd = (namnet.length + 2) * TECKEN[n.slag], punkt = TECKEN[n.slag] / 2, px = x;
       const ryms = (x0: number) => x0 >= v && x0 + bredd <= h && y >= upp && y <= ned && !overRamen(ram, size, x0, x0 + bredd, y);
       const x0 = [px - punkt, px + punkt - bredd].find(ryms);
       if (x0 === undefined) continue;
-      text = x0 === px - punkt ? `• ${n.text}` : `${n.text} •`;
+      text = x0 === px - punkt ? `• ${namnet}` : `${namnet} •`;
       x = x0 + bredd / 2;
       lagg(bredd);
       continue;
@@ -220,6 +222,7 @@ function botten(ram: Ram, d: Detalj): Etikett[] {
   if (!a || !b) return [];
   const steg = ((d.n - 1) * d.steg) / 12;
   if (steg * ram.s < BOTTEN_PX) return [];
-  return d.botten.map((p) => ({ x: ram.x(p.x), y: ram.y(p.y), dx: 0, text: p.ord, lager: -1.6, klass: "k-botten", vanster: false, bredd: p.ord.length * SIFFRA }))
+  return d.botten.map((p) => ({ p, text: T(p.ord) }))
+    .map(({ p, text }) => ({ x: ram.x(p.x), y: ram.y(p.y), dx: 0, text, lager: -1.6, klass: "k-botten", vanster: false, bredd: text.length * SIFFRA, klar: true }))
     .filter((e) => e.x > -40 && e.x < ram.w + 40 && e.y > 0 && e.y < ram.h);
 }

@@ -268,6 +268,10 @@ först och klienten under "I klienten".
   befälet, som de skrivna orderna, men aldrig efter slutet eller under en överfart. De delar minnet av de senaste klicken med
   instrumenten (`Klickorder.med`). Skälen: periskop- och antenndjupet, radion under 30 %, torr båt, inget att laga, inga skenmål
   eller torpeder kvar.
+  **Signalerna och svaret till staben** (KM2 och KM3, 2026-12-24; `vyer/signalknappar.ts`, bara i världen): i radiohytten står Ja och Nej
+  till uppdraget, och till omplaceringen, medan den frågan väntar (översiktens rad "Staben frågar"; också på skrivbordet), sedan våra båtar i samma hav
+  (världskartans, alltså det staben sagt) att välja mellan, och för den valda de åtta signalerna. På en kontakt som är en sovjetisk ubåt i
+  ytläge, eller på okända lanternor som utkiken ser i mörker, står Anropa, och signalerna när lampan gett namnet, bara medan vi själva har bemannad brygga. Samma knappar på telefonen.
   Ordern `under skiktet` (`sim/stations/sonar_room.py`, `BelowLayer`): sonar väljer djupet ur skiktet, bottnen och skrovet
   (`_layer_order`, samma djup som sonars eget förslag, `_below_layer`) och `resolve` gör den till en vanlig djuporder, så att navigatören svarar och frågar som för `djup 120` (nekar han, som under nödblåsningen, är sonar tyst). Utan skikt, med
   för grund botten eller när vi redan ligger under svarar sonar i stället.
@@ -384,6 +388,8 @@ först och klienten under "I klienten".
     på grundare vatten än 200 m, vid land eller tätt intill ramen: där vet källan för lite. I Karibien möter havets 2 600 m över 5 000 m; botten i spelet ändras inte.
   - **Namn och gradtal** (`namnen`, `ledigt`): ett namn skrivs helt eller inte alls, aldrig över ramen, bladets kant eller bilden; en ort vänds till vänster om det
     behövs. Gradtalen viker för namnen, kontakterna och rosen. Rosen och skalstocken ligger under det rörliga, helt på bladet eller helt utanför.
+  - **Engelskan** (`sim/en/ord_sjokortet.py`): filerna är svenska, klienten översätter innan bredden räknas (`Etikett.klar`: slås inte upp igen). Ett nytt namn i
+    `web/kortnamn.json` läggs där, annars faller `tests/test_sjokortsfiler.py`.
   - **Uppdragens kvadrater** (en ruta ur ett större hav, `sjokortsdata.ts`) får kust och djup men inte världens vägar och banker.
   - **Går hämtningen inte** ritas kortet utan omgivning och frågar igen efter 30 s, sedan allt glesare (`IGEN_MS`), med ett nytt register.
   - **Lagren:** `kortgrund.ts` (omgivningen, tonerna, namnen, siffrorna), `fastlager.ts` (land, kust och kurvor, görs en gång och flyttas sedan bara), `kortkant.ts`

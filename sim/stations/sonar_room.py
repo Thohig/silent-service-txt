@@ -104,7 +104,9 @@ PING_FAR_REPORT_S = 900     # en avlägsen jakt från samma pingare rapporteras 
 # bort, och en ny kapten fick 4–9 pingrapporter den första halvminuten (20 av 20 hav i Karibien). Sonar lyssnar en stund
 # efter inträdet och säger de avlägsna pingarna en gång, samlade (`sonar.ping.summary`); sedan bara en avlägsen ping i en
 # ny riktning, en som blivit starkare eller kommit nära. Nära pingar larmar som förut.
-ENTRY_LISTEN_S = 60         # så länge lyssnar sonar efter inträdet (starpoms genomgång kommer efter 5 s)
+ENTRY_LISTEN_S = 60         # så länge lyssnar sonar när kaptenen kommit tillbaka efter vilan
+BOARD_LISTEN_S = 110        # … och efter inträdet: tills stabens första order kommit (`passage.ORDERS_S`, 90 s). Styrkan den gäller läggs
+#                             ut då, och dess eskort pingar några sekunder senare: förut en rad till strax efter sammanfattningen
 FAR_SAME_DEG = 20.0         # avlägsna pingar inom så här många grader är samma riktning, som redan sagts
 FAR_TOLD_S = 1800           # en sagd riktning som inte hörts på så länge är glömd: nästa ping där är ny
 FAR_STRONGER_DB = 6.0       # så mycket starkare än när riktningen sades: sonar säger det
@@ -1388,11 +1390,12 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         """Lyssnar sonar efter inträdet nu? Ett nytt inträde (en ny båt, en båt från ett annat område, eller kaptenen
         tillbaka efter vilan, `Sea.wake`) börjar lyssnandet om."""
         m = self.world.mission
-        t = max(m.get("boarded_t", {}).get(self.own.id, -1), m.get("woke_t", {}).get(self.own.id, -1))
+        boarded, woke = m.get("boarded_t", {}).get(self.own.id, -1), m.get("woke_t", {}).get(self.own.id, -1)
+        t, span = max(boarded, woke), BOARD_LISTEN_S if boarded >= woke else ENTRY_LISTEN_S
         if t >= 0 and t != self._entry_seen:
             self._entry_seen = t
-            if self.now - t < ENTRY_LISTEN_S:
-                self._entry_until, self._entry_heard, self._far_told = t + ENTRY_LISTEN_S, [], []
+            if self.now - t < span:
+                self._entry_until, self._entry_heard, self._far_told = t + span, [], []
         return self._entry_until is not None and self.now < self._entry_until
 
     def _entry_summary(self) -> None:

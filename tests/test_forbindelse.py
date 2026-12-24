@@ -149,6 +149,21 @@ def test_the_sign_of_life_and_the_memory_of_a_captain_who_never_orders():
     assert len(n.link._sent) <= LATE_S / 0.25 + 2
 
 
+def test_the_sign_of_life_on_a_voyage_comes_before_the_greeting():
+    """S7: utan det vet klienten inte om förbindelsen lever medan båten är på väg till ett annat hav."""
+    clock = Clock()
+    link = Links(clock).enter(object(), "nyckel")
+    clock.t += LIFE_S
+    assert not link.due                                              # inte inne än, och inte på väg: tyst som förut
+    link.voyage = True
+    assert link.due
+    link.last_t = clock.t
+    assert not link.due
+    link.sent(json.loads(link.wrap('{"hello": {}}'))["nr"])          # framme: numrerad som vanligt
+    clock.t += LIFE_S
+    assert link.due and link.wrap() == '{"nr": 2}'
+
+
 def test_the_area_acknowledges_an_order_it_has_carried_out(tmp_path):
     a = Area("karibien", tmp_path / "karibien.json", 3)
     a.enter(1, new_key())

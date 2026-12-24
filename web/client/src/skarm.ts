@@ -27,6 +27,7 @@ import { iVarlden, VARLDSKARTAN } from "./vyer/varldskarta";
 import { LOGGRAD, PANELRUBRIK, VYRAD } from "./vyer/vyord";
 import { Taktrad } from "./vyer/takt";
 import ORD from "./ord.json";
+import { ordern, T } from "./sprak";
 import { aktuella, bytKort, type Kortfarger, KORT_TANGENT, KORTNAMN, type Kropp, type Lager, NAMN, sattFarger, sattKort } from "./tema";
 
 const NIVATEXT = ORD.talniva_text as Record<string, string>;
@@ -108,7 +109,7 @@ export class Spelskarm {
               private lager: Lager | null = null,
               private klockan: () => number = () => performance.now() / 1000) {
     void laddaKonturer();                        // fartygen i utsikten, innan den öppnas
-    this.orderrad = new Orderrad((t) => this.order(t));
+    this.orderrad = new Orderrad((t, skriven) => this.order(t, skriven));
     this.klick = new Klickorder((t) => this.orderrad.sand(t), () => this.klickhinder(), this.klockan);
     this.rumsklick = this.klick.med(() => this.orderhinder());
     this.oversikt = new Oversikt(this.klick);
@@ -173,6 +174,7 @@ export class Spelskarm {
 
   /** Förbindelsen är nere: igen sekunder till nästa försök (0: nu), eller null: den kommer inte tillbaka. */
   nere(skal: string, igen: number | null): void {
+    this.bruten = igen !== null;
     this.logg.system("", igen === null ? `Förbindelsen är borta: ${skal}.`
       : `Förbindelsen bröts (${skal}). Försöker igen ${igen > 0 ? `om ${igen} s` : "nu"} …`);
   }
@@ -218,6 +220,7 @@ export class Spelskarm {
   /** Skärmen tas bort (menyn, ett nytt hav): vyn som är öppen stannar sina tidtagare. */
   stoppa(): void {
     this.vy?.lamna?.();
+    this.fjarr?.stopp();
   }
 
   /** Vyn världskartan öppnades från (null: översikten), och tillbaka dit; true om kartan stod framme (V3). */
@@ -384,18 +387,20 @@ export class Spelskarm {
   protected spel: Spel | null = null;
 
   /** En ny anslutning (också efter ett avbrott): ordern och platsen. utskrift: ordern på fjärrskrivaren först (ett
-   *  nytt rum, inte en båt som tas tillbaka), annars genast som loggens första remsa. */
-  hello(spel: Spel, utskrift = false): void {
+   *  nytt rum, inte en båt som tas tillbaka), annars genast som loggens första remsa. nyBat: varför båten är en annan än före
+   *  avbrottet (`nyBatEfterAvbrott`), på en ny skärm: det står över ordern och först i loggen. */
+  hello(spel: Spel, utskrift = false, nyBat: string | null = null): void {
     const forst = this.spel === null;
     this.spel = spel;
     const h = spel.hello!;
     if (forst) {
       if (h.code) this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
-      const slut = epokSlut(h);
+      const slut = nyBat ?? epokSlut(h);
       if (slut) this.logg.system(klocka(h.start_clock), slut);
       if (h.bytt) this.logg.system(klocka(h.start_clock), h.bytt);
       if (utskrift) {
-        this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed);
+        this.fore = this.logg.slutet;
+        this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed, undefined, nyBat);
         this.fjarr.vidKlar = () => { this.fjarrljud?.("klar"); this.fjarrbyte(); };
         this.fjarr.satFot(this.vaktGar ? BEFAL.fot_vanta : this.fotKlar);
         this.el.append(this.fjarr.el);
@@ -407,6 +412,7 @@ export class Spelskarm {
         this.fjarrljud?.("stangd");
       }
     } else {
+      this.bruten = false;
       this.aterkom = true;                 // raden skrivs när den första sändningen satt klockan
     }
   }
@@ -459,18 +465,28 @@ export class Spelskarm {
     const utrop = (BEFAL.utrop_text as Record<string, string>)[h.room];
     if (utrop) {
       this.logg.system(nu, BEFAL.utrop.replace("{text}", utrop));
-      this.tal.sag(utrop);
+      this.tal.sag(T(utrop));
     }
   }
 
   private ordern(): void {
     const h = this.spel?.hello;
     if (!h) return;
-    const nar = (this.spel?.lage ? this.nu : klocka(h.start_clock)).slice(0, 5);
-    this.logg.skriv(remsa(telegramNummer(h.seed), "order", nar, h.secret_order, stampel(h.room).sv));
+    const nar = (this.ordernKl ?? (this.spel?.lage ? this.nu : klocka(h.start_clock))).slice(0, 5);
+    const rad = remsa(telegramNummer(h.seed), "order", nar, h.secret_order, stampel(h.room).sv);
+    if (this.fore === undefined) this.logg.skriv(rad);
+    else this.logg.skrivEfter(rad, this.fore);
+    this.fore = undefined;
   }
 
+  /** Ordern på fjärrskrivaren: raden den ska stå efter i loggen (null: först), och klockan när kaptenen fick den. Läser han
+   *  länge hinner radiogram och rapporter före, och ordern står ändå först. */
+  private fore: Element | null | undefined = undefined;
+  private ordernKl: string | null = null;
+
   private aterkom = false;
+  /** Förbindelsen är nere, och klienten försöker igen. */
+  protected bruten = false;
 
   sandning(spel: Spel, handelser: Handelse[]): void {
     this.spel = spel;
@@ -478,6 +494,7 @@ export class Spelskarm {
       this.aterkom = false;
       this.logg.system(this.nu, "Förbindelsen är tillbaka.");
     }
+    if (this.fjarr && spel.lage) this.ordernKl ??= this.nu;
     const v = spel.vyer;
     this.befalet(spel);
     if (v.status) {
@@ -514,6 +531,10 @@ export class Spelskarm {
   resan(spel: Spel): void {
     this.spel = spel;
     if (!spel.overfart) return;
+    if (this.bruten) {
+      this.bruten = false;
+      this.logg.system(this.nu, "Förbindelsen är tillbaka.");
+    }
     this.kropp.classList.remove("rott");
     this.visaForslag(null);
     this.visaBatremsa(spel);
@@ -556,7 +577,9 @@ export class Spelskarm {
     // i ett område (M5.4) står de lediga båtarna inte på raden: bara de som någon haft. Inte medbåtarna heller (M10.2):
     // raden är kaptenerna, och att en medbåt gått in eller sänkts säger staben
     const visas = l.seats.map((s, i) => [s, i] as const)
-      .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" && plats !== "staben" || i === egen);
+      .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" && plats !== "staben" || i === egen)
+      // en förlorad båt vars namn en ny kapten fått: bara den som är ute
+      .filter(([[namn, plats], i]) => plats !== "slut" || i === egen || !l.seats.some(([n, p]) => n === namn && p !== "slut" && p !== "ledig"));
     this.visaTakt(l);
     if (visas.length < 2 && !l.tak) {                      // ensam (workern, eller ensam i området): ingen annan båt att visa
       if (this.platser.dataset["n"]) this.platser.replaceChildren();
@@ -594,10 +617,10 @@ export class Spelskarm {
     return ok;
   }
 
-  order(text: string): void {
+  order(text: string, skriven = false): void {
     this.stangFjarr();                           // kaptenen tar befälet med sin första order
     const eget = egetOrd(text);
-    this.logg.kapten(this.nu, text);
+    this.logg.kapten(this.nu, skriven ? text : ordern(text));
     if (eget) {
       const svar = this.egen(eget);
       if (svar) this.logg.system(this.nu, svar);
@@ -761,7 +784,7 @@ export class Spelskarm {
     this.loggbok.oppna(false, true);
     if (this.efterSlut) {
       const tillbaka = this.efterSlut;
-      this.orderrad.input.placeholder = BEFAL.slut;
+      this.orderrad.input.placeholder = T(BEFAL.slut);
       this.orderrad.tom = () => tillbaka();
     }
   }

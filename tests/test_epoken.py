@@ -22,7 +22,7 @@ from sim.overfart import PASS_AREAS
 from sim.ownship import boat_name, home_names
 from sim.scenario.varld import PEACE_ORDERS, world_patrol_room
 from sim.sea import Sea
-from sim.weapons import (MK37, TORPEDO_TYPES, DepthCharge, Torpedo, _step_charges, launch_enemy_torpedo,
+from sim.weapons import (MK37, TORPEDO_TYPES, DepthCharge, Torpedo, _step_charges, drop_charges, launch_enemy_torpedo,
                          launch_torpedo)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -329,6 +329,47 @@ def test_self_defence_is_allowed_and_does_not_count():
     _shoot(w, a, 900 + DEFENCE_S + 10)
     _step(w, th, 900 + DEFENCE_S + 10)
     assert a.id in ep.peace_shots and ep.phase == CRISIS
+
+
+def test_a_shot_before_the_attack_is_not_self_defence():
+    """L7 (granskningen av utläggning 7): skott, angrepp och räkningen inom samma tio sekunder."""
+    sea, games, th = _sea("clyde")
+    w, ep, a, b = sea.world, sea.world.epoch, games[0].boat, games[1].boat
+    _shoot(w, a, 1000)
+    w.time = 1003
+    ep.hit(a.id, 1003)                                      # de svarade
+    assert ep.broke_peace(w, a.id)
+    ep.hit(b.id, 1001)
+    _shoot(w, b, 1003)                                      # angripen, skjuter, och angrips igen före räkningen
+    ep.hit(b.id, 1005)
+    _step(w, th, 1010)
+    assert set(ep.peace_shots) == {a.id} and [i.boat for i in ep.incidents] == [a.id] and set(ep.defended) == {b.id}
+    del ep.attacked_from[b.id]                              # en äldre sparfil: angripen, men inte sedan när
+    _shoot(w, b, 1100)
+    ep.hit(b.id, 1105)
+    _step(w, th, 1110)
+    assert b.id not in ep.peace_shots
+
+
+def test_a_shot_while_their_charges_are_sinking_is_self_defence():
+    """Angreppet börjar när bomberna fälls: de sjunker en halv minut till 100 m, och `step` kan hinna se skottet innan dess."""
+    sea, games, th = _sea("clyde")
+    w, ep, a, b, far = sea.world, sea.world.epoch, *(g.boat for g in games)
+    foe = next(iter(w.enemy_ships))
+    b.state.x, b.state.y = a.state.x + 0.5, a.state.y
+    far.state.x, far.state.y = a.state.x + 10.0, a.state.y
+    w.time = 1003
+    drop_charges(w, foe, a.state.x + 0.15, a.state.y, 120.0, n=3, practice=True)
+    assert not ep.attacked                                  # övningsladdningar är inget angrepp
+    _shoot(w, b, 1002)                                      # före bomberna: mot ordern
+    drop_charges(w, foe, a.state.x + 0.15, a.state.y, 120.0, n=3, practice=False)
+    _shoot(w, a, 1005)
+    _shoot(w, far, 1005)                                    # långt därifrån: inte angripen
+    _step(w, th, 1010)                                      # de sjunker än
+    assert len(w.charges) == 6 and set(ep.peace_shots) == {b.id, far.id} and set(ep.defended) == {a.id}
+    w.time = 1040
+    _step_charges(w, 60)
+    assert ep.attacked[a.id] == 1040 and ep.attacked_from[a.id] == 1003
 
 
 def test_the_rule_the_lobby_and_the_sea_share():

@@ -9,6 +9,7 @@ import { type Ljudgrupp, volymord } from "./ljud/volym";
 import type { Niva } from "./tal";
 import { type Farger, fargord, kortord } from "./tema";
 import { PANELORD } from "./vyer/vyord";
+import { T } from "./sprak";
 
 export type Eget =
   | { typ: "ljud"; pa: boolean | null }
@@ -25,9 +26,24 @@ for (const v of ORD.vyer) for (const w of v.ord) VYORD.set(w, v.namn ?? v.ord[0]
 for (const [w, n] of Object.entries(PANELORD)) VYORD.set(w, n);
 for (const w of ORD.varldskarta.ord) VYORD.set(w, ORD.varldskarta.namn);
 
+const ENGELSKA = ORD.engelska_ord as Record<string, string>;
+const VOLYM_EN = /^(sound (?:alarms|hydrophone|background)) (off|on|\d{1,3} ?(?:%|percent)?)$/;
+
+/** Klientens ord på engelska (sim/en/order.py KLIENTORD) som det svenska; båda språken gäller alltid. */
+function svensktOrd(t: string): string | null {
+  const v = VOLYM_EN.exec(t);
+  if (v) return `${ENGELSKA[v[1]!]} ${v[2] === "off" ? "av" : v[2] === "on" ? "på" : v[2]!.replace("percent", "procent")}`;
+  return Object.prototype.hasOwnProperty.call(ENGELSKA, t) ? ENGELSKA[t]! : null;
+}
+
 /** Klientens eget ord, eller null: en order till båten. */
 export function egetOrd(text: string): Eget | null {
   const t = text.trim().toLowerCase().replace(/\s+/g, " ");
+  const sv = svensktOrd(t);
+  return egetSvenskt(t) ?? (sv === null ? null : egetSvenskt(sv));
+}
+
+function egetSvenskt(t: string): Eget | null {
   if (ORD.ljudord.includes(t)) return { typ: "ljud", pa: t === "ljud" ? null : t !== "ljud av" };
   if (t === "ljud ping") return { typ: "ping", lage: null };
   const ping = PINGORD[t];
@@ -79,12 +95,12 @@ export class Orderrad {
   /** Det kaptenen skrivit innan han bläddrade bakåt bland orderna. */
   private utkast = "";
 
-  constructor(private skicka: (text: string) => void) {
+  constructor(private skicka: (text: string, skriven: boolean) => void) {
     this.input.maxLength = MAX_ORDER;
-    this.input.placeholder = "order …";
+    this.input.placeholder = T("order …");
     this.input.autocomplete = "off";
     this.input.spellcheck = false;
-    this.input.setAttribute("aria-label", "Order");
+    this.input.setAttribute("aria-label", T("Order"));
     this.input.addEventListener("keydown", (e) => this.tangent(e));
     this.el.append(this.forslagEl, el("div", "rad", el("span", "prompt", "›"), this.input,
       el("span", "hjalp", this.pilarna, "Tab panelerna · logg loggboken · ja/nej på förslaget")));
@@ -116,7 +132,7 @@ export class Orderrad {
         return;
       }
       this.input.value = "";
-      this.sand(t);
+      this.sand(t, true);
     } else if (e.key === "Tab" && this.tabVy && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();                       // fokus lämnar aldrig orderraden
       this.nasta();
@@ -145,12 +161,13 @@ export class Orderrad {
     }
   }
 
-  /** En order som kaptenen gett den: skriven, ja och nej, eller ett klick på instrumenten. Raden behåller sin text. */
-  sand(t: string): void {
+  /** En order som kaptenen gett den: skriven, ja och nej, eller ett klick på instrumenten. Raden behåller sin text.
+   *  `skriven`: kaptenens egna ord, som loggen visar som de står (på engelska översätts bara knapparnas svenska order). */
+  sand(t: string, skriven = false): void {
     if (this.historik.at(-1) !== t) this.historik.push(t);
     if (this.historik.length > 100) this.historik.shift();
     this.plats = this.historik.length;
-    this.skicka(t);
+    this.skicka(t, skriven);
     if (this.behallFokus) this.input.focus();
   }
 }

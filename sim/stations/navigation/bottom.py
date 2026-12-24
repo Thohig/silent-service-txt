@@ -40,7 +40,6 @@ from .common import (
     SHOAL_CHECK_S,
     SHOAL_LOOK_MIN,
     SHOAL_LOOK_MIN_NM,
-    SHOAL_MARGIN_M,
     SOUNDING_TRUST_S,
     UNSTICK_AHEAD_KN,
     UNSTICK_CLEAR_S,
@@ -55,6 +54,8 @@ GUARD_SIGMA_NM = 0.25       # och bestickets osäkerhet, men inte mer: annars st
 WRECK_FIX_NM = 0.8          # ett vrak på kortet så nära besticket: det är det vi lodade
 WRECK_FIX_SIGMA_NM = 0.05
 WRECK_SUGGEST_NM = 2.0      # jagade: ett vrak på kortet så nära föreslås att gömma sig vid
+WRECK_ON_WAY_DEG = 20.0      # beordrad kurs så nära den mot vraket: vi går redan dit
+ONE_TURN_S = 120             # två varningar om samma grund så tätt: samma gir
 WRECK_AT_NM = 0.1           # framme vid vraket: botten
 
 
@@ -97,8 +98,10 @@ def light_items(lights) -> tuple:
 
 
 LIFTED_ASK_S = 30           # lättat från botten utan fart: så länge har kaptenen på sig att ge den själv …
+HALTED_ASK_S = 90           # utan fart av något annat skäl (rodren, grundet)
 LIFTED_AGAIN_S = 300        # … och så ofta ber navigatören om den
 LIFTED_KN = 4               # tyst, och nog för att rodren ska bära
+LIFT_CLEAR_S = 180          # lättat från botten: så länge kan kölen ha kontakt utan att vi sitter fast
 
 
 class BottomMixin:
@@ -109,6 +112,9 @@ class BottomMixin:
     _stay_down_depth: int | None = None
     _lay: bool = False                          # låg vi på botten förra sekunden
     _lifted_t: int = -1                         # när vi lättade från botten utan fart (`_lifted_watch`)
+    _halted_t: int = -1                         # … eller när båten annars blev utan fart utan att kaptenen bett om det
+    _shoal_turned: tuple[int, float] = (-10**9, 0.0)     # senaste giren för ett grund: (när, kursen) (`_land_watch`)
+    _off_bottom_t: int = -10**9                 # när vi senast lättade från botten (`_unstick_watch`)
     _stay_down_course: float | None = None      # kursen då: girar kaptenen gäller de vanliga varningarna
 
     def _contours(self) -> tuple:
@@ -249,23 +255,38 @@ class BottomMixin:
                 if abs(s.depth - safe) > 1:
                     self._pending.add("depth")
         if lying:
-            self._lifted_t = self.now
+            self._lifted_t = self._off_bottom_t = self.now
             self.say("nav.settle.lift", data, kind="ack")
         elif not new_depth:
             self.say("nav.settle.aborted", data, kind="ack")
 
+    def left_halted(self) -> bool:
+        """Ligger båten kvar utan fart fast kaptenen inte bett om det, och skälet är över? Under jakt är det vakthavandes sak."""
+        return self._halted_t >= 0 and self.ship.ordered_speed == 0 and not self.own.sys.dmg.planes_jam and self.now - self._halted_t >= HALTED_ASK_S
+
     def _lifted_watch(self) -> None:
-        """Vi har lättat på en djuporder (ofta besättningens eget råd: periskopdjup för en fix) och har ingen fart: båten blev liggande
-        i en timme medan kaptenen sa ja till allt (clyde i krig, frö 70). Navigatören ber om den. Kaptenens eget fart 0 gäller."""
+        """Båten har ingen fart, och kaptenen har inte bett om det: lättad från botten på en djuporder (clyde i krig, frö 70: still i en
+        timme medan han sa ja till allt), eller stoppad av något som är över (maskins stopp för de fastnade djuprodren, frö 88: 78
+        minuter). Navigatören ber om fart. Kaptenens eget fart 0 gäller."""
         s, sys, k = self.ship, self.own.sys, self.game.knowledge
-        if self._lifted_t < 0:
-            return
         if s.ordered_speed > 0 or sys.on_bottom or sys.settle or self.own.surfaced or self._own_stop or sys.trim.hover or self.steer is not None \
-                or self.vak is not None or self.icemap.latest(self.now) is not None:
-            self._lifted_t = -1             # farten är given, vi ligger där igen, eller så ska vi vara stilla (isen: `_still_watch`)
-        elif self.now - self._lifted_t >= LIFTED_ASK_S and not k.hunted(self.now) and not k.torpedo_alarm(self.now):
-            self.suggest("lifted", "nav.suggest.way", {"speed": LIFTED_KN}, order=f"fart {LIFTED_KN}", cooldown=LIFTED_AGAIN_S,
-                         level=Level.LEARN, follows=ANY)
+                or self.vak is not None or sys.moored or self.icemap.latest(self.now) is not None:
+            self._lifted_t = self._halted_t = -1    # farten är given, vi ligger där igen, eller så ska vi vara stilla (isen: `_still_watch`)
+            return
+        if self._halted_t < 0:
+            self._halted_t = self.now
+        if sys.dmg.planes_jam or s.speed > 0.3:
+            self._halted_t = self.now               # stoppet behövs än
+            return
+        since = self._halted_t + HALTED_ASK_S if self._lifted_t < 0 else self._lifted_t + LIFTED_ASK_S
+        if self.now < since or k.hunted(self.now) or k.torpedo_alarm(self.now):
+            return                                  # jagade: farten är vakthavandes råd (`evasion.py`)
+        data: dict = {"speed": LIFTED_KN, **({} if self._lifted_t >= 0 else {"halted": True})}
+        turn = None if self.keeps_depth(s.course, min(s.ordered_depth, SHOAL_TURN_DEPTH_M)) else self._deep_turn()
+        if turn is not None:
+            data["course"] = turn                   # stoppade före ett grund: inte rakt på det igen
+        self.suggest("lifted", "nav.suggest.way", data, order=(f"kurs {fmt_course(turn)}, " if turn is not None else "") + f"fart {LIFTED_KN}",
+                     cooldown=LIFTED_AGAIN_S, level=Level.LEARN, follows=ANY)
 
     def _forget_lift_depth(self) -> None:
         """Kaptenen gav ett eget djup innan navigatören hunnit säga sitt ("fart 4, djup 60"): det sägs inte."""
@@ -428,6 +449,9 @@ class BottomMixin:
                      if wp.source == "kortet" and (wp.x, wp.y) == (w.x, w.y)), None)
         if name is None or not self.path_clear(w.x, w.y):
             return None
+        if self.heading_for is not None and self.heading_for[0] == name and self.ship.ordered_speed > 0 and \
+                abs(angle_diff(self.ship.ordered_course, bearing_to(self.est_x, self.est_y, w.x, w.y))) < WRECK_ON_WAY_DEG:
+            return None                 # vi är redan på väg dit
         return Proposal(2, "wreck", "nav.suggest.wreck", f"kurs mot {name}",
                         {"range": r, "course": bearing_to(self.est_x, self.est_y, w.x, w.y), "depth": depth},
                         quality=self._shoal_quality(), cooldown=1200, level=Level.ESCAPE)
@@ -445,9 +469,12 @@ class BottomMixin:
     def _unstick_watch(self) -> None:
         """Fast mot land eller stoppade tvärt mot en isvägg: föreslå att gå loss åt andra
         hållet, sakta (back om fören tog i, framåt om aktern gjorde det). Efter en grundstötning
-        behövs det inte: båten lyfts upp från botten och kommer loss av sig själv."""
+        behövs det inte: båten lyfts upp från botten och kommer loss av sig själv. Inte heller när vi just lättat från
+        botten (kölen har kontakt några sekunder till), och aldrig under jakt: med rådet gick båten akterut i 2 knop
+        mitt under bomberna."""
         s, sys = self.ship, self.own.sys
-        if sys.settle or sys.on_bottom or self.now % 5:
+        if sys.settle or sys.on_bottom or self.now % 5 or self.now - self._off_bottom_t < LIFT_CLEAR_S or \
+                self.game.knowledge.hunted(self.now):
             return
         stop = sys.hull_stop
         if stop is not None and stop[2] == "ice" and not sys.bottom_contact and \
@@ -515,10 +542,11 @@ class BottomMixin:
         if turn is not None:
             # hellre en gir än upp på periskopdjup för en bank (clyde-in frö 11: "djup 18" för 40 m
             # framåt, fartygsradarn "mycket stark" och ned igen en minut senare)
-            self.suggest("shoal_turn", "nav.suggest.shoal_turn",
-                         {"shoal": round(shoal, -1), "dist": dist, "depth": limit, "course": turn},
-                         order=f"kurs {fmt_course(turn)}", cooldown=300, quality=self._shoal_quality(),
-                         alarm=dist * 60 / max(s.speed, 0.5) < 3, level=Level.SAVE)
+            if self.suggest("shoal_turn", "nav.suggest.shoal_turn",
+                            {"shoal": round(shoal, -1), "dist": dist, "depth": limit, "course": turn},
+                            order=f"kurs {fmt_course(turn)}", cooldown=300, quality=self._shoal_quality(),
+                            alarm=dist * 60 / max(s.speed, 0.5) < 3, level=Level.SAVE):
+                self._shoal_turned = (self.now, turn)
             return
         minutes = dist * 60 / max(s.speed, 0.5)
         self.suggest("shoal", "nav.suggest.shoal",
@@ -571,6 +599,10 @@ class BottomMixin:
         ahead = self.chart_ahead(course)
         return ahead is None or ahead[0] >= LAND_CLEAR_M or ahead[1] >= LAND_SAFE_NM
 
+    def turn_asked_t(self) -> int:
+        """När navigatören senast bad om en gir undan land eller grund: de andras råd om kursen väntar då."""
+        return max(self._suggested.get(k, -10**9) for k in ("land", "shoal_turn", "chart_land"))
+
     def _land_watch(self) -> bool:
         """Land eller vatten för grunt även på periskopdjup framåt: föreslå en gir."""
         s = self.ship
@@ -606,6 +638,9 @@ class BottomMixin:
         if not options:
             return True
         best = max(options, key=lambda o: o[1])
+        t, turn = self._shoal_turned
+        if self.now - t <= ONE_TURN_S and (way := self.chart_ahead(turn)) is not None and way[0] >= LAND_CLEAR_M:
+            best = (turn, way[0])           # giren vi nyss föreslog går klar också här: inte åt andra hållet en minut senare
         if best[1] < ahead[0] + 10:
             return True                     # ingen kurs är bättre: säg inget nytt
         minutes = ahead[1] * 60 / max(s.speed, 0.5)

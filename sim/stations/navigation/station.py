@@ -203,6 +203,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self.est_y += e.dy
         self.dr_track.append([(self.est_x, self.est_y)])
         self.fix_sigma += DR_GROWTH_NM_PER_H * moved / RELOCATE_KN
+        if e.lifted:                                    # vi låg på botten, och nu utan fart: navigatören ber om den
+            self._lifted_t = e.t
 
     def _on_task_position(self, e: PositionReported) -> None:
         """Staben ger en ny uppgift med en position (krigspatrullen): föreslå kurs dit."""
@@ -274,8 +276,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             self.ship.ordered_speed < TASK_TRANSIT_KN - 1 and not self.game.knowledge.threat_held()
         if transit:
             order += f", turbin, fart {TASK_TRANSIT_KN}"
-        # stilla under isen: en kurs utan fart lämnade båten liggande, ofta en halvtimme (9.5)
-        still = not transit and self.ship.ordered_speed == 0 and self.icemap.latest(self.now) is not None
+        # stilla: en kurs utan fart lämnade båten liggande, ofta en halvtimme (9.5 under isen, Clyde i krig frö 91)
+        still = not transit and self.ship.ordered_speed == 0 and not self.own.sys.moored
         if still:
             order += f", fart {STILL_KN}"
         self.suggest(f"task_{name}", "nav.suggest.task",
@@ -283,6 +285,10 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                       "range": r, "sigma": wp.sigma(self.now) + self.uncertainty(),
                       "speed": TASK_TRANSIT_KN if transit else None, **({"slow": STILL_KN} if still else {})},
                      order=order, cooldown=cooldown, level=Level.MISSION, follows="nav.suggest.task")
+
+    def _freight_course_due(self) -> bool:
+        from ..officer import OfficerStation
+        return self.game.station(OfficerStation).freight_course_due(on_way=True)
 
     def _task_dive_watch(self) -> None:
         """Under kölarna på väg till uppgiften: nu kursen och farten."""
@@ -607,7 +613,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 vak = self.vak if astern and self._vak_phase in ("measure", "back") else None
                 self.vak = None
                 self._ice_stop = False          # kaptenen tar farten själv
-                self._own_stop = v == 0
+                self._own_stop = v == 0 and not self._crews_stop()
                 if isinstance(self.steer, Wait):
                     self.steer = None           # kaptenen tar över farten: vi håller inte läget
                 if isinstance(self.steer, Lead) and v == 0:
@@ -702,6 +708,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 self._start_attack(d)
             case SettleOnBottom():
                 self._settle()
+
+    def _crews_stop(self) -> bool:
+        """Är stoppet besättningens eget råd (rodren, land akterut)? Då ber navigatören om fart när skälet är borta. Stegen i en övning
+        eller ett prov har kaptenen bett om."""
+        a = self.game.suggestion_advice
+        return not self.game.captains_own() and a is not None and a["level"] != Level.LESSON
 
     def _order_astern(self, v: float, level: str | None) -> None:
         """Back i maskin: farten ur ordern, eller ur maskinens backfart (sakta, halv, full)."""
@@ -842,7 +854,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 out.append(Proposal(4, "idle_fix_vak", "nav.suggest.fix_vak", "vak",
                                     {"sigma": sigma, **self.opening_data(o)},
                                     quality=o.quality(self.now), level=Level.LEARN))
-        elif not held and sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else self._idle_fix_sigma()) \
+        elif not held and sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else self._idle_fix_sigma()) and not self._record_near() \
                 and "fix" not in self.tasks and self.lights_expected() is not False:
             if s.depth <= PERISCOPE_DEPTH and s.speed <= 7:
                 out.append(Proposal(4, "idle_fix_now", "nav.suggest.fix_now", "fix",
@@ -853,7 +865,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                                     {"sigma": sigma}, cooldown=1800, level=Level.LEARN))
         if self.game.escape_nm is None and not self.crossing() and self._quiet_contact_picture() \
                 and self.now - self.course_set_t >= SEARCH_LEG_S \
-                and self.vak is None and self.goal is None and s.ordered_speed > 0:
+                and self.vak is None and self.goal is None and s.ordered_speed > 0 and not self._freight_course_due():
             # gir 90° åt den sida som pekar mest mot kvadratens mitt
             size = self.area_nm
             to_mid = bearing_to(self.est_x, self.est_y, size / 2, size / 2)
@@ -1052,7 +1064,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                          cooldown=1800, level=Level.LEARN)
         elif sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else 1.0) and s.depth > PERISCOPE_DEPTH:
             must = self.fix_must()
-            if self.suggest("fix", "nav.suggest.fix", {"sigma": sigma, **({"must": must} if must else {})}, order="periskopdjup",
+            if (must or not self._record_near()) and self.suggest("fix", "nav.suggest.fix", {"sigma": sigma, **({"must": must} if must else {})}, order="periskopdjup",
                             cooldown=1800, level=Level.LEARN, needed=must is not None):
                 self._must_fix_t = self.now if must else None
         size = self.area_nm

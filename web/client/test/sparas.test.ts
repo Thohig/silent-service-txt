@@ -17,7 +17,7 @@ describe("menyns rad om det servern sparar", () => {
   };
 
   it("hämtar sidan först när raden öppnas, också medan servern är nere, och Esc går tillbaka", async () => {
-    const hamta = vi.fn(() => Promise.resolve(() => new SparasSida()));
+    const hamta = vi.fn(() => Promise.resolve(() => new SparasSida((s) => s)));
     const m = meny(hamta);
     m.nyttLage(null);
     m.markeraId("_sparas");
@@ -47,7 +47,7 @@ describe("menyns rad om det servern sparar", () => {
     m.markeraId("_sparas");
     m.tangent(enter());
     m.markeraId("_ga_in");
-    klar(() => new SparasSida());
+    klar(() => new SparasSida((s) => s));
     await vanta();
     expect(m.sida).toBeNull();
     m.stopp();

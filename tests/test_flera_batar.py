@@ -171,8 +171,9 @@ def test_the_lobby_says_no_to_the_ninth_boat(tmp_path, monkeypatch):
         areas = Areas(tmp_path, deliver)
 
         class Fake:
-            key, closing = "karibien", False
+            key, closing, hangs = "karibien", False, False
             done = asyncio.Event()
+            captains: dict = {}
             conns = aboard = set(range(BOATS))
 
             def enter(self, c, player, addr=None, chart=None, crossing=None, ended=None, offers=None, tell=True, me=None, staff=None,

@@ -1,0 +1,86 @@
+{
+ "": [
+  "",
+  true
+ ],
+ "6,2": [
+  "6.2",
+  true
+ ],
+ "djup 60 m": [
+  "depth 60 m",
+  true
+ ],
+ "Djup 60 m": [
+  "Depth 60 m",
+  true
+ ],
+ "DÅLIG": [
+  "POOR",
+  true
+ ],
+ "dålig": [
+  "poor",
+  true
+ ],
+ "djup 60 m, fart 6,5 kn": [
+  "depth 60 m, speed 6.5 kn",
+  true
+ ],
+ " kurs 045 ": [
+  " course 045 ",
+  true
+ ],
+ "dålig · säker": [
+  "poor · firm",
+  true
+ ],
+ "kurs 090\nfart 5 kn": [
+  "course 090\nspeed 5 kn",
+  true
+ ],
+ "Ett ord som saknas helt": [
+  "Ett ord som saknas helt",
+  false
+ ],
+ "djup kvaxi m": [
+  "djup kvaxi m",
+  false
+ ],
+ "god och säker": [
+  "good and firm",
+  true
+ ],
+ "djup 60 m.": [
+  "depth 60 m.",
+  true
+ ],
+ "Kurs 045, okändord": [
+  "Course 045, okändord",
+  false
+ ],
+ "kurs mot S-1": [
+  "course for S-1",
+  true
+ ],
+ "eld S-1 (torpedrummet väljer tub)": [
+  "fire at S-1 (the torpedo room picks the tube)",
+  true
+ ],
+ "ШИФРОГРАММА · Вх. № 417/с": [
+  "ШИФРОГРАММА · Вх. № 417/с",
+  true
+ ],
+ "vrak 2": [
+  "wreck 2",
+  true
+ ],
+ "Nord-7 ±0,6 nm": [
+  "North-7 ±0.6 nm",
+  true
+ ],
+ "ORDER 7\n\n1. Gå på kurs 045 och håll djup 60 m\n   med fart 5 kn.\n2. kurs 090": [
+  "ORDER 7\n\n1. Gå på kurs 045 och håll djup 60 m med\n   fart 5 kn.\n2. course 090",
+  false
+ ]
+}

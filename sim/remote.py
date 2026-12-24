@@ -25,6 +25,7 @@ from __future__ import annotations
 import bisect
 import dataclasses
 import json
+from collections import deque
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Protocol
 
 from . import events as ev_mod
@@ -32,6 +33,7 @@ from . import wire
 from .chart import Track
 from .events import EventBus
 from .fmt import clock
+from .logbook import citerbar
 from .protocol import UI_EVENTS
 from .world_map import WorldMapView
 
@@ -51,12 +53,16 @@ class GameHost:
     def __init__(self, game) -> None:
         self.game = game
         self._events: list = []
+        # rapporterna som slutrapporten, starpom eller `förslag` kan citera som text: engelskan formulerar om dem (`en.Tolk`)
+        self.citerbara: deque = deque(maxlen=2000)
         self._warmup: Iterator[int] | None = None
         for name in UI_EVENTS:
             game.bus.subscribe(getattr(ev_mod, name), self._collect)
 
     def _collect(self, event) -> None:
         self._events.append(event)
+        if isinstance(event, ev_mod.ReportDelivered) and (citerbar(event.report) or event.report.kind == "suggest"):
+            self.citerbara.append(event.report)
 
     def drain(self) -> list:
         """Händelserna sedan förra gången."""

@@ -4,7 +4,7 @@ Du är kapten på en sovjetisk atomubåt. Du ger skrivna order och besättningen
 rapporterar. Fienden syns aldrig direkt, bara genom sonaroperatörens bäringar
 och plottlagets målrörelseanalys.
 
-Vad som ändrats och när: `docs/ANDRINGAR.md`.
+Vad som ändrats och när: `docs/ANDRINGAR.md`. Orderraden förstår också engelska (`course 090`); guiden på engelska är `docs/PLAYING.md`.
 
 ## Spela
 
@@ -106,6 +106,19 @@ och överst under VÄRLDEN i menyn. Ombord vet kartan bara det staben hunnit sä
 
 **Uppdragen:** du får en order när du går in, och staben ger en ny när den är klar: spana, fotografera, följ ett fartyg eller bevaka
 en post, och i krig också anfall. Är du ensam i havet kan du be om en själv: `begär uppdrag`, eller `begär uppdrag spaning`.
+
+**Tillsammans:** är ni två i havet kan staben fråga om ni tar ett uppdrag ihop. Konvojen (i krig): den ena spanar och den andra
+ligger i dess väg. Avledningen: den ena sänder och drar fienden till sig medan den andra närmar sig målet. Vakten: två delar av en
+spärr. Svara `staben ja` eller `staben nej` inom tio minuter (frågar staben om två saker på en gång: `staben ja om uppdraget`); ett nej ger var och en ett vanligt uppdrag. Saknas spelare tar en
+medbåt den andra rollen, och går den andra kaptenen får du veta det och kan göra klart ensam. I Norska havet kan ni också öva mot
+varandra: torpedrummet laddar övningstorpeder, och en som går under den andras skrov avgör övningen utan att skada.
+
+**Signaler:** en annan kapten i samma hav når du med färdiga signaler, aldrig med fri text: `signal B-59 behöver hjälp` (jagad, kommer
+till er, konvoj i sikte, jag anfaller, håll undan, klart, tack). Med radio är det en vanlig sändning, som fienden kan pejla, och staben
+för den vidare till den andras nästa sambandstid; högst en var tionde minut till samma båt. Möts ni i ytläge går signallampan:
+`signalera S-3` ger er varandras namn, och sedan är signalerna framme på några sekunder. På natten kan en fiende se blinket. Vill du inte
+ha en båts signaler: `signal B-59 av`. Knapparna finns i radiohytten och på kontakten. Kan ett mål vara en av våra säger plottet det, och
+torpedrummet frågar före skottet.
 
 **Förstör någon för er andra?** Är ni minst tre kaptener i havet kan en av er skriva `begär omplacering B-130`. Radion sänder
 det vid nästa sambandstid, och staben frågar de andra, som svarar `staben ja` eller `staben nej` inom tio minuter. Får det

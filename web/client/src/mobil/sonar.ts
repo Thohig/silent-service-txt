@@ -38,7 +38,7 @@ export class Sonarflik extends Sonar {
   constructor(vag: Klickorder, aktiv: () => void) {
     super();
     this.el.classList.add("flik");
-    this.kontakt = new Kontaktknappar(vag, null);
+    this.kontakt = new Kontaktknappar(vag, null, false);
     this.plats = el("div", "sonarkontakt", this.kontakt.el);
     const rad = el("div", "sonarknappar");
     const k = (id: string, ord: string, gor: () => void) => {

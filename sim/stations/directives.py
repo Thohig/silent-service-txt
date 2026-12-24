@@ -82,11 +82,12 @@ COMMANDS = [
     _spec(r"ring (?:bara )?(?:vid )?fara", "ring", "danger"),
 ]
 
+DIVING_M = 5                    # så långt kvar till det beordrade djupet: vi är på väg ned (`_care_order`)
 TASK_WORDS = {"post": "till posten", "area": "patrullera här", "evade": "håll undan", None: "håll kursen"}
 CARE_WORDS = {"quiet": "tyst", "normal": "normal", "fast": "snabb"}
 RING_WORDS = {"contacts": "varje kontakt", "warships": "örlogsfartyg", "danger": "bara fara"}
-# det som ringer också när kaptenen bara vill bli ringd vid fara: fristerna i ordern
-ALWAYS_RINGS = frozenset({"time", "window"})
+# det som ringer också när kaptenen bara vill bli ringd vid fara: fristerna i ordern, och telegrammen om vändpunkten och hemkallelsen
+ALWAYS_RINGS = frozenset({"time", "window", "turned"})
 REFUSED = {
     "post": "Ordern har ingen post att gå till.",
     "follow": "Vi har ingen kontakt med {designation}.",
@@ -352,8 +353,13 @@ class DirectiveMixin:
         if self._shaking_tail() or self._lies_still() or self._phoned("speed", max(d.task_t, d.care_t)) or nav.vak is not None or nav.ice_first():
             return None
         limit = self._quiet_limit()
-        want = min(CARE_KN.get(d.care, EVADE_KN), limit)
+        want = min(CARE_KN.get(d.care, EVADE_KN), limit, self._pass_cap() or limit)
         return want if want >= 1 and (st.ordered_speed <= want - 1 or st.ordered_speed > limit) else None      # 0: maskin har ingen kraft
+
+    def _pass_cap(self) -> int | None:
+        """I ett bevakat pass: högsta farten starpom själv väljer (`PassageStation.run_kn`)."""
+        from .passage import PassageStation
+        return self.game.station(PassageStation).run_kn()
 
     def _quiet_limit(self) -> int:
         """Högsta farten där propellern inte kaviterar, på det grundaste av djupet nu och det beordrade, och som maskin klarar."""
@@ -375,6 +381,8 @@ class DirectiveMixin:
         want = CARE_KN[d.care]
         if d.task == "area" and d.care == "normal":
             want = AREA_KN
+        if (cap := self._pass_cap()) is not None:
+            want = min(want, cap)
         want = max(2, min(want, self._quiet_limit()))
         parts = []
         if d.care == "fast" and not self._phoned("depth", d.care_t) and st.ordered_depth < FAST_DEPTH_M - 20 and \
@@ -384,7 +392,9 @@ class DirectiveMixin:
             parts.append("smygmotor")
         elif d.care != "quiet" and own.sys.propulsion != "turbine" and own.sys.reactor == "online":
             parts.append("turbin")
-        if abs(st.ordered_speed - want) >= 1:
+        # på väg ned tål propellern mer för varje meter: högre fart en gång, när vi är nere, inte ett steg i taget
+        diving = st.ordered_speed >= 2 and want > st.ordered_speed and st.ordered_depth - st.depth > DIVING_M
+        if abs(st.ordered_speed - want) >= 1 and not diving:
             parts.append(f"fart {want}")
         return ", ".join(parts) or None
 

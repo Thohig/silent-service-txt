@@ -193,8 +193,9 @@ def test_radio_suggests_the_report_when_the_plot_has_the_force():
     g.bus.subscribe(ReportDelivered, lambda e: reports.append(e.report))
     from sim.tma import Solution
     tr = g.knowledge.on_detection("S-50", g.now + 1)
-    tr.solution = Solution(t=g.now + 1, t_ref=g.now + 1, state=(1.0, 1.0, 0.0, -14.0), x=1.0,
-                           y=1.0, course=200.0, speed=14.0, range_nm=6.0, bearing=10.0,
+    wp = g.knowledge.waypoints[g.knowledge.task_place]          # där staben sagt att styrkan är
+    tr.solution = Solution(t=g.now + 1, t_ref=g.now + 1, state=(wp.x, wp.y, 0.0, -14.0), x=wp.x,
+                           y=wp.y, course=wp.motion[0], speed=14.0, range_nm=6.0, bearing=10.0,
                            range_sigma=0.6, course_sigma=10.0, speed_sigma=1.0,
                            quality=Quality.GOD, n_obs=20, span_s=600, own_maneuvered=True,
                            rms_residual=0.5)

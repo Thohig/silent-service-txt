@@ -63,7 +63,13 @@ class ReceptionMixin:
             self._broadcast()
 
     def _receive(self, i: int) -> None:
-        """Sambandstillfället är öppet: masten på antenndjup, annars flytkabeln på långvåg."""
+        """Sambandstillfället är öppet: masten på antenndjup, annars flytkabeln på långvåg. Kaptenen som just gått in läser först sin
+        order (`PassageStation.reading`): stänger tiden under det sänder staben om det vid nästa, och ingen säger att vi missade den."""
+        from ..passage import PassageStation
+        if (until := next((st.reading() for st in self.game.stations if isinstance(st, PassageStation)), None)) is not None:
+            if self.windows[i] + self.window_len <= until:
+                self._handled.add(i)
+            return
         st = self.own.state
         working = self.own.sys.health["radio"] >= 0.3
         if st.depth <= VLF_DEPTH and not self.masts_free:
@@ -131,6 +137,7 @@ class ReceptionMixin:
         what = " och ".join(parts) or None
         d = {"why": why, "what": what, "telegram": "?", "telegram_kind": "telegram",
              "text": garble(text, self.game.rng_for("radio"))}
+        self._garbled_whole = dict([*self._garbled_whole.items(), (d["text"], text)][-2:])
         if what:
             self.suggest("garbled", "radio.garbled", d, order=what, cooldown=300, level=Level.MISSION, follows=ANY)
         else:
@@ -158,6 +165,8 @@ class ReceptionMixin:
 
     def _radiogram(self, msg, via: str) -> None:
         """Ett radiogram från staben (`radiogram.RadioMessage`): texten och det flaggorna säger."""
+        if msg.signal is not None and self.muted(msg.signal[0]):
+            return                          # kaptenen har stängt av signalerna från den båten (KM3)
         self._telegram(msg.text, via, world=msg.world)
         if "nuclear" in msg.flags or "war" in msg.flags:
             self.game.bus.publish(NuclearOrderRead(self.now, msg.flags.get("nuclear"),
@@ -179,6 +188,10 @@ class ReceptionMixin:
             self.game.bus.publish(FriendlyBoatReported(self.now, name, present, staff=True))
             if at is not None:
                 self.game.bus.publish(PositionReported(self.now, name, *at))
+        if msg.ask_over:
+            self._coop = None
+        if msg.ask is not None:
+            self._coop_asked(msg.ask)
         if msg.also is not None:
             self.game.bus.publish(PositionReported(self.now, *msg.also[0], motion=msg.also[1]))
         if msg.waypoint is not None:

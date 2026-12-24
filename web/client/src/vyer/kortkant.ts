@@ -3,6 +3,7 @@
 // det är dem besättningen säger.
 import { svg } from "../dom";
 import type { Omgivning } from "../sjokortsdata";
+import { ra, T } from "../sprak";
 import { satt } from "./fastlager";
 import { bakat, framat } from "./projektion";
 import { type Etikett, krockar, type Ruta } from "./kortritning";
@@ -86,7 +87,7 @@ export class Kortkant {
   plats(ram: Ram, o: Omgivning): { liten: boolean; rader: string[]; steg: number; x: number; y: number; ros: { x: number; y: number; r: number }; rutor: Ruta[] } {
     const { w, h } = ram, { v, hoger, ned } = this.kanter(ram, o), liten = w < 620 || h < 420;
     const m = Math.abs(o.missvisning), rader = liten ? [] : [...(ram.s <= 14 ? o.noter : []),
-      `Djup i meter${o.lod && ram.s <= 14 ? ", grova utanför ramen" : ""}.`, `Missvisning ${tal(m)}° ${o.missvisning < 0 ? "väst" : "öst"} (1962).`];
+      `Djup i meter${o.lod && ram.s <= 14 ? ", grova utanför ramen" : ""}.`, `Missvisning ${tal(m)}° ${o.missvisning < 0 ? "väst" : "öst"} (1962).`].map(T);
     const steg = [...SKALSTEG].reverse().find((s) => s * ram.s <= (liten ? 90 : 130)) ?? SKALSTEG[0]!;
     const bredd = Math.max(steg * ram.s + 90, ...rader.map((r) => r.length * NOT_PX)), hojd = 48 + rader.length * 14;
     let x = 40, y = h - 34;
@@ -153,7 +154,7 @@ export class Kortkant {
     const l = steg * ram.s;
     return svg("g", {}, "k-skala", svg("path", { d: `M${x} ${y - 4}V${y}H${(x + l).toFixed(1)}V${y - 4}M${(x + l / 2).toFixed(1)} ${y - 3}V${y}` }),
       svg("text", { x: x + l + 6, y: y - 2 }, "", `${tal(steg)} sjömil`),
-      ...rader.map((r, i) => svg("text", { x, y: y - 14 - (rader.length - 1 - i) * 14 }, "", r)));
+      ...rader.map((r, i) => svg("text", { x, y: y - 14 - (rader.length - 1 - i) * 14 }, "", ra(r))));
   }
 }
 

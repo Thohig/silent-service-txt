@@ -439,6 +439,9 @@ class IceMixin:
             self._ice_drop()
         elif isinstance(order, DeclineSuggestion) and sug is not None and sug[0] == self._still_order:
             self._still_no_t = self.now
+        elif isinstance(order, DeclineSuggestion) and sug is not None and self.game.active_question() is None and \
+                (self.game.suggestion_advice or {}).get("mark") == "nav.suggest.way":
+            self._own_stop = True               # han vill ligga still: fråga inte igen
 
     def _still_watch(self) -> None:
         """Världens hav under isen: djupet är nått och båten ligger still utan att kaptenen bett om det (ned ur en råk, undan isen, på

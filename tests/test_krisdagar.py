@@ -154,7 +154,7 @@ def test_a_boat_at_rest_hears_the_turning_point_when_it_wakes():
             g.tick()
     assert not any("KRISEN ÄR ÖVER" in x for _, _, x in out[games[2].boat.id])
     sea.wake(2)
-    for i in range(40):
+    for i in range(120):                    # ordern vid inträdet läses först (`passage.ORDERS_S`)
         for g in games:
             g.tick()
     assert any("KRISEN ÄR ÖVER" in x for _, _, x in out[games[2].boat.id])
@@ -181,13 +181,31 @@ def test_the_pass_hears_the_turning_point_but_not_the_days():
     assert [m.world.phase for m in th.urgent(w, games[0].boat)] == [AGREEMENT]
 
 
+@pytest.mark.parametrize("phase", [WAR, AGREEMENT])
+def test_the_turning_point_rings_in_the_cabin_also_in_a_pass_and_with_only_danger(phase):
+    """S6: `direktiv ring fara` och tiden på 60×: telefonen ringer, och tiden går i 1×."""
+    from passet import pass_game
+    g = pass_game("giuk", 1, "ut", phase=CRISIS)
+    for order in ("starpom har befälet", "gå hytten", "direktiv ring fara", "tid till kontakt"):
+        g.command(order)
+        for i in range(10):
+            g.tick()
+    assert g.time_scale == 60
+    g.world.epoch._begin(g.world, g.scenario.theatre, phase, [])
+    for i in range(100):                    # efter ordern vid inträdet (`passage.ORDERS_S`)
+        g.tick()
+        if g.status().phone:
+            break
+    assert g.status().phone == "ring" and g.time_scale == 1
+
+
 def test_nobody_sings_while_they_are_after_us(monkeypatch):
     sea, games, th = _sea("norska", seed=8)
     w, out = sea.world, _hear(games)
     monkeypatch.setattr(games[0].knowledge, "hunted", lambda now: True)
     w.epoch.phase = CRISIS
     w.epoch._begin(w, th, AGREEMENT, [])
-    for i in range(90):
+    for i in range(180):                    # efter ordern vid inträdet (`passage.ORDERS_S`)
         for g in games:
             g.tick()
     kinds = {g.boat.id: [k for _, k, _ in out[g.boat.id] if k.startswith("crisis.")] for g in games}
