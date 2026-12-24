@@ -124,6 +124,7 @@ class DirectiveMixin:
     """Direktiven i `FirstOfficer`. Klassens värde gäller också båtar ur äldre sparfiler."""
     directives: Directives = Directives()
     _directed: tuple[tuple[str, int], ...] = ()     # orderna direktivet gett: (ordern, när)
+    _tail_noted: tuple[int, int, int] | None = None     # (ordern, direktiven) då starpom sagt att farten väntar (svansen)
     stopped_t: int | None = None    # kaptenens egen stopporder (`fart 0`, `ligg still`, `botten`), tills någon ger en ny fart
 
     def _directive_order(self, o: Order) -> bool:
@@ -220,6 +221,17 @@ class DirectiveMixin:
         """Ligger vi still för att kaptenen själv beordrat det, och har han inte sagt något om farten sedan dess?"""
         return self.stopped_t is not None and self.own.state.ordered_speed < 1 and \
             (self.directives.care is None or self.directives.care_t < self.stopped_t)
+
+    def _shaking_tail(self) -> bool:
+        """Skakar vi av oss en skuggare (uppdraget svansen) bestämmer vakthavandes råd farten och framdrivningen: gick starpom upp på turbin
+        enligt `normal` eller `snabb` började den tysta tiden om var gång. Han säger det en gång per order och direktiv. `tyst` står kvar."""
+        k, d = self.game.knowledge, self.directives
+        if "svansen" not in k.order_tasks or d.care == "quiet" or d.care is None and d.task != "evade":
+            return False
+        if self._tail_noted != (key := (k.order_tasks_t, d.care_t, d.task_t)):
+            self._tail_noted = key
+            self._note("Så länge vi skakar av oss skuggaren går vi tyst: farten i direktivet väntar.")
+        return True
 
     def _task_order(self) -> str | None:
         d, nav = self.directives, self._nav()
@@ -337,7 +349,7 @@ class DirectiveMixin:
         """Farten undan: kursen bort hjälper inte en båt som ligger nästan stilla. Tyst, alltså under kavitationsfarten där vi är.
         Den fart vi redan har duger om den är minst så hög och tyst; ett direktiv om farten sänker den i `_care_order`."""
         d, st, nav = self.directives, self.own.state, self._nav()
-        if self._lies_still() or self._phoned("speed", max(d.task_t, d.care_t)) or nav.vak is not None or nav.ice_first():
+        if self._shaking_tail() or self._lies_still() or self._phoned("speed", max(d.task_t, d.care_t)) or nav.vak is not None or nav.ice_first():
             return None
         limit = self._quiet_limit()
         want = min(CARE_KN.get(d.care, EVADE_KN), limit)
@@ -353,7 +365,7 @@ class DirectiveMixin:
     def _care_order(self) -> str | None:
         d, nav, own = self.directives, self._nav(), self.own
         st = own.state
-        if d.care is None or self._phoned("speed", d.care_t) or d.task == "evade" and self._lies_still() or nav is None or nav.vak is not None or \
+        if d.care is None or self._shaking_tail() or self._phoned("speed", d.care_t) or d.task == "evade" and self._lies_still() or nav is None or nav.vak is not None or \
                 own.sys.on_bottom or own.sys.settle or own.surfaced or (radio := self._radio()) is not None and radio.busy_up():
             return None
         # navigatören håller farten när han följer, anfaller eller ligger i väntläget: tyst sänker den bara

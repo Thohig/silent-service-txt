@@ -135,6 +135,23 @@ def test_the_hunted_is_never_asked_and_a_question_falls_when_he_is():
     assert room.tempo.view(0)["svar"]["lage"] == "tyst"
 
 
+def test_a_captain_with_his_phone_ringing_or_his_own_time_running_is_never_asked():
+    """`tid ja` hade strukit hans `tid till …` utan ett ord."""
+    from sim.stations.starpom import FirstOfficer
+    room, (a, b) = _room()
+    xo = room.games[1].station(FirstOfficer)
+    _say(a, "tid 10"), _say(b, "gå hytten")
+    xo.ring_t = room.games[1].now
+    _say(a, ASK)
+    assert room.tempo.asked is None
+    xo.ring_t = None
+    _say(a, ASK)
+    assert "fraga" in room.tempo.view(1)
+    xo.ring_t = room.games[1].now                   # telefonen ringer medan frågan står
+    _say(b, YES)
+    assert room.games[1].time_scale == 1 and "fraga" not in room.tempo.view(1)
+
+
 def test_the_question_falls_when_the_asker_leaves_or_slows_down():
     for how in ("ut", "tid 1"):
         room, (a, b) = _room()

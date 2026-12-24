@@ -52,6 +52,13 @@ class Tempo:
         g = self.room.games[n]
         return not g.over and g.knowledge.hunted(g.now)
 
+    def _occupied(self, n: int) -> bool:
+        """Kan hon inte svara på frågan nu? Jagad, i hytten med telefonen ringande, eller med ett eget val av tid som går
+        (`tid till …`): ett ja hade strukit valet utan ett ord."""
+        from .stations.starpom import FirstOfficer
+        xo = self.room.games[n].station(FirstOfficer)
+        return self.hunted(n) or xo.ring_t is not None or xo.spool is not None and not xo.spool.paused
+
     def _cap(self) -> tuple[int, str] | None:
         """Det lägsta taket som gäller nu, och skälet."""
         room = self.room
@@ -92,7 +99,7 @@ class Tempo:
 
     def can_ask(self, n: int) -> bool:
         held = self._holding(n)
-        return self._open() is None and self._wait_s() <= 0 and bool(held) and not any(self.hunted(i) for i in held) \
+        return self._open() is None and self._wait_s() <= 0 and bool(held) and not any(self._occupied(i) for i in held) \
             and self.room.scale() < MOST
 
     def order(self, n: int, text: str) -> None:
@@ -102,7 +109,7 @@ class Tempo:
             if self.can_ask(n):
                 self.asked = Asked(n, min(self._wanted(n), MOST), self.room.real_s, tuple(self._holding(n)))
                 self.last_t = self.room.real_s
-        elif a is not None and n in a.to and n not in a.answers and not self.hunted(n):
+        elif a is not None and n in a.to and n not in a.answers and not self._occupied(n):
             a.answers[n] = text == YES
             if text == YES and self.room.games[n].time_scale < a.scale:
                 self.room.record(n, "order", f"tid {a.scale}")      # hans egen order, i journalen som en skriven
@@ -124,7 +131,7 @@ class Tempo:
         if not room.seats[a.by].connected or room.games[a.by].over or room.games[a.by].time_scale < a.scale:
             self.asked = None
             return
-        left = [i for i in a.to if i not in a.answers and room.seats[i].connected and not room.games[i].over and not self.hunted(i)]
+        left = [i for i in a.to if i not in a.answers and room.seats[i].connected and not room.games[i].over and not self._occupied(i)]
         if now - a.t >= ANSWER_S or not left:
             a.done_t = now
 
@@ -140,6 +147,6 @@ class Tempo:
             no = [self.room.seats[i].name for i, yes in a.answers.items() if not yes]
             silent = [self.room.seats[i].name for i in a.to if i not in a.answers]
             out["svar"] = {"lage": "vantar" if a.done_t is None else "nej" if no else "tyst" if silent else "ja", "batar": no or silent}
-        elif a.done_t is None and n in a.to and n not in a.answers and not self.hunted(n):
+        elif a.done_t is None and n in a.to and n not in a.answers and not self._occupied(n):
             out["fraga"] = {"bat": self.room.seats[a.by].name, "tid": a.scale}
         return out

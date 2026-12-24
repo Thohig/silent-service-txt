@@ -253,6 +253,25 @@ def test_utan_post_sager_starpom_nej(g):
     assert "ingen post" in said(g, "xo.directive.refused")[0].text
 
 
+@pytest.mark.parametrize("words", ["normal", "snabb", "håll undan"])
+def test_svansen_gar_fore_direktivets_fart(g, words):
+    """Medan vi skakar av oss skuggaren styr vakthavandes råd farten: annars gick starpom upp på turbin igen efter varje råd att smyga."""
+    g.command("djup 60, smygmotor, fart 3")
+    run(g, 60)
+    g.knowledge.order_tasks, g.knowledge.order_tasks_t = frozenset({"svansen"}), g.now
+    g.command("gå hytten")
+    n = len(xo(g).decisions)
+    g.command(f"direktiv {words}")
+    run(g, 120)
+    given = " ".join(o for _, o in xo(g).decisions[n:])
+    assert "turbin" not in given and "fart" not in given and g.boat.state.ordered_speed == 3
+    assert sum("skuggaren" in t for _, t in xo(g).notes) == (words != "håll undan")      # ingen nära: ingen fart att vänta med
+    g.knowledge.order_tasks = frozenset()               # nästa order: direktivet gäller igen
+    if words != "håll undan":
+        run(g, 60)
+        assert g.boat.state.ordered_speed > 3
+
+
 @pytest.mark.parametrize("care,top", [("tyst", 4), ("normal", 8), ("snabb", 14)])
 def test_forsiktigheten_ar_farten(g, care, top):
     g.command("djup 60, fart 6, turbin")
