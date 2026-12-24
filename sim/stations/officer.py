@@ -626,6 +626,8 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
         if st.depth > PERISCOPE_DEPTH + 1:
             # spaningen: eskorten pingar hela tiden, och väntan på tystnad (`advice.masts_hold`) höll oss nere tills styrkan gått
             # förbi. Titten är uppdraget: vi går upp när plottet inte har ett örlogsfartyg nära, och säger risken
+            if self.game.recalled():
+                return              # på väg hem: inget att söka upp
             radio = self._radio()
             scout = radio.scouting()
             if not held_back and not (scout and (radio.warship_near() or any(r.why == "ship" for r in self.game.mast_risks()))):

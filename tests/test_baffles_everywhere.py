@@ -2,6 +2,9 @@
 kontakter akterut, skydden för lyssningsgiren, vakthavandes nej till periskopdjup under stark radar,
 navigatörens blick framåt med bestickets osäkerhet."""
 import random
+from types import SimpleNamespace
+
+import pytest
 
 from sim.events import ReportDelivered
 from sim.game import Game
@@ -230,3 +233,23 @@ def test_the_way_home_is_never_so_fast_that_we_cavitate(monkeypatch):
     assert nav.exit_order(180.0, 14.0) == ("kurs 180, turbin, fart 7", 7)
     g.world.own.state.depth = g.world.own.state.ordered_depth = 100.0
     assert nav.exit_order(180.0, 14.0) == ("kurs 180, turbin, fart 8", 8)
+
+
+@pytest.mark.parametrize("where", ["kön", "väntande", "obesvarat", None])
+def test_sonar_does_not_ask_for_a_turn_while_an_advice_on_the_course_stands(where, monkeypatch):
+    """Nord-3, hemkallade: navigatörens "kurs 270" och sonars gir kom samma sekund, och efter lyssningen ville sonar tillbaka till
+    kursen före vägen ut."""
+    g, _, _ = _called_home(monkeypatch)
+    sonar = g.station(SonarRoom)
+    g.world.time += 3600
+    sonar._straight_course, sonar._straight_since = 180.0, g.now - 1300
+    r = SimpleNamespace(kind="suggest", data={"order": "kurs 270"})
+    if where == "kön":
+        monkeypatch.setattr(g.queue, "queued", lambda: [r])
+    elif where == "väntande":
+        g.held = r
+    elif where == "obesvarat":
+        g.suggestion = ("kurs 270", "", g.now)
+    g.world.time -= g.now % 5
+    sonar._baffles_watch()
+    assert (sonar._clear_plan is None) is (where is not None)

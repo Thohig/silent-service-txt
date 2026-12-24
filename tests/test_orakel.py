@@ -97,7 +97,7 @@ def _sea(says_yes=True):
 def _advise(g, o, type_, order, role="sonar", yes=True, after=20):
     """Ett råd, och kaptenens ja `after` sekunder senare."""
     _deliver(g, type_, {"order": order, "made_t": g.now, "sigma": 1.0, "depth": 100, "course": 10, "layer": 60, "speed": 5,
-                        "minutes": 5, "designation": "S-1", "now": False, "reason": "Radar."}, kind="suggest", role=role)
+                        "minutes": 5, "designation": "S-1", "now": False, "reason": "Radar.", "area": "havet", "dist": 5.0, "clear": False}, kind="suggest", role=role)
     if yes:
         g.world.time += after
         o.tick()
@@ -125,6 +125,30 @@ def test_advice_taken_back_without_a_reason_is_flagged_and_with_one_not():
         _advise(g, o, "radio.suggest.task_report", "djup 60", yes=False)
         assert ("råd_vänds" in _kinds(o)) is not reason
         assert "råd_mot_varandra" not in _kinds(o)
+
+
+def test_the_same_course_said_again_is_no_quarrel():
+    """Clyde hem: land förut "kurs 170" och vägen ut "kurs 180" på kurs 350 är samma väg, fast girarna går åt var sitt håll. Och vägen ut
+    tillbaka till kursen sonar redan bett om efter lyssningen är inget nytt råd, men det är den innan sonar lyssnat klart."""
+    g, o = _sea()
+    g.boat.state.ordered_course = 350.0
+    _advise(g, o, "nav.suggest.search", "kurs 169", yes=False)
+    g.world.time += 25
+    _advise(g, o, "nav.suggest.exit", "kurs 180", yes=False)
+    assert _kinds(o) == []
+    for back in (True, False):
+        g, o = _sea()
+        g.command("kurs 270")
+        g.world.time += 700
+        o.tick()
+        _advise(g, o, "sonar.suggest.clear_baffles", "kurs 330")
+        g.world.time += 180
+        if back:
+            _advise(g, o, "sonar.baffles.clear", "kurs 270", yes=False)
+            g.world.time += 240
+        o.tick()
+        _advise(g, o, "nav.suggest.exit", "kurs 270", yes=False)
+        assert ("råd_vänds" in _kinds(o)) is not back
 
 
 def test_two_stations_pulling_each_way_within_a_minute_are_flagged():

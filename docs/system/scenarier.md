@@ -317,8 +317,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   farten tillbaka (`sonar.baffles.clear`), aldrig så fort att propellern kaviterar, och inte farten om ett annat råd om den följts under
   tiden (`_back_speed`). Går kaptenen annanstans glöms giren. Svarar han inte och ligger kvar i
   lyssningsfarten påminner sonar en gång om farten efter 10 min (`_back_again`), inte efter ett nej. Sonar ber om en gir i taget (`ONE_TURN_S`, 2 min).
+  Sonar ber inte om giren medan ett annat råd om kursen står eller är på väg (`_course_asked`).
   Navigatören väntar med vägen ut medan sonar lyssnar akterut, och en minut efter att den bett om den gamla kursen (`listening_astern`, `BACK_HOLD_S`; inte under jakt).
-  Hemkallade (`Game.recalled`) föreslår sonar varken `fart 4` för att höra bättre eller en gir mot en tappad kontakt, och vägen ut går i 8 knop men aldrig så fort att propellern kaviterar på djupet (`exit_order`). **Tappad akterut**
+  Hemkallade (`Game.recalled`) föreslår sonar varken `fart 4` för att höra bättre eller en gir mot en tappad kontakt, vakthavande vill inte upp för en titt på stora fartyg, och vägen ut går i 8 knop men aldrig så fort att propellern kaviterar på djupet (`exit_order`). **Tappad akterut**
   (`_astern_lost_watch`): en kontakt sonar tappat de senaste 30 min som enligt plottet (annars sista bäringen) ligger
   i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd.
   Plottets nästa ben får lägga kontakten akterut: att hålla skuggaren utanför döda sektorn (prövat 2026-11-26) gav

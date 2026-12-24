@@ -127,7 +127,7 @@ class BafflesMixin:
         if nav is not None and nav.heading_for is not None and \
                 abs(angle_diff(st.ordered_course, nav.heading_for[1])) < 5:
             return      # "kurs mot övningsområdet": övningen sa tillbaka dit var tionde minut (frö 51)
-        if self._held_course() or self.now - self._astern_t < ONE_TURN_S:
+        if self._held_course() or self.now - self._astern_t < ONE_TURN_S or self._course_asked():
             return
         first = 1 if (self.now // CLEAR_COOLDOWN_S) % 2 == 0 else -1
         course = None
@@ -147,6 +147,15 @@ class BafflesMixin:
             self._clear_t = None
             self._clear_known = set(self.game.knowledge.tracks)   # allt sonar redan känner
             self._clear_new = False
+
+    def _course_asked(self) -> bool:
+        """Står ett råd om kursen obesvarat, eller är på väg? Då är den gamla kursen snart fel att gå tillbaka till (hemkallade: "kurs 270"
+        och sonars gir samma sekund, och sedan "tomt akterut, kurs 015 igen", bort från vägen ut)."""
+        g = self.game
+        orders = [r.data.get("order") for r in (*g.queue.queued(), *([g.held] if g.held is not None else [])) if r.kind == "suggest"]
+        if (sug := g.active_suggestion()) is not None:
+            orders.append(sug[0])
+        return any(o and "kurs " in o for o in orders)
 
     def _held_course(self) -> bool:
         """Har navigatören en plan för kursen genom ett pass (`PassageStation.hold_course`)? Då föreslår sonar ingen gir."""

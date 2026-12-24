@@ -270,6 +270,7 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("fart", "eng.suggest.cavitation", "off.suggest.shake"),                    # jakten började: språnget, på djupet där det inte kaviterar
     ("djup", "nav.vak.narrow_station", "nav.suggest.up"),                       # råken var för smal, nästa duger
     ("djup", "", "radio.prewarn"), ("djup", "", "radio.clear"), ("djup", "", "radio.closing"),      # klockan: sambandstillfället
+    ("fart", "nav.suggest.exit", "radio.cable.fast"),                           # också på väg hem: flytkabeln tål inte farten
     ("djup", "radio.", "nav.suggest.resume"), ("djup", "radio.suggest.leave", "nav.suggest.up"),
     ("fart", "eng.suggest.cavitation", "eng.suggest.sprint"),                   # djupare kaviterar vi inte i den farten
 )
@@ -420,17 +421,22 @@ class HavsOrakel(Orakel):
                 first = self._way(axis, before, after)
                 back = self._way(axis, after, new)
                 if made - t < TURNED_S and first * back < 0 and self.reason_t <= t and not self._planned(axis, typ, r.type) \
-                        and not self._saves(r, level) and not (r.data.get("change") or {}).get("why"):
+                        and not self._back_again(axis, new) and not self._saves(r, level) and not (r.data.get("change") or {}).get("why"):
                     self.flag("råd_vänds", f"{typ} ({axis} {_val(before)} ⇒ {_val(after)}), {(made - t) // 60} min senare {r.type} "
                               f"'{order}'", once_key=f"{typ}>{r.type}")
             if (p := self.advice.get(axis)) is not None and way and p[2] != r.type:
-                t, way0, typ, order0, level = p
-                if g.now - t <= APART_S and way * way0 < 0 and self.reason_t < t and not r.alarm \
+                t, way0, typ, order0, level, new0 = p
+                if g.now - t <= APART_S and way * way0 < 0 and self._way(axis, new0, new) and self.reason_t < t and not r.alarm \
                         and not self._planned(axis, typ, r.type) and not self._saves(r, level):
                     self.flag("råd_mot_varandra", f"{typ} '{order0}' och {g.now - t} s senare {r.type} '{order}'",
                               once_key=f"{typ}>{r.type}{axis}")
             if way:
-                self.advice[axis] = (g.now, way, r.type, order, self._level(r))
+                self.advice[axis] = (g.now, way, r.type, order, self._level(r), new)
+
+    def _back_again(self, axis: str, new) -> bool:
+        """Har sonar redan själv bett om samma väg tillbaka efter lyssningen akterut? Då vänder rådet inget, det upprepar."""
+        p = self.advice.get(axis)
+        return p is not None and p[2].startswith("sonar.baffles.") and not self._way(axis, p[5], new)
 
     def _level(self, r) -> int:
         """Rådets nivå i rådens ordning (1 är viktigast), som spelet minns den: ur rapporten är den borta vid leveransen. Commits
