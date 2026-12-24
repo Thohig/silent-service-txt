@@ -850,8 +850,8 @@ uv run python kalibrering/hytten.py hav=norska-varld skede=krig [direktiv=tyst,s
 |---|---|---|---|---|---|---|---|---|
 | Norska havet, krig | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 1 |
 | Norska havet, kris | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Firth of Clyde, krig | mäts | | | | | | | |
-| Firth of Clyde, kris | mäts | | | | | | | |
+| Firth of Clyde, krig (av 8) | 1 | 3 | 0 | 2 | 0 | 2 | 1 | 0 |
+| Firth of Clyde, kris (av 8) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 - **Tiden:** aldrig förbi händelsen, och aldrig över 1× den sista minuten, i någon körning.
 - **Direktivet följs:** patrullera är inom området 94–99 % av tiden; följ följer 75–90 % av tiden kontakten hålls; tyst går i 4 kn; håll undan
@@ -861,7 +861,7 @@ uv run python kalibrering/hytten.py hav=norska-varld skede=krig [direktiv=tyst,s
 
 Efter granskningens rättelser (2026-12-24, frön 201–212): Norska havet i krig och kris med inget, posten och tyst, 0 av 72 förlorade, tiden aldrig
 förbi eller för fort (förut detsamma). Posten på frön 213–236: jagad 68 och 64 min per båt (förut 69 och 67), framme 4 av 48 (3): styrkorna går
-ifrån oss. Clyde i krig, posten, 6 frön à 3 h: 0 förlorade, som förut.
+ifrån oss. Clyde i krig, frön 1–24: posten 3 förlorade (frö 3, 5, 6; samma tre före rättelserna), utan direktiv 2 (6, 11); posten framme 10 av 12.
 
 **Tiden till målet** (`mål=8`: en fast plats så många sjömil bort, `posten=1` med direktivet; `mål=stabens`: orderns egna mål):
 
