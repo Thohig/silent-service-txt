@@ -1,0 +1,142 @@
+12 jobb klara, 2 fallna
+  success    plan
+  success    klient
+  success    pytest (4)
+  success    sparprov / sparprov
+  success    pytest (1)
+  failure    pytest (2)
+  success    pytest (6)
+  success    pytest (3)
+  success    pytest (5)
+  skipped    e2e (${{ matrix.webblasare }}${{ (((matrix.webblasare == 'chromium') && format(' {0}/2', matrix.del)) || '') }})
+  skipped    bilder
+  failure    bevis
+
+== pytest (2): failure, 1 fallna tester
+  FAILED tests/test_koprov_b.py::test_b - AssertionError: assert 'skyldig' == ''
+  -- slutet av loggen
+  (Use `node --trace-deprecation ...` to show where the warning was created)
+  SHA256 digest of downloaded artifact is bd1b6974e37d8912f6320f745b9fc09447352f7fb40538c5fce8bc32f7156438
+  Artifact download completed successfully.
+  Total of 1 artifact(s) downloaded
+  Download artifact has finished successfully
+  ##[group]Run grep -m1 "model name" /proc/cpuinfo
+  grep -m1 "model name" /proc/cpuinfo
+  uv run pytest -q --slow --shard 2/6 --maxschedchunk 1 \
+    --durations 15 --plan=plan/plan.json --resultat=resultat-2.json
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  model name	: AMD EPYC 7763 64-Core Processor
+  bringing up nodes...
+  bringing up nodes...
+  
+  ........................................................................ [ 10%]
+  ........................................................................ [ 21%]
+  ........................................................................ [ 31%]
+  ........................................................................ [ 42%]
+  ..........................................F............................. [ 52%]
+  ........................................................................ [ 63%]
+  ........................................................................ [ 73%]
+  ........................................................................ [ 84%]
+  ........................................................................ [ 94%]
+  ..s................................                                      [100%]
+  =================================== FAILURES ===================================
+  ____________________________________ test_b ____________________________________
+  [gw2] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+      def test_b():
+  >       assert "skyldig" == ""
+  E       AssertionError: assert 'skyldig' == ''
+  E
+  E         + skyldig
+  
+  tests/test_koprov_b.py:2: AssertionError
+  ============================= slowest 15 durations =============================
+  661.11s call     tests/test_hamnen.py::test_all_boats_leave_the_quay_without_touching_each_other_or_the_ground
+  267.08s call     tests/test_clyde_varld.py::test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat[2]
+  168.09s call     tests/test_campaign.py::test_what_has_left_the_area_is_taken_out_of_the_world
+  135.60s call     tests/test_state.py::test_a_long_world_patrol_saved_after_six_hours_goes_on_the_same
+  112.51s call     tests/test_crisis.py::test_the_crisis_shows_on_the_sea_over_seeds[1]
+  97.33s call     tests/test_state.py::test_a_world_patrol_with_two_boats_is_saved_with_both
+  78.74s call     tests/test_chartfile.py::test_the_fixed_parts_keep_their_numbers_when_the_tables_forget
+  66.61s call     tests/test_icemap.py::test_crew_guides_boat_to_open_water_and_station_over_seeds
+  65.53s call     tests/test_overfart.py::test_only_yes_takes_the_boat_out_of_every_area[norska-clyde-1]
+  58.79s call     tests/test_overfart.py::test_only_yes_takes_the_boat_out_of_every_area[norska-clyde-0]
+  50.75s call     tests/test_strait.py::test_patrol_boat_escorts_an_inbound_ship_to_the_gate
+  46.33s call     tests/test_botkapten.py::test_goes_home_when_called
+  44.61s call     tests/test_overfart.py::test_only_yes_takes_the_boat_out_of_every_area[clyde-karibien-0]
+  43.81s call     tests/test_botkapten.py::test_takes_the_boat_to_the_next_area[clyde-norska]
+  39.39s call     tests/test_hamnen.py::test_the_trial_is_done_with_only_yes[1]
+  =========================== short test summary info ============================
+  FAILED tests/test_koprov_b.py::test_b - AssertionError: assert 'skyldig' == ''
+  
+    + skyldig
+  1 failed, 681 passed, 1 skipped in 745.47s (0:12:25)
+  ##[error]Process completed with exit code 1.
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is da18fcd3ef6738b688bfd4ec097c75715f6fff20e743908e5cebabb774b5fe70
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is bd1b6974e37d8912f6320f745b9fc09447352f7fb40538c5fce8bc32f7156438
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 703ac4e0f70ca6d92cdc7963bb15f9a120c41869b64718681b723e6a16121db0
+  Artifact download completed successfully.
+  Total of 7 artifact(s) downloaded
+  Download artifact has finished successfully
+  ##[group]Run python3 tests/urval.py bevis bevis
+  python3 tests/urval.py bevis bevis
+  shell: /usr/bin/bash -e {0}
+  env:
+    NEEDS: {
+    "plan": {
+      "result": "success",
+      "outputs": {
+        "e2e": "[]",
+        "delar": "[1, 2, 3, 4, 5, 6]",
+        "jobb": "[\"klient\", \"sparprov\"]"
+      }
+    },
+    "pytest": {
+      "result": "failure",
+      "outputs": {}
+    },
+    "sparprov": {
+      "result": "success",
+      "outputs": {}
+    },
+    "klient": {
+      "result": "success",
+      "outputs": {}
+    },
+    "e2e": {
+      "result": "skipped",
+      "outputs": {}
+    },
+    "bilder": {
+      "result": "skipped",
+      "outputs": {}
+    }
+  }
+    ALLA: false
+  ##[endgroup]
+  pytest: 4099 gröna, 1 fallna, 3 överhoppade av pytest själv
+  delarna: 555, 746, 448, 338, 696, 463 s, snitt 541, längsta +38 % (testsekunder 1798, 2829, 1733, 1297, 2702, 1790)
+  Hoppade över 0 tester och 4 jobb: kod, data och beroenden är oförändrade sedan de var gröna.
+    mot commit d43b5e31488d6eace82f7658644865f506c281d6 (körningen 51572720634): 4
+         1 jobbet e2e-chromium-1
+         1 jobbet e2e-chromium-2
+         1 jobbet e2e-firefox-1
+         1 jobbet e2e-webkit-1
+  182 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 23, epoken 1, flera_batar 1, forbindelse 2, granser 2, intradet 7, klientkontrakt 3, ko 16, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 3, overfarter 1, overgivna 4, passen_pa_servern 3, somnar 6, t
+    startade också av: tests/ci.py, tests/ko.py
+  FEL: föll: tests/test_koprov_b.py::test_b
+  FEL: del 2: pytest slutade med 1
+  FEL: jobbet pytest: failure
+  
+  ##[error]Process completed with exit code 1.

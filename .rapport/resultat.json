@@ -1,0 +1,19 @@
+{
+ "gron": false,
+ "hela": false,
+ "fallna_ur": null,
+ "korda": 4103,
+ "hoppade": 0,
+ "hoppade_jobb": [
+  "e2e-chromium-1",
+  "e2e-chromium-2",
+  "e2e-firefox-1",
+  "e2e-webkit-1"
+ ],
+ "mot": [
+  "d43b5e31488d6eace82f7658644865f506c281d6"
+ ],
+ "fallna": [
+  "tests/test_koprov_b.py::test_b"
+ ]
+}
