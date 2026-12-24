@@ -125,13 +125,18 @@ STRUCK = {"torped": "torpederad", "sjunkbomb": "sänkt av sjunkbomber", "kanoner
 
 
 def lost_cause(world: World, boat, cause: str) -> str:
-    """Skrovet brast: av vad, när något träffade i samma ögonblick. Andra orsaker som de är."""
-    if cause != "skrovet brast":
-        return cause
-    hit = next((r for r in reversed(rows_of(world, boat.id)) if r["vad"] == "träff"), None)
-    if hit is not None and world.time - hit["t"] <= STRUCK_S:
-        return STRUCK.get(hit["hur"], cause)
+    """Skrovet brast: av vad, när något träffade i samma ögonblick. Andra orsaker som de är, men rammad är man bara av en fiende."""
+    hits = [r for r in rows_of(world, boat.id) if r["vad"] == "träff"]
+    if cause == "skrovet brast" and hits and world.time - hits[-1]["t"] <= STRUCK_S:
+        cause = STRUCK.get(hits[-1]["hur"], cause)
+    if cause == "rammad" and not _rammed(next((r for r in reversed(hits) if r["hur"] == "kollision"), {"slag": "destroyer"})):
+        return "kollision"
     return cause
+
+
+def _rammed(r: Row) -> bool:
+    """Var kollisionen en rammning? Bara örlogsfartygen rammar; en trålare eller en annan båt kolliderar man med."""
+    return r.get("slag") in ("destroyer", "patrol")
 
 
 # ---------------------------------------------------------------------- orden
@@ -210,7 +215,7 @@ def _text(r: Row, boat: str, known: set[str]) -> str:
         return f"{_cap(_by(r, known))} {weapon} {boat}" + (f", på {_dist(r['nm'])}." if "nm" in r else ".")
     if what == "träff":
         if how == "kollision":
-            return f"{_cap(_by(r, known))} rammade {boat} på {r['djup']} meter." if r.get("slag") in ("destroyer", "patrol") \
+            return f"{_cap(_by(r, known))} rammade {boat} på {r['djup']} meter." if _rammed(r) \
                 else f"{boat} kolliderade med {_by(r, known)} på {r['djup']} meter."
         if how == "sjunkbomb":
             return f"En sjunkbomb gick av {count(max(1, round(r['m'])), 'meter', 'meter')} från skrovet, på {r['djup']} meter."  \
@@ -313,7 +318,7 @@ def _area_part(world: World, boat) -> str:
 HEAD = {
     "lost": "{boat} är förlorad", "neutral_sunk": "{boat} är hemkallad", "peace_broken": "{boat} är hemkallad",
     "peace_shot": "{boat} är hemkallad", "own_boat_sunk": "{boat} är hemkallad", "nuclear": "{boat} är hemkallad",
-    "epoch_over": "{boat} går hem", "patrol_end": "{boat} går hem",
+    "epoch_over": "{boat} går hem", "patrol_end": "Patrulltiden är ute",
 }
 
 
@@ -353,7 +358,7 @@ def build(world: World, boat, name: str, key: str, cause: str | None, area: str,
 
 
 # ---------------------------------------------------------------------- de sista sekunderna
-SINKS = ("krossad på djupet", "skrovet brast", "vattenfylld", "torpederad", "rammad", "sänkt av sjunkbomber", "sänkt av jagarens kanoner")
+SINKS = ("krossad på djupet", "skrovet brast", "vattenfylld", "torpederad", "rammad", "kollision", "sänkt av sjunkbomber", "sänkt av jagarens kanoner")
 LINES = (("Sjunde: vattnet är över durken. Vi stänger luckan.", "knak"), ("Femte: vi har ingen kraft. Rodren svarar inte.", "knak"),
          ("Första: vi hör skrovet härifrån.", "knak"), ("Sjunde svarar inte.", ""), ("Femte svarar inte.", "knak"),
          ("Första svarar inte.", "brott"))

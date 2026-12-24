@@ -100,3 +100,28 @@ def test_a_target_another_boat_sank_is_no_solved_task(who, result, sunk):
     entry = a.done[-1]
     assert (entry["result"], entry["sunk"]) == (result, sunk) and (entry["tons"] > 0) == (sunk > 0)
     assert [b for b, _ in th.unsaid] == ([me.id] if result == "sänkt" else [])      # nyheten om ett löst uppdrag
+
+
+# ------------------------------------------------------------------ L5: orsaken och rubriken i slutet
+@pytest.mark.parametrize("kind, cause", [("fishing", "kollision"), ("merchant", "kollision"), ("destroyer", "rammad")])
+def test_only_a_warship_rams(kind, cause):
+    from sim import facit
+    g = _game()
+    v = _ship(g, kind, 0.0, 0.01)
+    g.boat.sys.dmg.last_collision_t = g.world.time
+    facit.note(g.world, g.boat, "träff", "kollision", v)
+    g.boat.sys.hull = 0.0
+    g.tick()
+    assert g.ending["cause"] == cause
+    text = " ".join(r["text"] for r in g.ending["facit"]["rader"])
+    assert ("rammade" in text) == (cause == "rammad") and ("kolliderade" in text) == (cause == "kollision")
+    assert g.ending["facit"]["orsak"] == cause
+
+
+def test_the_patrol_time_that_ran_out_is_no_way_home():
+    from test_epoken import _sea
+    sea, games, _ = _sea("clyde", seed=1)
+    sea.world.end("patrol_end", boat=games[0].boat.id)
+    for g in games:
+        g.tick()
+    assert games[0].ending["facit"]["rubrik"] == "Patrulltiden är ute"
