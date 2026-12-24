@@ -17,6 +17,7 @@ import { klippVolym, LJUDGRUPPER, Ljudprov, type Ljudgrupp } from "./ljud/volym"
 import { Menyljud } from "./ljud/menyljud";
 import { type MenyVal, omradesNamn, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
+import { INGET_MINNE, sidminne, type Sidminne } from "./forvaring";
 import { type Borta, type HarBat, type Hello, nyBatEfterAvbrott, type Omplacerad, type Spel } from "./spel";
 import { Tal } from "./tal";
 import { Mobilskarm } from "./mobil/skarm";
@@ -31,7 +32,7 @@ export const INLEDNING_NYCKEL = "k114.inledning";
 
 export interface Miljo {
   adress: string | null;
-  forvaring: Forvaring;
+  forvaring: Forvaring & Partial<Pick<Sidminne, "nekad">>;     // nekad: inget sparas (forvaring.ts), och menyn säger det
   tal: Tal;
   socket?: (url: string) => WebSocket;
   kropp: Kropp;
@@ -182,14 +183,14 @@ export class Klient {
       ...sprak,
       adress: this.m.adress,
       sparad: sparadPlats(this.m.forvaring, this.m.adress),
-      fel,
+      fel: fel ?? (this.m.forvaring.nekad ? INGET_MINNE : null),
       forst: fel ? this.valdRad : null,
       kropp: this.m.kropp,
       lager: this.m.forvaring,
       val: (v) => this.anslut(v),
       glom: () => { this.m.forvaring.removeItem(NYCKEL); this.start(); },
       uppdrag: (nyckel) => this.uppdrag(nyckel),
-      sparas: async () => { const { SparasSida } = await import("./sparas"); return () => new SparasSida(); },     // hämtas då (bygg.mjs)
+      sparas: async () => { const { SparasSida } = await import("./sparas"); return () => new SparasSida(T); },     // hämtas då (bygg.mjs)
       ...(this.m.hamta && this.m.adress ? { varlden: {
         lage: () => hamtaLage(this.m.hamta!, this.m.adress!),
         epok: (area: string) => sparadEpok(this.m.forvaring, this.m.adress, area),
@@ -489,16 +490,22 @@ async function hamtaOrdboken(): Promise<void> {
 function bytSprak(till: Klientsprak): void {
   try {
     window.localStorage.setItem(SPRAK_NYCKEL, till);
-  } catch { /* privat läge: valet går inte att spara */ }
+  } catch {                                        // nekad lagring: valet följer med i adressen (`valtSprak`)
+    const u = new URL(window.location.href);
+    u.searchParams.set("sprak", till);
+    window.location.replace(u.href);
+    return;
+  }
   window.location.reload();
 }
 
 if (typeof document !== "undefined" && document.getElementById("app") && typeof window !== "undefined" && !("__vitest_worker__" in globalThis)) {
-  const val = valtSprak({ sok: window.location.search, sprak: navigator.languages, lager: window.localStorage });
+  const lager = sidminne(() => window.localStorage);           // ett nekat minne får inte stoppa sidan före menyn
+  const val = valtSprak({ sok: window.location.search, sprak: navigator.languages, lager });
   if (val.sprak === "en") await hamtaOrdboken();
   const klient = new Klient(document.getElementById("app")!, {
     adress: serverAdress(window.location, inbyggdServer()),
-    forvaring: window.localStorage,
+    forvaring: lager,
     tal: new Tal("speechSynthesis" in window && !navigator.webdriver ? window.speechSynthesis : null),   // prov talar inte
     ljud: Ljud.skapa(window, new URL("ljud/", window.location.href).href),
     kropp: document.body,

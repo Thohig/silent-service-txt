@@ -172,6 +172,8 @@ class Tolk:
         text = r.data.get("text")
         if isinstance(text, str) and "░" in text and self.vard is not None:
             r.data = {**r.data, "text": _stympat(text, self.vard.game)}
+        if r.type == "order.suggestion_repeat":             # `förslag`: det väntande förslaget är en citerad rapport
+            r.data = {**r.data, "text": self._citat(text) or "see the log."}
         r.data = self._skalen(r.data)
         phrases.render(r, None, lang="en")
         return dataclasses.replace(e, report=r)

@@ -61,6 +61,7 @@ import shutil
 import signal
 import sys
 import time
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Container, Iterable, Iterator
 
@@ -87,11 +88,18 @@ VERSION = 9                     # 2 (M5.2): båten hör till spelarens nyckel (`
                                 # 8 (7.8): hur den förra epoken slutade (`forra`), dagen havet började (`start`), kaptenernas
                                 # nummer i epoken (`kaptener`); 9 (V1): händelserna till världens läge (`handelser`), och
                                 # `epoch` är världens nummer (`server/varldslaget.py`)
-CLOSE_TIMEOUT_S = 20.0          # så länge väntar lobbyn på att ett område sparat och stängt
-START_TIMEOUT_S = 60.0          # så länge väntar lobbyn högst på att ett område laddats innan den startar nästa (V2)
+CLOSE_TIMEOUT_S = 20.0          # så länge väntar lobbyn på att ett område sparat och stängt när den själv stänger (`AreaProcess.close`)
+START_TIMEOUT_S = 20.0          # så länge väntar lobbyn högst på att ett område laddats innan den startar nästa (V2): det tar någon
+                                # sekund, och ett som hänger ska inte hålla kvar den som vill in i ett annat (S4)
 ASK_TIMEOUT_S = 60.0            # lobbyns fråga om en spelares båt: processen kan behöva starta och läsa filen först
 BEAT_S = 5.0                   # så ofta säger processen att den går, också när havet står still (ramen `p`)
 ALIVE_S = 8.0                  # hörs den inte så länge hänger den: inget livstecken till klienterna (under forbindelse.LIFE_S)
+# En process som inte hörts på så länge hänger för gott: lobbyn dödar den, och havet öppnas igen ur sin fil. En långsam gör det
+# inte: den hörs mellan varje steg av klockan, och en sparning eller ett nytt hav tar sekunder. Räknat i lobbyns egna
+# varv (`AreaProcess._quiet`), så att en dator i viloläge eller en lobby som själv stått still inte är processens tystnad.
+HUNG_S = 60.0
+LOAD_HUNG_S = 180.0            # … medan den läser in havet: då säger den inget förrän det är klart
+WATCH_S = 1.0                  # så ofta ser lobbyn efter
 SAVE_EVERY_GAME_S = 300.0       # området sparas under spelet var 5:e spelminut (en process kan dö utan att hinna spara)
 SAVE_MIN_REAL_S = 30.0          # … men högst var 30:e verklig sekund (i hög tidskomprimering)
 SAVES_GAP_S = 600.0             # så glest antecknas sparningarna i filen (`Area._forget_text`)
@@ -287,6 +295,10 @@ class NoAnswer(AreaFull):
 
     def __init__(self) -> None:
         super().__init__(NO_ANSWER)
+
+
+class SeaHangs(NoAnswer):
+    """Havets process hörs inte (`AreaProcess.hangs`): inget har skickats till den, så spelaren kan inte ha fått en båt där."""
 
 
 def build_area(key: str, rng: random.Random, state: dict | None = None) -> list:
@@ -2002,9 +2014,12 @@ class AreaProcess:
         # anslutningarna som har en båt (hälsningen har kommit), inte de som väntar vid kanten eller just fått nej:
         # bara de räknas mot områdets `BOATS`
         self.aboard: set[int] = set()
+        self.captains: dict[int, str] = {}          # anslutningen → spelaren (nyckelns SHA-256)
         self.proc: asyncio.subprocess.Process | None = None
         self.heard_t = time.monotonic()             # när processen senast hördes av (vilken ram som helst)
         self.closing = False
+        self.asking = 0                             # lobbyns frågor som väntar på svar: området stängs inte under dem
+        self.entering: dict[int, str] = {}          # som `captains`, de som processen inte svarat ännu (`Areas._known`)
         self.done = asyncio.Event()
         self._reader: asyncio.Task | None = None
         self._asks: dict[int, asyncio.Future] = {}   # `ask`: frågorna (nummer < -1) som väntar på svar
@@ -2016,6 +2031,7 @@ class AreaProcess:
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             cwd=str(Path(__file__).resolve().parents[1]), limit=1 << 20, start_new_session=True)
         self._reader = asyncio.ensure_future(self._read())
+        self._watcher = asyncio.ensure_future(self._watch())
         self.tell()                                 # första raden: världens läge
 
     def tell(self) -> None:
@@ -2042,6 +2058,42 @@ class AreaProcess:
         return not self.done.is_set() and time.monotonic() - self.heard_t < ALIVE_S
 
     @property
+    def hangs(self) -> bool:
+        """Processen har läst in sitt hav men hörs inte: lobbyn skickar ingen dit och väntar inte på svar. Den kan vara långsam
+        och komma tillbaka; efter `HUNG_S` dödas den (`_watch`). Medan havet läses in är den alltid tyst."""
+        return self.loaded.is_set() and not self.done.is_set() and not self.alive
+
+    async def _watch(self) -> None:
+        """Se efter att processen hörs: frågorna till en som hänger får inget svar (`Areas._ask`), och är den tyst för länge dödas
+        den. `done` kommer först när den är borta, och ingen ny startas dessförinnan (`Areas._opened`): aldrig två på en fil."""
+        seen, quiet, last = self.heard_t, 0.0, time.monotonic()
+        while not self.done.is_set():
+            await asyncio.sleep(WATCH_S)
+            now = time.monotonic()
+            quiet = self._quiet(quiet, now - last) if self.heard_t == seen else 0.0
+            seen, last = self.heard_t, now
+            if self.hangs:
+                self._no_answers()
+            if quiet >= (HUNG_S if self.loaded.is_set() else LOAD_HUNG_S) and self.proc is not None \
+                    and self.proc.returncode is None:
+                print(f"{self.key}: processen har inte hörts på {quiet:.0f} s: den dödas, och havet öppnas ur filen",
+                      file=sys.stderr, flush=True)
+                self.closing = True
+                self.proc.kill()
+                return
+
+    @staticmethod
+    def _quiet(quiet: float, dt: float) -> float:
+        """Tystnaden efter ett varv till på `dt` s. Ett långt varv är lobbyns eget (den stod still, eller datorn vilade)."""
+        return quiet + min(dt, 2 * WATCH_S)
+
+    def _no_answers(self) -> None:
+        for fut in self._asks.values():
+            if not fut.done():
+                fut.set_result(None)
+        self._asks.clear()
+
+    @property
     def old_world(self) -> bool:
         """Spelar kaptenerna klart i en värld som är slut?"""
         return self.world is not None and self.number is not None and self.number < self.world.number
@@ -2052,6 +2104,7 @@ class AreaProcess:
             while (f := await read_frame(self.proc.stdout)) is not None:
                 c, kind, text = f
                 self.heard_t = time.monotonic()
+                self.entering.pop(c, None)
                 if kind == "a":
                     fut = self._asks.pop(c, None)
                     if fut is not None and not fut.done():
@@ -2127,6 +2180,7 @@ class AreaProcess:
                 await self.deliver(c, "e", "området stängdes")
             self.conns.clear()
             self.aboard.clear()
+            self.captains.clear()
             self.done.set()
             self.loaded.set()
 
@@ -2151,7 +2205,7 @@ class AreaProcess:
         if c in self.sprak:                         # kaptenen har valt engelska
             msg["sprak"] = self.sprak[c]
         if valid_key(player):
-            me = owner(player)
+            me = self.captains[c] = self.entering[c] = owner(player)
             if self.barred is not None and (until := self.barred(me)) is not None:
                 msg["omplacerad"] = until
             if self.avoid is not None and (at := self.avoid(me, self.key)) is not None:
@@ -2168,8 +2222,8 @@ class AreaProcess:
 
     async def ask(self, op: str, timeout: float = 10.0, **more):
         """En fråga till områdets process (`k114-admin`, "batar"; lobbyn, "har" och "lamna"); svaret, eller None om
-        processen inte svarar. Processen läser i tur och ordning: svaret gäller efter allt som skickats före."""
-        if self.done.is_set() or self.proc is None:
+        processen inte svarar (en som hänger: genast). Processen läser i tur och ordning: svaret gäller efter allt som skickats före."""
+        if self.done.is_set() or self.proc is None or self.hangs:
             return None
         self._ask_ids += 1
         q = -self._ask_ids
@@ -2200,11 +2254,35 @@ class AreaProcess:
             return False
         self.conns.discard(c)
         self.aboard.discard(c)
+        self.captains.pop(c, None)
         self._send({"op": "leave", "c": c, "grace": grace, "why": why})
         return not self.conns
 
+    async def wind_down(self) -> bool:
+        """Spara och stäng när den siste gått. Sant när processen är borta; falskt om den slutade höras: den kan vara långsam och får
+        spara klart, och hänger den dödas den som andra efter `HUNG_S` (`_watch`). Den står då kvar i `Areas.open` som stängande."""
+        self._shut_down()
+        await self.gone()
+        return self.done.is_set()
+
+    async def gone(self) -> None:
+        """Vänta tills processen är borta, men bara medan den hörs. En som läser in sitt hav är alltid tyst: `CLOSE_TIMEOUT_S`."""
+        end = time.monotonic() + CLOSE_TIMEOUT_S
+        while not self.done.is_set() and (self.alive or not self.loaded.is_set() and time.monotonic() < end):
+            with contextlib.suppress(asyncio.TimeoutError):
+                await asyncio.wait_for(self.done.wait(), WATCH_S)
+
     async def close(self) -> None:
-        """Spara och stäng; vänta tills processen är borta (döda den om den inte svarar)."""
+        """Spara och stäng; vänta tills processen är borta, och döda den om den inte svarar: lobbyn stänger, eller filen ska bytas."""
+        self._shut_down()
+        try:
+            await asyncio.wait_for(self.done.wait(), CLOSE_TIMEOUT_S)
+        except asyncio.TimeoutError:
+            if self.proc is not None and self.proc.returncode is None:
+                self.proc.kill()
+            await self.done.wait()
+
+    def _shut_down(self) -> None:
         self.closing = True
         self._send({"op": "close"})
         if self.proc is not None and self.proc.stdin is not None:
@@ -2212,12 +2290,6 @@ class AreaProcess:
                 self.proc.stdin.close()
             except (BrokenPipeError, ConnectionResetError):
                 pass
-        try:
-            await asyncio.wait_for(self.done.wait(), CLOSE_TIMEOUT_S)
-        except asyncio.TimeoutError:
-            if self.proc is not None and self.proc.returncode is None:
-                self.proc.kill()
-            await self.done.wait()
 
 
 class Areas:
@@ -2243,7 +2315,9 @@ class Areas:
         self.rng = rng or random.Random()
         self.open: dict[str, AreaProcess] = {}
         self.sprak: dict[int, str] = {}             # anslutningens språk när det inte är svenska (lobbyn)
-        self._lock = asyncio.Lock()
+        # ett lås per hav: ett som hänger, startar eller stänger stoppar aldrig dem som vill in i de andra
+        self._locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self._starts = asyncio.Lock()               # ett hav i taget startas (V2)
         self.governor = Governor(from_env())        # lasten (M10.3): taket för medbåtarna i alla hav
         self._loading: AreaProcess | None = None    # processen som startades senast: nästa väntar tills den är laddad (V2)
         limit = memory_limit()
@@ -2261,6 +2335,16 @@ class Areas:
         """Kaptenerna i alla områdena (anslutningarna, också de som väntar vid kanten)."""
         return sum(len(p.conns) for p in self.open.values() if not p.done.is_set())
 
+    def _full(self, key: str, h: str | None) -> str | None:
+        """Varför spelaren `h` inte får plats, eller None. Den som tappat nätet räknas inte mot sig själv: hans förra anslutning står
+        kvar tills servern märker att den är död, och området säger då att båten har en kapten (klienten försöker igen)."""
+        p = self.open.get(key)
+        if p is not None and not p.closing and not p.done.is_set() and len(p.aboard) >= boats_of(key) and \
+                not any(p.captains.get(c) == h for c in p.aboard):
+            return AREA_FULL
+        mine = sum(p.captains.get(c) == h for p in self.open.values() if not p.done.is_set() for c in p.conns)
+        return WORLD_FULL if self.boats() - mine >= self.max_boats else None
+
     async def enter(self, key: str, c: int, player: str | None, addr: str | None = None,
                     chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
                     offers: list[str] | None = None, tell: bool = True,
@@ -2269,17 +2353,20 @@ class Areas:
         """AreaFull: området har `BOATS` kaptener ombord, eller världen `max_boats` anslutna. De som väntar vid områdets kant
         efter en överfart har ingen båt där och räknas inte mot områdets: annars stängde de ute en ägare från hans egen båt.
         Resten avgör området (`Area.enter`: egna båtar, lediga och övergivna). tell: `Area.enter`. check: anropas när
-        processen går, precis före ordern till den, och får säga nej (ett undantag)."""
+        processen går, precis före ordern till den, och får säga nej (ett undantag). SeaHangs: havet hörs inte, och han är
+        inte insläppt."""
         if key not in all_areas():
             raise KeyError(key)
-        async with self._lock:
-            p = self.open.get(key)
-            if p is not None and not p.closing and not p.done.is_set() and len(p.aboard) >= boats_of(key):
-                raise AreaFull(AREA_FULL)
-            if self.boats() >= self.max_boats:
-                raise AreaFull(WORLD_FULL)
+        h = owner(player) if valid_key(player) else None
+        async with self._locks[key]:
+            if (why := self._full(key, h)) is not None:
+                raise AreaFull(why)
             p = await self._opened(key)
+            if p.hangs:
+                raise SeaHangs
             try:
+                if (why := self._full(key, h)) is not None:     # världen kan ha blivit full medan havet startade
+                    raise AreaFull(why)
                 if check is not None:
                     check()
             except BaseException:
@@ -2289,10 +2376,12 @@ class Areas:
             return p
 
     async def _opened(self, key: str) -> AreaProcess:
-        """Områdets process, startad om den inte går (`_lock` hålls)."""
+        """Områdets process, startad om den inte går (havets lås hålls). SeaHangs: den förra stänger men hörs inte, och två får
+        aldrig ha samma fil."""
         p = self.open.get(key)
         if p is not None and (p.closing or p.done.is_set()):
-            await p.close()                         # ett område som håller på att stänga sparas färdigt först
+            if not await p.wind_down():             # ett område som håller på att stänga sparas färdigt först
+                raise SeaHangs
             p = None
         if p is None:
             world = self._shared(key)
@@ -2302,20 +2391,21 @@ class Areas:
                 if world.rev != rev:
                     self.tell_world()
                 world.note_gap("oppnas", key)
-            if self._loading is not None:           # ett hav i taget läses in: minnet är som störst då
-                with contextlib.suppress(asyncio.TimeoutError):
-                    await asyncio.wait_for(self._loading.loaded.wait(), START_TIMEOUT_S)
-            p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver,
-                            self.recalled, self.departed, self.arrived, self.taken, self.moved, self.barred, self.same,
-                            world, self._heard)
-            p.finished, p.avoid = self.finished, self.avoid
-            p.beat = self._beat
-            p.sprak = self.sprak
-            await p.start()
-            if self.governor.cap is not None:
-                p.tell_staff(self.governor.cap)
-            self._loading = p
-            self.open[key] = p
+            async with self._starts:
+                if self._loading is not None:       # ett hav i taget läses in: minnet är som störst då
+                    with contextlib.suppress(asyncio.TimeoutError):
+                        await asyncio.wait_for(self._loading.loaded.wait(), START_TIMEOUT_S)
+                p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver,
+                                self.recalled, self.departed, self.arrived, self.taken, self.moved, self.barred, self.same,
+                                world, self._heard)
+                p.finished, p.avoid = self.finished, self.avoid
+                p.beat = self._beat
+                p.sprak = self.sprak
+                await p.start()
+                if self.governor.cap is not None:
+                    p.tell_staff(self.governor.cap)
+                self._loading = p
+                self.open[key] = p
             p.tell_pace()
         return p
 
@@ -2377,51 +2467,89 @@ class Areas:
         s = sparande.Store(area_path(self.root, key), key).read_summary()
         return None if s is not None and self._old(key, s) else s
 
-    def _old(self, key: str, s: dict | None) -> bool:
-        """Hör det stängda havet till en värld som är slut? Då finns inga båtar där, och det börjar om när det öppnas."""
+    def _old(self, key: str, s: dict | None, closed: bool = False) -> bool:
+        """Hör det stängda havet till en värld som är slut? Då finns inga båtar där, och det börjar om när det öppnas.
+        closed: läget är från innan havet öppnades (det läses in nu)."""
         world = self._shared(key)
-        return world is not None and not self._is_open(key) and s is not None and \
+        return world is not None and (closed or not self._is_open(key)) and s is not None and \
             not (isinstance(s.get("epoch"), int) and s["epoch"] >= world.number)
 
     async def _idle_closed(self, key: str, p: AreaProcess) -> None:
-        """Stäng området igen om ingen är inne (`_lock` hålls)."""
-        if not p.conns:
-            await p.close()
-            if self.open.get(key) is p:
-                del self.open[key]
+        """Stäng området igen om ingen är inne och ingen fråga väntar (havets lås hålls)."""
+        if not p.conns and not p.asking and await p.wind_down() and self.open.get(key) is p:
+            del self.open[key]
 
     async def _ask(self, key: str, op: str, h: str):
-        """Fråga området om spelaren `h`, också ett stängt: processen startas, svarar, sparar och stänger."""
-        async with self._lock:
-            p = await self._opened(key)
+        """Fråga området om spelaren `h`, också ett stängt: processen startas, svarar, sparar och stänger. None: inget svar."""
+        async with self._locks[key]:
             try:
-                return await p.ask(op, ASK_TIMEOUT_S, spelare=h)
-            finally:
+                p = await self._opened(key)
+            except SeaHangs:                        # den stänger men hörs inte: inget svar, som från en som hänger
+                return None
+            p.asking += 1                           # svaret väntas in utan låset: området stängs inte under tiden
+        try:
+            return await p.ask(op, ASK_TIMEOUT_S, spelare=h)
+        finally:
+            p.asking -= 1
+            async with self._locks[key]:
                 await self._idle_closed(key, p)
 
     async def boat_of(self, key: str, h: str, known: Container[str] = ()) -> str | None:
         """Namnet på båten som spelaren `h` (nyckelns SHA-256) har i området, eller None (H2). Ett stängt område svarar med
-        läget bredvid sparfilen (`Area.summary`), eller öppnas en gång om läget är från före H2 (eller borta). known: numren på
+        läget bredvid sparfilen (`Area.summary`), eller öppnas en gång om läget är från före H2 (eller borta); ett öppet vars process
+        inte hörs svarar också med läget (`_silent`), och ett som läses in säger så genast vem som ingen båt har. NoAnswer: det går inte att veta. known: numren på
         överfarterna som lobbyn redan har. Dog processen före kvittensen står båten kvar i lägets `pa_vag`, och då är den inte där."""
         p = self.open.get(key)
-        if p is None or p.closing or p.done.is_set():
-            async with self._lock:                  # ett område som stänger skriver sitt läge först
-                store = sparande.Store(area_path(self.root, key), key)
-                s = store.read_summary()
-                if self._old(key, s):
-                    return None
-                if (self.open.get(key) is None or self.open[key].done.is_set()) and s is not None and \
-                        isinstance(s.get("owners"), dict):
-                    name = s["owners"].get(h)
-                    sailed = any(p.get("owner") == h and p.get("id") in known and (p.get("bag") or {}).get("name") == name
-                                 for p in s.get("pa_vag") or ())
-                    return None if sailed else name
-                if not store.candidates():
-                    return None
+        if p is not None and not p.loaded.is_set() and (s := self._silent(p, h)) is not None and self._known(s, h, known) is None:
+            return None                             # den kan hänga: han väntar bara om han har en båt där
+        if p is not None and p.closing:             # ett område som stänger skriver sitt läge först, om det inte hänger då
+            await p.gone()
+        if (p := self.open.get(key)) is None or p.done.is_set():
+            store = sparande.Store(area_path(self.root, key), key)
+            s = store.read_summary()
+            if self._old(key, s):
+                return None
+            if s is not None and isinstance(s.get("owners"), dict):
+                return self._known(s, h, known)
+            if not store.candidates():
+                return None
+        elif not p.alive and (s := self._silent(p, h)) is not None:
+            return self._known(s, h, known)
         got = await self._ask(key, "har", h)
-        if not isinstance(got, dict):               # hellre ett nej än två båtar åt samma spelare
-            raise NoAnswer
+        if not isinstance(got, dict):
+            p = self.open.get(key)
+            if p is not None and not p.done.is_set() and not p.alive and (s := self._silent(p, h)) is not None:
+                return self._known(s, h, known)     # den slutade höras medan vi frågade
+            raise NoAnswer                          # hellre ett nej än två båtar åt samma spelare
         return got.get("bat")
+
+    @staticmethod
+    def _known(s: dict, h: str, known: Container[str]) -> str | None:
+        """Spelarens båt enligt havets läge, utom en som gått vidare med en överfart som lobbyn redan har."""
+        name = s["owners"].get(h)
+        sailed = any(p.get("owner") == h and p.get("id") in known and (p.get("bag") or {}).get("name") == name
+                     for p in s.get("pa_vag") or ())
+        return None if sailed else name
+
+    def _silent(self, p: AreaProcess, h: str) -> dict | None:
+        """Läget bredvid filen för ett hav vars process inte hörs, eller None om det inte säger om spelaren har en båt där: varje ny
+        ägare står i läget innan han får sin hälsning (`Area.enter`), så bara den som processen inte svarat ännu kan saknas. Han kan
+        få en båt när den kommer tillbaka, och får därför ingen i ett annat hav förrän den svarat eller är borta."""
+        if h in p.entering.values():
+            return None
+        store = sparande.Store(area_path(self.root, p.key), p.key)
+        s = store.read_summary()
+        if s is None and not store.candidates() and h not in p.captains.values():
+            return {"owners": {}}                   # havet har aldrig sparats: där finns bara de som gått in nu
+        if s is None or not isinstance(s.get("owners"), dict):
+            return None
+        return s | {"owners": {}} if not p.loaded.is_set() and self._old(p.key, s, closed=True) else s
+
+    def unheard(self, key: str) -> bool:
+        """Är havet öppet men hörs inte, också medan det läses in (`AreaProcess.hangs` säger då inget)? Ingen kan lämna en båt där
+        nu; ett hav som bara är långsamt att läsa in svarar nästa gång klienten försöker."""
+        p = self.open.get(key)
+        return p is not None and not p.done.is_set() and not p.alive
 
     async def unread(self, h: str) -> bool:
         """Slutade spelarens båt i ett hav som sedan stängdes utan att han läst slutet (processen dog, datorn startade om)? Havet
@@ -2460,11 +2588,9 @@ class Areas:
 
     async def leave(self, p: AreaProcess, c: int, grace: bool = True, why: str | None = None) -> None:
         if p.leave(c, grace, why):
-            async with self._lock:
-                if not p.conns and not p.closing:
-                    await p.close()
-                    if self.open.get(p.key) is p:
-                        del self.open[p.key]
+            async with self._locks[p.key]:
+                if not p.closing:
+                    await self._idle_closed(p.key, p)
 
     async def restart(self, key: str, copy: str | None = None) -> dict[str, Any]:
         """Starta om området från en säkerhetskopia (`k114-admin starta-om`, planens A2): kaptenerna inne får
@@ -2475,7 +2601,7 @@ class Areas:
         if key not in all_areas():
             raise ValueError("det finns inget sådant område")
         store = sparande.Store(area_path(self.root, key), key)
-        async with self._lock:
+        async with self._locks[key]:
             p = self.open.get(key)
             kicked = 0
             if p is not None:

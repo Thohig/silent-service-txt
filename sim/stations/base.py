@@ -135,6 +135,11 @@ class Station:
         (navigatören: `babord 30` blir kursen). Standard: oförändrad."""
         return order
 
+    def place(self, name: str) -> str | None:
+        """Platsen kaptenen skrivit fritt (`kurs mot …`) som besättningen kallar den, eller None: stationen känner den inte
+        (`Game.own_words`)."""
+        return None
+
     def intercept(self, order: Order) -> bool:
         """Kaptenens order innan den verkställs: sant om stationen tar hand om den (och
         säger varför), så att den inte går vidare. T.ex. medan kaptenen är på väg."""

@@ -13,10 +13,12 @@ export const SPARAS = [
 ];
 
 export class SparasSida implements Sida {
-  readonly el = el("div", "sida inledning", el("h2", "", "Det servern sparar"), ...SPARAS.map((t) => el("p", "", t)));
+  readonly el: HTMLElement;
   readonly tangentRad = "Esc tillbaka till menyn";
 
-  constructor() {
+  /** `T`: startsidans ordbok. Den här filen är ett eget paket, och dess egen kopia av sprak.ts har ingen. */
+  constructor(T: (s: string) => string) {
+    this.el = el("div", "sida inledning", el("h2", "", T("Det servern sparar")), ...SPARAS.map((t) => el("p", "", T(t))));
     this.el.tabIndex = -1;
   }
 

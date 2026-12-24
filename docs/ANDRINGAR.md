@@ -5,12 +5,121 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 <!-- posterna ur docs/andringar/, byggda av docs/andringar/bygg.py: ändra i filerna, inte här -->
 
+<!-- 2026-12-24-avbrotten.md -->
+## 2026-12-24 – Avbrotten där något hänt under tiden: resan mellan haven, och världen som börjat om
+
+- **Förbindelsen dog tyst under en överfart** (S7 i helhetsgranskningen): släcktes telefonen eller byttes nätet under resan ringde starpom
+  aldrig. Nu går klienten in igen av sig själv, inom några sekunder när sidan vaknar, annars efter 20–25 s, och resan fortsätter där den är.
+  Servern ger livstecken också under resan (`server/forbindelse.py` `VOYAGE_LIFE`), så en resa som går som den ska rörs inte. Dröjer
+  framkomsten mer än en minut går klienten också in igen. Båten är alltid en: hann den döda förbindelsen ta in den väntar kaptenen tills
+  servern märkt det (upp till ungefär en minut), och får sedan ordern för det nya havet utskriven.
+- **Världen började om medan förbindelsen var bruten** (S8): skärmen sa bara "Förbindelsen är tillbaka." med den gamla ordern och loggen kvar.
+  Nu står det vad som hänt över den nya ordern på fjärrskrivaren och först i en ny logg, på datorn och telefonen
+  (`spel.ts` `nyBatEfterAvbrott`, `main.ts`). Tiden vald i hytten, frågor och förslag från den gamla båten följer inte med. Vid ett vanligt
+  avbrott är allt som förut, och en slutrapport står kvar.
+- Prov: `web/client/test/overfart.test.ts`, `nyvarld.test.ts`, `e2e/avbrott*.spec.ts` (Chromium, Firefox, WebKit och telefonerna),
+  `tests/test_overfarter.py`, `tests/test_forbindelse.py`.
+
+<!-- 2026-12-24-botten-fara-oupptackt-sjalvforsvar.md -->
+## 2026-12-24 – Fyra fel ur granskningen: botten efter vilan, kriget i hytten, "oupptäckta" och självförsvaret
+
+- **På botten efter vilan (S5):** lade ni er på botten och loggade ut låg båten inte kvar när ni kom tillbaka: den flyttades en sjömil "undan
+  från andra fartyg" som var långt borta, svävade på det gamla djupet och räknades ändå som på botten. Nu ligger den kvar, också på ett vrak.
+  Måste den undan för ett fartyg närmare än 4 nm har den lättat, går fri från botten på den nya platsen (grundare där vattnet är det) och
+  under isen, och navigatören ber om fart. Starpom säger det: "Jag har lättat från botten och flyttat båten …". Flyttas en svävande båt för
+  att det är för grunt säger han "till djupare vatten".
+- **Kriget ringer i hytten (S6):** med `direktiv ring fara` blev krigsutbrottet en lampa och tiden gick vidare i 60×. Nu ringer telefonen, och
+  tiden går i 1×, när kriget bryter ut, när krisen är löst och när staben kallar hem er, också i passen. Hemkallelsen avslutar `tid till målet`
+  och direktiven `posten` och `patrullera`: förut avslog starpom kursen hem gång på gång, eller förde båten tillbaka till posten.
+- **"Oupptäckta" (L4):** slutrapporten säger inte längre det; facit säger "Fienden fann er aldrig" när det är sant.
+- **Självförsvar (L7):** ett skott strax före fiendens angrepp räknades som självförsvar. Nu gäller det från det första angreppet till en timme
+  efter det senaste.
+- **Var:** `Sea._alone`, `_depth` och `wake`, `Relocated.why` och `lifted`; `ALWAYS_RINGS`, `FirstOfficer._telegram_watch` och `_recall_watch`;
+  `varld._outcomes`; `Epoch._defending` och `attacked_from`. Tester: `test_vila_botten.py`, `test_hytten.py`, `test_krisdagar.py`,
+  `test_epoken.py`, `test_facit.py`.
+
+<!-- 2026-12-24-de-fem-felen.md -->
+## 2026-12-24 – Fem fel som kunde kosta båten, och starpom som håller undan
+
+- **I spel:**
+  - **Nyss uppe från botten** ber navigatören inte om back 2 ("fören ligger an") medan båten stiger, och aldrig under jakt.
+  - **Utan fart mitt i uppgiften:** kursen mot fyrplatsen, posten eller väntläget har en fart när båten ligger still. Har maskin stoppat för
+    fastnade djuproder ber navigatören om fart när rodren går på handstyrning igen, och vakthavande gör det om de jagar oss.
+  - **Bombade i smygfart eller stilla:** vakthavande säger genast "turbin och fart", också där det är för grunt att gå djupare.
+  - **Utloggad kapten:** starpom behåller befälet, svarar själv eller skriver en lapp, och lägesrapporten väntar på kaptenen.
+  - **Spaningens rapport** gäller fartyget där staben sagt att styrkan är. En annan jagares läge löser inte uppgiften, och radion säger inte att den gör det.
+  - **`direktiv håll undan`:** starpom säger nej till rådet om väntläget, och varför.
+- **Var:** `navigation/bottom.py` (`_unstick_watch`, `_lifted_watch`), `navigation/station.py` (`_suggest_task_course`), `evasion.py` (`_bombed_slow`),
+  `engineering.py` (`slip_away`), `starpom.py` (`logged_out`, `_objection`), `radio/sending.py` (`_of_the_force`).
+- **Prov:** `tests/test_spaning.py`, `tests/test_vila.py`, `tests/test_hytten.py`. Siffrorna: `kalibrering/README.md`, Felen till utläggning 8.
+
+<!-- 2026-12-24-engelskan-paslagen.md -->
+## 2026-12-24 – Engelskan påslagen för alla
+
+- **För spelaren:** spelet är på engelska, utom i webbläsare med svenska, norska eller danska bland språken: där är det svenska som förut.
+  Raden "Språk / Language" i menyn och inställningarna byter, och valet minns.
+- **Var:** `ENGELSKAN_FOR_ALLA` i `web/client/src/sprak.ts`. Proven av båda vägarna: `web/client/e2e/engelska.spec.ts`. En egen commit: `git revert` stänger av den igen.
+
+<!-- 2026-12-24-engelskan-utlaggning-8.md -->
+## 2026-12-24 – Engelskan, E1–E5 (avstängd för spelarna)
+
+- **I spel:** med `?sprak=en` i adressen är hela spelet på engelska: rapporterna, orderna (`course 090`, `depth 60`), menyn,
+  handboken, scenarierna, telegrammen, slutrapporten, vyerna och serverns besked. Ryskan är kvar i texten och talet; det som
+  lästes på svenska läses av webbläsarens engelska röst. Utan `?sprak=en` märks ingenting (`ENGELSKAN_FOR_ALLA` i `sprak.ts`).
+- Två kaptener i samma hav kan ha var sitt språk, och orderraden förstår båda språken.
+- **Var:** `sim/en/` (fraser och ordbok), `net.Seat`, `web/client/src/ordbok.ts` och `sprak.ts`. Allt om bygget i `docs/ENGELSKA.md`.
+- **Mätt:** fingeravtrycket oförändrat; 23 hela spel med engelsk plats (alla scenarier och haven i världen) utan svensk text.
+- **Tester:** `tests/test_engelska.py` faller på varje ny text för spelaren som saknar engelska.
+- **Rättat efter granskningen (två varv):** "Menade ni …?" gissar på engelska bara för den som valt engelska (den svenske kaptenen fick
+  förslag på "land", "tanken" och "isen"); stympade telegram saknar samma ord på båda språken; starpom ser att `course 090` är hans
+  `kurs 090`, och känner nu också igen svenska skrivsätt av samma order (`f 5`, `djup 100 m`, `stopp` mot `fart 0`); text satt ihop av flera värden, versaler och skärmläsarens ord har engelska. Klienten provas på engelska genom alla
+  vyer (`web/client/test/engelska.test.ts`).
+- **På den nya versionen (utläggning 8, 2026-12-24):** allt som kommit sedan E5 har engelska: hytten, direktiven och tiden till en händelse,
+  telefonen och högtalaren, rådens ordning, passen, världskartan, kamraterna, krisen dag för dag, uppdragen i Barents och Norska havet,
+  menyn där staben väljer havet, och slutrapportens facit. Orderna för sömnen, mässen och korten svarar att de är borta, också på engelska.
+- **Tester:** `tests/test_engelska_text.py` (hela rader som de skrivs) och `tests/engelsk_patrull.py` (en bot spelar patruller på engelska och
+  läser allt spelaren ser; `tests/test_engelsk_patrull.py`), `tests/test_engelska_medbatar.py` (medbåtarnas syn är alltid svensk) och
+  `web/client/e2e/engelska.spec.ts` (långsam förbindelse, byte av språk mitt i spelet, ingen klippt text).
+- **Spela på engelska:** `docs/PLAYING.md`, länkad från README.md; orderna i den prövas.
+- **De gemensamma uppdragen och signalerna (KM2, KM3):** stabens fråga och order, avledningen, signalerna med radio och lampa, övningstorpederna och
+  knapparna har engelska. Orderraden förstår `signal B-59 hunted`, `signal S-3 thanks`, `signal B-59 off`; orden står i `sim/en/order.py` (`SIGNAL`).
+
 <!-- 2026-12-24-felstavad-order-i-hytten.md -->
 ## 2026-12-24 – En felstavad order i hytten stoppar inte längre havet
 
 - **För spelarna:** skrev kaptenen till exempel `lägesraport` medan starpom hade befälet föll spelets klocka, och på servern kopplades alla
   kaptener i havet ned (de kom tillbaka när de anslöt igen). Nu står navigatörens "Menade ni …?" i loggen som vanligt, och ingen ringer om det.
 - **Var:** `FirstOfficer.on_suggestion` och `suggestion_why` i `sim/stations/starpom.py`. Hittat när kaptenens hytt granskades; felet är äldre.
+
+<!-- 2026-12-24-full-fart-genom-passen.md -->
+## 2026-12-24 – Full fart genom passen är farligt i krig (kaptenens beslut)
+
+<!-- 2026-12-24-gemensamma-uppdrag.md -->
+## 2026-12-24 – KM2: gemensamma uppdrag för två kaptener
+
+- **I spel:** när två båtar i samma hav är utan uppdrag kan staben fråga om de tar ett tillsammans. Konvojen (i krig): den ena spanar, den andra
+  ligger i dess väg och får spanarens rapporter genast på långvåg. Avledningen: den ena sänder en full rapport från en plats en bit bort så att
+  fienden söker där, medan den andra närmar sig målet. Vakten: två poster som två delar av en spärr. Svaret är `staben ja` eller `staben nej`
+  inom tio minuter; ett nej ger var och en ett vanligt uppdrag. Saknas spelare tar en medbåt den andra rollen. Går den ena bort får den andra
+  veta det genast och kan göra klart sin del ensam.
+- **Var:** `sim/samarbete.py` (staben), `sim/stations/radio/coop.py` (frågan, svaret, avledarens rapport), `Avledning` i `sim/botkapten/uppdrag.py`,
+  `medbatar.give_way` (undantaget). Testerna i `tests/test_samarbete.py`.
+- **Mätt:** `kalibrering/samarbete.py`, siffrorna i `kalibrering/README.md` (Gemensamma uppdrag).
+
+<!-- 2026-12-24-granskningen-av-rattelserna.md -->
+## 2026-12-24 – Granskningen av de fyra rättelserna: läckvatten på botten, kamraternas telegram och bomberna som sjunker
+
+- **På botten med läckvatten:** en båt som låg på botten med vatten ombord och måste undan för ett fartyg kunde läggas över djupt vatten, tung och
+  utan fart, och sjönk förbi krossdjupet på fyra minuter. Nu ligger den kvar på botten, också med en jagare nära. En båt som en tidigare
+  väckning lämnade svävande men räknad som på botten har lättat nästa gång den väcks (inte om den har läckvatten).
+- **Telefonen i hytten:** i krig och efter överenskommelsen ringde varje telegram om en kamrat i ett annat hav, också med `direktiv ring fara`.
+  Nu ringer bara vändpunkten själv och hemkallelsen.
+- **Självförsvar:** angreppet börjar när de skarpa sjunkbomberna fälls nära båten. Förut räknades det från detonationen, och den som svarade medan
+  de sjönk hade skjutit mot ordern och kallades hem.
+- **Hemkallelsen** som avslutar ett direktiv säger det: "Staben har kallat hem oss. Direktivet är avslutat, vi håller kursen." Ett direktiv som
+  gavs efter hemkallelsen stryks inte när en äldre sparfil läses in.
+- **Var:** `Sea._waterlogged`, `_really_lying` och `safe_place`; `FleetWord.about_phase`; `weapons.drop_charges`; `FirstOfficer._recall_watch`.
+  Tester: `test_vila_botten.py`, `test_hytten.py`, `test_epoken.py`.
 
 <!-- 2026-12-24-hall-undan-och-att-backa.md -->
 ## 2026-12-24 – Håll undan ger fart, och att backa en utläggning
@@ -27,6 +136,46 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   att bytet inte går fram igen av sig självt.
 - **Jobbloggarna:** nya `gh` vägrar skriva ut en logg med styrkoder. `ci_rapport.gh_log` ber om den med flaggan, utan den när `gh` är äldre, och tar bort
   koderna. `tests/ci.py` skriver de fallna jobbens logg genom den; `matning_ci.py` hämtar ingen jobblogg själv.
+
+<!-- 2026-12-24-hav-som-hanger-laddningen.md -->
+## 2026-12-24 – Ett hav som hänger: medan det läses in, och när den siste går
+
+- **I spel:** en kapten med sin båt i ett hav som fastnar medan det läses in kan inte längre byta hav och få en båt till; han får "servern
+  hann inte svara" och kan försöka igen. Fastnar ett hav som aldrig öppnats kommer de andra ändå in i de andra haven. Ett hav som bara är
+  långsamt dödas inte för att dess ende kapten tröttnat och gått: det får spara klart, och inget går förlorat.
+- **Var:** `server/omrade.py`: `Areas.unheard`, `boat_of`, `_silent`, `AreaProcess.wind_down` och `gone` (`close` dödar efter 20 s bara när lobbyn
+  stänger eller havet startas om från en kopia), `START_TIMEOUT_S` 60 ⇒ 20 s. `server/app.py`: spärren i `Server._new_sea`, prövad igen när
+  ordern går. `docs/SERVER.md` § 3. Test: `tests/test_hangt_hav.py`.
+- **Mätt** (granskningens skript, en körning var, lokal server): byte av hav medan det gamla hänger i inläsningen två båtar ⇒ nej och en båt.
+  Första öppningen av nord3 hänger: Clyde, staben och Norska havet nej efter 60 s ⇒ inne efter 22–24 s. nord3 hänger när den siste går:
+  de andra haven inne efter 20–22 s ⇒ 8–9 s. Tyst i 35 s med en ensam kapten: dödad och tillbaka vid havets tid 1 i stället för 14 ⇒ lever,
+  och havets tid 51.
+- **Kvar:** startas ett hav om från en kopia (`k114-admin starta-om`) och nästa process hänger redan medan den läser in sig, går det inte att
+  veta vems båtarna är, och de andra haven väntar tills den dödats (180 s).
+
+<!-- 2026-12-24-hav-som-hanger.md -->
+## 2026-12-24 – Ett hav som hänger stänger inte de andra
+
+- **I spel:** slutar ett havs process svara går det att gå in i de andra haven och att ladda om sidan där, som vanligt. Förut kom ingen in
+  någonstans, och det gick inte över av sig självt. Den som har sin båt i det hängda havet känns igen och får aldrig en andra. Efter en minut
+  byts processen, och kaptenerna är tillbaka i sina båtar, högst fem spelminuter tidigare (den senaste sparningen).
+- **Var:** `server/omrade.py`: ett lås per hav (`Areas._locks`), svaret ur läget bredvid filen (`_silent`), `AreaProcess._watch` (`HUNG_S`,
+  `LOAD_HUNG_S`). `server/app.py`: staben prövar nästa hav, och en båt på väg väntar. `docs/SERVER.md` § 3. Test: `tests/test_hangt_hav.py`.
+- **Mätt** (`hangt_hav.py`, frö 6, nord3 stoppad): ny kapten till Norska havet nej efter 60 s ⇒ inne efter 7 s, till Clyde inget svar på
+  83 s ⇒ inne efter 7 s, Norska havets egen kapten tillbaka nej efter 60 s ⇒ inne efter 8 s; nord3 öppnas igen efter 60 s.
+
+<!-- 2026-12-24-havet-stannar-inte.md -->
+## 2026-12-24 – Havet stannar inte för en enda, och går att öppna efter ett fel
+
+- **I spel:** en telefon på dåligt nät stannar inte längre havet för de andra (förut 2–11 sekunder åt gången), och en långsam telefon kastas
+  inte ut så lätt. Ett hav som stängs av ett fel gång på gång öppnas ur kopian före: kaptenerna har kvar sina båtar och förlorar högst tiden
+  sedan kopian, vanligen under en timme.
+- **Var:** `server/utskick.py` (en sändkö per anslutning), `server/app.py`; `Area.fell`, `_go_back` och `_reconcile` i `server/omrade.py`,
+  `server/sparande.py` (`fall.json`, arkivets `fallen`). `docs/SERVER.md`.
+- **Mätt** (granskarens skript, lokal server, Clyde): fyra klienter som inte läser stannade havet 10,8 s, nu 1,1 s, som utan dem. Ett planterat
+  fel stängde havet vid varje försök; nu går det vidare vid det tredje.
+- **Prov:** `tests/test_utskick.py`, `tests/test_fel_som_bestar.py`.
+- Kursförslaget i passen ber om en fart motorn gör (på smygmotorn nekades `fart 8` och båten låg kvar), och radion ber inte om en rapport med is på masterna.
 
 <!-- 2026-12-24-lugnare-tal.md -->
 ## 2026-12-24 – Besättningen talar mindre: `tal lugnt` är standard
@@ -54,12 +203,79 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   omkring 815 MB som högst vid en omstart (Macen, `kalibrering/README.md`). Scenarierna är oförändrade (fingeravtrycket), och sparfilerna från version 6
   går att läsa (`sparprov.py`).
 
+<!-- 2026-12-24-nycklar-med-bindestreck.md -->
+## 2026-12-24 – k114-admin tar emot nycklar som börjar med "-"
+
+- **Felet:** var 64:e spelarnyckel börjar med "-", och då läste `k114-admin` den som en flagga ("the following arguments are required: tid").
+- **Nu:** `sparra`, `hav`, `sparka` och `logg --vem` tar emot dem som de är. Nyckeln görs om till sin hash före argparse.
+- **Var:** `dash_keys` i `server/admin.py`. En ny flagga måste vara kortare än 16 tecken; `tests/test_admin.py` vaktar det.
+
+<!-- 2026-12-24-orden-siffrorna-minnet.md -->
+## 2026-12-24 – Kaptenens egna ord, siffror ur andra alfabet och en webbläsare utan minne
+
+- **Era egna ord sparas inte i havet (S9):** ett felskrivet `kurs mott <ord>`, och platsen i `kurs mot <ord>` per telefon till starpom, låg kvar i havets fil,
+  i kopiorna och i arkivet. Nu minns besättningen bara platsens namn som kortet har det. Känner den inte platsen frågar navigatören
+  "Menade ni "kurs mot …"?", och svarar ni ja: "vi har ingen position för den platsen", med platserna han känner till. Ett citat i ett svar som inte hunnit sägas sparas
+  inte heller. Orderna i journalen är som förut.
+- **De gamla filerna:** ett hav rensas när det öppnas, och arkiven och de äldre kopiorna när texten stryks, också frågan som just ställts
+  när filen sparades, frågan som väntar bakom ett larm och starpoms lapp om telefonordern. **Efter utläggningen:** kör
+  `k114-admin rensa-arkiv --ja` en gång till, så rensas också arkiven som redan finns.
+- **Siffror ur andra alfabet (L2):** `eld s-٣` kopplade bort kaptenen. Nu svarar besättningen "Kapten?", som på allt annat den inte förstår, i alla order med tal.
+  Det gäller också det som råkade fungera förut (`kurs ０９０` med breda siffror).
+- **Webbläsaren nekar sidan sitt minne (L9, den delen):** sidan stod kvar på "K-114 laddar …". Nu går det att spela, och menyn säger att
+  webbläsaren inte minns båten eller valen när sidan stängs. Detsamma när minnet är fullt.
+- **Var:** `CommandRegistry.own_words`, `Game.own_words`, `Station.place`, `reports.without_quote`, `sim/own_words.py`, `CommandSpec` (`re.ASCII`),
+  `web/client/src/forvaring.ts`. Prov: `tests/test_spelarnas_text.py`, `tests/test_orders.py`, `test/forvaring.test.ts`, `e2e/varlden.spec.ts`.
+
+<!-- 2026-12-24-ovningstorpeder.md -->
+## 2026-12-24 – ÖT: övningstorpeder i övningsduellen i Norska havet
+
+- **I spel:** när staben ger två kaptener en övningsduell sätter torpedrummet övningsspetsar på fyra raka torpeder, två i tuber och två i reserv. En
+  övningstorped som går under den andras skrov avgör övningen, utan skada; att först rapportera den andra räknas fortfarande. Beskedet kommer genast på
+  långvåg till båda. Mot övningens mål väljer torpedrummet bara övningstorpeder, och en skarp torped frågar det om en gång. De andra tuberna är
+  skarpa hela tiden: dyker en fiende upp går det att skjuta på den. När övningen är slut eller ställs in kommer stridsspetsarna på igen.
+- **Var:** `sim/stations/torpedo_room/drill.py`, `sim/norska.py` (`_drill_hit`), `TaskReply.urgent` i `sim/uppdrag.py`, `inpassering.LIVE`.
+  Testerna i `tests/test_ovningstorpeder.py`.
+- **Mätt:** fingeravtrycket är oförändrat: scenarierna har ingen sådan övning.
+
+<!-- 2026-12-24-rad-som-krockade.md -->
+## 2026-12-24 – Råd som drog åt var sitt håll, och en bot som stavar fel
+
+- **I spel:** besättningen ber inte längre om två saker som tar ut varandra:
+  - ingen fix på periskopdjup strax före Polarisbåten, och för radarn går vi till 40 meter när sonar har den som ska spelas in
+  - inga sökben och inget ben åt plottet strax före kursen mot fraktfartyget, och ingen titt när periskopet nyss såg att sikten är för kort
+  - en gir i taget för döda sektorn, och farten tillbaka efteråt kaviterar inte
+  - plottet väntar fem minuter med sitt ben när navigatören nyss bett om en gir undan land eller grund
+  - svarar kaptenen inte på "farten tillbaka" efter lyssnandet akterut påminner sonar en gång: båten blev kvar i 4 knop
+  - två varningar om samma grund ger samma gir
+  - radion ber inte om periskopdjup under is utan öppning, eller medan navigatören mäter en
+  - `kurs mot vrak` upprepas inte när vi går dit, och samma undanmanöver först efter tio minuter till den som sagt nej (faller laddningar genast)
+- **Mindre fel:** `eld mot S-4` utan en S-4 nekas genast också när båten lutar; `direktiv normal` höjer farten en gång under en dykning; en förlorad
+  båts namn står en gång i båtraden; telegrafen och mottagna telegram klipps inte i 1440×900.
+- **Provköraren** har boten `stavfel`: varannan order har ett skrivfel, också i hytten med starpom i befälet. Ett undantag i klockan är ett larm.
+- **Var:** `baffles.py`, `plot.py` (`_land_ahead`), `freighter.py`, `evasion.py`, `officer.py` (`_radar_depth`), `navigation/`, `radio/`, `kalibrering/skytt.py` (`Typist`, `KNOWN`).
+- **Prov:** `tests/test_rad_krockar.py`, `tests/test_orakel.py`. Siffrorna: `kalibrering/README.md`, Felen till utläggning 8.
+
 <!-- 2026-12-24-radio-moskva-i-krisen.md -->
 ## 2026-12-24 – Radio Moskva inspelad i radiohytten, också i krisen
 
 - Alla sändningar som hallåmannen läser i radiohytten är inspelade med samma röst som i menyn: scenariernas tolv och krisens dagar med
   överenskommelsen (`krisdagar.SPOKEN`, 19 inspelningar). Förut läste webbläsarens röst dem, eller ingen alls utan rysk röst.
 - `web/spela_in_radio.py` spelar in dem på en Mac, och ett prov säger till när en ny sändning saknar inspelning.
+
+<!-- 2026-12-24-radiogrammen-vantar.md -->
+## 2026-12-24 – Stabens första radiogram väntar tills ordern är läst
+
+- Kaptenen såg radiogrammen komma samtidigt som, eller före, den hemliga ordern när man går in i världen. De kom 7–8 s efter
+  inträdet i alla fyra haven, och ordern tar längre tid än så att skriva ut. Nu kommer de efter 90 s (`passage.ORDERS_S`), och
+  starpoms rundtur kan skjuta på dem längre, som förut. Kriget och överenskommelsen väntar också medan ordern läses.
+- Också ett sambandstillfälle som är öppet medan kaptenen läser väntar (`PassageStation.reading`, `radio/reception.py`), och stänger det
+  under tiden säger ingen att vi missade det. En omplacering kommer som förut genast: den är en order till båten som är ute.
+- Sonar samlar de avlägsna pingarna tills ordern kommit (110 s, förut 60): styrkan ordern gäller läggs ut då, och hennes eskort gav annars en rad
+  till direkt efteråt (36 av 115 spel, nu 0).
+- Klienten: ordern står först i loggen också när kaptenen läser den så länge att radiogrammen hinner före (`Logg.skrivEfter`), med
+  klockan från när den kom.
+- Prov: `tests/test_intradet.py` (de fyra haven, vändpunkten och ett öppet sambandstillfälle, sparat mitt i), `web/client/test/skarm.test.ts`.
 
 <!-- 2026-12-24-radiohytten-i-haven.md -->
 ## 2026-12-24 – Slutgranskningen inför utläggning 7: radiohytten i haven, och kaptenens felstavade order
@@ -68,6 +284,43 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `sim/stations/radio/cabin.py`; aldrig utlagt). Prov i alla fyra haven, och `tester.yml` letar nu efter odefinierade namn (ruff F821).
 - **"Menade ni …?"** på en felstavad order verkställs aldrig av starpom, inte heller inom hans mandat: bara kaptenens ja gör det.
 - **"Förbindelsen är tillbaka."** står i loggen med tiden nu och inte havets startklocka.
+
+<!-- 2026-12-24-samarbetet-granskat.md -->
+## 2026-12-24 – De gemensamma uppdragen och lampan efter granskningen
+- **I spel:** i mörker säger vakthavande bara det utkiken ser. Ligger stabens läge för en av våra vid lanternorna säger han att det kan vara hon
+  och föreslår anropet; annars inget råd, men `signalera S-3` går ändå, och svarar hon får båda namnet. Frågar staben om ett gemensamt uppdrag
+  och en omplacering på en gång gäller ett `ja` till radion alltid uppdraget. Skrivet: `staben ja om uppdraget`, `staben ja om omplaceringen`; bara
+  `staben ja` går när en fråga väntar, och väntar två frågar radion vilken. Knapparna säger vilken fråga de svarar på.
+  Två ja till avledningen ger nu alltid ett uppdrag: avledaren får gå upp till 15 nm till sin plats, och går avledningen (eller konvojen) ändå inte
+  ger staben vakten och säger varför. Förut blev svaret "DET BLIR INGET GEMENSAMT UPPDRAG" i 23 av 24 fall i Norska havet.
+  Resten av granskningen: svarstiden till staben räknas för var och en från när den hörde frågan (den som hörde den nio minuter senare fick
+  bara en). Avslutar staben frågan för att den andra sagt nej får vi veta det och förslaget försvinner; förut lovade radion en order som aldrig
+  kom. Blir avledningen vakten ligger ingen styrka kvar i havet. `signalera` mot en amerikansk ubåt säger att hon är amerikansk. Vid
+  signalknapparna på kontakten står vem signalen går till. Torpedrummets varning säger inte längre "ligger nära None" när skottet går på en kurs.
+- **Var:** `CoopMixin._coop_begin`, `DECOY_REACH_NM`, `Pair.instead_of` (`sim/samarbete.py`); `LampMixin._lamp_sighted`, `_near_ours` (`sim/stations/lamp.py`); `CoopAnswer`, `MoveAnswer` och `MovesMixin.resolve` (`sim/stations/radio/`);
+  `web/client/src/vyer/signalknappar.ts`.
+- **Prövat:** granskarens skript (`natten.py`, `omrostning.py`, `blir_det.py`: 0 avslag i alla haven, sex frön) och ett test per fynd. För fynd 4–10: `kvar.py` (0 av 128 med fartyg kvar), `fraga.py`, `polaris.py`.
+- **Kvar:** en signal eller ett uppdrag röjer genast att kamraten är sänkt (fynd 7). Det är avsiktligt tills vidare.
+
+<!-- 2026-12-24-signalerna.md -->
+## 2026-12-24 – KM3: färdiga signaler och signallampan
+
+- **I spel:** en annan kapten i samma hav nås med åtta färdiga signaler, aldrig fri text. Med radio (`signal B-59 jagad`) är det en vanlig
+  sändning med pejlrisk, framme vid mottagarens nästa sambandstid med läget då, högst en var tionde minut till samma båt. Mottagaren kan
+  stänga av en båt (`signal B-59 av`). Möts två båtar i ytläge föreslår vakthavande signallampan (`signalera S-3`): båda får varandras
+  namn, plottet heter sedan "S-3, B-59", och signalerna är framme på fem sekunder utan radio. På natten kan en jagare se blinket. Ligger
+  stabens läge för en av våra båtar nära en ubåt i plottet säger plottet det en gång, och torpedrummet frågar före skottet.
+- **Var:** `sim/signaler.py`, `sim/stations/radio/signals.py`, `sim/stations/lamp.py`, `Knowledge.maybe_comrade`, `DestroyerAI._emissions`.
+  Testerna i `tests/test_signaler.py`.
+- **Mätt:** utan andra båtar är spelet oförändrat (fingeravtrycket).
+
+<!-- 2026-12-24-signalknapparna.md -->
+## 2026-12-24 – Signalerna: knappar för signalerna och svaret till staben
+
+- **I spel:** i radiohytten står Ja och Nej till staben medan frågan om ett gemensamt uppdrag väntar, våra båtar i havet att välja
+  mellan, och signalerna till den valda. På en av våra båtar i ytläge står Anropa och sedan signalerna. Samma knappar på telefonen.
+- **Var:** `web/client/src/vyer/signalknappar.ts`, använd i `rumsknappar.ts`, `kontaktknappar.ts` och `skrivbord.ts`. En grupp utan
+  synliga knappar tar ingen plats (`knappar.ts`). Testerna i `test/signalknappar.test.ts`, `e2e/signaler.spec.ts` och `e2e/signaler.mobil.spec.ts`.
 
 <!-- 2026-12-24-spaningen-loses.md -->
 ## 2026-12-24 – Spaningen löses igen, och båten blir inte liggande efter botten
@@ -133,6 +386,16 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   gång på skrivbordet (`DirectiveMixin._shaking_tail`). Norska havet, frön 1060–1065, fred och krig: löst i 32 av 32, 0 sänkta.
 - **Frågan om fortare tid** går inte till en kapten vars telefon ringer eller vars eget `tid till …` går: ett ja strök valet utan ett ord.
 - Provköraren känner plottets ben strax före passets kurs (`skytt.KNOWN`).
+
+<!-- 2026-12-24-tappat-nat-i-fullt-hav.md -->
+## 2026-12-24 – Tappat nät i ett fullt hav: tillbaka till båten
+
+- **I spel:** är alla åtta platser tagna och en kapten byter nät kommer han tillbaka till sin båt. Förut fick han "området är fullt" och
+  hamnade i menyn, för hans egen döda anslutning räknades mot honom. Nu är svaret "båten har redan en kapten" tills servern märkt att den
+  är död, och klienten försöker igen av sig själv. Detsamma när hela världen är full.
+- **Var:** `Areas._full`, `AreaProcess.captains` (`server/omrade.py`). Test: `tests/test_overgivna.py`.
+- **Mätt** (`tappad_i_fullt_hav.py`, frö 5, nord3, åtta inne): "området är fullt" i 48 s ⇒ "båten har redan en kapten" från första försöket,
+  och inne i sin egen båt efter 58 s, när servern släppt den döda anslutningen (samma väntan som i ett hav med sju).
 
 <!-- 2026-12-24-utlaggning-7-ihop.md -->
 ## 2026-12-24 – Inträdet, krisen, stridslarmet och medbåtarna ihop

@@ -18,6 +18,24 @@ test("den svenska sidan hämtar aldrig engelskan", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "sv");
 });
 
+for (const [locale, sprak, rad] of [["sv-SE", "sv", GA_IN], ["nb-NO", "sv", GA_IN], ["da-DK", "sv", GA_IN], ["en-US", "en", "Enter the world"],
+  ["de-DE", "en", "Enter the world"]] as const) {
+  test(`webbläsaren på ${locale}: menyn på ${sprak}, och raden Språk byter`, async ({ browser, baseURL }) => {
+    const sammanhang = await browser.newContext({ locale, baseURL: baseURL! });
+    const page = await sammanhang.newPage();
+    await page.addInitScript(() => localStorage.setItem("k114.inledning", "1"));
+    await page.goto(`/?${NERE}`);
+    await expect(page.getByRole("option", { name: rad })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", sprak);
+    await page.getByRole("option", { name: /Language/ }).dblclick();
+    const andra = sprak === "sv" ? "en" : "sv";
+    await expect(page.locator("html")).toHaveAttribute("lang", andra);
+    await page.reload();                                       // valet minns, före webbläsarens språk
+    await expect(page.locator("html")).toHaveAttribute("lang", andra);
+    await sammanhang.close();
+  });
+}
+
 test("en långsam förbindelse: menyn kommer på engelska, och aldrig först på svenska", async ({ page }) => {
   await page.route(/ord\.en\.json/, async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
   await page.goto(`/?sprak=en&${NERE}`, { waitUntil: "commit" });
@@ -25,6 +43,15 @@ test("en långsam förbindelse: menyn kommer på engelska, och aldrig först på
   await expect(page.locator(".startmeny")).toHaveCount(0);
   await expect(page.getByRole("option", { name: "Enter the world" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
+test("menyns sida om det servern sparar är på engelska", async ({ page }) => {
+  await page.goto(`/?sprak=en&${NERE}`);                              // sparas.js är ett eget paket: det hade ingen ordbok
+  await page.getByRole("option", { name: "What the server saves" }).click();
+  await page.keyboard.press("Enter");
+  const sida = page.locator(".sida");
+  await expect(sida.getByRole("heading")).toHaveText("What the server saves");
+  await expect(sida).not.toContainText(/servern|sparas|och|[åäö]/i);
 });
 
 test("går ordboken inte att hämta är spelet på svenska", async ({ page }) => {

@@ -124,8 +124,8 @@ test("startsidan när servern ligger nere: menyn säger det, försöker igen och
   await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
   expect((Date.now() - start) / 1000, "menyn väntar inte på servern").toBeLessThan(10);
   await expect(page.locator(".startmeny .nere")).toContainText("Servern svarar inte just nu", { timeout: 20_000 });
-  // stabens val, "Välj hav själv" (IN1), sidorna och färgerna: inga uppdrag och inga rum
-  expect(await page.getByRole("option").count()).toBe(7);
+  // stabens val, "Välj hav själv" (IN1), sidorna, färgerna och språket: inga uppdrag och inga rum
+  expect(await page.getByRole("option").count()).toBe(8);
   await expect(page.getByRole("option", { name: /nytt rum$/ })).toHaveCount(0);
   const nere = page.getByText(/Kommer inte fram|Det gick inte/);
   await page.getByRole("option", { name: GA_IN }).dblclick();

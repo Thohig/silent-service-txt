@@ -950,6 +950,9 @@ I de flesta av de 8 pass av 32 där ja-boten först hördes vid Björnö låg de
 | smyg | 12 | 1 (samma förlust utan regeln) | 4 | som förut |
 | rusa och ångra, fred och kris (frön 65–72, 128 pass) | 104 | 0 | 0 | 0 |
 
+På hopslagningen till utläggning 8 (2026-12-24, frön 1–40, 80 pass per pass och bot, på Macen): rusa förlorade 12 vid Björnö (15 %) och 5 i
+GIUK (6 %), 11 % tillsammans. Utläggning 7 med samma skript, frön 1–16: 0 av 64. Kaptenen lät den följa med; GIUK höjs mot målet i utläggning 9.
+
 **Målet 15 % nås inte riktigt.** Med 22 laddningar i stället för 18 (frön 97–128) blev det också 18 av 128: en träffad båt saktar av skadorna, och under 12 knop
 är den ingen snabb båt längre. Före regeln förlorades 0 av 128 med `rusa`. Smyg hördes av linjen i 0–9 % med de här fröna (6–19 % med frön 1–16).
 Vägen dit (frön 17–28, 48 pass): förhåll men ingen väntan 1–6 förlorade; fartygen saktar framför båten och nio laddningar 6; med elva, frön 33–64 vid Björnö, 5 av 64.

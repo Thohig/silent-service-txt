@@ -80,8 +80,8 @@ ORD: dict[str, str] = med_punkt({
     "Ur högtalaren": "From the loudspeaker",
     "Flikarna längst ned: Läget (loggen och skrivna order), Centralen (stationerna: sonar, periskop, ubåten, avdelningarna), Styr "
     "(mätarna och knapparna), Karta, Kontakter och Hytten":
-        "The tabs at the bottom: Situation (the log and typed orders), Control (the stations: sonar, periscope, boat, compartments), "
-        "Steer (the gauges and buttons), Chart, Contacts and Cabin",
+        "The tabs at the bottom: Situation (the log and typed orders), Control room (the stations: sonar, periscope, boat, compartments), "
+        "Steer (the gauges and buttons), Map, Contacts and Cabin",
     "Pingen hörs långt och avslöjar oss": "The ping carries far and gives us away", "ni är i {}": "you are in {}",
     "periskopet är uppe": "the periscope is up", "periskopet är nere": "the periscope is down",
     "Tryck på en station för att öppna den": "Tap a station to open it",

@@ -71,7 +71,10 @@ ORD: dict[str, str] = {
     "Gå med": "Join", "Gå med i ett rum": "Join a room", "Koden får du av kaptenen som startade rummet": "You get the code from the captain who started the room",
     "Skriv koden och tryck Enter": "Type the code and press Enter", "Till menyn": "To the menu", "Tillbaka till menyn": "Back to the menu",
     "← → välj": "← → select", "Enter gör det": "Enter does it", "Esc tillbaka till menyn": "Esc back to the menu", "Lämna {}?": "Leave {}?",
-    "{} är {} {}, och en kapten har en båt åt gången": "{} is {} {}, and a captain has one boat at a time", "i": "in", "på väg till": "on her way to",
+    "{} är på väg till {}, och en kapten har en båt åt gången": "{} is on her way to {}, and a captain has one boat at a time",
+    "{} är i {}, och en kapten har en båt åt gången": "{} is in {}, and a captain has one boat at a time",
+    "{b}: enligt staben {}": "{}: according to the staff {}",
+    "{b} i {}": "{} in {}", "i": "in", "på väg till": "on her way to",
     "Går ni in i {} går {} hem med starpom, och platsen blir ledig för en annan kapten":
         "If you go into {}, {} goes home with the starpom, and the place becomes free for another captain",
     "Det går inte att ångra": "This cannot be undone",
@@ -303,4 +306,7 @@ ORD: dict[str, str] = {
     "Två gånger på ett dygn spärrar er från servern ett dygn":
         "recalled to Polyarny for firing against the staff's orders: a new boat in the world {} at the earliest. "
         "Twice in one day bars you from the server for a day",
+    "Webbläsaren låter inte sidan spara något": "The browser does not let the page save anything",
+    "Det går att spela, men stänger eller laddar ni om sidan minns den inte er båt eller era val: nästa gång är ni en ny kapten.":
+        "You can play, but if you close or reload the page it will not remember your boat or your choices: next time you are a new captain.",
 }
