@@ -10,12 +10,15 @@ from sim import en, foljder, medbatar, phrases, svaret
 from sim.dispatch import ReportedContact, ReportedConvoy, SentReport
 from sim.epok import CRISIS, PEACE, WAR
 from sim.game import Game
+from sim.overfart import LEGS
 from sim.ownship import boat_name
 from sim.reports import Quality
 from sim.stations.radio import RadioStation
 from sim.svaret import ANSWER_S, KEPT_S, SENT_MAX_S, SILENT_S, ConfirmAsk
 from sim.theatre import STEP_S
-from sim.uppdrag import FOLLOW, POST
+from sim.stations.officer import SIGHTED
+from sim.sonar import _CLASS_STAGES
+from sim.uppdrag import FOLLOW, POST, POST_S
 
 GOD, OSAKER = Quality.GOD, Quality.OSAKER
 
@@ -183,6 +186,55 @@ def test_a_boat_out_of_reach_is_not_sent():
     assert b.task is None
 
 
+@pytest.mark.parametrize("kind,word", [("tanker", svaret.TANKER), ("transport", svaret.TRANSPORT), ("destroyer", svaret.DESTROYER),
+                                       ("patrol", svaret.PATROL), ("submarine", svaret.SUB), ("ssbn", svaret.SUB)])
+def test_the_real_classifications_lead_somewhere(kind, word):
+    """Orden som sonar och periskopet verkligen säger när målet är klassat till slut."""
+    for what in [_CLASS_STAGES[kind][-1]] + ([SIGHTED[kind][0]] if kind in SIGHTED else []):
+        sea, games, th, at, r = _on(what)
+        assert [(f.state, f.seen.what) for f in th.followups] == [("skickad", word)], what
+
+
+def _two_finds(same_time):
+    """Två lediga kaptener 14 nm isär, var och en med ett transportfartyg intill sig."""
+    sea, games, th = _pair_sea()
+    w, pair = sea.world, games[:2]
+    ats = [(g.boat.state.x + 1.0, g.boat.state.y + 1.0) for g in pair]
+    if same_time:
+        read, th._reads_reports = th._reads_reports, lambda w: None
+        for g, at in zip(pair, ats):
+            _report(th, w, g, [_contact(w, at)])
+        th._reads_reports = read
+        th._reads_reports(w)
+    else:
+        for g, at in zip(pair, ats):
+            _report(th, w, g, [_contact(w, at)])
+            w.time += 300
+    return th, pair
+
+
+@pytest.mark.parametrize("same_time", [True, False])
+def test_two_captains_keep_their_own_targets(same_time):
+    th, pair = _two_finds(same_time)
+    for g in pair:
+        assert th.assignment(g.boat).task.origin[0] == g.boat.id
+        ms = _urgent(th, g.world, g)
+        assert ms and not any("HAR FÅTT ORDER" in m.text for m in ms)
+
+
+def test_a_captain_with_a_find_of_his_own_is_not_sent():
+    sea, games, th = _pair_sea()
+    w, (g, o) = sea.world, games[:2]
+    at, s = _spot(th, w, g, o), o.boat.state
+    seen = svaret.Sighting(svaret.TRANSPORT, *at, 90.0, 8.0, GOD, w.time)
+    assert th._free_boat(w, g.boat, seen, "spaning")[0] is o.boat
+    read, th._reads_reports = th._reads_reports, lambda w: None
+    far = next((s.x + dx, s.y) for dx in (9.0, -9.0) if th._inside(s.x + dx, s.y, 0.0) and not svaret.near(seen, s.x + dx, s.y, w.time))
+    _report(th, w, o, [_contact(w, far, "jagare, amerikansk", speed=0.0)])
+    th._reads_reports = read
+    assert th._free_boat(w, g.boat, seen, "spaning") is None
+
+
 @pytest.mark.parametrize("what", ["ubåt, sovjetisk", "handelsfartyg", "okänt fartyg"])
 def test_what_is_of_no_interest_leads_nowhere(what):
     sea, games, th, at, r = _on(what)
@@ -272,15 +324,81 @@ def test_a_boat_that_leaves_the_sea_says_nothing_of_a_loss():
     _english([m])
 
 
+def _sinks(th, w, o, v, at):
+    """Båten `o` sänker `v` på platsen; staben räknar den vid nästa steg."""
+    v.state.x, v.state.y, v.sunk = *at, True
+    w.mission.setdefault("sunk_by", {})[v.id] = o.boat.id
+    w.mission["last_sink_t"] = w.time
+    th._sent_moves(w)
+
+
+@pytest.mark.parametrize("found", [False, True])
+def test_another_sinking_is_not_the_reported_ship(found):
+    """Båten sänkte ett fartyg 21 nm från målet: uppgiften är inte löst, och staben säger att det var ett annat."""
+    sea, games, th, at, r = _on(phase=WAR)
+    w, (g, o) = sea.world, games[:2]
+    a = _told(th, w, o)
+    _urgent(th, w, g)
+    _sinks(th, w, o, next(v for v in w.contacts if v.kind in svaret.SHIP_KINDS), (at[0] - 21.0, at[1]))
+    w.time += 3600
+    _report(th, w, o, [_contact(w, (at[0] + 8.0, at[1]), name="S-9")] if found else (), events=("hit",))
+    th._judge_for(w, o.boat, a)
+    assert a.task is not None and th.followups[0].state == "skickad" and not _urgent(th, w, g)
+    w.time += SENT_MAX_S
+    th._judge_for(w, o.boat, a)
+    assert a.done[-1]["result"] == "missad" and a.done[-1]["sunk"] == 0
+    th._reads_reports(w)
+    m, = _urgent(th, w, g)
+    assert ("FANN TRANSPORT" if found else "FANN INTE TRANSPORT") in m.text and "SÄNKTE ETT ANNAT FARTYG" in m.text and "BRA ARBETE" not in m.text
+    _english([m])
+
+
+@pytest.mark.parametrize("seen", [True, False])
+def test_the_post_is_over_without_the_submarine(seen):
+    """Posten är löst när båten legat där, eller rapporterat något annat: då fann den inte ubåten, och har svarat."""
+    sea, games, th, at, r = _on("ubåt, atomdriven")
+    w, (g, o) = sea.world, games[:2]
+    a = _told(th, w, o)
+    _urgent(th, w, g)
+    t = a.task
+    assert t.kind == POST
+    o.boat.state.x, o.boat.state.y = t.at
+    w.time += 1800
+    if seen:
+        _report(th, w, o, [_contact(w, (t.at[0] + 3.0, t.at[1]), "handelsfartyg")])
+        w.mission["report_truth"][-1]["contacts"] = [{"id": "x"}]
+    else:
+        _report(th, w, o, kind="short")
+        a.post_s = POST_S
+    th._judge_for(w, o.boat, a)
+    assert a.done[-1]["result"] == ("rapporterad" if seen else "genomförd")
+    th._reads_reports(w)
+    m, = _urgent(th, w, g)
+    assert "FANN INTE DEN FRÄMMANDE UBÅTEN NI RAPPORTERADE" in m.text
+    _english([m])
+
+
+def test_a_silent_post_has_not_answered():
+    sea, games, th, at, r = _on("ubåt, atomdriven")
+    w, (g, o) = sea.world, games[:2]
+    a = _told(th, w, o)
+    _urgent(th, w, g)
+    th._resolve_for(w, a, "genomförd")
+    th._reads_reports(w)
+    assert not _urgent(th, w, g)
+    w.time += SENT_MAX_S + SILENT_S + STEP_S
+    th._reads_reports(w)
+    m, = _urgent(th, w, g)
+    assert "HAR INTE SVARAT OM" in m.text
+
+
 def test_a_sinking_is_told_when_the_boat_has_reported_it():
     sea, games, th, at, r = _on(phase=WAR)
     w, (g, o) = sea.world, games[:2]
     a = _told(th, w, o)
     _urgent(th, w, g)
     v = next(v for v in w.contacts if v.kind in svaret.SHIP_KINDS)
-    v.sunk = True
-    w.mission.setdefault("sunk_by", {})[v.id] = o.boat.id
-    w.mission["last_sink_t"] = w.time
+    _sinks(th, w, o, v, at)
     w.time += 3600
     th._judge_for(w, o.boat, a)
     assert a.done[-1]["result"] == "sänkt"
@@ -449,6 +567,145 @@ def test_the_question_is_not_put_to_the_one_who_must_be_silent(why):
         setattr(a, why, True)
     _report(th, w, g, [_contact(w, _spot(th, w, g, o), q=OSAKER)], events=("hunted",) if why == "hunted" else ())
     assert not any(isinstance(i, ConfirmAsk) for i in a.queue)
+
+
+def _new_order(th, w, g, kind):
+    """En ny order till båten, i kön."""
+    a = th.assignment(g.boat)
+    if kind == "recall":
+        a.recall_queued = True
+        a.queue.append("recall")
+    elif kind == "transfer":
+        to = next(b for a_, b in LEGS if a_ == th.adef.key)
+        th._transfer(a, to, to)
+    else:
+        s = g.boat.state
+        t = th._own(w, g.boat, kind, [v for v in w.contacts if v.kind == "destroyer"][:1], w.time + 9999, (s.x, s.y))
+        t.name = "målet"
+        th._give(a, t)
+    return a
+
+
+NEW = [*svaret.QUIET, "recall", "transfer"]
+
+
+@pytest.mark.parametrize("kind", ["inspelning", "jagad", "svansen", "recall", "transfer"])
+def test_an_order_to_be_silent_ends_the_question(kind):
+    """Frågan är hörd, och sedan kommer en order att tiga: radion föreslår inte svaret, och staben väntar inte på det."""
+    sea, games, th, at, m = _asked()
+    w, g = sea.world, games[0]
+    radio = g.station(RadioStation)
+    radio.relayed(m)
+    radio.sent.clear()                  # rapporten gick i samma sekund: den är inget svar
+    w.time += 900
+    _new_order(th, w, g, kind)
+    th._reads_reports(w)
+    assert th.followups[0].state == "frågad"            # ordern är inte hörd än: svaret räknas
+    for x in th.deliver(w, g.boat):
+        radio.relayed(x)
+    assert not radio._confirm_items()
+    said = []
+    radio.suggest = lambda *x, **k: said.append(x[1]) or True
+    radio._too_near_to_report = lambda *x: False
+    radio.draft = lambda *x, **k: SentReport(g.now, "contact", (0, 0, 0.3), (_contact(w, at),), None, (), number=9)
+    w.time += 30 - w.time % 30
+    radio._confirm_watch()
+    assert radio._confirm is None and not said
+    th._reads_reports(w)
+    assert (th.followups[0].state, th.followups[0].result) == ("slut", "ska tiga")
+
+
+@pytest.mark.parametrize("kind", NEW)
+def test_the_question_is_not_sent_with_an_order_to_be_silent(kind):
+    sea, games, th, at, r = _on(q=OSAKER)
+    w, g = sea.world, games[0]
+    _new_order(th, w, g, kind)
+    assert not any(m.confirm for m in _urgent(th, w, g))
+    th._reads_reports(w)
+    assert th.followups[0].state == "slut"
+
+
+@pytest.mark.parametrize("kind", ["recall", "jagad", "svansen", "inspelning", "transfer"])
+def test_the_radio_knows_the_words_of_the_silent_orders(kind):
+    """Ordens ord i telegrammen (`tasks`) är de som radion letar efter."""
+    from sim.stations.radio.confirm import SILENT_ORDERS
+    sea, games, th = _pair_sea()
+    w, g = sea.world, games[0]
+    _new_order(th, w, g, kind)
+    assert any(not SILENT_ORDERS.isdisjoint(m.flags.get("tasks", ())) for m in th.deliver(w, g.boat))
+
+
+def test_an_ordinary_order_leaves_the_question():
+    sea, games, th, at, m = _asked()
+    w, g = sea.world, games[0]
+    radio = g.station(RadioStation)
+    radio.relayed(m)
+    radio.sent.clear()                  # rapporten gick i samma sekund: den är inget svar
+    w.time += 900
+    _new_order(th, w, g, FOLLOW)
+    for x in th.deliver(w, g.boat):
+        radio.relayed(x)
+    radio._confirm_watch()
+    th._reads_reports(w)
+    assert radio._confirm is not None and th.followups[0].state == "frågad"
+
+
+@pytest.mark.parametrize("heard", [True, False])
+def test_a_good_report_from_another_boat_settles_the_question(heard):
+    sea, games, th, at, r = _on(q=OSAKER)
+    w, (g, o) = sea.world, games[:2]
+    radio = g.station(RadioStation)
+    for m in _urgent(th, w, g) if heard else ():
+        radio.relayed(m)
+    w.time += 300
+    r2 = _report(th, w, o, [_contact(w, at)])
+    assert (th.followups[0].state, th.followups[0].result) == ("slut", "ersatt")
+    assert foljder.taken(w, o.boat.id, r2.number) in ("skickad", "egen")
+    ms = _urgent(th, w, g)
+    assert any("HAR BEKRÄFTAT TRANSPORTFARTYGET NI RAPPORTERADE" in m.text for m in ms) == heard and not any(m.confirm for m in ms)
+    _english(ms)
+    for m in ms:
+        radio.relayed(m)
+    assert radio._confirm is None
+
+
+def test_a_good_report_before_the_question_is_heard_settles_it():
+    sea, games, th, at, r = _on(q=OSAKER)
+    w, g = sea.world, games[0]
+    w.time += 1200
+    r2 = _report(th, w, g, [_contact(w, (at[0] + 2.7, at[1]))])
+    assert foljder.taken(w, g.boat.id, r2.number) in ("skickad", "egen")
+    ms = _urgent(th, w, g)
+    assert ms and not any("OSÄKER" in m.text for m in ms)
+
+
+def test_a_good_report_that_crossed_the_question_settles_it():
+    """Rapporten sändes strax innan frågan kom fram, och staben läser den efteråt."""
+    sea, games, th, at, m = _asked()
+    w, g = sea.world, games[0]
+    read, th._reads_reports = th._reads_reports, lambda w: None
+    r2 = _report(th, w, g, [_contact(w, at)])
+    th._reads_reports = read
+    w.time += 5
+    th.followups[0].heard = w.time
+    th._reads_reports(w)
+    assert th.followups[0].result == "ersatt" and foljder.taken(w, g.boat.id, r2.number) in ("skickad", "egen")
+    ms = _urgent(th, w, g)
+    assert any(x.confirm_over and "BEKRÄFTAR TRANSPORTFARTYGET" in x.text for x in ms)
+    _english(ms)
+
+
+@pytest.mark.parametrize("q", [OSAKER, GOD])
+def test_the_same_contact_is_not_asked_about_twice(q):
+    """Målet har girat, eller den första lösningen var fel: samma beteckning ger ingen ny fråga, men en god lösning en följd."""
+    sea, games, th, at, m = _asked()
+    w, g = sea.world, games[0]
+    w.time += ANSWER_S + STEP_S
+    th._reads_reports(w)
+    w.time += 1800
+    r = _report(th, w, g, [_contact(w, (at[0] - 9.0, at[1]), q=q, course=270.0)])
+    assert not any(x.confirm for x in _urgent(th, w, g))
+    assert (foljder.taken(w, g.boat.id, r.number) is None) == (q == OSAKER)
 
 
 def test_the_radio_shows_the_question_and_lets_it_go():

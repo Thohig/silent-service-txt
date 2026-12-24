@@ -1,17 +1,21 @@
 """Stabens följdfråga (RA2, `sim/svaret.py`) ombord: en kontakt vi rapporterat är osäker, och staben vill ha den bekräftad.
 
 Frågan kommer i ett telegram (`RadioMessage.confirm`) och ändrar inte ordern. Svaret är en vanlig rapport om kontakten, så ingen ny order
-behövs. Radion föreslår den när plottets lösning är god, eller osäker när tiden snart är ute, och aldrig medan de har oss eller är nära."""
+behövs. Radion föreslår den när plottets lösning är god, eller osäker när tiden snart är ute, och aldrig medan de har oss eller är nära.
+Kommer en ny order där vi ska tiga (`svaret.QUIET`, hem eller vidare) faller frågan: ordern går före."""
 from __future__ import annotations
 
 from ...advice import Level
 from ...overview import Line
 from ...ownship import PERISCOPE_DEPTH
+from ...overfart import TASK as TRANSFER
 from ...reports import Quality
+from ...svaret import QUIET
 from .common import REPORT_SUGGEST_S
 
 CONFIRM_STEP_S = 30
 SOUGHT_KEPT_S = 30 * 60     # så gammal lösning räknar staben med (`svaret.CONTACT_MAX_S`)
+SILENT_ORDERS = frozenset((*QUIET, "ut", TRANSFER))
 LAST_S = 20 * 60        # så nära tiden är också en osäker lösning ett svar
 
 
@@ -42,7 +46,14 @@ class ConfirmMixin:
     def _confirm_asked(self, ask: tuple[str, str, int]) -> None:
         self._confirm = (*ask, self.now)
 
+    def _confirm_silenced(self) -> bool:
+        """Har vi efter frågan fått en order som säger att vi ska tiga?"""
+        k = self.game.knowledge
+        return self._confirm is not None and k.order_tasks_t >= self._confirm[3] and not SILENT_ORDERS.isdisjoint(k.order_tasks)
+
     def _confirm_watch(self) -> None:
+        if self._confirm_silenced():
+            self._confirm = None
         if self._confirm is None or self.now % CONFIRM_STEP_S:
             return
         name, what, until, t = self._confirm
@@ -71,7 +82,7 @@ class ConfirmMixin:
                      quality=q, level=Level.MISSION, needed=not up, follows="radio.", deadline=until, about=name)
 
     def _confirm_items(self) -> list:
-        if self._confirm is None:
+        if self._confirm is None or self._confirm_silenced():
             return []
         name, what, until, _ = self._confirm
         return [Line("UPPDRAG", "Bekräfta", f"{name or what}, rapportera läge, kurs och fart senast {self.game.clock_str(until)[:5]}", "varning")]

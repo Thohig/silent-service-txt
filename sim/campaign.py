@@ -214,7 +214,7 @@ FRIEND_REPORT_SIGMA_NM = 1.5        # läget i telegrammet, och så mycket osäk
 FRIEND_REPORT_DRIFT_KN = 4.0
 OWN_SUB_NEAR_NM = 5.0               # en rapporterad ubåt så nära en egen båt (eller 2σ) kan vara den: förs inte vidare
 FRIEND_REPORT_WORDS = (("jagare", "JAGARE"), ("patrullbåt", "PATRULLBÅT"), ("ubåt", "UBÅT"),
-                       ("tanker", "TANKFARTYG"), ("transport", "TRANSPORTFARTYG"))    # klassningen → telegrammets ord
+                       ("tankfartyg", "TANKFARTYG"), ("transport", "TRANSPORTFARTYG"))    # klassningen → telegrammets ord
 CONVOY_WORDS = ("KONVOJ", "TANKFARTYG", "TRANSPORTFARTYG", "JAGARE")
 RHYTHM_N = 2                # pejlade vid så många sambandstider i rad: fienden väntar på oss vid nästa
 RHYTHM_LEAD_S = 15 * 60     # flyget sätts in så långt före sambandstiden …

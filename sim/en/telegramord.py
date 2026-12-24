@@ -24,6 +24,7 @@ anmäl  report
 annan  another|other
 använd  use|using|employ
 atomubåt  nuclear submarine|nuclear boat
+annat  another|other
 att  -
 auktoriserad  authoriz
 av  of|by|from|off
@@ -62,6 +63,7 @@ begär  request|ask
 behöver  need|having
 behövs  need
 bekräfta  confirm|acknowledg
+bekräftelse  confirm
 bekämpa  engag|fought|attack|fight
 beordra  order
 beredd  ready|prepared|stand
@@ -125,7 +127,7 @@ er  you
 era  your
 ert  your
 eskort  escort
-ett  a|an|one
+ett  a|an|one|another
 fallit  fallen|fired|fell|exchanged
 fann  found|find
 farled  channel|fairway|lane|route

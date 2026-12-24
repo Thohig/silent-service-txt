@@ -189,6 +189,8 @@ class ReceptionMixin:
             self.game.bus.publish(FriendlyBoatReported(self.now, name, present, staff=True))
             if at is not None:
                 self.game.bus.publish(PositionReported(self.now, name, *at))
+        if msg.confirm_over:
+            self._confirm = None
         if msg.confirm is not None:
             self._confirm_asked(msg.confirm)
         if msg.ask_over:
