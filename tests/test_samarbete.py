@@ -397,3 +397,58 @@ def test_a_yes_to_the_decoy_in_the_norwegian_sea_gives_a_task_together(seed):
     if p.kind == GUARD:
         text = th._text(w, live[0].boat, th.assignment(live[0].boat), th.assignment(live[0].boat).task).text
         assert "AVLEDNINGEN GÅR INTE NU." in text and "BEVAKAR DEN ANDRA DELEN" in text
+
+
+def test_the_force_is_gone_when_the_decoy_becomes_the_watch():
+    """Granskningens fynd 4: styrkan som lades ut åt avledningen låg kvar i havet utan att någon hade den."""
+    seen = 0
+    for seed in range(61, 69):
+        sea, games, th = _pair_sea("norska", phase=WAR, seed=seed, nm=14.0)
+        w, (g, o) = sea.world, games[:2]
+        a, b = th.assignment(g.boat), th.assignment(o.boat)
+        if not th._coop_possible(w, DIVERT, g.boat, a, o.boat, b):
+            continue
+        p = samarbete.Pair(1, DIVERT, [g.boat.id, o.boat.id], w.time)
+        th.pairs.append(p)
+        before = list(w.contacts), list(w.ais), list(w.spawners), list(w.mission.get("setups", [])), dict(th.setup_t)
+        assert th._coop_begin(w, p, g.boat, o.boat)
+        if p.kind != GUARD:
+            continue
+        seen += 1
+        assert (w.contacts, w.ais, w.spawners, w.mission.get("setups", []), th.setup_t) == before
+        assert {t.n for t in th.tasks if t.kind == "spaning" and t.boat} == set()
+    assert seen
+
+
+@pytest.mark.parametrize("wait, state", [(120, "pågår"), (ANSWER_S + 60, "slut")])
+def test_each_has_the_time_the_telegram_says(wait, state):
+    """Fynd 5: den som hörde frågan nio minuter efter den andra har sina egna tio minuter."""
+    sea, games, th, p = _ask()
+    g, o = games[:2]
+    p.heard = {g.boat.id: sea.world.time - 540, o.boat.id: sea.world.time}
+    p.asked_at = sea.world.time - 540
+    p.said[g.boat.id] = True
+    _run((g, o), wait)
+    if state == "pågår":
+        assert p.state == "frågar"
+        o.command("staben ja om uppdraget")
+        _run((g, o), 2 * STEP_S)
+    assert p.state == state
+
+
+def test_the_question_is_gone_aboard_when_the_staff_has_ended_it():
+    """Fynd 6: den andra sade nej. Vårt förslag dras tillbaka, och ett ja efteråt lovar ingen order."""
+    sea, games, th, p = _ask()
+    g, o = games[:2]
+    said = []
+    g.bus.subscribe(ReportDelivered, lambda e: said.append(e.report))
+    _run((g, o), 30)
+    assert g.active_suggestion()[0] == "staben ja om uppdraget"
+    o.command("staben nej")
+    _run((g, o), 60)
+    assert p.state == "slut" and g.station(RadioStation)._coop is None
+    assert g.active_suggestion() is None or not g.active_suggestion()[0].startswith("staben")
+    g.command("staben ja om uppdraget")
+    _run((g, o), ANSWER_S)
+    types = [r.type for r in said]
+    assert "radio.refused" in types and "radio.coop.answer" not in types and "radio.coop.late" not in types

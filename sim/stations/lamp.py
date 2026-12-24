@@ -105,6 +105,8 @@ class LampMixin:
         tr = self.game.knowledge.track(o.contact)
         if tr is None:
             return f"vi har ingen {o.contact}"
+        if "amerikansk" in tr.classification:
+            return f"{o.contact} är amerikansk, lampan är för våra egna båtar"
         if not self._in_sight(o.contact):               # i mörker räcker lanternorna: svarar de är det en av våra
             return f"utkiken har ingen ubåt i ytläge i {o.contact}" if "ubåt" not in tr.classification else f"utkiken ser inte {o.contact}"
         return None

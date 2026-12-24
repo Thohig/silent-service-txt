@@ -36,7 +36,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   dagsljus. Ropar ut land (en gång per 5 min), vattenpelare (övning eller skarpt) och träffar.
 - **Signallampan** (KM3b, 2026-12-24; `stations/lamp.py`, `LampMixin` i `BridgeWatch`; bara i världen): ser utkiken en sovjetisk atomubåt i
   ytläge föreslår vakthavande `signalera S-3`; ser den bara lanternor föreslår han det när stabens läge för en av våra ligger inom 4 nm
-  (`_near_ours`) och säger att det kan vara hon, aldrig typen. Ordern går också mot okända lanternor utan råd. En gång per möte (nivå 4; aldrig i övningsduellen eller under jakt). Båda ska ligga i
+  (`_near_ours`) och säger att det kan vara hon, aldrig typen. Ordern går också mot okända lanternor utan råd; mot en amerikansk ubåt säger bryggan det. En gång per möte (nivå 4; aldrig i övningsduellen eller under jakt). Båda ska ligga i
   ytläge med bemannad brygga inom lampans räckvidd (`signaler.lamp_nm`): 0,3 av sikten på dagen (~3 nm), 2,4 av den på natten (~6 nm),
   i dimma dimmans sikt, på natten hälften till. Ett anrop, ett svar eller en signal tar 5 s. Den andras utkik svarar själv, och båda får
   namnet: plottet heter sedan "S-3, B-59", också när båten dykt (`ClassificationChanged.name`, `ContactTrack.comrade`). Därefter går de

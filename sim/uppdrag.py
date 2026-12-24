@@ -132,6 +132,7 @@ class TaskReply:
     """Stabens nej på kaptenens begäran om ett uppdrag: bara text. Eller svaret på en rapport (9.6), med ordern som gäller sedan."""
     text: str
     tasks: tuple[str, ...] = ()
+    ask_over: bool = False          # stabens fråga om ett gemensamt uppdrag är avslutad (KM2): radion slutar vänta på svaret
     urgent: bool = False            # genast på långvåg (`WorldTheatre.urgent`): båten ska inte skjuta vidare i en övning som är slut
 
 

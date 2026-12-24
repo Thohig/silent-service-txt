@@ -446,6 +446,9 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 .kontakter tr.utfalld td { background: var(--c-vagg); padding: 4px 8px; text-align: left; box-shadow: inset 3px 0 0 var(--c-order); }
 .kontakter .knappar.smal { margin-block: 0; flex-wrap: wrap; row-gap: 4px; }
 .kontakter .knappar.smal .knapppar { flex-wrap: wrap; }
+/* vem signalerna går till: ligger kvar överst i den rullande rutan så länge de syns */
+.lamptill { position: sticky; top: 0; z-index: 1; background: var(--c-vagg); color: var(--dim); }
+.lamptill[hidden] { display: none; }
 /* tabellen kan vara bredare än rutan: knapparna radbryts efter rutan */
 .kontaktruta { container-type: inline-size; }
 .kontakter tr.utfalld .knappar.smal { max-width: calc(100cqi - 19px); }

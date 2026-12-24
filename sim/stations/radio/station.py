@@ -27,7 +27,7 @@ from ..base import Proposal, Station
 from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    ANSWER_S, ANSWERS, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
+    ANSWER_S, ANSWERS, CoopAnswer, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, TELEGRAM_GLOW_S,
 )
 from . import cabin
@@ -166,6 +166,10 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSig
                 self._closed.add(i)
                 self._prewarned.add(i)
                 self._opened.add(i)
+
+    def vetoes(self, order: str) -> bool:
+        """Också svaret till staben när frågan inte gäller längre: ett förslag som står dras tillbaka."""
+        return super().vetoes(order) or self._coop is None and isinstance(self.game.registry.parse(order), CoopAnswer)
 
     def _on_handover(self, e: Handover) -> None:
         """Förvarningar under vakten hörde kaptenen inte: ge dem igen."""

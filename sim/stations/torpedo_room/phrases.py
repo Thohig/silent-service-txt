@@ -105,9 +105,9 @@ PHRASES = {
                 + (f", {nm(n['range'])} sjömil" if n.get("range") is not None else
                    f", tappad för {n['lost_min']} min sedan" if n.get("lost_min") else ", avståndet okänt")
                 + ")" for n in d["ships"])
-    + ((f" ligger nära {d['target']} när den målsökande torpeden är framme" if all(
+    + ((f" ligger nära {d.get('target') or 'målpunkten'} när den målsökande torpeden är framme" if all(
         n.get("from_target") is not None for n in d["ships"]) else
-        f" ligger nära {d['target']} eller längs den målsökande torpedens bana")
+        (f" ligger nära {d['target']} eller" if d.get("target") else " ligger") + " längs den målsökande torpedens bana")
        + ". Målsökaren tar det den hör bäst och söker vidare om den missar, den kan ta fel fartyg."
        if d.get("homing") else
        " ligger nära torpedernas bana. En rak torped som missar går vidare och kan träffa.")
