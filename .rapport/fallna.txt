@@ -1,0 +1,154 @@
+15 jobb klara, 2 fallna
+  success    plan
+  failure    bilder
+  success    e2e (chromium 1/2)
+  success    pytest (5)
+  success    pytest (3)
+  success    e2e (firefox)
+  success    klient
+  success    pytest (2)
+  success    pytest (1)
+  success    e2e (chromium 2/2)
+  success    pytest (4)
+  success    pytest (6)
+  success    sparprov / sparprov
+  success    e2e (webkit)
+  failure    bevis
+
+== bilder: failure, 10 fallna tester
+  ✘   2 [chromium] › bilder/bilder.spec.ts:128:5 › kuba-kort, morka (13.6s)
+  ✘   5 [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa (15.5s)
+  ✘   4 [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka (16.1s)
+  ✘   6 [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, morka (9.1s)
+  ✘   7 [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, ljusa (9.3s)
+  [chromium] › bilder/bilder.spec.ts:128:5 › kuba-kort, morka ────────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka ──────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa ──────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, morka ──────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, ljusa ──────────────────────────────────
+  -- slutet av loggen
+      Expected: bilder/referens/linux/ovning-kort-morka-oversikt.png
+      Received: bilder-resultat/bilder-ovning-kort-morka-chromium/ovning-kort-morka-oversikt-actual.png
+      Diff:     bilder-resultat/bilder-ovning-kort-morka-chromium/ovning-kort-morka-oversikt-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/bilder-ovning-kort-morka-chromium/error-context.md
+  
+    5) [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, ljusa ─────────────────────────────────
+  
+      Error: expect(page).toHaveScreenshot(expected) failed
+  
+        139674 pixels (ratio 0.09 of all image pixels) are different.
+  
+        Snapshot: ovning-kort-ljusa-oversikt.png
+  
+      Call log:
+        - Expect "soft toHaveScreenshot(ovning-kort-ljusa-oversikt.png)" with timeout 5000ms
+          - verifying given screenshot expectation
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - 139674 pixels (ratio 0.09 of all image pixels) are different.
+        - waiting 100ms before taking screenshot
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - captured a stable screenshot
+        - 139674 pixels (ratio 0.09 of all image pixels) are different.
+  
+  
+         at stilla.ts:45
+  
+        43 |   await page.evaluate(() => document.fonts.ready);
+        44 |   // alla bilder jämförs, också efter en som flyttat; DOLJ tar snabbtelefonens lampa i översikten ur bilden
+      > 45 |   await expect.soft(page).toHaveScreenshot(`${namn}.png`, { stylePath: DOLJ });
+           |                           ^
+        46 | }
+        47 |
+        48 | /** Stilla: spelet `s` sekunder framåt, och vänta tills sändningen kommit (klockan i `tid`). */
+          at bild (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/stilla.ts:45:27)
+          at bilder (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/bilder.spec.ts:119:7)
+          at /home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/bilder.spec.ts:133:7
+  
+      attachment #1: ovning-kort-ljusa-oversikt (image/png) ──────────────────────────────────────────
+      Expected: bilder/referens/linux/ovning-kort-ljusa-oversikt.png
+      Received: bilder-resultat/bilder-ovning-kort-ljusa-chromium/ovning-kort-ljusa-oversikt-actual.png
+      Diff:     bilder-resultat/bilder-ovning-kort-ljusa-chromium/ovning-kort-ljusa-oversikt-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/bilder-ovning-kort-ljusa-chromium/error-context.md
+  
+    5 failed
+      [chromium] › bilder/bilder.spec.ts:128:5 › kuba-kort, morka ────────────────────────────────────
+      [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka ──────────────────────────────────
+      [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa ──────────────────────────────────
+      [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, morka ──────────────────────────────────
+      [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, ljusa ──────────────────────────────────
+    9 passed (45.3s)
+  ##[error]Process completed with exit code 1.
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+  SHA256 digest of downloaded artifact is ee7a60d5e89a76db73609a7703746e478240ac93c8ae00cf714ffaa01cddb44f
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is e17d8c10d2bb6c8700fbc9e9c3f44c6e0a1535e503ca9dc12ba81158dad5684e
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is f7b752cbdcc7b5b424d4c02eed84f9f3a94c6e36c1ca4b1ff351d40ce0fbda8e
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 2cf8946e7e7e961b8c6c9a5a45fbe9b4ba48ecd6fec0b8ae4b326202190d130b
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 0249a8b1b80280b023859a9650c193b539a409c0f37cb9ccdf33ed077383d873
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is d25120a45ddf8e7998c47bf1e6170f5067b2ac3b6c6be7d5a3db06b75f92f964
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is ae8ec05d54dca5e0ecaa2980b2398a3b02bcc93f47602d536645b4ca2482d872
+  Artifact download completed successfully.
+  Total of 11 artifact(s) downloaded
+  Download artifact has finished successfully
+  ##[group]Run python3 tests/urval.py bevis bevis
+  python3 tests/urval.py bevis bevis
+  shell: /usr/bin/bash -e {0}
+  env:
+    NEEDS: {
+    "plan": {
+      "result": "success",
+      "outputs": {
+        "delar": "[1, 2, 3, 4, 5, 6]",
+        "jobb": "[\"klient\", \"sparprov\", \"bilder\"]",
+        "e2e": "[{\"webblasare\": \"chromium\", \"del\": 1}, {\"webblasare\": \"chromium\", \"del\": 2}, {\"webblasare\": \"firefox\", \"del\": 1}, {\"webblasare\": \"webkit\", \"del\": 1}]"
+      }
+    },
+    "pytest": {
+      "result": "success",
+      "outputs": {}
+    },
+    "sparprov": {
+      "result": "success",
+      "outputs": {}
+    },
+    "klient": {
+      "result": "success",
+      "outputs": {}
+    },
+    "e2e": {
+      "result": "success",
+      "outputs": {}
+    },
+    "bilder": {
+      "result": "failure",
+      "outputs": {}
+    }
+  }
+    ALLA: true
+  ##[endgroup]
+  pytest: 4745 gröna, 0 fallna, 3 överhoppade av pytest själv
+  delarna: 761, 807, 471, 655, 652, 701 s, snitt 674, längsta +20 % (testsekunder 2143, 3141, 1822, 2533, 2524, 2720)
+  Hela sviten: inget hoppades över.
+  277 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 23, engelska 50, epoken 1, flera_batar 1, forbindelse 2, granser 2, hangt_hav 3, intradet 7, klientkontrakt 3, ko 19, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 4, overfarter 2, overgivna 4, passen
+    startade också av: tests/ci.py, tests/ko.py
+  FEL: jobbet bilder: failure
+  
+  ##[error]Process completed with exit code 1.

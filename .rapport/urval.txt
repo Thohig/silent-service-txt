@@ -1,0 +1,7 @@
+pytest: 4745 gröna, 0 fallna, 3 överhoppade av pytest själv
+delarna: 761, 807, 471, 655, 652, 701 s, snitt 674, längsta +20 % (testsekunder 2143, 3141, 1822, 2533, 2524, 2720)
+Hela sviten: inget hoppades över.
+277 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+  admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 23, engelska 50, epoken 1, flera_batar 1, forbindelse 2, granser 2, hangt_hav 3, intradet 7, klientkontrakt 3, ko 19, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 4, overfarter 2, overgivna 4, passen_pa_servern 3, somnar 6, tider 1, urval 69, utlaggningsprov 2, valj 12, varld_matning 19, varldslaget 1, webbworker 1
+  startade också av: tests/ci.py, tests/ko.py
+FEL: jobbet bilder: failure
