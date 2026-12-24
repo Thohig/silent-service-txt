@@ -92,6 +92,10 @@ jobs:
           cache-dependency-path: web/client/package-lock.json
       - run: npm ci
       - run: npm run check
+      - uses: astral-sh/setup-uv@v10.3.3
+      - name: Odefinierade namn i Python (ett sådant fäller havet först när raden körs)
+        working-directory: .
+        run: uvx ruff@0.17.8 check --select F821,F823 sim server web kalibrering tests ui
 
   e2e:
     # servern och den byggda klienten (web/client/e2e/, M1.8): två kaptener i Chromium; och kontrollpunkt C (8.1,

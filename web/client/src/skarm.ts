@@ -407,7 +407,7 @@ export class Spelskarm {
         this.fjarrljud?.("stangd");
       }
     } else {
-      this.logg.system(this.nu, "Förbindelsen är tillbaka.");
+      this.aterkom = true;                 // raden skrivs när den första sändningen satt klockan
     }
   }
 
@@ -470,8 +470,14 @@ export class Spelskarm {
     this.logg.skriv(remsa(telegramNummer(h.seed), "order", nar, h.secret_order, stampel(h.room).sv));
   }
 
+  private aterkom = false;
+
   sandning(spel: Spel, handelser: Handelse[]): void {
     this.spel = spel;
+    if (this.aterkom) {
+      this.aterkom = false;
+      this.logg.system(this.nu, "Förbindelsen är tillbaka.");
+    }
     const v = spel.vyer;
     this.befalet(spel);
     if (v.status) {
