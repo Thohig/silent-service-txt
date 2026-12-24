@@ -16,7 +16,7 @@ from sim.broadcasts import day_words, order_day
 from sim.campaign import CRISIS_FLOOR, Transfer
 from sim.epok import AGREEMENT_W, CRISIS, CRISIS_W, END_W, PEACE, WAR, WAR_LASTS_S, WAR_W, Epoch, local_time
 from sim.ownship import BOAT_NAMES, NAMED_SEAS, NAMES_PER_SEA, boat_id, boat_name, home_names
-from sim.stations.passage import PassageStation
+from sim.stations.passage import ORDERS_S, PassageStation
 from sim.stations.torpedo_room import TorpedoRoom
 from test_varldslaget import SHARP, Torpedo, World
 
@@ -509,7 +509,7 @@ def test_the_limits_are_the_plans():
 
 
 # ---------------------------------------------------------------------- granskningen 2026-12-23
-def _telegrams(g, seconds=60):
+def _telegrams(g, seconds=ORDERS_S + 10):
     return [r.data["text"] for r in _reports(g, seconds) if r.type == "radio.message"]
 
 
@@ -538,7 +538,7 @@ def test_the_order_that_stood_is_given_at_once_after_a_rebuilding_with_time_to_o
     g = _boat(b, owner(player))
     left = g.world.boat_patrol_end(g.boat.id) - g.now
     assert left >= 12 * H
-    reports = _reports(g, 60)
+    reports = _reports(g, ORDERS_S + 10)
     texts = [r.data["text"] for r in reports if r.type == "radio.message"]
     assert len(texts) == 1
     brief = next(r.text for r in reports if r.type == "brief.patrol")
@@ -570,7 +570,7 @@ def test_an_ordinary_crossing_gets_the_order_onward_at_the_window_whatever_the_s
            "armament": None}
     _, player = w.enter("norska", 1, crossing={"id": "x1", "bag": bag})
     g = _boat(w.seas["norska"], owner(player))
-    reports = _reports(g, 60)
+    reports = _reports(g, ORDERS_S + 10)
     assert not [r for r in reports if r.type == "radio.message"]
     assert g.scenario.theatre.assignment(g.boat).transfer is not None       # den ligger i kön
     assert any("tills staben kallar hem oss" in r.text for r in reports if r.type == "brief.patrol")
