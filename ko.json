@@ -1,0 +1,23 @@
+{
+ "poster": {
+  "test/prov-a": {
+   "sha": "16682c82bee14443e10c7fa185135bf651da2969",
+   "tid": 1798111742.7240899
+  },
+  "test/prov-b": {
+   "sha": "9b8a3a52129c4a44cc2ce3bb146ef9567c412288",
+   "tid": 1798111742.7240934
+  },
+  "test/prov-c": {
+   "sha": "8127418d92c6298d4c766af1c96f6f5764dde87d",
+   "tid": 1798111742.7240944
+  },
+  "test/prov-d": {
+   "sha": "ebd70ea4fb0efc4f603f256102a9b5270af07a31",
+   "tid": 1798111742.7240953
+  }
+ },
+ "svar": {},
+ "ledare": null,
+ "pagar": null
+}
