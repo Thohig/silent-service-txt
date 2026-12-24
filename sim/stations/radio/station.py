@@ -27,7 +27,7 @@ from ..base import Proposal, Station
 from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    ANSWER_S, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
+    ANSWER_S, ANSWERS, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, TELEGRAM_GLOW_S,
 )
 from . import cabin
@@ -71,7 +71,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSig
         CommandSpec(r"(?:begär|begar) (?:omplacering|omplacera)(?: av)?(?: [bk]?[- ]?(\d+))?",
                     lambda m: RequestMove(f"B-{int(m[1])}" if m[1] else None), "begär omplacering B-130 (i världen)"),
         SIGNAL_SPEC,
-        CommandSpec(r"staben (ja|nej)", lambda m: StaffAnswer(m[1] == "ja"), "staben ja, staben nej (stabens fråga)"),
+        CommandSpec(r"staben (ja|nej)(?: om (uppdraget|omplaceringen))?", lambda m: ANSWERS[m[2]](m[1] == "ja"),
+                    "staben ja, staben nej (stabens fråga; väntar två: staben ja om uppdraget)"),
         CommandSpec(r"(?:begär|begar) (?:nytt |ett )?uppdrag(?: (.+))?", lambda m: RequestTask(_task_word(m[1])),
                     "begär uppdrag, begär uppdrag spaning (ensam i havet, i världen)"),
         CommandSpec(r"(?:begär|begar)(?: (?:nytt )?(?:område|omrade)(?: i)?)?(?: (.+))?",
@@ -179,7 +180,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSig
             case RequestMove():
                 self._request_move(order.boat)
             case StaffAnswer():
-                self._answer_staff(order.yes)
+                self._answer_staff(order)
             case RequestArea() if (why := self._no_request(order.area)) is not None:
                 self.say("radio.refused", {"reason": why})
             case RequestTask() if (why := self._no_task_request(order.want)) is not None:

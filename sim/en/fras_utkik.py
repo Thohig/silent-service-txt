@@ -128,8 +128,9 @@ BRIDGE = {
     "bridge.lamp.over": lambda d: f"Bridge: {d['name']} {LAMP_WHY[d['why']]}. The lamp is out." if d["why"] != "own"
     else f"The lamp to {d['name']} is out.",
     "bridge.lamp.refused": lambda d: f"Can't signal with the lamp, Captain: {tr(d['reason'])}.",
-    "bridge.suggest.lamp": lambda d: f"Captain, officer of the watch. {d['designation']} is a Soviet nuclear submarine on the surface, like us. "
-    "Recommend we call her with the signal lamp.",
+    "bridge.suggest.lamp": lambda d: f"Captain, officer of the watch. {d['designation']} "
+    + (f"shows only running lights but may be {d['name']}: the staff's position for her is close by. " if d.get("name")
+       else "is a Soviet nuclear submarine on the surface, like us. ") + "Recommend we call her with the signal lamp.",
     "bridge.manned": lambda d: "Hatch open, lookouts on the bridge."
     + (f" {sea_words(d['sea'])}." if "sea" in d else "")
     + (f" Thick fog, visibility about {kn(d['fog'])} miles." if d.get("fog") is not None else

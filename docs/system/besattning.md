@@ -87,7 +87,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   pejlrisk. Är vi djupare föreslår radion periskopdjup (`radio.move.up`); aldrig medan de har oss eller ett hot är nära, då
   väntar den till nästa sambandstid. Stabens fråga om en annan båt är ett telegram som ringer i hytten, och raden Staben
   frågar står i översikten tills den är besvarad eller tiden är ute. Svaret är egna ord, `staben ja` och `staben nej`, så
-  att ett `ja` till ett förslag aldrig blir en röst; det sänds inte på kortvåg. Den som omplaceras får bara ordern
+  att ett `ja` till ett förslag aldrig blir en röst. Väntar också ett gemensamt uppdrag på svar namnger svaret frågan (`staben ja om
+  uppdraget`, `staben ja om omplaceringen`; så i radions förslag och på knapparna), och utan namn frågar radion vilken. Svaret sänds inte på kortvåg. Den som omplaceras får bara ordern
   (`PassageStation.move_out`): starpom tar befälet och båten lämnar området efter 30 s, utan ett ord om vem som begärt det.
 - **De färdiga signalerna** (KM3, 2026-12-24; `sim/signaler.py`, ombord `stations/radio/signals.py`; bara i världen): `signal B-59 jagad`,
   behöver hjälp, kommer till er, konvoj i sikte, jag anfaller, håll undan, klart, tack. Aldrig fri text. Signalen är en vanlig kort

@@ -522,6 +522,10 @@
   "BP",
   "PP"
  ],
+ "sim/stations/radio/moves.py": [
+  "Säg staben 7 om uppdraget, det med 7, eller staben 7 om omplaceringen, den av 7",
+  "staben väntar på två svar"
+ ],
  "sim/stations/radio/phrases.py": [
   "Sambandet får vänta, de gör klart att skjuta.",
   "Sambandet får vänta, de jagar oss.",
@@ -804,7 +808,8 @@
   "zampoliten 7, starpom 7 (7 av 3 nycklar)"
  ],
  "web/client/src/vyer/signalknappar.ts": [
-  "Line"
+  "Line",
+  "staben 7 om 7"
  ],
  "web/client/src/vyer/sjokort.ts": [
   "Note",

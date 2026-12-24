@@ -52,9 +52,31 @@ it("radiohytten: båtarna i vårt hav, och signalerna när en är vald", () => {
 it("svaret till staben står bara framme medan frågan väntar", () => {
   const order: string[] = [], s = new Signalknappar(vagen(order));
   s.visa(spelet({}, true));
-  expect(ord(s.el).slice(0, 2)).toEqual(["Ja till staben", "Nej till staben"]);
+  expect(ord(s.el).slice(0, 2)).toEqual(["Ja till uppdraget", "Nej till uppdraget"]);
   synliga(s.el)[0]!.click();
-  expect(order).toEqual(["staben ja"]);
+  expect(order).toEqual(["staben ja om uppdraget"]);
+});
+
+it("två frågor på en gång: varje knapp namnger sin, och ett ja till uppdraget är aldrig en röst", () => {
+  const order: string[] = [], s = new Signalknappar(vagen(order)), spel = spelet({}, true);
+  const flytt: Line = { ...FRAGAN, text: "omplacera B-75? svara staben ja eller staben nej" };
+  spel.vyer.overview = { ...spel.vyer.overview!, items: [flytt, FRAGAN] };
+  s.visa(spel);
+  expect(ord(s.el).slice(0, 4)).toEqual(["Ja till uppdraget", "Nej till uppdraget", "Ja till omplaceringen", "Nej till omplaceringen"]);
+  for (const b of synliga(s.el).slice(0, 4)) b.click();
+  expect(order).toEqual(["staben ja om uppdraget", "staben nej om uppdraget", "staben ja om omplaceringen", "staben nej om omplaceringen"]);
+  spel.vyer.overview = { ...spel.vyer.overview!, items: [flytt] };
+  s.visa(spel);
+  expect(ord(s.el).slice(0, 2)).toEqual(["Ja till omplaceringen", "Nej till omplaceringen"]);
+});
+
+it("kontakten i mörker: okända lanternor som utkiken ser går att anropa, ett ytfartyg på sonarn inte", () => {
+  const k = new Kontaktknappar(vagen([]), null), r = rad("ytfartyg"), spel = spelet({ bridge: "manned" });
+  k.visa(r, [r], spel);
+  expect(ord(k.el)).not.toContain("Anropa");
+  spel.vyer.pictures = [{ objects: [{ kind: "ship", designation: r.designation }] } as never, null, null];
+  k.visa(r, [r], spel);
+  expect(ord(k.el)).toContain("Anropa");
 });
 
 it("kontakten: anropet, sedan signalerna, och inget nedifrån djupet", () => {

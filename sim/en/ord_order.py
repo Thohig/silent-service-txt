@@ -31,7 +31,9 @@ ORD: dict[str, str] = {
     "begär omplacering": "request relocation", "begär omplacering {}": "request relocation {}", "staben ja": "staff yes",
     "signal {}": "signal {}", "signalera {}": "signal {}",
     **{f"{o} {{}} {sv}": f"signal {{}} {en}" for o in ("signal", "signalera") for sv, en in SIGNALORD.items()},
-    "staben nej": "staff no", "begär uppdrag": "request mission", "begär {}": "request {}", "begär barents": "request barents", "begär clyde": "request clyde",
+    "staben nej": "staff no",
+    **{f"staben {sv} om {om}": f"staff {en} on {on}" for sv, en in (("ja", "yes"), ("nej", "no"))
+       for om, on in (("uppdraget", "the mission"), ("omplaceringen", "the relocation"))}, "begär uppdrag": "request mission", "begär {}": "request {}", "begär barents": "request barents", "begär clyde": "request clyde",
     "begär karibien": "request caribbean",
     "begär uppdrag spaning": "request mission reconnaissance", "begär uppdrag anfall": "request mission attack",
     "begär uppdrag foto": "request mission photo", "begär uppdrag följ": "request mission trail",
@@ -73,7 +75,7 @@ ORD: dict[str, str] = {
     "periskop (svep)": "periscope (sweep)", "periskop S-3 (eller 047: kort titt)": "periscope S-3 (or 047: a short look)",
     "begär omplacering B-130 (i världen)": "request relocation B-130 (in the world)",
     "signal B-59 jagad, signalera S-3 (en av våra båtar, i världen)": "signal B-59 hunted, signal S-3 (one of our boats, in the world)",
-    "staben ja, staben nej (stabens fråga)": "staff yes, staff no (the staff's question)",
+    "staben ja, staben nej (stabens fråga; väntar två: staben ja om uppdraget)": "staff yes, staff no (the staff's question; with two at once: staff yes on the mission)",
     "begär uppdrag, begär uppdrag spaning (ensam i havet, i världen)":
         "request mission, request mission reconnaissance (alone in the sea, in the world)",
     "begär norska havet (nytt område, i världen)": "request norwegian sea (new area, in the world)",

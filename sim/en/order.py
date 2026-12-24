@@ -136,7 +136,8 @@ ORDER: list[tuple[str, object]] = [
     (r"send(?: (?:a |the )?report)?|transmit(?: (?:a |the )?report)?", "sänd rapport"),
     (r"request (?:the )?(?:relocation|transfer)(?: of)?(?: [bk]?[- ]?(\d+))?",
      lambda m: "begär omplacering" + (f" {m[1]}" if m[1] else "")),
-    (r"(?:main )?staff (yes|no)", lambda m: f"staben {'ja' if m[1] == 'yes' else 'nej'}"),
+    (r"(?:main )?staff (yes|no)(?: (?:on|to|about) (?:the )?(?:joint )?(mission|relocation))?",
+     lambda m: f"staben {'ja' if m[1] == 'yes' else 'nej'}" + ("" if m[2] is None else " om uppdraget" if m[2] == "mission" else " om omplaceringen")),
     # till en av våra båtar: namnet (radion) eller kontakten (signallampan). "signal b-59 hunted" tar redan det svenska mönstret
     (r"(?:send (?:a )?)?signal (?:to )?([sbk][- ]?\d+)(?:[:,]? (.+))?", lambda m: f"signalera {m[1]}" + (f" {SIGNAL.get(m[2], m[2])}" if m[2] else "")),
     (rf"(?:hail|flash|call up)\s+{S}", r"signalera \1"),

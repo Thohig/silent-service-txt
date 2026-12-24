@@ -158,7 +158,7 @@ def test_yes_to_the_radio_operator_is_the_answer_and_so_is_no():
         live = games[:2]
         for _ in range(60):
             _run(live, 1)
-            if (s := live[0].active_suggestion()) and s[0] == "staben ja":
+            if (s := live[0].active_suggestion()) and s[0] == "staben ja om uppdraget":
                 live[0].command(word)
                 break
         else:
@@ -334,3 +334,66 @@ def test_the_phrases(typ, d):
     assert phrases.PHRASES[typ](d)
     ru = phrases.RU_PHRASES[typ](d)
     assert ru and not any(ch.isascii() and ch.isalpha() for ch in ru)
+
+
+@pytest.mark.parametrize("word,yes", [("ja", True), ("nej", False)])
+def test_two_questions_at_once_never_mix(word, yes):
+    """Granskningens fynd 2: ett svar på förslaget om uppdraget blev en röst om en annan kaptens båt."""
+    from sim.stations.radio import RadioStation
+    sea, games, th, p = _ask(GUARD)
+    g = games[0]
+    radio, heard = g.station(RadioStation), []
+    g.bus.subscribe(ReportDelivered, lambda e: heard.append(e.report))
+    for _ in range(60):
+        _run(games[:2], 1)
+        if g.active_suggestion() is not None:
+            break
+    radio.staff_asks("B-75")
+    _run(games[:2], 20)
+    g.command("staben ja")                                      # vilken? Ingen av dem är besvarad
+    _run(games[:2], 5)
+    assert radio._staff_ask == "B-75" and radio._vote is None and radio._coop is not None
+    assert any(r.type == "radio.refused" and "två svar" in r.text and "B-75" in r.text for r in heard)
+    g.command("staben nej om omplaceringen")
+    assert radio._vote is False and radio._staff_ask is None and radio._coop is not None
+    radio.staff_asks("B-75")
+    assert g.active_suggestion()[0] == "staben ja om uppdraget"             # rösten avgjorde inte förslaget
+    g.command(word)
+    _run(games[:2], 10)
+    assert p.said[g.boat.id] is yes and radio._coop is None
+    assert radio._staff_ask == "B-75" and radio._vote is None               # ingen röst
+
+
+def test_the_one_who_is_voted_on_hears_nothing():
+    """Den omröstningen gäller frågas inte, och får samma svar som när staben inte frågar om något."""
+    from sim.stations.radio import RadioStation
+    sea, games, th, p = _ask(GUARD)
+    g, o = games[:2]
+    g.station(RadioStation)._coop = o.station(RadioStation)._coop = None
+    g.station(RadioStation).staff_asks("B-59")
+    heard = {x: [] for x in (g, o)}
+    for x in (g, o):
+        x.bus.subscribe(ReportDelivered, lambda e, x=x: heard[x].append(e.report))
+    for text in ("staben ja om omplaceringen", "staben ja om uppdraget", "staben nej"):
+        o.command(text)
+    _run((g, o), 25)
+    said = [r.text for r in heard[o] if r.type == "radio.refused"]
+    assert len(said) == 3 and len(set(said)) == 1 and "omplacer" not in said[0]
+
+
+@pytest.mark.parametrize("seed", [31, 34, 35])
+def test_a_yes_to_the_decoy_in_the_norwegian_sea_gives_a_task_together(seed):
+    """Granskningens fynd 3: styrkan låg bortom avledarens räckvidd eller gick inte att lägga ut, och två ja gav ett avslag."""
+    sea, games, th = _pair_sea("norska", seed=seed)
+    w, live = sea.world, games[:2]
+    p = samarbete.Pair(1, DIVERT, [x.boat.id for x in live], w.time)
+    th.pairs.append(p)
+    for x in live:
+        th.assignment(x.boat).queue.append(CoopAsk(1))
+        p.said[x.boat.id] = True
+    assert th._coop_begin(w, p, *(x.boat for x in live)) and p.state == "pågår"
+    kinds = {th.assignment(x.boat).task.kind for x in live}
+    assert DECOY in kinds or kinds == {POST} and p.kind == GUARD and p.instead_of == DIVERT
+    if p.kind == GUARD:
+        text = th._text(w, live[0].boat, th.assignment(live[0].boat), th.assignment(live[0].boat).task).text
+        assert "AVLEDNINGEN GÅR INTE NU." in text and "BEVAKAR DEN ANDRA DELEN" in text

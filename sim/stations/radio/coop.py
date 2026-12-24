@@ -43,7 +43,7 @@ class CoopMixin:
             return
         if not self.game.knowledge.hunted(self.now):
             self.suggest("coop", "radio.suggest.coop", {"mate": mate, "task": kind, "clock": self.game.clock_str(until)[:5]},
-                         order="staben ja", cooldown=ASK_AGAIN_S, level=Level.MISSION, follows="radio.", deadline=until)
+                         order="staben ja om uppdraget", cooldown=ASK_AGAIN_S, level=Level.MISSION, follows="radio.", deadline=until)
 
     def _coop_items(self) -> list:
         if self._coop is None:

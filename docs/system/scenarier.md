@@ -892,6 +892,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     varje rapport från spanaren genast på långvåg, som konvojens nya läge på sjökortet. Den som ligger längst fram i konvojens väg anfaller.
   - *Avledningen* (inte under isen): den ena spanar eller fotograferar, den andra ("avledning") går till en plats 8–16 nm från målet och sänder
     en full rapport därifrån, som fienden ska pejla.
+    Avledaren går helst högst 10 nm dit, annars högst 15 (`DECOY_REACH_NM`). Går konvojen eller avledningen inte att lägga ut när båda sagt ja
+    blir det vakten i stället, och telegrammet säger det (`Pair.instead_of`).
   - *Vakten*: två vanliga poster, 0,4–0,65 av områdets `apart_nm` isär.
   - **Medbåten** tar den andra rollen när spelare saknas: spelaren har alltid huvudrollen, telegrammen säger "UNDER STABENS BEFÄL", och hon
     skjuter aldrig på konvojen (`medbatar.weapons_free` gäller bara en egen anfallsorder).

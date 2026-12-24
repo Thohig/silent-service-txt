@@ -173,7 +173,9 @@ def test_the_joint_missions_and_the_signals():
         _hel(f"FRÅN HUVUDSTABEN. SIGNAL FRÅN B-59 KL 14.05: {s.text}. DESS LÄGE VAR DÅ {at}.", f"TILL B-59: {s.word.upper()}.", s.said,
              f"signal B-59 {s.word}", f"signalera S-3 {s.word}")
     _hel("B-59 GÅR UNDER STABENS BEFÄL OCH SVARAR INTE PÅ SIGNALER. ER SIGNAL ÄR INTE FRAMFÖRD.", "B-59 NÅS INTE AV STABEN.",
-         "DET BLIR INGET GEMENSAMT UPPDRAG. FORTSÄTT PATRULLERA.", f"jag behöver signalen. Vi har {WORDS_SV}", "signalerna från B-59 och B-4",
+         "DET BLIR INGET GEMENSAMT UPPDRAG. FORTSÄTT PATRULLERA.", "UPPGIFT 2. KONVOJEN GÅR INTE NU. B-59 BEVAKAR DEN ANDRA DELEN AV SPÄRREN, "
+         "CIRKA 12 SJÖMIL NORDVÄST OM ER POST.", "staben väntar på två svar. Säg staben ja om uppdraget, det med B-59, eller staben ja om omplaceringen, den av B-4",
+         "staben nej om omplaceringen", f"jag behöver signalen. Vi har {WORDS_SV}", "signalerna från B-59 och B-4",
          "vi signalerade till B-59 för 1 minuter sedan, högst en signal var tionde minut", "ingen övningstorped når S-3",
          "övningstorpederna laddas, klara om 1 minut", "övningstorpederna laddas, klara om 5 minuter", "ubåt, sovjetisk (Projekt 627), B-59")
 

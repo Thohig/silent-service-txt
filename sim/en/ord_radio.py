@@ -113,6 +113,9 @@ ORD: dict[str, str] = {
         "we signaled to {} {} minutes ago, one signal every ten minutes at most",
     "vi signalerade till {} för 1 minuter sedan, högst en signal var tionde minut":
         "we signaled to {} 1 minute ago, one signal every ten minutes at most",
+    **{f"staben väntar på två svar. Säg staben {sv} om uppdraget, det med {{}}, eller staben {sv} om omplaceringen, den av {{}}":
+       f"the staff is waiting for two answers. Say staff {en} on the mission, the one with {{}}, or staff {en} on the relocation, the one of {{}}"
+       for sv, en in (("ja", "yes"), ("nej", "no"))},
     "Avstängda": "Muted", "signalerna från {}": "the signals from {}", "signalerna från {} och {}": "the signals from {} and {}",
     "TILL {}: {}": "TO {}: {}",
     **{sv.upper(): en.upper() for sv, en in SIGNALORD.items() if sv not in ("av", "på", "jag anfaller")}, "JAG ANFALLER": "I AM ATTACKING",
