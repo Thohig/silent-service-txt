@@ -234,6 +234,7 @@ TASKS = {"svansen": ("norska", "_tail_task", "krig"), "duell": ("norska", "_duel
 # Råd som krockar står par för par, i den ordning de kom, med fallen i `docs/TODO.md` (Provkörarens fynd): ett annat par är nytt
 KNOWN = (
     ("råd_", r"(nav\.suggest\.search|plot\.suggest) .*off\.suggest\.freight_course", "sökbenet eller plottets ben strax före lastens kurs"),
+    ("råd_", r"plot\.suggest .*passage\.suggest\.course", "plottets ben strax före passets kurs"),
     ("råd_", r"nav\.suggest\.area .*sonar\.baffles\.clear", "sonar tillbaka mot kanten av havet"),
     ("råd_", r"radio\.prewarn .*nav\.vak\.narrow_station", "radion vill upp i en råk som är för smal"),
     ("råd_", r"nav\.suggest\.ice_closing .*radio\.suggest\.report|radio\.suggest\.report .*nav\.suggest\.lead", "radion vill upp under is"),

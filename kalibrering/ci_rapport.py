@@ -27,7 +27,9 @@ AUTHOR = {"GIT_AUTHOR_NAME": "github-actions", "GIT_AUTHOR_EMAIL": "github-actio
 OK = ("success", "skipped", None)
 
 _STAMP = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ?")
-_ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+# styrkoderna i en logg: CSI (färger, markören), OSC (titlar, länkar; slutar med BEL eller ESC \), andra ESC-följder och lösa styrtecken
+_ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b\n]*(?:\x07|\x1b\\)?|\x1b[ -/]*[0-~]?|\r(?=\n)|[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+RAW_FLAG = "--allow-escape-sequences"       # gh sedan 2.105 (november 2026) vägrar annars skriva ut en logg med styrkoder
 # de fallna testerna: pytest (kort sammanfattning), vitest, Playwright
 _FAILED = re.compile(r"^(FAILED|ERROR) \S+|^\s*(FAIL|×|✘)\s+\S+|^\s+\[[\w-]+\] › \S+")
 
@@ -74,8 +76,24 @@ def commit(folder: Path, ref: str, cwd: Path | None = None) -> str | None:
     return sha
 
 
+def plain(log: str) -> str:
+    """Loggen utan styrkoder: den skrivs i en terminal och i en fil på grenen."""
+    return _ANSI.sub("", log)
+
+
+def gh_log(*args: str, run=subprocess.run, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    """En jobblogg med `gh`, utan styrkoder. Flaggan först; en äldre `gh`, eller ett kommando som inte har den, säger
+    "unknown flag" innan den frågar GitHub, och då går det utan."""
+    for cmd in (["gh", *args, RAW_FLAG], ["gh", *args]):
+        r = run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if not (r.returncode and "unknown flag" in (r.stderr or "")):
+            break
+    r.stdout = plain(r.stdout or "")
+    return r
+
+
 def clean(log: str) -> list[str]:
-    return [_ANSI.sub("", _STAMP.sub("", x)).rstrip() for x in log.splitlines()]
+    return [_STAMP.sub("", x).rstrip() for x in plain(log).splitlines()]
 
 
 def failures(log: str, most: int = 60) -> tuple[list[str], list[str]]:
@@ -106,10 +124,16 @@ def _api(path: str) -> str:
     return subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True).stdout
 
 
+def _job_log(path: str) -> str:
+    r = gh_log("api", path)
+    r.check_returncode()
+    return r.stdout
+
+
 def fallna(out: Path) -> None:
     base = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions"
     jobs = json.loads(_api(f"{base}/runs/{os.environ['GITHUB_RUN_ID']}/jobs?per_page=100"))["jobs"]
-    text = report(jobs, lambda i: _api(f"{base}/jobs/{i}/logs"))
+    text = report(jobs, lambda i: _job_log(f"{base}/jobs/{i}/logs"))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text)
     print(text)

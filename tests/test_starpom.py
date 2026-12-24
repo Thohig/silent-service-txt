@@ -634,6 +634,23 @@ def test_a_misspelt_order_in_the_cabin_never_stops_the_game(order):
     assert not any((p.get("why") or {}).get("type") == "order.did_you_mean" for p in xo.pending)
 
 
+@pytest.mark.parametrize("order", ["djpu 80", "kurz 200", "frat 6"])
+def test_starpom_never_carries_out_a_guess_at_the_captains_order(order):
+    """Också inom mandatet: navigatörens gissning på en felstavad order väntar på kaptenens eget ja."""
+    g = Game(build_scenario("kuba", random.Random(950)), seed=950)
+    seen = []
+    g.bus.subscribe(ReportDelivered, lambda e: seen.append(e.report))
+    g.command("starpom har befälet")
+    for _ in range(30):
+        g.tick()
+    before = list(_xo(g).decisions)
+    g.command(order)
+    for _ in range(15):
+        g.tick()
+    asked = [r for r in seen if r.type == "order.did_you_mean"]
+    assert asked and asked[0].data["order"] not in [o for _, o in _xo(g).decisions[len(before):]]
+
+
 def test_a_quoted_suggestion_without_its_data_is_left_out():
     """En äldre sparfil kan ha frågan kvar bland det starpom väntar med."""
     assert suggestion_why({"type": "order.did_you_mean", "data": {"text": "lägesraport"}}) == ""

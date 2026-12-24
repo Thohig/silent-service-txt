@@ -181,6 +181,18 @@ def test_byt_puts_the_old_version_back_when_the_new_does_not_answer(tmp_path, ve
     assert f"utlagd: {NY}" in r.stdout and _points(versions, "aktuell") == NY
 
 
+def test_a_version_taken_back_by_hand_stays(tmp_path, versions):
+    """Stegen i docs/SERVER.md, Att backa en utläggning: utan `misslyckad` byter timern fram igen inom en minut."""
+    os.symlink(os.readlink(versions / "aktuell"), versions / "forra")
+    os.symlink(versions / "utlagg" / "versioner" / NY, tmp_path / "l")
+    os.replace(tmp_path / "l", versions / "aktuell")
+    subprocess.run(["sh", "-ec", 'ln -sfn "$(readlink forra)" aktuell; head -n 1 utlagg/nasta > misslyckad'], cwd=versions, check=True)
+    assert _byt(tmp_path, versions, '{"alla_rum": 0}', True).stdout == "" and _points(versions, "aktuell") == OLD
+    (versions / "misslyckad").unlink()
+    _byt(tmp_path, versions, '{"alla_rum": 0}', True)
+    assert _points(versions, "aktuell") == NY
+
+
 @pytest.mark.parametrize("nasta", ["../../etc 1\n", "abcdef01234 1\n", "ABCDEF012345 1\n", "0123456789abX 1",
                                    "abcdef012345\n", "abcdef012345 x\n", "abcdef012345 1 2\n"])
 def test_byt_takes_only_an_id_from_the_deploy_user(tmp_path, versions, nasta):

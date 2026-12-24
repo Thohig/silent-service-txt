@@ -16,10 +16,10 @@ frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 
 | 1 | **VK1–VK3** provköraren för haven, mätrapporter på grenen, ändringsloggen i småfiler | `uppdrag/verktyg.md` | 2–3 h |
 | 2 | **SL1** beredskap och stridslarm; **H1–H4** kaptenens hytt (ersätter kojen, sömnen, mässen och kortspelet) | `uppdrag/stridslarm.md`, `uppdrag/hytten.md` | 3–5 h |
 | 2 | Radio Moskvas tolv sändningar inspelade i radiohytten: inspelningen på en Mac (`web/spela_in_radio.py`, rösten finns bara där), resten med hytten | | 1 h |
-| 2 | **IN1** "Gå in i världen": ett enda val på startmenyn, staben väljer havet; efter SP1–SP3 | `uppdrag/intradet.md` | 1–2 h |
+| 2 | **IN1** "Gå in i världen": ett enda val på startmenyn, staben väljer havet; efter SP1 och SP3 | `uppdrag/intradet.md` | 1–2 h |
 | 3 | **E3** krisen dag för dag, **KM1** nyheter om kamraterna, **KM4** tiden, **SF1** slutet ur facit | `uppdrag/kamraterna.md`, `uppdrag/slutet.md` | 5–7 h |
 | 4 | **M10.2–M10.3** medbåtarna i haven, samtidigt med 3 | nedan | 4–6 h |
-| 4 | **SP1–SP3** spelarnas text gallras, båten flyttas till en annan webbläsare med en kod, fullt hav syns i menyn | `uppdrag/spelarna.md` | 2–3 h |
+| 4 | **SP1, SP3** spelarnas text gallras, fullt hav syns i menyn (SP2, båten till en annan webbläsare, ströks 2026-12-24) | `uppdrag/spelarna.md` | 2–3 h |
 | 5 | **KM2** gemensamma uppdrag, **KM3** färdiga signaler och signallampan | `uppdrag/kamraterna.md` | 5–6 h |
 | 5 | **ÖT** övningstorpeder i övningsduellen i Norska havet (kaptenen 2026-12-23), som i rummet `duell-ovning`: en träff avgör, ingen skada, aldrig skarpt mot en kamrat; att först rapportera den andra räknas fortfarande | | 1–2 h |
 | 6 | **E6** engelskan: grenen slås ihop, de sista texterna | nedan | 2–3 h |

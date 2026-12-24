@@ -9,9 +9,6 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Passens siffror ur Actions** (2026-12-23): `passet.py` spelade fröna 1–N i jobbet för frö N, så sammanslagningen räknade låga frön flera
   gånger. Rättat; andelarna i `kalibrering/README.md` ("De spelade passen") som mätts i Actions är vägda mot de låga fröna och ska
   mätas om efter rådens ordning. De som mätts lokalt berörs inte.
-- **Spela in Radio Moskvas nya inslag** (E3, 2026-12-23; på kaptenens Mac med Milena, `web/spela_in_radio.py`). Texterna står i
-  `sim/krisdagar.py`: `CRISIS_BROADCASTS` (den 23, 25 och 26, två var) och `AGREEMENT_BROADCASTS` (den 28, två). Skriptet spelar i dag in menyns
-  `BULLETINS` (`ui/menutext.py`); ska menyn också ha dem läggs de in där först, för testet kräver en inspelning för varje.
 
 
 - **Uppdragsråd mellan två jaktlarm** (2026-12-23, inte rättat): kursen mot uppgiften, sambandet eller fixen kan komma i luckan när jaktfönstret just gått ut och dras
@@ -55,6 +52,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   - Lasten på servern med alla fyra haven, medbåtarnas egna platser och passen samtidigt (`docs/SERVER.md` § 6): räknat 0,54 kärna på Macen, aldrig mätt i en körning.
   - `varld.py takt` med medbåtarnas platser i hav med många frånvarande: jagad tid och förluster är bara mätta i hav med lediga platser.
   - Backas utläggningen: version 6 läser inte sparformat 7 (`sim/state.py`). Bestäm före utläggningen vad som då görs med havens filer (kopiorna från före?).
+  - Bildprovet av världskartan ombord är ostadigt: 1 av 5 på en belastad Mac (och hyttens första körning). `pageshow` eller `online` väcker klienten,
+    provets låtsasserver är tyst, och provets klocka går förbi `VAKNA_S`: "förbindelsen dog medan sidan vilade" står i loggraden på bilden.
 - **Beredskapen för ubåten** (2026-12-24): 6 av 16 torpeder i `duell-kort` kommer utan beredskap före, för att sonar inte är säker på klassen.
 - **`direktiv posten` mot styrkorna i Norska havet** (2026-12-24): de går fortare än vi, och starpom når dem i 4 av 48. Han säger det inte.
 
@@ -174,7 +173,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   ge en kort spärr av sig själv? (3) `deploy/k114-admin` (systemd-run med
   tjänstens dynamiska användare) installerades för hand på servern 2026-12-21: är kommandot provat där?
 
-- **Rensa arkiven från före SP1** (kaptenens beslut 2026-12-23), när versionen med SP1–SP3 är ute: `ssh <administratören>@<servern> sudo k114-admin rensa-arkiv`
+- **Rensa arkiven från före SP1** (kaptenens beslut 2026-12-23), när versionen med SP1 och SP3 är ute: `ssh <administratören>@<servern> sudo k114-admin rensa-arkiv`
   visar filerna, och med `--ja` stryks texten. Filer som inte går att läsa nämns och rörs inte: titta på dem för hand.
 - Flerspel via en Hetzner-server (`docs/FLERSPEL.md`): vilken väg, delad båt eller båt mot båt, och ska
   steg 1 (gränssnittets protokoll, utan nät) göras ändå? Flera ubåtar i samma hav (`docs/FLERA_UBATAR.md`):
@@ -214,7 +213,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   varit borta ett dygn sin plats).
 - **Första utläggningen med provet** (U2, 2026-12-22): läs jobbet `prov` i `pages` och bekräfta att boten var inne och att
   hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
-- Flytta båten på en riktig telefon (SP2, 2026-12-23): klistra in koden, och tangentbordet över rutan.
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
   dem, och de läggs i `web/client/bilder/referens/linux/`.
 - Lasten på servern med tolv kaptener (7.10, mätt på Macen, `docs/SERVER.md` § 6; `MemoryMax=1536M` sedan V4, läggs in för hand före

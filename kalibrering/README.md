@@ -866,6 +866,23 @@ Efter granskningens rättelser (2026-12-24, frön 201–212): Norska havet i kri
 förbi eller för fort (förut detsamma). Posten på frön 213–236: jagad 68 och 64 min per båt (förut 69 och 67), framme 4 av 48 (3): styrkorna går
 ifrån oss. Clyde i krig, frön 1–24: posten 3 förlorade (frö 3, 5, 6; samma tre före rättelserna), utan direktiv 2 (6, 11); posten framme 10 av 12.
 
+**Håll undan med fart** (2026-12-24): direktivet gav bara en kurs, och en båt som låg nästan stilla blev kvar. Nu också fart, 8 kn (5 på
+smygmotorn) eller försiktighetens. Frön 1201–1216, 4 h, före ⇒ efter:
+
+| | fart, median (medel) | närmaste fiende, median (medel) | jagad, min per båt | till centralen | förlorade av 16 |
+|---|---|---|---|---|---|
+| Clyde, kris | 4,0 (2,9) ⇒ 4,0 (2,8) | 3,6 (3,3) nm ⇒ 3,6 (3,5) nm | 21 ⇒ 16 | 26 ⇒ 34 | 0 ⇒ 0 |
+| Clyde, krig | 4,0 (3,1) ⇒ 4,0 (3,3) | 3,1 (3,3) nm ⇒ 3,4 (3,6) nm | 13 ⇒ 22 | 31 ⇒ 29 | 0 ⇒ 1 |
+| Norska havet, kris | 5,0 (4,9) ⇒ 5,0 (5,0) | 4,5 (4,5) nm ⇒ 4,5 (4,4) nm | 84 ⇒ 83 | 115 ⇒ 116 | 0 ⇒ 0 |
+| Norska havet, krig | 5,0 (4,8) ⇒ 5,0 (4,9) | 4,4 (4,4) nm ⇒ 4,5 (4,5) nm | 71 ⇒ 67 | 140 ⇒ 128 | 0 ⇒ 0 |
+
+Skillnaderna i avstånd ryms i spridningen mellan fröna. Jakten i Clyde i krig blev 10 min längre (± 4) på de fröna och 5 min kortare (± 7) på
+tolv till (1217–1228); tillsammans 13 ⇒ 16 min (skillnaden 3 ± 4) och närmaste fiende 3,3 ⇒ 3,5 nm (0,2 ± 0,2), alltså ingen säker skillnad. Den förlorade båten (Clyde i krig, frö 1215) jagades efter en rapport på
+periskopdjup, och ja-boten hade då befälet i centralen. Medianfarten räknar hela tiden i hytten, och därför syns rättelsen dåligt i den: i Clyde går det mesta av tiden
+utan någon nära, och av resten ligger båten oftast i väntläget (1 kn) eller på botten, där den ska ligga kvar. Den tid direktivet får styra (Clyde i
+kris, frön 1203–1208) är farten 4,8–5,0 kn, före rättelsen 1,5–4,9 (medel 4,1). **Prövat och bortvalt:** att lätta från botten när ingen jagar oss (samma frön): båten tog i
+botten i alla sex och fick backa loss (i det spel som lästes gick den sedan 2 kn akterut i en kvart), och jakten blev inte kortare (Clyde 28 min i kris och 23 i krig).
+
 **Tiden till målet** (`mål=8`: en fast plats så många sjömil bort, `posten=1` med direktivet; `mål=stabens`: orderns egna mål):
 
 ```bash
@@ -915,6 +932,9 @@ Hörd av linjen i krig:
 | smyg (rör inga råd) | 6–12 % | 6–19 % | 1–16 |
 | verktyg, före de två sista rättelserna av råden | 9–12 % | 6–9 % | 1–32 |
 | rusa (28 knop på 100 m) | 100 %, igenom på 6 min i tid 10 | 100 %, 6 min | 1–16 |
+
+**Hela vägen i krig på den slutliga koden** (frön 65–96, båda hållen): ja 0 av 64 förlorade, verktyg 1 av 64 (en kvar efter nio timmar). Hörda i något
+av passen: ja 12 % ut och 25 % in, verktyg 12 och 22 %. Median 55–57 min i tid 10 för båda passen.
 
 I de flesta av de 8 pass av 32 där ja-boten först hördes vid Björnö låg den på ett ben snett över eller längs linjen. Mediantiden är som förut 27–30 min.
 
@@ -1000,7 +1020,14 @@ spelaren). Under isen finns ingen jakt att höra; där är det telegrammen.
 Clyde med tre medbåtar höll inte (frön 41–48): jagad tid 17 ⇒ 32, 31 ⇒ 39 (fred), 9 ⇒ 14 och 17 ⇒ 19 % (krig), förluster 3 ⇒ 5. Två orsaker: en medbåts
 pejlade sändning kallade dit jaktgruppen (rättat, `medbatar.draws_hunters`), och gruppen som kom för spelarens egen sändning stannade längre
 med fyra båtar att hitta (ja-boten i fred, 5 h: jagad enligt besättningen 14 % utan, 19 med en, 28 med tre). Därför högst en där (`AreaDef.staff_most`).
-Med en medbåt, frön 49–64: mäts.
+Med en medbåt, 16 frön som ingen inställning sett (49–64):
+
+| Clyde, bot | jagad tid, fred | jagad tid, krig | förluster | uppgifter | märks per timme |
+|---|---|---|---|---|---|
+| ja | 8 ⇒ 11 % | 7 ⇒ 11 % | 4 ⇒ 3 | 96 ⇒ 98 | 0,4 och 0,3 |
+| verktyg | 19 ⇒ 22 % | 10 ⇒ 10 % | 4 ⇒ 5 | 91 ⇒ 92 | 0,3 och 0,4 |
+
+Förlusterna är desamma, den jagade tiden fortfarande 2–4 procentenheter högre i tre av fyra lägen. Vill man ha noll skillnad: `staff_most=0`.
 
 Lasten (`omraden_last.py`, Linux i molnet, fyra kärnor, inte servern):
 
@@ -1070,6 +1097,9 @@ det är pingen som gör det mesta. Pingens styrka mot sant avstånd (3 700 pinga
 **Fart efter botten** (`_lifted_watch`), minuter i fart 0 efter att ha lättat, Clyde och Karibien i krig: frön 70–74, 6 h: 165 ⇒ 0; orörda frön 80–89, 5 h: 362 ⇒ 0.
 **Fingeravtrycket är oförändrat**, också med 120 min och frön 0–3: inget av spelen får spaning som uppgift (`krig` och
 `karibien` börjar med anfall eller patrull), och nya råd om fart efter botten kom inte.
+**Efter hopslagningen till utläggning 7** (medbåtarna, stridslarmet, hytten och spaningen ihop), nya frön 1100–1115, samma tre hav, 192 h per
+rad: utan spaningens rättelse (c2754e35) rapporterade 2 av 22, råd upp 103, ned inom 10 min 64, tid under jakt 37 %; med allt ihop 8 av 23, 102, 62
+och 39 %. Ingen båt förlorades i någon av dem.
 
 **Vägen upp (2026-12-23, `sim/advice.py`, regel e).** Ett följt råd om periskopdjup som följs av ett råd ned till minst 50 m inom tio
 minuter. Ja-boten: åtta scenarier (sundet, kuba-kort, konvoj-kort, krig-kort, clyde-in, konvoj-mot, jagad-kort, svansen-kort) och tre av världens hav

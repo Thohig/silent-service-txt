@@ -416,6 +416,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
 
     def _on_issued(self, e: OrderIssued) -> None:
         """Kaptenens order per telefon: starpom ändrar dem inte själv på ett förslag."""
+        self._note_stop(e.order, e.by == "captain" and not self.game.accepting)
         if self.in_command and e.by == "captain":
             for slot in order_slots(e.order):
                 self.phone_orders[slot] = (e.t, _canon(e.text))
@@ -641,8 +642,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             return None
 
     def on_suggestion(self, report) -> bool:
-        if not self.in_command:
-            return False
+        if not self.in_command or report.type == "order.did_you_mean":
+            return False                # "Menade ni …?" gäller kaptenens egen order: bara hans ja verkställer den, och ingen ringer om det
         order = report.data["order"]
         if in_mandate(self.game, order) and (why := self._objection(report, order)) is not None:
             self.decisions.append((self.game.clock_str()[:5], f"nej till {order}"))
@@ -670,8 +671,6 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
                     "rapport" in self.game.knowledge.order_tasks:
                 self._wake("question", {"kind": "window", "clock": report.data.get("clock", "")})
             return True
-        if report.type == "order.did_you_mean":
-            return False                # svaret på kaptenens egen felstavade order: han läser det, ingen ringer om det
         self._wake("danger" if report.alarm else "question",
                    {"kind": "suggestion", "who": report.speaker.split(" (")[0],
                     "proposed": order, "why": _why_of(report)})

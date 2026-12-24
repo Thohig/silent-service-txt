@@ -151,7 +151,7 @@ class Watch:
     """Platserna som botarna ser dem (`seats` i sändningarna) och reglerna 2 och 3: när starpom tar befälet, när båten
     vilar, och att ingen båt står utan kapten och utan starpom. Utan nät (`tests/test_anslutningsprov.py`)."""
 
-    WHO = {"kapten", "starpom", "borta", "vila", "ledig", "slut"}
+    WHO = {"kapten", "starpom", "borta", "vila", "ledig", "slut", "staben"}        # staben: en medbåt (M10.2)
 
     def __init__(self, larm: Larm, grace: float, rest: int) -> None:
         self.larm, self.grace, self.rest = larm, grace, rest

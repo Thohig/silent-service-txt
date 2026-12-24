@@ -152,9 +152,6 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.
 
-**Moving to another device.** Choose "Er båt och det som sparas" in the menu to show a code, and type it in on the same page on the other device.
-The boat moves there, and the first browser no longer has it. The code works once, for ten minutes: never give it to anyone else.
-
 **What the server keeps.** No name, no e-mail and no network address in plain text. The server knows your browser by a fingerprint of a random key and
 remembers your boat. The orders you type are kept only while they may be needed to recompute the sea after a fault, usually half a day and at
 most 30 days in a sea somebody plays in. Text that is not an order is not kept. If you report a fault with `fel …`, the first 80
