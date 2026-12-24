@@ -78,6 +78,7 @@ jobs:
   # --slow i sex delar (`urval.DELAR`, färre när lite är kvar), delade efter testernas uppmätta tid (planen, --shard i
   # tests/conftest.py), i varje del de längsta först, ett i taget till arbetarna (--maxschedchunk 1).
   # Löparna är olika snabba (samma del 5–11 min), och det rår delningen inte på.
+  # `--plan=` med likhetstecken: med mellanslag tar pytest filen för en sökväg till tester och läser aldrig tests/conftest.py.
   pytest:
     needs: plan
     runs-on: ubuntu-latest
@@ -105,7 +106,7 @@ jobs:
         run: |
           grep -m1 "model name" /proc/cpuinfo
           uv run pytest -q --slow --shard ${{ matrix.del }}/${{ strategy.job-total }} --maxschedchunk 1 \
-            --durations 15 --plan plan/plan.json --resultat resultat-${{ matrix.del }}.json
+            --durations 15 --plan=plan/plan.json --resultat=resultat-${{ matrix.del }}.json
       - name: Testernas utfall, tider och beroenden (tests/urval.py)
         if: always()
         uses: actions/upload-artifact@v7

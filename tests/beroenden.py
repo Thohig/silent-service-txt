@@ -86,6 +86,8 @@ class Kod:
             noder = list(ast.walk(ast.parse(text)))
         except SyntaxError:                             # går inte att läsa: allt i Python
             noder, ut = [], {f for f in self.filer if f.endswith(".py")}
+        # en sökväg till docs i koden (utan mellanslag), inte en hänvisning i en kommentar, en beskrivning eller ett felmeddelande
+        docs = any(isinstance(n, ast.Constant) and isinstance(n.value, str) and "docs" in n.value and not re.search(r"\s", n.value) for n in noder)
         for n in noder:
             if isinstance(n, ast.Import):
                 for a in n.names:
@@ -120,7 +122,7 @@ class Kod:
                 if init in self.filer:
                     ut.add(init)
         ut.discard(fil)
-        self._direkt[fil] = frozenset(ut), bool(_FINNS.search(text)), "docs" in text
+        self._direkt[fil] = frozenset(ut), bool(_FINNS.search(text)), docs
         return self._direkt[fil]
 
     def slutet(self, fil: str) -> frozenset[str]:

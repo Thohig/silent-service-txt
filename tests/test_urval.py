@@ -95,6 +95,7 @@ def test_the_flow_asks_for_everything_there():
     for j in ("pytest", "sparprov", "klient", "e2e", "bilder", "bevis"):
         assert "continue-on-error" not in jobb[j] and "|| true" not in jobb[j], j
     assert "schedule:" in yml and "branches: [main]" in yml
+    assert "--plan=plan/plan.json --resultat=" in jobb["pytest"]       # aldrig med mellanslag: då läses inte tests/conftest.py
     pages = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
     assert "workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'" in pages and "workflows: [tester]" in pages
 
@@ -304,6 +305,17 @@ def test_every_outcome_and_everything_read_is_written_down(litet_repo, n):
 def test_a_worker_that_dies_is_never_green(litet_repo):
     kod, r = _kor(litet_repo, "-n1", "tests/test_dor.py")
     assert kod != 0 and r["kod"] != 0 and r["tester"]["tests/test_dor.py::test_dor"]["utfall"] == "failed"
+
+
+def test_the_command_in_the_flow_starts(litet_repo):
+    """Kommandoraden ur `tester.yml`, utan testfiler: pytest hittar inställningen fast planen ligger i en egen katalog."""
+    yml = (ROOT / ".github/workflows/tester.yml").read_text(encoding="utf-8")
+    rad = re.search(r"uv run pytest (-q --slow --shard .*?--resultat=\S+ .*?\.json)", yml, re.S).group(1).replace("\\\n", " ")
+    rad = rad.replace("${{ matrix.del }}", "1").replace("${{ strategy.job-total }}", "999")
+    (litet_repo / "plan").mkdir()
+    (litet_repo / "plan" / "plan.json").write_text(json.dumps({"hoppa": {}, "tider": {}}))
+    r = subprocess.run([sys.executable, "-m", "pytest", "-n1", *rad.split()], cwd=litet_repo, capture_output=True, text=True)
+    assert (litet_repo / "resultat-1.json").exists(), r.stdout + r.stderr
 
 
 def test_the_plan_reaches_pytest(litet_repo):
