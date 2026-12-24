@@ -251,8 +251,8 @@ ALONE = "K-114"                     # en ensam båt i världen (mätningen, scen
 def _outcomes(name: str, boat: str, adef: AreaDef = KARIBIEN) -> dict[str, str]:
     if not adef.at_war:         # fred (7.1, Clyde)
         return {
-            "patrol_done": f"Staben har kallat hem {boat} och ni har lämnat {name} i undervattensläge "
-                           "oupptäckta. Spaningen är slut.",
+            "patrol_done": f"Staben har kallat hem {boat} och ni har lämnat {name} i undervattensläge. "
+                           "Spaningen är slut.",
             "patrol_end": f"Tiden är ute och {boat} har inte lämnat {name}. Staben stryker båten ur sina planer.",
             "peace_broken": f"{boat} har sänkt ett fartyg i {name} i fred. Staben har kallat hem {boat}; "
                             "befälhavaren ska stå till svars.",
