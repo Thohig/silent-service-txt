@@ -312,6 +312,7 @@ def test_the_parts_of_the_seas_plan_are_the_whole_plan():
 
 def test_sending_measurement_plan():
     """`matning_ci.py sändningar …` (RA5): bara kända ord når kommandoraden."""
+    import matning_ci
     config, _ = matning_ci.to_config(["sändningar", "hav=clyde", "kapten=ofta", "frön=1-3"])
     p = matning_ci.plan(config)
     assert p["script"] == "sandningar" and p["args"] == "hav=clyde skede=kris,krig kapten=ofta fiende=före,efter timmar=8" and p["seeds"] == "[1, 2, 3]"

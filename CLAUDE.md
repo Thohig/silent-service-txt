@@ -211,6 +211,8 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   `varld.py takt … medbatar=0,3` (`kalibrering/medbatar.py`).
 - **Gemensamma uppdrag** (KM2, `sim/samarbete.py`, `CoopMixin`; ombord `stations/radio/coop.py`): staben frågar två båtar (`staben ja|nej`), rollerna,
   och vad som händer när en går bort. Bara här får två båtar ha samma mål (`mates`). Mät med `kalibrering/samarbete.py`.
+- **Pejlplatsen** (RA5, `sim/pejlplatsen.py`: regeln, delad): sändningar från samma plats. Fienden räknar sina fix (`WorldTheatre._spot`),
+  radiomannen våra sändningar (`stations/radio/spot.py`: varningen, frågan, varför de kom); de två möts aldrig. Mät med `kalibrering/sandningar.py`.
 - **Signalerna** (KM3, `sim/signaler.py`: orden, staben `SignalsMixin`, lampans räckvidd; ombord `stations/radio/signals.py` och bryggans lampa
   `stations/lamp.py`): färdiga ord, aldrig fri text mellan spelare. Lampans namn ligger i `ContactTrack.comrade`. Knapparna: `vyer/signalknappar.ts`.
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
