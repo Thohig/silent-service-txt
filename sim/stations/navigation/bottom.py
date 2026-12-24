@@ -30,6 +30,7 @@ from .common import (
     LAND_MARK_STEP_NM,
     LAND_SAFE_NM,
     LAND_TURNS,
+    SHOAL_MARGIN_M,
     SHOAL_TURN_DEPTH_M,
     SETTLE_AFTER_BOMBED_S,
     SETTLE_DESCEND_KN,
