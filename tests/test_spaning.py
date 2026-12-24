@@ -5,15 +5,15 @@ import random
 import pytest
 
 from sim import phrases
-from sim.advice import SIGN_NEEDED_S
+from sim.advice import SIGN_NEEDED_S, Level
 from sim.dispatch import report_text
 from sim.events import HuntSigns
 from sim.game import Game
-from sim.knowledge import ContactTrack
-from sim.reports import Quality
+from sim.knowledge import ContactTrack, Waypoint
+from sim.reports import Quality, Report
 from sim.scenario import build_scenario
 from sim.stations import NavigationStation, SonarRoom
-from sim.stations.navigation.bottom import LIFT_CLEAR_S, LIFTED_ASK_S
+from sim.stations.navigation.bottom import HALTED_ASK_S, LIFT_CLEAR_S, LIFTED_ASK_S
 from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
 from sim.stations.radio.common import SCOUT_KEPT_S, SCOUT_NEAR_S, SCOUT_SAFE_NM
@@ -313,3 +313,63 @@ def test_no_backing_while_they_hunt_us():
     _pressed(g)
     g.bus.publish(HuntSigns(g.now, "charges"))
     assert g.knowledge.hunted(g.now) and not _asked(nav, nav._unstick_watch)
+
+
+def _halted(g):
+    """Utan fart i sjön, och tiden navigatören väntar har gått."""
+    g.boat.state.speed = 0.0
+    g.station(NavigationStation)._lifted_watch()
+    g.world.time += HALTED_ASK_S
+
+
+def _advised(g, order, type="dc.suggest.jam", level=Level.SAVE):
+    """Kaptenen säger ja till besättningens råd."""
+    g._deliver(Report(g.now, "", type, {"order": order, "made_t": g.now, "down": False, "astern": False, "speed": 2, "advice": {
+        "by": "DamageControlStation", "key": "jam", "level": int(level), "follows": "", "deadline": None, "needed": False, "about": "",
+        "before": [None, None]}}, kind="suggest"))
+    g.command("ja")
+
+
+def test_way_again_after_the_crews_own_stop():
+    """Maskins stopp för de fastnade djuprodren låg kvar i 78 minuter (clyde i krig, frö 88)."""
+    g = _game()
+    nav, dmg = g.station(NavigationStation), g.boat.sys.dmg
+    dmg.planes_jam = -1
+    _advised(g, "stopp")
+    assert g.boat.state.ordered_speed == 0 and not nav._own_stop
+    _halted(g)
+    assert not _asked(nav, nav._lifted_watch)       # rodren sitter fast än
+    dmg.planes_jam = 0
+    g.world.time += HALTED_ASK_S
+    (type, data), = _asked(nav, nav._lifted_watch)
+    assert type == "nav.suggest.way" and data["order"].endswith("fart 4") and "lättat" not in phrases.PHRASES[type](data)
+
+
+def test_the_captains_own_stop_and_his_no_are_respected():
+    g = _game()
+    nav = g.station(NavigationStation)
+    g.command("fart 0")
+    _halted(g)
+    assert not _asked(nav, nav._lifted_watch)
+    g = _game()
+    nav = g.station(NavigationStation)
+    g.boat.state.halt()
+    _halted(g)
+    assert nav._lifted_watch() is None and nav._suggested.get("lifted") == g.now
+    for r in g.queue.queued():
+        if r.type == "nav.suggest.way":
+            g._deliver(r)
+    g.command("nej")
+    nav._suggested.clear()
+    assert nav._own_stop and not _asked(nav, nav._lifted_watch)
+
+
+def test_a_course_to_the_task_from_standstill_has_a_speed():
+    """`kurs mot fyrplatsen` med fart 0: båten låg still på 40 m i en kvart (clyde i krig, frö 91)."""
+    g = _game(tasks=("fyrar",))
+    nav, k = g.station(NavigationStation), g.knowledge
+    x, y = g.own_position_estimate()
+    k.waypoints["fyrplatsen"] = Waypoint("fyrplatsen", x + 4.0, y, 0.2, g.now, "staben")
+    g.boat.state.halt()
+    (_, data), = _asked(nav, lambda: nav._suggest_task_course("fyrplatsen", 0))
+    assert data["order"] == "kurs mot fyrplatsen, fart 5"

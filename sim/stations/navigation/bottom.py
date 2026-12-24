@@ -97,6 +97,7 @@ def light_items(lights) -> tuple:
 
 
 LIFTED_ASK_S = 30           # lättat från botten utan fart: så länge har kaptenen på sig att ge den själv …
+HALTED_ASK_S = 90           # utan fart av något annat skäl (rodren, grundet)
 LIFTED_AGAIN_S = 300        # … och så ofta ber navigatören om den
 LIFTED_KN = 4               # tyst, och nog för att rodren ska bära
 LIFT_CLEAR_S = 180          # lättat från botten: så länge kan kölen ha kontakt utan att vi sitter fast
@@ -110,6 +111,7 @@ class BottomMixin:
     _stay_down_depth: int | None = None
     _lay: bool = False                          # låg vi på botten förra sekunden
     _lifted_t: int = -1                         # när vi lättade från botten utan fart (`_lifted_watch`)
+    _halted_t: int = -1                         # … eller när båten annars blev utan fart utan att kaptenen bett om det
     _off_bottom_t: int = -10**9                 # när vi senast lättade från botten (`_unstick_watch`)
     _stay_down_course: float | None = None      # kursen då: girar kaptenen gäller de vanliga varningarna
 
@@ -257,17 +259,28 @@ class BottomMixin:
             self.say("nav.settle.aborted", data, kind="ack")
 
     def _lifted_watch(self) -> None:
-        """Vi har lättat på en djuporder (ofta besättningens eget råd: periskopdjup för en fix) och har ingen fart: båten blev liggande
-        i en timme medan kaptenen sa ja till allt (clyde i krig, frö 70). Navigatören ber om den. Kaptenens eget fart 0 gäller."""
+        """Båten har ingen fart, och kaptenen har inte bett om det: lättad från botten på en djuporder (clyde i krig, frö 70: still i en
+        timme medan han sa ja till allt), eller stoppad av något som är över (maskins stopp för de fastnade djuprodren, frö 88: 78
+        minuter). Navigatören ber om fart. Kaptenens eget fart 0 gäller."""
         s, sys, k = self.ship, self.own.sys, self.game.knowledge
-        if self._lifted_t < 0:
-            return
         if s.ordered_speed > 0 or sys.on_bottom or sys.settle or self.own.surfaced or self._own_stop or sys.trim.hover or self.steer is not None \
-                or self.vak is not None or self.icemap.latest(self.now) is not None:
-            self._lifted_t = -1             # farten är given, vi ligger där igen, eller så ska vi vara stilla (isen: `_still_watch`)
-        elif self.now - self._lifted_t >= LIFTED_ASK_S and not k.hunted(self.now) and not k.torpedo_alarm(self.now):
-            self.suggest("lifted", "nav.suggest.way", {"speed": LIFTED_KN}, order=f"fart {LIFTED_KN}", cooldown=LIFTED_AGAIN_S,
-                         level=Level.LEARN, follows=ANY)
+                or self.vak is not None or sys.moored or self.icemap.latest(self.now) is not None:
+            self._lifted_t = self._halted_t = -1    # farten är given, vi ligger där igen, eller så ska vi vara stilla (isen: `_still_watch`)
+            return
+        if self._halted_t < 0:
+            self._halted_t = self.now
+        if sys.dmg.planes_jam or s.speed > 0.3:
+            self._halted_t = self.now               # stoppet behövs än
+            return
+        since = self._halted_t + HALTED_ASK_S if self._lifted_t < 0 else self._lifted_t + LIFTED_ASK_S
+        if self.now < since or k.hunted(self.now) or k.torpedo_alarm(self.now):
+            return                                  # jagade: farten är vakthavandes råd (`evasion.py`)
+        data: dict = {"speed": LIFTED_KN, **({} if self._lifted_t >= 0 else {"halted": True})}
+        turn = None if self.keeps_depth(s.course, min(s.ordered_depth, SHOAL_TURN_DEPTH_M)) else self._deep_turn()
+        if turn is not None:
+            data["course"] = turn                   # stoppade före ett grund: inte rakt på det igen
+        self.suggest("lifted", "nav.suggest.way", data, order=(f"kurs {fmt_course(turn)}, " if turn is not None else "") + f"fart {LIFTED_KN}",
+                     cooldown=LIFTED_AGAIN_S, level=Level.LEARN, follows=ANY)
 
     def _forget_lift_depth(self) -> None:
         """Kaptenen gav ett eget djup innan navigatören hunnit säga sitt ("fart 4, djup 60"): det sägs inte."""

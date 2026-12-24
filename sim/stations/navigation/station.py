@@ -274,8 +274,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             self.ship.ordered_speed < TASK_TRANSIT_KN - 1 and not self.game.knowledge.threat_held()
         if transit:
             order += f", turbin, fart {TASK_TRANSIT_KN}"
-        # stilla under isen: en kurs utan fart lämnade båten liggande, ofta en halvtimme (9.5)
-        still = not transit and self.ship.ordered_speed == 0 and self.icemap.latest(self.now) is not None
+        # stilla: en kurs utan fart lämnade båten liggande, ofta en halvtimme (9.5 under isen, Clyde i krig frö 91)
+        still = not transit and self.ship.ordered_speed == 0 and not self.own.sys.moored
         if still:
             order += f", fart {STILL_KN}"
         self.suggest(f"task_{name}", "nav.suggest.task",
@@ -607,7 +607,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 vak = self.vak if astern and self._vak_phase in ("measure", "back") else None
                 self.vak = None
                 self._ice_stop = False          # kaptenen tar farten själv
-                self._own_stop = v == 0
+                self._own_stop = v == 0 and not self._crews_stop()
                 if isinstance(self.steer, Wait):
                     self.steer = None           # kaptenen tar över farten: vi håller inte läget
                 if isinstance(self.steer, Lead) and v == 0:
@@ -702,6 +702,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 self._start_attack(d)
             case SettleOnBottom():
                 self._settle()
+
+    def _crews_stop(self) -> bool:
+        """Är stoppet besättningens eget råd (rodren, land akterut)? Då ber navigatören om fart när skälet är borta. Stegen i en övning
+        eller ett prov har kaptenen bett om."""
+        a = self.game.suggestion_advice
+        return not self.game.captains_own() and a is not None and a["level"] != Level.LESSON
 
     def _order_astern(self, v: float, level: str | None) -> None:
         """Back i maskin: farten ur ordern, eller ur maskinens backfart (sakta, halv, full)."""
