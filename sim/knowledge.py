@@ -264,6 +264,10 @@ OBS_KEEP_S = 3600
 OBS_PRUNE_SLACK_S = 600        # gallra i klumpar: när den äldsta är så mycket äldre än timmen
 OBS_KEEP_LAST = 15             # de senaste bäringarna gallras aldrig (plottets tabell, plot.TABLE_ROWS)
 OBS_KEEP_SONAR = 6             # inte heller de senaste sonarbäringarna (sonar_room.SMOOTH_OBS, utan tidsgräns)
+# Ett tappat spår får ingen ny bäring att gallras vid, så det behöll sin sista timme för alltid (S10: 18 av 30 MB i ett hav på dygn 4,5, och
+# havet står still medan det sparas). Plottet gallrar dem (`Knowledge.prune_lost`), när också den sista bäringen är äldre än timmen: då når
+# inget fönster dem längre, och de senaste (OBS_KEEP_LAST) räcker till tabellen.
+LOST_PRUNE_S = 600
 OWN_TURN_DEG = 20.0            # egen gir som tma.own_maneuvered räknar
 
 HUNT_JOIN_S = 15 * 60          # tystare än så mellan två tecken: en ny jakt
@@ -708,6 +712,11 @@ class Knowledge:
             tr.observations.append(obs)
             tr.prune(obs.t)
         return tr
+
+    def prune_lost(self, now: int) -> int:
+        """Gallra spåren som varit tappade längre än timmen (OBS_KEEP_S). Returnerar hur många bäringar som gallrades."""
+        return sum(tr.prune(now) for tr in self.tracks.values()
+                   if not tr.held and len(tr.observations) > OBS_KEEP_LAST and now - tr.observations[-1].t > OBS_KEEP_S)
 
     # --- frågor ---------------------------------------------------------------
     def torpedo_alarm(self, now: int, window: int = TORPEDO_ALARM_S) -> bool:

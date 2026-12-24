@@ -270,6 +270,8 @@ min, en hård länk till filen som lästes) och sedan högst en i timmen när de
 samma fil på disken som huvudfilen); de 12 senaste behålls (`BACKUPS`). En fil med fel form räknas som trasig. Går huvudfilen
 inte att läsa öppnas området ur den senaste kopia som går, och den trasiga filen läggs i `omraden/arkiv/`. En kopia
 läggs tillbaka för hand med området stängt (ingen båt inne): kopiera den till `omraden/<nyckel>.json.gz`.
+Havet står still medan det sparas, så filen får inte växa för varje dygn: plottet gallrar bäringarna också i spår som varit tappade i mer
+än en timme (`Knowledge.prune_lost`, S10).
 Går disken inte att skriva (full) spelar havet vidare och försöker vid nästa sparande, också när världen just börjar om
 (`Area._restart`, `_end_epoch`): den gamla världen kan då saknas i arkivet, och loggen säger det.
 **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`, `server/varldslaget.py`): lobbyn äger det som är gemensamt för de fyra

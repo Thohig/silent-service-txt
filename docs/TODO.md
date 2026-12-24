@@ -82,6 +82,12 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Utreda
 
+- **Sparandet i flera varv av klockan** (S10, andra delen, inte gjord): `Area.save` körs rakt i områdets klocka, så havet står still medan filen
+  kodas. De tappade spårens bäringar gallras nu, men tiden följer ändå med hur mycket som finns i havet. Att koda på flera varv kräver att havet
+  står still eller kopieras under tiden (en halv sekund blandad med nästa ger en fil som inte går ihop), och SIGTERM, utloggning och omstart
+  måste vänta in den. Pröva i ordning: gallra profilens och sonarvyns gamla pingar (`HeardEvent`, `HeardMark`, ~4 MB av 30 på dygn 4,5), packa
+  och skriv filen i en tråd när texten är klar, och koda i en gren av processen (`os.fork`), som får en kopia av havet gratis.
+
 - **Provkörarens fynd** (VK1, 2026-12-23, `skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat.
   - **Råden som ännu krockar med rådens nya ordning** (version 6, frön 80–84 och 91–92; hav skede bot frö, kl. i spelet). Varje par är en rad i `KNOWN`:
     - Kanten av havet: navigatören tar oss tillbaka, 23 s senare vill sonar ha den gamla kursen: nord3 fred ja 81 21.02.50.

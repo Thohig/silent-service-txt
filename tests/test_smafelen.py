@@ -337,3 +337,52 @@ def test_down_for_the_radar_and_down_for_the_aircraft_are_not_nagged_in_turn():
         if t >= 560 and not off._down_said("down_esm", "down_air"):
             off.suggest("down_esm", "off.suggest.down", {"why": "esm"}, order="djup 60", cooldown=300, alarm=True, alarm_backoff=True)
     assert [w for _, w in said] == ["air", "air", "esm"]            # det nya skälet kommer fram, en gång
+
+
+# ------------------------------------------------------------------ S10: sparfilen växer inte med de tappade spåren
+def _with_an_old_lost_track():
+    """Ett spel med ett spår som hördes i en timme (var 20:e s) och sedan tappades."""
+    from sim.knowledge import ContactTrack
+    from sim.tma import BearingObs
+    g = _game()
+    tr = ContactTrack("S-77", 0, held=False)
+    for i in range(180):
+        tr.observations.append(BearingObs(g.now + i * 20 - 3600, 10.0 + i / 20, 0.5, 0.0, i / 100, 0.0, se=10.0, designation="S-77", source="sonar"))
+    g.knowledge.tracks["S-77"] = tr
+    return g, tr
+
+
+def test_a_lost_track_is_pruned_when_its_last_bearing_is_an_hour_old():
+    from sim.knowledge import OBS_KEEP_LAST
+    g, tr = _with_an_old_lost_track()
+    newest, last = list(tr.observations[-OBS_KEEP_LAST:]), tr.observations[-1].t
+    while g.now < last + 3600:
+        assert len(tr.observations) == 180          # inom timmen kan ett fönster ännu nå dem
+        g.tick()
+    for _ in range(601):
+        g.tick()
+    assert tr.observations == newest and tr.n_bearings() == 180
+
+
+def test_the_pruned_game_goes_on_the_same_after_save_and_load():
+    import json
+    g, tr = _with_an_old_lost_track()
+    g.world.time += 3300
+    back = Game.from_state(json.loads(json.dumps(g.to_state())))
+    said = {}
+    for name, x in (("spelat", g), ("läst", back)):
+        said[name] = rows = []
+        x.bus.subscribe(ReportDelivered, _Rows(rows))
+        for _ in range(1300):
+            x.tick()
+    assert said["spelat"] == said["läst"]
+    a, b = g.knowledge.tracks["S-77"], back.knowledge.tracks["S-77"]
+    assert a == b and len(a.observations) < 180
+
+
+class _Rows:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def __call__(self, e):
+        self.rows.append((e.report.type, e.report.text, e.report.role))
