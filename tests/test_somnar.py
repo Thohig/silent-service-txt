@@ -384,3 +384,72 @@ def test_no_key_field_or_method_is_written_twice():
             bad += [f"{path.relative_to(ROOT)}:{node.lineno if hasattr(node, 'lineno') else 0} {n}"
                     for n in {n for n in names if names.count(n) > 1}]
     assert bad == []
+
+
+# ---------------------------------------------------------------------- medbåtarnas platser, inträdet och slutet (M10.2 + IN1 + SF1)
+def test_a_promised_free_place_is_never_a_staff_boats(tmp_path):
+    """Åtta frånvarande kaptener och en medbåt på en egen plats: staben lovade en ledig plats, och hennes är ingen."""
+    import time
+
+    from server.omrade import AREA_FULL, BOATS
+    from test_medbatar import _area
+    a = _area(tmp_path)
+    for c in range(BOATS):
+        a.enter(c, new_key())
+    for c in range(BOATS):
+        a.leave(c)
+        a.seen[c] = time.time() - 30 * 3600
+        a.room.rest(c)
+    n = a.crew.put_in()
+    for over in (False, True):
+        if over:
+            a.crew.take_out(n, "prov")
+        assert a.enter(50, new_key(), staff={"skal": "x", "ledig": True})[-1] == (50, "e", AREA_FULL) and not a.taken
+    a.enter(51, new_key(), staff={"skal": "x", "ledig": False})
+    assert a.conns[51].n < BOATS and len(a.taken) == 1
+
+
+@pytest.mark.slow
+def test_an_unread_end_survives_the_rebuilt_sea_with_staff_boats(tmp_path):
+    """Medbåtarnas platser har ingen ägare: när havet byggs om får bara kaptenen ett besked, och havet har hans åtta platser igen."""
+    from server.omrade import BOATS
+    from test_nybat import _frames, _lose
+    from test_varldsdatum import World2, _away
+    w = World2(tmp_path)
+    a, me = w.open("karibien"), new_key()
+    a.acks.add(1)
+    a.enter(1, me)
+    n = a.crew.put_in()
+    _lose(a, a.conns[1].n)
+    a.crew.take_out(n, "prov")                                      # … och medbåtens slut är inget någon ska läsa
+    _frames(a)
+    a.conns.clear()
+    a.room.release(a.room.seats[a.owners.index(owner(me))])
+    _away(a, 9)
+    assert a.summary()["slut_olast"] == [owner(me)]
+    w.reach(60 * 3600)
+    b = w.open("karibien", seed=9)
+    (post,) = b.taken.values()
+    assert b.rebuilt and post["spelare"] == owner(me) and len(b.owners) == len(b.room.games) == BOATS
+
+
+# ---------------------------------------------------------------------- spaningens råd och starpom i befälet (spaningen + H1)
+def test_the_first_officer_gives_the_speed_after_the_bottom():
+    """Kaptenen är i hytten och båten har lättat utan fart: starpom säger ja till navigatörens råd, och ingen ringer."""
+    from test_spaning import _lifted
+    g, _ = _lifted("djup 60")
+    g.command("gå hytten")
+    for _ in range(90):
+        g.tick()
+    assert g.boat.state.ordered_speed == 4 and g.status().command == "starpom" and g.status().phone != "ring"
+
+
+@pytest.mark.parametrize("escort", [{}, {"escort": "S-2", "escort_range": 4.0}, {"escort": "S-2", "escort_range": 5.1, "escort_q": 0},
+                                    {"escort": "S-2", "escort_lost": 8}])
+def test_the_first_officer_quotes_the_scouting_advice_with_its_risk(escort):
+    """Rådet citeras i telefonen utan sin order: risken ska stå kvar i citatet (jämför felet med den felstavade ordern)."""
+    from sim.stations.starpom import suggestion_why
+    report = {"now": False, "designation": "S-1", "age": 12}
+    for kind, data in (("off.suggest.convoy_up", {"scout": True}), ("radio.suggest.task_report", report), ("nav.suggest.way", {"speed": 4})):
+        said = suggestion_why({"type": kind, "data": {**data, **escort}})
+        assert said and (kind == "nav.suggest.way" or ("S-2" in said) == bool(escort))

@@ -26,7 +26,7 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   Chrome. Tangentbordet mot orderfältet (också med förslagsraden), urtaget och hemstrecket stående och liggande, drag och
   nyp på sjökortet utan att sidan rullar, draget på gyrot, släckt skärm och bytt app i 10 s, 1 min och 10 min mitt i en
   jakt, byte mellan wifi och mobilnät, ljudet och talet efter släckt skärm, batteriet under en timme. Dessutom (MV2, MV3):
-  draget i utsikten och i sonarn, kortbordet, och ensamspelet: hur länge man väntar på ordern på mobilnät, om `kuba` går i 60× utan att
+  draget i utsikten och i sonarn, skrivbordet i hytten, och ensamspelet: hur länge man väntar på ordern på mobilnät, om `kuba` går i 60× utan att
   släpa efter, och om telefonen stänger sidan när minnet tryter (emuleringen har datorns processor och minne, `web/README.md`).
 
 - **Serverns last och trafik en vecka efter bytet** (M8.6, *den 27 december 2026 eller senare*; bytet lades ut
@@ -48,6 +48,15 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   bomberna (Karibien, botkaptenen, frö 413). Samma 14 lägen med ja till botten: 5 förlorade med rådet och 3 utan. Gäller också spelare.
 - **Vraket under jakt** (`nav.suggest.wreck`, `wreck_settle`): föreslås än när de har oss. Bara två förslag om att lägga sig vid vraket i
   mätningen 2026-12-22, så det är inte prövat om det skadar som den öppna botten gör.
+
+- **Efter hopslagningen till utläggning 7** (2026-12-24):
+  - Linux-referensbilderna för hytten, båtremsan och skrivbordet är från före H1: `tests/ci.py bilder=1`, och bilderna in i `web/client/bilder/referens/linux/`.
+  - `kontroll.py` mot baslinjen: stridslarmet och spaningen är ändrade, och spela sedan in en ny med `--spara`.
+  - Lasten på servern med alla fyra haven, medbåtarnas egna platser och passen samtidigt (`docs/SERVER.md` § 6): räknat 0,54 kärna på Macen, aldrig mätt i en körning.
+  - `varld.py takt` med medbåtarnas platser i hav med många frånvarande: jagad tid och förluster är bara mätta i hav med lediga platser.
+  - Backas utläggningen: version 6 läser inte sparformat 7 (`sim/state.py`). Bestäm före utläggningen vad som då görs med havens filer (kopiorna från före?).
+- **Beredskapen för ubåten** (2026-12-24): 6 av 16 torpeder i `duell-kort` kommer utan beredskap före, för att sonar inte är säker på klassen.
+- **`direktiv posten` mot styrkorna i Norska havet** (2026-12-24): de går fortare än vi, och starpom når dem i 4 av 48. Han säger det inte.
 
 ## Prova för hand (klienten)
 
@@ -103,9 +112,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   - Nya i frön 91–92, inget undantag: plottets ben och 29 s senare passets kurs åt andra hållet (bjorno fred och kris borta 91 21.53.04); upp i en
     öppning och 52 s senare ned till 60 m för nästa post (nord3 krig och kris ja 91 22.07.04); `anfall S-2` fem gånger på 56 min, ja varje gång
     (norska krig borta 91 20.19.02).
-  - Båten blir liggande i fart 0: den ligger på botten, navigatören föreslår periskopdjup för en fix och båten lättar, radarn driver
-    ned den till 60 m, och ingen föreslår fart (clyde krig ja frö 62 kl. 21.47 och 71 kl. 21.09; karibien krig ja frö 71 kl. 15.44).
-    I version 6 också mitt i uppgiften: `kurs mot fyrplatsen 3` läggs med fart 0, och båten ligger still på 40 m (clyde krig ja 91 kl. 22.05–22.20;
+  - Båten blir liggande i fart 0 mitt i uppgiften (det efter botten är rättat 2026-12-24, `nav.suggest.way`): `kurs mot fyrplatsen 3` läggs med fart 0, och båten ligger still på 40 m (clyde krig ja 91 kl. 22.05–22.20;
     larmet kom också i clyde fred, kris och krig ja 92, kris borta 91 och krig ja 83, som inte är lästa hela vägen).
   - `frakt`: titten i periskopet föreslås var femte minut fast sikten är 0,3 nm (karibien kris ja frö 13 och 21), och `sök`-kursen kommer
     en minut före lastens kurs åt andra hållet (frö 41, 42 och 23).
@@ -157,8 +164,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   till Poljarnyj … tidigast … (UTC)», «spärrad … : två egna båtar sänkta på ett dygn» och «ingen order och ingen tangent
   på 20 minuter …», i UTC som A2:s spärr: lokal tid i klienten i stället? (2) Takten: när en kapten lyfts till tid 5
   (eller inte räknas för att han inte gett order) säger inget honom varför havet går fortare än han bett om; en rad i
-  loggen eller i platsraden? (3) En kapten som sover i hytten (starpom har befälet) och inte rör något på 20 min tas
-  också till menyn, och väcks då inte av telefonen; ska den som sover undantas? (Han håller inte takten: han räknas
+  loggen eller i platsraden? (3) En kapten i hytten (starpom har befälet) och inte rör något på 20 min tas
+  också till menyn, och väcks då inte av telefonen; ska den som är i hytten undantas? (Han håller inte takten: han räknas
   inte efter 5 min utan order.) (4) `hemkallade.json` håller ägarens hela SHA-256 i ett dygn, som områdets sparfil.
 
 - **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) Det
@@ -207,8 +214,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   varit borta ett dygn sin plats).
 - **Första utläggningen med provet** (U2, 2026-12-22): läs jobbet `prov` i `pages` och bekräfta att boten var inne och att
   hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
-- Menyns referensbilder för Mac (SP2, 2026-12-23): den nya raden "Er båt och det som sparas" ändrar `meny-morka`, `meny-ljusa` och mobilvyns
-  två menybilder. `npm run bilder:uppdatera` på Macen.
 - Flytta båten på en riktig telefon (SP2, 2026-12-23): klistra in koden, och tangentbordet över rutan.
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
   dem, och de läggs i `web/client/bilder/referens/linux/`.
@@ -233,5 +238,3 @@ Inget just nu.
   gamla versionen). Radion borde välja den kontakt som ligger där staben sagt.
 - **Stoppet för fastnade djuproder ligger kvar:** clyde i krig frö 88 låg 78 min i fart 0 efter maskins eget `stopp`, hårt jagad.
   Ingen föreslår fart när rodren står på handstyrning igen.
-- **Bryts förbindelsen vid slutskärmen** går klienten in igen av sig själv och får en ny båt under den gamla rapporten. Rättas med
-  krisens gren (PR 20).
