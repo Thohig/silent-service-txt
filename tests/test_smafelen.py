@@ -253,3 +253,29 @@ def test_the_documentation_only_names_files_that_exist():
                for p in re.findall(r"`((?:sim|ui|tests|server|kalibrering|web)/[\w/.-]+\.(?:py|ts|json))`", d.read_text(encoding="utf-8"))
                if not (root / p).exists()}
     assert not missing
+
+
+# ------------------------------------------------------------------ provköraren, frö 2: råd som vänds och tjat
+def test_the_turn_away_from_land_is_not_reversed_while_we_are_still_turning(monkeypatch):
+    """Clyde i krig, slump: kurs 001 undan land, och två minuter senare, mitt i giren, kurs 093."""
+    from sim.stations.navigation import NavigationStation
+    g = _game()
+    nav, st, said = g.station(NavigationStation), g.boat.state, []
+    st.speed = st.ordered_speed = 8.0
+    monkeypatch.setattr(nav, "say", lambda type_, data=None, **k: said.append((type_, data["order"])) if type_ == "nav.suggest.land" else None)
+    monkeypatch.setattr(nav, "on_chart_land", lambda: False)
+    clear = {"best": 316.0}
+
+    def ahead(course=None):             # land rakt fram; åt två håll är det fritt, och det ena är djupast
+        c = round(st.course if course is None else course) % 360
+        return (90.0 if c == clear["best"] else 60.0 if c in (316, 136) else -5.0), 1.9
+    monkeypatch.setattr(nav, "chart_ahead", ahead)
+    st.course = st.ordered_course = 46.0
+    nav._land_watch()
+    assert said == [("nav.suggest.land", "kurs 316")]
+    g.world.time += 20
+    g.command("kurs 316")
+    g.world.time += 120
+    clear["best"] = 136.0                # härifrån är andra hållet lite djupare, men giren går fortfarande klar
+    nav._land_watch()
+    assert [o for _, o in said] == ["kurs 316"]
