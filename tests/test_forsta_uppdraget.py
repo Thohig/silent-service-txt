@@ -3,6 +3,7 @@ import json
 import random
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -204,6 +205,8 @@ def test_an_alarm_after_the_report_only_delays_the_end():
     _run(g, 900, until=lambda: "first.done" in _types(out))
     done = next(r for _, r in out if r.type == "first.done")
     assert done.data["better"] == "sändning" and done.data["good"] != "tyst"
+    solved = [(t, r) for t, r in out if r.type == "first.solved"]               # men att det är löst får han veta medan det pågår
+    assert len(solved) == 1 and solved[0][0] < next(t for t, r in out if r.type == "first.done") and done.data["solved"]
 
 
 def test_the_wrong_ship_and_the_staff_says_so():
@@ -306,3 +309,158 @@ def test_it_is_offered_soon_after_the_trial_is_ended():
     t = g.now
     _run(g, 120, until=lambda: "first.offer" in _types(out))
     assert "first.offer" in _types(out) and g.now - t <= 60
+
+
+# ------------------------------------------------------------------ granskningens fynd
+def _alarm(g, type, **data):
+    """Som om en station gett larmet `type` nu."""
+    _xo(g)._on_report(SimpleNamespace(t=g.now, report=SimpleNamespace(type=type, alarm=True, data=data)))
+
+
+@pytest.mark.parametrize("seed", [24, *(pytest.param(s, marks=pytest.mark.slow) for s in (9, 13, 14, 15))])
+def test_nobody_wants_us_on_the_bottom_while_starpom_goes_through_it(seed):
+    g = forsta_uppdraget.epoch_game("clyde", seed, boats=3, phase="fred")
+    out, bad = _listen(g), []
+    g.bus.subscribe(ReportDelivered, lambda e: bad.append(g.clock_str()) if e.report.type == "nav.suggest.settle"
+                    and _xo(g).active and not g.knowledge.hunted(g.now) else None)
+    g.station(HarborOfficer).welcome(list(OFFERS))
+    _run(g, 3600, lambda k: "nej" if k in OFFERS[:2] else "ja", until=lambda: {"first.done", "first.solved", "first.lost"} & set(_types(out)))
+    assert not bad and "first.lost" not in _types(out) and {"first.done", "first.solved"} & set(_types(out)), _types(out)[-10:]
+
+
+@pytest.mark.parametrize("wait", [90, 200])
+def test_a_slow_reader_still_says_yes_to_the_question(wait):
+    g, out = _sea(seed=3)
+    g.station(HarborOfficer).welcome(["första uppdraget"])
+    _run(g, 300, until=lambda: "first.offer" in _types(out))
+    _run(g, wait)
+    s = g.active_suggestion()
+    assert s is not None and s[0] == "första uppdraget" and not g.knowledge.order_tasks & F.TASKS
+    g.command("ja")
+    _run(g, 60, until=lambda: _xo(g).active)
+    assert _xo(g).active
+
+
+def test_an_unanswered_question_does_not_hold_the_staff_for_ever():
+    g, out = _sea(seed=3)
+    g.station(HarborOfficer).welcome(["första uppdraget"])
+    _run(g, 900, until=lambda: g.scenario.theatre.assignment(g.boat).told_t is not None)
+    assert _task(g) is not None and _task(g).kind != "första" and _types(out).count("first.offer") == 1
+
+
+@pytest.mark.parametrize("asked", [False, True])            # på väg till kaptenen, eller redan ställd
+def test_the_question_is_withdrawn_when_yes_would_mean_no_and_comes_again(asked):
+    g, out = _sea(seed=3)
+    ho = g.station(HarborOfficer)
+    ho.welcome(["första uppdraget"])
+    _run(g, 300, until=lambda: "first.offer" in _types(out) if asked else ho.offered is not None)
+    _alarm(g, "sonar.splash")
+    _run(g, 20)
+    s = g.active_suggestion()
+    assert (s is None or s[0] != "första uppdraget") and _types(out).count("first.offer") == asked and ho.showing()
+    _run(g, 420, lambda k: "ja" if k == "första uppdraget" else None, until=lambda: _xo(g).active)
+    assert _xo(g).active and "first.refused" not in _types(out)
+
+
+def test_starpom_does_not_ask_when_the_staff_has_nothing(monkeypatch):
+    g, out = _sea(seed=3)
+    monkeypatch.setattr(type(g.scenario.theatre), "_first_way", lambda *a: None)
+    g.station(HarborOfficer).welcome(["första uppdraget"])
+    _run(g, 300, until=lambda: g.scenario.theatre.assignment(g.boat).told_t is not None)
+    assert "first.offer" not in _types(out) and _task(g) is not None and _task(g).kind != "första"
+
+
+def test_asking_the_staff_lays_nothing_out():
+    for area in ("karibien", "nord3"):
+        g, _ = _sea(area)
+        _run(g, 10)
+        ships, tasks, n = len(g.world.contacts), len(g.scenario.theatre.tasks), g.scenario.theatre.assignment(g.boat).n
+        assert g.station(PassageStation).first_ready()
+        assert (len(g.world.contacts), len(g.scenario.theatre.tasks), g.scenario.theatre.assignment(g.boat).n) == (ships, tasks, n)
+
+
+def test_an_answered_shoal_is_no_danger():
+    g, _ = _started()
+    _alarm(g, "nav.suggest.shoal")
+    _run(g, 5)
+    assert _xo(g).active
+    g, _ = _sea()
+    _run(g, 30)
+    _alarm(g, "nav.suggest.shoal")
+    assert _xo(g)._refusal() is None
+    g.suggestion, g.suggestion_alarm = ("djup 40", "", g.now), True             # … men obesvarat är det det
+    assert _xo(g)._refusal() == "trouble"
+
+
+def test_no_to_the_lead_ends_it():
+    g, out = _started("nord3", 1)
+    _run(g, 1200, lambda k: "nej", until=lambda: not _xo(g).active)
+    _run(g, 10)
+    assert not _xo(g).active and "first.another_time" in _types(out)
+    assert g.now - _xo(g).begun_t <= 900 and _xo(g).overview_items() == [] and _xo(g).concerns() == []
+
+
+def test_the_ship_right_over_us_is_a_dive_not_the_end():
+    g, out = _started()
+    xo = _xo(g)
+    _run(g, 3600, _yes(g), until=lambda: xo.photo is not None)
+    assert xo.photo is not None
+    _alarm(g, F.COLLISION, designation=xo.target)
+    g.command("djup 40")
+    t = g.now
+    _run(g, F.PASSES_S - 20, _yes(g))
+    assert xo.active and g.boat.state.ordered_depth == 40
+    assert [r.data["part"] for at, r in out if r.type == "first.step" and at > t] == ["undan"]
+    _run(g, 900, _yes(g), until=lambda: "first.done" in _types(out) or "first.solved" in _types(out))
+    assert {"first.done", "first.solved"} & set(_types(out))
+    h, _ = _started()
+    _alarm(h, F.COLLISION, designation="S-99")                                  # ett annat fartyg är en fara som förut
+    _run(h, 5)
+    assert not _xo(h).active
+
+
+@pytest.mark.parametrize("away", [5, 1200])
+def test_a_captain_who_comes_back_is_told_once_that_it_still_stands(away):
+    g, out = _started()
+    _run(g, 60)
+    n = len(out)
+    g.command("starpom har befälet")
+    _run(g, away)
+    assert not _xo(g).active and not [r.type for _, r in out[n:] if r.type.startswith("first.")]
+    g.command("jag har befälet")
+    _run(g, 200, until=lambda: "first.still" in _types(out))
+    assert "första" in g.knowledge.order_tasks and _types(out).count("first.still") == 1
+    g.command("ja")
+    _run(g, 60, until=lambda: _xo(g).active)
+    assert _xo(g).active and not _xo(g).away
+    _run(g, 300)
+    assert _types(out).count("first.still") == 1
+
+
+def test_the_question_says_how_long_it_takes_under_the_ice():
+    g, out = _sea("nord3", 1)
+    g.station(HarborOfficer).welcome(["första uppdraget"])
+    _run(g, 300, until=lambda: "first.offer" in _types(out))
+    offer = next(r for _, r in out if r.type == "first.offer")
+    assert "en timme eller mer" in offer.text and "halvtimme" not in offer.text
+    assert "halvtimme" in F.PHRASES["first.offer"]({})
+
+
+def test_the_plot_can_answer_when_starpom_says_ask_it():
+    for area, seed in (("karibien", 2), ("karibien", 3), ("norska", 2)):
+        g, out = _started(area, seed)
+        _run(g, 1500, until=lambda: _xo(g).part == "fråga")
+        assert _xo(g).part == "fråga"
+        _run(g, 20, until=lambda: g.active_suggestion() is not None and g.active_suggestion()[0] == _xo(g).target)
+        g.command(_xo(g).target)
+        _run(g, 15)
+        assert "plot.few_bearings" not in _types(out)
+
+
+def test_the_last_words_do_not_say_the_staff_answered_when_it_has_not():
+    xo = _xo(_sea()[0])
+    assert xo._good(False) == "tyst"
+    xo.fast = True
+    assert xo._good(False) == "sänt" and xo._good(True) == "rapport"
+    d = {"good": "sänt", "better": "själv", "minutes": 20, "reply": False, "ice": False}
+    assert "fick svaret" not in F.PHRASES["first.done"](d)

@@ -75,8 +75,21 @@ class FirstTaskMixin:
         give_way(self, world, a)
         return None, self.deliver(world, boat)
 
+    def first_ready(self, world: World, boat: OwnShip, x: float, y: float) -> bool:
+        """Kan staben lägga ut uppdraget nu, så som det ser ut runt båten? `x`, `y`: läget så som den själv vet det. Lägger inte ut något."""
+        if self.no_first(world, boat) is not None:
+            return False
+        if self.under_ice:
+            return world.env.ice is not None and self._ice_spot(world, boat, x, y) is not None
+        return self._first_way(world, boat, random.Random(f"första:{boat.id}:{world.time}")) is not None
+
     def _first_task(self, world: World, boat: OwnShip) -> Task | None:
         rng = random.Random(f"första:{boat.id}:{world.time}")
+        way = self._first_way(world, boat, rng)
+        return None if way is None else self._own(world, boat, FIRST, [self._sail_past(world, rng, way, FIRST_KN)], world.time + FIRST_MAX_S)
+
+    def _first_way(self, world: World, boat: OwnShip, rng: random.Random) -> Any:
+        """Vägen fartyget ska gå, None: här finns ingen plats för ett lugnt uppdrag nu."""
         foes = [v.state for v in world.enemy_ships if v.kind in WARSHIPS and not v.sunk]
         others = [b.state for b in self.busy_places(world, boat)]
         o, spots = boat.state, []
@@ -94,8 +107,7 @@ class FirstTaskMixin:
                 x, y = way[0]
                 if any(distance(x, y, s.x, s.y) < clear for s in foes) or any(distance(x, y, s.x, s.y) < FIRST_APART_NM for s in others):
                     continue
-                v = self._sail_past(world, rng, way, FIRST_KN)
-                return self._own(world, boat, FIRST, [v], world.time + FIRST_MAX_S)
+                return way
         return None
 
     def _judge_first(self, world: World, boat: OwnShip, a: Assignment) -> None:
