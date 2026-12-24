@@ -776,7 +776,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         new = [t for t in k.telegrams[self._telegrams_seen:] if t.kind == "telegram"]
         self._telegrams_seen = len(k.telegrams)
         for t in new:
-            turned = recalled or t.world is not None and t.world.phase in TURNED
+            turned = recalled or t.world is not None and t.world.about_phase and t.world.phase in TURNED
             self._wake("question", {"kind": "telegram", "number": t.number, **({"turned": True} if turned else {})})
 
     def _recall_watch(self) -> None:

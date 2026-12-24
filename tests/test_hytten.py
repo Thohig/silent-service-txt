@@ -447,12 +447,12 @@ def test_nar_starpom_ringer(g, ring, kind, level, rings):
     assert g.status().notes                 # lappen ligger där i alla fall
 
 
-def telegram(g, phase=None, tasks=None):
+def telegram(g, phase=None, tasks=None, **fleet):
     """Ett telegram från staben, som radion lägger det i kunskapen."""
     from sim.radiogram import RadioMessage
     from sim.world_map import FleetWord
     g.station(RadioStation).relayed(RadioMessage("FRÅN HUVUDSTABEN.", {} if tasks is None else {"tasks": tasks},
-                                                 world=None if phase is None else FleetWord(phase)), via="vlf")
+                                                 world=None if phase is None else FleetWord(phase, **fleet)), via="vlf")
 
 
 @pytest.mark.parametrize("ring", ["fara", "örlog"])
@@ -470,6 +470,23 @@ def test_vandpunkten_och_hemkallelsen_ringer_alltid(g, ring, phase, recalled, ri
     assert (g.status().phone == "ring") == (rings or ring == "örlog")
     assert g.time_scale == (1 if rings or ring == "örlog" else 60)
     assert [t for _, t in xo(g).notes].count("Telegram från staben, mottagning nummer 1.") == 1
+
+
+@pytest.mark.parametrize("phase", ["krig", "avtal"])
+def test_ett_telegram_om_en_kamrat_ringer_inte_som_vandpunkten(g, phase):
+    """Stabens telegram om båtarna i andra hav har alltid läget med sig: efter krigsutbrottet ringde vart och ett."""
+    from sim.world_map import FleetBoat
+    for order in ("gå hytten", "direktiv ring fara", "tid till kontakt"):
+        g.command(order)
+    run(g, 5)
+    telegram(g, phase, boats=(FleetBoat("B-77", "clyde"),))
+    telegram(g, phase, gone=("B-77",))
+    run(g, 12)
+    assert g.status().phone != "ring" and g.time_scale == 60
+    assert sum("Telegram från staben" in t for _, t in xo(g).notes) == 2
+    telegram(g, phase)                      # vändpunkten själv ringer också om ett sådant telegram hann före
+    run(g, 12)
+    assert g.status().phone == "ring" and g.time_scale == 1
 
 
 def test_uppgiften_slutar_i_centralen_och_resten_star_kvar(g):
