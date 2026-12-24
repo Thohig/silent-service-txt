@@ -586,7 +586,7 @@ describe("spelaren i världen (M5.2)", () => {
     expect(logg.at(-1)).toBe("nere området stängdes 1");
   });
 
-  it("slutet är läst och havet stängt: menyn får veta det, och ett nytt inträde glöms inte som läst (SF1 + SP2)", () => {
+  it("slutet är läst och havet stängt: menyn får veta det, och kvittensen glöms bara för sin server (SF1)", () => {
     const { a, sockets, minne } = upp({ op: "enter", area: "clyde", player: "spelarens-nyckel-123456" });
     const stangs = vi.fn();
     (a as unknown as { lyssnare: Lyssnare }).lyssnare.stangs = stangs;
@@ -596,7 +596,6 @@ describe("spelaren i världen (M5.2)", () => {
     sockets[0]!.tar(JSON.stringify({ stangt: { omrade: "clyde", till: 7200 } }));
     expect(stangs).toHaveBeenCalledWith({ omrade: "clyde", till: 7200 });
     expect(sockets[0]!.readyState).toBe(1);                                  // inget fel: han läser vidare
-    // båten har flyttats hit: den gamla kvittensen gäller den förra båten, inte den som kom
     slutLast(minne, "ws://x/k114");
     expect(minne.getItem("k114.slutlast")).toBe("ws://x/k114");
     glomSlutLast(minne, "ws://annan/k114");

@@ -172,8 +172,6 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   (`stations/maneuver_trial.py`) erbjuds av starpom ombord, en gång per spelare (klienten minns, `erbjud`).
 - **Spelarnas text** (SP1, `docs/SERVER.md` § 3): journalen har orderna bara så långt bak som den äldsta kopian (`Area._forget_text`), arkivet
   har ingen text (`sparande.without_text`), händelseloggen gallras efter 30 dygn. Inget nytt som en kapten skriver sparas utan att det står där.
-- **Båten till en annan webbläsare** (SP2, `server/flytten.py`, `docs/SERVER.md` § 3): en engångskod. Spelarens märke på servern är alltid den första
-  nyckelns SHA-256: i lobbyn `Server._me(player)`, aldrig `owner(player)`, och till havet skickas det som `agare`. Koden och nyckeln skrivs aldrig någonstans.
 - **Staben väljer havet** (IN1, `server/intradet.py`: alla regler och konstanter): menyns "Gå in i världen". Menyn visar, `Server._staff_sends`
   avgör. Ett nytt skäl att stänga ett hav för en spelare: in i `Server._shut` och klientens `stangdaHav` (`meny.ts`), bara där.
 - **Platserna i världen** (7.10): åtta båtar per område (`omrade.BOATS`, står i sparfilerna: höj aldrig utan migrering, då börjar
