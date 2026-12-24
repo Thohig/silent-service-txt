@@ -23,3 +23,15 @@ Grenen `claude/cool-rubin-nsnlc3` (`56fb8e5`; klientens sista ändring `6572fc4`
 - **Återskapas:** `skript/omrostning.py` (frågan t=0, omröstningen t=33, `ja` t=63).
 - **Orsak:** båda använder ordern `staben ja`; `sim/stations/radio/moves.py`, `_answer_staff`, tar alltid omröstningen först.
 - **Rättelse:** skilj svaren åt: förslagets order namnger det den gäller, eller radion frågar vilken när båda väntar.
+
+### 3. Avledningen blir nästan aldrig av i Norska havet, fast båda säger ja
+- **Spelaren:** staben frågar om avledningen, båda svarar ja inom en halv minut, och 10 s senare kommer "DET BLIR INGET
+  GEMENSAMT UPPDRAG". Nästa fråga kommer tidigast tre timmar senare. I fred är avledningen det staben frågar om först i
+  Norska havet (konvojen finns bara i krig), så det första de två kaptenerna möter där är nästan alltid ett avslag.
+- **Återskapas:** `skript/avled2.py` (norska, fred, frö 31 och 35; 14 sjömil isär). `skript/blir_det.py 21-26 3` räknar:
+  Norska havet 23 av 24 frågor utan uppdrag, Karibien 4 av 24. Vakten blev av varje gång den frågades.
+- **Orsak:** `_coop_possible` (`sim/samarbete.py:138-153`) prövar bara att ett upplägg kunde läggas ut, inte att avledaren
+  får en plats. Styrkan läggs 13–15 sjömil bort, ofta på andra sidan huvudbåten och 27–29 från avledaren, och
+  `_decoy_place` når högst 10 + 16 = 26. I andra frön går upplägget inte att lägga ut alls (`_setup_task` ger None).
+- **Rättelse:** pröva platsen innan staben frågar, lägg styrkan så att avledaren når, eller ta ett annat gemensamt
+  uppdrag (vakten) när det valda inte går.
