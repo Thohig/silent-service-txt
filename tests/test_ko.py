@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 import ko  # noqa: E402
 
+pytestmark = pytest.mark.slow       # riktiga repon och trådar: 1–3 s var (tests/valj.py och Actions kör dem)
+
 
 def git(cwd, *a, ok=True):
     r = subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@x", *a], cwd=cwd, capture_output=True, text=True)

@@ -237,6 +237,19 @@ def test_the_code_is_followed_in_every_step():
     assert av({"a": "1"}).av([beroenden.NAMN_ALLA]) != av({"a": "1", "docs/b": "1"}).av([beroenden.NAMN_ALLA])
 
 
+def test_a_process_in_a_test_file_stays_there_unless_it_can_be_shared():
+    kallor = {"tests/test_a.py": "def hjalp(): pass", "tests/test_b.py": "from tests.test_a import hjalp",
+              "tests/test_c.py": "from tests.test_b import hjalp"}
+    def oklar(fil, lasare, **byt):
+        k = {**kallor, **{f"tests/{n}.py": v for n, v in byt.items()}}
+        return beroenden.beror(beroenden.Kod(k, k.__getitem__), fil, [], lasare) is None
+    a = {"tests/test_a.py": ["process"]}
+    assert oklar("tests/test_a.py", a) and not oklar("tests/test_b.py", a) and not oklar("tests/test_c.py", a)
+    for minns in ("import functools\n@functools.cache\ndef hjalp(): pass", "@pytest.fixture(scope='session')\ndef hjalp(): pass",
+                  "p = None\ndef hjalp():\n    global p", "p = subprocess.Popen(['x'])"):
+        assert oklar("tests/test_b.py", a, test_a=minns) and oklar("tests/test_c.py", a, test_a=minns), minns
+
+
 def test_an_unclear_table_makes_the_test_unclear():
     kod = beroenden.Kod(KALLOR, KALLOR.__getitem__)
     assert beroenden.beror(kod, "tests/test_a.py", [], {"sim/b.py": ["process"]}) is None
@@ -274,6 +287,10 @@ def litet_repo(tmp_path_factory):
     (d / "tests" / "test_z.py").write_text(
         "import multiprocessing\ndef f():\n    pass\n"
         "def test_spawn():\n    p = multiprocessing.get_context('spawn').Process(target=f)\n    p.start()\n    p.join()\n")
+    (d / "sim" / "startar.py").write_text("import subprocess, sys, threading\ndef kor():\n    subprocess.run([sys.executable, '-c', ''], check=True)\n"
+                                         "def trad():\n    t = threading.Thread(target=kor)\n    t.start()\n    t.join()\n")
+    (d / "tests" / "test_v.py").write_text("from sim import startar\ndef test_trad():\n    startar.trad()\n")
+    (d / "tests" / "test_w.py").write_text("from sim import startar\ndef test_utan():\n    assert startar.kor\n")
     (d / "tests" / "test_dor.py").write_text("import os\ndef test_dor():\n    os._exit(3)\n")
     return d
 
@@ -300,6 +317,17 @@ def test_every_outcome_and_everything_read_is_written_down(litet_repo, n):
     k = beroenden.Kod(las, las.__getitem__)
     assert "sim/tabell.json" in beroenden.beror(k, "tests/test_x.py", [], r["lasare"])
     assert beroenden.beror(k, "tests/test_y.py", [], r["lasare"]) is None  # en process i filen: hela filen är oklar
+
+
+def test_a_process_marks_the_tests_that_start_it_and_not_all_that_import_the_module(litet_repo):
+    """Också ur en tråd, där testfilen inte syns i anropen. Startar conftest den kan den vara allas."""
+    kod, r = _kor(litet_repo, "-n0", "tests/test_v.py", "tests/test_w.py")
+    las = {f: (litet_repo / f).read_text() for f in ("sim/__init__.py", "sim/startar.py", "tests/test_v.py", "tests/test_w.py")}
+    k = beroenden.Kod(las, las.__getitem__)
+    assert kod == 0 and r["tester"]["tests/test_v.py::test_trad"]["oklart"] and not r["tester"]["tests/test_w.py::test_utan"]["oklart"]
+    assert beroenden.beror(k, "tests/test_v.py", [], r["lasare"]) is None
+    assert "sim/startar.py" in beroenden.beror(k, "tests/test_w.py", [], r["lasare"])
+    assert beroenden.beror(k, "tests/test_w.py", [], {**r["lasare"], "tests/conftest.py": ["process"]}) is None
 
 
 def test_a_worker_that_dies_is_never_green(litet_repo):

@@ -33,6 +33,7 @@ NAMN_ALLA = "namn:alla"
 KATALOG = "kat:"                    # allt under en katalog: `kat:web/`
 
 _FINNS = re.compile(r"\.exists\(|\bis_file\(|\bis_dir\(|\.l?stat\(|os\.path\.|\baccess\(|\bwhich\(")
+_MINNS = re.compile(r"cache|\bglobal\b|scope\s*=\s*[\"'](session|package)|(?m:^\w[^\n(]*=.*(Popen|Process|Pool)\()")
 _MODUL = re.compile(r"^[A-Za-z_]\w*(\.\w+)+(:\S*)?$")
 
 
@@ -125,6 +126,11 @@ class Kod:
         self._direkt[fil] = frozenset(ut), bool(_FINNS.search(text)), docs
         return self._direkt[fil]
 
+    def kan_dela(self, fil: str) -> bool:
+        """Kan en process som `fil` startat nå tester i andra filer? En testfil som andra importerar hjälpare ur startar
+        en ny åt var och en (märkt på deras egen fil), om den inte minns något mellan testerna. Allt annat: ja."""
+        return not fil.startswith("tests/test_") or fil not in self.filer or bool(_MINNS.search(self.las(fil)))
+
     def slutet(self, fil: str) -> frozenset[str]:
         """Allt `fil` når, med sig själv; `NAMN` när något av det frågar vilka filer som finns."""
         if fil not in self._slutet:
@@ -195,12 +201,15 @@ class Lyssnare:
         self._av = True
 
     def _startad(self) -> None:
+        """Testet som går är oklart, och hela dess testfil (en fixtur kan dela processen mellan testerna). Hjälpfiler i `tests/` som
+        startar den också: där kan den vara delad mellan flera testfiler. Spelets egna moduler märks bara utanför testerna:
+        annars blev varje test som når `server/omrade.py` oklart för att ett enda test startar ett område."""
         self.process = True
-        for f in self._ramar()[0]:                      # i en fixtur som flera tester delar: hela testfilen är oklar
-            if f.startswith("tests/test_"):
-                self.lasare.add((f, "process"))
-                return
-        self.lasare.update((f, "process") for f in self._ramar()[0][:1])
+        ramar = self._ramar()[0]
+        tester = {f for f in ramar if f.startswith("tests/")}
+        if self.test is not None:
+            tester.add(self.test.split("::")[0])
+        self.lasare.update((f, "process") for f in tester or ramar[:1])
 
     def _inom(self, vag) -> str | None:
         """Vägen från roten, eller None utanför repot (och i det som inte är spelets)."""
@@ -271,12 +280,12 @@ class Lyssnare:
 
 def beror(kod: Kod, testfil: str, egna: Iterable[str], lasare: dict[str, Iterable[str]]) -> frozenset[str] | None:
     """Allt ett test beror på, None när det är oklart. `lasare`: fil ⇒ det den läst i något test i körningen."""
-    ut, nya = set(), {*kod.slutet(testfil), *egna}
+    ut, nya = set(), {*kod.slutet(testfil), *egna, *lasare.get("tests/conftest.py", ())}   # conftests fixturer är allas
     while nya:
         ut |= nya
         fler: set[str] = set()
         for f in nya:
-            fler |= set(lasare.get(f, ()))
+            fler |= {v for v in lasare.get(f, ()) if v != "process" or f == testfil or kod.kan_dela(f)}
             if f.endswith(".py") and f in kod.filer:
                 fler |= kod.slutet(f)
         nya = fler - ut
