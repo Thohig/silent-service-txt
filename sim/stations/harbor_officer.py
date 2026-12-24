@@ -311,6 +311,8 @@ class HarborOfficer(Station):
             else:
                 self._tour_step()
             return
+        if trials.active:
+            self.offer_t = self.now + TRIAL_OFFER_S         # nästa fråga strax efter provet
         if not self.offers or self.now < self.offer_t or trials.active or self._starpom_leads() or self.game.active_suggestion() is not None \
                 or trials.trouble(self.now - CALM_S):
             return
