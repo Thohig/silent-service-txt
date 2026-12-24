@@ -235,6 +235,13 @@ def test_the_way_home_is_never_so_fast_that_we_cavitate(monkeypatch):
     assert nav.exit_order(180.0, 14.0) == ("kurs 180, turbin, fart 8", 8)
 
 
+@pytest.mark.parametrize("depth, speed, want", [(18.0, 5.0, 6), (0.0, 5.0, 6), (18.0, 6.0, None), (100.0, 7.0, None)])
+def test_the_way_home_in_shallow_water_still_gets_a_speed(depth, speed, want, monkeypatch):
+    """I 5 knop på 18 meter sade navigatören inget alls på väg hem: gränsen räknades från farten som inte kaviterar där (6)."""
+    g, _, nav = _called_home(monkeypatch, depth=depth, speed=speed)
+    assert nav.exit_order(180.0, 14.0)[1] == want
+
+
 @pytest.mark.parametrize("where", ["kön", "väntande", "obesvarat", None])
 def test_sonar_does_not_ask_for_a_turn_while_an_advice_on_the_course_stands(where, monkeypatch):
     """Nord-3, hemkallade: navigatörens "kurs 270" och sonars gir kom samma sekund, och efter lyssningen ville sonar tillbaka till

@@ -227,7 +227,7 @@ class ExitMixin:
             return f"kurs {fmt_course(c)}", None
         # inte så fort att maskin genast ber om en knop mindre: grunt kaviterar vi redan i marschfart
         kn = min(EXIT_TRANSIT_KN, int(cavitation_speed(min(self.ship.depth, self.ship.ordered_depth))))
-        if dist > EXIT_TRANSIT_NM and self.ship.ordered_speed < kn - 1 and \
+        if dist > EXIT_TRANSIT_NM and self.ship.ordered_speed < min(kn, EXIT_TRANSIT_KN - 1) and \
                 not k.threat_held() and not k.hunted(self.now):
             return f"kurs {fmt_course(c)}, turbin, fart {kn}", kn
         if self.ship.ordered_speed < EXIT_QUIET_KN:
