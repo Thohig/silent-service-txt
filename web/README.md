@@ -28,18 +28,20 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
   innan den går in i världen (`client/src/kortfil.ts`); går det inte skickar servern kortet. Lokalt utan `bygg.py`:
   `uv run python web/kortfiler.py web/client/dist`.
 - Sjökortets omgivning och detaljer (SK1, SK2), egna filer bredvid kortet, som servern inte vet något om. Klienten
-  (`client/src/sjokortsdata.ts`) hämtar dem när kaptenen slår upp kortet, aldrig med startsidan (12–24 kB per hav packat, detaljerna 1–5);
+  (`client/src/sjokortsdata.ts`) hämtar dem när kaptenen slår upp kortet, aldrig med startsidan (17–27 kB per hav packat, detaljerna 1–5);
   utan dem ritas kortet som förut.
   - `omgivning.py`: engångsskriptet som gör `omgivning/<område>.json`, kusten och de grova djupen 300 sjömil åt varje håll.
     **Källan är Natural Earth 1:10 000 000**, version 5.2.0-pre (`nvkelso/natural-earth-vector`, commit
     `ca96624a56bd078437bca8184e78163e5039ad19`): land, småöar och djupkurvor, allmän egendom (public domain, inga villkor).
     Körs om när ett områdes fasta kort får en ny kust, och bara då:
     `uv run --with shapely --with contourpy python web/omgivning.py <mapp>/geojson [område …]`.
+    Det ej sjömätta (`omatt`) och de grova djupsiffrorna (`lod`) räknas ur samma utdrag. Bara de två, utan att göra om utdragen:
+    `… python web/omgivning.py --tillagg <land-10m.json> [område …]`, med kusten ur npm-paketet `world-atlas` 2.0.2 (Natural Earth 4.1.0 1:10 000 000, allmän egendom).
   - `kortnamn.json`: namnen, handelslederna, vägarna till grannhaven och noterna, skrivna för hand; missvisningen är IGRF för 1962.
   - `sjokortsfiler.py`: gör `sjokort/` ur utdragen, namnen och sjökortet (djupsiffrorna, tonerna, bottens slag). Körs av
     `bygg.py`; lokalt `uv run python web/sjokortsfiler.py web/client/dist`. `tests/test_sjokortsfiler.py`.
   - `client/mat_kortet.mjs`: mäter hur länge kortet tar att rita på en dator och en telefon med fyra gånger långsammare processor, eller
-    (`--bild mapp`) tar bilder av alla haven. Filens början säger hur.
+    (`--bild mapp`) tar bilder av alla haven (`--skarmar dator,telefon,liggande`; `--historia N` mäter med en lång historia). Filens början säger hur.
 - `worker.py`, `sim_paket.py`: ensamspelet i workern (se nedan).
 - `typer.py`, `fixturer.py`, `exportera.py`: klientens kontrakt (`src/kontrakt.ts`), fixturerna och `src/ord.json`
   (spelets texter och tabeller ur `sim/` och `ui/`).
