@@ -28,6 +28,7 @@ att  -
 auktoriserad  authoriz
 av  of|by|from|off
 avgång  depart|sail
+avledning  diver
 avlösning  relie|relay|shift
 avslå  den|refus|turn down
 avvisar  reject|refus
@@ -41,6 +42,7 @@ befäl  command|conn
 befälhavare  commander|commanding officer|captain
 begär  request|ask
 behöver  need|having
+behövs  need
 bekräfta  confirm|acknowledg
 bekämpa  engag|fought|attack|fight
 beordra  order
@@ -52,6 +54,7 @@ bevakar  guard|watch|patrol
 bevakning  patrol|guard|surveill|watch
 beviljas  grant|approv
 bild  picture
+blir  will|be
 blockad  blockade
 blockadlinje  blockade line
 botten  bottom
@@ -79,13 +82,16 @@ dess  its
 det  it|there|the|this|that
 dit  there
 djup  depth|deep
+dra  draw
 dragit  withdrawn|pulled|drawn
+drar  draw
 driver  drift|driv
 drivstation  drift station|station
 dygn  day|clock
 dyk  div|submerg
 där  there|where
 därefter  then|after|thereafter
+då  then
 efter  after|astern|for
 egen  own
 eget  own
@@ -96,6 +102,7 @@ eller  or
 en  a|an|one|another
 endast  only
 enligt  according|by|as|per
+ensam  alone
 er  you
 era  your
 ert  your
@@ -127,6 +134,7 @@ fortsätt  continu|proceed|carry
 fotografera  photograph|picture
 fraktfartyg  freighter|cargo ship
 fram  forward|ahead|until|up|toward|through
+framförd  passed
 framme  there|arriv|reach
 fria  free|clear
 fråga  question|ask
@@ -154,6 +162,7 @@ förrän  until|before
 först  first|only
 förstärkt  reinforc|strengthen
 försvarsminister  secretary defense|defense
+gemensam  joint
 genom  through|by|via
 genomför  carry|conduct|perform|execut
 genomförda  complete|carried|conducted
@@ -183,6 +192,7 @@ hem  home|recall
 hemkalla  recall
 hemligt  secret
 hit  here
+hjälp  help
 huvudstab  main staff|staff
 huvudstyrk  main force
 hydrofon  hydrophone
@@ -222,6 +232,7 @@ isflyget  ice reconnaissance|aircraft
 isle  isle
 isö  ice island
 ja  yes
+jag  i am
 jagade  hunted|chased
 jagar  hunt|chas
 jagare  destroyer
@@ -281,6 +292,7 @@ lyssn  listen
 lyssningsövning  listening exercise
 läge  position|situation
 lägesrapport  position report|report
+lägg  take|lie
 lämna  leave|leaving|giv
 lämnat  left
 längre  longer
@@ -347,6 +359,7 @@ närmare  closer|nearer|within
 närmast  nearest|next|closest
 nästa  next
 nät  net
+nås  reach
 nått  reached|got
 nödsignal  distress
 nödvändig  necessary|needed|required
@@ -436,14 +449,16 @@ sett  seen|sight
 severomorsk  severomorsk
 sicksacka  zigzag
 sida  side
+sig  itself|its
 signal  signal
 signalera  signal|dropp
 signalsjunkbomb  signal depth charge|signal charge
+sikte  sight
 sin  its|their|his|her|your
 sina  its|their|his|her
 sitt  its|their
 sjunkbomb  depth charge
-själv  self
+själv  self|yourself
 sjöfart  shipping|traffic
 sjökort  chart
 sjömil  mile
@@ -466,12 +481,13 @@ små  small
 som  as|that|which|who|like|turning|for|time|to
 sonar  sonar
 sovjet  soviet
-spana  reconnoit|search|look|recon|patrol
+spana  reconnoit|search|look|recon|patrol|scout
 spaning  reconnai
 spaningsflyg  reconnaissance
 spaningsfoto  reconnaissance
 spaningsplan  reconnaissance
 spela  record
+spärr  barrier
 stab  staff
 stark  strong|heav
 starpom  starpom
@@ -523,6 +539,7 @@ till  to|for|until|at|into|another|more|of|on
 till ankars  at
 tillfälle  opportunit|schedule|occasion|chance
 tills  until
+tillsammans  together
 tilltagande  increas|grow|freshen|ris
 tillåt  allow|permit|authoriz
 timm  hour
@@ -578,6 +595,7 @@ utom  except|outside|but|beyond
 vak  polynya
 vakar  polynya
 vakt  watch|guard
+vakten  picket
 vakthavande  watch|duty
 vaktjournal  log
 vapen  weapon|arm

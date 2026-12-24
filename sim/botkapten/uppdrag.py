@@ -189,6 +189,18 @@ class Fyrarna(Uppdrag):
         return k.plats is not None and k.plats_nm <= 2.0
 
 
+class Avledning(Uppdrag):
+    """Platsen att sända ifrån (KM2): dit, upp, den fulla rapporten, och bort."""
+    ord = "dra fienden till oss"
+    framme_nm = 2.5
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        return True if f.typ == "radio.suggest.decoy" and not lage.jagade else super().svar(k, lage, f)
+
+    def ser_malet(self, lage: Lage) -> bool:
+        return False
+
+
 class Raken(Uppdrag):
     """Upp genom isen (9.5): navigatören letar råken vid platsen, upp i ytläge och rapport."""
     ord = "gå upp genom isen"
@@ -251,7 +263,7 @@ class Overfart(Uppdrag):
 
 
 UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Undkom(), Svansen(), Duell(), Ovningsduell(), Inspelning(), Fyrarna(),
-                                 Raken(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
+                                 Raken(), Avledning(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
 
 
 def tolka(order: tuple[str, ...]) -> Uppdrag:

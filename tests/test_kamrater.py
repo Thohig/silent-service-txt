@@ -93,7 +93,7 @@ def test_a_task_solved_at_sea_is_news_first_when_the_boat_has_reported(result):
     _report(w, a, events=())                        # före: säger inget
     w.time += 600
     if result == "sänkt":                           # hela vägen från uppgiften till telegrammet
-        task = SimpleNamespace(kind="anfall", name="konvojen", targets=[SimpleNamespace(sunk=True, kind="transport", id="T1")])
+        task = SimpleNamespace(n=99, kind="anfall", name="konvojen", targets=[SimpleNamespace(sunk=True, kind="transport", id="T1")])
         asg = th.assignment(a)
         asg.task, asg.told_t = task, 4000
         w.mission["last_sink_t"] = w.time

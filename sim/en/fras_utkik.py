@@ -2,9 +2,11 @@
 (`sim/stations/periscope.py`, `bridge.py`, `sweep.py`, `daylight.py`, `barometer.py`)."""
 from __future__ import annotations
 
+from ..signaler import SIGNALS
 from . import tr
 from .tal import count, fmt_course, kn, knots, minutes, nm, plural
 
+LAMP_WHY = {"dived": "has dived", "far": "is too far off for the lamp"}
 SEA_WORDS = ((0, "Flat calm"), (2, "Calm sea"), (4, "Moderate sea"), (6, "Rough sea"), (99, "Heavy sea"))
 
 
@@ -117,6 +119,17 @@ def _bridge_contact(d: dict) -> str:
 
 
 BRIDGE = {
+    "bridge.lamp.call": lambda d: f"Bridge: we're calling {d['designation']} with the signal lamp.",
+    "bridge.lamp.called": lambda d: f"Bridge: {d['designation']} is calling us with the signal lamp. It's {d['name']}, one of ours. We're answering.",
+    "bridge.lamp.answer": lambda d: f"Bridge: {d['designation']} is answering. It's {d['name']}.",
+    "bridge.lamp.silent": lambda d: f"Bridge: {d['designation']} is not answering the lamp.",
+    "bridge.lamp.sent": lambda d: f"Bridge: signaled to {d['name']}: {tr(SIGNALS[d['what']].said)}.",
+    "bridge.lamp.signal": lambda d: f"Bridge: {d['name']} is signaling: {tr(SIGNALS[d['what']].said)}.",
+    "bridge.lamp.over": lambda d: f"Bridge: {d['name']} {LAMP_WHY[d['why']]}. The lamp is out." if d["why"] != "own"
+    else f"The lamp to {d['name']} is out.",
+    "bridge.lamp.refused": lambda d: f"Can't signal with the lamp, Captain: {tr(d['reason'])}.",
+    "bridge.suggest.lamp": lambda d: f"Captain, officer of the watch. {d['designation']} is a Soviet nuclear submarine on the surface, like us. "
+    "Recommend we call her with the signal lamp.",
     "bridge.manned": lambda d: "Hatch open, lookouts on the bridge."
     + (f" {sea_words(d['sea'])}." if "sea" in d else "")
     + (f" Thick fog, visibility about {kn(d['fog'])} miles." if d.get("fog") is not None else

@@ -106,6 +106,7 @@ export class Knappar {
    *  Skärmläsaren får samma ord ur varje knapps egen aria-description. */
   readonly kort = el("div", "knappkort");
   readonly rader: Rad[] = [];
+  private grupperna: [HTMLElement, Rad[]][] = [];
   private s: StatusSnapshot | null = null;
   private pekad: Rad | null = null;
 
@@ -118,8 +119,9 @@ export class Knappar {
       const grupp = el("div", "knappgrupp", smal ? null : el("span", "gruppnamn", g.namn));
       grupp.setAttribute("role", "group");
       grupp.setAttribute("aria-label", T(g.namn));
-      const par = el("div", "knapppar");
+      const par = el("div", "knapppar"), forsta = this.rader.length;
       for (const k of g.knappar) par.append(this.knapp(k));
+      this.grupperna.push([grupp, this.rader.slice(forsta)]);
       grupp.append(par);
       this.el.append(grupp);
     }
@@ -220,6 +222,7 @@ export class Knappar {
       if (r.el.getAttribute("aria-description") !== b) r.el.setAttribute("aria-description", b);
       r.el.classList.toggle("galler", r.knapp.galler?.(s, skikt) ?? false);
     }
+    for (const [g, rader] of this.grupperna) g.hidden = rader.every((r) => r.el.hidden);
     if (this.pekad?.el.hidden) {                 // tuben laddas nu: fokus går till en knapp som står kvar
       const hade = this.pekad.el.ownerDocument.activeElement === this.pekad.el;
       this.peka(null);

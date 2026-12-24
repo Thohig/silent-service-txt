@@ -33,6 +33,13 @@ SYSTEM = {"rudder": "roder", "planes": "djuproder", "propulsion": "framdrivning"
 UPPDRAG = {"attack": "anfall", "reconnaissance": "spaning", "recon": "spaning", "photo": "foto", "trail": "följ",
            "surveillance": "bevakning", "barrier": "bevakning"}
 
+# signalerna till en annan båt (`sim/signaler.py`); den första för varje är den som handboken visar
+SIGNAL = {"hunted": "jagad", "need help": "behöver hjälp", "coming to you": "kommer till er", "convoy in sight": "konvoj i sikte",
+          "attacking": "jag anfaller", "keep clear": "håll undan", "done": "klart", "thanks": "tack",
+          "we are hunted": "jagad", "being hunted": "jagad", "help": "behöver hjälp", "coming": "kommer till er",
+          "convoy": "konvoj i sikte", "i am attacking": "jag anfaller", "i'm attacking": "jag anfaller", "stay clear": "håll undan",
+          "thank you": "tack", "off": "av", "on": "på"}
+
 
 # hjälpens grupper (`orders.HELP_GROUPS`)
 HJALP = {"steering": "styrning", "navigation": "styrning", "search": "spaning", "sensors": "spaning", "reconnaissance": "spaning",
@@ -130,6 +137,9 @@ ORDER: list[tuple[str, object]] = [
     (r"request (?:the )?(?:relocation|transfer)(?: of)?(?: [bk]?[- ]?(\d+))?",
      lambda m: "begär omplacering" + (f" {m[1]}" if m[1] else "")),
     (r"(?:main )?staff (yes|no)", lambda m: f"staben {'ja' if m[1] == 'yes' else 'nej'}"),
+    # till en av våra båtar: namnet (radion) eller kontakten (signallampan). "signal b-59 hunted" tar redan det svenska mönstret
+    (r"(?:send (?:a )?)?signal (?:to )?([sbk][- ]?\d+)(?:[:,]? (.+))?", lambda m: f"signalera {m[1]}" + (f" {SIGNAL.get(m[2], m[2])}" if m[2] else "")),
+    (rf"(?:hail|flash|call up)\s+{S}", r"signalera \1"),
     (rf"request (?:a )?(?:new )?(?:mission|tasking|assignment)(?: ({_alt(UPPDRAG)}))?",
      lambda m: "begär uppdrag" + (f" {UPPDRAG[m[1]]}" if m[1] else "")),
     (r"request(?: (?:a )?(?:new )?area)?(?: (.+))?", lambda m: "begär" + (f" {plats(m[1])}" if m[1] else " område")),

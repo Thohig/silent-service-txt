@@ -77,13 +77,14 @@ class SentReport:
     lights: tuple[str, ...] = ()        # fyrarna vi sett lysa, när staben frågat (9.4)
     ice: str = ""                       # uppe genom isen sedan staben frågade: råken och isen runt om (9.5)
     task: str | None = None             # begäran om ett uppdrag: slaget (`TASK_WORDS`), "" vilket som helst (9.2)
+    signal: tuple[str, str] | None = None       # en färdig signal till en annan båt: (namnet, orden, `signaler.SIGNALS`) (KM3)
 
     @property
     def groups(self) -> int:
         return (HEADER_GROUPS + POSITION_GROUPS + CONTACT_GROUPS * len(self.contacts)
                 + (CONVOY_GROUPS if self.convoy else 0) + EVENT_GROUPS * len(self.events) + (LIGHT_GROUPS if self.lights else 0)
                 + (ICE_GROUPS if self.ice else 0)
-                + (AREA_GROUPS if self.area or self.move or self.task is not None else 0))
+                + (AREA_GROUPS if self.area or self.move or self.task is not None or self.signal else 0))
 
     @property
     def duration_s(self) -> int:
@@ -181,6 +182,8 @@ def report_text(r: SentReport) -> str:
         parts.append(f"BEGÄR OMPLACERING AV {r.move}.")
     if r.task is not None:
         parts.append(f"BEGÄR UPPDRAG: {TASK_WORDS[r.task]}." if r.task else "BEGÄR UPPDRAG.")
+    if r.signal is not None:
+        parts.append(f"TILL {r.signal[0]}: {r.signal[1].upper()}.")
     if r.kind == "short" and not r.events and not r.lights and not r.ice:
         parts.append("INGET ATT RAPPORTERA.")
     return " ".join(parts)

@@ -66,6 +66,8 @@ def _current(d: dict[str, Any]) -> str:
 
 PHRASES = {
     "plot.hunter": _hunter,
+    "plot.maybe_ours": lambda d: f"Captain, plot. {d['designation']} may be {d['name']}: the staff's position for her is close by. "
+    "We're not certain.",
     "plot.convoy.found": _found,
     "plot.convoy.turn": lambda d: f"Captain, plot. The convoy is turning, new leg. {_base(d['base'])}"
     f"{_leg(d.get('mean_leg_s'))}",

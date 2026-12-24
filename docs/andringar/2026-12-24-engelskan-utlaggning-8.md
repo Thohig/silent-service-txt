@@ -18,3 +18,5 @@
   läser allt spelaren ser; `tests/test_engelsk_patrull.py`), `tests/test_engelska_medbatar.py` (medbåtarnas syn är alltid svensk) och
   `web/client/e2e/engelska.spec.ts` (långsam förbindelse, byte av språk mitt i spelet, ingen klippt text).
 - **Spela på engelska:** `docs/PLAYING.md`, länkad från README.md; orderna i den prövas.
+- **De gemensamma uppdragen och signalerna (KM2, KM3):** stabens fråga och order, avledningen, signalerna med radio och lampa, övningstorpederna och
+  knapparna har engelska. Orderraden förstår `signal B-59 hunted`, `signal S-3 thanks`, `signal B-59 off`; orden står i `sim/en/order.py` (`SIGNAL`).

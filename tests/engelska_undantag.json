@@ -160,6 +160,7 @@
   "sköt en torped mot",
   "stötte ihop med 7",
   "såg 7 i ytläge",
+  "såg 7s signallampa blinka i mörkret",
   "såg 7s torn bryta ytan",
   "såg 7s torped och sökte sig till platsen den kom från",
   "väst",
@@ -308,6 +309,15 @@
  "sim/russian.py": [
   "SET"
  ],
+ "sim/samarbete.py": [
+  "CIRKA 7 SJÖMIL 7",
+  "CIRKA 7 SJÖMIL 7 7",
+  "UNDER STABENS BEFÄL",
+  "frågar",
+  "inget mål",
+  "inget svar",
+  "löst"
+ ],
  "sim/scenario/clyde.py": [
   "SSBN"
  ],
@@ -337,6 +347,11 @@
  ],
  "sim/seabed.py": [
   "rör"
+ ],
+ "sim/signaler.py": [
+  "CIRKA 7 SJÖMIL 7 7",
+  "GÅR UNDER STABENS BEFÄL OCH SVARAR INTE PÅ SIGNALER",
+  "NÅS INTE AV STABEN"
  ],
  "sim/stations/__init__.py": [
   "Station"
@@ -471,6 +486,13 @@
   "tankarna",
   "Överst instrumenten, i mitten kontakterna och läget, underst loggen med allt vi säger"
  ],
+ "sim/stations/lamp.py": [
+  "Bryggan utryms",
+  "Vi har 7",
+  "har dykt",
+  "jag behöver signalen",
+  "är för långt bort för lampan"
+ ],
  "sim/stations/maneuver_trial.py": [
   "åter"
  ],
@@ -527,6 +549,11 @@
   "måttlig",
   "råken"
  ],
+ "sim/stations/radio/signals.py": [
+  "Vi har 7",
+  "jag behöver signalen",
+  "och"
+ ],
  "sim/stations/radio/station.py": [
   "Staben har 7",
   "begäran",
@@ -561,6 +588,10 @@
   "Närmast {}{}, bäring {}, cirka {} sjömil.",
   "i sikte.",
   "örlogs"
+ ],
+ "sim/stations/torpedo_room/drill.py": [
+  "ingen övningstorped når",
+  "övningstorpederna laddas, klara om 7 minut7"
  ],
  "sim/stations/torpedo_room/firing.py": [
   "ingen laddad tub når"
@@ -771,6 +802,9 @@
   "sänkta fartyg",
   "utlöst av 7 (skarpa skott",
   "zampoliten 7, starpom 7 (7 av 3 nycklar)"
+ ],
+ "web/client/src/vyer/signalknappar.ts": [
+  "Line"
  ],
  "web/client/src/vyer/sjokort.ts": [
   "Note",

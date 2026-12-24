@@ -371,7 +371,7 @@ TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfall
              "ut": "ta oss ut", "station": "nå målet", "övning": "övning", "inspelning": "spela in ljudet",
              "överfart": "gå till ett annat område", "följ": "följa målet", "bevakning": "bevaka posten",
              "frakt": "fotografera fraktfartyget", "linjen": "bevaka linjen", "jagad": "undkomma jagarna",
-             "fyrar": "ta fix på fyrarna", "råken": "gå upp genom isen", "svansen": "skaka av skuggaren",
+             "fyrar": "ta fix på fyrarna", "avledning": "dra fienden till oss", "råken": "gå upp genom isen", "svansen": "skaka av skuggaren",
              "duell": "söka upp ubåten", "övningsduell": "övningsduell"}
 
 

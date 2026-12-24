@@ -273,6 +273,8 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `provspel.py` | scenarier (kommaseparerade), timmar, frö | provspelskaptenen: ja, rutinorder, vyer, periskop, eld på god lösning ≤ 3 nm; hela rapportflödet till `logs/provspel/` att läsa |
 | `kaos.py` | scenarier, frön (kommaseparerade), minuter | kaosboten: slumpade, udda och felaktiga order (också `länsa`, `läns stopp`, `reparera …`), ja/nej/jest på förslagen, vyer varje minut; letar undantag, oifyllda fält, punktdecimaler, kurser utan tre siffror, NaN, sanningens id:n; flödet till `logs/kaos/` |
 | `spela_upp.py` | ett områdes sparfil från servern (huvudfilen, en kopia), `--fel N`, `--fore`, `--efter`, `--kor` | ingen bot: spelar upp rummets journal (kaptenernas order, in och ut, starpom, vila, nya båtar, takten) som servern; rapporterna per båt, sanningsloggen, världsoraklet; se Spela upp en spelares värld nedan |
+| `samarbete.py` | konvojen, avledningen eller vakten; `skede=`, `hav=`, `med=ja\|medbåt\|borta\|ensam`, `bot=`, `frön=` | två båtar får stabens fråga om ett gemensamt uppdrag: hur ofta det löses, båtarnas delar, förluster och jagade minuter (Gemensamma uppdrag) |
+| `tillsammans.py` | `båtar=2`, `skede=`, `hav=`, `timmar=6`, `frön=`, `rot=KATALOG` | ja-botar i samma hav: förluster, råd per timme och tiden som jagad, också med en äldre version (`rot`) |
 | `sparprov.py` | `--fran COMMIT` (standard: den utlagda), `--timmar`, `--omrade`, `--behall` | ja-botar genom serverns område: den gamla versionen bygger områdenas sparfiler, koden här läser dem, spelar vidare med världsoraklet och startar lobbyn med dem; felkod 1 om något inte går. Krävs före varje utläggning av servern (`docs/SERVER.md` § 5) |
 | `utlaggningsprov.py` | `--sida URL`, `--commit SHA`, `--server VÄRD` eller `ws://127.0.0.1:8802`, `--vantar` | en bot i världen i ~30 s: efter en utläggning provar den klienten på Pages, serverns hälsa och områden, och går in, ger en order, loggar ut, kommer tillbaka och avbryter patrullen; felkod 1 om något inte går. Sist i `pages.yml` (`docs/SERVER.md` § 5) |
 | `lage.py` | ett scenario och frö (`--batar N` i världen), en sparfil eller ett områdes fil från servern; ändringar med `-a` eller en JSON-fil | ingen bot (`--ja` ja-boten): ställer upp ett läge, kör det och skriver rapporterna per båt, sanningen mellan enheter, plottet mot sanningen, översikten och sjökortet; se Lägesbyggaren nedan |
@@ -997,6 +999,36 @@ klassen ger inget sedan rättelsen.
 Minuterna mot sanningen i samma sekund (`sant_min`: tiden till 1,5 nm i farten den närmar sig just då). Med ett enda tal och bara på en god lösning
 var det sanna minst dubbelt så långt, eller fartyget på väg bort, i 13 av 23: därför sägs ett spann (1σ). Sanningen ligger inom det i 14 av 23, minst
 dubbelt så långt bort som det senaste i 5. 37 larm i de korta och 7 i haven sades som osäkra. Konvojens jagare girar: farten mot oss just nu är inte medelfarten.
+
+## Gemensamma uppdrag
+
+`samarbete.py` ställer stabens fråga direkt efter 15 min patrull till två båtar 12–18 nm isär i Karibien. Frön 101–108, som inte användes när
+reglerna ställdes in (2026-12-24, åtta frön per ruta: små skillnader säger inget). Löst av åtta:
+
+| | ja och ja | ja och medbåt | ja och en som loggar ut | ensam, vanligt uppdrag |
+|---|---|---|---|---|
+| vakten (fred, ja-boten) | 8 | 8 | 8 | – |
+| avledningen (krig, ja-boten) | 1 (3 utan mål) | 2 (3 utan mål) | 1 (3 utan mål) | 2 |
+| konvojen (krig, verktygsboten) | 1 | 0 | 0 | 0 |
+
+- **Vakten** fungerar: med två båtar klarades båda posterna i alla spel, och den som blir ensam klarar sin.
+- **Avledningen** syns inte hjälpa: 4 av 12 avgjorda är lösta med någon form av sällskap mot 2 av 7 ensam. Avledaren hann sända i 2 av de 8 avgjorda
+  där den var kvar, i de andra var målets del redan slut och avledningen ställdes in.
+- **Konvojen** är svår för botarna, också ensamma. Spanaren rapporterade den i 3 av 8 (två spelare) och 2 av 8 (medbåt), men skottet kom en gång.
+- Inga förluster i någon ruta. Kaptener som väntar in varandra kan göra det bättre än botarna, som inte känner till varandra; det är inte mätt.
+
+`tillsammans.py`, två och tre ja-botar i samma hav, 4 h, frön 101–106, före (2b14a90) ⇒ efter:
+
+| | förluster | råd per timme | jagade |
+|---|---|---|---|
+| 2 båtar, fred (48 båttimmar) | 0 ⇒ 0 | 11,2 ⇒ 11,7 | 27,6 ⇒ 24,9 % |
+| 3 båtar, fred (72) | 0 ⇒ 0 | 12,1 ⇒ 12,1 | 18,3 ⇒ 23,0 % |
+| 2 båtar, krig (48) | 0 ⇒ 0 | 11,4 ⇒ 11,4 | 36,4 ⇒ 36,4 % |
+| 3 båtar, krig (72) | 0 ⇒ 0 | 11,2 ⇒ 11,2 | 33,0 ⇒ 33,0 % |
+
+I krig avslutades ingen fråga på 120 båttimmar, och siffrorna är desamma som före: staben frågar bara när båda är utan uppgift vid sambandstiden, inom 28 nm.
+I fred avslutades tre på 120 båttimmar (en löst, två utan svar i tid). Utan medbåtar är de gemensamma uppdragen alltså ovanliga. Plottet sade en gång att en
+ubåt kunde vara en av våra, och ingen båt såg en annan i ytläge, så lampan är bara provad i testerna.
 
 ## Siffrorna
 

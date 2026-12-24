@@ -14,7 +14,6 @@ ASPECT_MIN_KN = 2.0     # skjutlösningen säger varifrån torpeden kommer in n�
 ASPECT_MAX_SIGMA = 30.0 # ... och plottets kurs är bättre känd än så (grader)
 NARROW_DEG = 25.0       # så nära rakt för- eller akterifrån är målet smalt (en salva hjälper inte)
 HUNTING_RUN_S = 120     # ett mål som jagar oss girar hela tiden: varna för längre gångtid än så
-OWN_BOAT_NM = 10.0      # staben har en av våra båtar så nära målet: torpedrummet frågar före skottet (7.0)
 LONG_RUN_S = 300        # utan känd girrytm: varna för gångtid över så här länge (skyttebotens
                         # säkra lösningar: under 2 min 69 % träff, över 6,5 min 10 %)
 NEUTRAL_LANE_NM = 0.5   # ett känt handelsfartyg så nära en torpedbana (enligt plottet): varna

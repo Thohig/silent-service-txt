@@ -60,6 +60,14 @@ ORD: dict[str, str] = {
     "Trumman vid tub {n} snurrar, tråden löper ut genom röret": "The drum at tube {} is spinning, the wire runs out "
     "through the tube",
     "Trumman vid tub {n} har stannat": "The drum at tube {} has stopped", "Tråden är av": "The wire has parted",
+    # ------------------------------------------------------------------ övningstorpederna i övningsduellen (ÖT)
+    "ingen övningstorped når {}": "no exercise torpedo will reach {}", "ingen övningstorped är laddad": "no exercise torpedo is loaded",
+    "övningstorpederna laddas, klara om {n} minuter": "the exercise torpedoes are being loaded, ready in {} minutes",
+    "övningstorpederna laddas, klara om 1 minut": "the exercise torpedoes are being loaded, ready in 1 minute",
+    "vi har inga övningstorpeder kvar; den som rapporterar den andra först vinner också":
+        "we have no exercise torpedoes left; the first to report the other also wins",
+    "tub {n} har en övningstorped utan stridsspets, den gör ingen nytta mot {}":
+        "tube {} has an exercise torpedo without a warhead, it's no use against {}",
     "Allt är klart för skott": "All is ready to fire",
     "De väntar på att durken ska bli rak": "They're waiting for the deck to come level",
 }

@@ -36,6 +36,7 @@ _FANN = {
     "{} hörde {b}s aktiva sonar": "{} heard {}'s active sonar", "{} hörde {b} skjuta": "{} heard {} fire",
     "{} hörde buller från {b}": "{} heard noise from {}",
     "{} såg {b}s torped och sökte sig till platsen den kom från": "{} saw {}'s torpedo and made for where it came from",
+    "{} såg {b}s signallampa blinka i mörkret": "{} saw {}'s signal lamp blinking in the dark",
     "{} såg {b} i ytläge": "{} sighted {} on the surface", "{} såg {b}s torn bryta ytan": "{} saw {}'s sail break the surface",
     "{} fann {b}s mast på ytan": "{} found {}'s mast on the surface", "{} pejlade {b}s radar": "{} got a bearing on {}'s radar",
     "{} pejlade {b}s sändning": "{} DF'd {}'s transmission", "{} hörde {b} med en sonarboj": "{} heard {} with a sonobuoy",

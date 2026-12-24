@@ -171,6 +171,15 @@ def _run_lost(d: dict) -> str:
 
 TORPEDO_ROOM = {
     "torp.refused": lambda d: f"Captain, {tr(d['reason'])}.",
+    "torp.drill": lambda d: "Captain, torpedo room. We're exercising against a boat of our own: we're fitting exercise heads to straight-running "
+    "torpedoes. " + (f"{'Tubes' if len(d['tubes']) > 1 else 'Tube'} {_and(d['tubes'])} ready in {d['minutes']} minutes"
+                     + (f", {d['spare']} in reserve" if d["spare"] else "") + ". The other tubes are live and won't be touched." if d["tubes"] else
+                     "There's no straight-running torpedo to change the head on, so we'll have to win with the report."),
+    "torp.drill_end": lambda d: "Captain, torpedo room. The exercise is over. We're putting the warheads back"
+    + (f" on the torpedoes in {'tubes' if len(d['tubes']) > 1 else 'tube'} {_and(d['tubes'])}." if d["tubes"] else "."),
+    "torp.drill_live": lambda d: f"Captain, torpedo room. That's a live torpedo ({_type(d['type'])}), and we're exercising against a boat of our own"
+    + (f": {d['designation']} may be her. " if d["rival"] else " nearby. ")
+    + "The exercise is fired with exercise torpedoes. Answer yes if we're to fire live.",
     "torp.wait_level": lambda d: f"{ru('Jest')}. The boat has {d['pitch']} degrees of angle on her, Captain. We'll fire "
     "when she's level.",
     "torp.nuclear_confirm": lambda d: f"Captain, torpedo room. Tube {d['tube']} holds the nuclear warhead, the keys are "

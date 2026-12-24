@@ -1,6 +1,13 @@
 """Orderna som de visas (förslagen, frågorna, "Verkställer …", hjälpen, knapparna): svenska → engelska.
 
 Åt andra hållet står `order.py`; `tests/test_engelska.py` prövar att varje order som visas går att skriva."""
+from .order import SIGNAL
+
+# signalerna som de skrivs (`sim/signaler.py`), den första engelska för varje i `order.SIGNAL`
+SIGNALORD: dict[str, str] = {}
+for _en, _sv in SIGNAL.items():
+    SIGNALORD.setdefault(_sv, _en)
+
 ORD: dict[str, str] = {
     "ja": "yes", "nej": "no", "förslag": "recommendations", "annat förslag": "other recommendation", "tid {n}": "time {}",
     "avbryt uppdraget": "abort mission", "avbryt uppdraget bekräftat": "abort mission confirmed", "hjälp": "help",
@@ -22,6 +29,8 @@ ORD: dict[str, str] = {
     "vrid periskopet mot {}": "train periscope on {}", "vrid periskopet {}": "train periscope {}",
     "sänd kort rapport": "send short report", "kort rapport": "short report", "sänd rapport": "send report", "sänd rapport om {}": "send report on {}",
     "begär omplacering": "request relocation", "begär omplacering {}": "request relocation {}", "staben ja": "staff yes",
+    "signal {}": "signal {}", "signalera {}": "signal {}",
+    **{f"{o} {{}} {sv}": f"signal {{}} {en}" for o in ("signal", "signalera") for sv, en in SIGNALORD.items()},
     "staben nej": "staff no", "begär uppdrag": "request mission", "begär {}": "request {}", "begär barents": "request barents", "begär clyde": "request clyde",
     "begär karibien": "request caribbean",
     "begär uppdrag spaning": "request mission reconnaissance", "begär uppdrag anfall": "request mission attack",
@@ -63,6 +72,7 @@ ORD: dict[str, str] = {
     "kurs mot <plats>": "course for <place>", "läget (vakthavande sammanfattar)": "situation (the officer of the watch sums up)",
     "periskop (svep)": "periscope (sweep)", "periskop S-3 (eller 047: kort titt)": "periscope S-3 (or 047: a short look)",
     "begär omplacering B-130 (i världen)": "request relocation B-130 (in the world)",
+    "signal B-59 jagad, signalera S-3 (en av våra båtar, i världen)": "signal B-59 hunted, signal S-3 (one of our boats, in the world)",
     "staben ja, staben nej (stabens fråga)": "staff yes, staff no (the staff's question)",
     "begär uppdrag, begär uppdrag spaning (ensam i havet, i världen)":
         "request mission, request mission reconnaissance (alone in the sea, in the world)",

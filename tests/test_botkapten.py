@@ -377,7 +377,7 @@ def test_every_task_the_staff_has_is_known():
     """Orden i översikten (`TASK_TEXT`) som världen använder: byter de namn ska botkaptenen med."""
     ord_ = {u.ord for u in uppdrag.UPPDRAG}
     assert {TASK_TEXT[t] for t in ("patrull", "rapport", "anfall", "foto", "ut", "överfart", "frakt", "linjen", "jagad",
-                                      "inspelning", "fyrar", "råken", "svansen", "duell", "övningsduell")} == ord_
+                                      "inspelning", "fyrar", "råken", "svansen", "duell", "övningsduell", "avledning")} == ord_
 
 
 def test_unknown_order_is_a_patrol_and_the_most_important_comes_first():

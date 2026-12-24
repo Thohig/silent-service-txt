@@ -151,3 +151,38 @@ def test_the_staffs_tasks_with_their_numbers():
     from sim.theatre import TASK_NAME
     from sim.campaign import NAME
     _hel(*(t for n in {*NAME.values(), *TASK_NAME.values()} for t in (n, f"{n} 2", f"{n} 12 ±0,2 nm")))
+
+
+def test_the_joint_missions_and_the_signals():
+    """De gemensamma uppdragen (KM2), signalerna och lampan (KM3), hela telegram och rader, också med en medbåt."""
+    from sim.samarbete import WAR_ASK
+    from sim.signaler import SIGNALS, WORDS_SV
+    at = "CIRKA 5 SJÖMIL NORR OM ER"
+    for m in ("B-59", "B-59 UNDER STABENS BEFÄL"):
+        _hel(*(f"FRÅN HUVUDSTABEN. KAN NI TA ETT UPPDRAG TILLSAMMANS MED {m}? {w}. SVARA STABEN JA ELLER STABEN NEJ INOM 10 MINUTER." for w in WAR_ASK.values()),
+             f"UPPGIFT 2. {m} BEVAKAR DEN ANDRA DELEN AV SPÄRREN, CIRKA 12 SJÖMIL NORDVÄST OM ER POST.",
+             f"UPPGIFT 2. {m} DRAR FIENDEN TILL SIG CIRKA 9 SJÖMIL VÄSTER OM MÅLET OCH SÄNDER DÄRIFRÅN.",
+             f"UPPGIFT 2. {m} SPANAR OCH RAPPORTERAR KONVOJEN. LÄGG ER I DESS VÄG.",
+             f"{m} ÄR INTE LÄNGRE MED I DET GEMENSAMMA UPPDRAGET. UPPGIFT 3 GÄLLER, NI HAR DEN ENSAM.",
+             f"UPPGIFT 4. DRA FIENDEN TILL ER MEDAN {m} NÄRMAR SIG SITT MÅL. GÅ TILL EN PLATS {at} OCH SÄND EN FULL RAPPORT DÄRIFRÅN SENAST KL 18.40. "
+             "FIENDEN SKA PEJLA DEN. GÅ SEDAN DJUPT OCH LÄMNA PLATSEN.",
+             f"UPPGIFT 4. KONVOJ UNDER ESKORT KL 14.00 {at}, KURS CIRKA 010, FART 12 KNOP. SÖK UPP DEN UTAN ATT UPPTÄCKAS OCH RAPPORTERA DESS LÄGE, "
+             f"KURS OCH FART. {m} LIGGER I DESS VÄG OCH ANFALLER PÅ ER RAPPORT. ANFALL INTE SJÄLV FÖRRÄN RAPPORTEN ÄR SÄND.",
+             f"vakten med {m}? staben ja eller staben nej, senast 14:20")
+    for s in SIGNALS.values():
+        _hel(f"FRÅN HUVUDSTABEN. SIGNAL FRÅN B-59 KL 14.05: {s.text}. DESS LÄGE VAR DÅ {at}.", f"TILL B-59: {s.word.upper()}.", s.said,
+             f"signal B-59 {s.word}", f"signalera S-3 {s.word}")
+    _hel("B-59 GÅR UNDER STABENS BEFÄL OCH SVARAR INTE PÅ SIGNALER. ER SIGNAL ÄR INTE FRAMFÖRD.", "B-59 NÅS INTE AV STABEN.",
+         "DET BLIR INGET GEMENSAMT UPPDRAG. FORTSÄTT PATRULLERA.", f"jag behöver signalen. Vi har {WORDS_SV}", "signalerna från B-59 och B-4",
+         "vi signalerade till B-59 för 1 minuter sedan, högst en signal var tionde minut", "ingen övningstorped når S-3",
+         "övningstorpederna laddas, klara om 1 minut", "övningstorpederna laddas, klara om 5 minuter", "ubåt, sovjetisk (Projekt 627), B-59")
+
+
+def test_the_signals_are_understood_in_english():
+    """Varje ord handboken visar, och de andra i `order.SIGNAL`, med namnet och med kontakten."""
+    from sim.en.ord_order import SIGNALORD
+    from sim.en.order import SIGNAL
+    from sim.signaler import SIGNALS, signal_word
+    assert {*SIGNALS, "av", "på"} == set(SIGNALORD)
+    assert {w: signal_word(w) for w in SIGNAL} == SIGNAL
+    assert signal_word("banana") == "?"

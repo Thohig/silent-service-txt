@@ -285,6 +285,12 @@ fair", "Quality good".
 | passet, passen | the passage, the passages | Björnöpassagen: the Bear Island passage |
 | skuggaren (uppdraget) | the shadow | |
 | de gemensamma nyheterna: "har gått hem" | "is going home" | aldrig vem som för båten |
+| gemensamt uppdrag | joint mission | konvojen, avledningen, vakten: the convoy, the diversion, the picket |
+| spärr, avledningsplats | barrier, diversion position | |
+| signallampan | signal lamp | "Bridge: we're calling S-3 with the signal lamp." |
+| signalerna: jagad, behöver hjälp, kommer till er, konvoj i sikte, jag anfaller, håll undan, klart, tack | hunted, need help, coming to you, convoy in sight, attacking, keep clear, done, thanks | i telegram "WE ARE BEING HUNTED", "I AM ATTACKING" |
+| under stabens befäl (medbåten) | under staff command | |
+| övningstorped, övningsstridsdel | exercise torpedo, exercise head | |
 | stampvinkel, lutning | down angle / up angle | |
 | skrovknak | hull popping | |
 | jakt, jagade, "de har oss" | hunt, being hunted, "they have us" / "they have contact on us" | |

@@ -85,7 +85,7 @@ som delas i bitar (båtnamnen, `medNamn`) översätts hel före delningen.
 **Att slå på engelskan:** sätt `ENGELSKAN_FOR_ALLA = true` i `sprak.ts` och ändra provet "valet" i `test/sprak.test.ts`. Då väljer webbläsarens språk
 (svenska för sv, nb, nn, no och da, annars engelska), och spelarens eget val går före.
 
-**Väntar:** de gemensamma uppdragen och signalerna (`docs/uppdrag/samarbetet.md`), och beslutet att slå på engelskan. Spela på engelska är
+**Väntar:** beslutet att slå på engelskan. Signalernas engelska ord står i `sim/en/order.py` (`SIGNAL`). Spela på engelska är
 `docs/PLAYING.md` (orderna där prövas i `tests/test_engelska.py`). Verkstaden (`ui/`) förblir svensk, utan `--lang`.
 
 ## Mängden

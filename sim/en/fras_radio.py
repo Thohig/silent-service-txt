@@ -8,7 +8,8 @@ from .fras_allmant import escort
 from .tal import fmt_course, minutes, nm, plural
 
 KIND = {"full": "the report", "short": "the short report", "contact": "the contact report",
-        "area": "the request for a new area", "move": "the request for relocation", "task": "the request for a mission"}
+        "area": "the request for a new area", "move": "the request for relocation", "task": "the request for a mission",
+        "signal": "the signal"}
 TASK = {"följ": "course and speed on the ship we're trailing", "bevakning": "the ships at our post",
         "frakt": "the report on the freighter we photographed", "linjen": "the position of the destroyers at the line",
         "duell": "the position of the American submarine", "övningsduell": "the position of the boat we're exercising against"}
@@ -164,6 +165,15 @@ PHRASES = {
     "radio.move.up": lambda d: f"Captain, radio. The radio schedule is open and the request about {d['boat']} is not sent. "
     "Recommend periscope depth.",
     "radio.vote": lambda d: f"Understood, Captain. I'm answering the staff {'yes' if d['yes'] else 'no'} on {d['boat']}.",
+    "radio.suggest.coop": lambda d: f"Captain, radio. The staff asks whether we'll take on {tr(d['task'])} together with {d['mate']}. "
+    f"Recommend we answer yes. The answer has to be in before {d['clock']}.",
+    "radio.coop.answer": lambda d: f"Understood, Captain. I'm answering the staff {'yes' if d['yes'] else 'no'} on the mission with {d['mate']}."
+    + (" The order will come by long wave." if d["yes"] else ""),
+    "radio.coop.late": lambda d: f"Captain, radio. The time to answer on the mission with {d['mate']} is up. The staff will give us one of our own.",
+    "radio.signal.mute": lambda d: f"Understood, Captain. Signals from {d['boat']} "
+    + ("will not be passed on to you." if d["off"] else "will be passed on to you again."),
+    "radio.suggest.decoy": lambda d: "Captain, radio. We're at the position, and the staff wants the enemy to DF us here. Recommend "
+    + (f"the full report now, {d['seconds']} seconds. Then deep and away." if d["now"] else "periscope depth to send the full report."),
     "radio.nothing": lambda d: "Radio schedule: no new signals for us.",
     "radio.missed": lambda d: "Captain, we missed the radio schedule. " + (
         f"The staff repeats the signals at the next one, at {d['next']}." if d.get("next") else
@@ -177,6 +187,7 @@ PHRASES = {
         "The tape of the Polaris boat is what the staff wanted." if d["task"] == "inspelning" else
         "The staff has our position and knows which lights are lit." if d["task"] == "fyrar" else
         "The staff has the report on the ice." if d["task"] == "råken" else
+        "The report has gone out from the position, and the enemy has something to look for. Now away from here." if d["task"] == "avledning" else
         "The staff has the report on the destroyers at the line.") + " That task is done." + _next_order(d),
     "radio.suggest.lights": lambda d: f"Captain, radio. The navigator has {plural(d['n'], 'light')}, and the staff is waiting for the "
     "report. Recommend " + (f"a short report now, {d['seconds']} seconds. The risk that they DF us is {_risk(d)}." if d["now"]

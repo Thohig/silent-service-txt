@@ -159,6 +159,8 @@ class ReceptionMixin:
 
     def _radiogram(self, msg, via: str) -> None:
         """Ett radiogram från staben (`radiogram.RadioMessage`): texten och det flaggorna säger."""
+        if msg.signal is not None and self.muted(msg.signal[0]):
+            return                          # kaptenen har stängt av signalerna från den båten (KM3)
         self._telegram(msg.text, via, world=msg.world)
         if "nuclear" in msg.flags or "war" in msg.flags:
             self.game.bus.publish(NuclearOrderRead(self.now, msg.flags.get("nuclear"),
@@ -180,6 +182,8 @@ class ReceptionMixin:
             self.game.bus.publish(FriendlyBoatReported(self.now, name, present, staff=True))
             if at is not None:
                 self.game.bus.publish(PositionReported(self.now, name, *at))
+        if msg.ask is not None:
+            self._coop_asked(msg.ask)
         if msg.also is not None:
             self.game.bus.publish(PositionReported(self.now, *msg.also[0], motion=msg.also[1]))
         if msg.waypoint is not None:

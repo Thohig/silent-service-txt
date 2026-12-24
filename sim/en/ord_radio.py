@@ -2,6 +2,8 @@
 `sim/headquarters.py`, `dispatch.py`, `radiogram.py`, `broadcasts.py`, `crisis_story.py`)."""
 from __future__ import annotations
 
+from .ord_order import SIGNALORD
+
 # --- skälen till nej (radio.refused) ---------------------------------------------------
 ORD: dict[str, str] = {
     "det där är vi själva": "that's us",
@@ -104,6 +106,16 @@ ORD: dict[str, str] = {
     "FARTYG SÄNKT, BRYTNINGSLJUD HÖRT": "SHIP SUNK, BREAKING-UP NOISES HEARD",
     "VI HAR VARIT JAGADE": "WE HAVE BEEN HUNTED",
     "BEGÄR NYTT OMRÅDE": "REQUEST NEW AREA",
+    # ------------------------------------------------------------------ signalerna till en annan båt (KM3)
+    "det finns ingen annan av våra kaptener här att signalera till": "there is no other captain of ours here to signal to",
+    "staben har inte nämnt någon {} här": "the staff has not mentioned any {} here",
+    "vi signalerade till {} för {n} minuter sedan, högst en signal var tionde minut":
+        "we signaled to {} {} minutes ago, one signal every ten minutes at most",
+    "vi signalerade till {} för 1 minuter sedan, högst en signal var tionde minut":
+        "we signaled to {} 1 minute ago, one signal every ten minutes at most",
+    "Avstängda": "Muted", "signalerna från {}": "the signals from {}", "signalerna från {} och {}": "the signals from {} and {}",
+    "TILL {}: {}": "TO {}: {}",
+    **{sv.upper(): en.upper() for sv, en in SIGNALORD.items() if sv not in ("av", "på", "jag anfaller")}, "JAG ANFALLER": "I AM ATTACKING",
     "BEGÄR OMPLACERING AV {}": "REQUEST RELOCATION OF {}",
     "BEGÄR UPPDRAG": "REQUEST MISSION",
     "INGET ATT RAPPORTERA": "NOTHING TO REPORT",

@@ -2,6 +2,8 @@
 `sweep.py`, `daylight.py`, `barometer.py`, `lookout.py`, `sim/periscope.py`, `sky.py`, `weather.py`, `fmt.py`)."""
 from __future__ import annotations
 
+from .ord_order import SIGNALORD
+
 ORD: dict[str, str] = {
     # --- periskopet --------------------------------------------------------------------
     "bäringen måste vara 000–359": "the bearing must be 000–359",
@@ -47,4 +49,15 @@ ORD: dict[str, str] = {
     "{n} h {n} min": "{} h {} min",
     "{n} min": "{} min",
     "en halv timme": "half an hour",
+    # ------------------------------------------------------------------ signallampan (KM3b, `sim/stations/lamp.py`)
+    "vi är jagade": "we're being hunted", "behöver hjälp": "need help", "kommer till er": "coming to you", "konvoj i sikte": "convoy in sight",
+    "jag anfaller": "I'm attacking", "klart": "done", "tack": "thanks",
+    f"jag behöver signalen. Vi har {', '.join(k for k in SIGNALORD if k not in ('av', 'på'))}":
+        f"I need the signal. We have {', '.join(v for k, v in SIGNALORD.items() if k not in ('av', 'på'))}",
+    "vi har redan lampan mot {}": "we already have the lamp on {}",
+    "säg båtens namn, till exempel signal B-59 av": "say the boat's name, for example signal B-59 off",
+    "vi måste ligga i ytläge med bemannad brygga": "we have to be on the surface with the bridge manned",
+    "lampan är upptagen, strax": "the lamp is busy, one moment", "vi väntar på svar från {}": "we're waiting for an answer from {}",
+    "vi har ingen {b}": "we have no {}", "utkiken har ingen ubåt i ytläge i {}": "the lookout has no surfaced submarine on {}",
+    "utkiken ser inte {}": "the lookout can't see {}",
 }

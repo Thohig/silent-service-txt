@@ -78,6 +78,11 @@ ORD: dict[str, str] = {
     "Vill ni ta med båten går ni tillbaka till den: när staben skickar er till nästa hav börjar `överfart` resan":
         "To bring the boat along, go back to her: when the staff sends you to the next sea, `passage` begins the voyage",
     "Lämna båten och gå in i {}": "Leave the boat and go into {}", "Försök igen": "Try again", "mörka": "dark", "ljusa": "light", "mörkt": "dark", "ljust": "light", "som spelet": "as the game",
+    # knapparna för signalerna, lampan och stabens fråga (signalknappar.ts)
+    "Svar till staben": "Answer to the staff", "Ja till staben": "Yes to the staff", "Nej till staben": "No to the staff",
+    "Signal till en av våra båtar": "Signal to one of our boats", "Båten signalen går till": "The boat the signal goes to", "Signal till": "Signal to",
+    "Signallampan": "Signal lamp", "Anropa": "Call", "Vi är jagade": "We're hunted", "Behöver hjälp": "Need help", "Kommer till er": "Coming to you",
+    "Konvoj i sikte": "Convoy in sight", "Jag anfaller": "Attacking", "Klart": "Done", "Tack": "Thanks",
     # båten i menyn, omplacering, överfart
     "hemkallad efter mer än ett dygn utan sin kapten": "recalled after more than a day without her captain", "Platsen gick till en annan": "The place went to someone else",
     "världen den var i har slutat, och staben har kallat hem alla båtar": "the world she was in has ended, and the staff has recalled all boats",
