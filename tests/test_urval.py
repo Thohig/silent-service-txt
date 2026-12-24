@@ -244,10 +244,12 @@ def test_a_process_in_a_test_file_stays_there_unless_it_can_be_shared():
         k = {**kallor, **{f"tests/{n}.py": v for n, v in byt.items()}}
         return beroenden.beror(beroenden.Kod(k, k.__getitem__), fil, [], lasare) is None
     a = {"tests/test_a.py": ["process"]}
-    assert oklar("tests/test_a.py", a) and not oklar("tests/test_b.py", a) and not oklar("tests/test_c.py", a)
+    assert not oklar("tests/test_a.py", a) and not oklar("tests/test_b.py", a) and not oklar("tests/test_c.py", a)
+    for minns in ("@pytest.fixture(scope='module')\ndef hjalp(): pass", "def setup_module(): pass"):
+        assert oklar("tests/test_a.py", a, test_a=minns) and not oklar("tests/test_b.py", a, test_a=minns), minns
     for minns in ("import functools\n@functools.cache\ndef hjalp(): pass", "@pytest.fixture(scope='session')\ndef hjalp(): pass",
                   "p = None\ndef hjalp():\n    global p", "p = subprocess.Popen(['x'])"):
-        assert oklar("tests/test_b.py", a, test_a=minns) and oklar("tests/test_c.py", a, test_a=minns), minns
+        assert all(oklar(f"tests/test_{x}.py", a, test_a=minns) for x in "abc"), minns
 
 
 def test_an_unclear_table_makes_the_test_unclear():
@@ -316,7 +318,9 @@ def test_every_outcome_and_everything_read_is_written_down(litet_repo, n):
     las = {f: (litet_repo / f).read_text() for f in ("sim/__init__.py", "sim/tabell.py", "sim/tabell.json", "tests/test_x.py", "tests/test_y.py")}
     k = beroenden.Kod(las, las.__getitem__)
     assert "sim/tabell.json" in beroenden.beror(k, "tests/test_x.py", [], r["lasare"])
-    assert beroenden.beror(k, "tests/test_y.py", [], r["lasare"]) is None  # en process i filen: hela filen är oklar
+    assert beroenden.beror(k, "tests/test_y.py", [], r["lasare"]) is not None   # grannen delar inget med testet som startade en
+    las["tests/test_y.py"] += "\n@pytest.fixture(scope='module')\ndef p(): pass\n"
+    assert beroenden.beror(beroenden.Kod(las, las.__getitem__), "tests/test_y.py", [], r["lasare"]) is None
 
 
 def test_a_process_marks_the_tests_that_start_it_and_not_all_that_import_the_module(litet_repo):
@@ -325,7 +329,6 @@ def test_a_process_marks_the_tests_that_start_it_and_not_all_that_import_the_mod
     las = {f: (litet_repo / f).read_text() for f in ("sim/__init__.py", "sim/startar.py", "tests/test_v.py", "tests/test_w.py")}
     k = beroenden.Kod(las, las.__getitem__)
     assert kod == 0 and r["tester"]["tests/test_v.py::test_trad"]["oklart"] and not r["tester"]["tests/test_w.py::test_utan"]["oklart"]
-    assert beroenden.beror(k, "tests/test_v.py", [], r["lasare"]) is None
     assert "sim/startar.py" in beroenden.beror(k, "tests/test_w.py", [], r["lasare"])
     assert beroenden.beror(k, "tests/test_w.py", [], {**r["lasare"], "tests/conftest.py": ["process"]}) is None
 

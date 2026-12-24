@@ -34,6 +34,7 @@ KATALOG = "kat:"                    # allt under en katalog: `kat:web/`
 
 _FINNS = re.compile(r"\.exists\(|\bis_file\(|\bis_dir\(|\.l?stat\(|os\.path\.|\baccess\(|\bwhich\(")
 _MINNS = re.compile(r"cache|\bglobal\b|scope\s*=\s*[\"'](session|package)|(?m:^\w[^\n(]*=.*(Popen|Process|Pool)\()")
+_MINNS_FILEN = re.compile(r"scope\s*=|\bsetup_(module|class)\b|\bsetUpClass\b")
 _MODUL = re.compile(r"^[A-Za-z_]\w*(\.\w+)+(:\S*)?$")
 
 
@@ -126,10 +127,14 @@ class Kod:
         self._direkt[fil] = frozenset(ut), bool(_FINNS.search(text)), docs
         return self._direkt[fil]
 
-    def kan_dela(self, fil: str) -> bool:
-        """Kan en process som `fil` startat nå tester i andra filer? En testfil som andra importerar hjälpare ur startar
-        en ny åt var och en (märkt på deras egen fil), om den inte minns något mellan testerna. Allt annat: ja."""
-        return not fil.startswith("tests/test_") or fil not in self.filer or bool(_MINNS.search(self.las(fil)))
+    def kan_dela(self, fil: str, egen: bool = False) -> bool:
+        """Kan en process som `fil` startat nå andra tester än det som startade den (som alltid är oklart självt)? En testfil
+        startar en ny åt varje test, om den inte minns något mellan dem: för testerna i samma fil (`egen`) räcker en fixtur
+        per modul eller klass, för dem i andra filer en per session. Allt annat än testfiler: ja."""
+        if not fil.startswith("tests/test_") or fil not in self.filer:
+            return True
+        text = self.las(fil)
+        return bool(_MINNS.search(text) or egen and _MINNS_FILEN.search(text))
 
     def slutet(self, fil: str) -> frozenset[str]:
         """Allt `fil` når, med sig själv; `NAMN` när något av det frågar vilka filer som finns."""
@@ -201,7 +206,7 @@ class Lyssnare:
         self._av = True
 
     def _startad(self) -> None:
-        """Testet som går är oklart, och hela dess testfil (en fixtur kan dela processen mellan testerna). Hjälpfiler i `tests/` som
+        """Testet som går är oklart, och de andra i dess testfil om de kan dela processen (`Kod.kan_dela`). Hjälpfiler i `tests/` som
         startar den också: där kan den vara delad mellan flera testfiler. Spelets egna moduler märks bara utanför testerna:
         annars blev varje test som når `server/omrade.py` oklart för att ett enda test startar ett område."""
         self.process = True
@@ -285,7 +290,7 @@ def beror(kod: Kod, testfil: str, egna: Iterable[str], lasare: dict[str, Iterabl
         ut |= nya
         fler: set[str] = set()
         for f in nya:
-            fler |= {v for v in lasare.get(f, ()) if v != "process" or f == testfil or kod.kan_dela(f)}
+            fler |= {v for v in lasare.get(f, ()) if v != "process" or kod.kan_dela(f, egen=f == testfil)}
             if f.endswith(".py") and f in kod.filer:
                 fler |= kod.slutet(f)
         nya = fler - ut
