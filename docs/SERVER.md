@@ -199,7 +199,7 @@ som slutat (och vars kapten inte är kvar) av en ny (`Area._renew`, `Sea.renew`)
 under havets livstid. Patrullen räknas från båtens inträde (hemkallelsen efter 48 h, tiden ute efter 60 h) och
 slutrapporten är båtens egen. Havet börjar om när den gemensamma världen slutar, en vecka efter krigsutbrottet och för alla
 haven på en gång (nedan); att alla båtar i ett hav är klara avslutar det inte. Lobbyn säger nej till den nionde i ett område, "området är fullt" (`BOATS` 8), och till den
-trettonde i världen, "världen är full, försök senare" (`MAX_WORLD_BOATS` 12, 7.10; lasten i § 6). En sparfil med färre båtar
+trettonde i världen, "världen är full, försök senare" (`MAX_WORLD_BOATS` 12, 7.10; lasten i § 6), men räknar aldrig en spelares egen döda anslutning mot honom själv. En sparfil med färre båtar
 (före 5.4) börjar om (en ny epok, nedan): `BOATS` får därför inte höjas utan en migrering.
 
 **Vad de tolv räknar** (7.10): kaptenerna som är **inne** (anslutningarna till områdena, också den som väntar vid kanten),

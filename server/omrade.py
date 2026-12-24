@@ -1840,6 +1840,7 @@ class AreaProcess:
         # anslutningarna som har en båt (hälsningen har kommit), inte de som väntar vid kanten eller just fått nej:
         # bara de räknas mot områdets `BOATS`
         self.aboard: set[int] = set()
+        self.captains: dict[int, str] = {}          # anslutningen → spelaren (nyckelns SHA-256)
         self.proc: asyncio.subprocess.Process | None = None
         self.heard_t = time.monotonic()             # när processen senast hördes av (vilken ram som helst)
         self.closing = False
@@ -1965,6 +1966,7 @@ class AreaProcess:
                 await self.deliver(c, "e", "området stängdes")
             self.conns.clear()
             self.aboard.clear()
+            self.captains.clear()
             self.done.set()
             self.loaded.set()
 
@@ -1987,7 +1989,7 @@ class AreaProcess:
         if staff is not None:
             msg["staben"] = staff
         if valid_key(player):
-            me = owner(player)
+            me = self.captains[c] = owner(player)
             if self.barred is not None and (until := self.barred(me)) is not None:
                 msg["omplacerad"] = until
             if self.avoid is not None and (at := self.avoid(me, self.key)) is not None:
@@ -2036,6 +2038,7 @@ class AreaProcess:
             return False
         self.conns.discard(c)
         self.aboard.discard(c)
+        self.captains.pop(c, None)
         self._send({"op": "leave", "c": c, "grace": grace, "why": why})
         return not self.conns
 
@@ -2096,6 +2099,16 @@ class Areas:
         """Kaptenerna i alla områdena (anslutningarna, också de som väntar vid kanten)."""
         return sum(len(p.conns) for p in self.open.values() if not p.done.is_set())
 
+    def _full(self, key: str, h: str | None) -> str | None:
+        """Varför spelaren `h` inte får plats, eller None. Den som tappat nätet räknas inte mot sig själv: hans förra anslutning står
+        kvar tills servern märker att den är död, och området säger då att båten har en kapten (klienten försöker igen)."""
+        p = self.open.get(key)
+        if p is not None and not p.closing and not p.done.is_set() and len(p.aboard) >= boats_of(key) and \
+                not any(p.captains.get(c) == h for c in p.aboard):
+            return AREA_FULL
+        mine = sum(p.captains.get(c) == h for p in self.open.values() if not p.done.is_set() for c in p.conns)
+        return WORLD_FULL if self.boats() - mine >= self.max_boats else None
+
     async def enter(self, key: str, c: int, player: str | None, addr: str | None = None,
                     chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
                     offers: list[str] | None = None, tell: bool = True,
@@ -2108,11 +2121,8 @@ class Areas:
         if key not in all_areas():
             raise KeyError(key)
         async with self._lock:
-            p = self.open.get(key)
-            if p is not None and not p.closing and not p.done.is_set() and len(p.aboard) >= boats_of(key):
-                raise AreaFull(AREA_FULL)
-            if self.boats() >= self.max_boats:
-                raise AreaFull(WORLD_FULL)
+            if (why := self._full(key, owner(player) if valid_key(player) else None)) is not None:
+                raise AreaFull(why)
             p = await self._opened(key)
             try:
                 if check is not None:
