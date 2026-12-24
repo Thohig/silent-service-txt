@@ -874,7 +874,8 @@ PYTHONHASHSEED=0 uv run python kalibrering/starpom_uppdrag.py [uppdrag=frakt,fot
 Utloggad kapten (`ute`), 2,5 h, frön 1–6, brott utan fara före ⇒ efter uppdragets steg (`stations/steps.py`): frakt 10 ⇒ 5, linjen 12 ⇒ 2, foto 18 ⇒ 1,
 följ 20 ⇒ 15 och 12 ⇒ 9 (Norska havet), bevakning 14 ⇒ 4 (fyra hav), fyrar 26 ⇒ 1, duell 2 ⇒ 0, gemensamma 8 ⇒ 1; jagad, spaning, inspelning, råken,
 svansen, första uppdraget och överfarten 0 ⇒ 0. Summa 122 ⇒ 38, 0 av 138 förlorade före och efter. I krig (frön 1–5, linjen, foto, spaning, följ,
-bevakning) 49 ⇒ 19, förlorade 1 ⇒ 0 av 30. Kvar i `följ` är plottets ben om fartygen i den styrka vi ska följa, och på vägen att lyssna akterut i tre minuter.
+bevakning) 49 ⇒ 19, förlorade 1 ⇒ 0 av 30. Kaptenen i hytten 23 ⇒ 6 och en ja-bot med
+befälet 22 ⇒ 7 (sex uppdrag, frön 1–2): samma råd, samma rättelse. Kvar i `följ` är plottets ben om fartygen i den styrka vi ska följa, och på vägen att lyssna akterut i tre minuter.
 
 ## Direktiven
 
