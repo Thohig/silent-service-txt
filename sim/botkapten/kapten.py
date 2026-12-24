@@ -10,7 +10,8 @@ from ..events import PositionReported, ReportDelivered, TasksOrdered
 from ..profile import ChartBottom
 from . import omdome, stil
 from .lage import Lage, las
-from .uppdrag import EFTER_SKOTT_S, MARSCH_NM, NED_M, SKOTT_HOGST, SKOTT_MELLAN_S, VAGEN_S, VAJ_MAL_NM, Uppdrag, tolka
+from .uppdrag import (EFTER_SKOTT_S, MARSCH_NM, NED_M, SKOTT_HOGST, SKOTT_MELLAN_S, VAGEN_S, VAJ_MAL_NM, Uppdrag, moteskurs,
+                      tolka)
 
 if TYPE_CHECKING:
     from ..overview import ContactRow
@@ -66,6 +67,8 @@ class Botkapten:
     plats: str | None = None            # platsen i stabens uppgift, som navigatören kallar den
     plats_nm: float = 0.0               # avståndet när navigatören senast sade det
     plats_sigma: float = 0.0            # och hur säkert läget var då
+    plats_rorelse: tuple[float, float] | None = None       # (kurs, fart) i stabens telegram, om målet rör sig
+    moteskurs: int | None = None        # kursen dit målet är på väg, sedan navigatören sagt var det är nu
     vagen_t: int = LANGE_SEDAN
     vaj_t: int = LANGE_SEDAN            # senaste väjningen för ett hot som inte har oss
     ping: tuple[int, float] | None = None   # "pingarna är mycket starka": när och i vilken bäring
@@ -112,12 +115,13 @@ class Botkapten:
 
     def ny_uppgift(self, e: TasksOrdered) -> None:
         """Ett telegram med en uppgift, också en likadan som förut: nytt beslut, och den gamla platsen gäller inte."""
-        self.order, self.plats = (), None
+        self.order, self.plats, self.plats_rorelse, self.moteskurs = (), None, None, None
 
     def ny_plats(self, e: PositionReported) -> None:
         """Uppgiftens läge ur telegrammet, med namnet det har på kortet. Navigatören säger sedan avståndet."""
         if e.task:
             self.plats, self.plats_nm, self.plats_sigma = e.name, MARSCH_NM, 0.0
+            self.plats_rorelse, self.moteskurs = e.motion, None
             self.vagen_t = e.t - VAGEN_S + 60       # navigatören hinner föreslå kursen själv
 
     def hor(self, e: ReportDelivered) -> None:
@@ -131,6 +135,7 @@ class Botkapten:
                 self.plats_nm = r.data["range"]     # råken i ordern (9.5): navigatören säger avståndet när han vill dit
         elif r.type == "nav.steer" and r.data["name"] == self.plats:
             self.plats_nm, self.plats_sigma = r.data["range"], r.data["sigma"]
+            self.moteskurs = moteskurs(r.data["course"], r.data["range"], self.plats_rorelse) if self.plats_rorelse else None
         elif r.type == "sonar.ping.close":
             self.ping = (e.t, r.data["bearing"])
         elif r.type == "torp.fired":

@@ -647,3 +647,12 @@ def test_counts_with_the_shoalest_chart_depth_the_last_minutes(monkeypatch):
     monkeypatch.setattr(type(g), "profile", lambda _g: SimpleNamespace(items=[ChartBottom(
         ((g.now - 900, 90), (g.now - 280, 205), (g.now - 5, 272)))]))
     assert k._over_botten(g, laget(now=g.now), "djup 220, turbin, fart 13", 10) == "djup 195, turbin, fart 13"
+
+
+def test_the_course_to_a_moving_target_leads_it():
+    """Han går i 8 knop: mot målets plats nu kommer han bara i kölvattnet av ett transportfartyg i 14."""
+    from sim.botkapten.uppdrag import moteskurs
+    assert moteskurs(0.0, 10.0, None) is None and moteskurs(0.0, 10.0, (90.0, 3.0)) is None        # stilla eller sakta: "kurs mot" räcker
+    c = moteskurs(0.0, 15.0, (135.0, 14.0))         # norr om oss, på väg åt sydost: vi går åt öster, inte mot norr
+    assert c is not None and 45 <= c <= 110
+    assert moteskurs(0.0, 15.0, (0.0, 14.0)) is None        # på väg bort: aldrig ifatt

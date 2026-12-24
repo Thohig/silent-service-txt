@@ -7,6 +7,7 @@ viktigaste först; en order ingen känner igen blir en patrull. Uppdragen har in
 och sparas står på `Botkapten`."""
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 from .lage import GANGDJUP_M as NED_M
@@ -22,12 +23,27 @@ VAJ_MAL_NM = 4.0                # ... när vi håller målet, som har sin eskort
 MARSCH_NM = 10.0                # längre bort än så: marschfart på turbinen, under kavitationen på 60 m
 MARSCH_KN = 8
 LUGN_KN = 4
+MOTE_MIN, MOTE_NM = 120, 4.0      # mötet med ett mål som rör sig: högst så långt fram, och så nära måste vi komma
 TAPPAT_NM = 7.0                 # stabens läge så osäkert: konvojen är förbi, han slutar gå mot den
 SKUGGA_NM = 8.0                 # skjuter han inte på ordern håller han sig så långt från konvojen och dess eskort
 FIX_SIGMA_NM = 1.5              # på väg: ingen fix för mindre osäkerhet än så
 EFTER_SKOTT_S = 20 * 60         # efter ett anfall: bort och tyst
 SKOTT_MELLAN_S = 90             # andra torpeden, om den behövs
 SKOTT_HOGST = 2                 # torpeder per anfallsorder
+
+
+def moteskurs(baring: float, nm: float, rorelse: tuple[float, float] | None) -> int | None:
+    """Kursen i marschfart till där målet kommer att vara, eller None: det ligger stilla eller går så sakta att "kurs mot" räcker, eller
+    vi hinner aldrig fram. Bakifrån hinner vi inget som går fortare än vi: utan den här jagade han konvojen akterifrån (2026-12-25)."""
+    if rorelse is None or rorelse[1] <= LUGN_KN:
+        return None
+    b, c = math.radians(baring), math.radians(rorelse[0])
+    x, y, vx, vy = nm * math.sin(b), nm * math.cos(b), rorelse[1] * math.sin(c) / 60.0, rorelse[1] * math.cos(c) / 60.0
+    nara = min(range(0, MOTE_MIN + 1, 2), key=lambda m: (max(0.0, math.hypot(x + vx * m, y + vy * m) - MARSCH_KN * m / 60.0), m))
+    mx, my = x + vx * nara, y + vy * nara
+    if math.hypot(mx, my) - MARSCH_KN * nara / 60.0 > MOTE_NM:
+        return None
+    return round(math.degrees(math.atan2(mx, my))) % 360
 
 
 class Uppdrag:
@@ -66,6 +82,11 @@ class Uppdrag:
     def vagen(self, k: Botkapten, lage: Lage) -> str | None:
         """Kursen mot stabens plats, räknad av navigatören ur besticket."""
         s = lage.status
+        if k.moteskurs is not None and self.pa_vag(k) and not k.vajer(lage) and not self.ser_malet(lage) and not s.on_bottom \
+                and not (lage.samband and lage.grunt):
+            kurs, k.moteskurs = k.moteskurs, None       # navigatören har nyss sagt var målet är: gå dit det är på väg
+            return ", ".join([f"kurs {kurs:03d}", *([f"djup {NED_M}"] if lage.grunt else []),
+                              *([] if s.ordered_speed >= MARSCH_KN else ["turbin", f"fart {MARSCH_KN}"])])
         if not self.pa_vag(k) or k.vajer(lage) or self.ser_malet(lage) or lage.now - k.vagen_t < VAGEN_S or \
                 s.on_bottom or lage.samband and lage.grunt:
             return None
