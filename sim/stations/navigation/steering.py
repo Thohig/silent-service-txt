@@ -487,12 +487,22 @@ class SteeringMixin:
         except KeyError:
             return False
 
+    def _waypoint(self, name: str) -> str | None:
+        """Platsens namn i kunskapen: det kaptenen skrev, eller det första som börjar likadant."""
+        wps, key = self.game.knowledge.waypoints, name.strip().lower()
+        return next((n for n in wps if n.lower() == key), None) or next((n for n in wps if n.lower().startswith(key[:5])), None)
+
+    def _means_bank(self, name: str) -> bool:
+        return name.strip().lower().startswith(("bank", "grund")) and self._chart_has_bank()
+
+    def place(self, name: str) -> str | None:
+        found = self._waypoint(name)
+        return found.lower() if found is not None else "banken" if self._means_bank(name) else None
+
     def _steer_to(self, name: str) -> None:
         wps = self.game.knowledge.waypoints
-        key = name.strip().lower()
-        wp = next((w for n, w in wps.items() if n.lower() == key), None) or \
-            next((w for n, w in wps.items() if n.lower().startswith(key[:5])), None)
-        if wp is None and key.startswith(("bank", "grund")) and self._chart_has_bank():
+        wp = wps.get(self._waypoint(name))
+        if wp is None and self._means_bank(name):
             self._steer_to_bank()
             return
         if wp is None:

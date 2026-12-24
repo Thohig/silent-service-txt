@@ -45,10 +45,10 @@ from .orders import (HELP_COMMAND, QUIT_COMMAND, SUGGESTION_COMMANDS, TIME_COMMA
                      AcceptSuggestion, Quit,
                      AskSuggestion, CommandRegistry, DeclineSuggestion, Help, Order,
                      split_orders,
-                     SetTimeScale, Unknown)
+                     SetTimeScale, UNREADABLE, Unknown)
 from .ownship import PERISCOPE_DEPTH
 from .periscope import PeriscopePicture
-from .reports import Quality, Report, ReportQueue
+from .reports import Quality, Report, ReportQueue, text_without_orders
 from .scenario import Scenario
 from .sea import Sea
 from .stations import DEFAULT_STATIONS, NavigationStation, PlotTeam, Station
@@ -216,6 +216,32 @@ class Game:
         if self.world.separate and (t := self.world.boarded_t(self.boat.id)):
             self.logbook.start_t = t
         self._recall_world()
+        self._forget_own_words()
+
+    def own_words(self, text: str) -> str:
+        """Ordern som spelet minns den och frågar om den: utan ord som bara är kaptenens (SP1, `CommandRegistry.own_words`)."""
+        return self.registry.own_words(text, lambda name: next((p for st in self.stations if (p := st.place(name))), UNREADABLE))
+
+    def _forget_own_words(self) -> None:
+        """En sparfil från före rättelsen minns en felskriven `kurs mott <ord>` och platsen i `kurs mot`."""
+        old, self.suggested_at = self.suggested_at, {}
+        for order, t in old.items():
+            order = self.own_words(order)
+            self.suggested_at[order] = max(t, self.suggested_at.get(order, t))
+        self._ordered = {kind: (order.remembered(), t) for kind, (order, t) in self._ordered.items()}
+        if self.question is not None:
+            self.question = (self.own_words(self.question[0]), self.question[1])
+        if self.suggestion is not None:
+            order, text, t = self.suggestion
+            self.suggestion = (new := self.own_words(order), text.replace(order, new), t)
+        # rapporterna i kön, de som just levererats (texten är färdig) och förslaget som väntar bakom ett viktigare
+        for r in [*self.queue.queued(), *getattr(self, "_due_now", ()), *filter(None, (self.held,))]:
+            r.text = text_without_orders(r.__dict__, self.own_words)
+            if r.type == "order.did_you_mean":
+                r.data["order"] = self.own_words(r.data["order"])
+            for why in r.data.get("reasons", ()):       # starpom i telefonen: "ni beordrade kurs mot …"
+                if "ordered" in why:
+                    why["ordered"] = self.own_words(why["ordered"])
 
     def _recall_world(self) -> None:
         """En sparfil från före världskartan (V3): det staben redan sagt läggs in i kunskapen (båtarna som meddelats i havet,
@@ -721,7 +747,7 @@ class Game:
         upprepar den. `text` är ordern frågan gäller när den inte är den som verkställs just nu
         (torpedrummets skott som väntat på att båten blev rak)."""
         if text := text or self._order_text:
-            self.question = (text, self.now)
+            self.question = (self.own_words(text), self.now)
 
     @property
     def order_text(self) -> str:
@@ -830,7 +856,7 @@ class Game:
                 self._end()
             case Unknown(reason="") if not many and (guess := self.registry.guess(text)) is not None:
                 # en felstavning: frågan "Menade ni …?" är ett förslag, så att ja verkställer det
-                self.say(Role.NAVIGATOR, "order.did_you_mean", {"text": text, "order": guess}, kind="suggest")
+                self.say(Role.NAVIGATOR, "order.did_you_mean", {"order": self.own_words(guess)}, kind="suggest")
             case Unknown(reason=reason):
                 self.say(Role.NAVIGATOR, "order.unknown", {"reason": reason})
 

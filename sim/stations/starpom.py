@@ -40,7 +40,7 @@ from ..geo import bearing_to
 from ..ownship import ANTENNA_DEPTH
 from ..orders import (REST_SCALE, AcceptSuggestion, CommandSpec, DeclineSuggestion, Order,
                       SetTimeScale, split_orders)
-from ..reports import Quality
+from ..reports import Quality, without_phone_order
 from ..russian import ru
 from .base import Station
 from . import cabin, directives
@@ -403,6 +403,18 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         sc = getattr(game, "scenario", None)
         self.order_day = first_day(sc) if sc and sc.secret_order else None
 
+    def _after_load(self) -> None:
+        """En sparfil från före rättelsen minns kaptenens egna ord i `kurs mot` per telefon (SP1). Spelet är redan inläst."""
+        self.phone_orders = {slot: (t, _canon(self.game.own_words(text))) for slot, (t, text) in self.phone_orders.items()}
+        for p in self.pending:
+            if "ordered" in p:
+                p["ordered"] = _canon(self.game.own_words(p["ordered"]))
+        if self.notes:
+            self.notes = tuple((t, without_phone_order(text, self.game.own_words)) for t, text in self.notes)
+            self.note_data = tuple((without_phone_order(text, self.game.own_words),
+                                    {**d, "ordered": _canon(self.game.own_words(d["ordered"]))} if "ordered" in d else d)
+                                   for text, d in self.note_data)
+
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(ReportDelivered, self._on_report)
@@ -432,7 +444,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         self._note_stop(e.order, e.by == "captain" and not self.game.accepting)
         if self.in_command and e.by == "captain":
             for slot in order_slots(e.order):
-                self.phone_orders[slot] = (e.t, _canon(e.text))
+                self.phone_orders[slot] = (e.t, _canon(self.game.own_words(e.text)))
 
     # --- läget ------------------------------------------------------------------
     def status_fields(self) -> dict:

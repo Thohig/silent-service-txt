@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..icemap import OPEN_M
+from ..orders import UNREADABLE
 from ..russian import ru
 from ..stations.navigation.common import WAIT_SIDE_NM
 from . import tr
@@ -287,7 +288,7 @@ PHRASES = {
        f", {d['slow']} knots." if d.get("slow") else "."),
     "nav.suggest.task_dive": lambda d: f"Captain, navigator. According to the staff, {tr(d['name'])} lies {nm(d['range'])} "
     f"miles off on course {fmt_course(d['course'])}. Recommend depth {d['depth']} first, below the ice keels; then we go there.",
-    "nav.steer.none": lambda d: f"Captain, we have no position for {_name(d['name'])}."
+    "nav.steer.none": lambda d: f"Captain, we have no position for {'that place' if d['name'] == UNREADABLE else _name(d['name'])}."
     + (f" We know of: {', '.join(tr(k) for k in d['known'])}." if d["known"] else ""),
     "nav.steer.bank": lambda d: f"Course {fmt_course(d['course'])} for the bank, {nm(d['range'])} miles to "
     f"{d['depth']:.0f} meters by the chart, ± {nm(d['sigma'])}.",

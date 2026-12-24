@@ -302,4 +302,7 @@ ORD: dict[str, str] = {
     "Två gånger på ett dygn spärrar er från servern ett dygn":
         "recalled to Polyarny for firing against the staff's orders: a new boat in the world {} at the earliest. "
         "Twice in one day bars you from the server for a day",
+    "Webbläsaren låter inte sidan spara något": "The browser does not let the page save anything",
+    "Det går att spela, men stänger eller laddar ni om sidan minns den inte er båt eller era val: nästa gång är ni en ny kapten.":
+        "You can play, but if you close or reload the page it will not remember your boat or your choices: next time you are a new captain.",
 }
