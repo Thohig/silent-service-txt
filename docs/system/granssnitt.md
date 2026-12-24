@@ -216,6 +216,9 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   inflödet), vatten utan läcka droppar och skvalpar i kölsvinet (`drip`), pumparna dunkar (`pumps`, länspumpen
   djupare än trimpumpen), reparationen slår mot stål (`repair`) eller filar tyst (`repair_quiet`), och i tystnad i
   båten står fläktarna (inget `aircon`). Alla hörs dämpade i hytten. Styrkorna är vägda mot varandra i L3 (`ljudmat.py --ombord`).
+- **Talnivån i klienten** (`web/client/src/tal.ts`, 2026-12-24): `tal lugnt` är standard: larm, förslag, och svaren på kaptenens order (rang 1
+  inom `SVAR_S` 15 s efter ordern, högst `SVAR_MAX` 3, aldrig en ny kontakt). Ett sparat `viktigt` från före nivån räknas som den gamla standarden
+  (`installning.ts`, `v`). Orden står i `web/exportera.py` (`speech_levels`); de andra nivåerna är verkstadens:
 - **Talnivån** (`ui/audio.py`, `SoundBoard.level`, `wanted`, 2026-11-24): `tal viktigt` (standard), `tal allt`, `tal larm`,
   `tal av`; i inställningarna "Uppläsning" (`SubApp.speech_level`, gäller över uppdragen). Loggen har alltid allt, och
   larmljuden går oavsett nivå. `speech_rank`: 2 larm (`alarm`) och förslag, 0 rutin (`kind == "done"` utom

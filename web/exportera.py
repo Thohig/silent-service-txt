@@ -256,7 +256,7 @@ def manual() -> dict:
         "rubrik": m.TITLE, "tangenter_rad": m.KEYS_LINE, "i_menyn": menu.MANUAL_BRIEF,
         "order_rubrik": m.ORDERS, "order_inledning": m.ORDERS_INTRO,
         "order": [[h, helps] for h, helps in m.order_sections()],
-        "vyer_rubrik": m.VIEWS_SOUND, "vyer": [m.VIEWS, m.VIEW_WORDS], "ljud": [m.SOUND, [w for w in m.SOUND_WORDS if w not in app.SPEECH_WORDS]],
+        "vyer_rubrik": m.VIEWS_SOUND, "vyer": [m.VIEWS, m.VIEW_WORDS], "ljud": [m.SOUND, [w for w in m.SOUND_WORDS if w not in app.SPEECH_WORDS] + [f"tal {CALM}"]],
         "tangenter": [list(k) for k in m.keys(CLIENT_SOUND_KEY)],
         "ord_rubrik": m.WORDS_HEADING, "ord_inledning": CLIENT_WORDS_INTRO,
         "ord": [[w.latin, w.cyrillic, w.meaning] for w in WORDS.values()],
@@ -266,7 +266,23 @@ def manual() -> dict:
 # Klientens besättning talar spelarens språk (2026-12-23); verkstadens texter om ryskt tal gäller inte där.
 CLIENT_WORDS_INTRO = "Fraserna står i besättningens rapporter i loggen. De läses inte upp: besättningen talar svenska."
 CLIENT_SETTINGS_BRIEF = "Ljud, uppläsning och slumpfrö."
-ACK_IN_HELP, CLIENT_ACK_IN_HELP = 'bara "Jest"', 'bara "Uppfattat"'
+
+
+# Klientens egen talnivå (kaptenen 2026-12-24: tystare som standard): larm, förslag och svaren på kaptenens order.
+# Verkstaden (ui/audio.py) är fryst och har kvar sina fyra.
+CALM = "lugnt"
+CALM_TEXT = "larm, förslag och svar på era order"
+CALM_CYCLE = (CALM, "viktigt", "allt", "larm", "av")
+CALM_HELP = ("{level}. Lugnt: larm, förslag och svaren på det ni beordrar eller frågar. Viktigt: också kontakter, lösningar och annat "
+             "besättningen rapporterar. Allt: varje replik; annars är kvittenserna bara \"Uppfattat\". Larm: bara larm och förslag. Loggen har alltid allt. "
+             "Under spelet: tal lugnt, tal viktigt, tal allt, tal larm, tal av.")
+
+
+def speech_levels() -> dict:
+    from ui import audio
+    return {"talnivaer": [audio.ALL, audio.IMPORTANT, CALM, audio.ALARMS, audio.SILENT],
+            "talniva_rang": audio.LEVEL_RANK | {CALM: 2}, "talniva_standard": CALM,
+            "talniva_text": audio.LEVEL_TEXT | {CALM: CALM_TEXT}}
 
 
 def settings() -> dict:
@@ -279,10 +295,10 @@ def settings() -> dict:
         "namn": {k: v for k, v in st.NAMES.items() if k != st.SPEECH}, "tillbaka": st.BACK_LABEL, "tangenter_rad": st.KEYS_LINE,
         "pa": st.ON, "av": st.OFF, "slumpat": st.RANDOM,
         "hjalp": {st.SOUND: st.SOUND_HELP.format(key=CLIENT_SOUND_KEY),
-                  st.LEVEL: st.LEVEL_HELP.replace(ACK_IN_HELP, CLIENT_ACK_IN_HELP),
+                  st.LEVEL: CALM_HELP,
                   st.SEED: st.SEED_HELP, st.BACK: st.BACK_HELP},
         "senaste_fro": st.SEED_LAST, "fro_plats": st.SEED_PLACEHOLDER, "fro_fel": st.SEED_BAD,
-        "uppl_ordning": list(st.LEVEL_CYCLE), "uppl_text": audio.LEVEL_TEXT,
+        "uppl_ordning": list(CALM_CYCLE), "uppl_text": audio.LEVEL_TEXT | {CALM: CALM_TEXT},
     }
 
 
@@ -357,10 +373,7 @@ def data() -> dict:
         "kortord": CHART_COLOUR_WORDS,
         "mobil": MOBIL,
         "varldskarta": world_map(),
-        "talnivaer": list(audio.LEVELS),
-        "talniva_rang": audio.LEVEL_RANK,
-        "talniva_standard": audio.DEFAULT_LEVEL,
-        "talniva_text": audio.LEVEL_TEXT,
+        **speech_levels(),
         "upprepa_s": audio.REPEAT_S,
         "komprimerad_takt": audio.COMPRESSED_SCALE,
         "snabb_takt": audio.FAST_SCALE,

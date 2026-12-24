@@ -1700,7 +1700,8 @@
     "tal viktigt",
     "tal allt",
     "tal larm",
-    "tal av"
+    "tal av",
+    "tal lugnt"
    ]
   ],
   "tangenter": [
@@ -1806,7 +1807,7 @@
   "slumpat": "slumpat",
   "hjalp": {
    "ljud": "Tal, larm, hydrofonljud och bakgrundsljud. Går också att slå av och på under spelet med ctrl+l.",
-   "niva": "{level}. Viktigt: larm, förslag, kontakter och svar; kvittenserna bara \"Uppfattat\" och samma sak om samma kontakt högst var 3:e minut. Allt: varje replik. Larm: bara larm och förslag. Loggen har alltid allt. Under spelet: tal viktigt, tal allt, tal larm, tal av.",
+   "niva": "{level}. Lugnt: larm, förslag och svaren på det ni beordrar eller frågar. Viktigt: också kontakter, lösningar och annat besättningen rapporterar. Allt: varje replik; annars är kvittenserna bara \"Uppfattat\". Larm: bara larm och förslag. Loggen har alltid allt. Under spelet: tal lugnt, tal viktigt, tal allt, tal larm, tal av.",
    "fro": "Samma frö ger samma läge: fiendens start, väder, botten och besättningens slump. Tomt ger ett nytt läge varje gång.",
    "tillbaka": "Tillbaka till huvudmenyn."
   },
@@ -1814,16 +1815,18 @@
   "fro_plats": "frö, tomt = slumpat",
   "fro_fel": "bara siffror, tomt = slumpat",
   "uppl_ordning": [
+   "lugnt",
    "viktigt",
+   "allt",
    "larm",
-   "av",
-   "allt"
+   "av"
   ],
   "uppl_text": {
    "allt": "allt läses upp",
    "viktigt": "det viktiga läses upp",
    "larm": "bara larm och förslag",
-   "av": "inget läses upp"
+   "av": "inget läses upp",
+   "lugnt": "larm, förslag och svar på era order"
   }
  },
  "ljud": {
@@ -2374,6 +2377,7 @@
  "talnivaer": [
   "allt",
   "viktigt",
+  "lugnt",
   "larm",
   "av"
  ],
@@ -2381,14 +2385,16 @@
   "allt": 0,
   "viktigt": 1,
   "larm": 2,
-  "av": 3
+  "av": 3,
+  "lugnt": 2
  },
- "talniva_standard": "viktigt",
+ "talniva_standard": "lugnt",
  "talniva_text": {
   "allt": "allt läses upp",
   "viktigt": "det viktiga läses upp",
   "larm": "bara larm och förslag",
-  "av": "inget läses upp"
+  "av": "inget läses upp",
+  "lugnt": "larm, förslag och svar på era order"
  },
  "upprepa_s": 180,
  "komprimerad_takt": 2,

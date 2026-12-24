@@ -244,7 +244,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   60 s efter haverilarm eller kraftig tryckvåg.
 - **Ryskt tal** (bara verkstaden sedan 2026-12-23; replikerna ska städas, `docs/TODO.md`): varje station registrerar `RU_PHRASES` med `phrases.register_ru()` ur samma `data`;
   `render()` fyller `Report.speech` (kyrilliskt), annars `russian.fallback()` (vem som rapporterar).
-  Vad som läses upp avgör talnivån i `ui/audio.py` (`tal viktigt` standard, `allt`, `larm`, `av`) efter rapportens
+  Vad som läses upp avgör talnivån i `ui/audio.py` (`tal viktigt` standard, i klienten `tal lugnt`: larm, förslag, svar på order, `allt`, `larm`, `av`) efter rapportens
   rang, som `phrases.render` fyller i (`Report.rank` ur `phrases.speech_rank`, `ROUTINE_TYPES`; `Report.spoken`), så att
   den följer med över nätet: ny rapport som är rutin ⇒ lägg typen i `sim/phrases.py`; larm och förslag läses alltid.
   Hjälp i `russian.py`: `course` (siffra för siffra), `count`/`dec`/`mmss` med rätt böjning (kasus efter preposition: `"gen"` efter около/от/до, `"prep"` efter в, `"acc"` för tid och efter через/на; `CASES`), `contact`

@@ -527,7 +527,7 @@ test("menyn och världen på telefonen", async ({ page }) => {
   await page.getByRole("option", { name: /^Inställningar/ }).tap();
   await page.getByRole("button", { name: "Öppna" }).tap();
   await page.getByRole("option", { name: /Uppläsning/ }).tap();
-  await expect(page.getByRole("option", { name: /Uppläsning/ })).toContainText("larm");
+  await expect(page.getByRole("option", { name: /Uppläsning/ })).toContainText("viktigt");
   await matten(page);
   await page.getByRole("button", { name: "Tillbaka till menyn" }).tap();
   await page.getByRole("option", { name: "Order och ordlista" }).tap();

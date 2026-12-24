@@ -605,6 +605,7 @@ export class Spelskarm {
       this.logg.system(this.nu, "Spelet är slut.");
       return;
     }
+    this.tal.order();
     if (!this.anslutning.order(text)) this.logg.system(this.nu, "Ordern gick inte fram: ingen förbindelse, eller för många order i rad.");
   }
 

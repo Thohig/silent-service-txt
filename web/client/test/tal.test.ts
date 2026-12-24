@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Report, StatusSnapshot } from "../src/kontrakt";
-import { BESATTNINGEN, RADIO_MOSKVA, Tal } from "../src/tal";
+import { lasInstallning, sparaInstallning, standard } from "../src/installning";
+import { BESATTNINGEN, RADIO_MOSKVA, SVAR_MAX, SVAR_S, Tal } from "../src/tal";
 
 function rapport(f: Partial<Report>): Report {
   return { _typ: "Report", t_due: 0, speaker: "Sonar (Volkov)", type: "sonar.bearing", data: {}, role: "sonar",
@@ -15,6 +16,32 @@ describe("talets urval (ui/audio.py wanted)", () => {
     const t = new Tal(utanRost, "larm");
     expect(t.onskad(rapport({ rank: 2, alarm: true }), status())).toBe(true);
     expect(t.onskad(rapport({ rank: 1 }), status())).toBe(false);
+  });
+
+  it("standarden är lugn: larm, förslag och svaren på kaptenens order, men inte besättningens egna rapporter", () => {
+    let nu = 0;
+    const t = new Tal(utanRost, undefined, () => nu);
+    const svar = (type: string, f: Partial<Report> = {}) => t.onskad(rapport({ type, rank: 1, ...f }), status());
+    expect(t.niva).toBe("lugnt");
+    expect(t.onskad(rapport({ rank: 2, kind: "suggest" }), status())).toBe(true);
+    expect(svar("a")).toBe(false);
+    t.order();
+    expect(svar("sonar.new", { kind: "contact" })).toBe(false);       // en ny kontakt är inget svar
+    expect(t.onskad(rapport({ type: "rutin", rank: 0 }), status())).toBe(false);
+    for (let i = 0; i < SVAR_MAX; i++) expect(svar(`s${i}`)).toBe(true);
+    expect(svar("en till")).toBe(false);
+    t.order();
+    nu += SVAR_S + 1;
+    expect(svar("för sent")).toBe(false);
+  });
+
+  it("ett sparat viktigt från före nivån lugnt var standarden; ett som valts efteråt gäller", () => {
+    const las = (v: object) => lasInstallning({ getItem: () => JSON.stringify(v) }).niva;
+    expect(las({ niva: "viktigt" })).toBe("lugnt");
+    expect(las({ niva: "allt" })).toBe("allt");
+    let sparat = "";
+    sparaInstallning({ setItem: (_k, v) => { sparat = v; } }, { ...standard(), niva: "viktigt" });
+    expect(las(JSON.parse(sparat) as object)).toBe("viktigt");
   });
 
   it("upprepar inte samma sak om samma kontakt inom tre minuter", () => {

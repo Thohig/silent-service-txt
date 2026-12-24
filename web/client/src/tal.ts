@@ -6,7 +6,9 @@ import ORD from "./ord.json";
 import { franCentralen, talEffekt } from "./ljud/ljudbord";
 import { talText, utanRyska } from "./ryska";
 
-export type Niva = "allt" | "viktigt" | "larm" | "av";
+export type Niva = "allt" | "viktigt" | "lugnt" | "larm" | "av";
+/** Nivån `lugnt`: så länge efter kaptenens order (verkliga sekunder) läses svaren upp, och så många. En ny kontakt är inget svar. */
+export const SVAR_S = 15, SVAR_MAX = 3;
 
 /** En röst: namnet vi helst tar, annars en annan röst på språket. */
 export interface Rost { namn: string; kod: string }
@@ -39,6 +41,8 @@ export class Tal {
   private aktiv: SpeechSynthesisUtterance | null = null;     // Chrome tappar onend annars
   private vakt: ReturnType<typeof setTimeout> | null = null;
   private generation = 0;                                    // tyst() avbryter repliken som pågår
+  private svarTill = -1;                                     // `lugnt`: svaren på kaptenens order läses upp till dess
+  private svarKvar = 0;
   private inteFore = 0;                                      // larmet klingar: nästa replik väntar (SoundBoard._cue_until)
   private vantar: ReturnType<typeof setTimeout> | null = null;
 
@@ -56,10 +60,21 @@ export class Tal {
       ?? null;
   }
 
+  /** Kaptenen gav en order: besättningens svar på den ska höras också på nivån `lugnt`. */
+  order(): void {
+    this.svarTill = this.nu() + SVAR_S;
+    this.svarKvar = SVAR_MAX;
+  }
+
+  private svar(r: Report): boolean {
+    return this.niva === "lugnt" && r.rank === 1 && r.kind !== "contact" && this.svarKvar > 0 && this.nu() <= this.svarTill;
+  }
+
   /** Ska repliken läsas upp (ui/audio.py Speaker.wanted)? */
   onskad(r: Report, s: StatusSnapshot | undefined): boolean {
     if (!r.spoken || !this.pa) return false;
-    let behov = RANG[this.niva];
+    const svar = this.svar(r);
+    let behov = svar ? 1 : RANG[this.niva];
     const takt = s?.time_scale ?? 1;
     if (takt >= ORD.snabb_takt) behov = Math.max(behov, 2);
     else if (takt >= ORD.komprimerad_takt) behov = Math.max(behov, 1);
@@ -70,6 +85,7 @@ export class Tal {
     const forra = this.sagt.get(nyckel);
     if (forra && t - forra[0] < ORD.upprepa_s && forra[1] === r.quality) return false;
     this.sagt.set(nyckel, [t, r.quality]);
+    if (svar) this.svarKvar--;
     return true;
   }
 
