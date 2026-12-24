@@ -192,6 +192,12 @@ class Replay:
             if not self.quiet:
                 self.out(f"{self.prefix(0)} RUM {kind}" + (f" {value['lage']}" if kind == "varlden" else ""))
             return
+        if kind == "medbat_plats":          # M10.2: en plats till, åt en medbåt
+            from server.omrade import staff_place
+            if (got := staff_place(room)) != n:
+                raise UppError(f"platsen {n} i rad {row[0]} blev {got}")
+            self._new_game(n, room.games[n])
+            return
         seat: Seat = room.seats[n]
         game = room.games[n]
         if kind == "order":
@@ -233,11 +239,7 @@ class Replay:
             room.move_out(n, *value)
         elif kind == "ny":
             from server.omrade import renew_boat
-            g = renew_boat(room, n, value)
-            g.truth_log = room.games[0].sea.truth_log
-            self.listen()
-            if self.orakel is not None:
-                self.orakel.attach(n)
+            self._new_game(n, renew_boat(room, n, value))
         elif kind == "fel":
             self.mark(n, t, value)
         else:
@@ -246,6 +248,12 @@ class Replay:
             self.out(f"{self.prefix(n)} RUM {kind}")
         elif kind == "order" and not self.quiet and (self.only is None or n in self.only):
             self.out(f"{self.prefix(n)} KAPTEN {value}")
+
+    def _new_game(self, n: int, game) -> None:
+        game.truth_log = self.room.games[0].sea.truth_log
+        self.listen()
+        if self.orakel is not None:
+            self.orakel.attach(n)
 
     def mark(self, n: int, t: int, text: str) -> None:
         b = self.room.games[n].boat.state

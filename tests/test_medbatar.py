@@ -424,35 +424,112 @@ def test_a_eight_captains_all_get_in_whatever_the_staff_boats_do(tmp_path):
     for c in range(BOATS):
         out = a.enter(c, new_key())
         assert out[0][1] == "o", c
+        a.crew.noticed = lambda n: False
         _fill(a)
-    assert a.crew.live() == [] and len(a.owners_live()) == BOATS
+        assert len(a.crew.live()) <= (3 if c < 3 else 0)
+    assert len(a.owners_live()) == BOATS and max(a.conns[c].n for c in range(BOATS)) == BOATS - 1
     assert a.enter(99, new_key())[0][1] != "o"                  # fullt för att åtta kaptener är här
 
 
-def test_a_a_staff_boat_goes_before_an_absent_captain(tmp_path):
-    """Sju frånvarande kaptener, länge borta, och en medbåt: den nya kaptenen får medbåtens plats."""
-    a = _area(tmp_path)
-    for c in range(BOATS - 1):
-        a.enter(c, new_key())
-    a.room.staff_in(BOATS - 1, "prov")
-    for c in range(1, BOATS - 1):
-        a.leave(c, grace=False)
-        a.seen[c] = time.time() - 2 * ABANDONED_S
+@pytest.mark.slow
+@pytest.mark.parametrize("key", ["karibien", "norska"])
+def test_a_sea_full_of_absent_captains_has_as_many_staff_boats(tmp_path, key):
+    """Medbåtarna har egna platser: hur många som än är borta får den ensamma kaptenen tre, och platserna är kaptenernas."""
+    a = _area(tmp_path, key)
+    keys = [new_key() for _ in range(BOATS)]
+    for c, k in enumerate(keys):
+        a.enter(c, k)
     before = list(a.owners)
-    out = a.enter(50, new_key())
-    assert out[0][1] == "o" and a.conns[50].n == BOATS - 1
-    assert a.owners[:BOATS - 1] == before[:BOATS - 1]
-    assert not a.room.seats[BOATS - 1].staffed
+    for c in range(1, BOATS):
+        n = a.conns[c].n
+        a.leave(c, grace=False)
+        a.room.seats[n].hand_over()
+        a.room.rest(n)
+    _fill(a)
+    live = a.crew.live()
+    assert len(live) == 3 and all(n >= BOATS for n in live) and len(a.room.games) == BOATS + 3
+    assert a.owners == before + [None] * 3 and a.place_from() > time.time()             # fullt för en ny kapten
+    assert a.enter(50, new_key())[0][1] == "e"
+    a.enter(1, keys[1])                                             # och den som varit borta har sin båt kvar
+    assert a.owners[:BOATS] == before and a.conns[1].n == before.index(owner(keys[1]))
+    names = [g.scenario.boat_name for g in a.room.games]
+    assert len(set(names)) == len(names)
+    for i in range(30):
+        a.frame(float(i))                                           # havet går med platserna till
+    a.save()                                                        # och så öppnas filen, i samma epok
+    b = _area(tmp_path, key)
+    assert b.epoch == a.epoch and b.owners == a.owners and b.crew.live() == live
 
 
-def test_a_a_boat_from_another_sea_gets_the_place_too(tmp_path):
+def test_a_no_captain_is_put_on_a_staff_boats_place(tmp_path):
+    """Kaptenernas platser är fulla och medbåtarnas lediga, slut eller i havet: där sätts ingen."""
     from tests.test_overfarter import _bag
     a = _area(tmp_path, "norska")
-    for c in range(BOATS - 1):
+    for c in range(BOATS):
         a.enter(c, new_key())
-    a.room.staff_in(BOATS - 1, "prov")
-    assert a.enter(50, new_key(), crossing={"id": "x", "bag": _bag(name="B-59")})[0][1] == "k"
-    assert a.conns[50].n == BOATS - 1
+    n = a.crew.put_in()
+    assert n == BOATS
+    for over in (False, True):
+        if over:
+            a.crew.take_out(n, "prov")
+            assert a.room.games[n].over
+        assert a.enter(50, new_key())[0][1] == "e"
+        assert a._arrive(_bag(name="B-59")) is None and a._abandoned() is None and a.place_from() > time.time()
+    assert a.crew.put_in() == n and len(a.room.games) == BOATS + 1       # samma plats igen, med en ny båt
+    assert not a.room.games[n].over and a.room.seats[n].staffed
+
+
+def test_never_more_than_three_places(tmp_path):
+    a = _area(tmp_path, staff=3)
+    a.enter(1, new_key())
+    for _ in range(3):
+        _fill(a)
+        for n in a.crew.live():
+            a.crew.take_out(n, "prov")
+    _fill(a)
+    assert len(a.crew.live()) == 3 and len(a.room.games) == BOATS + 3
+
+
+@pytest.mark.parametrize("how", ["sänkt", "uttagen"])
+def test_c_the_living_boat_with_the_name_is_never_forgotten(tmp_path, how):
+    """En medbåt försvinner och ersättaren får hennes namn: stabens telegram om den gamla stryker inte den nya ur kunskapen,
+    och säger inte att hon tystnat eller lämnat havet."""
+    from sim.stations.radio import RadioStation
+    a = _area(tmp_path)
+    a.enter(1, new_key())
+    _fill(a)
+    g = next(g for g, s in zip(a.room.games, a.room.seats) if s.connected)
+    w, th, k = g.world, g.scenario.theatre, g.knowledge
+    me, said = th.assignment(g.boat), []
+
+    def tell():
+        th._tell_boats(w, g.boat, me, th._friend_boats(w))
+        for m in th.deliver(w, g.boat):
+            said.append(m.text)
+            g.station(RadioStation).relayed(m)
+    tell()
+    n = a.crew.live()[0]
+    old, name = a.room.games[n].boat, a.room.games[n].scenario.boat_name
+    assert name in k.friendly_boats
+    if how == "sänkt":
+        w.end("lost", boat=old.id, cause="prov")
+        old.sunk = True
+        for x in a.room.games:
+            if not x.over and not a.room.seats[a.room.games.index(x)].resting:
+                x.tick()
+    else:
+        a.crew.take_out(n, "last")
+    _fill(a)
+    new = a.room.games[n]
+    assert new.boat is not old and new.scenario.boat_name == name and n in a.crew.live()
+    if how == "sänkt":                                              # två tillfällen utan svar från den gamla
+        w.boat_outcomes[old.id]["t"] = w.time - 30
+        th.windows = [w.time - 20, w.time - 10]
+    said.clear()
+    tell()                                                          # om båda i samma telegram
+    tell()
+    assert said and name in k.friendly_boats and name in k.waypoints
+    assert not any("INTE SVARAT" in t or "HAR LÄMNAT" in t for t in said)
 
 
 def test_an_empty_sea_stands_still_and_none_enter(tmp_path):
@@ -503,7 +580,7 @@ def test_turned_off_they_are_sent_home(tmp_path):
 
 
 def test_from_env(monkeypatch):
-    for v, n in (("0", 0), ("2", 2), ("", 3), ("nej", 3), ("99", 6)):
+    for v, n in (("0", 0), ("2", 2), ("", 3), ("nej", 3), ("99", 3)):
         monkeypatch.setenv("K114_MEDBATAR", v)
         assert from_env() == n
 
@@ -683,7 +760,7 @@ def test_the_replay_has_the_same_staff_boats(tmp_path):
     assert len(n) == 3
     a.room.staff_recall(n[0])
     clock.run(a, 60)
-    a.crew.take_out(n[1])
+    a.crew.take_out(n[1], "plats")
     clock.run(a, 120)
     a.save()
     assert {"medbat", "medbat_hem", "medbat_ut"} <= {r[3] for r in a.room.journal}
