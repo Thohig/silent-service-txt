@@ -364,6 +364,41 @@ class Store:
                 continue
         return None
 
+    @property
+    def fall_path(self) -> Path:
+        """Minnet av att klockan föll (`Area.fell`), bredvid filen. Det städas när havet gått vidare."""
+        return self.dir / f"{self.key}.fall.json"
+
+    def read_fall(self) -> dict | None:
+        """{hav: spelsekunden då klockan föll, i_rad: hur många gånger i rad, fore: bara kopior från före den verkliga tiden duger}."""
+        try:
+            f = json.loads(self.fall_path.read_text())
+            return {"hav": int(f["hav"]), "i_rad": int(f["i_rad"]), "fore": float(f["fore"])}
+        except (*READ_ERRORS, TypeError, KeyError):
+            return None
+
+    def write_fall(self, fall: dict | None) -> None:
+        if fall is None:
+            self.fall_path.unlink(missing_ok=True)
+            return
+        self.dir.mkdir(parents=True, exist_ok=True)
+        tmp = self.fall_path.with_name(self.fall_path.name + ".tmp")
+        tmp.write_text(json.dumps(fall))
+        os.replace(tmp, self.fall_path)
+
+    def backups_before(self, t: float) -> list[Path]:
+        """Kopiorna från före den verkliga tiden `t`, nyast först."""
+        return [p for p in self.backups() if (_when(p.name) or 0.0) < t]
+
+    def taken_at(self, copy: Path) -> float:
+        """När kopian togs (verklig tid, ur namnet)."""
+        return _when(copy.name) or 0.0
+
+    def keep_fallen(self) -> Path | None:
+        """Huvudfilen som fäller klockan till arkivet (`<nyckel>-fallen-<tid>`): ingen av dem tas bort. Filen står kvar och gäller tills
+        havet ur kopian är skrivet."""
+        return self._keep("fallen")
+
     def candidates(self) -> list[Path]:
         """Det området kan öppnas ur, i ordning: huvudfilen och sedan kopiorna, nyast först."""
         return self.files() + self.backups()
@@ -417,14 +452,20 @@ class Store:
     def keep_rebuilt(self) -> Path | None:
         """Huvudfilen från före en ombyggnad (V2, `omrade.Area._rebuild`) till arkivet (`<nyckel>-ombyggd-<tid>`), de
         `REBUILT_KEPT` senaste. Filen står kvar och gäller tills det nya havet är skrivet."""
+        if (dst := self._keep("ombyggd")) is None:
+            return None
+        for p in sorted(self.archive.glob(f"{self.key}-ombyggd-*"))[:-REBUILT_KEPT]:
+            p.unlink(missing_ok=True)
+        return dst
+
+    def _keep(self, why: str) -> Path | None:
+        """En kopia av huvudfilen i arkivet; vart. Filen står kvar."""
         src = next(iter(self.files()), None)
         if src is None:
             return None
         self.archive.mkdir(parents=True, exist_ok=True)
-        dst = self.archive / f"{self.key}-ombyggd-{_stamp(self.now())}{''.join(src.suffixes)}"
+        dst = self.archive / f"{self.key}-{why}-{_stamp(self.now())}{''.join(src.suffixes)}"
         archive_file(src, dst)
-        for p in sorted(self.archive.glob(f"{self.key}-ombyggd-*"))[:-REBUILT_KEPT]:
-            p.unlink(missing_ok=True)
         return dst
 
     def epochs(self) -> list[int]:
