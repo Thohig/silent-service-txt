@@ -66,7 +66,7 @@ def give_way(theatre: WorldTheatre, world: World, a: Assignment) -> None:
         return
     ships = theatre._ship_ids(a.task)
     for bid, o in theatre.assignments.items():
-        if o.task is None or o is a or not is_staff(world, bid):
+        if o.task is None or o is a or not is_staff(world, bid) or theatre.mates(a.boat_id, bid):     # ett gemensamt uppdrag (KM2)
             continue
         if o.task is a.task or not ships.isdisjoint(theatre._ship_ids(o.task)):
             theatre.take_back(world, o)

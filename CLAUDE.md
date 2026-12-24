@@ -201,6 +201,8 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   säger vilka (`is_staff`, `players`): kod som räknar eller väljer bland spelarnas båtar tar `players(world)`, aldrig `world.boats`. De är aldrig
   kaptener i menyn, hälsan eller statistiken, och har egna platser efter kaptenernas `BOATS` (`omrade.staff_place`, `Area.captains_seats`: det som väljer plats åt en kapten går bara där). `K114_MEDBATAR=0` stänger av dem. Mät med
   `varld.py takt … medbatar=0,3` (`kalibrering/medbatar.py`).
+- **Gemensamma uppdrag** (KM2, `sim/samarbete.py`, `CoopMixin`; ombord `stations/radio/coop.py`): staben frågar två båtar (`staben ja|nej`), rollerna,
+  och vad som händer när en går bort. Bara här får två båtar ha samma mål (`mates`). Mät med `kalibrering/samarbete.py`.
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
   `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena
   JSON-värden) i `scenario/inpassering.py`, och båtarna på väg i `server/overfarter.py`. Bara i `World.separate`. Nytt som ska

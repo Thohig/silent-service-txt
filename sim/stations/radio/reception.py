@@ -179,6 +179,8 @@ class ReceptionMixin:
             self.game.bus.publish(FriendlyBoatReported(self.now, name, present, staff=True))
             if at is not None:
                 self.game.bus.publish(PositionReported(self.now, name, *at))
+        if msg.ask is not None:
+            self._coop_asked(msg.ask)
         if msg.also is not None:
             self.game.bus.publish(PositionReported(self.now, *msg.also[0], motion=msg.also[1]))
         if msg.waypoint is not None:

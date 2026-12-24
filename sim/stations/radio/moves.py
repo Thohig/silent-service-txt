@@ -83,6 +83,9 @@ class MovesMixin:
                            "SVARA STABEN JA ELLER STABEN NEJ.", ask=boat)
 
     def _answer_staff(self, yes: bool) -> None:
+        if self._staff_ask is None and self._coop is not None:      # ett gemensamt uppdrag (KM2)
+            self._coop_answer(yes)
+            return
         if self._staff_ask is None:
             self.say("radio.refused", {"reason": "staben väntar inte på något svar från oss"})
             return

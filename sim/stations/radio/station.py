@@ -32,6 +32,7 @@ from .common import (
 from . import cabin
 from .reception import ReceptionMixin
 from .moves import MovesMixin
+from .coop import CoopMixin
 from .sending import SendingMixin
 
 
@@ -41,7 +42,7 @@ def _task_word(text: str | None) -> str | None:
     return word if word == "" or word in TASK_WORDS else None
 
 
-class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
+class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, Station):
     REACHES_WORLD = True        # sändningar (pejlbara emissioner), stabens meddelanden och krigsskådeplatsen
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
@@ -294,6 +295,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         # Clydes (9.4): bandet är klart, eller fyrarna rapporterade. Scenariernas inspelning har sina egna mål
         done = "fyrar" if "fyrar" in k.order_tasks and self._lights_sent() else \
             "råken" if "råken" in k.order_tasks and self._ice_sent() else \
+            "avledning" if "avledning" in k.order_tasks and self._decoy_sent() else \
             "inspelning" if self.world.epoch is not None and "inspelning" in k.order_tasks and k.recorded_t >= k.order_tasks_t else None
         if done is not None and self.now % POST_STEP_S == 0:
             self.say("radio.task_done", {"task": done, "clock": self._next_window_clock()})
@@ -352,7 +354,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
 
     def overview_items(self) -> list:
         """Sambandet under UPPDRAG i översikten: öppet nu (och till när), annars nästa tillfälle; och stabens fråga (A4)."""
-        return self._window_items() + self._move_items()
+        return self._window_items() + self._coop_items() + self._move_items()
 
     def _window_items(self) -> list:
         i = self.window_pending()
@@ -706,6 +708,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
 
         self._staff_reply()
         self._post_watch()
+        self._coop_watch()
         if self.now % 30 == 0:
             self._task_report_advice()
         if self.report_windows:

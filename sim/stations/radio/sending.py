@@ -18,7 +18,7 @@ from .common import (
     RISK_MID_S, RISK_NEAR_NM, UP_RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_UP_DEPTH, WAIT_SOON_S,
 )
 
-NOT_THE_FORCE = frozenset({"följ", "bevakning", "frakt", "linjen", "fyrar", "råken"}) | DUELS     # `rapport` om något annat än styrkan
+NOT_THE_FORCE = frozenset({"följ", "bevakning", "frakt", "linjen", "fyrar", "råken", "avledning"}) | DUELS     # `rapport` om något annat än styrkan
 
 
 def _warship(tr) -> bool:
@@ -351,7 +351,7 @@ class SendingMixin:
         staben vill ha rapporten och ingen rapport med kontakter har gått sedan uppgiften. Den korta lägesrapporten
         vid sambandstiderna (3.10) bär inga kontakter och räknas inte (`_task_reported_t`)."""
         k = self.game.knowledge
-        if k.order_tasks & {"fyrar", "råken"}:
+        if k.order_tasks & {"fyrar", "råken", "avledning"}:
             return None                     # staben vill veta om fyrarna, inte om fartygen (`_lights_report_advice`)
         if k.order_tasks & {"frakt", "linjen"}:
             return self._wanted_ship() if self.tx_done_t is None else None
@@ -456,6 +456,9 @@ class SendingMixin:
             return
         if "råken" in k.order_tasks:
             self._ice_report_advice()
+            return
+        if "avledning" in k.order_tasks:
+            self._decoy_report_advice()
             return
         best = self._task_target()
         kept = self._kept_force() if best is None and self.tx_done_t is None else ()

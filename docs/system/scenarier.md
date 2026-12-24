@@ -882,6 +882,24 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   fientligt fartyg kommit för nära väljs en ny. Förut räckte 4 nm. En båt vars kapten är borta räknas som granne, en ledig
   eller avslutad gör det inte (`neighbours`). Besticket följer med, och ingen rapport säger att platsen byttes.
 
+- **Gemensamma uppdrag** (KM2, 2026-12-24; `sim/samarbete.py`, `CoopMixin` i `WorldTheatre`, bara med `World.epoch`): staben frågar två
+  båtar utan uppdrag om de tar ett tillsammans. Aldrig som första order, högst en fråga per båt och 3 h (`EVERY_S`), och bara när båtarna är
+  inom 28 nm från varandra i stabens bild (`APART_NM`). En spelare går före en medbåt.
+  - **Frågan** kommer vid sambandstiden (`RadioMessage.ask`, `stations/radio/coop.py`) och besvaras med `staben ja` eller `staben nej` inom tio
+    minuter; radion föreslår ja på uppdragets nivå, aldrig medan de har oss. Svaret modelleras inte som en sändning (som i omplaceringen).
+    Ett nej, från någon av dem, och tystnad ger var och en ett vanligt uppdrag. Säger båda ja kommer orderna genast på långvåg (`Assignment.hurry`).
+  - *Konvojen* (bara i krig): spanaren (`Task.kind` "spanaren") söker upp den och rapporterar; anfallaren har den som ett vanligt anfall och får
+    varje rapport från spanaren genast på långvåg, som konvojens nya läge på sjökortet. Den som ligger längst fram i konvojens väg anfaller.
+  - *Avledningen* (inte under isen): den ena spanar eller fotograferar, den andra ("avledning") går till en plats 8–16 nm från målet och sänder
+    en full rapport därifrån, som fienden ska pejla.
+  - *Vakten*: två vanliga poster, 0,4–0,65 av områdets `apart_nm` isär.
+  - **Medbåten** tar den andra rollen när spelare saknas: spelaren har alltid huvudrollen, telegrammen säger "UNDER STABENS BEFÄL", och hon
+    skjuter aldrig på konvojen (`medbatar.weapons_free` gäller bara en egen anfallsorder).
+  - **Går en bort**: borta 15 min (`AWAY_S`), sänkt, hemkallad eller på väg till ett annat hav: den andra får veta det genast på långvåg och
+    har uppgiften ensam. Varje del avgörs för sig. Bara avledaren ställs in, när det inte finns någon att avleda för.
+  - Undantaget från "aldrig samma mål åt två" gäller bara de två (`mates`). Utfallet står i `World.mission["coop"]`; mät med
+    `kalibrering/samarbete.py`.
+
 - **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):
   världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). På servern sedan 7.7, och i menyn sedan H2.
   Mitten av det är svansens hav. Båtarna börjar i norra och östra halvan, kurs 225
