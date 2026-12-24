@@ -49,6 +49,7 @@ from collections import deque
 
 from sim.events import ChargeHeard, OrderIssued, ReportDelivered
 from sim.geo import angle_diff, distance
+from sim.orders import split_orders
 from sim.reports import Quality
 
 NAV_WARN = ("nav.suggest.land", "nav.suggest.shoal", "nav.suggest.shoal_turn", "nav.suggest.chart_land", "nav.suggest.land_astern",
@@ -351,7 +352,6 @@ class HavsOrakel(Orakel):
 
     def _moves(self, order: str) -> dict[str, tuple]:
         """Axlarna ett råd ändrar: axeln → (före, efter), efter det beordrade läget nu."""
-        from sim.orders import split_orders
         o, out = self.g.boat.state, {}
         for part in split_orders(order):
             try:
@@ -467,7 +467,6 @@ class HavsOrakel(Orakel):
             self.flag("råd_omöjligt", f"{r.type} '{order}': maskinen gör {b.turbine_max_speed():.0f} kn", once_key=r.type)
         depth = moves["djup"][1] if "djup" in moves else o.ordered_depth
         if depth > MAST_M:
-            from sim.orders import split_orders
             for part in split_orders(order):
                 parsed = g.registry.parse(part)
                 if any(isinstance(parsed, st.MAST_ORDERS) for st in g.stations if st.MAST_ORDERS):
@@ -477,7 +476,8 @@ class HavsOrakel(Orakel):
     def _ordered(self, e) -> None:
         """En order: är det besättningens råd kaptenen följer? Läget före ordern är sekundens (`prev`): stationerna kan ha verkställt den."""
         g, axis = self.g, AXES.get(type(e.order).__name__)
-        followed = g.accepting or e.by == "starpom"
+        # starpom ger också order enligt kaptenens direktiv (`stations/directives.py`): de är inget råd han följt
+        followed = g.accepting or e.by == "starpom" and self.pending is not None and e.text in split_orders(self.pending[1])
         if followed and self.pending is not None:
             self.accepted[self.pending] = g.now
             if self.pending[0].startswith(("radio.prewarn", "radio.clear", "radio.closing", "radio.opening")):

@@ -14,7 +14,7 @@ from ..crew import Role
 from ..duellen import EXERCISE
 from ..fmt import count, fmt_course, minutes
 from ..geo import angle_diff, norm360
-from ..knowledge import OBS_KEEP_S, ContactTrack, hunter_class
+from ..knowledge import LOST_PRUNE_S, OBS_KEEP_S, ContactTrack, hunter_class
 from ..orders import DESIG, AskContact, CommandSpec, Order, desig
 from ..overview import ContactRow
 from ..reports import Quality
@@ -548,6 +548,8 @@ class PlotTeam(Station):
     def update(self) -> None:
         if self.pencil and self.now - self.pencil[0].t >= PENCIL_KEEP_S:
             self.pencil = [m for m in self.pencil if self.now - m.t < PENCIL_KEEP_S]
+        if self.now % LOST_PRUNE_S == 0:
+            self.game.knowledge.prune_lost(self.now)
         if self.now % PLOT_INTERVAL == 0:
             self._hunter_watch()
         if self.now % PLOT_INTERVAL:

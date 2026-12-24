@@ -805,7 +805,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         told, here = self._comrades_told(a), {*self._here(world, boat), boat_name(boat.id)}
         now = {b[0]: FleetBoat(*b) for b in self.comrades if b[0] not in here}
         new = tuple(b for n, b in now.items() if told.get(n) != [b.area, b.to])
-        unheard = {boat_name(b) for b in self._unheard(world)} | {d.boat for d in self.deeds[a.deeds_n:] if d.what == SILENT}
+        unheard = {boat_name(b) for b in self.unheard_boats(world)} | {d.boat for d in self.deeds[a.deeds_n:] if d.what == SILENT}
         gone = tuple(n for n in told if n not in now and n not in here and n not in unheard and
                      world.time - self.comrades_gone.get(n, world.time) >= COMRADE_GONE_S)
         if not new and not gone:
@@ -1313,7 +1313,9 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         if a.told_t is None:                # telegrammet har inte nått båten: inget att avgöra
             self._withdraw(a)
             return
-        sunk = [v for v in task.targets if v.sunk]
+        sunk = self._ours(world, task, (a.boat_id,))
+        if result == "sänkt" and not self._ours(world, task, self._pair_ids(a.boat_id)):
+            result = "borta"                # en annan båt sänkte målet: varken löst eller missat, och ingen nyhet
         entry = {"n": a.n, "task": task.n, "kind": task.kind, "name": task.name, "boat": a.boat_id,
                  "given": self._clock(a.told_t) if a.told_t is not None else None,
                  "done": self._clock(world.time), "result": result,
@@ -1328,6 +1330,12 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             task.result = result
         a.task, a.told_t = None, None
         a.free = result != "inställd"       # säg "fortsätt patrullera" om inget nytt finns vid nästa
+
+    @staticmethod
+    def _ours(world: World, task: Task, boats: tuple[str, ...]) -> list:
+        """Uppgiftens sänkta mål, utan dem en båt utanför `boats` sänkte (`sunk_by`, vems torped)."""
+        by = world.mission.get("sunk_by", {})
+        return [v for v in task.targets if v.sunk and by.get(v.id, boats[0]) in boats]
 
     def _missed(self, world: World, a: Assignment) -> bool:
         """Har tillfället som ordern väntade på gått förbi? Den läggs ut `PREP_S` före, och prövades förut igen vart 10:e s ända till
@@ -1355,7 +1363,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         now = world.time
         news, self.subs.news = self.subs.news, []
         friends = self._friend_boats(world)
-        unheard = self._unheard(world)
+        unheard = self.unheard_boats(world)
         relay = self._relay(world, friends)
         self._read_requests(world)
         self._read_task_requests(world)

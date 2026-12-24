@@ -26,7 +26,6 @@ from ..ship import ShipState
 from ..world import World
 from .common import RadioMessage, Scenario, Warmup, _crew
 
-CLYDE_PLACE = CLYDE.place             # mitt i firthen (havet: `area.CLYDE`)
 CLYDE_START_CLOCK = CLYDE.start_clock
 CLYDE_DAWN_CLOCK = 7 * 3600 + 30 * 60  # borgerlig gryning: då ska vi vara ute
 CLYDE_DEPART_CLOCK = 24 * 3600 + 30 * 60   # Polarisbåten lämnar Holy Loch ungefär 00:30

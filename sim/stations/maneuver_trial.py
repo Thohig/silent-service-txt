@@ -38,6 +38,7 @@ from .trim import Hover
 
 ORDER = "manöverprov"
 NEAR_NM = 4.0               # ett hot så nära (plottets lösning, minst osäker): inget prov
+TURNED = ("crisis.war", "crisis.relief", "crisis.relief_quiet")     # starpom säger att kriget eller avtalet kommit
 CALM_S = 300                # så länge efter ett larm erbjuds eller börjar inget prov
 PAUSE_S = 6                 # mellan två moment: stationen hinner säga sitt
 ANSWER_S = 8                # isekolodets svar
@@ -100,14 +101,15 @@ class ManeuverTrialOfficer(Station):
         self.given_t: int | None = None         # kaptenen gav momentets order
         self.started_t = 0
         self.before: dict | None = None         # farten, kursen, djupet och maskinen när provet började
-        self.alarm_t = -10**9                   # besättningens senaste larm
+        self.alarm_t = -10**9                   # besättningens senaste larm, eller när kriget eller avtalet kom
 
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(ReportDelivered, self._on_report)
 
     def _on_report(self, e: ReportDelivered) -> None:
-        if e.report.alarm and e.report.type != "radio.message":     # ett telegram är ingen fara (9.2: ordern vid inträdet)
+        # ett telegram är ingen fara (9.2: ordern vid inträdet), men vändpunkten avbryter (`passage._on_delivered`)
+        if e.report.alarm and e.report.type != "radio.message" or e.report.type in TURNED:
             self.alarm_t = e.t
 
     # --- läget ------------------------------------------------------------------
@@ -133,8 +135,8 @@ class ManeuverTrialOfficer(Station):
         return self.game.station(NavigationStation)
 
     def trouble(self, since: int) -> bool:
-        """Har något hänt sedan `since` som är viktigare än att visa eller prova båten: ett larm (också nära pingar), tecken
-        på att de har oss, en torped, eller ett hot nära? Bara det besättningen vet."""
+        """Har något hänt sedan `since` som är viktigare än att visa eller prova båten: ett larm (också nära pingar), kriget
+        eller avtalet, tecken på att de har oss, en torped, eller ett hot nära? Bara det besättningen vet."""
         k, now = self.game.knowledge, self.now
         if self.alarm_t >= since or k.hunted(now) or k.torpedo_alarm(now):
             return True

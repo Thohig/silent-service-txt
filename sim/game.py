@@ -646,8 +646,10 @@ class Game:
                 Level(a["level"])
             what = f.mark.split(":")[0]
             # råden om en fara säger själva vilken; samma råd igen avbryter inget
-            r.data["change"] = {"what": what if what != r.type else None, "axis": f.axis,
-                                "why": advice.reason(f, level, self.concerns()) if level > Level.ESCAPE else None}
+            why = advice.reason(f, level, self.concerns()) if level > Level.ESCAPE else None
+            if why is None and (why := r.data.get("news")) is not None:
+                what = r.type               # rådet har sitt eget skäl (sambandstiden): det räcker, och inget avbryts
+            r.data["change"] = {"what": what if what != r.type else None, "axis": f.axis, "why": why}
 
     def _decline(self) -> None:
         """Kaptenen säger nej: samma råd kommer inte igen på en stund (`declined_wait`)."""

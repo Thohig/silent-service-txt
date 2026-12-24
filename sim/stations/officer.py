@@ -56,6 +56,7 @@ def is_big_ship(track) -> bool:
 
 RADAR_S = 10
 RADAR_RANGE_NM = 12.0
+DOWN_SAME_S = 720          # ned för radarn och ned för flyget, obesvarade: så långt mellan dem när båda redan är sagda
 ESM_REPEAT_S = 1800        # radarvarnaren ropar ut samma radar igen först efter så här lång tid,
 ESM_MOVED_DEG = 15.0       # eller när styrkan ändrats eller den flyttat sig så här mycket i bäring
 AIR_ESM_NM = 40.0          # flygradar hörs så här långt
@@ -801,8 +802,9 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
                 self.now - self._periscope().last_look_t >= PHOTO_LOOK_S:
             self.suggest("photo_look", "off.suggest.photo_look", d, order="periskop", cooldown=300, level=Level.MISSION)
 
-    def _suggest_photo(self) -> None:
-        """Efter ett periskopsvep: ankarplatsen nära nog för en bättre bild än vi har."""
+    def _suggest_photo(self, seen_nm: float) -> None:
+        """Efter ett periskopsvep: ankarplatsen nära nog för en bättre bild än vi har. seen_nm: avståndet periskopet mätte,
+        det enda kaptenen får höra (vad kameran ser avgörs av det sanna)."""
         world = self.world
         targets = self._photo_targets()
         if not targets:
@@ -815,7 +817,7 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
             best = None                 # en ny uppgift i världen vill ha sina egna bilder (9.3)
         if q is None or (best is not None and q <= best):
             return
-        self.suggest("photo", "off.suggest.photo", {"range": r, "quality": q.label},
+        self.suggest("photo", "off.suggest.photo", {"range": seen_nm, "quality": q.label},
                      order="foto", cooldown=300, quality=q, level=Level.MISSION)
 
     def _esm_air(self) -> None:
@@ -843,7 +845,7 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
                 if self.now - self._air_close_t > ESM_STRONG_S:
                     self._air_since = self.now
                 self._air_close_t = self.now
-            if close and (d := self.down_depth(60)) is not None:   # också när vi kommer upp igen
+            if close and (d := self.down_depth(60)) is not None and not self._down_said("down_air", "down_esm"):   # också när vi kommer upp igen
                 # obesvarat glesas det ut (flygradarn och fartygsradarn turades om, "djup 60" en gång i
                 # minuten medan kaptenen teg); ett annat skäl har egen nyckel och kommer fram
                 self.suggest("down_air", "off.suggest.down",
@@ -851,6 +853,12 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
                              order=f"djup {d}", cooldown=120, alarm=True, alarm_backoff=True, level=Level.ESCAPE,
                              follows="nav.suggest.fix" if self._nav().fix_taken() else "")
         self.game.bus.publish(AirRadarHeard(self.now, strongest))
+
+    def _down_said(self, key: str, other: str) -> bool:
+        """Har kaptenen tigit om "djup 60" av båda skälen, och hörde det nyss? Två skäl som turas om är samma tjat: ett nytt skäl
+        kommer fram en gång, sedan glesas de ut som ett."""
+        said = self._suggested.get(key), self._suggested.get(other)
+        return None not in said and min(said) >= self.game.last_command_t and self.now - max(said) < DOWN_SAME_S
 
     def _radar_depth(self) -> int:
         """Ned för radarn: 60 meter, men 40 när sonar har målet staben vill ha inspelat. Där syns inget av oss, och under skiktet
@@ -958,7 +966,7 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
                     self.say("off.esm", {"bearing": b, "strength": strength, "masts": masts}, kind="contact",
                              alarm=strength == "mycket stark")
                 if strength == "mycket stark" and (d := self.down_depth(self._radar_depth())) is not None and \
-                        self._suggested.get("down_air", -10**9) < self.now - 5 and \
+                        self._suggested.get("down_air", -10**9) < self.now - 5 and not self._down_said("down_esm", "down_air") and \
                         not self._nav().fix_first() and not (self.own.surfaced and self.game.knowledge.followed(self.now)):
                     # (följer de oss i ytläge utan att skjuta är radarn ingen nyhet)
                     # (inte samma sekund som flygradarns förslag om samma djup: ett räcker)

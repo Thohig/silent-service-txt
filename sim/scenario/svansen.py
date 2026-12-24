@@ -41,7 +41,6 @@ AKTERUT, GICK INTE ATT FÖLJA. TURBIN, 10 KNOP,
 100 METER. KAPTENEN TAR BEFÄLET.
 """
 
-NORWEGIAN_SEA_PLACE = NORSKA_SVANSEN.place
 TAIL_SIZE_NM = NORSKA_SVANSEN.size_nm
 TAIL_WARM_S = 8 * 60                  # vakten går rakt: sonar vill lyssna akterut strax efter
 TAIL_LIMIT_S = 25 * 60

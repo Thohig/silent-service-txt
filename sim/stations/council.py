@@ -43,11 +43,6 @@ class CallCouncil(Order):
     WEAPON = True
 
 
-ORDER_TEXT = {"forbidden": "ordern förbjuder kärnladdningen", "order_only": "bara på order från Moskva",
-              "conditional": "stabens villkor: om vi angrips med skarpa sjunkbomber",
-              "authorized": "Moskva har gett tillstånd"}
-
-
 def _q(d: dict) -> str:
     return Quality(d["q"]).label
 
@@ -87,8 +82,6 @@ STARPOM_WHY = {
     "not_damaged": lambda d: "Vi angrips skarpt och kan inte nå staben, men skrovet håller. Utan order "
     "från Moskva skjuter vi inte. Vi kan fortfarande gå undan.",
 }
-REACH_TEXT = {"hunted": "de har kontakt med oss", "attacked": "vi angreps nyss",
-              "threat": "en jagare är nära"}
 
 WORN_TEXT = {"reactor": "Reaktorn står", "battery": "Batteriet är lågt", "hull": "Skrovet är skadat",
              "water": "Vi har vatten i båten", "smoke": "Luften är full av rök"}

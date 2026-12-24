@@ -11,8 +11,6 @@ import math
 
 from .environment import ABSORPTION_DB_PER_NM, spherical_loss  # noqa: F401
 
-BACKGROUND_NOISE_DB = 60.0
-
 # Källnivå för främmande fartyg: bas + lutning * fart
 _SOURCE = {
     "destroyer": (137.0, 1.25),

@@ -69,6 +69,11 @@ export class Tal {
       ?? null;
   }
 
+  /** En ny hälsning: ett annat hav eller en ny värld kan ha en tidigare klocka, och det som sagts i den förra räknas inte. */
+  nyHalsning(): void {
+    this.sagt.clear();
+  }
+
   /** Kaptenen gav en order: besättningens svar på den ska höras också på nivån `lugnt`. */
   order(): void {
     this.svarTill = this.nu() + SVAR_S;

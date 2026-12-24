@@ -62,7 +62,7 @@ ORD: dict[str, str] = med_punkt({
     "fiendens pejlstationer": "the enemy's DF stations", "hydrofonerna på botten": "the hydrophones on the bottom",
     "{} (under stabens befäl)": "{} (under staff command)",
     # ------------------------------------------------------------------ beskedet
-    "{} är förlorad": "{} is lost", "{} går hem": "{} is going home",
+    "{} är förlorad": "{} is lost", "{} går hem": "{} is going home", "Patrulltiden är ute för {}": "The patrol time is up for {}",
     "Patrullen är slut": "The patrol is over", "Slutrapporten": "The final report", "Vad som avgjorde": "What decided it",
     "Vad som ledde dit": "What led to it", "Hoppa över": "Skip", "{n} meter": "{} meters",
     **{f"{sv} delen": f"the {en} part" for sv, en in {

@@ -2017,7 +2017,7 @@ och Nord-3:s botten och sjökort är desamma i alla frön (duellens korta hav, 1
   medianer: djuphavsslätten (3 300–3 800 m) och ryggen (900–1 200 m) når ingen under isen. Utfallen är som i förra
   baslinjen, och baslinjen är sparad för de sju scenarierna.
 - I spel: fjorden är nu densamma varje gång. Den är nästan rak de första milen, så bryggan ser fartyget som möter oss
-  redan från kajen (8–10 nm, alla frön). `tests/test_massen.py` väntar därför in de första rapporterna.
+  redan från kajen (8–10 nm, alla frön). Mässens prov (borttaget med mässen) väntade därför in de första rapporterna.
 
 **Karibiens fasta kort (2026-12-21, 7.3 (2), `area.KARIBIEN.chart_seed` 1942, kvadraterna 7, 12 och 14 utsnitt ur det;
 Norska havets `chart_seed` 1960):** samma botten och sjökort i alla frön, i scenarierna och i världen.

@@ -270,6 +270,10 @@ min, en hård länk till filen som lästes) och sedan högst en i timmen när de
 samma fil på disken som huvudfilen); de 12 senaste behålls (`BACKUPS`). En fil med fel form räknas som trasig. Går huvudfilen
 inte att läsa öppnas området ur den senaste kopia som går, och den trasiga filen läggs i `omraden/arkiv/`. En kopia
 läggs tillbaka för hand med området stängt (ingen båt inne): kopiera den till `omraden/<nyckel>.json.gz`.
+Havet står still medan det sparas, så filen får inte växa för varje dygn: plottet gallrar bäringarna också i spår som varit tappade i mer
+än en timme (`Knowledge.prune_lost`, S10).
+Går disken inte att skriva (full) spelar havet vidare och försöker vid nästa sparande, också när världen just börjar om
+(`Area._restart`, `_end_epoch`): den gamla världen kan då saknas i arkivet, och loggen säger det.
 **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`, `server/varldslaget.py`): lobbyn äger det som är gemensamt för de fyra
 haven, i `varldslaget.json` (0600, atomärt med fsync): världens nummer, världstiden, läget (fred, kris, krig) och stegen dit,
 händelserna som räknas mot nästa steg, kaptensnumren (nyckelns SHA-256 → numret, aldrig adressen) och hur den förra världen
@@ -479,7 +483,8 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   gick till en annan, `borta_h`), `omplacering` (A4) och `epok`. Skotten, sänkningarna, hemkallelserna
   och krisen läser områdets process ur sanningen efter varje steg (`Watch`): det ändrar inte spelet (ingen dragning,
   ingen prenumeration, inget som sparas). I lobbyn: `sparr`, `sparr_hav`, `nekad` (en spärrad försökte komma in, högst
-  en rad per spärr och timme), `sparkad` och `starta_om`. Personerna står som `spelare` (spelarnyckelns SHA-256) och
+  en rad per spärr och timme), `sparkad`, `starta_om` och `rum_fel` (ett privat rum kastade: bara det stängs, kaptenerna får
+  "rummet stängdes: ett fel i spelet", och de andra rummen går vidare; S3). Personerna står som `spelare` (spelarnyckelns SHA-256) och
   `adress` (adressens saltade hash), de 16 första tecknen: aldrig nyckeln eller adressen själv.
 - **Spärrlistan** (`server/sparrar.py`) i `$STATE_DIRECTORY/sparrar.json` (0600), som överlever en omstart: en spelare
   (nyckelns hash) eller en adress (den saltade hashen, IPv4-adressen eller IPv6-nätet /64), som hashens början (minst 12

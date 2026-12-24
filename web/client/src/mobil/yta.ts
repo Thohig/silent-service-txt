@@ -5,8 +5,9 @@
 /** Mindre än den här andelen av sidans höjd är synlig: tangentbordet är uppe. */
 const TANGENTBORD = 0.8;
 
-/** Låt `el` fylla den synliga ytan. Slutar av sig själv när elementet tagits ur sidan. */
-export function foljYtan(el: HTMLElement, w: Window = window): () => void {
+/** Låt `el` fylla den synliga ytan. Slutar när skärmen tas bort (`sluta`), annars av sig själv när ytan ändras och elementet
+ *  inte längre finns på sidan. `stall`: mät nu. */
+export function foljYtan(el: HTMLElement, w: Window = window): { stall: () => void; sluta: () => void } {
   const v = w.visualViewport;
   let stod = false;
   const sluta = () => {
@@ -27,5 +28,5 @@ export function foljYtan(el: HTMLElement, w: Window = window): () => void {
   v?.addEventListener("resize", stall);
   v?.addEventListener("scroll", stall);
   stall();
-  return stall;
+  return { stall, sluta };
 }

@@ -134,7 +134,7 @@ BROKEN_AXIS = {"depth": "We're leaving the depth we held.", "speed": "We're chan
                "course": "We're leaving the course we held.", "motor": "We're changing motors."}
 WHY = {"task": "The staff has given us a new task.", "charges": "The charges are falling again.",
        "echo": "They have us on active sonar again.", "hunted": "They're hunting us now.", "damage": "We have new damage.",
-       "radar": "New radar, close.", "air": "Aircraft close by."}
+       "radar": "New radar, close.", "air": "Aircraft close by.", "window": "The radio window is open."}
 MAST_RISK = {"radar": "The radar was very strong", "air": "The aircraft was close", "hunted": "They were hunting us",
              "ping": "Someone was pinging close by"}
 

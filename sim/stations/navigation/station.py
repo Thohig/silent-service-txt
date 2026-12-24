@@ -539,14 +539,6 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self.est_x += vx
         self.est_y += vy
 
-    def tide_now(self) -> float | None:
-        """Tidvattnet här enligt tabellen, knop längs flodriktningen (negativt vid ebb)."""
-        tide = self.game.knowledge.tide_table
-        depth = self.chart_depth_at(self.est_x, self.est_y)
-        if tide is None or depth is None:
-            return None
-        return tide.speed(self.now, depth)
-
     # --- order -------------------------------------------------------------------
     def intercept(self, order: Order) -> bool:
         """Dykning i fjorden och ytläge med en fiende nära: fråga en gång (`confirm_once`)."""
@@ -939,12 +931,6 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             return False
         task.step(self)
         return True
-
-    @property
-    def fix_done_t(self) -> int | None:
-        """När fixen i periskopet eller från bryggan är klar, om en pågår."""
-        t = self.tasks.get("fix")
-        return t.done_t if t is not None else None
 
     def _run_task(self, name: str) -> None:
         """Ett steg i uppdraget, eller avbrott. Uppdraget tas bort innan det talar."""

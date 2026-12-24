@@ -175,9 +175,14 @@ export class Spelskarm {
   /** Förbindelsen är nere: igen sekunder till nästa försök (0: nu), eller null: den kommer inte tillbaka. */
   nere(skal: string, igen: number | null): void {
     this.bruten = igen !== null;
+    // en rad per avbrott: försöken skriver om den så länge inget annat kommit efter, så att loggens rader räcker till passet
+    const forra = this.nereRad !== null && this.nereRad === this.logg.slutet ? this.nereRad : null;
     this.logg.system("", igen === null ? `Förbindelsen är borta: ${skal}.`
       : `Förbindelsen bröts (${skal}). Försöker igen ${igen > 0 ? `om ${igen} s` : "nu"} …`);
+    forra?.remove();
+    this.nereRad = igen === null ? null : this.logg.slutet;
   }
+  private nereRad: Element | null = null;
 
   /** Öppna en vy ur registret, en förstorad panel eller översikten (null). Loggboken stängs. */
   oppna(namn: string | null): void {
@@ -221,6 +226,13 @@ export class Spelskarm {
   stoppa(): void {
     this.vy?.lamna?.();
     this.fjarr?.stopp();
+    this.slappMinnet();
+  }
+
+  /** Det webbläsaren håller i åt skärmen släpps: annars ligger varje spelskärm kvar i minnet så länge sidan är öppen. */
+  protected slappMinnet(): void {
+    this.oversikt.sonar.slut();
+    for (const v of this.vyer.values()) v.slut?.();
   }
 
   /** Vyn världskartan öppnades från (null: översikten), och tillbaka dit; true om kartan stod framme (V3). */
@@ -393,6 +405,8 @@ export class Spelskarm {
     const forst = this.spel === null;
     this.spel = spel;
     const h = spel.hello!;
+    this.tal.nyHalsning();
+    this.taktrad.omigen();
     if (forst) {
       if (h.code) this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
       const slut = nyBat ?? epokSlut(h);

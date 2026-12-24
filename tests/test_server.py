@@ -14,7 +14,8 @@ import pytest
 from websockets.exceptions import InvalidStatus
 from websockets.sync.client import connect as ws_connect
 
-from server.app import Server, client_ip, run
+from server import handelser
+from server.app import ROOM_BROKE, Server, client_ip, run
 from server.lobby import (CODE_CHARS, EMPTY_CLOSE_S, MAX_AGE_S, MAX_CONNECTIONS_PER_IP, MAX_NEW_ROOMS_PER_IP_HOUR,
                           MAX_ROOMS, Lobby, LobbyError, ip_key)
 from sim.net import GRACE_S
@@ -279,3 +280,63 @@ def test_a_bad_message_closes_only_that_connection(server, stack):
     assert got == ["felaktigt meddelande"]
     a.command("kurs 045")
     assert _until(lambda: a.status().ordered_course == 45, [a])
+
+
+def _planted(*_a, **_k):
+    raise RuntimeError("planterat")
+
+
+def _error_of(game, timeout=5.0):
+    """Felet som servern skickar till en ansluten kapten, eller None."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        try:
+            msg = json.loads(game._ch.ws.recv(timeout=0.2))
+        except TimeoutError:
+            continue
+        except Exception:
+            return None
+        if "error" in msg:
+            return msg["error"]
+    return None
+
+
+@pytest.mark.parametrize("where", ["advance", "tend", "push"])
+def test_a_room_that_fails_is_closed_and_the_others_go_on(server, stack, where):
+    """S3 i granskningen av helheten: ett undantag i ett privat rum stannade klockan för alla rum, tyst."""
+    addr, srv = server
+    bad, hello = _open(stack, addr, {"op": "create", "room": "duell-ovning"})
+    good, _ = _open(stack, addr, {"op": "create", "room": "duell-ovning"})
+    room = srv.lobby.rooms[hello["code"]].room
+    if where == "push":
+        room.seats[hello["boat"]].push = _planted
+    else:
+        setattr(room, where, _planted)
+    assert _error_of(bad) == ROOM_BROKE
+    now = good.now
+    good.command("tid 5")
+    assert _until(lambda: good.now >= now + 10, [good])
+    with pytest.raises(LobbyError, match="inget rum"):
+        _open(stack, addr, {"op": "join", "code": hello["code"], "token": hello["token"]})
+    rows = [r for r in handelser.read(handelser.files(srv.root, handelser.LOBBY)) if r["slag"] == "rum_fel"]
+    assert [(r["rum"], r["fel"]) for r in rows] == [(hello["code"], "RuntimeError")]
+
+
+def test_the_lobby_s_own_clocks_survive_an_error(server, stack, monkeypatch):
+    """S3: varken rummens klocka eller livstecknet dör av ett enstaka undantag i lobbyn."""
+    addr, srv = server
+    a, _ = _open(stack, addr, {"op": "create", "room": "duell-ovning"})
+    fell = {"tend": 0, "life": 0}
+    tend, life = srv.guard.tend, srv.life
+
+    def once(name, real):
+        def go(*args):
+            fell[name] += 1
+            if fell[name] == 1:
+                raise RuntimeError("planterat")
+            return real(*args)
+        return go
+    monkeypatch.setattr(srv.guard, "tend", once("tend", tend))
+    monkeypatch.setattr(srv, "life", once("life", life))
+    a.command("tid 5")
+    assert _until(lambda: a.now >= 10 and min(fell.values()) >= 2, [a])

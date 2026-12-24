@@ -11,7 +11,6 @@ from __future__ import annotations
 import math
 
 J2000 = 2451545.0
-SYNODIC_DAYS = 29.530588853
 
 
 def julian_day(year: int, month: int, day: int, seconds_utc: float = 0.0) -> float:

@@ -26,6 +26,8 @@ export interface Vy {
   rapport?(r: Report, t: number, nar?: number): void;
   /** Vyn tas ur sidan: glöm var kaptenen pekade. */
   lamna?(): void;
+  /** Skärmen tas bort för gott (menyn, ett nytt hav): sluta lyssna på webbläsaren, som annars håller kvar vyn i minnet. */
+  slut?(): void;
 }
 
 /** Vyerna som egna skärmar: avdelningarna (verkstadens hytt, ui/views.py) och utsikten. `hand` ger en vy order till

@@ -258,13 +258,15 @@ class RecordingMixin:
         across = tgt_speed * math.sin(rel)          # målets fart tvärs siktlinjen
         away = tgt_speed * math.cos(rel)            # och bort från oss längs den
         cav = int(acoustics.cavitation_speed(max(self.own.state.ordered_depth, self.own.state.depth)))
-        for v in sorted({CLOSE_SPEED_KN, max(CLOSE_SPEED_KN, cav - 1)}):
+        most = int(self.own.max_speed())            # på smygmotorn 5 knop: en fart båten inte gör nekas, och då ligger den kvar som den låg
+        slow, fast = min(CLOSE_SPEED_KN, most), min(max(CLOSE_SPEED_KN, cav - 1), most)
+        for v in sorted({slow, fast} - {0}):
             if abs(across) >= v:
                 continue
             lead = math.asin(across / v)
             if v * math.cos(lead) - away >= CLOSE_MIN_KN:
                 return round(norm360(bearing + math.degrees(lead))) % 360, v, False
-        if away < 0:
+        if away < 0 < fast:
             side = 1.0 if across >= 0 else -1.0
-            return round(norm360(bearing + side * MEET_LEAD_DEG)) % 360, max(CLOSE_SPEED_KN, cav - 1), True
+            return round(norm360(bearing + side * MEET_LEAD_DEG)) % 360, fast, True
         return None

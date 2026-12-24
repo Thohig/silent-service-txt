@@ -149,7 +149,7 @@ def test_a_new_boat_with_the_lost_ones_name_is_never_said_to_be_silent():
     for _ in range((SILENT_S + 3600) // 60):
         w.time += 60
         th._missing_comrades(w)
-        th._tell_boats(w, b, asg, th._friend_boats(w), th._unheard(w), th.silent)
+        th._tell_boats(w, b, asg, th._friend_boats(w), th.unheard_boats(w), th.silent)
         th._note_deeds(w)
         said += th.deliver(w, b)
     mine = [m for m in said if name in m.text]
@@ -236,7 +236,7 @@ def test_a_lost_boat_is_silent_before_the_staff_says_anything():
     while w.time < t0 + SILENT_S + 60:
         w.time += 60
         th._missing_comrades(w)
-        th._tell_boats(w, b, th.assignment(b), th._friend_boats(w), th._unheard(w), th.silent)
+        th._tell_boats(w, b, th.assignment(b), th._friend_boats(w), th.unheard_boats(w), th.silent)
         th._note_deeds(w)
         texts = [m.text for m in th.deliver(w, b)]
         said += [(w.time - t0, t) for t in texts if lost in t]

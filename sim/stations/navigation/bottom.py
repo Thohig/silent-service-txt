@@ -55,7 +55,7 @@ WRECK_FIX_NM = 0.8          # ett vrak på kortet så nära besticket: det är d
 WRECK_FIX_SIGMA_NM = 0.05
 WRECK_SUGGEST_NM = 2.0      # jagade: ett vrak på kortet så nära föreslås att gömma sig vid
 WRECK_ON_WAY_DEG = 20.0      # beordrad kurs så nära den mot vraket: vi går redan dit
-ONE_TURN_S = 120             # två varningar om samma grund så tätt: samma gir
+ONE_TURN_S = 150             # två varningar om samma grund eller land så tätt: samma gir (landet sägs om var 120:e s)
 WRECK_AT_NM = 0.1           # framme vid vraket: botten
 
 
@@ -113,7 +113,7 @@ class BottomMixin:
     _lay: bool = False                          # låg vi på botten förra sekunden
     _lifted_t: int = -1                         # när vi lättade från botten utan fart (`_lifted_watch`)
     _halted_t: int = -1                         # … eller när båten annars blev utan fart utan att kaptenen bett om det
-    _shoal_turned: tuple[int, float] = (-10**9, 0.0)     # senaste giren för ett grund: (när, kursen) (`_land_watch`)
+    _shoal_turned: tuple[int, float] = (-10**9, 0.0)     # senaste giren för ett grund eller land: (när, kursen) (`_land_watch`)
     _off_bottom_t: int = -10**9                 # när vi senast lättade från botten (`_unstick_watch`)
     _stay_down_course: float | None = None      # kursen då: girar kaptenen gäller de vanliga varningarna
 
@@ -644,10 +644,11 @@ class BottomMixin:
         if best[1] < ahead[0] + 10:
             return True                     # ingen kurs är bättre: säg inget nytt
         minutes = ahead[1] * 60 / max(s.speed, 0.5)
-        self.suggest("land", "nav.suggest.land",
-                     {"shoal": ahead[0], "dist": ahead[1], "course": best[0]},
-                     order=f"kurs {fmt_course(best[0])}", cooldown=120,
-                     quality=self._shoal_quality(), alarm=minutes < 4, level=Level.SAVE)
+        if self.suggest("land", "nav.suggest.land",
+                        {"shoal": ahead[0], "dist": ahead[1], "course": best[0]},
+                        order=f"kurs {fmt_course(best[0])}", cooldown=120,
+                        quality=self._shoal_quality(), alarm=minutes < 4, level=Level.SAVE):
+            self._shoal_turned = (self.now, best[0])        # samma gir medan vi svänger dit, om den fortfarande går klar
         return True
 
     def _echo(self) -> float:

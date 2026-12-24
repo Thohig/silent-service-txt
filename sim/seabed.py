@@ -924,13 +924,12 @@ def match_soundings(chart: Seabed, points: list[tuple[float, float]], depths: li
 # --- Firth of Clyde (Clyde-scenariot) --------------------------------------------------------
 @dataclass(frozen=True)
 class Lighthouse:
-    """En fyr i fyrlistan: läge (nm), lysvidd (nm) och karaktär (som fyrlistan säger den).
+    """En fyr i fyrlistan: läge (nm) och lysvidd (nm).
     Samma post är sanningen (fyren lyser där) och kunskapen (navigatörens fyrlista)."""
     name: str
     x: float
     y: float
     range_nm: float
-    character: str = ""
 
 
 # Koordinater: nm österut och norrut från en punkt sydväst om Arran; Pladda ligger i (14, 4).
@@ -938,12 +937,12 @@ class Lighthouse:
 # Bute och Cowal som bassängens västra strand.
 CLYDE_SIZE_NM = 40.0
 CLYDE_LIGHTS = (
-    Lighthouse("Pladda", 14.1, 3.85, 17.0, "tre blixtar var 30:e sekund"),
-    Lighthouse("Holy Isle", 15.95, 9.25, 18.0, "två blixtar var 20:e sekund"),
-    Lighthouse("Lady Isle", 28.55, 9.95, 11.0, "fyra blixtar var 30:e sekund"),
-    Lighthouse("Little Cumbrae", 18.55, 17.25, 14.0, "blixt var 6:e sekund"),
-    Lighthouse("Toward Point", 18.4, 25.8, 18.0, "blixt var 10:e sekund"),
-    Lighthouse("Cloch Point", 23.75, 30.8, 8.0, "blixt var 3:e sekund"),
+    Lighthouse("Pladda", 14.1, 3.85, 17.0),   # tre blixtar var 30:e sekund
+    Lighthouse("Holy Isle", 15.95, 9.25, 18.0),   # två blixtar var 20:e sekund
+    Lighthouse("Lady Isle", 28.55, 9.95, 11.0),   # fyra blixtar var 30:e sekund
+    Lighthouse("Little Cumbrae", 18.55, 17.25, 14.0),   # blixt var 6:e sekund
+    Lighthouse("Toward Point", 18.4, 25.8, 18.0),   # blixt var 10:e sekund
+    Lighthouse("Cloch Point", 23.75, 30.8, 8.0),   # blixt var 3:e sekund
 )
 CLYDE_HOLY_LOCH = (20.4, 33.15)          # ankarplatsen vid depåfartyget
 CLYDE_PLADDA = (14.1, 3.85)

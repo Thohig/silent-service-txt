@@ -206,7 +206,7 @@ def test_a_staff_boat_is_never_news_and_never_in_the_final_report():
     th._note_deeds(w)
     assert {(d.boat_id, d.what) for d in th.deeds} == {(other.id, SUNK), (other.id, TASK)}
     w.end("lost", cause="krossad på djupet", boat=bot.id)
-    assert th._unheard(w) == []
+    assert th.unheard_boats(w) == []
     w.time += SILENT_S + 60
     th._note_deeds(w)
     assert len(th.deeds) == 2 and th.silent == [] and not th.unreported and not th.unsaid

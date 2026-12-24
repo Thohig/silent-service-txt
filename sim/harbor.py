@@ -293,10 +293,6 @@ class HarborDefense:
             "gate_open": net.gate_open(world.time),
         })]
 
-    def chart_hint(self) -> tuple[float, float, float, float] | None:
-        n = self.net
-        return None if n is None else (n.x0, n.y, n.x1, n.gate_x)
-
 
 def hydrophone_points(x0: float, x1: float, y: float, spacing: float) -> list[tuple[float, float]]:
     n = max(2, int(math.floor((x1 - x0) / spacing)) + 1)

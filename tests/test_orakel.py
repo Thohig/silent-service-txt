@@ -321,3 +321,16 @@ def test_the_known_faults_are_counted_apart_and_a_loss_needs_more_than_chance():
     assert skytt.pair_verdict(rows[10:14])[2] == 0.25                       # två förluster av fyra: kan vara slump
     plan = skytt.sea_plan({"läge": "snabbt", **dict.fromkeys(("hav", "skede", "bot", "frön", "timmar", "uppdrag"), "")})
     assert {j[1] for j in plan} == {*skytt.SEAS, *skytt.PASSES} and {j[3] for j in plan} == set(skytt.SEA_BOTS)
+
+
+def test_an_order_from_the_directives_is_not_advice_the_captain_followed():
+    """Starpom med befälet: fart 8 enligt direktivet är inte rådet radion gav tio minuter tidigare."""
+    g, o = _sea()
+    g.command("fart 5")
+    g.world.time += 700
+    o.tick()
+    _advise(g, o, "radio.suggest.leave", "djup 150, fart 4", yes=False)
+    g.command("fart 8", by="starpom")
+    assert "fart" not in o.followed
+    g.command("djup 150", by="starpom")
+    assert o.followed["djup"][3] == "radio.suggest.leave"

@@ -271,7 +271,8 @@ BROKEN_AXIS = {"depth": ("Vi lämnar djupet vi höll.", "Меняем глуби
 WHY = {"task": ("Staben har gett en ny uppgift.", "Есть новая задача штаба."),
        "charges": ("Laddningarna faller igen.", "Снова бомбы."), "echo": ("De har fått ekot igen.", "Нас снова нащупали."),
        "hunted": ("De jagar oss nu.", "Нас преследуют."), "damage": ("Vi har nya skador.", "Есть новые повреждения."),
-       "radar": ("Ny radar, nära.", "Радар рядом."), "air": ("Flyg nära.", "Самолёт рядом.")}
+       "radar": ("Ny radar, nära.", "Радар рядом."), "air": ("Flyg nära.", "Самолёт рядом."),
+       "window": ("Sambandstiden är öppen.", "Идёт сеанс связи.")}          # rådets eget skäl (`data["news"]`)
 
 
 # vägen upp till masterna när besättningen minns en fara där (`sim/advice.py`, regel e)

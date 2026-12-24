@@ -23,13 +23,18 @@ const SVAR_S = 10;                       // bara mot en äldre server, som inte 
                                          // efter ordern visar att den kom fram
 const PLATSEN_TAGEN = "båten har redan en kapten";
 const PLATSEN_TAGEN_S = 8;               // servern tar emot 10 anslutningar i minuten (server/granser.py)
+const PLATSEN_VANTA_S = 45;              // … så länge kan det vara vår egen döda förbindelse; sedan är båten tagen på ett annat ställe
+const PLATSEN_GLEST_S = 60;              // och då försöker vi så här glest
+const OLASTA_MAX = 4;                    // så många sändningar som sidan inte kan läsa inom OLASTA_S: servern är nyare än sidan
+const OLASTA_S = 300;
+export const LADDA_OM = "sidan kan inte läsa det servern skickar. Ladda om sidan";
 const VAKNA_IGEN_S = 8;                  // så långt mellan två försök när telefonen tänds och släcks
 const RESA_MARGINAL_S = 60;              // så länge efter att en överfart skulle vara slut får det dröja (havet kan behöva läsas in, server/omrade.py
                                          // START_TIMEOUT_S), sedan går klienten in igen: servern vet var båten är
 const VAKNA_S = 3;                       // så länge får en förbindelse vara tyst efter att sidan vaknat
 
 /** Felen från servern (server/app.py, server/lobby.py). Rummet finns inte: platsen dit är värdelös. */
-const RUMMET_BORTA = ["inget rum med den koden", "det finns inget sådant rum"];
+const RUMMET_BORTA = ["inget rum med den koden", "rummet stängdes: ett fel i spelet", "det finns inget sådant rum"];
 // I världen glöms spelarens nyckel aldrig av ett fel: båten hör till den.
 /** Ingen idé att försöka igen, men platsen kan gälla (rummet fullt för en ny, servern full …). */
 const SLUTGILTIGA = [
@@ -210,6 +215,8 @@ export class Anslutning {
   private hink = TAKT_FOLJD;               // orderna som får gå i en följd just nu
   private hinkT = -Infinity;
   private forsok = 0;
+  private tagenSedan: number | null = null;     // platsen har varit tagen sedan dess
+  private olasta: number[] = [];                // när en sändning inte gick att läsa
   private stangd = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private vakt: ReturnType<typeof setInterval> | null = null;
@@ -280,6 +287,7 @@ export class Anslutning {
         handelser = this.spel.ta(String(e.data));
       } catch (err) {
         slutSkal = err instanceof ServerFel ? err.message : `oläsligt meddelande: ${String(err)}`;
+        if (!(err instanceof ServerFel)) this.olasta = [...this.olasta.filter((t) => this.nu() - t < OLASTA_S), this.nu()];
         har = err instanceof ServerFel ? err.har : null;
         tagen = err instanceof ServerFel ? err.borta : null;
         omplacerad = err instanceof ServerFel ? err.omplacerad : null;
@@ -292,8 +300,8 @@ export class Anslutning {
       const klara = new Set([...this.spel.kvitto, ...this.spel.kastade.map(([lop]) => lop)]);
       if (klara.size) this.obesvarade = this.obesvarade.filter((o) => !klara.has(o.lop));
       if (this.spel.senast === "hello") {
-        this.forsok = 0;
         this.start = null;
+        this.tagenSedan = null;
         this.haftHello = true;
         this.halsad = true;
         if (this.oppning.op === "enter") {       // båten lämnad och erbjudandena framme: inte igen efter ett avbrott
@@ -316,6 +324,7 @@ export class Anslutning {
       } else if (this.spel.stangt) {
         this.lyssnare.stangs?.(this.spel.stangt);
       } else if (this.spel.senast === "push") {
+        this.forsok = 0;                       // först nu är vi inne: en hälsning kan följas av något som sidan inte kan läsa
         if (this.sedd === null) this.obesvarade = this.obesvarade.filter((o) => this.nu() - o.t < SVAR_S);
         if (handelser.some((h) => h._typ === "GameEnded" && h.outcome !== "transferred")) this.slut = true;
         this.lyssnare.sandning(this.spel, handelser);
@@ -361,9 +370,15 @@ export class Anslutning {
         this.lyssnare.nere(skal, null);
         return;
       }
-      const steg = FORSOK_S[Math.min(this.forsok, FORSOK_S.length - 1)]!;
+      if (this.olasta.length >= OLASTA_MAX) {
+        this.lyssnare.nere(LADDA_OM, null);
+        return;
+      }
+      const steg = FORSOK_S[Math.min(Math.max(this.forsok, this.olasta.length - 1), FORSOK_S.length - 1)]!;
       // vår egen döda förbindelse har platsen tills servern märker det (högst ~40 s, server/app.py `ping_timeout`)
-      const vanta = (this.haftHello || o) && skal.startsWith(PLATSEN_TAGEN) ? Math.min(steg, PLATSEN_TAGEN_S) : steg;
+      const tagen_ = (this.haftHello || o) && skal.startsWith(PLATSEN_TAGEN);
+      this.tagenSedan = tagen_ ? this.tagenSedan ?? this.nu() : null;
+      const vanta = !tagen_ ? steg : this.nu() - this.tagenSedan! < PLATSEN_VANTA_S ? Math.min(steg, PLATSEN_TAGEN_S) : PLATSEN_GLEST_S;
       this.forsok++;
       this.lyssnare.nere(skal, vanta);
       this.forsokOm(vanta);

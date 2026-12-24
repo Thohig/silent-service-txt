@@ -70,7 +70,6 @@ LAND_RESIGHT_S = 600        # land ur sikte så länge ropas ut igen
 # hög 0,5° och 8 % + 0,03 nm (stadimetern)
 SPEED_SIGMA = 2.0            # fart ur bogvåg och varvtal, knop
 CLOSE_NM = 3.0               # en jagare så nära: föreslå djupt
-HOLD_MAX_KN = 7              # fortare vibrerar masten och ger svall
 RECALL_S = 300               # samma fartyg, oförändrat, så nyss utropat: bara en kort rapport
 RECALL_COURSE_DEG = 15
 RECALL_SPEED_KN = 3
@@ -686,7 +685,7 @@ class PeriscopeWatch(Station):
                                        "power": opt.key},
                                       kind="contact", quality=Quality.GOD)
             if v.kind == PHOTO_TARGET_KIND:
-                self.game.station(OfficerStation)._suggest_photo()
+                self.game.station(OfficerStation)._suggest_photo(r_meas)
             elif v.kind == "merchant" and sil:
                 self.game.station(OfficerStation).see_flag(v, desig_, bearing, r)
         if kind == "destroyer" and r_meas < CLOSE_NM and (d := self.down_depth(100)) is not None:

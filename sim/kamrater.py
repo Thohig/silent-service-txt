@@ -3,7 +3,8 @@ Medbåtarna (`medbatar.py`) är ingens kamrater: de är aldrig en nyhet och stå
 
 Tre sorters bragder (`Deed`): ett sänkt fiendefartyg, ett löst uppdrag, och en båt som inte hörs av. Staben vet bara det den kan veta:
 en sänkning och ett löst uppdrag när båten själv har rapporterat efteråt, och en förlorad båt först när den varit tyst i
-`SILENT_S`. Lobbyn för bragderna vidare till de andra haven (`server/varldslaget.py`, händelsen `kamrat`), där de bara är namnet,
+`SILENT_S`. Ett undantag, med avsikt: signalerar man till en sänkt båt (`signaler.py`), eller har ett gemensamt uppdrag med den
+(`samarbete.py`), säger staben genast att den inte nås, så att kaptenen inte väntar på ett svar som aldrig kommer. Lobbyn för bragderna vidare till de andra haven (`server/varldslaget.py`, händelsen `kamrat`), där de bara är namnet,
 havet och vad det gällde: aldrig ett läge, aldrig vem kaptenen är. Telegrammet samlar allt nytt, högst ett per tillfälle
 (`GAP_S`) och `PER_DAY` per dygn. I slutrapporten för epoken står vad varje båt bidrog med (`contributions`).
 """
@@ -136,7 +137,7 @@ class ComradesMixin:
         since = self.entered.index(d.boat_id) if d.boat_id in self.entered else len(self.entered)
         return any(is_staff(world, b) and boat_name(b) == d.boat for b in self.entered[since:])
 
-    def _unheard(self, world: World) -> list[str]:
+    def unheard_boats(self, world: World) -> list[str]:
         """Båtarna (id) som är förlorade utan att staben märkt det än: den säger inget om dem, inte heller att de lämnat havet."""
         if world.epoch is None:
             return []
@@ -189,7 +190,7 @@ class ComradesMixin:
         rows: dict[tuple[str, str, str], list[Deed]] = {(boat_name(b), here, b): [] for b in self.entered if not is_staff(world, b)}
         for d in [*self.deeds, *(Deed(boat_name(b), here, SUNK, s, t, boat_id=b) for b, s, t in self.unreported),
                   *(Deed(boat_name(b), here, TASK, t=t, boat_id=b) for b, t in self.unsaid),
-                  *(Deed(boat_name(b), here, SILENT, boat_id=b) for b in self._unheard(world))]:
+                  *(Deed(boat_name(b), here, SILENT, boat_id=b) for b in self.unheard_boats(world))]:
             rows.setdefault((d.boat, d.area, d.boat_id), []).append(d)
         lost = {k for k, ds in rows.items() if any(d.what == SILENT for d in ds)}
         # det båten gjorde innan havet byggdes om (V2) hör till samma båt, som går kvar här med sitt namn
