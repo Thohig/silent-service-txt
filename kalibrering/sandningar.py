@@ -12,7 +12,7 @@ och säger nej till allt som flyttar båten tills fienden har henne. Ingen sänd
 `fiende=före`: pejlplatsen räknas aldrig (`WorldTheatre._spot`), som före RA5; samma frön, så spelen är lika fram till den första.
 
 Kolumnerna: förlorade, sändningar och pejlade per spel, tydliga platser (`war_spots`), jaktgrupper (under isen ubåtens sökningar),
-`kom`: gånger en jagare (under isen en amerikansk ubåt) som inte varit inom `NEAR_NM` på en kvart kommer dit, minuterna de är där, `ute`: minuterna en grupp (under isen en ubåt) söker,
+`kom`: gånger en jagare (under isen en amerikansk ubåt) som inte varit inom `NEAR_NM` på en kvart kommer dit, minuterna de är där, `jag`: jagarminuterna (två jagare i en minut är två), `ute`: minuterna en grupp (under isen en ubåt) söker,
 andelen av tiden de har båten, jakter med anfall, och radions varningar (frågor och ord i råden) och förklaringar."""
 import os
 
@@ -83,7 +83,7 @@ class Near:
 
     def __init__(self) -> None:
         self.last: dict[str, int] = {}
-        self.came = self.minutes = self.has = self.out = self.n = 0
+        self.came = self.minutes = self.has = self.out = self.ships = self.n = 0
 
     def sample(self, g) -> None:
         o, now = g.boat.state, g.now
@@ -95,6 +95,7 @@ class Near:
             if now - max(self.last.values(), default=-10 ** 9) > GONE_S:
                 self.came += 1
             self.minutes += 1
+            self.ships += len(near)
             self.last = {v: now for v in near}
         self.n += 1
         th = g.scenario.theatre
@@ -131,13 +132,13 @@ def run(job) -> dict:
     chases = hunts.finish(g.now - cap.start, lost)
     return {"sea": sea, "phase": phase, "captain": captain, "enemy": enemy, "seed": seed, "lost": lost, "min": near.n,
             "sent": m.get("reports_sent", 0), "df": m.get("war_df", 0), "spots": m.get("war_spots", 0),
-            "hunts": g.scenario.theatre._hunter_n + m.get("war_sub_search", 0), "came": near.came, "near": near.minutes, "out": near.out,
+            "hunts": g.scenario.theatre._hunter_n + m.get("war_sub_search", 0), "came": near.came, "near": near.minutes, "out": near.out, "ships": near.ships,
             "has": near.has, "chases": len(chases), "warned": said["warn"], "told": said["came"]}
 
 
 def table(rows: list[dict]) -> str:
     out = [f"{'hav':9}{'skede':6}{'kapten':9}{'fiende':7}{'frön':>5}{'förl':>6}{'sänt':>6}{'pejl':>6}{'plats':>6}{'grupp':>6}{'kom':>6}"
-           f"{'min':>6}{'ute':>6}{'har %':>7}{'anfall':>7}{'varn':>6}{'förkl':>6}"]
+           f"{'min':>6}{'jag':>6}{'ute':>6}{'har %':>7}{'anfall':>7}{'varn':>6}{'förkl':>6}"]
 
     def line(name: tuple, rs: list[dict]) -> str:
         n = len(rs)
@@ -145,7 +146,7 @@ def table(rows: list[dict]) -> str:
         def mean(k: str) -> float:
             return sum(r[k] for r in rs) / n
         return (f"{name[0]:9}{name[1]:6}{name[2]:9}{name[3]:7}{n:5d}{sum(r['lost'] for r in rs):6d}{mean('sent'):6.1f}{mean('df'):6.1f}"
-                f"{mean('spots'):6.1f}{mean('hunts'):6.2f}{mean('came'):6.2f}{mean('near'):6.0f}{mean('out'):6.0f}"
+                f"{mean('spots'):6.1f}{mean('hunts'):6.2f}{mean('came'):6.2f}{mean('near'):6.0f}{mean('ships'):6.0f}{mean('out'):6.0f}"
                 f"{100 * sum(r['has'] for r in rs) / max(1, sum(r['min'] for r in rs)):7.1f}{mean('chases'):7.2f}{mean('warned'):6.1f}"
                 f"{mean('told'):6.2f}")
     keys = [(s, p, c, e) for s in SEAS for p in PHASES for c in CAPTAINS for e in ENEMIES]

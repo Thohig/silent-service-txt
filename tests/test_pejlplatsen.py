@@ -77,6 +77,26 @@ def test_two_from_the_same_place_give_a_tighter_and_longer_search_round_both_fix
     assert grp.until == g.now + int(normal) + campaign.SPOT_LONGER_S
 
 
+def test_the_clearest_place_brings_a_second_group_but_never_a_third(g):
+    th, o = g.scenario.theatre, g.boat.state
+    _send(g, o.x, o.y, 120.0)                       # tydligast genast, men gruppen är nyss sänd
+    _send(g, o.x, o.y, 120.0)
+    assert len(th.hunters) == 1
+    g.world.time += campaign.SPOT_SECOND_S
+    for f in th.fixes[g.boat.id]:                   # säkert samma plats, vad slumpen än säger
+        th.fixes[g.boat.id] = [Fix(f.t, o.x, o.y, f.sigma, f.seconds)]
+    _send(g, o.x, o.y, 120.0)
+    assert len(th.hunters) == 2 and all(ai.search.r_max == campaign.SPOT_RING_NM for grp in th.hunters for ai in grp.ais)
+    g.world.time += campaign.SPOT_SECOND_S
+    _send(g, o.x, o.y, 120.0)
+    assert len(th.hunters) == 2
+
+
+def test_the_next_group_comes_sooner_to_a_place(g):
+    th = g.scenario.theatre
+    assert th._hunt_gap(0.0, 0) == campaign.HUNT_GAP_S and th._hunt_gap(1.0, 2) == th._hunt_gap(1.0, 0) / 3
+
+
 def test_short_and_moved_is_as_before(g):
     th, o = g.scenario.theatre, g.boat.state
     _send(g, o.x, o.y, 30.0)
