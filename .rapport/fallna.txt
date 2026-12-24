@@ -1,0 +1,236 @@
+13 jobb klara, 10 fallna
+  cancelled  e2e (chromium 2/2)
+  cancelled  pytest (6)
+  cancelled  pytest (1)
+  success    klient
+  success    bilder
+  cancelled  pytest (4)
+  cancelled  e2e (firefox)
+  cancelled  e2e (webkit)
+  cancelled  e2e (chromium 1/2)
+  success    sparprov / sparprov
+  cancelled  pytest (3)
+  cancelled  pytest (5)
+  cancelled  pytest (2)
+
+== e2e (chromium 2/2): cancelled, 2 fallna tester
+  ✘  37 [chromium] › e2e/slutet.spec.ts:70:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta (3.0m)
+  [chromium] › e2e/slutet.spec.ts:70:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta
+  -- slutet av loggen
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+    E2E_UPPDRAG: alla
+  ##[endgroup]
+  
+  > k114-klient@0.1.0 e2e
+  > playwright test --project=chromium --grep-invert @uppdrag
+  
+  
+  Running 43 tests using 3 workers
+  
+    ✓   2 [chromium] › e2e/flytt.spec.ts:12:1 › startsidan är klienten (739ms)
+    ✓   4 [chromium] › e2e/flytt.spec.ts:23:1 › flerspel/ skickar vidare till startsidan med frågan och # (7.7s)
+    ✓   5 [chromium] › e2e/flytt.spec.ts:36:1 › det sparade följer med från flerspel/ till startsidan (678ms)
+    ✓   1 [chromium] › e2e/ensam.spec.ts:5:1 › ett uppdrag ur menyn går i workern till slutrapporten (12.5s)
+    ✓   7 [chromium] › e2e/ensam.spec.ts:33:1 › inställningarna och handboken i menyn (493ms)
+    ✓   6 [chromium] › e2e/flytt.spec.ts:58:3 › ett litet fönster på en dator › har datorns skärm, inte mobilvyn, med hela orderraden i fönstret (6.4s)
+    ✓   3 [chromium] › e2e/duell.spec.ts:17:1 › två kaptener i övningsduellen (15.9s)
+    ✓  10 [chromium] › e2e/duell.spec.ts:254:1 › en kod som inte finns ger ett fel i menyn (620ms)
+  hytten i workern: 647 spelsekunder på 11.0 s, 59×
+    ✓   8 [chromium] › e2e/ensam.spec.ts:46:1 › hytten i ett uppdrag: tiden i 60× tills telefonen ringer (20.5s)
+    ✓   9 [chromium] › e2e/instrument.spec.ts:82:1 › klick på instrumenten i ett uppdrag i workern, och inget efter slutet (20.1s)
+    ✓  11 [chromium] › e2e/kontakter.spec.ts:7:3 › knapparna på en kontakt, stort fönster (19.4s)
+    ✓  13 [chromium] › e2e/instrument.spec.ts:110:1 › knapparna viker för avläsningarna i ett litet fönster (8.1s)
+    ✓  12 [chromium] › e2e/medbatar.spec.ts:9:1 › en ensam kapten får medbåtar, och menyn säger att datorn styr dem (14.8s)
+    ✓  16 [chromium] › e2e/overfart.spec.ts:7:1 › båten går till nästa område medan kaptenen är i hytten (778ms)
+    ✓  14 [chromium] › e2e/kontakter.spec.ts:7:3 › knapparna på en kontakt, litet fönster (18.5s)
+    ✓  15 [chromium] › e2e/instrument.spec.ts:138:1 › klick på instrumenten mot servern (11.6s)
+    ✓  19 [chromium] › e2e/signaler.spec.ts:10:3 › signalerna, stort fönster (3.5s)
+    ✓  17 [chromium] › e2e/rumsknappar.spec.ts:6:1 › knapparna där kaptenen är (12.4s)
+    ✓  21 [chromium] › e2e/skrivbord.spec.ts:8:3 › skrivbordet i 1280×720 (1.3s)
+    ✓  20 [chromium] › e2e/signaler.spec.ts:29:3 › signallampan på kontakten, stort fönster (4.4s)
+    ✓  22 [chromium] › e2e/skrivbord.spec.ts:8:3 › skrivbordet i 1024×640 (1.2s)
+    ✓  23 [chromium] › e2e/signaler.spec.ts:10:3 › signalerna, litet fönster (3.1s)
+    ✓  25 [chromium] › e2e/signaler.spec.ts:29:3 › signallampan på kontakten, litet fönster (3.7s)
+    ✓  26 [chromium] › e2e/start.spec.ts:56:1 › menyns rubriker ryms i listan (446ms)
+  chromium klienten utan workern: 0.82 MB (app.js, flerspel/index.html, fonts/k114-mono-bold.woff2, fonts/k114-mono-boldoblique.woff2, fonts/k114-mono-oblique.woff2, fonts/k114-mono.woff2, index.html, k114-180.png, k114-32.png, stil.css)
+    ✓  24 [chromium] › e2e/slutet.spec.ts:10:3 › slutet på datorn, ljusa (10.1s)
+  chromium: menyn efter 0.1 s, första uppdragets order efter 4.5 s; hämtat: klienten 0.88 MB, pyodide 8.12 MB, sim 1.00 MB
+    ✓  27 [chromium] › e2e/start.spec.ts:69:1 › storleken och starttiden (4.6s)
+    ✓  29 [chromium] › e2e/start.spec.ts:100:1 › startsidan när servern ligger nere: menyn säger det, försöker igen och erbjuder inget ensamspel (339ms)
+    ✓  30 [chromium] › e2e/start.spec.ts:120:3 › första gången › inledningen visas en gång, och igen ur menyn (278ms)
+    ✓  18 [chromium] › e2e/kontakter.spec.ts:51:3 › ett dubbelklick på en rad ger ingen order och låter orderraden ha fokus, 1280 px (25.4s)
+    ✓  31 [chromium] › e2e/start.spec.ts:136:1 › det spelaren hade i den gamla webben (7.7s)
+    ✓  28 [chromium] › e2e/slutet.spec.ts:10:3 › slutet på datorn, morka (10.4s)
+    ✓  33 [chromium] › e2e/varlden.spec.ts:9:1 › världen ur menyn (2.2s)
+    ✓  34 [chromium] › e2e/slutet.spec.ts:28:1 › lugn skärm: de sista sekunderna står stilla tills kaptenen går vidare (7.0s)
+    ✓  36 [chromium] › e2e/slutet.spec.ts:46:1 › båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt hav säger varför (6.5s)
+    ✓  32 [chromium] › e2e/kontakter.spec.ts:51:3 › ett dubbelklick på en rad ger ingen order och låter orderraden ha fokus, 1600 px (25.3s)
+    ✓  38 [chromium] › e2e/varldskarta.spec.ts:30:1 › ombord: ordet, hytten, pilarna, Esc och överfarten (568ms)
+    ✓  39 [chromium] › e2e/varldskarta.spec.ts:67:1 › i menyn: båtarna nu, och Enter till havet i listan (395ms)
+    ✓  40 [chromium] › e2e/varldskarta.spec.ts:90:1 › ombord i ett pass: båten och kamraterna i ringen (397ms)
+    ✓  41 [chromium] › e2e/varldskarta.spec.ts:116:1 › i menyn: båtarna i passen (353ms)
+    ✓  42 [chromium] › e2e/varldskarta.spec.ts:131:3 › på telefonen › i menyn och ombord i ett pass (3.3s)
+    ✓  35 [chromium] › e2e/varlden.spec.ts:46:1 › direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och ett annat hav frågar om båten (1.0m)
+    ✓  43 [chromium] › e2e/varlden.spec.ts:103:1 › gå in i världen: staben väljer havet, säger varför, och skälet står i ordern (15.3s)
+    ✘  37 [chromium] › e2e/slutet.spec.ts:70:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta (3.0m)
+    ✓  44 [chromium] › e2e/slutet.spec.ts:70:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta (retry #1) (1.3m)
+  
+  ##[error]  1) [chromium] › e2e/slutet.spec.ts:70:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta
+
+== pytest (6): cancelled, 0 fallna tester
+  -- slutet av loggen
+  Received 19808950 of 19808950 (100.0%), 70.5 MBs/sec
+  Cache Size: ~19 MB (19808950 B)
+  [command]/usr/bin/tar -xf /home/runner/work/_temp/609dfab0-0ff0-4e83-9e20-ed67190c28a9/cache.tzst -P -C /home/runner/work/silent-service-txt/silent-service-txt --use-compress-program unzstd
+  Cache restored successfully
+  cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e
+  Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  Cache hit for: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  Received 31126049 of 31126049 (100.0%), 153.0 MBs/sec
+  Cache Size: ~30 MB (31126049 B)
+  [command]/usr/bin/tar -xf /home/runner/work/_temp/0337f48d-efc9-4006-95ec-bc9f679ec882/cache.tzst -P -C /home/runner/work/silent-service-txt/silent-service-txt --use-compress-program unzstd
+  Cache restored successfully
+  cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  ##[group]Run uv python install 3.12
+  uv python install 3.12
+  uv sync --locked
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  Installed Python 3.12.16 in 32ms
+   + cpython-3.12.16-linux-x86_64-gnu (python3.12)
+  Using CPython 3.12.16
+  Creating virtual environment at: .venv
+  Resolved 25 packages in 0.90ms
+  Installed 21 packages in 31ms
+   + cffi==2.1.1
+   + execnet==2.1.2
+   + iniconfig==2.3.1
+   + linkify-it-py==2.2.0
+   + markdown-it-py==4.3.0
+   + mdit-py-plugins==0.7.0
+   + mdurl==0.1.2
+   + numpy==2.5.4
+   + packaging==26.3
+   + platformdirs==4.14.5
+   + pluggy==1.7.0
+   + pycparser==3.12
+   + pygments==2.21.0
+   + pytest==9.2.0
+   + pytest-xdist==3.8.0
+   + rich==15.0.0
+   + sounddevice==0.5.6
+   + soundfile==0.14.0
+   + textual==8.2.8
+   + typing-extensions==4.16.0
+   + websockets==17.4
+  ##[group]Run grep -m1 "model name" /proc/cpuinfo
+  grep -m1 "model name" /proc/cpuinfo
+  uv run pytest -q --slow --shard 6/6 --maxschedchunk 1 \
+    --durations 15 --tider tider-6.json
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  model name	: AMD EPYC 7763 64-Core Processor
+  bringing up nodes...
+  bringing up nodes...
+  
+  ##[error]The operation was canceled.
+
+== pytest (1): cancelled, 0 fallna tester
+  -- slutet av loggen
+  Found 1 files to hash.
+  Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e
+  Cache hit for: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e
+  Received 19808950 of 19808950 (100.0%), 95.9 MBs/sec
+  Cache Size: ~19 MB (19808950 B)
+  [command]/usr/bin/tar -xf /home/runner/work/_temp/fc528f68-e163-4a6e-868d-8bf0d69f6cbf/cache.tzst -P -C /home/runner/work/silent-service-txt/silent-service-txt --use-compress-program unzstd
+  Cache restored successfully
+  cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e
+  Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  Cache hit for: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  Received 31126049 of 31126049 (100.0%), 159.6 MBs/sec
+  Cache Size: ~30 MB (31126049 B)
+  [command]/usr/bin/tar -xf /home/runner/work/_temp/a7dcfc70-1470-49bf-9f42-8ac69e8a1948/cache.tzst -P -C /home/runner/work/silent-service-txt/silent-service-txt --use-compress-program unzstd
+  Cache restored successfully
+  cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  ##[group]Run uv python install 3.12
+  uv python install 3.12
+  uv sync --locked
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  Installed Python 3.12.16 in 33ms
+   + cpython-3.12.16-linux-x86_64-gnu (python3.12)
+  Using CPython 3.12.16
+  Creating virtual environment at: .venv
+  Resolved 25 packages in 0.86ms
+  Installed 21 packages in 27ms
+   + cffi==2.1.1
+   + execnet==2.1.2
+   + iniconfig==2.3.1
+   + linkify-it-py==2.2.0
+   + markdown-it-py==4.3.0
+   + mdit-py-plugins==0.7.0
+   + mdurl==0.1.2
+   + numpy==2.5.4
+   + packaging==26.3
+   + platformdirs==4.14.5
+   + pluggy==1.7.0
+   + pycparser==3.12
+   + pygments==2.21.0
+   + pytest==9.2.0
+   + pytest-xdist==3.8.0
+   + rich==15.0.0
+   + sounddevice==0.5.6
+   + soundfile==0.14.0
+   + textual==8.2.8
+   + typing-extensions==4.16.0
+   + websockets==17.4
+  ##[group]Run grep -m1 "model name" /proc/cpuinfo
+  grep -m1 "model name" /proc/cpuinfo
+  uv run pytest -q --slow --shard 1/6 --maxschedchunk 1 \
+    --durations 15 --tider tider-1.json
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  model name	: AMD EPYC 7763 64-Core Processor
+  ##[error]The operation was canceled.
+
+== pytest (4): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159289311807/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== e2e (firefox): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159289311812/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== e2e (webkit): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159289311825/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== e2e (chromium 1/2): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159289311828/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== pytest (3): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159289311870/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== pytest (5): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159289311890/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== pytest (2): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159289311940/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
