@@ -1,0 +1,63 @@
+/* Sjökortets tryckta grund (SK1, SK2; vyer/kortgrund.ts, kortkant.ts, fastlager.ts). Färgerna blandas ur kortets egna
+   (stil.css, --k-*), så att ljust, mörkt och rött följer med av sig själva. --px är en bildpunkt i sjömil. */
+svg.kortet { --k-hav: color-mix(in srgb, var(--k-kurva) 42%, var(--k-papper)); }
+svg.kortet .k-utanfor { fill: color-mix(in srgb, var(--k-ram) 30%, var(--k-papper)); }
+
+/* utanför havet: blekare */
+svg.kortet .k-blad { fill: color-mix(in srgb, var(--k-hav) 34%, var(--k-papper)); }
+svg.kortet .k-bladkant { fill: none; stroke: var(--k-ram); stroke-width: calc(2px * var(--px)); }
+svg.kortet .k-djup { fill-rule: evenodd; stroke: var(--k-kurva); stroke-opacity: .4; stroke-width: calc(.8px * var(--px)); }
+svg.kortet .k-djup.d200 { fill: color-mix(in srgb, var(--k-hav) 20%, var(--k-papper)); }
+svg.kortet .k-djup.d1000 { fill: color-mix(in srgb, var(--k-hav) 12%, var(--k-papper)); }
+svg.kortet .k-djup.d2000 { fill: color-mix(in srgb, var(--k-hav) 6%, var(--k-papper)); }
+svg.kortet .k-djup.d3000, svg.kortet .k-djup.d4000, svg.kortet .k-djup.d5000 { fill: var(--k-papper); }
+svg.kortet .k-landyta { fill: var(--k-land); fill-rule: evenodd; }
+svg.kortet .k-omgivning .k-landyta { fill: color-mix(in srgb, var(--k-land) 80%, var(--k-papper)); stroke: var(--k-kust); stroke-opacity: .65;
+  stroke-width: calc(1px * var(--px)); stroke-linejoin: round; }
+svg.kortet .k-led, svg.kortet .k-vag { fill: none; stroke-width: calc(1px * var(--px)); stroke-linejoin: round; }
+svg.kortet .k-led { stroke: var(--k-farled); stroke-opacity: .7; stroke-dasharray: calc(8px * var(--px)) calc(5px * var(--px)); }
+svg.kortet .k-vag { stroke: var(--k-punkt); stroke-width: calc(1.4px * var(--px)); stroke-dasharray: calc(2px * var(--px)) calc(5px * var(--px)); stroke-linecap: round; }
+svg.kortet .k-gradnat { fill: none; stroke: var(--k-ram); stroke-opacity: .28; stroke-width: calc(.8px * var(--px)); }
+
+/* i havet: tonerna efter djup, grunt mörkast */
+svg.kortet .k-ton { fill-rule: evenodd; }
+svg.kortet .k-ton.t0 { fill: color-mix(in srgb, var(--k-hav) 82%, var(--k-papper)); }
+svg.kortet .k-ton.t20 { fill: color-mix(in srgb, var(--k-hav) 62%, var(--k-papper)); }
+svg.kortet .k-ton.t50 { fill: color-mix(in srgb, var(--k-hav) 44%, var(--k-papper)); }
+svg.kortet .k-ton.t200 { fill: color-mix(in srgb, var(--k-hav) 24%, var(--k-papper)); }
+svg.kortet .k-ton.t1000 { fill: color-mix(in srgb, var(--k-hav) 11%, var(--k-papper)); }
+svg.kortet .k-ton.t2000 { fill: var(--k-papper); }
+svg.kortet .k-ram.tydlig { stroke: var(--k-text); stroke-width: 2; }
+
+/* kortets egna kurvor och kust i sjömil (fastlager.ts): samma bredd på skärmen som förut */
+svg.kortet .k-fast .s-contour.linje { stroke-width: calc(1px * var(--px)); }
+svg.kortet .k-fast .s-coast.linje { stroke-width: calc(1.8px * var(--px)); }
+.oversikt svg.kortet .k-fast .s-contour.linje { stroke-width: calc(.7px * var(--px)); }
+.oversikt svg.kortet .k-fast .s-coast.linje { stroke-width: calc(1.2px * var(--px)); }
+
+/* namnen, siffrorna och bottens slag */
+svg.kortet .k-siffra { fill: color-mix(in srgb, var(--k-text) 62%, var(--k-papper)); font-size: 10px; stroke: none; }
+svg.kortet .k-botten { fill: var(--k-kurva); font-size: 10px; font-style: italic; stroke: none; }
+svg.kortet .k-namn { fill: color-mix(in srgb, var(--k-text) 85%, var(--k-papper)); font-size: 11.5px; stroke-width: 2.5px; }
+svg.kortet .k-namn.ute { fill: color-mix(in srgb, var(--k-text) 68%, var(--k-papper)); }
+svg.kortet .k-namn.n-hav { font-size: 14px; font-style: italic; letter-spacing: 3px; fill: var(--k-kurva); }
+svg.kortet .k-namn.n-sund, svg.kortet .k-namn.n-bank { font-style: italic; fill: color-mix(in srgb, var(--k-kurva) 75%, var(--k-text)); }
+svg.kortet .k-namn.n-land { font-size: 13px; letter-spacing: 2px; }
+svg.kortet .k-namn.n-led { font-size: 11px; font-style: italic; fill: var(--k-farled); }
+svg.kortet .k-namn.n-vag { font-size: 12px; fill: var(--k-punkt); }
+
+/* kanterna, skalstocken och rosen */
+svg.kortet .k-kant line, svg.kortet .k-skala path { stroke: var(--k-axel); stroke-width: 1; fill: none; }
+svg.kortet .k-skala path { stroke: var(--k-text); stroke-width: 1.2; }
+svg.kortet .k-kant text, svg.kortet .k-skala text { font-size: 10px; fill: var(--k-axel); paint-order: stroke; stroke: var(--k-papper); stroke-width: 2.5px; }
+svg.kortet .k-skala text { fill: var(--k-text); font-size: 11px; }
+svg.kortet .k-ros { opacity: .8; pointer-events: none; }
+svg.kortet .k-ros circle { fill: color-mix(in srgb, var(--k-papper) 70%, transparent); stroke: var(--k-axel); stroke-width: 1; }
+svg.kortet .k-ros path { stroke: var(--k-axel); stroke-width: 1; fill: none; }
+svg.kortet .k-ros .udd { fill: var(--k-axel); stroke: none; }
+svg.kortet .k-ros .udd.liten { opacity: .5; }
+svg.kortet .k-ros .nal { stroke: var(--k-punkt); stroke-width: 1.5; }
+svg.kortet .k-ros text { font-size: 12px; font-weight: 700; fill: var(--k-axel); }
+svg.kortet.som-varld { background: var(--k-papper); }
+/* ett sparat hav med ett äldre kort: tonerna hör till ett annat kort (kortgrund.ts sammaKort) */
+.k-inne.utan-toner path { display: none; }

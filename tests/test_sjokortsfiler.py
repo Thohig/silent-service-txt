@@ -1,0 +1,170 @@
+"""Sjökortets omgivning och detaljer (SK1, SK2, `web/sjokortsfiler.py`): namnen ligger rätt, kusten möter spelets egen vid
+ramen, djupen är sjökortets, och inget av sanningen om havet står i filerna."""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+sys.path.insert(0, str(WEB))
+
+import sjokortsfiler  # noqa: E402
+from omgivning import AREAS as SHEETS  # noqa: E402
+from omgivning import HALF_NM, project  # noqa: E402
+
+from sim.area import AREAS  # noqa: E402
+from sim.chart import Mark  # noqa: E402
+from sim.chartfile import fixed_chart  # noqa: E402
+from sim.overfart import LEGS  # noqa: E402
+
+WORLD = ("karibien", "clyde", "norska", "nord3", "bjorno", "giuk")
+
+
+@pytest.fixture(scope="module")
+def files(tmp_path_factory):
+    path = sjokortsfiler.build(tmp_path_factory.mktemp("dist"))
+    return path, json.loads((path / "sjokort.json").read_text(encoding="utf-8"))
+
+
+def _file(files, key: str, kind: str) -> dict:
+    path, index = files
+    return json.loads((path / f"{index[key][kind]}.json").read_text(encoding="utf-8"))
+
+
+def _rings(rows, unit) -> list[np.ndarray]:
+    return [np.cumsum(np.array(r, float).reshape(-1, 2), axis=0) / unit for r in rows]
+
+
+def _inside(rings, x: float, y: float) -> bool:
+    """Ligger punkten i ytan (evenodd)?"""
+    hits = 0
+    for p in rings:
+        q = np.roll(p, -1, axis=0)
+        cross = (p[:, 1] > y) != (q[:, 1] > y)
+        a, b = p[cross], q[cross]
+        hits += int((x < a[:, 0] + (y - a[:, 1]) / (b[:, 1] - a[:, 1]) * (b[:, 0] - a[:, 0])).sum())
+    return hits % 2 == 1
+
+
+def _shore_nm(rings, x: float, y: float) -> float:
+    """Avståndet till närmaste strand."""
+    best = 1e9
+    for p in rings:
+        d = np.roll(p, -1, axis=0) - p
+        t = np.clip(((np.array([x, y]) - p) * d).sum(1) / np.maximum((d * d).sum(1), 1e-12), 0, 1)
+        best = min(best, float(np.hypot(*(p + d * t[:, None] - [x, y]).T).min()))
+    return best
+
+
+@pytest.mark.parametrize("key", SHEETS)
+def test_namnen_ligger_pa_land_och_i_vatten(files, key):
+    d = _file(files, key, "omgivning")
+    land, m = _rings(d["land"], d["enhet"]), d["storlek"] / 2
+    wrong = []
+    for name, x, y, kind, level, *inside in d["namn"]:
+        assert level in (1, 2, 3) and kind in ("hav", "sund", "land", "o", "bank", "ort", "udde"), name
+        if inside:                               # i havet gäller spelets eget kort
+            assert 0 < x < d["storlek"] and 0 < y < d["storlek"], name
+            depth = fixed_chart(key).chart.depth_at(x, y)
+            if kind in ("hav", "sund", "bank") and depth <= 0 or kind in ("land", "o") and depth > 0:
+                wrong.append((name, depth))
+            continue
+        assert max(abs(x - m), abs(y - m)) <= HALF_NM, name
+        on_land, shore = _inside(land, x - m, y - m), _shore_nm(land, x - m, y - m) if land else 1e9
+        if kind in ("hav", "sund", "bank") and on_land or kind == "land" and not on_land \
+                or kind in ("ort", "udde") and name != "Nordpolen" and not on_land and shore > 3 \
+                or kind == "udde" and shore > 5 or kind == "o" and name != "Rockall" and not on_land and shore > 8:
+            wrong.append((name, kind, on_land, round(shore, 1)))
+    assert not wrong
+
+
+@pytest.mark.parametrize("key", ("clyde", "kola"))
+def test_kusten_moter_spelets_egen_vid_ramen(files, key):
+    """Strax utanför ramen är land och vatten som på spelets kort strax innanför. Faller det: kör `web/omgivning.py` igen."""
+    d = _file(files, key, "omgivning")
+    land, size, chart = _rings(d["land"], d["enhet"]), d["storlek"], fixed_chart(key).chart
+    same = total = 0
+    for s in np.arange(0.5, size, 0.5):
+        for x, y in ((s, 0.05), (s, size - 0.05), (0.05, s), (size - 0.05, s)):
+            near = [chart.depth_at(min(size, max(0, x + a)), min(size, max(0, y + b))) > 0 for a in (-0.4, 0, 0.4) for b in (-0.4, 0, 0.4)]
+            if len(set(near)) > 1:
+                continue                         # stranden själv: på en halv sjömil när
+            out = (x + (0.1 if x > size - 1 else -0.1 if x < 0.1 else 0), y + (0.1 if y > size - 1 else -0.1 if y < 0.1 else 0))
+            total += 1
+            same += _inside(land, out[0] - size / 2, out[1] - size / 2) != near[0]
+    assert total > 60 and same / total > 0.98, (same, total)
+
+
+def test_projektionen_ar_en_bagminut_per_sjomil_och_gar_over_polen():
+    x, y = project((67.5, 2.0), 2.0, 68.5)
+    assert abs(x) < 1e-6 and abs(y - 60) < 1e-6
+    x, y = project((85.0, 10.0), -170.0, 89.0)   # andra sidan polen
+    assert abs(x) < 1e-6 and abs(y - 360) < 1e-6
+
+
+def test_varje_hav_har_sin_omgivning_och_sin_fil(files):
+    path, index = files
+    for key in WORLD + ("kola",):
+        assert "omgivning" in index[key], key
+        assert index[f"{AREAS[key].name}|{AREAS[key].size_nm:g}"] is not None
+        o = _file(files, key, "omgivning")
+        assert o["halv"] == HALF_NM and o["mitt"] == pytest.approx(list(AREAS[key].place)) and o["storlek"] == AREAS[key].size_nm
+    used = {v for e in index.values() for k, v in e.items() if k in ("omgivning", "detalj")}
+    assert used == {f.stem for f in path.glob("*-*.json")}               # inget skräp, inget saknas
+    assert all(f.stat().st_size < 100_000 for f in path.iterdir())
+
+
+def test_kvadraterna_ligger_ratt_i_karibiens_omgivning(files):
+    index = files[1]
+    for key in ("kvadrat-7", "kvadrat-12"):
+        sea, x0, y0 = AREAS[key].window[:3]
+        assert (index[key]["omgivning"], index[key]["x0"], index[key]["y0"]) == (index[sea]["omgivning"], x0, y0)
+
+
+def test_inget_av_sanningen_star_i_filerna(files):
+    """Bara de här fälten, och inga ord om det som rör sig eller ligger gömt."""
+    path, index = files
+    around = {"mitt", "storlek", "halv", "enhet", "land", "djup", "namn", "leder", "vagar", "missvisning", "noter"}
+    detail = {"storlek", "enhet", "toner", "steg", "djup", "botten", "slag", "prov"}
+    for f in path.glob("*-*.json"):
+        text = f.read_text(encoding="utf-8")
+        assert set(json.loads(text)) == (around if f.stem.startswith("omgivning") else detail), f.name
+        assert not re.search(r"min(?:fält|or|erat)|hydrofon|sosus|patrull|jagare|konvoj|ubåt|vrak|\b(?:DD|SS|T|B-)\d", text, re.I), f.name
+
+
+def test_kortet_som_gar_over_rummet_ar_ororat(tmp_path):
+    """Detaljerna är egna filer: kortfilerna (`sim/chartfile.py`, numren servern skickar) får inga nya delar."""
+    import kortfiler
+    names = json.loads((kortfiler.build(tmp_path) / "kort.json").read_text(encoding="utf-8"))
+    for key in WORLD:
+        assert names[key] == fixed_chart(key).name
+        assert not any(isinstance(i, Mark) and i.style.startswith("k-") for i in fixed_chart(key).items)
+
+
+@pytest.mark.parametrize("key", WORLD)
+def test_vagen_till_grannhavet_borjar_dar_baten_lamnar_havet(files, key):
+    d = _file(files, key, "omgivning")
+    names = [n for n, _ in d["vagar"]]
+    assert names and len(set(names)) == len(names)
+    for name, pts in d["vagar"]:
+        x, y = pts[0]
+        assert min(x, y, d["storlek"] - x, d["storlek"] - y) <= 1.0 and name.startswith("till "), name
+    if key in ("karibien", "clyde", "norska", "nord3"):
+        assert len(names) == sum(a == key for a, _ in LEGS)
+
+
+@pytest.mark.parametrize("key", SHEETS)
+def test_leder_och_vagar_gar_i_vatten(files, key):
+    d = _file(files, key, "omgivning")
+    land, m, s = _rings(d["land"], d["enhet"]), d["storlek"] / 2, d["storlek"]
+    for name, pts in d["leder"] + d["vagar"]:
+        for a, b in zip(pts, pts[1:]):
+            for t in np.linspace(0, 1, 25):
+                x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+                if not (0 < x < s and 0 < y < s):
+                    assert not _inside(land, x - m, y - m), (name, round(x - m), round(y - m))

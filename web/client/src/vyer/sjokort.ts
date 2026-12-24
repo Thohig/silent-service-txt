@@ -4,12 +4,19 @@
 import type { ChartView } from "../kontrakt";
 import ORD from "../ord.json";
 import { el, svg, text } from "../dom";
+import { hamtaSjokort, havsnyckel } from "../sjokortsdata";
 import type { Spel } from "../spel";
+import { type Kartlage, ritaKartan } from "../varldskarta";
+import { Fastlager } from "./fastlager";
+import { Kortgrund } from "./kortgrund";
 import { rita as ritaKortet } from "./kortritning";
+import { iVarlden, kartlage } from "./varldskarta";
 import type { Vy } from "./vy";
 
 /** Skalorna i bildpunkter per sjömil; terminalens 0,4–0,01 nm per tecken ligger mellan 20 och 750. */
 export const SKALOR = [8, 12, 18, 26, 38, 55, 80, 115, 165, 240, 350, 500, 750];
+/** Längre ut än havet, när omgivningen finns (SK1): ned till att hela bladet, 600 sjömil, ryms i bilden. */
+export const YTTRE = [0.75, 1.15, 1.7, 2.5, 3.7, 5.5];
 export const STANDARD = 6;                       // 80 px/nm, ungefär terminalens 0,1 nm per tecken
 /** Rutnätets steg (ui/chart_render.py GRID_STEPS): det första som står minst GRID_MIN_PX isär. */
 export const GRID_STEPS = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10];
@@ -48,10 +55,19 @@ export class Sjokort implements Vy {
   private rubrik = el("div", "rubrik");
   protected skalrad = el("div", "skalrad");
   readonly bild = svg("svg", { role: "img", "aria-label": "Sjökortet" }, "kortet");
-  private skala = STANDARD;
+  /** Bildpunkter per sjömil. */
+  protected s = SKALOR[STANDARD]!;
   protected folj = true;
   protected mitt: [number, number] = [0, 0];
   protected vy: ChartView | null = null;
+  /** Det fasta på kortet, det tryckta och kanterna: görs en gång per hav (SK1–SK3). */
+  private fast = new Fastlager();
+  private grund = new Kortgrund();
+  private hav = "";
+  /** Zoomat förbi bladets kant (SK1): världskartan i samma ruta, med det båten hört. null: utanför världen. */
+  protected bladet = false;
+  private spel: Spel | null = null;
+  private varld: { nyckel: string; el: SVGElement } | null = null;
   private observator: ResizeObserver | null = null;
 
   /** Tangenterna i rubriken (telefonen har knappar i stället, mobil/karta.ts). */
@@ -65,16 +81,37 @@ export class Sjokort implements Vy {
     }
   }
 
-  get pxPerNm(): number { return SKALOR[this.skala]!; }
+  get pxPerNm(): number { return this.s; }
   get foljer(): boolean { return this.folj; }
+
+  /** Skalan där hela bladet ryms, eller havets minsta när omgivningen inte finns. */
+  protected minsta(): number {
+    const o = this.grund.omgivning;
+    if (!o) return SKALOR[0]!;
+    const r = this.bild.getBoundingClientRect(), kort = Math.min(r.width || RESERV.w, r.height || RESERV.h);
+    return Math.min(SKALOR[0]!, (kort * 0.96) / (2 * o.halv));
+  }
+
+  /** Ett steg närmare (1) eller längre ut (-1); förbi bladets kant till världskartan och tillbaka. */
+  protected steg(riktning: 1 | -1): void {
+    const skalor = [...YTTRE, ...SKALOR], min = this.minsta();
+    if (this.bladet) {
+      if (riktning > 0) this.bladet = false;
+      return;
+    }
+    if (riktning > 0) this.s = skalor.find((x) => x > this.s * 1.01) ?? this.s;
+    else if (this.s > min * 1.01) this.s = Math.max(min, skalor.reverse().find((x) => x < this.s * 0.99) ?? min);
+    else this.bladet = this.grund.omgivning !== null && iVarlden(this.spel);
+  }
 
   tangent(key: string): boolean {
     const s = this.pxPerNm;
     switch (key) {
-      case "+": case "=": this.skala = Math.min(SKALOR.length - 1, this.skala + 1); break;
-      case "-": this.skala = Math.max(0, this.skala - 1); break;
+      case "+": case "=": this.steg(1); break;
+      case "-": this.steg(-1); break;
       case " ": this.folj = true; break;
       case "ArrowLeft": case "ArrowRight": case "ArrowUp": case "ArrowDown": {
+        if (this.bladet) break;
         this.mitt = this.centrum();
         const d = PAN_PX / s;
         if (key === "ArrowLeft") this.mitt[0] -= d;
@@ -82,6 +119,7 @@ export class Sjokort implements Vy {
         if (key === "ArrowUp") this.mitt[1] += d;
         if (key === "ArrowDown") this.mitt[1] -= d;
         this.folj = false;
+        this.hall();
         break;
       }
       default: return false;
@@ -93,7 +131,29 @@ export class Sjokort implements Vy {
   visa(spel: Spel): void {
     if (!spel.vyer.chart) return;
     this.vy = spel.vyer.chart;
+    this.spel = spel;
+    this.hamta(havsnyckel(this.vy, spel.vyer.world_map?.area));
     this.rita();
+  }
+
+  /** Omgivningen och detaljerna för havet, en gång per hav. Tills de kommit, och om de inte finns, ritas kortet utan dem. */
+  private hamta(nycklar: string[]): void {
+    const hav = nycklar.join();
+    if (hav === this.hav) return;
+    this.hav = hav;
+    this.grund.satt(null, this.vy!.size_nm);
+    void hamtaSjokort(nycklar).then((d) => {
+      if (hav !== this.hav || !d || !this.vy) return;
+      this.grund.satt(d, this.vy.size_nm);
+      this.rita();
+    });
+  }
+
+  /** Mitten hålls på bladet, så att kaptenen inte tappar bort sig utanför det. */
+  protected hall(): void {
+    const o = this.grund.omgivning;
+    if (!o) return;
+    this.mitt = [Math.min(o.mx + o.halv, Math.max(o.mx - o.halv, this.mitt[0])), Math.min(o.my + o.halv, Math.max(o.my - o.halv, this.mitt[1]))];
   }
 
   protected centrum(): [number, number] {
@@ -112,19 +172,44 @@ export class Sjokort implements Vy {
     if (!v) return;
     const ram = this.ram();
     this.bild.setAttribute("viewBox", `0 0 ${ram.w} ${ram.h}`);
-    const steg = rutnatSteg(ram.s);
+    this.bild.classList.toggle("som-varld", this.bladet);
+    if (this.bladet && iVarlden(this.spel)) {
+      text(this.rubrik, "NAVIGATÖRENS SJÖKORT · VÄRLDSKARTAN");
+      text(this.skalrad, this.tangenthjalp ? "+ tillbaka till sjökortet · Esc tillbaka" : "");
+      this.bild.replaceChildren(this.varldsbladet(ram, kartlage(this.spel!, null)));
+      return;
+    }
+    this.bladet = false;
+    const steg = rutnatSteg(ram.s), o = this.grund.omgivning;
     const noter = v.items.filter((i) => i._typ === "Note").map((n) => n.text);
     text(this.rubrik, ["NAVIGATÖRENS SJÖKORT", v.area_name, v.clock.slice(0, 5), ...noter].join(" · "));
-    text(this.skalrad, `rutnät ${rutnatTal(steg)} nm · N↑${this.folj ? "" : " · ej centrerat"}${this.tangenthjalp}`);
-    this.bild.replaceChildren(...ritaHela(ram, v, steg));
+    text(this.skalrad, `${steg * ram.s < GRID_MIN_PX / 2 ? "" : `rutnät ${rutnatTal(steg)} nm · `}N↑${this.folj ? "" : " · ej centrerat"}${this.tangenthjalp}`);
+    const [linjer, ramen, tal] = rutnat(ram, v.size_nm, steg);
+    const grund = this.grund.rita(ram, v);
+    if (o) {
+      ramen.classList.add("tydlig");
+    }
+    const [omgivning, ...inne] = grund.lager;
+    const under = grund.lager.length && omgivning!.classList.contains("k-omgivning") ? [omgivning!, ...inne] : [...grund.lager];
+    this.bild.replaceChildren(svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, o ? "k-utanfor" : "k-papper"),
+      ...under.filter((e): e is SVGElement => !!e), linjer, ...ritaKortet(ram, v, this.fast, grund), ramen, tal);
+  }
+
+  /** Världskartans blad i kortets ruta: samma ritning och samma källa som vyn (varldskarta.ts), och inget annat. */
+  private varldsbladet(ram: Ram, k: Kartlage): SVGElement {
+    const smal = ram.w < 620, nyckel = JSON.stringify([k, smal]);
+    if (this.varld?.nyckel !== nyckel) this.varld = { nyckel, el: ritaKartan(k, smal) };
+    this.varld.el.setAttribute("width", String(ram.w));
+    this.varld.el.setAttribute("height", String(ram.h));
+    return this.varld.el;
   }
 }
 
-/** Hela kortet i ramen: papperet, rutnätet, kvadratens gräns, innehållet och koordinaterna (också översiktens kort).
- *  Land är en ogenomskinlig yta: rutnätets tal sist, så att de syns ovanpå. */
-export function ritaHela(ram: Ram, v: ChartView, steg = rutnatSteg(ram.s)): SVGElement[] {
-  const [linjer, kant, tal] = rutnat(ram, v.size_nm, steg);
-  return [svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, "k-papper"), linjer, kant, ...ritaKortet(ram, v), tal];
+/** Kortet utan omgivning och detaljer (översiktens lilla kort): papperet, rutnätet, kvadratens gräns, innehållet och
+ *  koordinaterna. Land är en ogenomskinlig yta: rutnätets tal sist, så att de syns ovanpå. fast: vyns eget lager (SK3). */
+export function ritaHela(ram: Ram, v: ChartView, fast?: Fastlager): SVGElement[] {
+  const [linjer, kant, tal] = rutnat(ram, v.size_nm, rutnatSteg(ram.s));
+  return [svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, "k-papper"), linjer, kant, ...ritaKortet(ram, v, fast), tal];
 }
 
 /** Rutnätet inne i kvadraten, kvadratens gräns och koordinaterna vid kanterna (öst överst, nord till vänster). */
@@ -132,7 +217,8 @@ function rutnat(ram: Ram, size: number, steg: number): [SVGElement, SVGElement, 
   const [x0, y0, x1, y1] = ram.granser;
   const linjer = svg("g", {}, "k-rutnat");
   const tal = svg("g", {}, "k-axel");
-  const fran = (a: number) => Math.max(0, Math.ceil(a / steg) * steg);
+  if (steg * ram.s < GRID_MIN_PX / 2) steg = Infinity;    // långt ut: bara ramen, gradnätet tar över
+  const fran = (a: number) => steg === Infinity ? Infinity : Math.max(0, Math.ceil(a / steg) * steg);
   for (let x = fran(x0); x <= Math.min(size, x1) + 1e-9; x += steg) {
     const px = ram.x(x);
     linjer.append(svg("line", { x1: px, x2: px, y1: Math.max(0, ram.y(size)), y2: Math.min(ram.h, ram.y(0)) }));

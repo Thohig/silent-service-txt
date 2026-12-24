@@ -12,6 +12,7 @@ import { ritaMatare } from "./central";
 import { type Klass, repeater } from "./instrument";
 import { autoDjup, autoTid, DJUPSKALOR, kandBotten, nivaer, HOGER_PX, KOLUMN_PX, LJUD_PX, ProfilRam, ritaProfil, TID_PX, TIDSSKALOR,
   VANSTER_PX } from "./profilritning";
+import { Fastlager } from "./fastlager";
 import { Ram, ritaHela, SKALOR } from "./sjokort";
 import { FONSTER_S, Sonar } from "./sonar";
 import { Instrumentband } from "./instrumentband";
@@ -136,6 +137,7 @@ export function kortSkala(ov: OverviewView | null, w: number, h: number): number
 export class Minikort {
   readonly el = el("div", "sjokort minikort kortfarg");
   readonly bild = svg("svg", { role: "img", "aria-label": "Sjökortet" }, "kortet");
+  private fast = new Fastlager();
   private v: ChartView | null = null;
   private ov: OverviewView | null = null;
 
@@ -158,7 +160,7 @@ export class Minikort {
     const w = r.width || RESERV.w, h = r.height || RESERV.h;
     const ram = new Ram(kortSkala(this.ov, w, h), v.own[0], v.own[1], w, h);
     this.bild.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    this.bild.replaceChildren(...ritaHela(ram, v));
+    this.bild.replaceChildren(...ritaHela(ram, v, this.fast));
   }
 }
 

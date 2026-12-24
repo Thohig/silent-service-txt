@@ -5,6 +5,7 @@
 // (s-contact, q2, blek); färgerna står i stil.css.
 import type { ChartView, Mark, Ray, Ring, Track } from "../kontrakt";
 import { svg } from "../dom";
+import { dela, Fastlager, LANDRUTA_NM } from "./fastlager";
 import type { Ram } from "./sjokort";
 
 export type Ritbar = Mark | Ray | Ring | Track;
@@ -13,12 +14,14 @@ export type Ritbar = Mark | Ray | Ring | Track;
 export const KVALITETSSTILAR = new Set(["opening", "contact", "contact_vector"]);
 /** Märken som får en pil vid kanten när de ligger utanför bilden (EDGE_STYLES). */
 export const KANTSTILAR = new Set(["contact", "waypoint", "merchant"]);
-/** Land på kortet: en ruta per märke (sim LAND_MARK_STEP_NM). */
-export const LANDRUTA_NM = 0.25;
+export { LANDRUTA_NM };
 export const MARKE_PX = 7;                       // märkets halva storlek: linjer börjar utanför, ringar inuti syns inte
 export const TECKEN_PX = 7.3;                    // en bokstav i etiketterna (12 px mono)
 export const RAD_PX = 14;
 const FORSKJUTNING = [0, -1, 1, -2, 2];          // LABEL_SHIFTS i rader
+/** Längre ut än så här (bildpunkter per sjömil, bara med omgivningen) är havet för litet för fyrarnas, vrakens och kurvornas ord. */
+const ORD_SKALA = 5;
+const TRYCKT = new Set(["light", "wreck", "contour_label", "sounding"]);
 const PILAR = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"];
 
 export function klass(stil: string, kvalitet: number | null, blek: boolean): string {
@@ -29,7 +32,7 @@ export function klass(stil: string, kvalitet: number | null, blek: boolean): str
 }
 
 /** Elementen att rita, i lagerordning (stabil: inom ett lager stationernas ordning). */
-export function ritbara(v: ChartView): Ritbar[] {
+export function ritbara(v: Pick<ChartView, "items">): Ritbar[] {
   return v.items.filter((i): i is Ritbar => i._typ !== "Note")
     .map((it, n) => [it, n] as const).sort((a, b) => a[0].layer - b[0].layer || a[1] - b[1]).map(([it]) => it);
 }
@@ -38,7 +41,11 @@ interface Ruta { x0: number; y0: number; x1: number; y1: number }
 const krockar = (a: Ruta, b: Ruta) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** En etikett vid punkten (x, y): `dx` bildpunkter till höger om den, eller till vänster när den vänds. */
-interface Etikett { x: number; y: number; dx: number; text: string; lager: number; klass: string; vanster: boolean }
+export interface Etikett {
+  x: number; y: number; dx: number; text: string; lager: number; klass: string; vanster: boolean;
+  /** Mitt på punkten och så här bred (bildpunkter): namnen och djupsiffrorna. De flyttas aldrig, de stryks om de krockar. */
+  bredd?: number;
+}
 
 /** Etiketterna som får plats, efter reglerna ovan. `upptaget` är märkenas rutor. */
 export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number): { x: number; y: number; text: string; klass: string; anchor: "start" | "end" }[] {
@@ -46,6 +53,13 @@ export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number): { x:
   const tagna = [...upptaget];
   const ordning = etiketter.map((e, i) => [e, i] as const).sort((a, b) => b[0].lager - a[0].lager || a[1] - b[1]);
   for (const [e] of ordning) {
+    if (e.bredd !== undefined) {
+      const x = e.x + e.dx - (e.dx ? 0 : e.bredd / 2), r = { x0: x - 2, y0: e.y - RAD_PX / 2, x1: x + e.bredd + 2, y1: e.y + RAD_PX / 2 };
+      if (r.x1 < 0 || r.x0 > w || tagna.some((t) => krockar(r, t))) continue;
+      tagna.push(r);
+      ut.push({ x: Math.round(x), y: e.y, text: e.text, klass: e.klass, anchor: "start" });
+      continue;
+    }
     const bredd = e.text.length * TECKEN_PX;
     // vid högerkanten till vänster om punkten (terminalens c − len − 3), vid vänsterkanten till höger
     let vanster = e.vanster ? e.x - e.dx - bredd >= 2 || e.x + e.dx + bredd > w - 2 : e.x + e.dx + bredd > w - 2;
@@ -97,17 +111,17 @@ export function pil(dx: number, dy: number): string {
   return PILAR[((Math.round(v / 45) % 8) + 8) % 8]!;
 }
 
-export function rita(ram: Ram, v: ChartView): SVGElement[] {
-  const lager: SVGElement[] = [];
-  const etiketter: Etikett[] = [];
+/** Kortets innehåll. fast: vyns eget lager för det som aldrig ändras (fastlager.ts). grund: omgivningens och detaljernas
+ *  etiketter, och om de ritar landet och det utanför havet (kortgrund.ts). */
+export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: { etiketter: Etikett[]; inne: boolean; land: boolean } | null = null): SVGElement[] {
+  const lager: SVGElement[] = [fast.rita(ram, v, grund?.inne, !grund?.land)];
+  const etiketter: Etikett[] = grund ? [...grund.etiketter] : [];
   const marken: Ruta[] = [];
   const [gx0, gy0, gx1, gy1] = ram.granser;
   const marg = 1;                                           // nm utanför bilden som ändå ritas (linjer in)
   const syns = (x: number, y: number) => x >= gx0 - marg && x <= gx1 + marg && y >= gy0 - marg && y <= gy1 + marg;
-  const land: string[] = [];
-  const halv = (LANDRUTA_NM / 2) * ram.s;
 
-  for (const it of ritbara(v)) {
+  for (const it of ritbara({ items: dela(v.items).rorliga })) {
     if (it._typ === "Track") {
       const p = it.points;
       if (!p.length || !p.some(([x, y]) => syns(x, y)) && !korsar(p, gx0, gy0, gx1, gy1)) continue;
@@ -140,12 +154,9 @@ export function rita(ram: Ram, v: ChartView): SVGElement[] {
         etiketter.push({ x: c, y: d, dx: 4, text: it.label, lager: it.layer, klass: klass(it.style, it.quality, it.faded), vanster: x1 < x0 });
       }
     } else {
+      if (grund?.inne && ram.s < ORD_SKALA && TRYCKT.has(it.style)) continue;
       const px = ram.x(it.x), py = ram.y(it.y);
       const k = klass(it.style, it.quality, it.faded);
-      if (it.style === "land") {
-        if (syns(it.x, it.y)) land.push(`M${(px - halv).toFixed(1)} ${(py - halv).toFixed(1)}h${(2 * halv).toFixed(1)}v${(2 * halv).toFixed(1)}h${(-2 * halv).toFixed(1)}z`);
-        continue;
-      }
       if (!ram.inne(px, py)) {
         if (KANTSTILAR.has(it.style) && it.label) {          // utanför bilden: pil vid kanten med etiketten
           const cx = Math.min(ram.w - 12, Math.max(28, px)), cy = Math.min(ram.h - 12, Math.max(28, py));   // innanför koordinaterna
@@ -156,7 +167,7 @@ export function rita(ram: Ram, v: ChartView): SVGElement[] {
         continue;
       }
       if (it.style === "contour_label") {                   // djupsiffran står själv på kurvan
-        if (it.label) etiketter.push({ x: px - (it.label.length * TECKEN_PX) / 2, y: py, dx: 0, text: it.label, lager: it.layer, klass: k, vanster: false });
+        if (it.label && !(grund?.inne && (it.x < 0 || it.y < 0 || it.x > v.size_nm || it.y > v.size_nm))) etiketter.push({ x: px - (it.label.length * TECKEN_PX) / 2, y: py, dx: 0, text: it.label, lager: it.layer, klass: k, vanster: false });
         continue;
       }
       lager.push(svg("text", { x: px, y: py }, `${k} marke`, it.symbol));
@@ -164,7 +175,6 @@ export function rita(ram: Ram, v: ChartView): SVGElement[] {
       if (it.label) etiketter.push({ x: px, y: py, dx: 10, text: it.label, lager: it.layer, klass: k, vanster: false });
     }
   }
-  if (land.length) lager.unshift(svg("path", { d: land.join("") }, "s-land yta"));
   const text = svg("g", {}, "etiketter");
   for (const e of placera(etiketter, marken, ram.w)) {
     text.append(svg("text", { x: e.x, y: e.y, "text-anchor": e.anchor }, `${e.klass} etikett`, e.text));

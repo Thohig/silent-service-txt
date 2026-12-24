@@ -77,6 +77,9 @@ your cabin. If you asked for the trip yourself (`begär clyde`) you take the boa
 and the Faroe–Iceland passage: about 21 nautical miles, usually 25–30 minutes at 10× speed, past hydrophones, patrol ships and aircraft. When the
 staff sends you on, the starpom takes her through and only asks: deep and slow, or fast. If you were heard the enemy is ready for you.
 
+**The chart** shows the coasts 300 nautical miles around your sea, with depths, names and the routes to the other seas. Zoom all the way out
+and it becomes the world map. The frame marks the water you can sail in.
+
 **The world map** (`världskartan`, on the desk in your cabin, or in the menu) shows the four seas, the routes and where our other
 boats are. On board it knows only what the staff has told you in orders and signals, and says when.
 

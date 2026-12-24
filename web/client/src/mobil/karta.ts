@@ -8,12 +8,14 @@ import { fast, Knappar } from "../vyer/knappar";
 import { SKALOR, Sjokort } from "../vyer/sjokort";
 
 const K = ORD.mobil.karta;
+/** Så långt förbi bladets kant (andel av dess skala) nyper man för att få världskartan. */
+const FORBI = 0.75;
 
 export class Karta extends Sjokort {
-  /** Skalan (bildpunkter per sjömil): fri när man nyper, annars ett av stegen. */
-  private s: number;
   private fingrar = new Map<number, { x: number; y: number }>();
   private vantar = false;
+  /** Skalan fingrarna nypt till, också när kortet inte följer med: förbi bladets kant kommer världskartan (SK1). */
+  private nypt: number | null = null;
   private fix: Knappar;
 
   constructor(vag: Klickorder) {
@@ -33,23 +35,21 @@ export class Karta extends Sjokort {
       tecken.setAttribute("aria-pressed", String(pa));
     });
     tecken.setAttribute("aria-pressed", "false");
-    this.el.append(el("div", "kartknappar", knapp(K.narmare, () => this.steg(1)), knapp(K.langre, () => this.steg(-1)),
-      knapp(K.egen, () => { this.folj = true; this.rita(); }), this.fix.el, tecken));
+    this.el.append(el("div", "kartknappar", knapp(K.narmare, () => this.ett(1)), knapp(K.langre, () => this.ett(-1)),
+      knapp(K.egen, () => { this.folj = true; this.bladet = false; this.rita(); }), this.fix.el, tecken));
     this.bild.addEventListener("pointerdown", (e) => {
       this.fingrar.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.bild.setPointerCapture?.(e.pointerId);
     });
     this.bild.addEventListener("pointermove", (e) => this.dra(e));
-    const slapp = (e: PointerEvent) => { this.fingrar.delete(e.pointerId); };
+    const slapp = (e: PointerEvent) => { this.fingrar.delete(e.pointerId); this.nypt = null; };
     this.bild.addEventListener("pointerup", slapp);
     this.bild.addEventListener("pointercancel", slapp);
   }
 
-  override get pxPerNm(): number { return this.s; }
-
   /** Ett steg närmare (1) eller längre ut (-1) på datorns skalor. */
-  private steg(riktning: 1 | -1): void {
-    this.s = (riktning > 0 ? SKALOR.find((x) => x > this.s * 1.01) : [...SKALOR].reverse().find((x) => x < this.s * 0.99)) ?? this.s;
+  private ett(riktning: 1 | -1): void {
+    this.steg(riktning);
     this.rita();
   }
 
@@ -69,19 +69,34 @@ export class Karta extends Sjokort {
   }
 
   private flytta(dx: number, dy: number): void {
+    if (this.bladet) return;
     const [x, y] = this.centrum();
     this.mitt = [x - dx / this.s, y + dy / this.s];
     this.folj = false;
+    this.hall();
   }
 
   private nyp(faktor: number, x: number, y: number): void {
     const r = this.bild.getBoundingClientRect();
-    const fran = this.s;
-    this.s = Math.max(SKALOR[0]!, Math.min(SKALOR.at(-1)!, fran * faktor));
+    const fran = this.s, min = this.minsta();
+    this.nypt = Math.max(min / 4, Math.min(SKALOR.at(-1)!, (this.nypt ?? fran) * faktor));      // också förbi bladets kant
+    if (this.bladet || this.nypt < min * FORBI) {
+      if (this.bladet && this.nypt > min) this.bladet = false;
+      else if (!this.bladet) this.utat();
+      return;
+    }
+    this.s = Math.max(min, this.nypt);
     const dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2;
     const [cx, cy] = this.centrum();
     this.mitt = [cx + dx / fran - dx / this.s, cy - dy / fran + dy / this.s];
     this.folj = false;
+    this.hall();
+  }
+
+  /** Förbi bladets kant: steget ut därifrån. */
+  private utat(): void {
+    this.s = this.minsta();
+    this.steg(-1);
   }
 
   /** Högst en ritning per bildruta medan fingret rör sig. */
@@ -98,6 +113,7 @@ export class Karta extends Sjokort {
 
   lamna(): void {
     this.fingrar.clear();
+    this.nypt = null;
     this.fix.lamna();
   }
 }
