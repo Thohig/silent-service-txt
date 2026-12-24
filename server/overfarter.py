@@ -175,4 +175,4 @@ class Crossings:
             "dygn": math.ceil(b["hours"] / 24.0),
             "resa_s": round(max(1.0, post["due"] - post["left"]), 1), "kvar_s": round(self.left_s(post), 1),
             **({"omplacerad": {"omrade": b["from"], "till": b["moved"]}} if b.get("moved") else {}),      # A4
-            "vantar": waiting is not None, "rader": trip_lines(b, waiting)}}, ensure_ascii=False)
+            "vantar": waiting is not None, "liv": True, "rader": trip_lines(b, waiting)}}, ensure_ascii=False)

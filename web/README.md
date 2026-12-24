@@ -89,7 +89,8 @@ Tänds skärmen eller kommer nätet tillbaka (`Klient.vakna`) försöker den gen
 anslutningar i minuten och adress), och en förbindelse som ser öppen ut men inte svarar inom 3 s byts. Servern
 märker en förbindelse som dött tyst först efter upp till ~40 s och nekar platsen så länge; klienten fortsätter försöka. Har ingen
 sändning hörts på 5 s medan rummet går skickas ingen order. Medan havet väntar på en annan kapten (`borta`) kommer bara serverns
-livstecken var 10:e sekund (`LIV_S`), och då är gränsen 15 s; vakten byter förbindelsen efter 20 s tystnad.
+livstecken var 10:e sekund (`LIV_S`), och då är gränsen 15 s; vakten byter förbindelsen efter 20 s tystnad. Också under en överfart. Är båten ny eller epoken en annan
+när klienten är tillbaka (`spel.ts` `nyBatEfterAvbrott`) gör `main.ts` en ny skärm: beskedet, den nya ordern och en ny logg.
 
 **Order som inte kom fram i tid** (`server/forbindelse.py`, `docs/SERVER.md` § 3): ordern bär numret på den senaste sändningen
 klienten fått (`sedd`) och ett löpnummer (`lop`). Servern kvitterar löpnumren (`kvitto`); de okvitterade när förbindelsen dör står i

@@ -29,7 +29,8 @@ export class Fjarrskrivare {
   /** Foten när texten är utskriven (ui/app.py _show_footer): vakten görs klar, eller befälet kan tas. */
   private fotText: string = ORD.befal.fot_klar;
 
-  constructor(nyckel: string, readonly order: string, seed: number, private tid: Tidtagare = VANLIG) {
+  constructor(nyckel: string, readonly order: string, seed: number, private tid: Tidtagare = VANLIG, besked: string | null = null) {
+    if (besked) this.el.append(el("p", "besked", besked));
     this.el.append(el("div", "papper", orderhuvud(nyckel, order, seed), el("div", "text", this.utskrift, this.markor),
       this.fot));
   }

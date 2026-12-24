@@ -23,6 +23,8 @@ const SVAR_S = 10;                       // bara mot en äldre server, som inte 
 const PLATSEN_TAGEN = "båten har redan en kapten";
 const PLATSEN_TAGEN_S = 8;               // servern tar emot 10 anslutningar i minuten (server/granser.py)
 const VAKNA_IGEN_S = 8;                  // så långt mellan två försök när telefonen tänds och släcks
+const RESA_MARGINAL_S = 60;              // så länge efter att en överfart skulle vara slut får det dröja (havet kan behöva läsas in, server/omrade.py
+                                         // START_TIMEOUT_S), sedan går klienten in igen: servern vet var båten är
 const VAKNA_S = 3;                       // så länge får en förbindelse vara tyst efter att sidan vaknat
 
 /** Felen från servern (server/app.py, server/lobby.py). Rummet finns inte: platsen dit är värdelös. */
@@ -242,6 +244,7 @@ export class Anslutning {
     this.stangd = false;
     this.start ??= this.nu();
     this.senastForsok = this.nu();
+    this.resanSlut = Math.max(this.resanSlut, this.nu());      // också efter att resan skulle vara slut får servern tid att svara
     let ws: WebSocket;
     try {
       ws = this.socket(this.url);
@@ -302,6 +305,7 @@ export class Anslutning {
         const o = this.spel.overfart!;
         this.forsok = 0;
         this.start = null;                     // framme hos servern: väntan är resan
+        this.resanSlut = this.nu() + o.kvar_s;
         if (this.oppning.op === "enter" && this.oppning.area !== o.till) {     // härifrån är det dit båten går som gäller
           const { kort: _, ...utan } = this.oppning;
           this.oppning = { ...utan, area: o.till };
@@ -345,7 +349,7 @@ export class Anslutning {
       const borta = RUMMET_BORTA.some((s) => skal.startsWith(s));
       const slut = SLUTGILTIGA.some((s) => skal.startsWith(s))
         || (!this.haftHello && this.oppning.op === "create")                 // ett nytt rum: försök inte igen
-        || (!this.haftHello && this.start !== null && this.nu() - this.start > FORSTA_S);       // aldrig kommit in
+        || (!this.haftHello && !o && this.start !== null && this.nu() - this.start > FORSTA_S);       // aldrig kommit in (på väg: båten finns)
       if (slut) {
         if (borta) this.glomPlatsOm();
         if (har && this.lyssnare.har) {
@@ -357,7 +361,7 @@ export class Anslutning {
       }
       const steg = FORSOK_S[Math.min(this.forsok, FORSOK_S.length - 1)]!;
       // vår egen döda förbindelse har platsen tills servern märker det (högst ~40 s, server/app.py `ping_timeout`)
-      const vanta = this.haftHello && skal.startsWith(PLATSEN_TAGEN) ? Math.min(steg, PLATSEN_TAGEN_S) : steg;
+      const vanta = (this.haftHello || o) && skal.startsWith(PLATSEN_TAGEN) ? Math.min(steg, PLATSEN_TAGEN_S) : steg;
       this.forsok++;
       this.lyssnare.nere(skal, vanta);
       this.forsokOm(vanta);
@@ -378,12 +382,14 @@ export class Anslutning {
       return;
     }
     const ws = this.ws, hord = this.senastHord;
-    if (!this.haftHello || !this.hors) return;
+    const o = this.spel.overfart;
+    if (!this.haftHello && !o || !this.hors) return;
+    if (o && !o.liv) return;                     // en äldre server är tyst under resan: vakten ser till att den tar slut
     // havet väntar på en annan kapten: då kommer bara livstecknet, och en kort tystnad är ingen död förbindelse
     let vanta = VAKNA_S;
-    if (this.vantasPa) {
+    if (o || this.vantasPa) {
       const tyst = this.nu() - hord;
-      if (this.sedd !== null) vanta = Math.max(VAKNA_S, LIV_S + TYST_ORDER_S - tyst);
+      if (o || this.sedd !== null) vanta = Math.max(VAKNA_S, LIV_S + TYST_ORDER_S - tyst);
       else if (tyst <= TYST_S) return;           // en äldre server är helt tyst
     }
     if (this.prov !== null) clearTimeout(this.prov);
@@ -440,15 +446,19 @@ export class Anslutning {
   private nastaForsok = Infinity;
   private prov: ReturnType<typeof setTimeout> | null = null;
 
-  /** Spelet är igång, så sändningar ska höras förr eller senare (inte efter slutet eller under en överfart). */
+  /** Spelet är igång eller båten är på väg till ett annat hav, så något ska höras förr eller senare (inte efter slutet). */
   private get hors(): boolean {
     const l = this.spel.lage;
-    return !this.stangd && !!l && !l.over && !this.spel.overfart;
+    return !this.stangd && (!!this.spel.overfart || !!l && !l.over);
   }
+
+  /** När resan är slut, enligt serverns senaste besked. */
+  private resanSlut = Infinity;
 
   /** Så länge får det vara tyst (s). Havet står still bara för en kapten som nyss försvunnit (sim/net.py `manned`; inte för
    *  lediga båtar och båtar i vila), och högst `GRACE_S`; servern ger ändå ett livstecken var `LIV_S` (inte en äldre server). */
   private get tystS(): number {
+    if (this.spel.overfart) return this.spel.overfart.liv ? TYST_S : Infinity;
     return TYST_S + (this.vantasPa && this.sedd === null ? GRACE_S : 0);
   }
 
@@ -458,13 +468,14 @@ export class Anslutning {
   }
 
   private get vantasPa(): boolean {
-    return this.spel.lage!.seats.some(([, p]) => p === "borta");
+    return !this.spel.overfart && this.spel.lage!.seats.some(([, p]) => p === "borta");
   }
 
   /** Inget har hörts fast det borde: förbindelsen är halvöppen. */
   private vakta(ws: WebSocket): void {
     if (this.ws !== ws || ws.readyState !== 1 || !this.hors) return;
     if (this.nu() - this.senastHord > this.tystS) this.slapp(ws, "ingen sändning");
+    else if (this.spel.overfart && this.nu() - this.resanSlut > RESA_MARGINAL_S) this.slapp(ws, "resan tog för lång tid");
   }
 
   private stoppaVakt(): void {

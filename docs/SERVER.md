@@ -422,6 +422,10 @@ om den gäller (`server/forbindelse.py`, `Link`), aldrig med klientens. Fälten 
   som är `borta`. Kvittenser som ingen sändning tar med går inom en halv sekund.
   I världen går livstecknet bara när områdets process hörts av de senaste 8 s (`ALIVE_S`; den säger till var 5:e, ramen `p`): hänger
   havet märker klienten det efter 20 s och byter förbindelse, som när nätet dör.
+  Under en överfart har klienten inte gått in än, och livstecknet är `{"liv": true}` (`VOYAGE_LIFE`, `Link.voyage`), tills hälsningen
+  kommer. Fältet `liv` i beskedet om resan säger att det går: klienten byter då en tyst förbindelse som annars, och går också in igen
+  60 s efter att resan skulle vara slut (`RESA_MARGINAL_S`; det enda mot en äldre server). Har den döda förbindelsen hunnit ta in
+  båten får den nya vänta tills servern märkt att den är död (`båten har redan en kapten`, högst 8 s mellan försöken): båten är alltid en.
 - **I världen** säger områdets process att ordern är verkställd med ramen `q`; en kastad order når aldrig processen. Lobbyn skickar med när
   den tog emot ordern, och har den legat över 10 s i röret till en process som hängt ger området den inte (ramen `s`). Rummet,
   journalen och sparfilerna vet inget om numren, så uppspelningen är som förut.

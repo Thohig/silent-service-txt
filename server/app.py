@@ -64,7 +64,7 @@ from sim.overfart import AREA, AREA_NAMES, DEEP, PASS_AREAS, WORLD, hours, leg
 from sim.remote import PROTOCOL
 
 from . import granser, handelser, intradet
-from .forbindelse import LIFE_CHECK_S, Link, Links, order_fields, seen_end, seen_text
+from .forbindelse import LIFE_CHECK_S, VOYAGE_LIFE, Link, Links, order_fields, seen_end, seen_text
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
 from .hamnen import ClosedHarbor
@@ -318,7 +318,11 @@ class Server:
 
     async def _life(self, ws: ServerConnection, link: Link) -> None:
         try:
-            await self._say(ws)
+            if link.nr:
+                await self._say(ws)
+            else:                                   # på väg till ett annat hav: inget är numrerat än
+                await self._send(ws, VOYAGE_LIFE)
+                link.last_t = self.links.clock()
         except (ConnectionClosed, asyncio.TimeoutError):
             asyncio.ensure_future(ws.close())
         finally:
@@ -805,6 +809,8 @@ class Server:
         me = owner(player)
         if leaves:
             self._leaving[c] = (crossing["id"], key, me, leaves)
+        if (link := self.links.open.get(ws)) is not None:
+            link.voyage = True                      # livstecken tills hälsningen går ut
         await self._send(ws, self.crossings.message(crossing))
         await self._pause(ws, self.crossings.left_s(crossing))
         while True:

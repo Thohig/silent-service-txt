@@ -5,8 +5,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { sedd } from "./e2e/sedd";
 
-/** Proven som går i alla tre webbläsarna: allt som bara behöver klienten och workern. */
-const ALLA_TRE = /(uppdrag|start|ensam|flytt)\.spec\.ts$/;
+/** Proven som går i alla tre webbläsarna: allt som bara behöver klienten och workern (avbrott: en inspelad server). */
+const ALLA_TRE = /(uppdrag|start|ensam|flytt|avbrott)\.spec\.ts$/;
 
 export const SERVER_PORT = 8812;
 export const KLIENT_PORT = 8813;

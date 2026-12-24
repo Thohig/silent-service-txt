@@ -581,6 +581,7 @@ input.order:focus { border-color: var(--order); }
 .spel > .fjarrskrivare { position: absolute; grid-row: 3 / 5; grid-column: 1 / -1; inset: 0; z-index: 3; overflow: auto; container-type: size; background: var(--papper); color: var(--blyerts);
   border-radius: var(--radie); padding: 14px 18px; }
 .fjarrskrivare .papper { max-width: 64ch; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.fjarrskrivare .besked { max-width: 64ch; margin: 0 auto 14px; padding: 8px 12px; border: 1px solid currentColor; font-weight: 700; }
 .orderhuvud { display: flex; flex-direction: column; gap: 8px; }
 .orderhuvud .remsfalt + .remsfalt.under { margin-top: -8px; font-weight: 400; color: var(--remsa-under); }
 .stampelrad { display: flex; gap: 2ch; align-items: baseline; }

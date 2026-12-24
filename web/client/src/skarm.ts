@@ -173,6 +173,7 @@ export class Spelskarm {
 
   /** Förbindelsen är nere: igen sekunder till nästa försök (0: nu), eller null: den kommer inte tillbaka. */
   nere(skal: string, igen: number | null): void {
+    this.bruten = igen !== null;
     this.logg.system("", igen === null ? `Förbindelsen är borta: ${skal}.`
       : `Förbindelsen bröts (${skal}). Försöker igen ${igen > 0 ? `om ${igen} s` : "nu"} …`);
   }
@@ -218,6 +219,7 @@ export class Spelskarm {
   /** Skärmen tas bort (menyn, ett nytt hav): vyn som är öppen stannar sina tidtagare. */
   stoppa(): void {
     this.vy?.lamna?.();
+    this.fjarr?.stopp();
   }
 
   /** Vyn världskartan öppnades från (null: översikten), och tillbaka dit; true om kartan stod framme (V3). */
@@ -384,18 +386,19 @@ export class Spelskarm {
   protected spel: Spel | null = null;
 
   /** En ny anslutning (också efter ett avbrott): ordern och platsen. utskrift: ordern på fjärrskrivaren först (ett
-   *  nytt rum, inte en båt som tas tillbaka), annars genast som loggens första remsa. */
-  hello(spel: Spel, utskrift = false): void {
+   *  nytt rum, inte en båt som tas tillbaka), annars genast som loggens första remsa. nyBat: varför båten är en annan än före
+   *  avbrottet (`nyBatEfterAvbrott`), på en ny skärm: det står över ordern och först i loggen. */
+  hello(spel: Spel, utskrift = false, nyBat: string | null = null): void {
     const forst = this.spel === null;
     this.spel = spel;
     const h = spel.hello!;
     if (forst) {
       if (h.code) this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
-      const slut = epokSlut(h);
+      const slut = nyBat ?? epokSlut(h);
       if (slut) this.logg.system(klocka(h.start_clock), slut);
       if (h.bytt) this.logg.system(klocka(h.start_clock), h.bytt);
       if (utskrift) {
-        this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed);
+        this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed, undefined, nyBat);
         this.fjarr.vidKlar = () => { this.fjarrljud?.("klar"); this.fjarrbyte(); };
         this.fjarr.satFot(this.vaktGar ? BEFAL.fot_vanta : this.fotKlar);
         this.el.append(this.fjarr.el);
@@ -407,6 +410,7 @@ export class Spelskarm {
         this.fjarrljud?.("stangd");
       }
     } else {
+      this.bruten = false;
       this.aterkom = true;                 // raden skrivs när den första sändningen satt klockan
     }
   }
@@ -471,6 +475,8 @@ export class Spelskarm {
   }
 
   private aterkom = false;
+  /** Förbindelsen är nere, och klienten försöker igen. */
+  protected bruten = false;
 
   sandning(spel: Spel, handelser: Handelse[]): void {
     this.spel = spel;
@@ -514,6 +520,10 @@ export class Spelskarm {
   resan(spel: Spel): void {
     this.spel = spel;
     if (!spel.overfart) return;
+    if (this.bruten) {
+      this.bruten = false;
+      this.logg.system(this.nu, "Förbindelsen är tillbaka.");
+    }
     this.kropp.classList.remove("rott");
     this.visaForslag(null);
     this.visaBatremsa(spel);

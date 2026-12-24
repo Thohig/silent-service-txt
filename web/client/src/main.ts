@@ -17,7 +17,7 @@ import { klippVolym, LJUDGRUPPER, Ljudprov, type Ljudgrupp } from "./ljud/volym"
 import { Menyljud } from "./ljud/menyljud";
 import { type MenyVal, omradesNamn, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
-import type { Borta, HarBat, Omplacerad, Spel } from "./spel";
+import { type Borta, type HarBat, type Hello, nyBatEfterAvbrott, type Omplacerad, type Spel } from "./spel";
 import { Tal } from "./tal";
 import { Mobilskarm } from "./mobil/skarm";
 import { arTelefon, skarmen } from "./telefon";
@@ -267,7 +267,7 @@ export class Klient {
       nere: (skal, igen) => {
         if (!this.skarm) {
           if (igen === null) this.start(`Det gick inte: ${skal}.`);
-          else status.textContent = `Kommer inte fram (${skal}). Försöker igen om ${igen} s …`;
+          else status.textContent = `Kommer inte fram (${skal}). Försöker igen ${igen > 0 ? `om ${igen} s` : "nu"} …`;
           return;
         }
         this.skarm.nere(skal, igen);
@@ -333,10 +333,15 @@ export class Klient {
     this.menyljud?.avfarden();
     this.anslutning?.stang();
     const status = this.vanta("Ansluter …");
+    let fore: Hello | null = null;                 // den förra hälsningen
     const lyss = this.lyssnare(status, (spel) => {
       const framme = this.pavag;                   // hälsningen efter en överfart (7.7): nästa område, en ny skärm
       this.pavag = false;
-      if (framme) {
+      // världen började om medan förbindelsen var bruten: ingenting på skärmen gäller den nya båten
+      const nyBat = framme ? null : nyBatEfterAvbrott(fore, spel.hello!);
+      fore = spel.hello;
+      if (framme || nyBat) {
+        if (nyBat) this.m.tal.tyst();
         this.skarm?.stoppa();
         this.skarm = null;
       }
@@ -368,7 +373,8 @@ export class Klient {
       }
       // ordern på fjärrskrivaren i ett nytt rum och för en ny båt i världen, inte när en sparad båt tas tillbaka
       const ny = v.oppning.op === "enter" ? spel.hello?.new_boat === true : !(v.oppning.op === "join" && v.oppning.token);
-      this.skarm.hello(spel, ny);
+      // framme efter en överfart också när en död förbindelse redan tagit in båten: ordern är ny för honom
+      this.skarm.hello(spel, ny || framme || nyBat !== null, nyBat);
       if (v.oppning.op === "enter") this.minnsBaten(spel, v.oppning.area);      // också om fliken stängs utan "Till menyn"
     });
     const a: Anslutning = new Anslutning(this.m.adress!, v.oppning, {
