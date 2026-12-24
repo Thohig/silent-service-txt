@@ -699,6 +699,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   **Luckan:** går ett handelsfartyg över linjen nära oss drunknar vi i dess buller. Navigatören räknar det ur plottets lösning, föreslår en fart
   (3–7 knop) som tar oss över inom 2 nm från fartyget, eller ber oss hålla farten, och säger hur säker bedömningen är. På djupet hörs fartygen sent, så det blir av i ungefär vart
   femte till tionde pass. Farten är aldrig högre än framdrivningen klarar (smygmotorn 5 knop), och 2 nm förbi linjen föreslår han 5 knop igen om vi saktat.
+  **Full fart, bara i krig** (kaptenens beslut 2026-12-23): hörs båten i mer än 12 knop (`FAST_KN`) i en minut räknar landstationen ut kurs och fart (`_velocity`), på nytt varje
+  minut. Felet växer med avståndet till hydrofonen och krymper medan båten hörs (`TRACK_ERR_F`), och den räknas som snabb först när deras skattning minus felet är över gränsen. Ett fartygs
+  egna ekon ger en fart när de spänner minst 90 s (`ECHO_SPAN_S`), och farten gäller i högst fem minuter från att den mättes (`KEEP_TRACK_S`). Fartygen (`_Ahead`) går i full fart till en plats framför båten, saktar till 10 knop när den är inom 3 nm på väg mot dem, och fäller med
+  förhåll för laddningarnas sjunktid. Håller båten kurs, fart och djup väger varje nytt eko mindre och felet krymper; ändrar den något släpar beräkningen.
+  Mot en snabb båt är mattan längre (`CARPET_F`), och fem fällningar räknas inte av förrådet (`FAST_FREE`). Under 12 knop, och i fred och kris, gäller allt som förut.
+  Besättningens råd i ett pass är aldrig fortare än 10 knop (`stations/passage.PASS_RUN_KN`: sprinten under jakt och starpoms fart på `direktiv snabb`), så att den som
+  följer dem aldrig tas för en snabb båt. Går vi redan fortare när jakten börjar föreslår de att vi saktar. Har vi gått minst 12 knop den senaste kvarten säger starpom en gång att det troligen
+  var farten de hörde (`_speed_heard`), och det står i lägesrapporten efter passet.
   **Besättningens råd i passet:** ingen föreslår en fix (`FIXES`; kaptenen får beordra en). Plottets ben är en plan: tio minuter, inget från sonar emot, sedan
   "Tillbaka på vår väg" från navigatören, och nästa ben tidigast 35 min efter det förra (`on_leg`, `leg_gap`). Inom 3 nm från hydrofonlinjen, eller där kortet är för grunt för djupet, föreslår ingen en gir (`at_line`, `_shoal_near`), och sonar följer samma plan (`hold_course`). Ryggen i Färö-Islandspassagen
   tas i ett steg ur kortet 6 nm framåt, och djupet föreslås igen när den är passerad (`_ridge`).

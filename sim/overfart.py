@@ -179,11 +179,13 @@ def mend(health: dict[str, float], cap: dict[str, float], h: float | None) -> di
     return {c: round(max(v, min(cap.get(c, 1.0), v + done)), 4) for c, v in health.items()}
 
 
-def through(here: str, to: str, bag: dict, detected: bool, noticed: bool, rng: random.Random) -> dict:
+def through(here: str, to: str, bag: dict, detected: bool, noticed: bool, rng: random.Random,
+            loud: bool = False) -> dict:
     """Resan ut ur passet `here` som båten spelat sig igenom (V4), på väg dit den skulle (`bag`: packningen den kom med).
-    `detected`: fienden vet att vi kommer (sanning). `noticed`: besättningen har märkt det, och då säger starpom det framme."""
+    `detected`: fienden vet att vi kommer (sanning). `noticed`: besättningen har märkt det, och då säger starpom det framme. `loud`: det var troligen farten de
+    hörde."""
     return {"from": here, "to": to, "mode": None, "hours": hours(leg(here, to), None), "detected": detected,
-            "noticed": noticed, "origin": bag.get("from"), "seed": rng.randrange(1 << 31)}
+            "noticed": noticed, "loud": loud, "origin": bag.get("from"), "seed": rng.randrange(1 << 31)}
 
 
 def trip_lines(bag: dict, waiting: str | None = None) -> list[str]:

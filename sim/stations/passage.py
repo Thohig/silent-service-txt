@@ -56,6 +56,9 @@ START_KN = 8                    # stilla: farten i kursförslaget
 TRIAL_NEXT = "norska"           # stabens order när provturen är anmäld
 # i ett spelat pass (V4)
 QUIET_M, QUIET_KN = 200, 5      # starpoms förslag: så djupt och långsamt går vi genom passet
+PASS_RUN_KN = 10                # … och aldrig fortare än så på besättningens råd, inte heller jagade: då hörs vi långt
+LOUD_KN = 12                    # så fort har vi själva gått när starpom säger att det var farten de hörde …
+LOUD_S = 15 * 60                # … om det var så nyss
 QUIET_S = 40                    # … så här långt efter inträdet (efter hans rapport)
 GAP_CHECK_S = 60                # luckan: så ofta ser navigatören efter ett handelsfartyg som går över linjen
 GAP_NEAR_NM = 2.0              # fartyget är så nära när vi går över: dess buller dränker hydrofonerna (`passteatern.PassLine.noise_nm`)
@@ -104,6 +107,8 @@ class PassageStation(Station):
     quiet_t: int | None = None      # när starpom föreslår djupet och farten genom passet (V4)
     gap_told: str | None = None     # handelsfartyget som navigatören sagt att vi går över linjen med
     chased = False                  # besättningen har märkt att fienden haft oss i passet (kunskap: `Knowledge.hunted`)
+    loud: tuple[int, int] | None = None     # (när, farten) vi senast gick minst `LOUD_KN` i passet, ur egen fart
+    loud_told = False               # starpom har sagt att det troligen var farten de hörde
     shoal_seen: tuple = (-1, 0, False)      # (minuten, djupet, svaret) senast `_shoal_near` läste kortet
     deep_m = 0                      # så djupt har kaptenen gått i passet (högst `QUIET_M`): dit föreslås djupet igen efter ryggen
     orders_t: int | None = None     # när ordern som redan gällde vid inträdet ges (`WorldTheatre.standing_orders`)
@@ -264,6 +269,7 @@ class PassageStation(Station):
         k = self.game.knowledge
         hunted = k.hunted(self.now)
         self.chased = self.chased or hunted
+        self._speed_heard(hunted)
         if hunted or k.torpedo_alarm(self.now):
             return
         if self.quiet_t is not None and self.now >= self.quiet_t:
@@ -276,6 +282,20 @@ class PassageStation(Station):
                     level=Level.MISSION, follows=PLAN)
         elif self.now % GAP_CHECK_S == 0 and not self._ridge():
             self._gap()
+
+    def _speed_heard(self, hunted: bool) -> None:
+        """Jakten märks och vi har nyss gått fort: starpom säger en gång vad som troligen hördes (ur egen fart och jakttecknen)."""
+        kn = round(self.own.state.speed)
+        if kn >= LOUD_KN and not self.loud_told:
+            top = self.loud[1] if self.loud is not None and self.now - self.loud[0] <= LOUD_S else 0
+            self.loud = (self.now, max(kn, top))
+        if hunted and not self.loud_told and self.loud is not None and self.now - self.loud[0] <= LOUD_S:
+            self.loud_told = True
+            self.game.say(Role.XO, "passage.speed_heard", {"speed": self.loud[1]})
+
+    def run_kn(self) -> int | None:
+        """Högsta farten besättningen föreslår i ett bevakat pass, None utanför dem."""
+        return PASS_RUN_KN if self._here() in PASS_AREAS else None
 
     def vetoes(self, order: str) -> bool:
         """I ett pass föreslår ingen en fix: masterna och ekolodet syns och hörs, och ordern är att gå oupptäckt."""
@@ -450,7 +470,7 @@ class PassageStation(Station):
         w = self.world
         if self._here() in PASS_AREAS:              # genom ett spelat pass (V4)
             trip = through(self._here(), self.game.knowledge.transfer, self.game.scenario.arrival or {},
-                           self.game.scenario.theatre.detected(w, self.own), self.chased, self.game.rng_for("överfart"))
+                           self.game.scenario.theatre.detected(w, self.own), self.chased, self.game.rng_for("överfart"), loud=self.loud_told)
             w.end("transferred", boat=self.own.id, trip=trip)
             return
         hunted = any(w._hunting_us(ai, boat=self.own) for ai in w.ais)
@@ -525,6 +545,7 @@ class PassageStation(Station):
         if bag["from"] in PASS_AREAS:           # vi spelade oss igenom: bara det vi själva märkte (`through`)
             self.game.say(Role.XO, "passage.passed", {
                 "gate": bag["from"], "from": bag["origin"], "to": bag["to"], "heard": bag["noticed"],
+                "loud": bool(bag.get("loud")),
                 "boat": self.game.scenario.boat_name, "renamed": bag.get("renamed"), "bound": bag.get("bound"),
                 "waited": bool(bag.get("waited"))})
             return
@@ -603,13 +624,15 @@ def _pass_in(d: dict) -> str:
     return (f"Kapten, starpom. Lägesrapport. Vi är framme vid {AREA_NAMES[d['area']]}, på 80 meter. "
             + ("Vi fick vänta vid kanten tills staben släppte in oss. " if d["waited"] else "")
             + f"Vi ska igenom till {AREA_NAMES[d['to']]}, ut vid {d['edge']}, {nm(d['dist'])} sjömil härifrån. Fienden kan ha "
-            "hydrofoner tvärs passet ungefär halvvägs, men staben är inte säker.")
+            "hydrofoner tvärs passet ungefär halvvägs, men staben är inte säker. Går vi fort hörs vi på flera sjömil, och då hinner "
+            "de lägga sig framför oss. Hör de oss: sakta, gå djupt och byt kurs.")
 
 
 def _passed(d: dict) -> str:
     parts = [f"Kapten, starpom. Lägesrapport. Vi är genom {AREA_NAMES[d['gate']]}, och överfarten"
              + (f" från {AREA_NAMES[d['from']]}" if d["from"] else "") + " är klar."]
-    parts.append("De jagade oss i passet: räkna med att de vet att vi kommer." if d["heard"] else
+    parts.append(("De jagade oss i passet, troligen för att de hörde farten: räkna med att de vet att vi kommer." if d.get("loud") else
+                  "De jagade oss i passet: räkna med att de vet att vi kommer.") if d["heard"] else
                  "Vi har inte märkt att någon hört oss.")
     if d["renamed"]:
         parts.append(f"Staben har gett oss nytt nummer: vi är {d['boat']}, för det finns redan en {d['renamed']} här.")
@@ -639,6 +662,8 @@ PHRASES = {
     "passage.rebuilt": _rebuilt,
     "passage.pass_in": _pass_in,
     "passage.passed": _passed,
+    "passage.speed_heard": lambda d: f"Kapten, starpom. Det var troligen farten de hörde: vi har gått {d['speed']} knop. "
+    "Sakta, gå djupt och byt kurs, så tappar de oss.",
     "passage.suggest.quiet": lambda d: "Kapten, starpom. Djupt och långsamt genom passet hörs vi minst. Föreslår smygmotor, "
     f"djup {d['depth']} meter, fart {d['speed']} knop.",
     "passage.gap": lambda d: f"Kapten, navigatören. Som vi går nu är handelsfartyget {d['contact']} nära oss när vi går över "
@@ -689,10 +714,12 @@ RU_PHRASES = {
     "passage.arrived": _arrived_ru,
     "passage.rebuilt": lambda d: f"{R.CAPTAIN}, старпом. Пока вас не было, штаб перевёл нас в другую точку района.",
     "passage.pass_in": lambda d: f"{R.CAPTAIN}, старпом. Докладываю обстановку. Подошли к рубежу. Противник, возможно, "
-    "поставил гидрофоны поперёк прохода.",
+    "поставил гидрофоны поперёк прохода. На большой скорости нас услышат издалека и перехватят.",
     "passage.passed": lambda d: f"{R.CAPTAIN}, старпом. Докладываю обстановку. Рубеж пройден. "
     + ("Нас преследовали: противник, вероятно, знает о нас." if d["heard"] else "Признаков обнаружения нет.")
     + f" Район: {AREA_RU[d['to']]}.",
+    "passage.speed_heard": lambda d: f"{R.CAPTAIN}, старпом. Нас, вероятно, услышали из-за скорости: шли "
+    f"{R.count(d['speed'], R.KNOT)}. Сбавить ход, уйти на глубину и сменить курс.",
     "passage.suggest.quiet": lambda d: f"{R.CAPTAIN}, старпом. Предлагаю пройти рубеж глубоко и медленно, на электромоторе, "
     f"глубина {R.count(d['depth'], R.METER)}.",
     "passage.gap": lambda d: f"{R.CAPTAIN}, штурман. Торговое судно, {R.contact(d['contact'])}, пройдёт рядом с нами над "

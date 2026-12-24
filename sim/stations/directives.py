@@ -353,8 +353,13 @@ class DirectiveMixin:
         if self._shaking_tail() or self._lies_still() or self._phoned("speed", max(d.task_t, d.care_t)) or nav.vak is not None or nav.ice_first():
             return None
         limit = self._quiet_limit()
-        want = min(CARE_KN.get(d.care, EVADE_KN), limit)
+        want = min(CARE_KN.get(d.care, EVADE_KN), limit, self._pass_cap() or limit)
         return want if want >= 1 and (st.ordered_speed <= want - 1 or st.ordered_speed > limit) else None      # 0: maskin har ingen kraft
+
+    def _pass_cap(self) -> int | None:
+        """I ett bevakat pass: högsta farten starpom själv väljer (`PassageStation.run_kn`)."""
+        from .passage import PassageStation
+        return self.game.station(PassageStation).run_kn()
 
     def _quiet_limit(self) -> int:
         """Högsta farten där propellern inte kaviterar, på det grundaste av djupet nu och det beordrade, och som maskin klarar."""
@@ -376,6 +381,8 @@ class DirectiveMixin:
         want = CARE_KN[d.care]
         if d.task == "area" and d.care == "normal":
             want = AREA_KN
+        if (cap := self._pass_cap()) is not None:
+            want = min(want, cap)
         want = max(2, min(want, self._quiet_limit()))
         parts = []
         if d.care == "fast" and not self._phoned("depth", d.care_t) and st.ordered_depth < FAST_DEPTH_M - 20 and \

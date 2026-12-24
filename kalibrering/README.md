@@ -938,6 +938,21 @@ av passen: ja 12 % ut och 25 % in, verktyg 12 och 22 %. Median 55–57 min i tid
 
 I de flesta av de 8 pass av 32 där ja-boten först hördes vid Björnö låg den på ett ben snett över eller längs linjen. Mediantiden är som förut 27–30 min.
 
+**Full fart** (kaptenens beslut 2026-12-23, `passteatern._Ahead`). Krig, frön 65–96, båda passen och hållen, 128 pass per bot. `rusa` håller 28 knop på 100 m,
+`ångra` saktar när jakten märks och följer sedan råden. "Kvar": skadad och inte ute efter nio timmar.
+
+| Bot | Angripen | Förlorad | Kvar | Mål för förluster |
+|---|---|---|---|---|
+| rusa | 128 av 128 | **18 (14 %)**, 4–5 av 32 i varje ruta | 8 | 15–30 % |
+| ångra | 128 av 128 | 2 (2 %) | 2 | högst 10 % |
+| ja | 19 | 0 | 0 | högst 1 av 16 |
+| smyg | 12 | 1 (samma förlust utan regeln) | 4 | som förut |
+| rusa och ångra, fred och kris (frön 65–72, 128 pass) | 104 | 0 | 0 | 0 |
+
+**Målet 15 % nås inte riktigt.** Med 22 laddningar i stället för 18 (frön 97–128) blev det också 18 av 128: en träffad båt saktar av skadorna, och under 12 knop
+är den ingen snabb båt längre. Före regeln förlorades 0 av 128 med `rusa`. Smyg hördes av linjen i 0–9 % med de här fröna (6–19 % med frön 1–16).
+Vägen dit (frön 17–28, 48 pass): förhåll men ingen väntan 1–6 förlorade; fartygen saktar framför båten och nio laddningar 6; med elva, frön 33–64 vid Björnö, 5 av 64.
+
 **Skadad båt i krig** (skrovet 60 %, framdrivningen skadad; båda passen, båda hållen, 64 pass per bot; inget mål): förlorade ja 0, smyg 1, verktyg 3,
 passiv 7, fort 7. Många är "kvar" vid mätningens tak på nio timmar, eftersom de går runt 3 knop. Med 16 timmar kom 11 av 12 prövade ut (en
 sänktes) på ungefär en timme i tid 10: de sitter inte fast.

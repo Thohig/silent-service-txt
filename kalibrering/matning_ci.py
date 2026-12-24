@@ -73,7 +73,7 @@ EPOCH_PHASES = ("fred", "kris", "krig")           # `sim.epok.PHASES`; planen ha
 
 
 PASS_ARGS = {"pass": ("bjorno", "giuk", "hela"), "håll": ("ut", "in"), "skede": EPOCH_PHASES,      # `kalibrering/passet.py`
-             "botar": ("passiv", "ja", "smyg", "fort", "verktyg"), "skadad": ("0", "1")}
+             "botar": ("passiv", "ja", "smyg", "fort", "rusa", "ångra", "verktyg"), "skadad": ("0", "1")}
 
 
 def seeds_of(config: dict) -> list[int]:
