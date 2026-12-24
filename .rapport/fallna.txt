@@ -1,0 +1,13 @@
+12 jobb klara, alla gröna
+  success    plan
+  success    pytest (5)
+  success    klient
+  success    pytest (3)
+  success    pytest (4)
+  success    pytest (2)
+  success    sparprov / sparprov
+  success    pytest (6)
+  success    pytest (1)
+  skipped    e2e (${{ matrix.webblasare }}${{ (((matrix.webblasare == 'chromium') && format(' {0}/2', matrix.del)) || '') }})
+  skipped    bilder
+  success    bevis
