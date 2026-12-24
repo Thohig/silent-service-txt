@@ -82,9 +82,6 @@ i ett hav där någon spelar. Skriver du något som inte är en order sparas det
 första tecknen tills världen tar slut: skriv inget privat där. Servern för också en logg över vem som gick in och sköt, med avtryck i
 stället för både namn och nätadress; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
 
-**Till en annan dator eller telefon.** Välj "Er båt och det som sparas" i menyn och visa en kod. Skriv in den på samma sida på den andra enheten, så
-följer båten med dit, och den första webbläsaren har den inte längre. Koden gäller en gång i tio minuter: ge den aldrig till någon annan.
-
 **En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir
 då ledig, och det går inte att ångra. Vill du ta med båten går du dit med den (Överfarten). Den som sänkts eller gått hem
 väljer hav igen.

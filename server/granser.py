@@ -21,7 +21,6 @@ Gränserna (per adress är IPv4-adressen eller IPv6-nätet /64, `lobby.ip_key`; 
   ny nyckel tre i timmen alla åtta båtarna i området på några timmar, och en /48 kom förbi gränsen per /64 direkt);
 - **`fel`:** högst `MARKS_PER_HOUR` markeringar i timmen per adress; fler går inte vidare till området (de tar
   annars de 100 platserna i filen och sparningarna);
-- **flyttkoder:** högst `CODE_TRIES` försök att lösa in en på tio minuter per adress, och `CODES_PER_HOUR` begärda i timmen (SP2);
 - **båtar:** högst `BOATS_PER_ADDRESS` anslutningar till världens områden samtidigt per adress (två spelare i samma
   hem går); båtarna i världen per adress begränsas av `KEYS_PER_NET`;
 - **väntan:** havet väntar `sim.net.GRACE_S` på en kapten som försvunnit (en tappad anslutning) bara om anslutningen
@@ -56,9 +55,6 @@ KEYS_PER_NET = 3                   # olika nycklar (båtar) per nät som räknas
 KEY_MEMORY_S = 7 * 24 * 3600.0     # så länge räknas en nyckel efter att den senast gick in (havets tid före epoken, 7.8, `varld.SEA_S`)
 MARKS_PER_HOUR = 5
 BOATS_PER_ADDRESS = 2
-CODE_TRIES = 5                     # gissade (eller rätta) flyttkoder per adress i `CODE_TRY_S` (SP2, `server/flytten.py`)
-CODE_TRY_S = 600.0
-CODES_PER_HOUR = 10                # begärda flyttkoder per adress
 GRACE_MIN_CONNECTED_S = 60.0       # verkliga sekunder: kortare anslutningar väntas inte in
 GRACE_EVERY_S = 600.0              # en väntan per adress och tio minuter
 LOG_EVERY_S = 3600.0               # en rad om en gräns per adress och gräns
@@ -70,18 +66,16 @@ TOO_FAST = "för många meddelanden"
 TOO_MANY_CONNECTIONS = "för många anslutningar från samma adress, försök om en stund"
 TOO_MANY_KEYS = "för många nya spelare från samma adress, försök senare"
 TOO_MANY_BOATS = "högst två båtar från samma adress"
-TOO_MANY_TRIES = "för många försök med flyttkoder från samma adress: vänta tio minuter"
-TOO_MANY_CODES = "för många flyttkoder från samma adress, försök om en stund"
 TOO_MANY_OWNED = "för många båtar i världen från samma adress"
 
 
 def lift() -> None:
     """Inga gränser per adress (provens server på den egna datorn: alla botar från 127.0.0.1)."""
     global ORDERS_PER_S, ORDER_BURST, CONNECTIONS_PER_MIN, NEW_KEYS_PER_HOUR, MARKS_PER_HOUR, BOATS_PER_ADDRESS
-    global GRACE_MIN_CONNECTED_S, GRACE_EVERY_S, KEYS_PER_NET, CODE_TRIES, CODES_PER_HOUR
+    global GRACE_MIN_CONNECTED_S, GRACE_EVERY_S, KEYS_PER_NET
     big = 10 ** 6
     ORDERS_PER_S = ORDER_BURST = CONNECTIONS_PER_MIN = NEW_KEYS_PER_HOUR = MARKS_PER_HOUR = BOATS_PER_ADDRESS = big
-    KEYS_PER_NET = CODE_TRIES = CODES_PER_HOUR = big
+    KEYS_PER_NET = big
     GRACE_MIN_CONNECTED_S = GRACE_EVERY_S = 0.0
     _lobby.MAX_CONNECTIONS_PER_IP = _lobby.MAX_NEW_ROOMS_PER_IP_HOUR = big
 
@@ -154,8 +148,6 @@ class Guard:
         self._keys: dict[str, deque] = {}            # (tid, nyckelns SHA-256) per adress, den senaste timmen
         self._owned: dict[str, dict[str, float]] = {}  # nät ⇒ nyckelns SHA-256 ⇒ när den senast gick in
         self._marks: dict[str, deque] = {}           # (tid,) per adress, den senaste timmen
-        self._tries: dict[str, deque] = {}           # (tid,) per adress: försöken att lösa in en flyttkod (SP2)
-        self._codes: dict[str, deque] = {}           # (tid,) per adress: begärda flyttkoder, den senaste timmen
         self._boats: dict[str, int] = {}
         self._graced: dict[str, float] = {}           # när nyckeln (SHA-256) senast fick havet att vänta
         self._logged: dict[tuple[str, str], float] = {}
@@ -254,33 +246,13 @@ class Guard:
         d.append((now,))
         return True
 
-    def code_try(self, addr: str) -> None:
-        """Ett försök att lösa in en flyttkod, räknat innan den prövas (LobbyError: för många). Den som nekas räknas inte till:
-        tio minuter efter det första försöket går det igen."""
-        now = self.clock()
-        d = _recent(self._tries.setdefault(addr, deque()), now, CODE_TRY_S)
-        if len(d) >= CODE_TRIES:
-            self.refused(addr, "flyttkoder")
-            raise LobbyError(TOO_MANY_TRIES)
-        d.append((now,))
-
-    def code_ask(self, addr: str) -> None:
-        """En begärd flyttkod (LobbyError: för många den senaste timmen)."""
-        now = self.clock()
-        d = _recent(self._codes.setdefault(addr, deque()), now, 3600.0)
-        if len(d) >= CODES_PER_HOUR:
-            self.refused(addr, "begärda flyttkoder")
-            raise LobbyError(TOO_MANY_CODES)
-        d.append((now,))
-
     def tend(self, now: float | None = None) -> None:
         """Glöm det som inte räknas längre (högst en gång i minuten)."""
         now = self.clock() if now is None else now
         if now - self._tended < 60.0:
             return
         self._tended = now
-        for table, span in ((self._conns, 60.0), (self._keys, 3600.0), (self._marks, 3600.0),
-                            (self._tries, CODE_TRY_S), (self._codes, 3600.0)):
+        for table, span in ((self._conns, 60.0), (self._keys, 3600.0), (self._marks, 3600.0)):
             for k in [k for k, d in table.items() if not _recent(d, now, span)]:
                 del table[k]
         for k in [k for k, t in self._logged.items() if now - t >= LOG_EVERY_S]:
@@ -295,5 +267,5 @@ class Guard:
 
     def size(self) -> int:
         """Adresserna som räknas (testerna: minnet växer inte utan gräns)."""
-        return (len(self._tries) + len(self._codes) + len(self._conns) + len(self._keys) + len(self._marks) + len(self._boats) + len(self._logged) + len(self._graced)
+        return (len(self._conns) + len(self._keys) + len(self._marks) + len(self._boats) + len(self._logged) + len(self._graced)
                 + len(self._owned))

@@ -682,16 +682,6 @@ input.order:focus { border-color: var(--order); }
 .startmeny .sida p { margin: .4em 0; max-width: 90ch; }
 .startmeny .inledning { overflow-y: auto; padding-right: 2ch; }
 .startmeny .inledning p { max-width: 80ch; margin: 0 0 1em; }
-.startmeny .flytt { overflow-y: auto; padding-right: 2ch; scrollbar-width: thin; scrollbar-color: var(--m-rule) var(--m-bg); }
-.startmeny .flytt p { max-width: 80ch; }
-.startmeny .flytt .rad { display: flex; flex-wrap: wrap; align-items: center; gap: 1ch; margin: .6em 0; }
-.startmeny .flytt button.stor { background: var(--m-rod); border-color: var(--m-rod); color: var(--m-highlight-fg); }
-.startmeny .flytt .fel { margin: .6em 0; }
-.startmeny .flytt .svar:empty { display: none; }
-.startmeny .flytt .svar button { display: block; margin-top: .6em; }
-.startmeny .flytt .koden { font: 700 22px var(--mono); letter-spacing: .08em; color: var(--m-highlight-fg); background: var(--m-highlight-bg);
-  display: inline-block; padding: 6px 1ch; user-select: all; }
-.startmeny .flytt input.flyttkod { width: 27ch; max-width: 100%; box-sizing: border-box; letter-spacing: .05em; font-size: 16px; }
 .startmeny .handbok { overflow-y: auto; padding-right: 2ch; scrollbar-width: thin; scrollbar-color: var(--m-rule) var(--m-bg); }
 .startmeny .handbok .rutnat { display: grid; grid-template-columns: 13ch minmax(0, 90ch); gap: .2em 2ch; }
 .startmeny .handbok .ordlista { display: grid; grid-template-columns: max-content max-content minmax(0, 60ch); gap: .1em 2ch; }
@@ -1437,9 +1427,6 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
   .startmeny.telefon .sida.inledning > .rad { position: sticky; bottom: 0; flex-wrap: nowrap; background: var(--m-bg); }
   .startmeny.telefon .sida.inledning > .rad button { flex: 1; width: auto; padding: 4px 8px; font-size: 14px; }
 }
-.startmeny.telefon .flytt .koden { font-size: 17px; letter-spacing: 0; white-space: nowrap; }
-.startmeny.telefon .flytt .svar button { width: 100%; white-space: normal; line-height: 1.2; }
-.startmeny.telefon .flytt input.flyttkod { width: 100%; letter-spacing: 0; }
 .startmeny.telefon .handbok .rutnat { grid-template-columns: minmax(0, 1fr); }
 .startmeny.telefon .handbok .rutnat > span { margin-bottom: .6em; overflow-wrap: anywhere; }
 .startmeny.telefon .handbok .ordlista { grid-template-columns: auto minmax(0, 1fr); font-size: 13px; }

@@ -1,5 +1,5 @@
 // Slutet på datorn (SF1): tangentbordet hela vägen, en ny båt i samma hav, lugn skärm, och beskedet till den som var borta.
-// Det riktiga slutet går mot jaktens server (utan gränserna per adress), som flyttkoden: annars tar provet en av varlden.spec.ts tre nya spelare.
+// Det riktiga slutet går mot jaktens server (utan gränserna per adress): annars tar provet en av varlden.spec.ts tre nya spelare.
 import { expect, test } from "@playwright/test";
 import { FACIT, FEJK, fejkvarld, LAGET } from "./fejkvarld";
 import { JAKT_PORT } from "../playwright.config";

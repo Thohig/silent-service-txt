@@ -174,7 +174,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   ge en kort spärr av sig själv? (3) `deploy/k114-admin` (systemd-run med
   tjänstens dynamiska användare) installerades för hand på servern 2026-12-21: är kommandot provat där?
 
-- **Rensa arkiven från före SP1** (kaptenens beslut 2026-12-23), när versionen med SP1–SP3 är ute: `ssh <administratören>@<servern> sudo k114-admin rensa-arkiv`
+- **Rensa arkiven från före SP1** (kaptenens beslut 2026-12-23), när versionen med SP1 och SP3 är ute: `ssh <administratören>@<servern> sudo k114-admin rensa-arkiv`
   visar filerna, och med `--ja` stryks texten. Filer som inte går att läsa nämns och rörs inte: titta på dem för hand.
 - Flerspel via en Hetzner-server (`docs/FLERSPEL.md`): vilken väg, delad båt eller båt mot båt, och ska
   steg 1 (gränssnittets protokoll, utan nät) göras ändå? Flera ubåtar i samma hav (`docs/FLERA_UBATAR.md`):
@@ -214,7 +214,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   varit borta ett dygn sin plats).
 - **Första utläggningen med provet** (U2, 2026-12-22): läs jobbet `prov` i `pages` och bekräfta att boten var inne och att
   hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
-- Flytta båten på en riktig telefon (SP2, 2026-12-23): klistra in koden, och tangentbordet över rutan.
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
   dem, och de läggs i `web/client/bilder/referens/linux/`.
 - Lasten på servern med tolv kaptener (7.10, mätt på Macen, `docs/SERVER.md` § 6; `MemoryMax=1536M` sedan V4, läggs in för hand före

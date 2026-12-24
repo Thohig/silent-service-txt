@@ -90,8 +90,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 ## 2026-12-24 – Inträdet, krisen, stridslarmet och medbåtarna ihop
 
 - **Staben och slutet:** har er båt nyss slutat i ett litet hav skickar staben er aldrig dit, menyn och ordern säger varför, och i de stora haven går
-  den nya båten in minst 30 nm därifrån. Ingen blir utelåst: är det havet det enda med plats är det öppet. Beskedet, det stängda havet och platsen
-  att undvika följer med när båten flyttas till en annan webbläsare.
+  den nya båten in minst 30 nm därifrån. Ingen blir utelåst: är det havet det enda med plats är det öppet.
 - **Medbåtarna är aldrig kaptener:** de står varken bland nyheterna om kamraterna eller i världens slutrapport, räknas inte i stabens val av hav eller i
   takten för flera båtar, och i facit står "(under stabens befäl)". Har en spelares båt fått en förlorad medbåts namn säger staben inte att den
   tystnat, och tvärtom.
@@ -186,18 +185,12 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   nästa tidigast blir ledig, i spelarens egen tid. Aldrig vems. Den som har en båt i havet ser det som förut.
 - **Var:** `plats_kl` i `Areas.status` (`/k114/omraden`), `nastaPlats`, `omradesRader` och `kaptenerna` i `meny.ts`. En äldre server skickar inte fältet.
 
-## 2026-12-23 – SP2: båten till en annan webbläsare
+## 2026-12-23 – SP2: båten till en annan webbläsare, struken före utläggningen
 
-- **För spelarna:** menyn har en ny rad, **Er båt och det som sparas**. Där visar den en kod som skrivs in på den andra datorn eller telefonen, och båten
-  följer med dit. Den gamla webbläsaren får veta det. Koden gäller en gång i tio minuter. På sidan står också vad servern sparar.
-- **Säkerheten:** `docs/SERVER.md` § 3, med ett test per fall.
-- **Startsidan:** sidan om båten hämtas först när raden öppnas (`flytten.js`), så att klienten håller sig under 1 MB: 4 116 byte kvar.
-- **Rättat efter granskningen:** kom svaret på flytten aldrig fram, och kaptenen fick en ny båt innan sidan öppnades igen, tog den väntande flytten
-  över och den nya båten var förlorad. Nu frågas han först. En felskriven kod lämnar ingen väntande nyckel, och det som inte kan vara en kod räknas
-  inte som ett försök.
+- **Struken 2026-12-24** (kaptenens beslut: onödig). Den byggdes, men har aldrig funnits hos spelarna: en båt hör till webbläsaren den började i, som förut.
+- **Kvar av bygget:** menyns sida om vad servern sparar, nu med en egen rad, **Det servern sparar** (`web/client/src/sparas.ts`, `sparas.js` hämtas
+  när raden öppnas, så att klienten håller sig under 1 MB).
 - **Rättat under bygget:** en menyrad som skulle vara dold syntes ändå på datorn, t.ex. "Fortsätt i …" när båtens värld hade slutat.
-- **Var:** `server/flytten.py` (`Codes`, `Moves`, `flyttar.json`), `Server._move_code` och `_move_here`, `Guard.code_try`, `web/client/src/flytten.ts`.
-  Spelarens märke på servern är detsamma efter flytten (`agare` i meddelandet till havets process). Sparfilernas format är oförändrat.
 
 ## 2026-12-23 – SP1: det kaptenerna skriver sparas bara så länge det behövs
 

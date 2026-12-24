@@ -64,7 +64,6 @@ from sim.overfart import AREA, AREA_NAMES, DEEP, PASS_AREAS, WORLD, hours, leg
 from sim.remote import PROTOCOL
 
 from . import granser, handelser, intradet
-from .flytten import BAD_CODE, CODE_S, MOVED_AWAY, NO_BOAT, NOT_SAVED, SAME_BROWSER, Codes, MovedKey, Moves, clean
 from .forbindelse import LIFE_CHECK_S, Link, Links, order_fields, seen_end, seen_text
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
@@ -94,7 +93,6 @@ MOVED_REASON = "omplacerad genom omröstning"
 KICKED = "servern tog er ur spelet: starpom har befälet"     # `k114-admin sparka` (klienten försöker inte igen)
 SAILED = "båten har lämnat området"                          # en överfart (7.7): klienten går in i nästa område
 PRUNE_LOGS_S = 3600.0          # så ofta ser lobbyn efter gamla rader i händelseloggen (`handelser.prune`)
-CLEAR_S = 5.0                  # så länge väntar en flytt på att den gamla webbläsarens anslutning är borta (SP2)
 NOTED_EVERY_S = 3600.0         # en rad `nekad` i händelseloggen per spärr och timme
 
 
@@ -116,10 +114,6 @@ class HasBoat(LobbyError):
         super().__init__(f"ni har redan en båt i {AREA_NAMES.get(area, area)}: {name}"
                          + (", på väg dit" if crossing else ""))
         self.has = {"omrade": area, "bat": name, "pavag": crossing, **({"epok": epoch} if epoch is not None else {})}
-
-
-class NotMoved(LobbyError):
-    """Koden gav ingen båt, och den nya nyckeln har ingen: webbläsaren får glömma den (`nej`, SP2)."""
 
 
 class LostPlace(LobbyError):
@@ -169,13 +163,6 @@ class Moved(LobbyError):
             text += f". {boat} väntar vid kanten till {AREA_NAMES[to]} med starpom"
             self.moved |= {"bat": boat, "vart": to}
         super().__init__(text)
-
-
-class BoatMoved(LobbyError):
-    """Nyckeln gäller inte längre: båten har flyttats till en annan webbläsare (SP2). Menyn säger det en gång och glömmer den."""
-
-    def __init__(self) -> None:
-        super().__init__(MOVED_AWAY)
 
 
 CLOSE_REASON_MAX = 123         # byte: websocketens stängningsram rymmer 125, varav koden två
@@ -270,13 +257,11 @@ class Server:
         self.admin_socket = (Path(admin_socket) if admin_socket is not None
                              else self.root / ADMIN_SOCKET if persisted else None)
         self.bans = Bans(self.root)                 # spärrlistan (planens A2): överlever en omstart
-        self.keys = Moves(self.root)                # nycklarna som båtar flyttats till (SP2)
-        self.codes = Codes()                        # flyttkoderna, bara i minnet
         self.recalls = Recalls(self.root)           # hemkallade för en sänkt egen båt (planens A3): också
         self._area_closed: set[int] = set()         # anslutningarna i områdena som området självt stängt (A3)
         self._reading: dict[str, tuple[str, int]] = {}      # ägaren → (havet, anslutningen) där hen läser slutet just nu (`_settled`)
         self.who: dict[ServerConnection, dict] = {}  # anslutningarna: adressens hash, och i världen ägaren och området
-        self._kicked: dict[int, str] = {}           # anslutningarna i områdena som lobbyn tog ut: varför (`sparkad`, `flyttad`)
+        self._kicked: set[int] = set()              # anslutningarna i områdena som `k114-admin sparka` tog ut
         self._noted: dict[tuple[str, str], float] = {}
         self._status: tuple[float, tuple, str] | None = None
         self._pruned = -math.inf
@@ -427,18 +412,6 @@ class Server:
                 raise ValueError("för djupt") from None
             if not isinstance(first, dict):
                 raise LobbyError("okänt meddelande")
-            if first.get("op") in ("flyttkod", "los_in"):
-                try:
-                    out = await (self._move_code(first, ip) if first["op"] == "flyttkod" else self._move_here(first, ip, net))
-                except (LobbyError, ConnectionClosed):
-                    raise
-                except Exception as e:              # aldrig felets text: meddelandet har en kod och en nyckel
-                    print(f"flytten: {type(e).__name__}", file=sys.stderr, flush=True)
-                    raise ValueError from None
-                release()
-                await self._send(ws, json.dumps(out, ensure_ascii=False))
-                await ws.close(1000)
-                return
             if first.get("op") == "enter":
                 await self._in_area(ws, first, ip, net)
                 return
@@ -469,11 +442,10 @@ class Server:
         except LobbyError as e:
             release()
             more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": e.lost} if isinstance(e, LostPlace) else \
-                {"omplacerad": e.moved} if isinstance(e, Moved) else {"stangt": e.closed} if isinstance(e, ClosedAfterEnd) else \
-                {"flyttad": True} if isinstance(e, BoatMoved) else {"nej": True} if isinstance(e, NotMoved) else {}
+                {"omplacerad": e.moved} if isinstance(e, Moved) else {"stangt": e.closed} if isinstance(e, ClosedAfterEnd) else {}
             read = await self._error(ws, str(e), **more)
             if isinstance(e, LostPlace) and read and first.get("kvitterar") is not True:
-                self.abandoned.told(self.keys.mark(owner(first["player"])))     # en äldre klient; den nya säger till när han läst det (`sett`)
+                self.abandoned.told(owner(first["player"]))     # en äldre klient; den nya säger till när han läst det (`sett`)
         except (ValueError, KeyError, IndexError, TypeError):
             release()
             await self._error(ws, "felaktigt meddelande")
@@ -523,7 +495,7 @@ class Server:
         player = valid_key(first.get("player"))          # klienten skapar och sparar nyckeln innan den går in
         if player is None:
             raise LobbyError(NO_KEY)
-        me = self._me(player)
+        me = owner(player)
         if (ban := self.bans.match("spelare", me)) is not None:
             self._refused(ban.slag, ban.hash, addr, me, key)
             raise LobbyError(banned_text(ban))
@@ -555,7 +527,6 @@ class Server:
             chart = valid_name(first.get("kort"))
             try:
                 async with self._chooses(me):
-                    self._me(player)                    # båten kan ha flyttats medan han väntade på låset (SP2)
                     for p in self.crossings.of(me):     # märket `full` gäller bara medan området är fullt (7.10)
                         if p.get("full") and self.areas.place_free(p["bag"]["to"]):
                             self.crossings.freed(p)
@@ -618,123 +589,16 @@ class Server:
             self.area_conns.pop(c, None)
             self._entering.pop(c, None)
             self._leaving.pop(c, None)
-            kicked, closed = self._kicked.pop(c, None), c in self._area_closed
+            kicked, closed = c in self._kicked, c in self._area_closed
+            self._kicked.discard(c)
             self._area_closed.discard(c)
             if area is not None:
-                if kicked == "flyttad":                 # båten har flyttats till en annan webbläsare (SP2): starpom tar befälet genast
-                    await self.areas.leave(area, c, False, "flyttad")
-                elif kicked:                            # `k114-admin sparka`: detsamma
+                if kicked:                              # `k114-admin sparka`: starpom tar befälet genast
                     await self.areas.leave(area, c, False, "sparkad")
                 elif closed:                            # området stängde den (A3: ingen tangent på 20 min): ingen väntan
                     await self.areas.leave(area, c, False)
                 else:
                     await self.areas.leave(area, c, self._grace(area, c, me, time.monotonic() - since))
-
-    # ------------------------------------------------------------------ båten till en annan webbläsare (SP2, server/flytten.py)
-    def _me(self, player: str) -> str:
-        """Spelarens märke ur hans nyckel: ägaren i områdenas filer, spärrarna och loggen. BoatMoved: nyckeln gäller inte längre."""
-        try:
-            return self.keys.me(player)
-        except MovedKey:
-            raise BoatMoved from None
-
-    def _not_banned(self, me: str, addr: str) -> None:
-        if (ban := self.bans.match("spelare", me)) is not None:
-            self._refused(ban.slag, ban.hash, addr, me)
-            raise LobbyError(banned_text(ban))
-
-    async def _move_code(self, first: dict, addr: str) -> dict:
-        """En kod åt den som har nyckeln och en båt: `{"op": "flyttkod", "player": …}`."""
-        player = valid_key(first.get("player"))
-        if player is None:
-            raise LobbyError(NO_KEY)
-        me = self._me(player)
-        self._not_banned(me, addr)
-        self.guard.code_ask(addr)
-        boats = await self._elsewhere(me, "")
-        if not boats:
-            raise LobbyError(NO_BOAT)
-        self._me(player)                            # flyttad medan områdena svarade
-        self.events.write("flyttkod", spelare=short(me), adress=short(addr))
-        return {"flyttkod": {"kod": self.codes.issue(me), "gar_ut_s": round(CODE_S), "bat": boats[0].has["bat"]}}
-
-    async def _move_here(self, first: dict, addr: str, net: str) -> dict:
-        """Lös in en kod: `{"op": "los_in", "kod": …, "player": …}`, nyckeln ny och redan sparad i webbläsaren. `forra`: nyckeln den hade
-        förut, `lamna`: båten han har med den går hem. Har nyckeln redan båten (svaret kom aldrig fram) är svaret detsamma, utan kod,
-        men också då frågas han först om en båt han fått under tiden."""
-        player = valid_key(first.get("player"))
-        if player is None:
-            raise LobbyError(NO_KEY)
-        async with self._chooses(f"los_in {owner(player)}"):        # en fråga till med samma nyckel väntar tills den första är klar
-            return await self._redeem(first, player, addr, net)
-
-    async def _redeem(self, first: dict, player: str, addr: str, net: str) -> dict:
-        had = valid_key(first.get("forra"))
-        old = self.keys.current(had) if had is not None else None
-        if (me := self.keys.moved_to(player)) is not None:          # svaret kom aldrig fram; sedan dess kan han ha fått en ny båt
-            leaves = await self._leaves(old, first) if old != me else []
-            out = await self._moved_here(me)
-            await self._let_go(old, leaves)
-            return out
-        if clean(first.get("kod")) is None:         # ingen gissning: räknas inte
-            raise NotMoved(BAD_CODE)
-        self.guard.code_try(addr)                   # före koden prövas: en gissning kostar alltid
-        me = self.codes.whose(first.get("kod"))
-        if me is None or self.keys.known(player) or owner(player) == me:
-            raise NotMoved(BAD_CODE)
-        self._not_banned(me, addr)
-        if old == me:
-            raise NotMoved(SAME_BROWSER)
-        leaves = await self._leaves(old, first)
-        self.guard.player(addr, me, net)            # nätets båtar: hellre nej nu än när båten redan flyttats
-        async with self._chooses(me):
-            out = await self._moved_here(me)
-            # härifrån till filen är skriven väntar inget: av två som löser in samma kod får den andra nej
-            if self.codes.whose(first.get("kod")) != me:
-                raise NotMoved(BAD_CODE)
-            try:
-                self.keys.move(me, player)
-            except OSError as e:
-                print(f"flytten: {type(e).__name__}", file=sys.stderr, flush=True)
-                raise LobbyError(NOT_SAVED) from None
-            self.codes.cancel(me)
-            self.events.write("flytt", spelare=short(me), adress=short(addr))
-            await self._clear(me, MOVED_AWAY, flyttad=True)
-        await self._let_go(old, leaves)
-        return out
-
-    async def _leaves(self, old: str | None, first: dict) -> list[HasBoat]:
-        """Båtarna som webbläsaren redan har. HasBoat: han har inte sagt att de får gå hem (`lamna`)."""
-        leaves = await self._elsewhere(old, "") if old is not None else []
-        if leaves and first.get("lamna") is not True:
-            raise leaves[0]
-        return leaves
-
-    async def _let_go(self, old: str | None, leaves: list[HasBoat]) -> None:
-        """Båtarna han sagt ja till att lämna går hem. Låset för den andra spelaren: aldrig två spelares lås på en gång."""
-        if old is None or not leaves:
-            return
-        await self._clear(old, KICKED)
-        try:
-            async with self._chooses(old):
-                await self._give_up(old, leaves)
-        except AreaFull as e:                       # ett hav svarade inte: platsen blir ledig när någon vill in (7.10)
-            print(f"flytten: en lämnad båt är kvar: {e}", file=sys.stderr, flush=True)
-
-    async def _moved_here(self, me: str) -> dict:
-        boats = await self._elsewhere(me, "")
-        return {"flytt": boats[0].has if boats else {}}
-
-    async def _clear(self, me: str, text: str, **more) -> None:
-        """Spelarens anslutningar tas ut, och starpom tar befälet genast; klart när områdena släppt dem (högst `CLEAR_S`)."""
-        for ws, w in list(self.who.items()):
-            if w.get("spelare") == me:
-                if "c" in w:
-                    self._kicked[w["c"]] = "flyttad"
-                asyncio.ensure_future(self._error(ws, text, **more))
-        end = time.monotonic() + CLEAR_S
-        while time.monotonic() < end and any(w.get("spelare") == me for w in self.who.values()):
-            await asyncio.sleep(0.05)
 
     # ------------------------------------------------------------------ en båt i världen åt gången (H2)
     @contextlib.asynccontextmanager
@@ -831,12 +695,12 @@ class Server:
                        leaves: list[HasBoat], acks: bool = False, staff: dict | None = None) -> AreaProcess:
         """In i havet. staff: staben valde det (`_staff_sends`). Lämnar spelaren en båt i ett annat hav är den kvar tills han har en här: är havet fullt har han
         inte förlorat något."""
-        me = self._me(player)
+        me = owner(player)
         why = self.harbor.why(me)
         if why is None and not self.areas.in_old_world(key):        # hans värld är slut (V1): han får veta det med den nya båten
             why = self.world.why(me)
         area = await self.areas.enter(key, c, player, addr, chart, None, why, offers, tell=not leaves,
-                                      check=None if leaves else lambda: self._still_there(me, key), me=me, staff=staff, acks=acks)
+                                      check=None if leaves else lambda: self._still_there(me, key), staff=staff, acks=acks)
         try:
             if (leaves or why is not None) and await self.areas.boat_of(key, me) is not None:
                 self.harbor.told(me)
@@ -938,7 +802,7 @@ class Server:
         """Kaptenen är i hytten medan båten är på väg: han får veta hur länge (`Crossings.message`), och när resan är slut
         går båten in i området. Är världen full väntar den vid kanten. leaves: båtarna i andra hav som han lämnar; de är
         kvar tills området har tagit emot den här (`_arrived`)."""
-        me = self._me(player)
+        me = owner(player)
         if leaves:
             self._leaving[c] = (crossing["id"], key, me, leaves)
         await self._send(ws, self.crossings.message(crossing))
@@ -948,10 +812,9 @@ class Server:
                 key = await self._past(ws, c, crossing)
             try:
                 async with self._chooses(me):
-                    self._me(player)                                    # flyttad från en annan webbläsare under resan (SP2)
                     if crossing["id"] not in self.crossings.posts:      # lämnad från en annan flik, eller redan inne
                         raise LobbyError(ON_ITS_WAY if crossing["id"] in self.crossings.done else LEFT_BOAT)
-                    area = await self.areas.enter(key, c, player, addr, chart, crossing, me=me,
+                    area = await self.areas.enter(key, c, player, addr, chart, crossing,
                                                   acks=bool(self.who.get(ws, {}).get("kvitterar")))
             except AreaFull as e:
                 why = WORLD if str(e) == WORLD_FULL else AREA
@@ -1042,15 +905,12 @@ class Server:
         except (ConnectionClosed, asyncio.TimeoutError):
             return
         await asyncio.sleep(EDGE_RETRY_S)
-        me = self.keys.mark(owner(player))
-        async with self._chooses(me):
-            if self.keys.current(player) != me:                 # flyttad medan båten väntade vid kanten (SP2)
-                return
+        async with self._chooses(owner(player)):
             p = self.areas.open.get(key)
             if crossing["id"] not in self.crossings.posts:      # han lämnade båten från en annan flik (H2)
                 await self._error(ws, LEFT_BOAT)
             elif self._entering.get(c) is entering and p is not None and c in p.conns:
-                p.enter(c, player, self.who.get(ws, {}).get("adress"), chart, crossing, me=me,
+                p.enter(c, player, self.who.get(ws, {}).get("adress"), chart, crossing,
                         acks=bool(self.who.get(ws, {}).get("kvitterar")))
 
     def _grace(self, area: AreaProcess, c: int, me: str, connected_s: float) -> bool:
@@ -1193,7 +1053,7 @@ class Server:
         for ws in found:
             w = self.who.get(ws, {})
             if "c" in w:
-                self._kicked[w["c"]] = "sparkad"
+                self._kicked.add(w["c"])
             self.events.write("sparkad", omrade=w.get("omrade"), rum=w.get("rum"), skal=why,
                               spelare=short(w.get("spelare")), adress=short(w.get("adress")))
             asyncio.ensure_future(self._error(ws, KICKED))

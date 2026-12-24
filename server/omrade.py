@@ -853,7 +853,7 @@ class Area:
               chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
               offers: list[str] | None = None, tell: bool = True,
               barred: float | None = None, same: list[str] | None = None,
-              captain: str | None = None, me: str | None = None,
+              captain: str | None = None,
               staff: dict | None = None, avoid: list[float] | None = None) -> list[tuple[int, str, str]]:
         """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
@@ -865,7 +865,6 @@ class Area:
         ended: varför kaptenens förra båt är borta när området inte vet det (lobbyn: hamnen stängde, `server/hamnen.py`).
         offers: det starpom inte erbjudit spelaren förut (klienten minns, H2).
         same: spelarna (nycklarnas SHA-256) som gått in från samma nät, för epoken en och samma kapten (`_captain`).
-        me: ägaren, när lobbyn vet att båten flyttats till nyckeln (SP2, `server/flytten.py`); utan: nyckelns SHA-256.
         staff: staben valde havet (IN1, `intradet.py`): `skal` står i en ny båts order, `bytt` säger att menyns hav inte gick,
         `ledig` att han aldrig får en frånvarande kaptens plats här (ett annat hav har kanske en ledig): då är svaret `AREA_FULL`.
         captain: kaptenens nummer i den gemensamma världen (lobbyn, V1); utan det räknar området själv.
@@ -878,7 +877,7 @@ class Area:
         key = valid_key(player)
         if key is None:
             return [(c, "e", NO_KEY)]
-        h = me or owner(key)
+        h = owner(key)
         if lost := [i for i, p in self.taken.items() if p["spelare"] == h]:
             if tell and crossing is None and h not in self.owners_live():
                 return [*self._notices(), (c, "b", "")]
@@ -1328,8 +1327,7 @@ class Area:
         `GRACE_S` på honom, sedan för starpom båten och efter `REST_AFTER_S` vilar den (`sim/net.py`).
         grace False: havet väntar inte, starpom tar befälet genast. Lobbyn säger det när anslutningen var kort eller
         adressen nyss fått vänta (`server/granser.py`, `Guard.grace`, planens A1): en spelare som går in och ut ska
-        inte kunna hålla havet för de andra. why: varför, för händelseloggen ("sparkad": `k114-admin sparka`;
-        "flyttad": båten har flyttats till en annan webbläsare, SP2)."""
+        inte kunna hålla havet för de andra. why: varför, för händelseloggen ("sparkad": `k114-admin sparka`)."""
         seat = self.conns.pop(c, None)
         if seat is not None:
             self._log_out(c, seat, why, grace=grace)
@@ -1723,7 +1721,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                         emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr"), msg.get("kort"),
                                         msg.get("overfart"), msg.get("slut"), msg.get("erbjud"),
                                         bool(msg.get("besked", True)), msg.get("omplacerad"), msg.get("samma"), msg.get("kapten"),
-                                        msg.get("agare"), msg.get("staben"), msg.get("undvik")))
+                                        msg.get("staben"), msg.get("undvik")))
                     elif op == "varlden":           # världens läge (V1)
                         emit(area.world_state(msg))
                     elif op == "varldstakt":        # taket för takten (V2)
@@ -1980,8 +1978,8 @@ class AreaProcess:
 
     def enter(self, c: int, player: str | None, addr: str | None = None, chart: str | None = None,
               crossing: dict | None = None, ended: str | None = None, offers: list[str] | None = None,
-              tell: bool = True, me: str | None = None, staff: dict | None = None, acks: bool = False) -> None:
-        """me: ägaren (SP2, `Area.enter`). addr: adressens saltade hash (`Guard.address`), för händelseloggen. chart: klientens fasta kort. crossing: båten
+              tell: bool = True, staff: dict | None = None, acks: bool = False) -> None:
+        """addr: adressens saltade hash (`Guard.address`), för händelseloggen. chart: klientens fasta kort. crossing: båten
         som kommer från ett annat område (7.7). ended, offers, tell, staff: `Area.enter`. acks: `Area.acks`."""
         self.conns.add(c)
         msg = {"op": "enter", "c": c, "player": player, "addr": addr, "kort": chart, "slut": ended, "erbjud": offers,
@@ -1989,10 +1987,7 @@ class AreaProcess:
         if staff is not None:
             msg["staben"] = staff
         if valid_key(player):
-            if me is None:
-                me = owner(player)
-            else:
-                msg["agare"] = me
+            me = owner(player)
             if self.barred is not None and (until := self.barred(me)) is not None:
                 msg["omplacerad"] = until
             if self.avoid is not None and (at := self.avoid(me, self.key)) is not None:
@@ -2104,11 +2099,11 @@ class Areas:
     async def enter(self, key: str, c: int, player: str | None, addr: str | None = None,
                     chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
                     offers: list[str] | None = None, tell: bool = True,
-                    check: Callable[[], None] | None = None, me: str | None = None,
+                    check: Callable[[], None] | None = None,
                     staff: dict | None = None, acks: bool = False) -> AreaProcess:
         """AreaFull: området har `BOATS` kaptener ombord, eller världen `max_boats` anslutna. De som väntar vid områdets kant
         efter en överfart har ingen båt där och räknas inte mot områdets: annars stängde de ute en ägare från hans egen båt.
-        Resten avgör området (`Area.enter`: egna båtar, lediga och övergivna). tell, me: `Area.enter`. check: anropas när
+        Resten avgör området (`Area.enter`: egna båtar, lediga och övergivna). tell: `Area.enter`. check: anropas när
         processen går, precis före ordern till den, och får säga nej (ett undantag)."""
         if key not in all_areas():
             raise KeyError(key)
@@ -2125,7 +2120,7 @@ class Areas:
             except BaseException:
                 await self._idle_closed(key, p)
                 raise
-            p.enter(c, player, addr, chart, crossing, ended, offers, tell, me, staff, acks)
+            p.enter(c, player, addr, chart, crossing, ended, offers, tell, staff, acks)
             return p
 
     async def _opened(self, key: str) -> AreaProcess:
