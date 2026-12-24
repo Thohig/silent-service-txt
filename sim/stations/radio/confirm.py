@@ -43,7 +43,7 @@ class ConfirmMixin:
         convoy = self.game.knowledge.convoy
         return r.convoy is not None and convoy is not None and any(c.t >= since and convoy.contains(c.designation) for c in r.contacts)
 
-    def _confirm_asked(self, ask: tuple[str, str, int]) -> None:
+    def _confirm_question(self, ask: tuple[str, str, int]) -> None:
         self._confirm = (*ask, self.now)
 
     def _confirm_silenced(self) -> bool:

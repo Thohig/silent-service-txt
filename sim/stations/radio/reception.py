@@ -194,7 +194,7 @@ class ReceptionMixin:
         if msg.confirm_over:
             self._confirm = None
         if msg.confirm is not None:
-            self._confirm_asked(msg.confirm)
+            self._confirm_question(msg.confirm)
         if msg.ask_over:
             self._coop = None
         if msg.ask is not None:
