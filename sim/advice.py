@@ -22,7 +22,10 @@ Reglerna (`Game.advice_wait` prövar dem när förslaget görs, när det leverer
 (e) besättningen minns (`masts`): har radarn, flyget eller jakten nyss drivit ned oss, eller pingar någon nära, föreslås
     vägen upp till masterna först när det varit tyst (`Station.mast_risk`), eller när båten flyttat sig. Det nödvändiga
     (`needed`, eller en frist) får gå, och säger då risken i samma råd (`data["mast_risk"]`). Rapporten om ett fartyg
-    (`about`) väntar inte på pingar, och kortast efter jakt, radar och flyg.
+    (`about`) väntar inte på pingar, och kortast efter jakt, radar och flyg;
+(f) uppdragets pågående steg (`Step`, `stations/steps.py`) skyddar djupet, kursen och farten det behöver mot råden på nivå
+    4–5, så länge det pågår och inte bara i tio minuter. Nivå 1–2 går före. Försiktighet utan fara är ingen fara då
+    (`Station.precaution`).
 
 Ett nej minns besättningen också (`Game.declined`, `DECLINED_S`): samma råd med samma order på nivå 3–5 väntar.
 
@@ -49,6 +52,7 @@ DROVE = ("hunted", "radar", "air")
 EVASIONS = ("off.suggest.shake", "sonar.suggest.evade", "sonar.suggest.spoil", "eng.suggest.lift")     # svaren på en jakt
 DEADLINE_LEFT_S = 300       # en frist: skulle vänta till senare än så här lång tid före den, vänta inte
 STEPS = {"depth": 30.0, "speed": 3.0, "course": 45.0}   # en mindre ändring än så vänder inget
+WAY_OFF_DEG = 60.0          # på väg till uppgiften: en kurs mer än så från vägen dit lämnar den
 ANY = "*"                   # `follows`: nästa steg i en plan kaptenen redan valt; väntar aldrig
 GROUND = ("nav.suggest.shoal", "nav.suggest.land")     # `follows`: kursen är prövad mot kortet, grundet är rundat
 DRIVES = ("off.suggest.down", "off.suggest.shake", "bridge.suggest.dive")     # råden som driver ned oss från masterna
@@ -83,6 +87,33 @@ def hearing(designation: str) -> tuple[str, ...]:
 
 
 @dataclass(frozen=True)
+class Step:
+    """Det uppdragets pågående steg behöver nu (`stations/steps.py`). Råd på en lägre nivå tar det inte ifrån oss (`breaks`)."""
+    name: str                   # det starpom kallar det: "fraktfartyget", "rapporten", "posten" …
+    up: bool = False            # masterna: inte längre ned än vi är beordrade
+    way: float | None = None    # kursen dit: ingen kurs mer än `WAY_OFF_DEG` från den
+    speed: float = 0.0          # inte långsammare än så
+    stay: bool = False          # navigatören håller läget: ingen annan kurs, fart eller plats
+    afloat: bool = False        # på posten: inte till botten
+    serves: tuple[str, ...] = ()        # råden som hjälper steget: "plot.suggest:S-2"
+
+    def breaks(self, orders: Iterable[Any], ordered_depth: float) -> bool:
+        """Tar orderna ifrån steget det som det behöver?"""
+        orders = list(orders)
+        new, names = settings(orders), {type(o).__name__ for o in orders}
+        depth, course, speed = new.get("depth"), new.get("course"), new.get("speed")
+        if "SettleOnBottom" in names:
+            return self.up or self.way is not None or self.stay or self.afloat
+        if self.up and depth is not None and depth > MASTS_M and depth >= ordered_depth:
+            return True
+        if self.stay and (course is not None or speed is not None):
+            return True
+        if self.way is not None and isinstance(course, float) and abs((course - self.way + 180) % 360 - 180) > WAY_OFF_DEG:
+            return True
+        return "Hover" in names and self.way is not None or speed is not None and 0 <= speed < self.speed - 0.5
+
+
+@dataclass(frozen=True)
 class Concern:
     """Något som gäller nu, så som en station vet det. since: när det började (nyare än ett följt råd: något viktigt har
     hänt). blocks: det råden på nivå 3–5 (och under farans egen) inte får röra medan det gäller (tomt: bara en nyhet). last: när det senast
@@ -96,6 +127,7 @@ class Concern:
     last: int | None = None
     answers: tuple[str, ...] = ()
     eases: int = 0
+    step: Step | None = None        # uppdragets pågående steg (nivå 3): det det behöver, inte en nyhet
 
     def news_t(self, f: Followed) -> int:
         """När det blev något nytt för det följda rådet `f`."""
@@ -123,7 +155,7 @@ class Followed:
 
 @dataclass(frozen=True)
 class Wait:
-    """Varför ett råd väntar: `rule` "danger" (a), "steady" eller "driven" (c), `why` faran eller det följda rådets typ,
+    """Varför ett råd väntar: `rule` "danger" (a), "steady" eller "driven" (c), "step" (f), `why` faran, det följda rådets typ eller steget,
     `until` när det senast släpper (None: när faran är över)."""
     rule: str
     why: str
@@ -191,14 +223,21 @@ def differs(axis: str, a: float | str, b: float | str) -> bool:
 
 def _news(c: Concern, level: Level) -> bool:
     """Är det som hänt ett skäl för ett råd på den här nivån? En fara för råden som räddar eller undkommer, stabens nya
-    order för uppdraget."""
-    return c.level <= level <= Level.ESCAPE or c.level == level == Level.MISSION
+    order för uppdraget (inte att ett steg i det börjat)."""
+    return c.step is None and (c.level <= level <= Level.ESCAPE or c.level == level == Level.MISSION)
 
 
 def danger(level: Level, orders: Iterable[Any], ordered_depth: float, concerns: Iterable[Concern],
-           follows: str | tuple[str, ...] = "", now: int = 0, deadline: int | None = None) -> Wait | None:
-    """Regel (a)."""
-    if not Level.MISSION <= level <= Level.ROUTINE or follows == ANY:
+           follows: str | tuple[str, ...] = "", now: int = 0, deadline: int | None = None, mark: str = "") -> Wait | None:
+    """Regel (a), och (f): uppdragets pågående steg. mark: rådets typ och kontakt, för steget det hjälper (`Step.serves`)."""
+    if not Level.MISSION <= level <= Level.ROUTINE:
+        return None
+    orders, concerns = list(orders), list(concerns)
+    # steget gäller också nästa steg i en plan (`ANY`): sonar ville tillbaka till en kurs bort från stabens nya plats
+    if level > Level.MISSION and (c := next((c for c in concerns if c.step is not None), None)) is not None and \
+            not (mark and mark.startswith(c.step.serves)) and c.step.breaks(orders, ordered_depth):
+        return Wait("step", c.step.name)
+    if follows == ANY:
         return None
     what = touches(orders, ordered_depth)
     for c in sorted(concerns, key=lambda c: c.level):

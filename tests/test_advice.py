@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from sim import phrases
-from sim.advice import ANY, ASKED, EVERYTHING, HOLD_S, SHALLOW, Concern, Followed, Level, changed, danger, reason, steady
+from sim.advice import ANY, ASKED, EVERYTHING, HOLD_S, SHALLOW, Concern, Followed, Level, Step, changed, danger, reason, steady
 from sim.events import HuntSigns, ReportDelivered
 from sim.game import Game
 from sim.scenario import build_scenario
@@ -1037,3 +1037,28 @@ def test_sonar_does_not_take_back_the_speed_it_just_asked_for():
     assert sonar._suggest_slow() and not asked
     g.world.time += 1801
     assert sonar._suggest_slow() and asked == ["slow"]
+
+
+# --- uppdragets pågående steg (regel f, `stations/steps.py`) ----------------------------------
+def test_a_step_keeps_what_it_needs_from_lower_advice_only():
+    g, _ = _game(depth=17.0)
+    c = [Concern(Level.MISSION, "step", 0, step=Step("fraktfartyget", up=True, way=90.0, speed=5.0, serves=("plot.suggest:S-2",)))]
+
+    def waits(level, order, mark="", follows="", depth=17.0):
+        return danger(level, _parse(g, order), depth, c, follows, mark=mark)
+    for order in ("djup 120", "kurs 270", "fart 2", "botten", "kurs 270, fart 6"):
+        assert waits(Level.LEARN, order) is not None and waits(Level.LEARN, order).rule == "step", order
+        assert waits(Level.ROUTINE, order, follows=ANY) is not None         # också nästa steg i en plan
+        for level in (Level.SAVE, Level.ESCAPE, Level.MISSION):
+            assert waits(level, order) is None                              # faran och uppdraget själva
+    for order in ("djup 25", "kurs 110", "fart 6", "periskop", "smygmotor"):
+        assert waits(Level.LEARN, order) is None, order                     # det steget inte behöver
+    assert waits(Level.LEARN, "kurs 270", mark="plot.suggest:S-2") is None  # benet mot fartyget hjälper det
+    assert waits(Level.LEARN, "kurs 270", mark="plot.suggest:S-5") is not None
+
+
+def test_a_step_is_no_news():
+    c = Concern(Level.MISSION, "step", 500, step=Step("posten", afloat=True))
+    f = Followed("depth", 17.0, 100, Level.MISSION, "nav.suggest.fix")
+    g, _ = _game()
+    assert steady(Level.MISSION, _parse(g, "djup 120"), [f], [c], 550) is not None      # det följda rådet står kvar

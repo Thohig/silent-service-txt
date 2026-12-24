@@ -21,6 +21,9 @@ ORD: dict[str, str] = {
     # --- starpom -----------------------------------------------------------------------
     "{} föreslår {}": "{} recommends {}",
     "nej till {}": "no to {}",
+    # uppdragets pågående steg (`stations/steps.py`)
+    "vägen till uppgiften": "the way to the task", "fotograferingen": "the photography", "rapporten": "the report",
+    "fyrarna": "the lights", "råken": "the lead",
     "klockslaget som tt:mm, t.ex. väck mig 04:30": "the time as hh:mm, e.g. wake me at 04:30",
     # var kaptenen behövs (`off.call_room` och `RoomsView.call`)
     "Komandir, v tsentralnyj. Kapten, vakthavande. Ni behövs i centralen: {} larmar.":

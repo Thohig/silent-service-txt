@@ -173,6 +173,15 @@ class Station:
         (`sim/advice.py`): jakten, radarn, torpeden, läckan. Ur stationens kunskap och eget läge."""
         return [Concern(Level.ESCAPE, why, since) for why, since, last in self._noted if self.now - last <= NOTED_S]
 
+    def precaution(self) -> Level:
+        """Nivån för ett försiktigt råd: ett fartyg i plottet som inte har oss (skiktet, botten, smygmotorn). I en lugn patrull är det
+        att undkomma. Pågår ett steg i uppdraget (`stations/steps.py`) och ingen verklig fara är det att veta mer: uppdraget går före."""
+        return Level.LEARN if self.game.step() is not None and self.game.danger_now() is None else Level.ESCAPE
+
+    def threat_close(self) -> bool:
+        """Vet stationen att ett fartyg är så nära att det är en fara i sig, fast det inte har oss?"""
+        return False
+
     def mast_risks(self) -> list[MastRisk]:
         """De senaste tecknen, som stationen vet dem, på att fienden kan se eller höra oss vid ytan här: vägen upp till
         masterna får vänta tills det varit tyst (`sim/advice.py`, regel e)."""
@@ -346,6 +355,8 @@ class Station:
                 self.game.declined_wait(mark(type, data or {}), order, level):
             return False
         last = self._suggested.get(key)
+        if last is not None and level == Level.MISSION and last < self.game.resumed_t:
+            last = None             # faran är över, och starpom tar upp uppdraget igen: genast, inte när spärren gått ut
         n = 0
         if last is not None and (not alarm or alarm_backoff) and self.game.last_command_t <= last:
             n = self._unanswered.get(key, 0) + 1
@@ -358,7 +369,7 @@ class Station:
         if last is not None and self.now - last < wait or \
                 any(k == key and self.now < t for k, t in self._put_back):
             return False
-        if order and (w := self.game.advice_wait(order, level, follows, deadline, needed, about)) is not None:
+        if order and (w := self.game.advice_wait(order, level, follows, deadline, needed, about, mark(type, data or {}))) is not None:
             self.waits = w
             return False
         before = [last, self._unanswered.get(key)]
