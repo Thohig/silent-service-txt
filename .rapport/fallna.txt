@@ -1,0 +1,230 @@
+13 jobb klara, 3 fallna
+  failure    bilder
+  success    pytest (5)
+  success    e2e (firefox)
+  failure    e2e (webkit)
+  success    klient
+  success    pytest (2)
+  success    sparprov / sparprov
+  failure    e2e (chromium 2/2)
+  success    pytest (6)
+  success    pytest (1)
+  success    pytest (4)
+  success    e2e (chromium 1/2)
+  success    pytest (3)
+
+== bilder: failure, 4 fallna tester
+  ✘   8 [chromium] › bilder/mobil.spec.ts:25:7 › staende › mobilvyn staende, morka (16.3s)
+  ✘  10 [chromium] › bilder/mobil.spec.ts:25:7 › liggande › mobilvyn liggande, morka (14.1s)
+  [chromium] › bilder/mobil.spec.ts:25:7 › staende › mobilvyn staende, morka ─────────────────────
+  [chromium] › bilder/mobil.spec.ts:25:7 › liggande › mobilvyn liggande, morka ───────────────────
+  -- slutet av loggen
+          at bild (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/stilla.ts:45:27)
+          at /home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/mobil.spec.ts:54:9
+  
+      attachment #1: mobil-staende-morka-sonar (image/png) ───────────────────────────────────────────
+      Expected: bilder/referens/linux/mobil-staende-morka-sonar.png
+      Received: bilder-resultat/mobil-staende-mobilvyn-staende-morka-chromium/mobil-staende-morka-sonar-actual.png
+      Diff:     bilder-resultat/mobil-staende-mobilvyn-staende-morka-chromium/mobil-staende-morka-sonar-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/mobil-staende-mobilvyn-staende-morka-chromium/error-context.md
+  
+    2) [chromium] › bilder/mobil.spec.ts:25:7 › liggande › mobilvyn liggande, morka ──────────────────
+  
+      Error: expect(page).toHaveScreenshot(expected) failed
+  
+        4687 pixels (ratio 0.02 of all image pixels) are different.
+  
+        Snapshot: mobil-liggande-morka-sonar.png
+  
+      Call log:
+        - Expect "soft toHaveScreenshot(mobil-liggande-morka-sonar.png)" with timeout 5000ms
+          - verifying given screenshot expectation
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - 4687 pixels (ratio 0.02 of all image pixels) are different.
+        - waiting 100ms before taking screenshot
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - captured a stable screenshot
+        - 4687 pixels (ratio 0.02 of all image pixels) are different.
+  
+  
+         at stilla.ts:45
+  
+        43 |   await page.evaluate(() => document.fonts.ready);
+        44 |   // alla bilder jämförs, också efter en som flyttat; DOLJ tar snabbtelefonens lampa i översikten ur bilden
+      > 45 |   await expect.soft(page).toHaveScreenshot(`${namn}.png`, { stylePath: DOLJ });
+           |                           ^
+        46 | }
+        47 |
+        48 | /** Stilla: spelet `s` sekunder framåt, och vänta tills sändningen kommit (klockan i `tid`). */
+          at bild (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/stilla.ts:45:27)
+          at /home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/mobil.spec.ts:54:9
+  
+      attachment #1: mobil-liggande-morka-sonar (image/png) ──────────────────────────────────────────
+      Expected: bilder/referens/linux/mobil-liggande-morka-sonar.png
+      Received: bilder-resultat/mobil-liggande-mobilvyn-liggande-morka-chromium/mobil-liggande-morka-sonar-actual.png
+      Diff:     bilder-resultat/mobil-liggande-mobilvyn-liggande-morka-chromium/mobil-liggande-morka-sonar-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/mobil-liggande-mobilvyn-liggande-morka-chromium/error-context.md
+  
+    2 failed
+      [chromium] › bilder/mobil.spec.ts:25:7 › staende › mobilvyn staende, morka ─────────────────────
+      [chromium] › bilder/mobil.spec.ts:25:7 › liggande › mobilvyn liggande, morka ───────────────────
+    12 passed (44.8s)
+  ##[error]Process completed with exit code 1.
+
+== e2e (webkit): failure, 9 fallna tester
+  ✘   5 [telefon-webkit] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (34.4s)
+  ✘   8 [telefon-webkit-liggande] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (38.0s)
+  ✘  14 [telefon-webkit] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (retry #1) (33.8s)
+  ✘  15 [telefon-webkit-liggande] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (retry #1) (36.3s)
+  ✘  19 [telefon-webkit] › e2e/mobil.spec.ts:296:1 › utsikten och sonarn: draget vrider, bilden är störst liggande, och inget flyttar sig när frågan kommer (18.9s)
+  ✘  21 [telefon-webkit] › e2e/mobil.spec.ts:296:1 › utsikten och sonarn: draget vrider, bilden är störst liggande, och inget flyttar sig när frågan kommer (retry #1) (19.4s)
+  [telefon-webkit] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten
+  [telefon-webkit] › e2e/mobil.spec.ts:296:1 › utsikten och sonarn: draget vrider, bilden är störst liggande, och inget flyttar sig när frågan kommer
+  [telefon-webkit-liggande] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten
+  -- slutet av loggen
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+    E2E_UPPDRAG: alla
+  ##[endgroup]
+  
+  > k114-klient@0.1.0 e2e
+  > playwright test --project=webkit
+  
+  
+  Running 17 tests using 3 workers
+  
+    ✓   2 [webkit] › e2e/flytt.spec.ts:12:1 › startsidan är klienten (3.0s)
+    ✓   3 [webkit] › e2e/start.spec.ts:56:1 › menyns rubriker ryms i listan (4.4s)
+  webkit klienten utan workern: 0.82 MB (app.js, flerspel/index.html, fonts/k114-mono-bold.woff2, fonts/k114-mono-boldoblique.woff2, fonts/k114-mono-oblique.woff2, fonts/k114-mono.woff2, index.html, k114-180.png, k114-32.png, stil.css)
+    ✓   4 [webkit] › e2e/flytt.spec.ts:23:1 › flerspel/ skickar vidare till startsidan med frågan och # (11.6s)
+  webkit: menyn efter 0.9 s, första uppdragets order efter 10.5 s; hämtat: klienten 0.88 MB, pyodide 8.13 MB, sim 1.00 MB
+    ✓   6 [webkit] › e2e/flytt.spec.ts:36:1 › det sparade följer med från flerspel/ till startsidan (1.7s)
+    ✓   5 [webkit] › e2e/start.spec.ts:69:1 › storleken och starttiden (11.9s)
+    ✓   8 [webkit] › e2e/start.spec.ts:100:1 › startsidan när servern ligger nere: menyn säger det, försöker igen och erbjuder inget ensamspel (1.9s)
+    ✓   1 [webkit] › e2e/ensam.spec.ts:5:1 › ett uppdrag ur menyn går i workern till slutrapporten (18.9s)
+    ✓   9 [webkit] › e2e/start.spec.ts:120:3 › första gången › inledningen visas en gång, och igen ur menyn (2.1s)
+    ✓  10 [webkit] › e2e/ensam.spec.ts:33:1 › inställningarna och handboken i menyn (2.3s)
+    ✓   7 [webkit] › e2e/flytt.spec.ts:58:3 › ett litet fönster på en dator › har datorns skärm, inte mobilvyn, med hela orderraden i fönstret (10.8s)
+    ✓  11 [webkit] › e2e/start.spec.ts:136:1 › det spelaren hade i den gamla webben (18.7s)
+  hytten i workern: 632 spelsekunder på 11.0 s, 57×
+    ✓  12 [webkit] › e2e/ensam.spec.ts:46:1 › hytten i ett uppdrag: tiden i 60× tills telefonen ringer (29.0s)
+  webkit kuba-kort: ordern efter 7.4 s, befälet efter 11.8 s, inget förslag
+    ✓  14 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget kuba-kort i workern @uppdrag (44.3s)
+  webkit arktis-kort: ordern efter 8.2 s, befälet efter 10.5 s, ja på ett förslag
+    ✓  15 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget arktis-kort i workern @uppdrag (42.9s)
+  webkit provtur: ordern efter 7.3 s, befälet efter 8.4 s, ja på ett förslag
+    ✓  17 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget provtur i workern @uppdrag (40.4s)
+  webkit clyde-in: ordern efter 9.0 s, befälet efter 18.6 s, ja på ett förslag
+    ✓  16 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget clyde-in i workern @uppdrag (51.2s)
+    ✓  13 [webkit] › e2e/uppdrag.spec.ts:69:1 › ett kort uppdrag till slutet: slutrapporten och Enter till menyn @uppdrag (6.3m)
+  
+    17 passed (6.9m)
+  ##[notice]  17 passed (6.9m)
+  
+  > k114-klient@0.1.0 e2e
+  > playwright test --project=telefon-webkit --project=telefon-webkit-liggande
+  
+  
+  Running 32 tests using 3 workers
+  
+    ✓   1 [telefon-webkit] › e2e/skrivbord-mobil.spec.ts:6:1 › skrivbordet på telefonen (2.6s)
+    ✓   2 [telefon-webkit] › e2e/mobil.spec.ts:40:1 › det servern sparar: raden och sidan på telefonen (3.3s)
+    ✓   3 [telefon-webkit] › e2e/signaler.mobil.spec.ts:10:1 › signalerna i radiohytten (4.5s)
+    ✓   6 [telefon-webkit] › e2e/signaler.mobil.spec.ts:35:1 › signallampan på kontakten (3.3s)
+    ✓   7 [telefon-webkit-liggande] › e2e/mobil.spec.ts:40:1 › det servern sparar: raden och sidan på telefonen (2.6s)
+    ✓   4 [telefon-webkit] › e2e/slutet.mobil.spec.ts:8:3 › slutet på telefonen, ljusa (13.1s)
+    ✓   9 [telefon-webkit] › e2e/slutet.mobil.spec.ts:8:3 › slutet på telefonen, morka (13.7s)
+    ✓  10 [telefon-webkit-liggande] › e2e/signaler.mobil.spec.ts:10:1 › signalerna i radiohytten (4.1s)
+    ✓  11 [telefon-webkit-liggande] › e2e/signaler.mobil.spec.ts:35:1 › signallampan på kontakten (2.7s)
+    ✘   5 [telefon-webkit] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (34.4s)
+    ✓  12 [telefon-webkit-liggande] › e2e/skrivbord-mobil.spec.ts:6:1 › skrivbordet på telefonen (2.1s)
+    ✘   8 [telefon-webkit-liggande] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (38.0s)
+    ✓  13 [telefon-webkit-liggande] › e2e/slutet.mobil.spec.ts:8:3 › slutet på telefonen, ljusa (12.8s)
+    ✓  16 [telefon-webkit-liggande] › e2e/slutet.mobil.spec.ts:8:3 › slutet på telefonen, morka (13.7s)
+    ✘  14 [telefon-webkit] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (retry #1) (33.8s)
+  
+  ##[error]  1) [telefon-webkit] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten
+
+== e2e (chromium 2/2): failure, 11 fallna tester
+  ✘  37 [chromium] › e2e/slutet.spec.ts:70:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta (3.1m)
+  [chromium] › e2e/slutet.spec.ts:70:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta
+  ✘   5 [telefon-chromium] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (30.1s)
+  ✘   8 [telefon-chromium-liggande] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (30.7s)
+  ✘  14 [telefon-chromium] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (retry #1) (29.5s)
+  ✘  15 [telefon-chromium-liggande] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten (retry #1) (30.7s)
+  ✘  19 [telefon-chromium] › e2e/mobil.spec.ts:296:1 › utsikten och sonarn: draget vrider, bilden är störst liggande, och inget flyttar sig när frågan kommer (17.7s)
+  ✘  21 [telefon-chromium] › e2e/mobil.spec.ts:296:1 › utsikten och sonarn: draget vrider, bilden är störst liggande, och inget flyttar sig när frågan kommer (retry #1) (17.8s)
+  [telefon-chromium] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten
+  [telefon-chromium] › e2e/mobil.spec.ts:296:1 › utsikten och sonarn: draget vrider, bilden är störst liggande, och inget flyttar sig när frågan kommer
+  [telefon-chromium-liggande] › e2e/mobil.spec.ts:66:1 › ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten
+  -- slutet av loggen
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+    E2E_UPPDRAG: alla
+  ##[endgroup]
+  
+  > k114-klient@0.1.0 e2e
+  > playwright test --project=chromium --grep-invert @uppdrag
+  
+  
+  Running 43 tests using 3 workers
+  
+    ✓   3 [chromium] › e2e/flytt.spec.ts:12:1 › startsidan är klienten (915ms)
+    ✓   4 [chromium] › e2e/flytt.spec.ts:23:1 › flerspel/ skickar vidare till startsidan med frågan och # (9.6s)
+    ✓   5 [chromium] › e2e/flytt.spec.ts:36:1 › det sparade följer med från flerspel/ till startsidan (519ms)
+    ✓   1 [chromium] › e2e/ensam.spec.ts:5:1 › ett uppdrag ur menyn går i workern till slutrapporten (14.7s)
+    ✓   7 [chromium] › e2e/ensam.spec.ts:33:1 › inställningarna och handboken i menyn (845ms)
+    ✓   6 [chromium] › e2e/flytt.spec.ts:58:3 › ett litet fönster på en dator › har datorns skärm, inte mobilvyn, med hela orderraden i fönstret (9.2s)
+    ✓   2 [chromium] › e2e/duell.spec.ts:17:1 › två kaptener i övningsduellen (21.4s)
+    ✓  10 [chromium] › e2e/duell.spec.ts:254:1 › en kod som inte finns ger ett fel i menyn (1.1s)
+  hytten i workern: 647 spelsekunder på 11.1 s, 58×
+    ✓   8 [chromium] › e2e/ensam.spec.ts:46:1 › hytten i ett uppdrag: tiden i 60× tills telefonen ringer (25.9s)
+    ✓   9 [chromium] › e2e/instrument.spec.ts:82:1 › klick på instrumenten i ett uppdrag i workern, och inget efter slutet (24.1s)
+    ✓  11 [chromium] › e2e/kontakter.spec.ts:7:3 › knapparna på en kontakt, stort fönster (23.3s)
+    ✓  13 [chromium] › e2e/instrument.spec.ts:110:1 › knapparna viker för avläsningarna i ett litet fönster (9.9s)
+    ✓  12 [chromium] › e2e/medbatar.spec.ts:9:1 › en ensam kapten får medbåtar, och menyn säger att datorn styr dem (15.8s)
+    ✓  16 [chromium] › e2e/overfart.spec.ts:7:1 › båten går till nästa område medan kaptenen är i hytten (1.3s)
+    ✓  15 [chromium] › e2e/instrument.spec.ts:138:1 › klick på instrumenten mot servern (11.6s)
+    ✓  14 [chromium] › e2e/kontakter.spec.ts:7:3 › knapparna på en kontakt, litet fönster (22.1s)
+    ✓  18 [chromium] › e2e/signaler.spec.ts:10:3 › signalerna, stort fönster (3.4s)
+    ✓  20 [chromium] › e2e/signaler.spec.ts:29:3 › signallampan på kontakten, stort fönster (5.2s)
+    ✓  17 [chromium] › e2e/rumsknappar.spec.ts:6:1 › knapparna där kaptenen är (16.0s)
+    ✓  22 [chromium] › e2e/skrivbord.spec.ts:8:3 › skrivbordet i 1280×720 (1.5s)
+    ✓  23 [chromium] › e2e/skrivbord.spec.ts:8:3 › skrivbordet i 1024×640 (1.4s)
+    ✓  21 [chromium] › e2e/signaler.spec.ts:10:3 › signalerna, litet fönster (3.7s)
+    ✓  25 [chromium] › e2e/signaler.spec.ts:29:3 › signallampan på kontakten, litet fönster (4.2s)
+    ✓  26 [chromium] › e2e/start.spec.ts:56:1 › menyns rubriker ryms i listan (493ms)
+  chromium klienten utan workern: 0.82 MB (app.js, flerspel/index.html, fonts/k114-mono-bold.woff2, fonts/k114-mono-boldoblique.woff2, fonts/k114-mono-oblique.woff2, fonts/k114-mono.woff2, index.html, k114-180.png, k114-32.png, stil.css)
+  chromium: menyn efter 0.2 s, första uppdragets order efter 5.1 s; hämtat: klienten 0.88 MB, pyodide 8.12 MB, sim 1.00 MB
+    ✓  27 [chromium] › e2e/start.spec.ts:69:1 › storleken och starttiden (5.2s)
+    ✓  24 [chromium] › e2e/slutet.spec.ts:10:3 › slutet på datorn, ljusa (10.9s)
+    ✓  28 [chromium] › e2e/start.spec.ts:100:1 › startsidan när servern ligger nere: menyn säger det, försöker igen och erbjuder inget ensamspel (663ms)
+    ✓  30 [chromium] › e2e/start.spec.ts:120:3 › första gången › inledningen visas en gång, och igen ur menyn (568ms)
+    ✓  19 [chromium] › e2e/kontakter.spec.ts:51:3 › ett dubbelklick på en rad ger ingen order och låter orderraden ha fokus, 1280 px (29.1s)
+    ✓  31 [chromium] › e2e/start.spec.ts:136:1 › det spelaren hade i den gamla webben (9.6s)
+    ✓  29 [chromium] › e2e/slutet.spec.ts:10:3 › slutet på datorn, morka (10.9s)
+    ✓  33 [chromium] › e2e/varlden.spec.ts:9:1 › världen ur menyn (2.7s)
+    ✓  34 [chromium] › e2e/slutet.spec.ts:28:1 › lugn skärm: de sista sekunderna står stilla tills kaptenen går vidare (7.1s)
+    ✓  36 [chromium] › e2e/slutet.spec.ts:46:1 › båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt hav säger varför (6.7s)
+    ✓  32 [chromium] › e2e/kontakter.spec.ts:51:3 › ett dubbelklick på en rad ger ingen order och låter orderraden ha fokus, 1600 px (28.7s)
+    ✓  38 [chromium] › e2e/varldskarta.spec.ts:30:1 › ombord: ordet, hytten, pilarna, Esc och överfarten (781ms)
+    ✓  39 [chromium] › e2e/varldskarta.spec.ts:67:1 › i menyn: båtarna nu, och Enter till havet i listan (545ms)
+    ✓  40 [chromium] › e2e/varldskarta.spec.ts:90:1 › ombord i ett pass: båten och kamraterna i ringen (513ms)
+    ✓  41 [chromium] › e2e/varldskarta.spec.ts:116:1 › i menyn: båtarna i passen (520ms)
+    ✓  42 [chromium] › e2e/varldskarta.spec.ts:131:3 › på telefonen › i menyn och ombord i ett pass (3.6s)
+    ✓  35 [chromium] › e2e/varlden.spec.ts:46:1 › direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och ett annat hav frågar om båten (1.1m)
+    ✓  43 [chromium] › e2e/varlden.spec.ts:103:1 › gå in i världen: staben väljer havet, säger varför, och skälet står i ordern (15.5s)
+    ✘  37 [chromium] › e2e/slutet.spec.ts:70:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta (3.1m)
+    ✓  44 [chromium] › e2e/slutet.spec.ts:70:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta (retry #1) (1.4m)
+  
+  ##[error]  1) [chromium] › e2e/slutet.spec.ts:70:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta
