@@ -101,7 +101,7 @@ Norwegian Sea you can also train against each other: the torpedo room loads prac
 other's hull decides the exercise without harm.
 
 **What a report leads to:** report a convoy or an important ship with its course and speed and the staff may send another boat, a fellow
-captain or one of the staff's own. You are told which one, and later how it went. If the solution is uncertain the staff may ask you to confirm it within an
+captain or one of the staff's own. You are told which one, and later how it went, or that no boat can go there. If the solution is uncertain the staff may ask you to confirm it within an
 hour: report the contact again. If it holds, the target may become your next task.
 
 **Transmitting:** a short report and then away costs little. Transmit again from the same spot, or for long, and the enemy searches there

@@ -88,7 +88,7 @@ from .radiogram import RadioMessage
 from .medbatar import SILENT_WINDOWS, WAYS as STAFF_WAYS, beside, draws_hunters, give_way, is_staff, players
 from .reports import Quality
 from .samarbete import COOP_KINDS, CoopAsk, Pair
-from .svaret import ConfirmAsk, FollowUp, FollowWord
+from .svaret import QUIET, ConfirmAsk, FollowUp, FollowWord
 from .signaler import SignalItem
 from .ship import ShipState
 from .subpatrol import HeldNews, PatrolSSN, SubFleet
@@ -441,6 +441,7 @@ class Assignment:
     hurry: bool = False             # kön sänds genast på långvåg (KM2: ordern efter frågan)
     ice_told_t: int = -10**9        # då platsen i ordern om råken senast prövades mot båtens läge (9.5)
     first: bool = False             # uppgiften är det första uppdraget (FU1, `forsta.py`): staben svarar på rapporten
+    quiet_t: int = -1               # då avgjordes senast en uppgift där rapporten har ett eget svar (`svaret.QUIET`)
 
 
 @dataclass
@@ -1372,6 +1373,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             a.queue.remove(task)
         if task.kind in OWN_KINDS or task.origin is not None:       # bara den här båtens
             task.result = result
+        if task.kind in QUIET or a.first:
+            a.quiet_t = world.time
         a.task, a.told_t, a.first = None, None, False
         a.free = result != "inställd"       # säg "fortsätt patrullera" om inget nytt finns vid nästa
 

@@ -826,10 +826,10 @@ class PlotTeam(Station):
     def _leg_blocked(self, tr: ContactTrack) -> bool:
         """Föreslås inget nytt ben på kontakten, varken i update() eller på vakthavandes initiativ
         (idle_proposals)? Vi eller den har nyss girat, den är ett konvojfartyg efter det första, bandets
-        mål, eller navigatören styr."""
+        mål, eller navigatören styr. Inte heller medan navigatörens eller sonars egen gir väntar på svar."""
         from .officer import OfficerStation
         return (self._maneuvered_recently(tr) or self._convoy_sibling(tr) or self.game.station(OfficerStation).freight_course_due()
-                or self._navigator_steers() or self._recording_target(tr) or self._land_ahead())
+                or self._navigator_steers() or self._recording_target(tr) or self._land_ahead() or self._sonar_turns())
 
     def _land_ahead(self) -> bool:
         """Har navigatören nyss bett om en gir undan land eller grund, och har kaptenen inte svarat eller sagt nej? Då väntar benet:
@@ -837,6 +837,14 @@ class PlotTeam(Station):
         from .navigation import NavigationStation
         try:
             return self.game.station(NavigationStation).turn_asked_t() > self.now - LAND_FIRST_S
+        except KeyError:
+            return False
+
+    def _sonar_turns(self) -> bool:
+        """Väntar sonars gir för att lyssna akterut på svar? Plottet bad om 185 sjutton sekunder efter sonars "kurs 065, fart 4"."""
+        from .sonar_room import SonarRoom
+        try:
+            return self.game.station(SonarRoom).turn_pending()
         except KeyError:
             return False
 

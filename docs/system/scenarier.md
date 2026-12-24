@@ -960,6 +960,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     eller dess väg inom 2 h i 8 knop (`_meet`). Ordern går genast på långvåg. Konvojen och transporterna ska följas, i krig anfallas, jagaren
     följas och ubåtens väg bevakas från en post. Uppgiften är en vanlig `Task` med `origin` (vem, rapportens nummer, målet, läge, kurs, fart, σ,
     tid) och utan mål ur sanningen; `at` flyttas med kursen och farten. Den gäller 3 h, står inte still medan båten vilar, och högst en båt i timmen skickas för samma kaptens rapporter.
+    En medbåt skickas bara mot det hon hinner (`_staff_can`): konvojen, tankfartyget, transportfartyget, posten på ubåtens väg, och annat i högst 8 knop
+    enligt rapporten. Inte jagare och patrullbåtar i fart: dem får en kapten, eller den som rapporterade.
   - **Den som rapporterade** får genast veta vilken båt som går, och sedan hur det gick: den andra båtens rapport om målet ("DET ÄR KONVOJEN NI
     RAPPORTERADE. BRA ARBETE.", med läget till sjökortet), en sänkning när båten själv rapporterat den, att den inte fann målet, inte söker längre eller inte har svarat (tyst hela tiden: då säger staben bara det).
     Tappar båten målet, till exempel för att den jagas bort, föreslår radion ändå rapporten i 30 min (`confirm._sought_kept`).
@@ -968,8 +970,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - **Två lediga kaptener** får inte varandras mål: är den som rapporterade framme minst 20 min före den andra kaptenen får den målet själv
     (`_closest`; en medbåt skickas ändå hellre), och den som själv rapporterat ett mål de senaste 10 min skickas inte till någon annans (`_own_find`).
   - **Når ingen dit** och är båten som rapporterade ledig får den målet själv, inte en ubåt (`_take_it`), med order att
-    rapportera det igen om en halvtimme (`RadioMessage.again`). Har den ett uppdrag händer inget: ingen tas från
-    det han har. En rapport läses före valet av nästa uppdrag (`_report_unread`).
+    rapportera det igen om en halvtimme (`RadioMessage.again`). Har den ett uppdrag tas den inte från det:
+    staben säger "INGEN ANNAN BÅT I NÄRHETEN KAN GÅ DIT" (`_nobody`), och det är rapportens följd. Beskedet kommer ett steg (10 s) senare och bara
+    om rapporten inte fått en annan följd, högst en gång i timmen och en gång om samma mål; målet är inte låst för det, och en följdfråga
+    får ställas. Inget besked till den som ska tiga eller vars rapport fått ett eget svar (`QUIET`: duellen, övningsduellen, det första uppdraget;
+    `Assignment.quiet_t`), och inte när en båt redan har order om målet, också ett med en plats i ordern (`_place_has`). En rapport läses före valet av nästa uppdrag (`_report_unread`).
   - **Följdfrågan** (osäker lösning): högst en per båt och 90 min, aldrig till den som var jagad eller har order att tiga (`QUIET`), inte under isen. Svaret
     avgör: stämmer det får båten målet som nästa uppgift om den är ledig, annars skickas en annan, annars väntar det en timme på att båten
     blir ledig. Var kontakten något annat, eller läget ett annat, skickas ingen. Inget svar på en timme: frågan faller. En

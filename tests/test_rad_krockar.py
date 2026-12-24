@@ -113,6 +113,21 @@ def test_the_plot_waits_with_its_leg_while_the_navigator_wants_us_off_the_land()
         assert not plot._land_ahead()
 
 
+def test_the_plot_waits_with_its_leg_while_sonars_turn_is_unanswered():
+    """Sonars "kurs 065, fart 4", och 17 s senare plottets "kurs 185" (provköraren, Norska havet slump frö 1)."""
+    g = _task_game()
+    plot, sonar = g.station(PlotTeam), g.station(SonarRoom)
+    g.suggestion = None
+    assert not plot._sonar_turns()
+    sonar._clear_plan, sonar._clear_asked_t = (65, 5.0, 8), g.now
+    g.suggestion = (f"kurs 065, fart {CLEAR_KN}", "", g.now)
+    assert plot._sonar_turns()
+    g.world.time += ONE_TURN_S                          # inget svar: plottet väntar inte längre
+    assert not plot._sonar_turns()
+    sonar._clear_asked_t, g.suggestion = g.now, None    # nej, eller ja: då skyddar rådens ordning giren
+    assert not plot._sonar_turns()
+
+
 # --- Polarisbåten -------------------------------------------------------------------------------
 def _recording():
     sea, games, th = _two_clyde()
