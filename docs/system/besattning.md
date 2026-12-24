@@ -233,8 +233,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   består. Framme vid posten patrullerar vi där.
   `håll undan` ger kurs, djup och fart (`_away`, `_away_speed`): 8 kn (`EVADE_KN`, 5 på smygmotorn) eller den fart försiktigheten säger, aldrig
   över kavitationsfarten där vi är, och bara när plottet har någon att hålla undan från. Under uppdraget svansen väntar farten i direktiven (`_shaking_tail`). Har kaptenen själv beordrat stopp (`fart 0`, `ligg still`;
-  `stopped_t`) ligger vi kvar tills han ger en fart eller en försiktighet, och en lapp säger det. I väntläget och på botten ligger vi också kvar:
-  besättningens råd tar oss därifrån.
+  `stopped_t`) ligger vi kvar tills han ger en fart eller en försiktighet, och en lapp säger det. Rådet om väntläget säger starpom nej till, och
+  varför ("Vi håller undan, enligt ert direktiv."); låg vi redan där när direktivet gavs, eller på botten, ligger vi kvar tills besättningens
+  råd tar oss därifrån. På väg ned höjer `normal` och `snabb` farten en gång, när vi är nere (`DIVING_M`), inte ett steg per meter.
   `ring fara` ringer ändå för tidsgränsen och sambandet (`ALWAYS_RINGS`).
   *Skrivbordet* (`web/client/src/vyer/skrivbord.ts`, också mobilens flik Hytten): ordern, direktiven, tiden, lapparna, telefonen, och knappar för
   rapporten, uppdrag, byta hav, telegrammen, loggboken, sjökortet och världskartan. Varje knapp är en skriven order. Inte eld, periskop, radar
@@ -472,6 +473,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     Snabbstoppar reaktorn medan rådet står kommer det igen utan turbin. Faller laddningar, eller får de ekot, medan en torped kan
     gå tyst akterut (ohörd i 60 s, `TORPEDO_SILENT_S`) ges ett djup, aldrig en fart. Gavs rådet innan de hade oss (helikoptern
     doppade, en boj pingade) gällde det bara djupet: börjar jakten sedan kommer turbinen genast (`shake_run`, `_shake_ran`).
+    Faller laddningar nära i ≤ 5 kn, eller ligger vi kvar i fart 0 efter maskins stopp, kommer rådet om fart genast, också där det är för
+    grunt att gå djupare (`_bombed_slow`, `EngineeringStation.slip_away`). Samma order igen utan nya laddningar väntar i 10 min (`_shake_order`).
   - *(c) Stå fast:* `Game.followed` minns det följda rådet per axel (`Followed`, också starpoms beslut). Ett råd på samma eller lägre
     nivå som ändrar det mer än 30 m, 3 kn eller 45° väntar i 10 min (`HOLD_S`), om inget viktigt hänt sedan dess (en ny fara, skada,
     laddningar; för uppdraget stabens nya order) och ingen frist stänger (`deadline`, sambandstiden, målet tvärs i skjutläget). För ett

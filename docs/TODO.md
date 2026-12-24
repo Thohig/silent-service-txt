@@ -84,55 +84,24 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 - **Provkörarens fynd** (VK1, 2026-12-23, `skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat.
   - **Råden som ännu krockar med rådens nya ordning** (version 6, frön 80–84 och 91–92; hav skede bot frö, kl. i spelet). Varje par är en rad i `KNOWN`:
-    - Sökbenet (`nav.suggest.search`) eller plottets ben, och under en minut senare lastens kurs åt andra hållet: karibien fred borta 81
-      14.48.34 och 82 14.48.32, fred ja 82 14.48.32, fred borta 83 14.45.32 (likadant i kris).
     - Kanten av havet: navigatören tar oss tillbaka, 23 s senare vill sonar ha den gamla kursen: nord3 fred ja 81 21.02.50.
-    - Radion vill upp i en råk som är för smal, navigatören ned 38 s senare: nord3 fred ja 82 20.30.42.
-    - Radion vill upp till periskopdjup två minuter efter att vi stött i isen, och igen: nord3 fred ja 83 20.54.06 och 21.09.03. Båten kommer
-      upp under is ("masterna kommer inte upp här") och navigatören tar den ned igen.
     - `sök råk` på 60 m medan båten trycker sig upp genom nyisen: nord3 fred borta 83 20.52.02, krig 20.22.02.
-    - Fixen på periskopdjup, och under en minut senare ned till 50 m för Polarisbåten: clyde krig ja 80 21.15.05, 81 20.45.02, 82 20.57.05,
-      83 20.51.04 (alla fyra fröna).
-    - Ned till 60 m för radarn, 8 s senare upp till 40 m för bandet: clyde krig ja 81 20.45.28.
-    - Sonars två girar för döda sektorn inom 16 s: karibien fred borta 81 15.17.04, norska krig ja 81 19.31.04.
     - `fart 4` för att höra, strax tillbaka till marschfart, eller mot den fart mötesplatsen behöver: karibien fred ja 81 15.12.18, norska
       fred borta 83 20.20.48, krig borta 84 20.13.15, kris borta 81 21.59.26 och 22.00.04, clyde kris borta 83 21.30.04.
-    - Sonar ger tillbaka en fart som kaviterar eller som är för hög för sonar: karibien krig borta 81 15.21.26, norska krig borta 81 20.57.17,
-      fred borta 82 21.59.38.
     - Under skiktet, och två minuter senare upp för titten på lasten: karibien kris borta 80 14.55.34, fred slump 82 15.31.04.
-    - Två girar för grundet åt var sitt håll inom en minut: clyde krig slump 80 22.22.23, fred borta 1 21.13.22.
     - Radion föreslår `fart 8`, och 20 s senare `fart 3` för kabeln: karibien fred borta 83 15.16.17.
     - Upp för rapporten fem minuter efter att vakthavande tagit oss ned för helikoptern: karibien krig borta 84 15.45.35.
-  - Samma råd om och om igen fast kaptenen sagt ja: `kurs mot vrak 3` fyra gånger på en timme (clyde fred borta 80 21.38.22, kris borta 81
-    21.52.23) och rapporten uppe (karibien krig borta 84 15.45.35).
-  - `off.suggest.shake` fyra gånger på 7–14 min till en kapten som säger nej eller tiger: norska krig nej och passiv 81 (21.04.02), bjorno
-    krig nej 82, giuk krig nej 81 och kris passiv 80 (20.50.47). Inget undantag: larmar som nytt.
+  - Samma råd om och om igen fast kaptenen sagt ja: rapporten uppe (karibien krig borta 84 15.45.35).
   - Fart 4 kvar i 30 min efter att sonar hört klart: norska fred borta 83 21.16.00. Inget undantag.
   - Nya i frön 91–92, inget undantag: plottets ben och 29 s senare passets kurs åt andra hållet (bjorno fred och kris borta 91 21.53.04); upp i en
     öppning och 52 s senare ned till 60 m för nästa post (nord3 krig och kris ja 91 22.07.04); `anfall S-2` fem gånger på 56 min, ja varje gång
     (norska krig borta 91 20.19.02).
-  - Båten blir liggande i fart 0 mitt i uppgiften (det efter botten är rättat 2026-12-24, `nav.suggest.way`): `kurs mot fyrplatsen 3` läggs med fart 0, och båten ligger still på 40 m (clyde krig ja 91 kl. 22.05–22.20;
-    larmet kom också i clyde fred, kris och krig ja 92, kris borta 91 och krig ja 83, som inte är lästa hela vägen).
-  - `frakt`: titten i periskopet föreslås var femte minut fast sikten är 0,3 nm (karibien kris ja frö 13 och 21), och `sök`-kursen kommer
-    en minut före lastens kurs åt andra hållet (frö 41, 42 och 23).
-  - Bombad i smygfart eller stilla i fem minuter utan ett råd (clyde krig ja frö 1, 22.15–22.20).
-  - Undanmanövern föreslår `djup 220` och `djup 250` där botten är 210 och 206 m (karibien fred borta frö 12, 17.12).
   - Posten (`bevakning`): staben räknar 5 nm från båtens sanna läge, radion 3,5 nm efter besticket. De är oense i upp till 20 min.
   - Väntläget, `sänd kort rapport` och plottets ben kommer tätt efter kaptenens nej.
   - Inträdet: en jagare 5–6 nm bort när ingen prövad plats uppfyller båda kraven (`entry.place`).
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
   protokollet, och `tal ryska` i verkstaden. Ordlistan (`WORDS`, `ru()`), all rysk text och Radio Moskvas `ru` ska stå kvar.
-- **Starpom lämnar befälet åt en utloggad kapten** (V6, 2026-12-20, `kalibrering/anslutningsprov.py`): när rummet låtit
-  starpom ta befälet för en kapten som loggat ut (`Seat.hand_over`, `by=BY_ROOM`) och ett larm på nivån fara kommer
-  (`starpom.alarm_level`, alla larm som inte står i `ALARM_LEVELS`: pingar nära, sjunkbomber …), kallar starpom
-  kaptenen i högtalaren och lämnar över (`StarpomStation._wake` ⇒ `_arrive`, med `xo.handback` till ingen). Rummet
-  tror att starpom för båten (`Seat.starpom`, platsen säger "starpom"), men båten har ingen som svarar på förslagen förrän
-  vilan; kaptenen som kommer tillbaka får "Kapten, ni har befälet" (`xo.captain_has`) i stället för lägesrapporten.
-  Provet med 6 botar i 2 h: 1–2 av ~18 återkomster från starpom eller vilan. Förslag: stationen vet att kaptenen loggat ut
-  (överlämningen `BY_ROOM`) och ringer då inte (lapparna och besluten inom mandatet), eller ringer bara en
-  kapten som är ombord. Rör `sim/` (inte fingeravtrycket, bara rummen): kaptenens beslut.
-
 - B-36 som hålls nere i världspatrullen (M3b 3.12): i två spel av 32 hölls den nere 7 gånger på ett dygn, och staben
   säger det varje gång. Pröva för hand om telegrammen blir tjat (en gång per nedhållning, eller bara den första på
   några timmar) och om B-36 borde gå ifrån platsen där den hölls innan den snorklar igen.
@@ -232,7 +201,3 @@ Inget just nu.
 ### Efter omprovet av rådens ordning (2026-12-23, frön 600–619, 654 h per sida)
 
 - **Packisen är oförändrat orolig** (upp-och-ned 51 ⇒ 58 på 60 h).
-- **Spaningen rapporterar ibland fel fartyg:** 4–6 av ~70 spel sänder en annan jagares läge, och uppgiften blir "missad" (också i den
-  gamla versionen). Radion borde välja den kontakt som ligger där staben sagt.
-- **Stoppet för fastnade djuproder ligger kvar:** clyde i krig frö 88 låg 78 min i fart 0 efter maskins eget `stopp`, hårt jagad.
-  Ingen föreslår fart när rodren står på handstyrning igen.
