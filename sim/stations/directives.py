@@ -124,7 +124,7 @@ class DirectiveMixin:
     """Direktiven i `FirstOfficer`. Klassens värde gäller också båtar ur äldre sparfiler."""
     directives: Directives = Directives()
     _directed: tuple[tuple[str, int], ...] = ()     # orderna direktivet gett: (ordern, när)
-    stopped_t: int | None = None    # kaptenens egen stopporder (`fart 0`, `ligg still`, `botten`), tills någon ger en ny fart
+    stopped_t: int | None = None    # kaptenens egen stopporder (`fart 0`, `ligg still`), tills någon ger en ny fart
 
     def _directive_order(self, o: Order) -> bool:
         if not isinstance(o, Directive):
@@ -213,7 +213,7 @@ class DirectiveMixin:
     def _note_stop(self, o: Order, own: bool) -> None:
         """Kaptenens egen stopporder gäller tills någon ger en annan fart. own: ordern är hans, inte ett råd han sagt ja till."""
         if isinstance(o, (SetSpeed, SettleOnBottom, Hover)):
-            stop = isinstance(o, (Hover, SettleOnBottom)) or o.speed == 0 and not o.astern
+            stop = isinstance(o, Hover) or isinstance(o, SetSpeed) and o.speed == 0 and not o.astern
             self.stopped_t = self.now if own and stop else None
 
     def _lies_still(self) -> bool:
@@ -301,8 +301,7 @@ class DirectiveMixin:
         # förbi mitten med en sned kurs: benen täcker området i stället för en linje
         return None if abs(angle_diff(home, self.own.state.ordered_course)) <= 60 else self._pick(home + 20)
 
-    # håll undan. Har de oss väntar direktivet (`_in_danger`), så på botten under en jakt ligger vi kvar; utan jakt lättar farten båten, när
-    # rådet som lade oss där stått sin tid (`advice.HOLD_S`)
+    # håll undan
     def _close(self) -> list[tuple[float, float]]:
         """Fartygen vi håller undan från, ur plottet: (vikt, bäring), det närmaste tyngst."""
         near = []
@@ -317,8 +316,9 @@ class DirectiveMixin:
 
     def _away(self) -> str | None:
         nav, sys, near = self._nav(), self.own.sys, self._close()
-        if nav.goal in ("wait", "circle") or (sys.on_bottom or sys.settle) and self._away_speed() is None:
-            return None                     # i väntläget ligger vi kvar, och på botten när kaptenen själv lagt oss där
+        if nav.goal in ("wait", "circle") or sys.on_bottom or sys.settle:
+            return None                     # i väntläget och på botten ligger vi kvar, också utan jakt: besättningens råd (nivå 2) lade
+                                            # oss där och tar oss därifrån. Lättade vi med fart tog fören i botten (mätt, clyde i kris)
         if not near:
             return None
         sx = sum(w * math.sin(math.radians(b)) for w, b in near)
