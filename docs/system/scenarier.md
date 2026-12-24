@@ -957,8 +957,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Högst ett per båt och sex timmar (`EVERY_S`), varje fartyg en gång (räknat när beviset räknas, inte när bilden tas), aldrig från en medbåt.
   - *Beredskapen* i havet där beviset togs: lugnande sänker det som är över golvet till 85 % (`Readiness.ease`), skärpande höjer den hälften så mycket som skott i ett annat hav
     och aldrig dit patrullerna pingar (`FAR_CAP`).
-  - *Kriget* tippas bara av skotten. Två lugnande bevis i världen (`PAIR`) stryker den äldsta lätta händelsen som inte växt på minst en timme, högst en per dygn (`STRIKE_GAP_S`):
-    bilderna kan skjuta upp ett skifte, aldrig orsaka det. Skärpande bevis rör inte tippningen alls.
+  - *Kriget* tippas bara av skotten. Två lugnande bevis i världen (`PAIR`) stryker i krisen den äldsta lätta händelsen som inte växt på minst en timme, högst en per dygn (`STRIKE_GAP_S`):
+    bilderna kan skjuta upp kriget, aldrig orsaka det. I fred stryks inget: en kris av kalendern har inte dygnets spärr, så kriget kunde komma tidigare. Skärpande bevis rör inte tippningen alls.
   - *Radio Moskva* läser ett av de inspelade inslagen först när bevisen under krisens dag väger minst två åt samma håll (`krisdagar.moscow`), och det gäller den
     dagen tills de väger två åt det andra (`bevis.leaning`); staben säger "lyssna på Radio Moskva" bara till den vars bevis pekade dit:
     "Sovjetunionen vill lösa krisen …" eller "TASS förklarar …".

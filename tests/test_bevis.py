@@ -123,6 +123,7 @@ def test_two_calming_proofs_strike_the_oldest_shot_and_one_does_not():
 
 def test_at_most_one_shot_is_struck_a_day():
     w, games, th, (a, b, c) = _room()
+    _crisis(w, th)
     for i in range(2):
         w.time += INCIDENT_GAP_S + 60
         _shoot(w, a)
@@ -130,7 +131,35 @@ def test_at_most_one_shot_is_struck_a_day():
     w.time += 3600
     for _ in range(10):
         th.weigh(w, CALM)
-    assert [i.struck is None for i in w.epoch.incidents] == [False, True] and w.epoch.phase == PEACE
+    assert [i.struck is None for i in w.epoch.incidents] == [False, True] and w.epoch.phase == CRISIS
+
+
+def _sea_steps(proofs):
+    w, games, th, (a, b, c) = _room()
+    for h in range(1, 60):
+        w.time = h * 3600
+        if h == 3:
+            for _ in range(proofs):
+                th.weigh(w, CALM)
+        if h in (1, 20, 26, 27):
+            _shoot(w, a if h in (1, 26) else b)
+        _step(w, th)
+    return [(s["phase"], s["t"] // 3600, bool(s["boats"])) for s in w.epoch.steps]
+
+
+def test_calming_proofs_in_peace_never_bring_the_war_nearer(tmp_path):
+    """Granskningen: ett skott struket i fred gav krisen av kalendern i stället för av skotten, utan dygnets spärr före kriget."""
+    want = [(CRISIS, 20, True), (WAR, 44, True)]
+    assert _sea_steps(0) == _sea_steps(2) == want
+    for proofs in (0, 2):
+        ws = WorldState(tmp_path / str(proofs), WORLD_AREAS)
+        for h in range(1, 60):
+            rows = [{"id": f"s{h}", "rev": 1, "slag": "skott", "bat": "K-1", "kapten": "K1" if h in (1, 26) else "K2", "vikt": 1, "skott": 1,
+                     "sankt": 0}] if h in (1, 20, 26, 27) else []
+            rows += [{"id": f"b{i}", "rev": 1, "slag": "kamrat", "bat": "K-2", "vad": EVIDENCE, "fartyg": CALM, "nr": ""}
+                     for i in range(proofs)] if h == 3 else []
+            ws.heard("clyde", {"nummer": ws.number, "w": h * 3600, "handelser": rows})
+        assert [(s["lage"], s["w"] // 3600, bool(s["batar"])) for s in ws.steps] == want
 
 
 def test_radio_moscow_mentions_two_proofs_the_same_day_and_never_one():
@@ -242,19 +271,21 @@ def test_the_proofs_go_to_the_other_seas_and_strike_a_shot_in_the_world(tmp_path
         w.step(k)
         th = w.sea(k).spawners[0]
         th._evidence_step(w.sea(k))
-        w.sea(k).time = 100
-    w.shoot("clyde", 0, 100)
+        w.sea(k).time = CRISIS_W + 100
+    w.sync()
+    assert w.ws.phase == CRISIS
+    w.shoot("clyde", 0, CRISIS_W + 200)
     w.sync()
     assert len(w.ws.events) == 1
     for k in w.seas:
-        w.sea(k).time = 3 * 3600
+        w.sea(k).time = CRISIS_W + 3 * 3600
     w.sync()
     _lobby_proof(w, "norska", 1)
     assert len(w.ws.events) == 1 and w.ws.calm == 1
     assert [c for _, c in w.sea("karibien").epoch.evidence] == [True]
     assert WorldState(tmp_path, WORLD_AREAS).calm == 1
     _lobby_proof(w, "karibien", 1)
-    assert not w.ws.events and w.ws.phase == PEACE
+    assert not w.ws.events and w.ws.phase == CRISIS
     assert [d["vad"] for d in w.ws.deeds] == [EVIDENCE] * 2
     th = w.sea("clyde").spawners[0]
     boat = w.seas["clyde"].room.games[0].boat
@@ -266,13 +297,14 @@ def test_shots_that_go_on_are_not_struck_until_they_stop(tmp_path):
     ws = WorldState(tmp_path, WORLD_AREAS)
 
     def say(h, *rows):
-        ws.heard("clyde", {"nummer": ws.number, "w": int(h * 3600), "handelser": list(rows)})
+        ws.heard("clyde", {"nummer": ws.number, "w": CRISIS_W + int(h * 3600), "handelser": list(rows)})
 
     def shots(rev):
         return {"id": "s", "rev": rev, "slag": "skott", "bat": "K-1", "kapten": "K1", "vikt": 1, "skott": rev, "sankt": 0}
 
     def proof(n):
         return {"id": f"b{n}", "rev": 1, "slag": "kamrat", "bat": "K-2", "vad": EVIDENCE, "fartyg": CALM, "nr": ""}
+    say(0)
     for i in range(5):
         say(1 + i * 0.4, shots(i + 1))
     say(2.7, proof(1), proof(2))
@@ -281,7 +313,7 @@ def test_shots_that_go_on_are_not_struck_until_they_stop(tmp_path):
     say(3.0, proof(3))
     assert len(ws.events) == 1
     say(3.7, proof(4))
-    assert not ws.events and ws.phase == PEACE
+    assert not ws.events and ws.phase == CRISIS
 
 
 def test_a_world_saved_before_the_proofs_opens(tmp_path):

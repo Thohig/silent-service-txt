@@ -437,8 +437,9 @@ class WorldState:
         return acks, self.rev != rev or self._names(key) != names
 
     def _evidence(self, what: str) -> None:
-        """Två lugnande bevis stryker den äldsta lätta händelsen, i vilket hav den än hände, högst en per dygn (`bevis.strikes`)."""
-        if what != CALM or self.phase not in (PEACE, CRISIS):
+        """Två lugnande bevis stryker i krisen den äldsta lätta händelsen, i vilket hav den än hände, högst en per dygn
+        (`bevis.strikes`). Aldrig i fred: då kunde kriget komma tidigare (`sim/bevis.py`)."""
+        if what != CALM or self.phase != CRISIS:
             return
         self.calm += 1
         if strikes(self.calm, self.w, self.struck_w) and (row := struck(((e, e["sist"], e["vikt"]) for e in self.events), self.w)) is not None:

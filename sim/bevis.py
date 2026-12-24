@@ -9,7 +9,9 @@
   i det havet lite (`Readiness.ease`), ett skärpande höjer den lite, som skott i ett annat hav men mindre, och aldrig till patrullerna som
   pingar (`area.FAR_CAP`).
 - **Kriget tippas fortfarande bara av skotten** (`epok.tips`). Ett bevis är aldrig en händelse. `PAIR` lugnande bevis i världen
-  stryker den äldsta lätta händelsen, högst en per dygn (`strikes`): bilderna kan alltså skjuta upp ett skifte, aldrig orsaka det, och ett ensamt gör inget.
+  stryker i krisen den äldsta lätta händelsen, högst en per dygn (`strikes`): bilderna kan alltså skjuta upp kriget, aldrig orsaka det, och ett
+  ensamt gör inget. I fred stryks inget: kom krisen då av kalendern i stället för av skotten föll dygnets spärr före kriget
+  (`epok.tips`, `tipped_t`), och lugnande bilder gav ett tidigare krig.
 - **Radio Moskva** nämner det när minst `MENTION` bevis den dagen pekar åt samma håll: ett av inslagen som redan är inspelade läses först
   (`broadcast`, från `krisdagar.moscow`).
 - **De andra haven** får det genom lobbyn, som kamraternas bragder (`kamrater.Deed` med slaget `EVIDENCE`): bara att det lugnade eller
@@ -153,7 +155,7 @@ class EvidenceMixin:
             self.readiness.ease(world.time)
         elif here:
             self.readiness.hear(world.time, SHARP)
-        if ep.led or not calm:
+        if ep.led or not calm or ep.phase != "kris":
             return
         last = max((i.struck for i in ep.incidents if i.struck is not None and i.struck >= ep.phase_t), default=None)
         since = sum(1 for t, c in ep.evidence if c and t >= ep.phase_t and (last is None or t > last))
