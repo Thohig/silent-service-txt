@@ -225,7 +225,7 @@ class IceReport(Order):
 
 @dataclass(frozen=True)
 class GoToOpening(Order):
-    pass
+    no: int | None = None           # öppningens nummer på kortet; None: navigatören väljer
 
 
 @dataclass(frozen=True)

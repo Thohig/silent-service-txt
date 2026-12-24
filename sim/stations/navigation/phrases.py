@@ -420,6 +420,7 @@ PHRASES = {
     f"sjömil och det är is ovanför. " + _opening_words(d) + " Föreslår att vi går dit för en fix.",
     "nav.vak.none": lambda d: "Kapten, vi har ingen öppning i isen loggad som vi kan hitta igen. "
     "Vi får leta: isekolodet säger till när vi passerar en.",
+    "nav.vak.unknown": lambda d: f"Kapten, vi har ingen öppning {d['no']} på kortet.",
     "nav.vak.ack": lambda d: f"Går till öppning {d['no']}, bäring {fmt_course(d['bearing'])}, cirka "
     f"{d['range']} meter. Fart {kn(d['speed'])} knop" + (f", djup {d['depth']}" if d.get("depth") else "")
     + ".",
@@ -614,6 +615,7 @@ RU_PHRASES = {
     f"Кили бывают до сорока пяти метров. Предлагаю глубину {R.count(d['depth'], R.METER)}.",
     "nav.suggest.fix_vak": lambda d: f"{_NAV} Ошибка счисления {R.dec(d['sigma'], R.MILE)}, над нами "
     f"лёд. {_ru_opening(d)} Предлагаю идти туда и определиться.",
+    "nav.vak.unknown": lambda d: f"{R.CAPTAIN}, такой полыньи на карте нет.",
     "nav.vak.none": lambda d: f"{R.CAPTAIN}, полыней, которые можно найти снова, не отмечено. "
     "Будем искать, эхоледомер доложит.",
     "nav.vak.missed": lambda d: f"{R.CAPTAIN}, эхоледомер показывает толстый лёд. Полынью "

@@ -253,6 +253,29 @@ def test_vak_goes_back_to_a_small_opening_we_just_passed():
     assert nav.vak is small
 
 
+def test_an_opening_is_ordered_by_its_number_on_the_chart():
+    """Kortet på engelska visar O1 och O2, och navigatören säger "opening 2": de är samma öppning, också i ordern."""
+    from sim import en, phrases
+    g, reports = _arctic(1)
+    nav = g.station(NavigationStation)
+    x, y = nav.est_x, nav.est_y
+    for k in (1, 2):                                    # två öppningar, den andra längre bort
+        for i, th in enumerate([3.0] + [0.0] * 12 + [3.0]):
+            nav.icemap.on_sounding(IceSoundingObs(g.now - 200 * k + 5 * i, x, y - (k * 1000 + i * 15) * M, th, 0.89 * th))
+    a, b = nav.icemap.openings[-2:]
+    for o in (a, b):
+        for order in (f"O{o.no}", f"go to opening {o.no}"):
+            nav.vak = None
+            g.command(order)
+            assert nav.vak is o
+    nav.vak = None
+    g.command("O99")
+    assert nav.vak is None
+    labels = [m.label for m in g.chart().items if getattr(m, "style", "") == "opening"]
+    assert f"Ö{b.no}" in " ".join(labels)
+    assert all(en.tr(s)[:2] == "O" + s[1] for s in labels) and en.tr("Ö") == "O"
+
+
 def test_vak_takes_the_opening_that_was_good_a_minute_ago():
     """Maskin föreslog en öppning; på de sekunder kaptenen tänkte blev den 'dålig'. Vak går ändå dit."""
     m = IceMap()

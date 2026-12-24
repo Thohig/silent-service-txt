@@ -175,13 +175,20 @@ class IceMixin:
             "opening": self.opening_data(o) if o else None},
             quality=o.quality(self.now) if o else None)
 
-    def _go_to_opening(self) -> None:
+    def _go_to_opening(self, no: int | None = None) -> None:
         s = self.ship
+        named = None if no is None else next((o for o in self.icemap.candidates(self.now) if o.no == no), None)
+        if no is not None and named is None:
+            self.say("nav.vak.unknown", {"no": no})
+            return
         self._vak_tries = self._vak_hits = 0
         self._ice_stop = False
         if isinstance(self.steer, Lead):
             self.steer.dive = ""               # kaptenens `vak` går före: sökandet väntar, och går inte ur öppningen när båten går ned
         cur = self.icemap.current
+        if named is not None and named is not cur:
+            self._steer_for(named)
+            return
         if cur is not None and not cur.open and cur.length_m < MIN_SURFACE_LEN_M and \
                 s.speed <= VAK_MEASURE_KN + 0.3:
             # nästan stilla under en liten bit nyis (isen har drivit in över oss): den går varken att bryta

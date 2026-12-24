@@ -85,7 +85,7 @@ export class Ordbok {
     }
     if (text.startsWith("· ")) return this.punkten(text, "· ", "");
     if (text.endsWith(" ·")) return this.punkten(text, "", " ·");
-    if (text.length === 1) return [text, true];       // ett tecken på kortet eller i loggen: "P", "Ö"
+    if (text.length === 1) return [text, true];       // ett tecken på kortet eller i loggen: "P"
     if (text.includes("\n")) return this.dokument(text);
     const halv = this.monstret(text);                 // ett mönster som har allt; annars delarna först
     if (halv?.[1]) return halv;

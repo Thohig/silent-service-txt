@@ -161,6 +161,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         CommandSpec(r"isekolod|isläge|islage", lambda m: IceReport(), "isekolod"),
         CommandSpec(r"vak|gå till vaken|ga till vaken|öppning|oppning|till öppningen",
                     lambda m: GoToOpening(), "vak"),
+        CommandSpec(r"(?:vak|öppning|oppning) (\d+)", lambda m: GoToOpening(int(m[1]))),     # "opening 2", "O2" (sim/en/order.py)
         CommandSpec(r"(?:gå till |ga till |kurs mot |mot )?(?:drivstationen|stationen|nord-?7)",
                     lambda m: GoToStation(), "drivstationen"),
         CommandSpec(r"(?:sök|sok|leta|leta efter) (?:en )?(?:råk|rak)(?:en)?", lambda m: SearchLead()),    # inte i handboken: den står i klientens ord.json, och navigatören föreslår ordern
@@ -690,8 +691,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 self._start_bottom_fix()
             case IceReport():
                 self._ice_report()
-            case GoToOpening():
-                self._go_to_opening()
+            case GoToOpening(no=no):
+                self._go_to_opening(no)
             case GoToStation():
                 self._go_to_station()
             case SearchLead():

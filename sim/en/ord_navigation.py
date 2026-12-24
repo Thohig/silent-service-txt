@@ -61,7 +61,8 @@ ORD: dict[str, str] = {
     "periskop uppe": "periscope up", "radar uppe": "radar up", "antenn uppe": "antenna up",
     # sjökortet och djupprofilen
     "besticket osäkert {n} nm, senaste fix {n}": "DR good to {} nm, last fix {}", "{} ±{n} nm": "{} ±{} nm",
-    "Ö{n} dålig": "Ö{} poor", "Ö{n} osäker": "Ö{} fair", "Ö{n} god": "Ö{} good", "Ö{n} säker": "Ö{} firm",
+    "Ö": "O", "Ö{n}": "O{}",        # isens öppningar: navigatören säger "opening 2"
+    "Ö{n} dålig": "O{} poor", "Ö{n} osäker": "O{} fair", "Ö{n} god": "O{} good", "Ö{n} säker": "O{} firm",
     "yta": "surface", "provdjup": "test depth", "krossdjup": "crush depth",
     "{} sjönk {}": "{} sank {}", "{}: {} bäringar sedan {}": "{}: {} bearings since {}",
     "{} handelsfartyg, {n} kn": "{} merchant, {} kn", "{} osäker, {n} kn": "{} fair, {} kn",

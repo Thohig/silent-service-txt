@@ -84,7 +84,7 @@ class Ordbok:
             if text.startswith(fore) and text.endswith(efter):
                 ut, brist = self.tr(text[len(fore):len(text) - len(efter)])
                 return fore + ut + efter, brist
-        if len(text) == 1:                              # ett tecken på kortet eller i loggen: "P", "Ö"
+        if len(text) == 1:                              # ett tecken på kortet eller i loggen: "P"
             return text, ()
         if "\n" in text:
             return self._dokument(text)

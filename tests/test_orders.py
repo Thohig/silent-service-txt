@@ -123,7 +123,7 @@ WITH_NUMBERS = (
     "tid 5", "kurs 090", "kurs 4,5", "styrbord 30", "fart 5", "fart 5,5 knop", "back 2", "kurs -5", "djup 60 m", "anfall s-1", "anfallsläge s-1", "följ s1",
     "periskop s-1", "periskop 90", "vrid periskop s 1", "vrid periskop 90", "sänd rapport om s-1", "rapportera s-1", "begär omplacering b-130", "s-1", "läge s-1",
     "plott s-1", "eld s-1", "eld tub 1 mot s-1", "eld tub 1 kurs 90", "ladda tub 7 set-53", "skjutlösning s-1", "eld tub 1-2 mot s-1", "salva s-1",
-    "kapa tråden tub 1", "tid till 19.30", "direktiv följ s-1", "väck mig 7", "lägg 12", "slå 3", "signalera s-1", "signalera b-130")
+    "kapa tråden tub 1", "tid till 19.30", "direktiv följ s-1", "väck mig 7", "lägg 12", "slå 3", "signalera s-1", "signalera b-130", "vak 2")
 
 
 def test_digits_of_other_alphabets_are_an_order_the_crew_does_not_understand():

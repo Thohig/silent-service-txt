@@ -428,6 +428,7 @@ PHRASES = {
     + ("We're giving up the opening." if d["what"] == "opening" else "We're leaving the search for the lead for now."),
     "nav.vak.none": lambda d: "Captain, we have no opening in the ice logged that we can find again. We'll have to search: "
     "the ice sounder will tell us when we pass one.",
+    "nav.vak.unknown": lambda d: f"Captain, we have no opening {d['no']} on the chart.",
     "nav.vak.ack": lambda d: f"Going to opening {d['no']}, bearing {fmt_course(d['bearing'])}, about {d['range']} meters. "
     f"Speed {knots(d['speed'])}" + (f", depth {d['depth']}" if d.get("depth") else "") + ".",
     "nav.vak.here": lambda d: f"We're under the opening now, {tr(d['kind'])}. Stopping.",

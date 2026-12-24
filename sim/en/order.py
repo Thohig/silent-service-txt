@@ -101,6 +101,7 @@ ORDER: list[tuple[str, object]] = [
     (r"(?:take an )?ice sounding|ice picture|upward sounder|ice", "isekolod"),
     (r"(?:search|look) for (?:a |the )?lead|search lead", "sök råk"),
     (r"(?:go to |make for )?(?:the )?(?:polynya|lead|opening)", "vak"),
+    (r"(?:(?:go to|make for|course for|course to|steer for|head for) )?(?:(?:the )?(?:polynya|lead|opening) |o\s*-?\s*)(\d+)", r"vak \1"),
     (r"(?:go to |course for |make for )?(?:the )?(?:drift station|north-?7)", "drivstationen"),
     (rf"attack(?: position)?(?: (?:on|at))?\s+{S}", r"anfall \1"),
     (r"(?:go to |to )?(?:the )?waiting position", "väntläget"),

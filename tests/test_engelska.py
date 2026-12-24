@@ -78,7 +78,7 @@ ORDERNA = {
     "make depth 100 meters": "djup 100", "periscope depth": "periskopdjup",
     "antenna depth": "antenndjup", "surface": "ytläge", "take her up": "ytläge", "take a fix": "fix",
     "star sight": "stjärnfix", "bottom fix": "bottenfix", "where are we?": "position", "current": "ström",
-    "sounding": "ekolod", "ice picture": "isekolod", "go to the polynya": "vak", "drift station": "drivstationen",
+    "sounding": "ekolod", "ice picture": "isekolod", "go to the polynya": "vak", "opening 2": "vak 2", "O2": "vak 2", "go to O2": "vak 2", "lead 12": "vak 12", "drift station": "drivstationen",
     "go to the drift station": "drivstationen", "attack S-1": "anfall S-1", "attack position s-1": "anfall S-1",
     "waiting position": "väntläget", "go to the waiting position": "väntläget", "fairway": "farleden",
     "pilot out": "farleden", "trail S-1": "följ S-1", "course for the anchorage": "kurs mot ankarplatsen",
@@ -249,7 +249,7 @@ def test_the_dictionary_is_english_and_each_text_stands_once():
         for sv, e in importlib.import_module(f"sim.en.ord_{m}").ORD.items():
             assert sv not in sedda, (sv, m, sedda[sv])
             sedda[sv] = m
-            en_ = e.replace('Ö{}', '').replace('Språk', '').replace('one meter', '')      # vakens beteckning, språkvalets rad
+            en_ = e.replace('Språk', '').replace('one meter', '')      # språkvalets rad
             assert sv.replace('{n}', '{}') == e or not svenska(en_), (m, sv, e)     # lika: "VI {n}", namn, ryska
             assert sv.count("{") == e.count("{"), (m, sv, e)
 

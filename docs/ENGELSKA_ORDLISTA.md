@@ -58,6 +58,7 @@ första engelska formen är den som står i handboken och i "Menade ni …?"; re
 | `ekolod`, `loda` | `sounding`, `fathometer`, `take a sounding` | **Inte `sound`:** gränssnittets ljudord (`ljud` ⇒ `sound`) |
 | `isekolod`, `isläge` | `ice sounding`, `ice picture`, `upward sounder` | – |
 | `vak`, `gå till vaken`, `öppningen` | `polynya`, `go to the polynya`, `lead`, `opening` | – |
+| `vak 2` (Ö2 på kortet) | `opening 2`, `O2`, `go to O2` | O2 på kortet, "opening 2" i rapporterna |
 | `drivstationen`, `nord-7` | `drift station`, `north-7`, `go to the drift station` | **Inte `station` ensamt:** förväxlas med stationerna och `battle stations` |
 | `anfall S-1`, `anfallsläge S-1` | `attack S-1`, `attack position S-1` | – |
 | `väntläget`, `gå till väntläget` | `waiting position`, `go to waiting position` | **Inte `wait`:** det betyder avvakta, alltså `nej` |
