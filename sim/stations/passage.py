@@ -134,6 +134,12 @@ class PassageStation(Station):
         """Läser kaptenen som just gått in den hemliga ordern än? Då när stabens första radiogram får komma, annars None."""
         return self.orders_t if self.orders_t is not None and self.now < self.orders_t else None
 
+    def orders_waiting(self) -> bool:
+        """Väntar en hemkallelse eller en order om ett annat område på att han läst klart? Telegrammet säger vilken: vi vet bara att
+        staben söker oss."""
+        may_wait = getattr(self.game.scenario.theatre, "order_may_wait", None)
+        return self.reading() is not None and may_wait is not None and self.game.scenario.theatre.assignment(self.own).stands
+
     # --- läget ------------------------------------------------------------------
     def _here(self) -> str | None:
         """Områdets nyckel, som ordern säger den (None: inget av världens områden)."""
@@ -499,8 +505,9 @@ class PassageStation(Station):
         if self.on_leg() and not self.at_line():    # ett ben på gång: kursen tillbaka när det är klart, vid linjen genast
             return
         order, speed = nav.exit_order(course, dist)
-        if speed is None and st.ordered_speed < 1:
-            order, speed = f"{order}, fart {START_KN}", START_KN
+        kn = min(START_KN, int(self.own.max_speed()))   # på smygmotorn 5: "fart 8" nekas där, och båten låg kvar utan fart
+        if speed is None and st.ordered_speed < 1 and kn >= 1:
+            order, speed = f"{order}, fart {kn}", kn
         if speed is None and abs(angle_diff(course, st.ordered_course)) <= COURSE_OFF:
             return
         self.suggest("passage_course", "passage.suggest.course",

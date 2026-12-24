@@ -543,7 +543,7 @@ def test_the_order_that_stood_is_given_at_once_after_a_rebuilding_with_time_to_o
     assert len(texts) == 1
     brief = next(r.text for r in reports if r.type == "brief.patrol")
     assert "tills staben kallar hem oss" not in brief                       # genomgången säger inte emot telegrammet
-    assert ("har kallat hem oss" if order == "recall" else "vidare till Firth of Clyde") in brief
+    assert "nya order kommer strax" in brief
     if order == "recall":
         assert g.recalled() and g.boat.id in g.world.mission["recalled_boats"] and "ÅTERVÄND" in texts[0]
     else:
