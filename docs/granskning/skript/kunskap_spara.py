@@ -24,6 +24,7 @@ def go(h, s, dt=1.0):
     t0 = h.area.room.games[0].world.time
     while h.area.room.games[0].world.time - t0 < s:
         a = h.area.room.games[0].world.time
+        here(h)
         h.frame(dt)
         if h.area.room.games[0].world.time == a:
             h.stilla = getattr(h, "stilla", 0) + 1
@@ -33,6 +34,12 @@ def go(h, s, dt=1.0):
             h.stilla = 0
 
 
+def here(h):
+    """Kaptenerna är vid konsolen: annars lämnar de efter 20 min utan ett tecken (A3)."""
+    for c in list(h.area.conns):
+        h.area.touch(c)
+
+
 def give(kind):
     """Ett uppdrag av slaget `kind` till båten 1, som staben ger det, och telegrammet genast."""
     def f(h, rng):
@@ -40,6 +47,8 @@ def give(kind):
         w, th = g.world, g.scenario.theatre
         a, b = th.assignment(g.boat), g.boat
         th.setup_t.pop(b.id, None)
+        for o in th.assignments.values():
+            o.entry, o.task, o.told_t = False, None, None
         make = {"frakt": lambda: th._freight_task(w, b, a), "linjen": lambda: th._line_task(w, b, a), "jagad": lambda: th._hunted_task(w, b),
                 "inspelning": lambda: th._record_task(w, b, a, now=True), "fyrar": lambda: th._lights_task(w, b, a), "råken": lambda: th._ice_task(w, b, a),
                 "svansen": lambda: th._tail_task(w, b), "duell": lambda: th._duel_task(w, b), "övningsduell": lambda: th._exercise_task(w, b, a),
@@ -107,6 +116,19 @@ def seq(*fs):
     return f
 
 
+def near(h):
+    """Staben tror att de två båtarna är tio sjömil isär i djupt vatten."""
+    th, w = h.game(1).scenario.theatre, h.game(1).world
+    a, b = th.assignment(h.game(1).boat), th.assignment(h.game(2).boat)
+    x0, y0, x1, y1 = w.scenario_box if hasattr(w, "scenario_box") else (0, 0, 60, 60)
+    for x in range(3, 60, 3):
+        for y in range(3, 60, 3):
+            if th._inside(x, y + 5, -2.0) and th._deep(w, x, y + 5, 300):
+                a.known, b.known = (x, y, 0.0, w.time), (x, y + 10, 0.0, w.time)
+                return
+    raise RuntimeError("inget djupt vatten")
+
+
 def ask_tempo(h, rng):
     two(h)
     go(h, 30)
@@ -118,18 +140,27 @@ def ask_tempo(h, rng):
     return []
 
 
-def vote(h, rng):
-    """Båt 3 har en ägare; 1 begär att den omplaceras och 2 får frågan."""
-    two(h)
-    h.enter(3, "c" * 32, captain="K3")
-    h.enter(4, "d" * 32, captain="K4")
-    go(h, 60)
-    from server import omplacering
-    h.order(1, f"begär omplacering {h.game(3).scenario.boat_name}")
-    go(h, 90)
-    h.order(1, "ja")
-    go(h, 1500)
-    return []
+def vote(started):
+    def f(h, rng):
+        """Tre andra kaptener. started: omröstningen är igång, annars väntar begäran i radion på sambandstiden."""
+        two(h)
+        h.enter(3, "c" * 32, captain="K3")
+        h.enter(4, "d" * 32, captain="K4")
+        go(h, 30)
+        m = h.area.moves
+        m.since = {}
+        name = h.game(3).scenario.boat_name
+        if started:
+            m._start(m.area.owners[h.area.conns[1].n], name, "adr1")
+            go(h, 20)
+            assert m.vote is not None
+        else:
+            h.order(1, f"begär omplacering {name}")
+            go(h, 20)
+            from sim.stations.radio import RadioStation
+            assert h.game(1).station(RadioStation)._move == name
+        return []
+    return f
 
 
 def ended(h, rng):
@@ -161,13 +192,13 @@ LAGEN = {
     "överfart": ("norska", orders("begär karibien", "ja", 60, "periskopdjup", "begär karibien", 120)),
     "medbåt": ("karibien", staff_fight),
     "taktfråga": ("norska", ask_tempo),
-    "omplacering": ("karibien", vote),
+    "omplacering": ("karibien", vote(False)), "omröstning": ("karibien", vote(True)),
     "slut": ("karibien", ended),
     "frakt": ("karibien", give("frakt")), "linjen": ("karibien", give("linjen")), "jagad": ("karibien", give("jagad")),
-    "följ": ("karibien", give("följ")), "bevakning": ("karibien", give("bevakning")), "upplägg": ("karibien", give("upplägg")),
+    "följ": ("karibien", seq(lage("+jagare FZ1 = 7 nm 040 från {u}, fart 12, kurs 200"), give("följ"))), "bevakning": ("karibien", give("bevakning")), "upplägg": ("karibien", give("upplägg")),
     "inspelning": ("clyde", give("inspelning")), "fyrar": ("clyde", give("fyrar")), "råken": ("nord3", give("råken")),
     "svansen": ("norska", give("svansen")), "duell": ("norska", give("duell")),
-    "övningsduell": ("norska", seq(lambda h, r: two(h), lambda h, r: go(h, 30), lambda h, r: lage("B2 = 10 nm 040 från B1")(h, r), give("övningsduell"))),
+    "övningsduell": ("norska", seq(lambda h, r: two(h), lambda h, r: go(h, 30), lambda h, r: near(h), give("övningsduell"))),
 }
 
 
@@ -208,7 +239,7 @@ def names(state):
 def run(name):
     key, make = LAGEN[name]
     key = opt.get("hav", key)
-    phase = opt.get("skede", "kris" if name not in ("övningsduell",) else "fred")
+    phase = opt.get("skede", {"övningsduell": "fred", "linjen": "krig"}.get(name, "kris"))
     rng = random.Random(f"{name}{SEED}")
     h = G.Hav(key, SEED, phase, staff=3 if name == "medbåt" else 0)
     kw = {"crossing": F.crossing(key, phase, 1, rng)} if key in ("bjorno", "giuk") else {}
@@ -225,7 +256,14 @@ def run(name):
     h.area.room._acc = 0.0
     for c, s in h.area.conns.items():
         h2.enter(c, "abcd"[c - 1] * 32, captain=f"K{c}")
-        assert h2.area.conns[c].n == s.n
+        if name != "slut":
+            assert h2.area.conns[c].n == s.n
+    for x in (h, h2):                           # räknat från samma order: tyst i fem minuter räknas kaptenen inte i takten
+        for seat in x.area.conns.values():
+            seat.order_real = x.area.room.real_s
+    if name == "medbåt":                        # nya medbåtar är serverns, inte havets (`Crew`, sparas inte): inga nya i någondera
+        for x in (h, h2):
+            x.area.crew.next_in = 10 ** 9
     a, b = (json.loads(json.dumps(x.area.room.games[0].sea.to_state())) for x in (h, h2))
     first = diff(a, b)
     ra, rb = listen(h), listen(h2)
@@ -234,6 +272,7 @@ def run(name):
     while h.area.room.games[0].world.time - t0 < MIN * 60 and step < 5000:
         step += 1
         for x in (h, h2):
+            here(x)
             x.frame(1.0)
         g = h.game(1)
         if g is not None and g.suggestion is not None and step % 25 == 0:

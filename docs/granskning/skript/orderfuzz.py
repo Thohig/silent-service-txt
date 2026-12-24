@@ -135,7 +135,6 @@ def setup(mode, h, rng):
                 print("läge:", type(e).__name__, e)
         return ["starpom har befälet", "gå hytten"] if mode == "larmhytt" else []
     if mode == "botten":
-        bottom = g.world.env.bottom_depth(g.boat.state.x, g.boat.state.y) if hasattr(g.world.env, "bottom_depth") else None
         return ["fart 2, botten", "ja"]
     if mode == "yta":
         return ["ytläge"]

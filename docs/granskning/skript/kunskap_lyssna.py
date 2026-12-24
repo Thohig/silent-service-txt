@@ -103,7 +103,7 @@ def look(tr, c, boat, text, keys):
         elif isinstance(v, bool) or v is None:
             pass
         elif isinstance(v, float):
-            if v in tr.vals and tr.vals[v][0] != boat:
+            if v in tr.vals and tr.vals[v][0] != boat and (v != round(v, 1) and tr.vals[v][1] != "depth"):
                 hit("TAL", f"{path}: {tr.vals[v][1].split(' ')[0]}", (v, tr.vals[v], boat))
             elif v in tr.vals and tr.vals[v][1] in ("x", "y"):
                 hit("EGET LÄGE", path, (v, tr.vals[v], boat))

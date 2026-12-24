@@ -44,6 +44,15 @@ if vem == "medbat":
     w.mission.setdefault("staff_boats", []).append(g.sea.games[1].boat.id)
 g.sea.wake(1, fresh=True)
 him = g.sea.games[1].boat
+if a.get("vila"):          # vi loggar ut strax efter ordern och kommer tillbaka efter så många sekunder
+    tick(60)
+    g.sea.rest(0)
+    print("   vilar från t =", w.time, "uppdraget:", a1.task is task, a1.done[-1:])
+    tick(int(a["vila"]))
+    g.sea.wake(0)
+    tick(30)
+    print("   vaknar vid t =", w.time, "uppdraget kvar:", a1.task is task, a1.done[-1:])
+    sys.exit()
 for v in task.targets:
     x, y = him.state.x, him.state.y
     him.state.x, him.state.y = v.state.x + 0.6, v.state.y
