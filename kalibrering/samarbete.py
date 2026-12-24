@@ -25,7 +25,7 @@ from varld import END_W, PHASE_W, Captain  # noqa: E402
 from sim import medbatar, samarbete  # noqa: E402
 from sim.area import AREAS  # noqa: E402
 from sim.botkapten import Botkapten  # noqa: E402
-from sim.events import ReportDelivered  # noqa: E402
+from sim.events import Relocated, ReportDelivered  # noqa: E402
 from sim.game import Game  # noqa: E402
 from sim.geo import distance  # noqa: E402
 from sim.kamrater import SOLVED  # noqa: E402
@@ -55,6 +55,7 @@ def games_in(area, seed, phase):
         x, y = a.x + r * math.sin(c), a.y + r * math.cos(c)
         if th._inside(x, y, -3.0) and th._deep(sea.world, x, y, 120.0) and \
                 all(distance(x, y, v.state.x, v.state.y) > 6 for v in sea.world.enemy_ships):
+            games[1].bus.publish(Relocated(games[1].now, x - b.x, y - b.y))      # besticket följer med, som i `Sea.wake`
             b.x, b.y = x, y
             break
     sea.wake(1, fresh=True, stay=True)

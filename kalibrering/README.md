@@ -1000,6 +1000,23 @@ Minuterna mot sanningen i samma sekund (`sant_min`: tiden till 1,5 nm i farten d
 var det sanna minst dubbelt så långt, eller fartyget på väg bort, i 13 av 23: därför sägs ett spann (1σ). Sanningen ligger inom det i 14 av 23, minst
 dubbelt så långt bort som det senaste i 5. 37 larm i de korta och 7 i haven sades som osäkra. Konvojens jagare girar: farten mot oss just nu är inte medelfarten.
 
+## Gemensamma uppdrag
+
+`samarbete.py` ställer stabens fråga direkt efter 15 min patrull till två båtar 12–18 nm isär i Karibien (mäts om, siffrorna kommer här).
+
+`tillsammans.py`, två och tre ja-botar i samma hav, 4 h, frön 101–106, före (2b14a90) ⇒ efter:
+
+| | förluster | råd per timme | jagade |
+|---|---|---|---|
+| 2 båtar, fred (48 båttimmar) | 0 ⇒ 0 | 11,2 ⇒ 11,7 | 27,6 ⇒ 24,9 % |
+| 3 båtar, fred (72) | 0 ⇒ 0 | 12,1 ⇒ 12,1 | 18,3 ⇒ 23,0 % |
+| 2 båtar, krig (48) | 0 ⇒ 0 | 11,4 ⇒ 11,4 | 36,4 ⇒ 36,4 % |
+| 3 båtar, krig (72) | 0 ⇒ 0 | 11,2 ⇒ 11,2 | 33,0 ⇒ 33,0 % |
+
+I krig avslutades ingen fråga på 120 båttimmar, och siffrorna är desamma som före: staben frågar bara när båda är utan uppgift vid sambandstiden, inom 28 nm.
+I fred avslutades tre på 120 båttimmar (en löst, två utan svar i tid). Utan medbåtar är de gemensamma uppdragen alltså ovanliga. Plottet sade en gång att en
+ubåt kunde vara en av våra, och ingen båt såg en annan i ytläge, så lampan är bara provad i testerna.
+
 ## Siffrorna
 
 **Medbåtarna (M10.2–M10.3, 2026-12-23).** `varld.py takt timmar=8 botar=ja,verktyg skede=fred,krig medbatar=0,3` i Actions, på version 6
