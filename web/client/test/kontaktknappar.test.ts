@@ -7,7 +7,7 @@ import type { ContactRow, StatusSnapshot } from "../src/kontrakt";
 import { Spelskarm } from "../src/skarm";
 import { Spel } from "../src/spel";
 import { Tal } from "../src/tal";
-import { utanSkjutlage } from "../src/vyer/kontaktknappar";
+import { Kontaktknappar, utanSkjutlage } from "../src/vyer/kontaktknappar";
 
 const k = (designation: string, o: Partial<ContactRow> = {}): ContactRow => ({ _typ: "ContactRow", designation, kind: "threat",
   classification: "jagare", class_quality: 2, held: true, bearing: 45, bearing_age_s: 0, range_nm: null,
@@ -165,4 +165,10 @@ describe("orderna", () => {
     s.knapp("losning").click();
     expect(s.order).toEqual([]);
   });
+});
+
+it("telefonens sonar får kontaktens knappar utan lampan: platsen är reserverad och vattenfallet flyttar sig aldrig", () => {
+  const vag = { ge: () => true } as unknown as ConstructorParameters<typeof Kontaktknappar>[0];
+  expect(new Kontaktknappar(vag, null, false).el.querySelectorAll(".orderknapp")).toHaveLength(4);
+  expect(new Kontaktknappar(vag, null).el.querySelectorAll(".orderknapp").length).toBeGreaterThan(4);
 });

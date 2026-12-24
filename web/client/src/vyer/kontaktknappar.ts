@@ -25,7 +25,8 @@ export class Kontaktknappar {
   private alla: readonly ContactRow[] = [];
   private uppe = false;
 
-  constructor(vag: Klickorder, kolumner: number | null) {
+  /** lampa: signallampans knappar också. Inte där platsen är reserverad (telefonens sonar): där flyttar de bilden. */
+  constructor(vag: Klickorder, kolumner: number | null, lampa = true) {
     const s = () => this.rad?.designation ?? "";
     const om = (id: string, ord: string, order: string, skal?: (s: StatusSnapshot, r: ContactRow) => string | null): Knapp => ({
       ...fast(id, ord, ""),
@@ -40,7 +41,7 @@ export class Kontaktknappar {
       om("skjutlage", "Skjutläge", "anfall ", (_, r) => utanSkjutlage(r, this.alla)),
     ] };
     const lampan: Grupp = { namn: "Signallampan", knappar: lampknappar(() => this.rad, () => this.uppe) };
-    this.knappar = new Knappar(vag, true, [grupp, lampan]);
+    this.knappar = new Knappar(vag, true, lampa ? [grupp, lampan] : [grupp]);
     if (kolumner === null) {
       this.el = this.knappar.el;
       return;

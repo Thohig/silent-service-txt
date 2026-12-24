@@ -1002,7 +1002,20 @@ dubbelt så långt bort som det senaste i 5. 37 larm i de korta och 7 i haven sa
 
 ## Gemensamma uppdrag
 
-`samarbete.py` ställer stabens fråga direkt efter 15 min patrull till två båtar 12–18 nm isär i Karibien (mäts om, siffrorna kommer här).
+`samarbete.py` ställer stabens fråga direkt efter 15 min patrull till två båtar 12–18 nm isär i Karibien. Frön 101–108, som inte användes när
+reglerna ställdes in (2026-12-24, åtta frön per ruta: små skillnader säger inget). Löst av åtta:
+
+| | ja och ja | ja och medbåt | ja och en som loggar ut | ensam, vanligt uppdrag |
+|---|---|---|---|---|
+| vakten (fred, ja-boten) | 8 | 8 | 8 | – |
+| avledningen (krig, ja-boten) | 1 (3 utan mål) | 2 (3 utan mål) | 1 (3 utan mål) | 2 |
+| konvojen (krig, verktygsboten) | 1 | 0 | 0 | 0 |
+
+- **Vakten** fungerar: med två båtar klarades båda posterna i alla spel, och den som blir ensam klarar sin.
+- **Avledningen** syns inte hjälpa: 4 av 12 avgjorda är lösta med någon form av sällskap mot 2 av 7 ensam. Avledaren hann sända i 2 av de 8 avgjorda
+  där den var kvar, i de andra var målets del redan slut och avledningen ställdes in.
+- **Konvojen** är svår för botarna, också ensamma. Spanaren rapporterade den i 3 av 8 (två spelare) och 2 av 8 (medbåt), men skottet kom en gång.
+- Inga förluster i någon ruta. Kaptener som väntar in varandra kan göra det bättre än botarna, som inte känner till varandra; det är inte mätt.
 
 `tillsammans.py`, två och tre ja-botar i samma hav, 4 h, frön 101–106, före (2b14a90) ⇒ efter:
 
