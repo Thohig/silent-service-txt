@@ -28,7 +28,7 @@ full, and the crew never offers to fire.
 | Search | `situation` · `S-1` (the plot's solution) · `periscope` · `periscope S-3` · `radar` · `active sonar` (gives the range, and gives us away) · `photograph` |
 | Weapons | `torpedo room` · `load tube 7 SET-53` · `fire at S-1` · `salvo S-1` · `fire tube 1 course 045` · `cut the wire` · `decoy` |
 | Radio | `send report` · `send short report` · `monitor traffic` · `radio moscow` · `request mission` · `request clyde` |
-| Together | `staff yes` · `staff no` (the staff's question about a joint mission) · `signal B-59 hunted` (by radio; also `need help`, `coming to you`, `convoy in sight`, `attacking`, `keep clear`, `done`, `thanks`) · `signal S-3` (the signal lamp, both boats on the surface) · `signal B-59 off` |
+| Together | `staff yes` · `staff no` (the staff's question about a joint mission) · `signal B-59 hunted` (by radio; the other words are need help, coming to you, convoy in sight, attacking, keep clear, done and thanks) · `signal S-3` (the signal lamp, both boats on the surface) · `signal B-59 off` |
 | Boat | `creep motor` · `turbine` · `ventilate` · `emergency blow` · `trim the boat` · `hover` · `pump the bilges` · `repair rudder` |
 | Time | `time 1` · `time 5` · `time 10` · `time 60` (only while the starpom has the conn) |
 | Cabin | `starpom has the conn` · `I have the conn` · `status report` · `answer` · `time to radio schedule` · `carry on` · `directive post` · `directive trail S-1` · `directive silent` · `directive call danger` |
