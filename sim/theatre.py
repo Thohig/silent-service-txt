@@ -519,4 +519,5 @@ def task_summary(world: World, boat: str | None = None) -> dict | None:
         tasks = [t for t in tasks or [] if t.get("boat") == boat]
         sunk = [s for s in sunk if s.get("boat") == boat]
         df = world.mission.get("by_boat", {}).get(boat, {}).get("war_df", 0)
-    return {"tasks": list(tasks or []), "sunk": len(sunk), "tons": sum(s["tons"] for s in sunk), "df": df}
+    # båtens id är sanningens (`OWN13`): det stannar här och följer aldrig med till kaptenen
+    return {"tasks": [{k: v for k, v in t.items() if k != "boat"} for t in tasks or []], "sunk": len(sunk), "tons": sum(s["tons"] for s in sunk), "df": df}

@@ -210,3 +210,14 @@ def test_a_full_disk_does_not_stop_the_world_from_starting_over(tmp_path, monkey
     a.save()                                                    # disken går att skriva igen
     b = omrade.Area("karibien", path, seed=9, now=0.0)
     assert b.epoch == 2 and b.room.seed == a.room.seed
+
+
+# ------------------------------------------------------------------ L13: slutrapporten bär inte sanningens id på den egna båten
+def test_the_final_report_does_not_carry_the_boats_true_id():
+    from types import SimpleNamespace
+
+    from sim.theatre import task_summary
+    task = {"n": 1, "kind": "anfall", "result": "utförd", "boat": "OWN13"}
+    w = SimpleNamespace(mission={"war_tasks": [task, {**task, "n": 2, "boat": "OWN14"}], "war_sunk": []})
+    assert task_summary(w, boat="OWN13")["tasks"] == [{"n": 1, "kind": "anfall", "result": "utförd"}]
+    assert task["boat"] == "OWN13"                              # staben vet fortfarande vems uppgiften är
