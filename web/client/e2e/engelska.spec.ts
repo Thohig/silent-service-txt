@@ -2,6 +2,7 @@
 // språket går att byta mitt i spelet: samma båt, och rummet får veta det.
 import { expect, test } from "@playwright/test";
 import { HYTTEN, fejkvarld, FEJK } from "./fejkvarld";
+import { SERVER_PORT } from "../playwright.config";
 import { DOD_SERVER } from "./hjalp";
 import { klippta } from "./klippt";
 import { GA_IN } from "./menyn";
@@ -70,3 +71,39 @@ for (const [bredd, hojd] of [[1280, 720], [1600, 1000]] as const) {
     en.forEach((n, i) => expect(n, `vy ${i}`).toBeLessThanOrEqual(sv[i]!));
   });
 }
+
+/** En talsyntes som antecknar vad som sägs, med en svensk och en brittisk röst; utan navigator.webdriver, som annars tystar talet. */
+function talsyntes(): void {
+  const sagt: { text: string; lang: string; rost: string | undefined }[] = [];
+  Object.assign(window, { sagt });
+  const rost = (name: string, lang: string) => ({ name, lang, localService: true, default: false, voiceURI: name });
+  const roster = [rost("Alva", "sv-SE"), rost("Daniel", "en-GB")];
+  Object.defineProperty(navigator, "webdriver", { get: () => false });
+  Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class { onend: (() => void) | null = null; lang = ""; voice: { name: string } | null = null;
+    constructor(readonly text: string) {} } });
+  Object.defineProperty(window, "speechSynthesis", { value: { getVoices: () => roster, cancel() {}, addEventListener() {},
+    speak(u: { text: string; lang: string; voice: { name: string } | null; onend: (() => void) | null }) {
+      sagt.push({ text: u.text, lang: u.lang, rost: u.voice?.name });
+      setTimeout(() => u.onend?.(), 20);
+    } } });
+}
+
+test("besättningen talar engelska med en engelsk röst, från den riktiga servern", async ({ page }) => {
+  await page.addInitScript(talsyntes);
+  await page.goto(`/?sprak=en&server=${encodeURIComponent(`ws://127.0.0.1:${SERVER_PORT}`)}&omrade=clyde`);
+  const rad = page.getByRole("textbox").first();
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
+  await rad.press("Enter");
+  await rad.press("Enter");
+  await expect(page.locator(".fjarrskrivare")).toHaveCount(0);
+  for (const o of ["speech all", "course 090"]) {
+    await rad.fill(o);
+    await rad.press("Enter");
+  }
+  const sagt = () => page.evaluate(() => (window as unknown as { sagt: { text: string; lang: string; rost: string }[] }).sagt);
+  await expect.poll(async () => (await sagt()).map((x) => x.text).join(" "), { timeout: 30_000 }).toMatch(/course zero niner zero/i);
+  for (const x of await sagt()) {
+    expect([x.text, x.rost, x.lang.slice(0, 2)]).toEqual([x.text, "Daniel", "en"]);
+    expect(x.text).not.toMatch(/[åäöÅÄÖА-я]/);
+  }
+});

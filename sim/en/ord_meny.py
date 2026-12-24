@@ -167,7 +167,7 @@ ORD: dict[str, str] = {
     "Lugnt: larm, förslag och svaren på det ni beordrar eller frågar": "Calm: alarms, recommendations and the answers to what you order or ask",
     "Viktigt: också kontakter, lösningar och annat besättningen rapporterar": "Important: also contacts, solutions and whatever else the crew reports",
     "också kontakter, lösningar och annat besättningen rapporterar": "also contacts, solutions and whatever else the crew reports",
-    "annars är kvittenserna bara \"Uppfattat\"": "otherwise acknowledgments are only \"Aye\"",
+    "annars är kvittenserna bara \"Uppfattat\"": "otherwise acknowledgments are only \"Understood\"",
     "larm, förslag och svar på era order": "alarms, recommendations and answers to your orders", "svar på era order": "answers to your orders",
     "Allt: varje replik": "All: every line", "Larm: bara larm": "Alarms: alarms only", "Loggen har alltid allt": "The log always has everything",
     "Samma frö ger samma läge: fiendens start, väder, botten och besättningens slump":
