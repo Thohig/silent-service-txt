@@ -105,11 +105,17 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   scenariots och krigsskådeplatsens telegram (som staben läser först, `read_order`: krig, ny uppgift,
   hemkallelse) och högst `MAX_PER_WINDOW` (3) åt gången. I krig (`at_war`) inget "FÖLJ KONVOJEN" och
   inget "ANGRIP EJ UTAN ORDER"; hemkallade (`recalled`) bara kvittenser, och ingen rapport väntas: kvittens ("ER RAPPORT NR n
-  MOTTAGEN"), följduppdrag ur innehållet (konvoj ⇒ "FÖLJ KONVOJEN", varefter nästa rapport väntas;
+  MOTTAGEN"), följduppdrag ur innehållet (konvoj ⇒ "FÖLJ KONVOJEN", varefter nästa rapport väntas, inte i haven med en epok:
+  där avgör krigsskådeplatsens stab vad en rapport leder till, nedan;
   jagare/bevakningsfartyg ⇒ "UNDVIK UPPTÄCKT", en gång per kontakt; jagade ⇒ "BRYT KONTAKTEN").
   Väntas en rapport (`Scenario.report_required`, eller ett telegram med flaggan `report_requested`,
   som kubas andra) och sambandstillfället stänger utan rapport: `SILENCE`, först "RAPPORT SAKNAS",
   sedan "BEKRÄFTA ATT NI ÄR OSKADDA". `received` sparar det vi rapporterat för en kampanj.
+- **Stabens följdfråga** (RA2, 2026-12-24; `sim/svaret.py`, ombord `stations/radio/confirm.py`, bara i haven med en epok): är lösningen i vår
+  rapport osäker ber staben oss genast på långvåg att rapportera kontakten igen inom en timme ("ÄR OSÄKER. BEKRÄFTA …",
+  `RadioMessage.confirm`). Ordern i övrigt gäller som förut och ingen ny order behövs: svaret är en vanlig rapport (`sänd rapport om S-3`).
+  Översikten har raden "Bekräfta" med tiden. Radion föreslår rapporten när lösningen är god, eller osäker de sista 20 minuterna, och aldrig
+  medan de har oss, ett hot är nära eller vi anfaller. Går tiden ut säger radion det. Vad svaret leder till står i `scenarier.md`.
 - **Slutrapportens samband** (R4): radion antecknar vid varje sänd rapport hur väl den stämde
   (`mission["report_truth"]`: eget läge mot sanningen, kontakternas läge framräknat till sändningen
   med rapporterad kurs och fart, kurs- och fartfel; sonarens beteckningar mot fartygen).

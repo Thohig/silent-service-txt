@@ -116,6 +116,11 @@ spärr. Svara `staben ja` eller `staben nej` inom tio minuter (frågar staben om
 medbåt den andra rollen, och går den andra kaptenen får du veta det och kan göra klart ensam. I Norska havet kan ni också öva mot
 varandra: torpedrummet laddar övningstorpeder, och en som går under den andras skrov avgör övningen utan att skada.
 
+**Vad rapporten leder till:** ser ni en konvoj eller ett viktigt fartyg och rapporterar det med kurs och fart kan staben skicka en annan
+båt dit, en kamrat eller en medbåt. Ni får veta vem, och sedan hur det gick. Är lösningen osäker kan staben be er bekräfta den inom en timme:
+rapportera kontakten igen (`sänd rapport om S-3`, radion säger till när lösningen räcker). Svaret avgör vad som händer: stämmer det kan
+målet bli er nästa uppgift.
+
 **Signaler:** en annan kapten i samma hav når du med färdiga signaler, aldrig med fri text: `signal B-59 behöver hjälp` (jagad, kommer
 till er, konvoj i sikte, jag anfaller, håll undan, klart, tack). Med radio är det en vanlig sändning, som fienden kan pejla, och staben
 för den vidare till den andras nästa sambandstid; högst en var tionde minut till samma båt. Möts ni i ytläge går signallampan:
