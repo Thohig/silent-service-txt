@@ -100,6 +100,7 @@ export class Sjokort implements Vy {
   protected teckenrad(): HTMLElement[] {
     const b = el("button", "teckenknapp");
     b.type = "button";
+    b.addEventListener("mousedown", (e) => e.preventDefault());      // orderraden behåller fokus: nästa tangent är en order
     b.addEventListener("click", () => this.visaTecken(minnet.getItem(TECKEN_NYCKEL) !== "1"));
     this.teckenknapp = b;
     const f = forklaring();

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { ChartView, Mark } from "../src/kontrakt";
 import { type ChartPacket, ChartTable } from "../src/tabeller";
 import { decode, type Json } from "../src/wire";
-import { cirkelSyns, ettVrakEttNamn, klass, klipp, kortaEtiketter, MARKE_PX, pil, placera, ritbara, RAD_PX, TECKEN_PX } from "../src/vyer/kortritning";
+import { cirkelSyns, type Etikett, ettVrakEttNamn, klass, klipp, kortaEtiketter, MARKE_PX, pil, placera, ritbara, RAD_PX, TECKEN_PX } from "../src/vyer/kortritning";
 import { Ram, ritaHela, rutnatSteg, rutnatTal, Sjokort, TECKEN_NYCKEL } from "../src/vyer/sjokort";
 import { sattFarger } from "../src/tema";
 
@@ -243,6 +243,38 @@ describe("teckenförklaringen", () => {
     b.click();
     expect(f.hidden).toBe(true);
     expect(new Sjokort().el.querySelector<HTMLElement>(".forklaring")!.hidden).toBe(true);
+  });
+});
+
+describe("teckenförklaringens rad", () => {
+  it("tar inte fokus från orderraden: musen ner på knappen gör inget annat än klicket", () => {
+    const k = visa(KORT), b = k.el.querySelector<HTMLButtonElement>(".teckenknapp")!;
+    const e = new MouseEvent("mousedown", { cancelable: true, bubbles: true });
+    b.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+  });
+});
+
+describe("namnen på det lilla kortet får alla plats", () => {
+  const e = (t: string, o: Partial<Etikett> = {}): Etikett => ({ x: 280, y: 100, dx: 4, text: t, lager: 3, klass: "s-bearing q1", vanster: false, inom: 200, ...o });
+
+  it("reservplatsen, över ett märke, finns också när rutnätets tal kommer med", () => {
+    // märken överallt: bara etiketterna får räknas som hinder, inte märkena bakom talen
+    const marken = [{ x0: 0, y0: 0, x1: 300, y1: 200 }], tal = [{ x0: 3, y0: 6, x1: 20, y1: 18 }, { x0: 100, y0: 6, x1: 120, y1: 18 }];
+    expect(placera([e("S-1", { x: 100 }), e("S-2", { x: 200 })], marken, 300, [], [...tal]).map((u) => u.text)).toEqual(["S-1", "S-2"]);
+  });
+
+  it("den som hålls nu får platsen före en gammal bäring", () => {
+    const ut = placera([e("S-1", { klass: "s-merchant_vector blek", lager: 4 }), e("S-2")], [], 300);
+    expect(ut.map((u) => u.text)).toEqual(["S-2", "S-1"]);
+  });
+
+  it("tio bäringar åt samma håll: alla får sitt namn, de sista längre in längs linjen", () => {
+    const ut = placera(Array.from({ length: 10 }, (_, i) => e(`S-${i}`, { langs: [-1, 0, 250] })), [], 300);
+    expect(ut.length).toBe(10);
+    for (const [i, a] of ut.entries()) for (const b of ut.slice(0, i)) {
+      expect(Math.abs(a.y - b.y) >= RAD_PX || Math.abs(a.x - b.x) >= 3 * TECKEN_PX, `${a.text} ${b.text}`).toBe(true);
+    }
   });
 });
 
