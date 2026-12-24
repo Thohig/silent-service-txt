@@ -1395,7 +1395,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                 if (item.boat_id in a.boats_told and (item not in pictured or is_staff(world, boat.id))
                         or self.mates(boat.id, item.boat_id)):        # den nyaste rapporten från båten gäller
                     a.queue = [i for i in a.queue if not (isinstance(i, FriendReport) and i.boat_id == item.boat_id)]
-                    a.queue.append(item)
+                    if not self._picture_has(boat, a, item):
+                        a.queue.append(item)
             self._picture_tell(world, boat, a)
             for ai in self.subs.friendly():         # B-36 har gått in i området: staben meddelar alla båtar
                 if ai.vessel.id not in a.subs_told and not ai.leaving(now):

@@ -40,7 +40,7 @@ from typing import Any, Callable, Iterable
 
 from sim.epok import (AGREEMENT, AGREEMENT_W, CRISIS, CRISIS_W, ENDING_S, HEAVY_WEIGHT, LAGEN, PEACE, WAR, WORLD_DAY,
                       WORLD_UTC_S, end_at, tips)
-from sim.bevis import CALM, EVIDENCE, strikes, struck
+from sim.bevis import CALM, EVIDENCE, counts, strikes, struck
 from sim.state import EPOCH
 
 from . import sparande
@@ -58,7 +58,8 @@ LEAD_RECENT_S = 24 * 3600.0         # verklig tid: en spelare räknas så länge
 W_SAVE_S = 60.0                     # verklig tid: har bara världstiden ändrats sparas filen högst så ofta (haven har den också)
 SEEN_KEPT = 2000                    # så många mottagna händelsers id minns lobbyn
 RECOVERED_CAPTAINS = 1000           # återskapad ur haven: numren börjar här, så att ingen får ett som redan finns i ett hav
-DEEDS_KEPT = 200                     # båtarnas bragder i världen (KM1): så många som epokens slutrapport kan behöva
+DEEDS_KEPT = 200                     # båtarnas bragder i världen (KM1): så många som epokens slutrapport kan behöva …
+PROOFS_KEPT = 50                     # … och så många av bevisen (RA4), för sig
 ABOARD_S = 60.0                      # verklig tid: så länge efter sitt senaste livstecken räknas kaptenen som ombord (V3)
 GONE_HIDDEN_S = 24 * 3600.0          # … och så länge står hans båt kvar på menyns världskarta
 WAR_END, PEACE_END, DEPLOYED = "krigsslut", "avtal", "driftsattning"
@@ -93,7 +94,8 @@ class WorldState:
         self.w = 0
         self.phase = PEACE
         self.steps: list[dict[str, Any]] = []       # {lage, w, batar: [[hav, namn]], skott, sankt}
-        self.events: list[dict[str, Any]] = []      # de som räknas nu: {id, hav, bat, kapten, vikt, skott, sankt, t}
+        # de som räknas nu: {id, hav, bat, kapten, vikt, skott, sankt, t, sist (när den senast växte), struken (när bevis strök den, eller None)}
+        self.events: list[dict[str, Any]] = []
         self.seen: dict[str, int] = {}              # händelsens id → senaste revisionen
         self.news: dict[str, str] = {}              # havet → id:t på dess senaste skarpa händelse
         self.captains: dict[str, str] = {}          # ägaren (SHA-256) → kaptenens nummer i den här världen
@@ -103,7 +105,7 @@ class WorldState:
         self.boats: dict[str, dict[str, list]] = {}     # havet → ägaren (SHA-256) → [båtens namn, när den senast hade sin kapten]
         self.deeds: list[dict[str, str]] = []       # båtarnas bragder (KM1): {id, hav, bat, vad, fartyg, nr} (nr: vilken av båtarna med namnet)
         self.quiet: dict[str, list[str]] = {}       # havet → namnen på de förlorade båtarna som staben ännu tror är där (`Area.quiet`)
-        self.calm = 0                               # lugnande bevis sedan läget ändrades eller en händelse ströks (RA4, `sim/bevis.py`)
+        self.calm = 0                               # lugnande bevis i krisen, sedan den kom eller en händelse ströks (RA4, `sim/bevis.py`)
         self.struck_w: int | None = None            # när den senast ströks, i världstid
         self._leads: set[str] = set()               # haven som ligger främst (`pace`)
         self.ending_told = False                    # har haven fått veta att slutet är nära (sparat: `_advance`)
@@ -152,7 +154,8 @@ class WorldState:
         self.steps = [{"lage": str(s["lage"]), "w": int(s["w"]), "batar": [[str(a), str(b)] for a, b in s["batar"]],
                        "skott": int(s["skott"]), "sankt": int(s["sankt"])} for s in raw["steg"]]
         self.events = [{"id": str(e["id"]), "hav": str(e["hav"]), "bat": str(e["bat"]), "kapten": str(e["kapten"]),
-                        **{k: int(e[k]) for k in ("vikt", "skott", "sankt", "t")}} for e in raw["handelser"]]
+                        **{k: int(e[k]) for k in ("vikt", "skott", "sankt", "t")}, "sist": int(e.get("sist", e["t"])),
+                        "struken": None if e.get("struken") is None else int(e["struken"])} for e in raw["handelser"]]
         self.seen = {str(k): int(v) for k, v in raw["mottagna"].items()}
         self.news = {str(k): str(v) for k, v in raw["nyheter"].items()}
         self.captains, self._captain_n = {str(k): str(v) for k, v in raw["kaptener"].items()}, int(raw["kapten_n"])
@@ -333,7 +336,7 @@ class WorldState:
                 self._step(phase, at, [])
         if self.phase in (PEACE, CRISIS):
             tipped = max((s["w"] for s in self.steps if s["batar"]), default=None)
-            by = tips((Shot(e["t"], e["kapten"], e["vikt"], e) for e in self.events), self.w, tipped)
+            by = tips((Shot(e["t"], e["kapten"], e["vikt"], e) for e in self._counting()), self.w, tipped)
             if by:
                 self._step(CRISIS if self.phase == PEACE else WAR, self.w, [e.row for e in by])
         if self.w >= self.end_w:
@@ -408,9 +411,10 @@ class WorldState:
             self.seen[id] = n
             if e["slag"] == "kamrat":               # en bragd, till de andra haven: inget som ändrar läget
                 self.deeds = [*self.deeds, {"id": id, "hav": key, **{k: str(e[k]) for k in ("bat", "vad", "fartyg")},
-                                            "nr": str(e.get("nr", ""))}][-DEEDS_KEPT:]
+                                            "nr": str(e.get("nr", ""))}]
+                self._trim_deeds()
                 self.rev += 1
-                if e["vad"] == EVIDENCE:            # bilder och bevis (RA4): de kan bara skjuta upp ett skifte
+                if e["vad"] == EVIDENCE:            # bilder och bevis (RA4): de kan bara skjuta upp kriget
                     self._evidence(str(e["fartyg"]))
                 continue
             if e["slag"] == "lugn":
@@ -419,12 +423,12 @@ class WorldState:
             if known:                               # samma händelse har vuxit: fler skott, eller en träff
                 row = next((x for x in self.events if x["id"] == id), None)
                 if row is not None:
-                    row.update({k: int(e[k]) for k in ("vikt", "skott", "sankt")})
+                    row.update({k: int(e[k]) for k in ("vikt", "skott", "sankt")}, sist=self.w)
                 continue
             if self.phase in (PEACE, CRISIS):
                 self.events.append({"id": id, "hav": key, "bat": str(e["bat"]), "kapten": str(e["kapten"]),
                                     "vikt": max(1, min(HEAVY_WEIGHT, int(e["vikt"]))), "skott": int(e["skott"]),
-                                    "sankt": int(e["sankt"]), "t": self.w})
+                                    "sankt": int(e["sankt"]), "t": self.w, "sist": self.w, "struken": None})
             self.news[key] = id
             self.rev += 1
         for old in list(self.seen)[:-SEEN_KEPT]:
@@ -435,14 +439,25 @@ class WorldState:
                 acks = []
         return acks, self.rev != rev or self._names(key) != names
 
+    def _counting(self) -> list[dict[str, Any]]:
+        """Händelserna som kan tippa läget: inte de strukna (RA4), om de inte blivit tunga sedan dess."""
+        return [e for e in self.events if counts(e["struken"], e["vikt"])]
+
+    def _trim_deeds(self) -> None:
+        """Bevisen har en egen, kort plats: de tränger aldrig ut en sänkning eller ett uppdrag."""
+        proofs = {d["id"] for d in [d for d in self.deeds if d["vad"] == EVIDENCE][-PROOFS_KEPT:]}
+        others = {d["id"] for d in [d for d in self.deeds if d["vad"] != EVIDENCE][-DEEDS_KEPT:]}
+        self.deeds = [d for d in self.deeds if d["id"] in proofs or d["id"] in others]
+
     def _evidence(self, what: str) -> None:
-        """Två lugnande bevis stryker den äldsta lätta händelsen, i vilket hav den än hände, högst en per dygn (`bevis.strikes`)."""
-        if what != CALM or self.phase not in (PEACE, CRISIS):
+        """Två lugnande bevis i krisen stryker den äldsta lätta händelsen, i vilket hav den än hände, högst en per dygn
+        (`bevis.strikes`). Aldrig i freden: då hade krisen kommit senare och med den dygnsspärren mot kriget försvunnit."""
+        if what != CALM or self.phase != CRISIS:
             return
         self.calm += 1
-        if strikes(self.calm, self.w, self.struck_w) and (row := struck(((e, e["t"], e["vikt"]) for e in self.events), self.w)) is not None:
-            self.events.remove(row)
-            self.calm, self.struck_w = 0, self.w
+        if strikes(self.calm, self.w, self.struck_w) and (row := struck(((e, e["t"], e["sist"], e["vikt"]) for e in self.events if e["struken"] is None), self.w)) is not None:
+            row["struken"] = self.struck_w = self.w
+            self.calm = 0
             self.log("varld", vad="bevis", nummer=self.number, varldstid=self.w, struken=row["id"])
 
     def crossing(self) -> list[tuple[str, str, float]]:

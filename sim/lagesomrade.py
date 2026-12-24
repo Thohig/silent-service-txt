@@ -12,6 +12,7 @@ from .chart import LAYER_RING, Mark, Ring
 from .fmt import clock
 
 FADE_S = (75 * 60, 150 * 60, 4 * 3600)      # yngre än så: tydligt, blekare, blekast; äldre: borta från kortet
+MOST = 3                                    # så många områden åt gången, hos staben och på kortet: de nyaste
 STYLES = ("situation", "situation_2", "situation_3")
 
 
@@ -30,6 +31,11 @@ class SituationArea:
 def stage(area: SituationArea, now: int) -> int | None:
     """Hur blekt området är nu (0 är tydligt), eller None: borta."""
     return next((i for i, s in enumerate(FADE_S) if now - area.t < s), None)
+
+
+def newest(areas: Iterable[SituationArea]) -> list[SituationArea]:
+    """De `MOST` nyaste, det äldsta först."""
+    return sorted(areas, key=lambda a: a.t)[-MOST:]
 
 
 def chart_items(areas: Iterable[SituationArea], now: int, start_clock: int) -> list:

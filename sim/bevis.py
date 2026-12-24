@@ -3,13 +3,16 @@
 `campaign.WorldTheatre` ärver delen. Bara i haven med en epok, i fred och kris; i kriget och efter avtalet betyder de inget.
 
 - **Beviset** är ett spaningsfoto av en ankarplats, ett foto av ett sovjetiskt fraktfartyg eller ett band med en Polarisbåt. Staben får
-  det med båtens nästa rapport, och det är den rapportens enda följd (`foljder.py`). Högst ett per båt och `EVERY_S`, varje fartyg en
-  gång, och aldrig från en medbåt.
+  det med båtens nästa rapport, och det är den rapportens enda följd (`foljder.py`). Högst ett per båt och `EVERY_S`, varje fartyg
+  räknas en gång (förbrukat först då: någon annans bild som aldrig räknades hindrar ingen), och aldrig från en medbåt.
 - **Fartyg för ankar och fredlig sjöfart lugnar, en Polarisbåt till sjöss skärper** (`KINDS`). Ett lugnande bevis sänker fiendens beredskap
   i det havet lite (`Readiness.ease`), ett skärpande höjer den lite, som skott i ett annat hav men mindre, och aldrig till patrullerna som
   pingar (`area.FAR_CAP`).
-- **Kriget tippas fortfarande bara av skotten** (`epok.tips`). Ett bevis är aldrig en händelse. `PAIR` lugnande bevis i världen
-  stryker den äldsta lätta händelsen, högst en per dygn (`strikes`): bilderna kan alltså skjuta upp ett skifte, aldrig orsaka det, och ett ensamt gör inget.
+- **Kriget tippas fortfarande bara av skotten** (`epok.tips`). Ett bevis är aldrig en händelse. `PAIR` lugnande bevis i
+  krisen stryker den äldsta lätta händelsen, högst en per dygn (`strikes`), och ett ensamt gör inget. Blir den tung efteråt räknas den igen
+  (`counts`). Bilderna kan alltså skjuta upp kriget, aldrig orsaka eller tidigarelägga det: utan dem räknas alltid minst samma händelser.
+  I freden stryker de inget. Då hade krisen kunnat komma efter kalendern i stället för av skotten, utan dygnsspärren (`epok.tips`), och
+  kriget tidigare.
 - **Radio Moskva** nämner det när minst `MENTION` bevis den dagen pekar åt samma håll: ett av inslagen som redan är inspelade läses först
   (`broadcast`, från `krisdagar.moscow`).
 - **De andra haven** får det genom lobbyn, som kamraternas bragder (`kamrater.Deed` med slaget `EVIDENCE`): bara att det lugnade eller
@@ -50,7 +53,7 @@ RADIO = " LYSSNA PÅ RADIO MOSKVA."
 @dataclass
 class Evidence:
     """Det staben läst och det som väntar på båtens nästa rapport."""
-    waiting: list[list] = field(default_factory=list)       # [båten, slaget, när det togs]
+    waiting: list[list] = field(default_factory=list)       # [båten, slaget, när det togs, fartyget eller ""]
     last: dict[str, int] = field(default_factory=dict)      # båtens id → när dess senaste bevis räknades
     ships: list[str] = field(default_factory=list)          # fartygen som redan räknats (sanningens id)
     read: dict[str, int] = field(default_factory=dict)      # så många av varje lista i `World.mission` är lästa
@@ -61,10 +64,15 @@ def strikes(calm_n: int, now: int, struck_t: int | None) -> bool:
     return calm_n >= PAIR and (struck_t is None or now - struck_t >= STRIKE_GAP_S)
 
 
-def struck(events: Iterable[tuple[Any, int, int]], now: int) -> Any | None:
-    """Händelsen att stryka: den äldsta lätta som inte kan växa längre. `events`: (händelsen, tiden, vikten)."""
-    old = [(t, i, e) for i, (e, t, weight) in enumerate(events) if weight <= 1 and now - t >= STRIKE_AGE_S]
+def struck(events: Iterable[tuple[Any, int, int, int]], now: int) -> Any | None:
+    """Händelsen att stryka: den äldsta lätta som slutat växa. `events`: (händelsen, när den började, när den senast växte, vikten)."""
+    old = [(t, i, e) for i, (e, t, last, weight) in enumerate(events) if weight <= 1 and now - last >= STRIKE_AGE_S]
     return min(old, key=lambda x: x[:2])[2] if old else None
+
+
+def counts(struck_t: int | None, weight: int) -> bool:
+    """Räknas händelsen mot läget? Inte om bevis strök den, utom om den blivit tung sedan dess (en kärnladdning i samma följd)."""
+    return struck_t is None or weight > 1
 
 
 def balance(epoch: Epoch, day_t: int) -> int:
@@ -99,14 +107,13 @@ class EvidenceMixin:
             ev.read = {k: len(world.mission.get(k, [])) for k in ("photos", "ship_photos", "recordings", "reports")}
         for t, q, *boat in self._new(world, "photos"):
             if boat and q >= int(Quality.OSAKER):
-                ev.waiting.append([boat[0], "ankarplatsen", t])
+                ev.waiting.append([boat[0], "ankarplatsen", t, ""])
         for name, kind in (("ship_photos", "fraktfartyget"), ("recordings", "bandet")):
             for row in self._new(world, name):
                 v = next((v for v in world.contacts if v.id == row["id"]), None)
-                if row["id"] in ev.ships or kind == "bandet" and (v is None or v.kind != "ssbn"):
+                if kind == "bandet" and (v is None or v.kind != "ssbn"):
                     continue
-                ev.ships.append(row["id"])
-                ev.waiting.append([row["boat"], kind, row["t"]])
+                ev.waiting.append([row["boat"], kind, row["t"], row["id"]])
         reports, by = world.mission.get("reports", []), world.mission.get("report_truth", [])
         n = min(len(reports), len(by))
         for r, truth in zip(reports[ev.read.get("reports", 0):n], by[ev.read.get("reports", 0):n]):
@@ -120,10 +127,13 @@ class EvidenceMixin:
         if not mine or foljder.taken(world, boat_id, number) is not None:
             return
         ev.waiting = [w for w in ev.waiting if w not in mine]
-        if ep.phase not in ("fred", "kris") or is_staff(world, boat_id) or t - ev.last.get(boat_id, -EVERY_S) < EVERY_S:
+        new = next((w for w in mine if w[3] not in ev.ships), None)     # fartyget kan ha räknats från en annan båt
+        if new is None or ep.phase not in ("fred", "kris") or is_staff(world, boat_id) or t - ev.last.get(boat_id, -EVERY_S) < EVERY_S:
             return
         from .kamrater import Deed
-        what, text = KINDS[mine[0][1]]
+        what, text = KINDS[new[1]]
+        if new[3]:
+            ev.ships.append(new[3])
         ev.last[boat_id] = t
         foljder.note(world, boat_id, number, FOLLOW_UP)
         self._deed(Deed(boat_name(boat_id), self.adef.key, EVIDENCE, what, world.time, boat_id=boat_id))
@@ -144,9 +154,9 @@ class EvidenceMixin:
             self.readiness.ease(world.time)
         elif here:
             self.readiness.hear(world.time, SHARP)
-        if ep.led or not calm:
+        if ep.led or not calm or ep.phase != "kris":
             return
         last = max((i.struck for i in ep.incidents if i.struck is not None and i.struck >= ep.phase_t), default=None)
         since = sum(1 for t, c in ep.evidence if c and t >= ep.phase_t and (last is None or t > last))
-        if strikes(since, world.time, last) and (i := struck(((i, i.last_t, i.weight) for i in ep.counting()), world.time)) is not None:
+        if strikes(since, world.time, last) and (i := struck(((i, i.t, i.last_t, i.weight) for i in ep.counting() if i.struck is None), world.time)) is not None:
             i.struck = world.time

@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING, Any, Iterable
 
 from . import krisdagar
 from .area import AREAS, AreaDef, Crisis, date_day
+from .bevis import counts
 from .overfart import AREA_NAMES
 from .ownship import boat_name
 from .weapons import Torpedo
@@ -407,9 +408,10 @@ class Epoch:
         return tips(self.counting(), now, max((s["t"] for s in self.steps if s["boats"]), default=None))
 
     def counting(self) -> list[Incident]:
-        """Händelserna som räknas: efter att läget ändrades, efter en båts uppgång (B1), och inte strukna av bevis (RA4)."""
+        """Händelserna som räknas: efter att läget ändrades, efter en båts uppgång (B1), och inte strukna av bevis (RA4), om de inte
+        blivit tunga sedan dess."""
         since = max(self.phase_t, self._calm_t())
-        return [i for i in self.incidents if i.t > since and i.struck is None]
+        return [i for i in self.incidents if i.t > since and counts(i.struck, i.weight)]
 
     def events(self, phase: str) -> tuple[Crisis, ...]:
         if phase == CRISIS:

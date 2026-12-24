@@ -1090,28 +1090,30 @@ ubåt kunde vara en av våra, och ingen båt såg en annan i ytläge, så lampan
 **Kriget** (`varlden frön=1-200`): lobbyns eget läge (`WorldState`) i hela epoken med tolv kaptener. Skotten är påhittade och desamma i alla rader med samma
 takt (15 % av dem träffar); bevisen är blandade (70 % lugnande) där inget annat sägs. Raden med 0 bevis är före.
 
-| skott per kapten och dygn | bevis per kapten och dygn | krig | dygn till krig (median) | dygn till kris (median) |
-|---|---|---|---|---|
-| 0.05 | 0 | 127 av 200 | 3.2 | 1.0 |
-| 0.05 | 0.5 | 98 av 200 | 3.3 | 1.0 |
-| 0.05 | 2, bara lugnande | 76 av 200 | 3.7 | 1.0 |
-| 0.05 | 2, bara skärpande | 127 av 200 | 3.2 | 1.0 |
-| 0.1 | 0 | 193 av 200 | 2.3 | 1.0 |
-| 0.1 | 0.5 | 184 av 200 | 3.0 | 1.0 |
-| 0.1 | 2, bara lugnande | 169 av 200 | 3.1 | 1.0 |
-| 0.1 | 2, bara skärpande | 193 av 200 | 2.3 | 1.0 |
-| 0.2 | 0 | 200 av 200 | 1.7 | 0.7 |
-| 0.2 | 0.5 | 200 av 200 | 1.8 | 0.8 |
-| 0.2 | 2, bara lugnande | 199 av 200 | 1.9 | 1.0 |
-| 0.2 | 2, bara skärpande | 200 av 200 | 1.7 | 0.7 |
-| 0.5 | 0 | 200 av 200 | 1.3 | 0.3 |
-| 0.5 | 0.5 | 200 av 200 | 1.3 | 0.3 |
-| 0.5 | 2, bara lugnande | 200 av 200 | 1.4 | 0.4 |
-| 0.5 | 2, bara skärpande | 200 av 200 | 1.3 | 0.3 |
+| skott per kapten och dygn | bevis per kapten och dygn | krig | dygn till krig (median) | dygn till kris (median) | tidigare krig än utan bevis | senare eller inget |
+|---|---|---|---|---|---|---|
+| 0.05 | 0 | 127 av 200 | 3.2 | 1.0 | 0 | 0 |
+| 0.05 | 0.5 | 98 av 200 | 3.3 | 1.0 | 0 | 58 |
+| 0.05 | 2, bara lugnande | 77 av 200 | 3.7 | 1.0 | 0 | 91 |
+| 0.05 | 2, bara skärpande | 127 av 200 | 3.2 | 1.0 | 0 | 0 |
+| 0.1 | 0 | 193 av 200 | 2.3 | 1.0 | 0 | 0 |
+| 0.1 | 0.5 | 184 av 200 | 3.0 | 1.0 | 0 | 93 |
+| 0.1 | 2, bara lugnande | 169 av 200 | 3.1 | 1.0 | 0 | 139 |
+| 0.1 | 2, bara skärpande | 193 av 200 | 2.3 | 1.0 | 0 | 0 |
+| 0.2 | 0 | 200 av 200 | 1.7 | 0.7 | 0 | 0 |
+| 0.2 | 0.5 | 200 av 200 | 1.8 | 0.7 | 0 | 71 |
+| 0.2 | 2, bara lugnande | 199 av 200 | 1.9 | 0.7 | 0 | 108 |
+| 0.2 | 2, bara skärpande | 200 av 200 | 1.7 | 0.7 | 0 | 0 |
+| 0.5 | 0 | 200 av 200 | 1.3 | 0.3 | 0 | 0 |
+| 0.5 | 0.5 | 200 av 200 | 1.3 | 0.3 | 0 | 4 |
+| 0.5 | 2, bara lugnande | 200 av 200 | 1.3 | 0.3 | 0 | 9 |
+| 0.5 | 2, bara skärpande | 200 av 200 | 1.3 | 0.3 | 0 | 0 |
 
-Kriget kommer aldrig oftare eller tidigare av bevis, och skärpande bevis ändrar ingenting. Lugnande skjuter upp det, mest när få skjuter. Första versionen strök en
-händelse för vartannat bevis utan tak: med två bevis per kapten och dygn föll krigen från 127 till 59 av 200 (0,05 skott, 70 % lugnande). Därför högst en strykning per
-dygn (`bevis.STRIKE_GAP_S`).
+De två sista kolumnerna är parvisa: samma frö med och utan bevis. Kriget kommer aldrig oftare eller tidigare av bevis i någon värld (också frön 5001–5400,
+granskarens: 0 av 4 800 par), och skärpande bevis ändrar ingenting. Lugnande skjuter upp det, mest när få skjuter. Först strök bevisen också i freden: medianerna såg
+rätt ut, men i 1–30 av 400 världar per rad kom kriget tidigare, som mest 15 timmar, för att krisen då kom efter kalendern utan dygnsspärren. Därför bara i
+krisen. Första versionen strök en händelse för vartannat bevis utan tak: med två bevis per kapten och dygn föll krigen från 127 till 59 av 200 (0,05 skott, 70 % lugnande).
+Därför högst en strykning per dygn (`bevis.STRIKE_GAP_S`).
 
 **Haven** (`matning_ci.py krislaget timmar=8 frön=1-8`, i Actions): sex ja-kaptener i samma hav, 384 båttimmar per rad. Ja-boten skjuter aldrig i fred och kris, så
 kriget kommer inte där i någon rad.

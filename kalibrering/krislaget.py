@@ -121,14 +121,19 @@ def world_run(job) -> tuple:
 
 def world(a: dict) -> None:
     seeds, rate = _seeds(a["frön"]), float(a["bevis"])
-    print("| skott per kapten och dygn | bevis per kapten och dygn | krig | dygn till krig (median) | dygn till kris (median) |")
+    print("| skott per kapten och dygn | bevis per kapten och dygn | krig | dygn till krig (median) | dygn till kris (median) "
+          "| tidigare krig än utan bevis | senare eller inget |")
     with ProcessPoolExecutor(int(a["processer"])) as ex:
         for shots in (0.05, 0.1, 0.2, 0.5):
+            before: list = []                       # samma frön utan bevis: jämförelsen är parvis, världen mot sig själv
             for proofs, calm in ((0.0, 0.7), (rate, 0.7), (4 * rate, 1.0), (4 * rate, 0.0)):
                 rows = list(ex.map(world_run, [(s, shots, proofs, calm) for s in seeds], chunksize=10))
+                before = before or rows
+                pairs = [(w or 1e9, b or 1e9) for (w, _), (b, _) in zip(rows, before)]
                 wars, crises = [w for w, _ in rows if w], [c for _, c in rows if c]
                 med = lambda v: f"{statistics.median(v):.1f}" if v else "–"       # noqa: E731
-                print(f"| {shots} | {proofs:g}{', bara skärpande' if not calm else ', bara lugnande' if calm == 1 else ''} | {len(wars)} av {len(rows)} | {med(wars)} | {med(crises)} |",
+                print(f"| {shots} | {proofs:g}{', bara skärpande' if not calm else ', bara lugnande' if calm == 1 else ''} | {len(wars)} av {len(rows)} | {med(wars)} | {med(crises)} "
+                      f"| {sum(w < b for w, b in pairs)} | {sum(w > b for w, b in pairs)} |",
                       flush=True)
 
 

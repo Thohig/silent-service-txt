@@ -4,10 +4,11 @@ import json
 from sim import foljder
 from sim.campaign import FriendReport
 from sim.chart import Mark, Ring
-from sim.dispatch import ReportedContact, SentReport
+from sim.dispatch import ReportedContact, ReportedConvoy, SentReport
 from sim.en import tr
+from sim.events import SituationReported
 from sim.lagesbilden import AGAIN_S, FOLLOW_UP, TOGETHER_S, PictureNews
-from sim.lagesomrade import FADE_S, STYLES
+from sim.lagesomrade import FADE_S, MOST, STYLES
 from sim.ownship import boat_name
 from sim.reports import Quality
 from sim.sea import Sea
@@ -96,7 +97,77 @@ def test_the_same_area_is_told_again_first_when_something_is_new():
     w.time += AGAIN_S
     _report(w, b, 20.0, 20.0, 2)
     th._staff(w)
+    assert not _news(th, w, a)                      # bara en båt sedan sist: ingen ny bild av gamla rapporter
+    w.time += 60
+    _report(w, a, 20.0, 20.0, 3)
+    th._staff(w)
     assert _news(th, w, a)
+
+
+def test_an_unread_picture_takes_in_newer_reports_instead_of_saying_it_twice():
+    w, games, th, (a, b, c) = _room()
+    _report(w, b, 20.0, 20.0)
+    _report(w, a, 21.0, 20.0)
+    th._staff(w)
+    for n in range(2, 6):
+        w.time += 600
+        _report(w, a, 21.0, 20.0, n)
+        th._staff(w)
+    assert len(_news(th, w, c)) == 1 and not _relayed(th, c)
+    clock = th._clock(w.time)
+    texts = [m.text for m in th.deliver(w, c)]
+    assert any("LÄGESBILD" in t and f"SENAST KL {clock}" in t for t in texts) and not any("RAPPORTERAR KL" in t for t in texts)
+    for n in range(6, 18):                          # samma kapten i två timmar till: aldrig en ny bild
+        w.time += 600
+        _report(w, a, 21.0, 20.0, n)
+        th._staff(w)
+        assert not _news(th, w, c) and _relayed(th, c)
+    _report(w, a, 50.0, 50.0, 18)                   # ett annat ställe förs vidare som vanligt
+    th._staff(w)
+    assert _relayed(th, c)[-1].x == 50.0
+
+
+def test_kinds_that_take_turns_are_no_news():
+    w, games, th, (a, b, c) = _room()
+    kinds = ("jagare", "transport", "patrullbåt")
+    for n in range(12):
+        w.time += 600
+        _report(w, (a, b)[n % 2], 20.0, 20.0, n, what=kinds[n % 3])
+        th._staff(w)
+    s, = th.picture.areas
+    assert s.area.what == ("en patrullbåt", "jagare", "transportfartyg") and s.version <= 4
+
+
+def test_a_report_becomes_a_picture_or_is_passed_on_but_never_both():
+    def run(convoy=None):
+        w, games, th, (a, b, c) = _room()
+        _report(w, a, 20.0, 20.0)
+        th._staff(w)
+        th.deliver(w, c)
+        w.time += 600
+        w.mission["reports"].append(SentReport(w.time, "full", (0.0, 0.0, 1.0),
+                                               (_contact(50.0, 50.0, w.time, "transport"), _contact(21.0, 20.0, w.time)), convoy, number=1))
+        w.mission["report_truth"].append({"t": w.time, "boat": b.id, "contacts": []})
+        th._staff(w)
+        return len(_news(th, w, c)), [r.what for r in _relayed(th, c)]
+    assert run() == (1, [])
+    assert run(ReportedConvoy(50.0, 50.0, 90.0, 8.0, Quality.GOD, 5, 2)) == (0, ["KONVOJ"])       # konvojen går före
+
+
+def test_at_most_three_areas_are_told_and_drawn():
+    w, games, th, (a, b, c) = _room()
+    know, seen = games[2].knowledge, []
+    for n, (x, y) in enumerate(((10, 10), (26, 10), (42, 10), (10, 42), (42, 42)), 1):
+        w.time += 300
+        _report(w, a, x, y, n)
+        _report(w, b, x + 2.0, y, n)
+        th._staff(w)
+        for m in th.deliver(w, c):
+            if m.area is not None:
+                seen.append(m.area.n)
+                games[2].bus.publish(SituationReported(w.time, m.area))
+        assert len(_news(th, w, a)) <= MOST         # den som inte läser alls har också högst tre i kön
+    assert seen == [1, 2, 3, 4, 5] and list(know.situations) == ["3", "4", "5"]
 
 
 def test_a_boat_that_comes_in_later_gets_the_picture_and_an_old_one_is_gone():

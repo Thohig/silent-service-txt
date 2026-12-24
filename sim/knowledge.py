@@ -16,7 +16,7 @@ from .events import (AirRadarHeard, BearingObserved, ChargeHeard, InterceptHeard
                      TransferOrdered,
                      TorpedoInWater)
 from .icemap import IceMap
-from .lagesomrade import SituationArea, stage
+from .lagesomrade import SituationArea, newest, stage
 from .periscope import MAST_KINDS, PeriscopePicture
 from .seabed import Seabed
 from .environment import Almanac, TidalStream
@@ -576,7 +576,8 @@ class Knowledge:
         return None
 
     def _on_situation(self, e: SituationReported) -> None:
-        self.situations = {k: a for k, a in self.situations.items() if stage(a, e.t) is not None} | {str(e.area.n): e.area}
+        known = self.situations | {str(e.area.n): e.area}
+        self.situations = {str(a.n): a for a in newest(a for a in known.values() if stage(a, e.t) is not None)}
 
     def _on_tasks(self, e: TasksOrdered) -> None:
         self.order_tasks, self.order_tasks_t = frozenset(e.tasks), e.t
