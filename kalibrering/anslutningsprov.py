@@ -177,8 +177,8 @@ class Watch:
                 self.seats[n] = _Entry(name, who, real, game)
                 self._check_who(n, who)
                 continue
-            if who == e.who:
-                continue
+            if who == e.who or (e.who == "vila" and who == "starpom" and game <= e.since_game):
+                continue                        # lika, eller en äldre rad genom en långsammare bots anslutning
             self.changes[(e.who, who)] += 1
             self.larm.note(name, "RUM", f"{e.who} ⇒ {who}")
             if who == "starpom":

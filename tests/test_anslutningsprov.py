@@ -69,6 +69,17 @@ def test_rest_too_early_too_late_or_never():
     assert sorted(_kinds(larm)) == ["vila_för_tidigt", "vila_sent", "vila_uteblir"]
 
 
+def test_an_older_row_through_a_slower_bot_is_no_change():
+    """Botarna har var sin anslutning: en som ligger efter lämnar raden från före vilan, i samma spelsekund eller strax före."""
+    w, larm = _watch()
+    w.see([["A", "kapten"]], 0, 0.0)
+    w.see([["A", "starpom"]], 100, 10.0)
+    for game, who in ((1000, "vila"), (1000, "starpom"), (998, "starpom"), (1000, "vila")):
+        w.see([["A", who]], game, 100.0)
+    assert larm.items == []
+    assert w.who(0) == "vila" and w.changes[("starpom", "vila")] == 1
+
+
 def test_a_boat_without_captain_or_starpom_and_a_captain_left_standing():
     w, larm = _watch()
     w.see([["A", "kapten"], ["B", "kapten"], ["C", "kapten"]], 0, 0.0)
