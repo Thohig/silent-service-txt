@@ -1,0 +1,178 @@
+13 jobb klara, 11 fallna
+  success    klient
+  cancelled  e2e (webkit)
+  success    sparprov / sparprov
+  cancelled  pytest (6)
+  cancelled  pytest (1)
+  cancelled  pytest (5)
+  cancelled  pytest (3)
+  cancelled  bilder
+  cancelled  e2e (chromium 2/2)
+  cancelled  e2e (firefox)
+  cancelled  pytest (4)
+  cancelled  e2e (chromium 1/2)
+  cancelled  pytest (2)
+
+== e2e (webkit): cancelled, 0 fallna tester
+  -- slutet av loggen
+    if [ "1" = 2 ]; then
+      npm run e2e -- --project=chromium --grep-invert @uppdrag
+      npm run e2e -- --project=telefon-chromium --project=telefon-chromium-liggande
+    fi
+    npm run e2e -- --project=chromium --grep @uppdrag --shard=1/2
+  elif [ "$E2E_UPPDRAG" != alla ]; then
+    echo "::notice::Proven per uppdrag (@uppdrag) bara i Chromium den här gången (alla tre: tests/ci.py alla=1)"
+    npm run e2e -- --project=webkit --grep-invert @uppdrag
+  else
+    npm run e2e -- --project=webkit
+  fi
+  # mobilvyn (MV1) i iPhonens webbläsare, stående och liggande
+  if [ "webkit" = webkit ]; then
+    npm run e2e -- --project=telefon-webkit --project=telefon-webkit-liggande
+  fi
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+    E2E_UPPDRAG: alla
+  ##[endgroup]
+  
+  > k114-klient@0.1.0 e2e
+  > playwright test --project=webkit
+  
+  
+  Running 26 tests using 3 workers
+  
+    ✓   3 [webkit] › e2e/engelska.spec.ts:12:1 › den svenska sidan hämtar aldrig engelskan (4.8s)
+    ✓   1 [webkit] › e2e/start.spec.ts:59:1 › menyns rubriker ryms i listan (5.7s)
+    ✓   4 [webkit] › e2e/engelska.spec.ts:23:3 › webbläsaren på sv-SE: menyn på sv, och raden Språk byter (3.0s)
+    ✓   5 [webkit] › e2e/start.spec.ts:72:1 › menyn på engelska: ingen rad klipps i kolumnen (2.8s)
+  webkit klienten utan workern: 0.82 MB (app.js, flerspel/index.html, fonts/k114-mono-bold.woff2, fonts/k114-mono-boldoblique.woff2, fonts/k114-mono-oblique.woff2, fonts/k114-mono.woff2, index.html, k114-180.png, k114-32.png, stil.css)
+    ✓   6 [webkit] › e2e/engelska.spec.ts:23:3 › webbläsaren på nb-NO: menyn på sv, och raden Språk byter (2.6s)
+    ✓   8 [webkit] › e2e/engelska.spec.ts:23:3 › webbläsaren på da-DK: menyn på sv, och raden Språk byter (2.6s)
+    ✓   9 [webkit] › e2e/engelska.spec.ts:23:3 › webbläsaren på en-US: menyn på en, och raden Språk byter (2.0s)
+    ✓  10 [webkit] › e2e/engelska.spec.ts:23:3 › webbläsaren på de-DE: menyn på en, och raden Språk byter (1.8s)
+  webkit: menyn efter 0.6 s, första uppdragets order efter 9.7 s; hämtat: klienten 0.89 MB, pyodide 8.13 MB, sim 1.18 MB
+    ✓   7 [webkit] › e2e/start.spec.ts:89:1 › storleken och starttiden (10.5s)
+    ✓  12 [webkit] › e2e/start.spec.ts:120:1 › startsidan när servern ligger nere: menyn säger det, försöker igen och erbjuder inget ensamspel (1.2s)
+    ✓  11 [webkit] › e2e/engelska.spec.ts:39:1 › en långsam förbindelse: menyn kommer på engelska, och aldrig först på svenska (4.6s)
+    ✓  13 [webkit] › e2e/start.spec.ts:140:3 › första gången › inledningen visas en gång, och igen ur menyn (1.2s)
+    ✓   2 [webkit] › e2e/ensam.spec.ts:5:1 › ett uppdrag ur menyn går i workern till slutrapporten (22.2s)
+    ✓  14 [webkit] › e2e/engelska.spec.ts:48:1 › går ordboken inte att hämta är spelet på svenska (1.5s)
+    ✓  16 [webkit] › e2e/ensam.spec.ts:33:1 › inställningarna och handboken i menyn (2.5s)
+    ✓  17 [webkit] › e2e/engelska.spec.ts:55:1 › språket byts mitt i spelet: samma båt, och rummet får veta det (2.7s)
+    ✓  19 [webkit] › e2e/engelska.spec.ts:71:3 › ingen text klipps på engelska där den svenska ryms, 1280×720 (7.7s)
+    ✓  20 [webkit] › e2e/engelska.spec.ts:71:3 › ingen text klipps på engelska där den svenska ryms, 1600×1000 (8.2s)
+    ✓  15 [webkit] › e2e/start.spec.ts:156:1 › det spelaren hade i den gamla webben (20.0s)
+    ✓  21 [webkit] › e2e/engelska.spec.ts:109:1 › besättningen talar engelska med en engelsk röst, från den riktiga servern (7.9s)
+  hytten i workern: 635 spelsekunder på 10.6 s, 60×
+    ✓  18 [webkit] › e2e/ensam.spec.ts:46:1 › hytten i ett uppdrag: tiden i 60× tills telefonen ringer (30.1s)
+  webkit kuba-kort: ordern efter 8.7 s, befälet efter 12.7 s, inget förslag
+    ✓  23 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget kuba-kort i workern @uppdrag (45.2s)
+  webkit arktis-kort: ordern efter 8.3 s, befälet efter 11.4 s, ja på ett förslag
+    ✓  24 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget arktis-kort i workern @uppdrag (44.5s)
+  webkit provtur: ordern efter 7.7 s, befälet efter 8.7 s, ja på ett förslag
+    ✓  26 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget provtur i workern @uppdrag (41.0s)
+  webkit clyde-in: ordern efter 10.8 s, befälet efter 19.3 s, ja på ett förslag
+    ✓  25 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget clyde-in i workern @uppdrag (51.4s)
+  ##[error]The operation was canceled.
+
+== pytest (6): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159311552517/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== pytest (1): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159311552531/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== pytest (5): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159311552565/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== pytest (3): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159311552629/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== bilder: cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159311552641/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== e2e (chromium 2/2): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159311552646/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== e2e (firefox): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159311552659/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== pytest (4): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159311552747/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== e2e (chromium 1/2): cancelled, 0 fallna tester
+  -- slutet av loggen
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.2 MiB
+  FFmpeg (playwright ffmpeg v1013) downloaded to /home/runner/.cache/ms-playwright/ffmpeg-1013
+  Downloading Chrome Headless Shell 160.0.8195.19 (playwright chromium-headless-shell v1259) from https://cdn.playwright.dev/builds/cft/160.0.8195.19/linux64/chrome-headless-shell-linux64.zip
+  |                                                                                |   0% of 131.1 MiB
+  |■■■■■■■■                                                                        |  10% of 131.1 MiB
+  |■■■■■■■■■■■■■■■■                                                                |  20% of 131.1 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 131.1 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 131.1 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 131.1 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 131.1 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 131.1 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 131.1 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 131.1 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 131.1 MiB
+  Chrome Headless Shell 160.0.8195.19 (playwright chromium-headless-shell v1259) downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1259
+  ##[group]Run uv run pytest -q --slow -n0 tests/test_bygg.py
+  uv run pytest -q --slow -n0 tests/test_bygg.py
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+    K114_KLIENT_KRAVS: 1
+  ##[endgroup]
+  ...                                                                      [100%]
+  3 passed in 10.97s
+  ##[group]Run if [ "chromium" = chromium ]; then
+  if [ "chromium" = chromium ]; then
+    if [ "1" = 2 ]; then
+      npm run e2e -- --project=chromium --grep-invert @uppdrag
+      npm run e2e -- --project=telefon-chromium --project=telefon-chromium-liggande
+    fi
+    npm run e2e -- --project=chromium --grep @uppdrag --shard=1/2
+  elif [ "$E2E_UPPDRAG" != alla ]; then
+    echo "::notice::Proven per uppdrag (@uppdrag) bara i Chromium den här gången (alla tre: tests/ci.py alla=1)"
+    npm run e2e -- --project=chromium --grep-invert @uppdrag
+  else
+    npm run e2e -- --project=chromium
+  fi
+  # mobilvyn (MV1) i iPhonens webbläsare, stående och liggande
+  if [ "chromium" = webkit ]; then
+    npm run e2e -- --project=telefon-webkit --project=telefon-webkit-liggande
+  fi
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+    E2E_UPPDRAG: alla
+  ##[endgroup]
+  
+  > k114-klient@0.1.0 e2e
+  > playwright test --project=chromium --grep @uppdrag --shard=1/2
+  
+  
+  Running 3 tests using 3 workers, shard 1 of 2
+  
+  chromium arktis-kort: ordern efter 7.3 s, befälet efter 9.6 s, ja på ett förslag
+    ✓  2 [chromium] › e2e/uppdrag.spec.ts:108:3 › uppdraget arktis-kort i workern @uppdrag (40.8s)
+  chromium kuba-kort: ordern efter 7.4 s, befälet efter 10.7 s, inget förslag
+    ✓  3 [chromium] › e2e/uppdrag.spec.ts:108:3 › uppdraget kuba-kort i workern @uppdrag (41.5s)
+  ##[error]The operation was canceled.
+
+== pytest (2): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159311552831/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
