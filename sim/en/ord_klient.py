@@ -111,7 +111,7 @@ ORD: dict[str, str] = {
     "området är fullt": "the area is full", "ni har redan en båt i {}": "you already have a boat in {}", "servern tog er ur spelet": "the server took you out of the game",
     "spärrad från servern": "barred from the server", "spärrad från servern till {}": "barred from the server until {}", "hemkallad till Poljarnyj": "recalled to Polyarny",
     "ingen order och ingen tangent": "no order and no key pressed", "epoken är slut": "the epoch is over", "båten har lämnat området": "the boat has left the area",
-    "ogiltig serveradress ({})": "invalid server address ({})", "oläsligt meddelande: {}": "unreadable message: {}", "förbindelsen bröts": "the connection was lost", "stängd ({n})": "closed ({})",
+    "ogiltig serveradress ({})": "invalid server address ({})", "oläsligt meddelande: {}": "unreadable message: {}", "sidan kan inte läsa det servern skickar. Ladda om sidan": "this page can't read what the server sends. Reload the page", "förbindelsen bröts": "the connection was lost", "stängd ({n})": "closed ({})",
     "förbindelsen dog medan sidan vilade": "the connection died while the page was idle", "ingen sändning": "nothing received", "lämnar": "leaving", "okänt fel": "unknown error",
     "servern har en annan version av spelet: ladda om sidan": "the server has a different version of the game: reload the page", "sjökortet saknas: ladda om sidan": "the chart is missing: reload the page",
     "Förbindelsen bröts": "The connection was lost", "Förbindelsen bröts ({})": "The connection was lost ({})",

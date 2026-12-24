@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Anslutning } from "../src/anslutning";
+import { Anslutning, LADDA_OM } from "../src/anslutning";
 import type { Report, StatusSnapshot } from "../src/kontrakt";
 import { Mobilskarm } from "../src/mobil/skarm";
 import { Spelskarm } from "../src/skarm";
@@ -127,5 +127,13 @@ describe("försöken att komma in igen", () => {
     });
     expect(tider.filter((t) => t < 45).length).toBeGreaterThanOrEqual(6);
     expect(tider.length).toBeLessThan(75);                // förut 450 i timmen
+  });
+
+  it("ett meddelande sidan inte kan läsa: några försök, allt glesare, och sedan ladda om sidan", () => {
+    const olast = JSON.stringify({ push: { nytt: { __c: "sim.nytt:Klass", f: {} } }, views: { status: { __c: "sim.nytt:Klass", f: {} } } });
+    const { tider, nere } = forsok(600, (tar) => { tar(f.hello); tar(f.pushes[0]!); tar(olast); });
+    expect(tider.length).toBe(4);
+    expect(nere.slice(0, 3).map(([, igen]) => igen)).toEqual([1, 2, 4]);
+    expect(nere.at(-1)).toEqual([LADDA_OM, null]);
   });
 });
