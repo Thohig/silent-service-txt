@@ -68,6 +68,8 @@ ORDER: list[tuple[str, object]] = [
     (r"(?:handling|maneuvering|manoeuvring) trials?", "manöverprov"),
     (r"(?:end|stop)(?: the)? (?:handling|maneuvering|manoeuvring|sea) trials?|(?:handling|maneuvering|manoeuvring|sea) trials? over",
      "manöverprov slut"),
+    (r"(?:the |my )?first (?:mission|assignment|task)", "första uppdraget"),
+    (r"(?:end|stop)(?: the| my)? first (?:mission|assignment|task)|first (?:mission|assignment|task) over", "första uppdraget slut"),
     (r"(?:passage|transit)", "överfart"),
     (r"(?:(?:passage|transit) )?(?:deep(?: and slow)?)", "överfart djupt"),
     (r"(?:(?:passage|transit) )?(?:fast)", "överfart fort"),

@@ -125,7 +125,10 @@ class IceTaskMixin:
         """Samma villkor som radion räknar med ombord (`RadioStation._ice_sent`)."""
         last = a.task.t_done - ICE_GRACE_S
         if any(r.get("ice") and r["ice_t"] <= last and at_ice_place(r["pos"], a.task.at) for r in sent):
+            first, n = a.first, a.n
             self._resolve_for(world, a, "rapporterad")
+            if first:                       # det första uppdraget (FU1): staben svarar genast
+                self._first_reply(a, f"RAPPORTEN OM ISEN MOTTAGEN. UPPGIFT {n} LÖST.")
 
     def _ice_message(self, world: World, t: Task, head: str, at: Any) -> RadioMessage:
         x, y = t.at

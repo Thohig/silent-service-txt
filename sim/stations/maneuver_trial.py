@@ -134,13 +134,15 @@ class ManeuverTrialOfficer(Station):
     def _nav(self) -> NavigationStation:
         return self.game.station(NavigationStation)
 
-    def trouble(self, since: int) -> bool:
+    def trouble(self, since: int, but: str | None = None, alarm_t: int | None = None, sure: bool = False) -> bool:
         """Har något hänt sedan `since` som är viktigare än att visa eller prova båten: ett larm (också nära pingar), kriget
-        eller avtalet, tecken på att de har oss, en torped, eller ett hot nära? Bara det besättningen vet."""
+        eller avtalet, tecken på att de har oss, en torped, eller ett hot nära (inte kontakten `but`: den vi
+        själva går mot; `sure`: bara klassade örlogsfartyg)? Bara det besättningen vet. `alarm_t`: senaste larmet som den som
+        frågar räknar det."""
         k, now = self.game.knowledge, self.now
-        if self.alarm_t >= since or k.hunted(now) or k.torpedo_alarm(now):
+        if (self.alarm_t if alarm_t is None else alarm_t) >= since or k.hunted(now) or k.torpedo_alarm(now):
             return True
-        return any(t.threat and t.solution is not None and t.solution.quality > Quality.DALIG
+        return any(t.threat and (not sure or t.warship) and t.designation != but and t.solution is not None and t.solution.quality > Quality.DALIG
                    and t.solution.range_nm <= NEAR_NM for t in k.tracks.values())
 
     def overview_items(self) -> list:

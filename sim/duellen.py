@@ -34,5 +34,6 @@ def may_be_rival(classification: str) -> bool:
 
 
 def awaits_answer(order_tasks: frozenset[str], contacts) -> bool:
-    """Svarar staben genast på rapporten? När den bär en ubåt och ordern är en duell."""
-    return bool(order_tasks & DUELS) and any("ubåt" in c.classification for c in contacts)
+    """Svarar staben genast på rapporten? När den bär en ubåt och ordern är en duell, eller ett fartyg och ordern är det första
+    uppdraget (FU1)."""
+    return "första" in order_tasks and bool(contacts) or bool(order_tasks & DUELS) and any("ubåt" in c.classification for c in contacts)

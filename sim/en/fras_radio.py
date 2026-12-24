@@ -11,7 +11,7 @@ KIND = {"full": "the report", "short": "the short report", "contact": "the conta
         "area": "the request for a new area", "move": "the request for relocation", "task": "the request for a mission",
         "signal": "the signal"}
 TASK = {"följ": "course and speed on the ship we're trailing", "bevakning": "the ships at our post",
-        "frakt": "the report on the freighter we photographed", "linjen": "the position of the destroyers at the line",
+        "frakt": "the report on the freighter we photographed", "linjen": "the position of the destroyers at the line", "första": "the ship the staff asked about",
         "duell": "the position of the American submarine", "övningsduell": "the position of the boat we're exercising against"}
 WAIT_WHY = {"hunted": "The radio schedule has to wait, they're hunting us.",
             "radar": "The radio schedule has to wait, a radar is very close.",

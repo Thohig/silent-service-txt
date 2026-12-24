@@ -134,7 +134,7 @@ def test_the_trial_gives_way(what):
 @pytest.mark.parametrize("quality,nm,threat,near", [(Quality.OSAKER, 3.0, True, True), (Quality.DALIG, 3.0, True, False),
                                                     (Quality.GOD, 6.0, True, False), (Quality.GOD, 3.0, False, False)])
 def test_a_threat_within_four_miles_is_trouble(quality, nm, threat, near):
-    track = SimpleNamespace(threat=threat, solution=SimpleNamespace(quality=quality, range_nm=nm))
+    track = SimpleNamespace(designation="S-1", warship=True, threat=threat, solution=SimpleNamespace(quality=quality, range_nm=nm))
     k = SimpleNamespace(hunted=lambda t: False, torpedo_alarm=lambda t: None, tracks={"S-1": track})
     st = SimpleNamespace(game=SimpleNamespace(knowledge=k), now=900, alarm_t=-10**9)
     assert ManeuverTrialOfficer.trouble(st, 0) is near

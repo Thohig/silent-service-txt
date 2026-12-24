@@ -39,6 +39,7 @@ from .recording import RecordingMixin
 from .sweep import SweepCalls
 
 BEARING_REPORT_DELTA = 5.0
+LISTEN_ABOVE_M = 15.0       # … och så långt över det lyssnar vi efter fartyg
 LAYER_CLEAR_M = 20.0       # så långt under språngskiktet måste vi för att gömma oss
 DIP_REPORT_S = 300         # doppingsonaren: en rad per ny doppunkt (bäringen i 30°-steg), högst så ofta
 DIP_NEW_DEG = 15.0         # ... och larm bara första doppet, när den flyttat så här mycket i bäring eller kommit närmare
@@ -1071,11 +1072,16 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         except KeyError:
             return False
 
+    def listening_depth(self) -> int | None:
+        """Djupet strax över språngskiktet, där fartygen hörs längst, om vi ligger under det (None: vi hör dem lika bra här)."""
+        layer = self.world.env.layer_depth
+        return round(layer - LISTEN_ABOVE_M) if layer is not None and self.own.state.ordered_depth >= layer else None
+
     def _layer_unwanted(self) -> bool:
         """Vill uppdraget ha oss över skiktet? Inspelningen: under det hörs målet sämre. Svansen: vakthavande smyger på 50 meter,
-        där skuggaren på djupet hör oss sämst (9.6)."""
+        där skuggaren på djupet hör oss sämst (9.6). Det första uppdraget (FU1): fartyget hörs längst ovanför det."""
         k = self.game.knowledge
-        return "inspelning" in k.order_tasks or TAIL in k.order_tasks and not k.hunted(self.now)
+        return "inspelning" in k.order_tasks or bool(k.order_tasks & {TAIL, "första"}) and not k.hunted(self.now)
 
     def _layer_level(self) -> Level:
         """Skiktet är ett sätt att komma undan den som jagar oss, pingar nära eller är ett hot; för en avlägsen sökare

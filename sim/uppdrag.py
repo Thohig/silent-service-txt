@@ -15,6 +15,7 @@
   som lägger ut nu (`polaris`, 9.1); staben ger platsen den passerar och tiden, så att båten hinner till väntläget
   (`_record_task`). Klart när båten har ett band på en Polarisbåt, vilken det än är, missat en timme efter passagen. **Fyrarna**: en plats där minst två fyrar
   syns; klart när en rapport därifrån säger vilka som lyser.
+- **Det första uppdraget** (FU1, `forsta.py`): åt en ny kapten, bara på begäran.
 - **Barents uppdrag** (9.5, `isuppdrag.py`): upp genom isen vid platsen i ordern, och en kort rapport därifrån.
 - **Norska havets uppdrag** (9.6): Svansen, Duellen och övningsduellen mellan två kaptener, i `norska.py`.
 - **Gemensamma uppdrag** för två båtar (KM2): `samarbete.py`, före det vanliga valet.
@@ -41,6 +42,7 @@ from .entities import Vessel
 from .entry import neighbours
 from .epok import PEACE
 from .duellen import DUEL, EXERCISE, TAIL
+from .forsta import FIRST, FirstTaskMixin
 from .geo import bearing_to, distance
 from .isuppdrag import ICE, ICE_LEFT_S, IceTaskMixin
 from .medbatar import POST_FAR_NM, WAYS as STAFF_WAYS, far_off, give_way, is_staff, players, post_beside, ranks
@@ -61,7 +63,7 @@ if TYPE_CHECKING:
 FOLLOW, POST = "följ", "bevakning"
 FREIGHT, LINE, HUNTED = "frakt", "linjen", "jagad"      # Karibiens (9.3)
 RECORD, LIGHTS = "inspelning", "fyrar"                   # Clydes (9.4)
-OWN_KINDS = (FOLLOW, POST, FREIGHT, LINE, HUNTED, RECORD, LIGHTS, ICE, *NORSKA_KINDS, *COOP_KINDS)     # ICE: Barents (9.5), Norska havets (9.6): `norska.py`
+OWN_KINDS = (FOLLOW, POST, FREIGHT, LINE, HUNTED, RECORD, LIGHTS, ICE, FIRST, *NORSKA_KINDS, *COOP_KINDS)     # ICE: Barents (9.5), Norska havets (9.6): `norska.py`
 RECORD_FROM_NM = 15.0           # Polarisbåten spelas in tidigast så långt från Holy Loch (söder om hydrofonerna och båtvakten) …
 RECORD_EDGE_NM = 3.5            # … och inte närmare områdets kant än så
 RECORD_DEPTH_M = 60.0
@@ -136,7 +138,7 @@ class TaskReply:
     urgent: bool = False            # genast på långvåg (`WorldTheatre.urgent`): båten ska inte skjuta vidare i en övning som är slut
 
 
-class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin, SignalsMixin):
+class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, SignalsMixin):
     """Uppdragen, som `campaign.WorldTheatre` ärver."""
 
     # ------------------------------------------------------------------ fördelningen
@@ -548,6 +550,9 @@ class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin, SignalsMixin):
         if task.kind == ICE:
             self._judge_ice(world, a, sent)
             return
+        if task.kind == FIRST:
+            self._judge_first(world, boat, a)
+            return
         if task.kind == LINE:
             ids = {v.id for v in world.enemy_ships if v.kind == "destroyer"
                    and distance(v.state.x, v.state.y, *task.at) <= LINE_NEAR_NM} | {v.id for v in task.targets}
@@ -630,6 +635,8 @@ class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin, SignalsMixin):
                 (t.name, mx, my, LIGHTS_SIGMA_NM, world.time))
         if t.kind == ICE:
             return self._ice_message(world, t, head, at)
+        if t.kind == FIRST:
+            return self._first_message(world, t, rng, head, at)
         if t.kind == HUNTED:
             return self._hunted_message(world, t, rng, head, at, (ox, oy))
         sig = {FREIGHT: FREIGHT_SIGMA_NM, LINE: LINE_SIGMA_NM}.get(t.kind, FOLLOW_SIGMA_NM)

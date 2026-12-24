@@ -84,7 +84,7 @@ ORD: dict[str, str] = {
     "ta oss ut": "get ourselves out", "nå målet": "reach the destination", "spela in ljudet": "record the sound",
     "gå till ett annat område": "go to another area", "följa målet": "trail the target",
     "bevaka posten": "watch the post", "fotografera fraktfartyget": "photograph the freighter",
-    "bevaka linjen": "watch the line", "ta fix på fyrarna": "take a fix on the lights", "undkomma jagarna": "escape the destroyers",
+    "bevaka linjen": "watch the line", "ta reda på vad fartyget är": "find out what the ship is", "ta fix på fyrarna": "take a fix on the lights", "undkomma jagarna": "escape the destroyers",
     "Tiden ut": "Time limit",
     "{n}, {} kvar": "{}, {} left",
     "fienden har oss": "the enemy has us",

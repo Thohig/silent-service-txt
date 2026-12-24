@@ -215,7 +215,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             self._record_watch(new=True)            # väntläget vid dess väg, inte platsen den passerar (9.4)
         elif e.task and "råken" in self.game.knowledge.order_tasks:
             self._lead_advice(new=True)             # dit under isen, och leta en råk (9.5)
-        elif e.task and not self.game.knowledge.order_tasks & {"jagad", "frakt"}:
+        elif e.task and not self.game.knowledge.order_tasks & {"jagad", "frakt", "första"}:
             self._suggest_task_course(e.name, cooldown=0)
             if self.waits is not None or self.game.knowledge.hunted(self.now):
                 self._task_name = e.name
@@ -235,7 +235,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         den (sökben, undanmanöver), tills vi är nära eller plottet har ett hot."""
         k = self.game.knowledge
         if k.task_place is None or not (k.order_tasks & TASK_PLACE_TASKS) or \
-                self.steer is not None or self.vak is not None or k.threat_held() or "råken" in k.order_tasks:
+                self.steer is not None or self.vak is not None or k.threat_held() or k.order_tasks & {"råken", "första"}:
             return
         if any(f.axis == "course" and f.level == Level.LEARN and self.now - f.t < HOLD_S for f in self.game.followed):
             return                  # plottets ben, lyssnandet eller fixen i råken: först det, sedan vägen igen

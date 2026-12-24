@@ -740,6 +740,21 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ett hot inom 4 nm (plottets lösning, minst osäker), en egen order som inte hör till momentet, eller när starpom tar befälet;
   frågor stör inte. Är det för grunt för ett nytt djup är det momentet bara `fart 5` (`_speed_only`). Provet och rundturen pågår
   aldrig samtidigt: `manöverprov` avslutar rundturen, `rundtur` får nej under provet. Inget mål och inget i utfallet. Bot som svarar efter 5 s, 5 frön per hav: 7–12 min i tid 1.
+- **Det första uppdraget** (FU1–FU2, 2026-12-24; `stations/first_mission.py`, sanningen i `sim/forsta.py`, se Scenarierna): det
+  tredje erbjudandet (`first.offer`, `HarborOfficer.OFFERS`), 15 s efter manöverprovet eller nejet, bara om staben inte redan gett
+  en vanlig uppgift. `ja`, eller `första uppdraget` när som helst, sätter `wanted`, och `PassageStation._first_mission` hämtar ordern.
+  Genomgången börjar 10 s efter telegrammet.
+  *Stegen* (`STEPS`): lyssna (sakta, och upp över språngskiktet: under det hörs ett handelsfartyg först på ~2 nm), kontakten (den
+  som ligger åt stabens håll; "bäringen säger riktningen, inte avståndet", och frågan `S-1`), benet (fartyget 55° från fören på
+  andra bogen; klart när lösningen är god, eller osäker efter 6 min, högst 10), närma (möta det till 2,9 nm, aldrig
+  över kavitationsfarten), bilden (upp, titt, foto; i mörker räcker titten) och rapporten. Under isen (`ICE_STEPS`) föreslår navigatören
+  och radion orderna som alltid, och starpom säger varför. Varje steg är en mening och ett förslag (`Level.LEARN`, `follows=ANY`), bockas av
+  ur egna instrument och plottet, hoppas över med `nej`, och kaptenen kan ge ordern själv. Samma råd kommer igen efter 2,5 min, högst tre gånger.
+  *En sak i taget:* de andras `LEARN` och `ROUTINE` väntar (`concerns`), och tuberna laddas efteråt (`vetoes`).
+  *Fara:* ett larm (utom telegrammet, nya kontakter, isen som driver in och sjöns sug: `NO_DANGER`), jakten, en torped, ett klassat örlogsfartyg inom 4 nm (`trouble(but=, sure=)`),
+  vapen eller starpom i befälet avslutar genast (`first.another_time`). Uppdraget gäller ändå. Kommer faran efter rapporten är uppdraget gjort:
+  slutet väntar tills det varit lugnt i 5 min.
+  *Slutet* (`first.done`): stabens svar, och en sak som gick bra och en att göra bättre ur det som hände (`_good`, `_better`).
 - **Starpom vid kajen** (7.6, verkstad sedan H2): stationen gör det här när båten är förtöjd
   (`OwnSystems.moored`), och genomgången också när en ny patrull börjar i världen (`Boarded`). **Rundturen** (`STOPS`: vyn, vilka som
   presenterar sig, ordern att prova) erbjuds 5 s efter att kaptenen kommit ombord. Varje steg: starpoms rad, stationerna, ett

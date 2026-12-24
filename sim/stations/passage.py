@@ -47,7 +47,8 @@ MOVED_S = 30                    # omplacerad (A4): så länge har kaptenen på s
 LEAVE_S = 12                    # efter ordern: starpoms rad hinner fram innan båten lämnar havet
 ARRIVED_S = 2                   # lägesrapporten så snart efter inträdet (genomgången kommer efter 5 s)
 ORDERS_S = 90                   # första uppgiften, hemkallelsen eller ordern vidare: när kaptenen hunnit läsa den hemliga ordern
-SHOWN_S = 20 * 60               # så länge kan den första uppgiften vänta på rundturen och manöverprovet
+SHOWN_S = 25 * 60               # så länge kan den första uppgiften vänta på rundturen, manöverprovet och frågan om det första uppdraget
+FIRST_STARTS_S = 60             # det första uppdraget (FU1): genomgången börjar så snart efter ordern
 COURSE_OFF = 15                 # kursen mot kanten föreslås när den beordrade är längre ifrån
 COURSE_EVERY_S = 900
 READY_EVERY_S = 600
@@ -230,9 +231,13 @@ class PassageStation(Station):
             self._report_arrival()
         if self.orders_t is not None and self.now >= self.orders_t and not self._shown_around():
             self.orders_t = None
+            if self._first_mission():
+                return
             staff = getattr(self.game.scenario.theatre, "standing_orders", None)
             for msg in staff(self.world, self.own) if staff is not None else ():
                 self.game.station(RadioStation).relayed(msg)
+        elif self.orders_t is None:
+            self._first_mission()
         if self.leaving is not None:
             if self.now >= self.leaving[0]:
                 self._depart(self.leaving[1])
@@ -449,6 +454,31 @@ class PassageStation(Station):
         self.suggest("pass_gap", "passage.suggest.gap",
                      {"contact": name, "mins": max(1, round(run / kn * 60)), "speed": kn, "dist": round(d, 1),
                       "quality": quality.label}, order=f"fart {kn}", cooldown=900, level=Level.MISSION, follows=PLAN)
+
+    def first_refusal(self) -> str | None:
+        """Varför staben inte kan ge det första uppdraget (FU1) här och nu, None: den kan."""
+        ask = getattr(getattr(self.game.scenario, "theatre", None), "no_first", None)
+        if ask is None or self._here() is None or self._here() in PASS_AREAS:
+            return "mission"
+        return ask(self.world, self.own)
+
+    def _first_mission(self) -> bool:
+        """Vill kaptenen ha det första uppdraget ger staben det i stället för en vanlig uppgift. Sant om ordern är given."""
+        from .first_mission import FirstMissionOfficer
+        xo = self.game.station(FirstMissionOfficer)
+        if not xo.wanted:
+            return False
+        if self.game.knowledge.order_tasks_t >= self.now - FIRST_STARTS_S and xo._ours() is not None:
+            return True                         # ordern är given: starpom börjar strax
+        why, msgs = (self.first_refusal(), [])
+        if why is None:
+            nav = self._nav()
+            why, msgs = self.game.scenario.theatre.first_orders(self.world, self.own, (*nav.position_estimate(), nav.uncertainty()))
+        if why is not None:
+            xo.refused(why)
+        for msg in msgs:
+            self.game.station(RadioStation).relayed(msg)
+        return why is None or why == "none"
 
     def _shown_around(self) -> bool:
         """Den nya kaptenen får båten visad (rundturen, manöverprovet): stabens första uppgift (9.2) väntar tills det är klart,

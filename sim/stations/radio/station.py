@@ -713,7 +713,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSig
                                                                "pos": list(r.position)})
                 if r.move is not None:              # stabens sak är serverns (`server/omplacering.py`)
                     self._move, self._move_sent = None, r.move
-                answers = awaits_answer(self.game.knowledge.order_tasks, r.contacts)
+                answers = awaits_answer(self.game.knowledge.order_tasks, r.contacts) \
+                    or bool(r.ice) and self.theatre.assignment(self.own).first       # råken som första uppdrag (FU1)
                 if answers:                         # duellerna (9.6): staben säger genast om det var den
                     self._reply_t = self.now + REPLY_S
                 if r.kind not in ("short", "area", "move", "task", "signal") and self._reports_force(r):      # fel fartyg: staben väntar ännu

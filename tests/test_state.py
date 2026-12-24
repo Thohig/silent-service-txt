@@ -350,16 +350,15 @@ def test_version_and_migrations(monkeypatch):
 
 
 def _as_version_2(state: dict) -> dict:
-    """Ett hav som koden före 7.6 sparade det: båtarnas gamla namn, ingen `HarborOfficer`, `PassageStation` eller
-    `ManeuverTrialOfficer` och ingen
-    prenumeration på `TransferOrdered` (7.7)."""
+    """Ett hav som koden före 7.6 sparade det: båtarnas gamla namn, ingen `HarborOfficer`, `PassageStation`,
+    `ManeuverTrialOfficer` eller `FirstMissionOfficer` och ingen prenumeration på `TransferOrdered` (7.7)."""
     import json
     text = json.dumps(state)
     for old, new in st._V2_NAMES.items():
         text = text.replace(new, old)
     state = json.loads(text)
     objs = state["objects"]
-    gone = {i for i, o in enumerate(objs) if o["c"].endswith((":HarborOfficer", ":PassageStation", ":ManeuverTrialOfficer"))}
+    gone = {i for i, o in enumerate(objs) if o["c"].endswith((":HarborOfficer", ":PassageStation", ":ManeuverTrialOfficer", ":FirstMissionOfficer"))}
     assert gone
     for o in objs:
         if o["c"] == "sim.game:Game":
@@ -447,11 +446,15 @@ def test_a_harbour_saved_before_the_crossings_hears_the_staffs_order_once(statio
         assert [h.__self__ for h in x.bus._handlers[TransferOrdered]] == [x.knowledge]
 
 
-def test_a_sea_saved_before_the_trial_gets_its_station():
-    """Hav sparade före H2 (sparformat 4) saknar manöverprovets station: den läggs till, hör larmen, och ordet går."""
+@pytest.mark.parametrize("later", [False, True])
+def test_a_sea_saved_before_the_trial_gets_its_station(later):
+    """Hav sparade före H2 (sparformat 4) saknar manöverprovets station, och före FU1 (7) det första uppdragets: de läggs till,
+    hör larmen, och ordet går."""
     from sim.scenario.varld import world_patrol_room
     from sim.sea import Sea
     from sim.stations import DEFAULT_STATIONS
+    from sim.events import PhotoTaken, TelegramReceived
+    from sim.stations.first_mission import FirstMissionOfficer
     from sim.stations.maneuver_trial import ManeuverTrialOfficer
     scs = world_patrol_room(random.Random(2), boats=2)
     sea = Sea(scs[0].world)
@@ -459,8 +462,8 @@ def test_a_sea_saved_before_the_trial_gets_its_station():
         Game(sc, seed=2, sea=sea)
     old = json.loads(json.dumps(sea.to_state()))
     objs = old["objects"]
-    gone = {i for i, o in enumerate(objs) if o["c"].endswith(":ManeuverTrialOfficer")}
-    assert len(gone) == 2
+    gone = {i for i, o in enumerate(objs) if o["c"].endswith((":ManeuverTrialOfficer", ":FirstMissionOfficer")[later:])}
+    assert len(gone) == (2 if later else 4)
     for o in objs:
         if o["c"] == "sim.game:Game":
             o["s"]["stations"] = [r for r in o["s"]["stations"] if r["$r"] not in gone]
@@ -469,10 +472,16 @@ def test_a_sea_saved_before_the_trial_gets_its_station():
                 pair[1] = [h for h in pair[1] if h["$bm"].get("$r") not in gone]
     for i in gone:
         objs[i] = {"c": "builtins:list", "box": []}
-    old["version"] = 4
+    old["version"] = 7 if later else 4
     new = Sea.from_state(old)
     for g in new.games:
         assert [type(x) for x in g.stations] == DEFAULT_STATIONS
+        xo, fresh = g.station(FirstMissionOfficer), FirstMissionOfficer(sea.games[0])
+        assert {k: v for k, v in vars(xo).items() if k in vars(fresh)}.keys() == vars(fresh).keys()
+        for name in ("wanted", "step", "skipped", "wrong", "asked_t", "alarm_t", "masts_s", "found"):
+            assert getattr(xo, name) == getattr(fresh, name), name
+        for event, how in ((ReportDelivered, xo._on_report), (PhotoTaken, xo._on_photo), (TelegramReceived, xo._on_telegram)):
+            assert g.bus._handlers[event].count(how) == 1
     a, b = new.games
     a.command("manöverprov")
     for _ in range(10):

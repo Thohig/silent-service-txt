@@ -52,6 +52,8 @@ PHRASES = {
     "off.photo.ship": lambda d: f"Bilder tagna på {d['designation']}, kapten, på cirka {nm(d['range'])} sjömil. "
     + ("Sovjetiskt fraktfartyg" if d["soviet"] else "Ingen sovjetisk flagg")
     + (f", {d['ship']} i fören" if d.get("ship") else "") + f". Bildkvaliteten är {d['quality']}. Periskop ner.",
+    "off.photo.first": lambda d: f"Bilder tagna på {d['designation']}, kapten, på cirka {nm(d['range'])} sjömil. Det är ett "
+    f"handelsfartyg. Bildkvaliteten är {d['quality']}. Periskop ner.",
     "off.photo.ship_nothing": lambda d: "Kapten, bilderna visar inget fartyg så att det går att känna igen. "
     + ("Vi måste närmare." if d["day"] else "I mörkret måste vi nära."),
     "off.suggest.freight_course": lambda d: "Kapten, vakthavande. Fraktfartyget "
@@ -81,6 +83,7 @@ RU_PHRASES = {
         "флаг советский. Наш транспорт на Кубу." if d["soviet"] else "флаг не советский. Не тот."),
     "off.photo.ship": lambda d: f"Снимки сделаны, {R.CAPTAIN.lower()}. {R.contact(d['designation']).capitalize()}, "
     + ("советский транспорт" if d["soviet"] else "флаг не советский") + _ship_ru(d) + ". Перископ опустить.",
+    "off.photo.first": lambda d: f"Снимки сделаны, {R.CAPTAIN.lower()}. {R.contact(d['designation']).capitalize()}, торговое судно. Перископ опустить.",
     "off.photo.ship_nothing": lambda d: f"{_OFF} На снимках судно не опознать. Надо подойти ближе.",
     "off.suggest.freight_course": lambda d: f"{_OFF} До транспорта около {R.dec(d['range'], R.MILE, 'gen')}. "
     f"Предлагаю курс {R.course(d['course'])}, пойдём ему навстречу.",
@@ -170,6 +173,21 @@ class FreighterMixin:
             self._other_flags = (*self._other_flags, d)
         self.say("off.photo.ship", {"designation": d, "range": r * self.rng.uniform(0.9, 1.1), "soviet": not other,
                                     "ship": ship, "quality": q.label}, quality=q)
+
+    def _first_photo(self) -> None:
+        """Bilden i det första uppdraget (FU1): det närmaste handelsfartyget som går att känna igen, vems det än är."""
+        from .lookout import plot_type
+        seen = [(r, v.id, v, q) for v in self._surface_ships() if v.kind == "merchant"
+                and (q := self._photo_quality(r := self.world.true_range(v, boat=self.own))) is not None and q >= Quality.OSAKER]
+        if not seen:
+            self.say("off.photo.ship_nothing", {"day": self.world.env.daylight(self.now)})
+            return
+        r, _, v, q = min(seen)
+        d = self._sonar().sensor.designate(v.id)
+        b = norm360(self.world.true_bearing(v, boat=self.own) + self.rng.gauss(0, 1.0))
+        plot_type(self, d, b, "handelsfartyg", True, q >= Quality.GOD)
+        self.game.bus.publish(PhotoTaken(self.now, q, d))
+        self.say("off.photo.first", {"designation": d, "range": r * self.rng.uniform(0.9, 1.1), "quality": q.label}, quality=q)
 
     # --- vägen dit (kunskap) ----------------------------------------------------------
     def _photographed(self) -> bool:
