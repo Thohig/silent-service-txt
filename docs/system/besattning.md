@@ -217,7 +217,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   *Tiden* (`stations/cabin.py`, `CabinMixin`, `Spool`): `tid till samband`, `målet`, `kontakt` eller `04:30`. 60× (`SPOOL_SCALE`), 10× de sista
   fem minuterna (`SLOW_S`) och 1× en minut före (`STOP_S`), aldrig förbi. Fara: 1× och kaptenen är i centralen, och valet är borta. En fråga: 1×
   och telefonen; `fortsätt` tar upp valet igen. Allt annat nytt är en lapp på skrivbordet (`_note`, högst `NOTES_MAX`), och tiden går.
-  Målet är navigatörens väg eller orderns plats; kommer vi inte närmare det säger starpom det (`goal_missed`). Med flera kaptener i havet gäller
+  Händer det medan en fråga håller tiden säger starpom det också då, och `fortsätt` har inget kvar att ta upp.
+  *Målet* (`stations/cabin_goal.py`, `GoalMixin`) är navigatörens väg eller en plats på kortet, och dit går starpom: sökbenet, plottets ben, sonars
+  gir och botten (nivå veta mer och rutin) får nej, och efter en gir för något viktigare lägger han tillbaka kursen när kortet visar vatten.
+  Valet står kvar under tiden, högst en halvtimme (`GIVE_UP_S`; vaken och sambandet räknas inte). Har kaptenen valt en annan plats än uppdragets
+  får också uppdragets kursråd nej. Ett mål som går räknas till mötet (`freighter.meeting`, för fraktfartyget där vakthavande har det); hinner vi inte
+  dit i den fart vi har säger starpom nej genast (`too_fast`). Framme: 0,3 sjömil från en plats, 1 från ett mål som går, och i väntläget
+  navigatörens gräns. `direktiv posten` håller samma möteskurs. Med flera kaptener i havet gäller
   den lägsta takten, och hytten säger varför det går långsamt.
   *Direktiven* (`stations/directives.py`, `DirectiveMixin`): uppgiften (`direktiv posten`, `patrullera`, `följ S-3`, `håll undan`, `inget`),
   försiktigheten (`tyst` 4 kn på smygmotorn, `normal` 8 kn, `snabb` 14 kn på 150 m; alltid en knop under kavitationsfarten) och när han ringer
@@ -228,6 +234,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   *Skrivbordet* (`web/client/src/vyer/skrivbord.ts`, också mobilens flik Hytten): ordern, direktiven, tiden, lapparna, telefonen, och knappar för
   rapporten, uppdrag, byta hav, telegrammen, loggboken, sjökortet och världskartan. Varje knapp är en skriven order. Inte eld, periskop, radar
   eller mätarna; en skriven order rings till starpom och han behåller befälet.
+  *Bara igenom* (`RoomsMixin._pass_on`): går kaptenen vidare ur hytten inom två minuter (`PASS_S`) utan att ha gett en order där behåller han
+  befälet; har starpom hunnit besluta eller ringa om något säger han det. En felstavad order i hytten är kaptenens egen: "Menade ni …?" ringer inte.
+  *Ord från förr* (`sov`, `väck mig`, `mässen`, `spela kort`) svarar med vad som finns i stället, och `gå kojen` är `gå hytten`
+  (`CommandSpec.now`: ett äldre ord föreslås aldrig, bara det nya).
   *Äldre sparfiler* (`sim/state.py`, version 7): kaptenen i mässen eller vid kojerna är i hytten, och `väck mig 04:30` är `tid till 04:30`.
   Mätt med `kalibrering/hytten.py` (siffrorna i `kalibrering/README.md`, Direktiven). Tester: `tests/test_hytten.py`.
 - **Kaptenen går i båten** (R1, 2026-12-22; `stations/rooms.py`, `RoomsMixin` i `FirstOfficer`, vyn i `sim/rooms.py`):

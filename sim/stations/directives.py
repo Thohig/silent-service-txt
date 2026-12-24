@@ -130,6 +130,8 @@ class DirectiveMixin:
             return True
         d, now = self.directives, self.now
         if o.axis == "task":
+            if self.spool is not None and self.spool.what == "goal" and o.value != "post":
+                self._reached({"what": "goal_off", "name": self.spool.name})
             nav = self._nav()
             if d.task == "follow" and o.value != "follow" and nav is not None and nav.goal == "follow":
                 self._xo_command(f"kurs {fmt_course(self.own.state.ordered_course)}")
@@ -160,9 +162,9 @@ class DirectiveMixin:
         self._note(note)
 
     # --- så här utförs de -------------------------------------------------------
-    def _directs(self, order: str | None, level: Level) -> None:
+    def _directs(self, order: str | None, level: Level, again_s: int = AGAIN_S) -> None:
         """Ge ordern om inget viktigare går före, och inte samma order om och om igen."""
-        old = tuple(x for x in self._directed if self.now - x[1] < AGAIN_S)
+        old = tuple(x for x in self._directed if self.now - x[1] < again_s)
         if order is None or any(o == order for o, _ in old) or self.game.advice_wait(order, level) is not None:
             return
         self._directed = (*old, (order, self.now))
@@ -181,7 +183,9 @@ class DirectiveMixin:
     def _direct(self) -> None:
         if not self.in_command or self._in_danger():
             return
-        if self.directives.task is not None:
+        if self._to_goal():                 # `tid till målet`: dit går vi, också de sista sjömilen vid posten
+            self._directs(self._under_way(self._goal_order()), Level.MISSION, STEP_S)     # nära målet ändras bäringen fort
+        elif self.directives.task is not None:
             self._directs(self._under_way(self._task_order()), Level.MISSION)
         self._directs(self._care_order(), Level.ROUTINE)
 
@@ -251,6 +255,12 @@ class DirectiveMixin:
             return None
         if nav.ice_first():
             return None                     # först ned under kölarna: navigatören föreslår djupet
+        way = self._way_to(k.task_place, AREA_KN)
+        if way is not None and way.moving:  # ett mål som går: mötet, samma väg som vakthavandes råd (`freighter.py`)
+            if way.on:
+                return None
+            if way.course is not None:
+                return f"kurs {fmt_course(way.course)}"
         c = bearing_to(*self.game.own_position_estimate(), x, y)
         return order if abs(angle_diff(c, self.own.state.ordered_course)) > 5 else None
 
@@ -333,8 +343,16 @@ class DirectiveMixin:
             return "info"
         return level
 
-    def _steers_against(self, report, steering: bool) -> bool:
-        """Styr rådet bort från uppgiften? Rådens ordning: bara det som är viktigare än uppdraget går före."""
+    def _steers_against(self, report, steering: bool) -> dict | None:
+        """Styr rådet bort från uppgiften eller målet kaptenen valt, eller lägger oss på botten på vägen?
+        Rådens ordning: bara det som är viktigare än uppdraget går före. Navigatörens sökben är ett råd bland de andra: vägen till posten föreslår han på uppdragets nivå."""
         a = report.data.get("advice") or self.game.suggestion_advice
-        return steering and self.directives.task in ("post", "follow", "evade") and report.role != "navigator" and \
-            a is not None and a["level"] > Level.MISSION
+        if not steering or a is None or a["level"] < Level.MISSION:
+            return None
+        if a["level"] == Level.MISSION:     # uppdragets egna vägar, om inte kaptenen valt en annan plats än uppdragets
+            own = not self._to_goal() or self.spool.back or self.spool.name == self.game.knowledge.task_place
+            return None if own or a.get("needed") else {"why": "goal", "name": self.spool.name}
+        if self._to_goal():
+            return {"why": "goal", "name": self.spool.name}
+        d = self.directives
+        return {"why": "directive", "task": d.task, "designation": d.designation} if d.task in ("post", "follow", "evade") else None

@@ -190,7 +190,7 @@ class Seat:
         self.starpom = True
         game = self.room.games[self.n]
         self.starpom_t = game.now
-        if not game.over and game.status().command != "starpom":
+        if not game.over:       # också när starpom redan har det: den som loggar ut i hytten går inte bara igenom den
             game.command(STARPOM_TAKES, by=BY_ROOM)     # tyst: kaptenen är inte där och hör det inte
 
     def connect(self, chart: str | None = None) -> None:

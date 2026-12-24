@@ -74,6 +74,7 @@ from .common import (
     StarFix,
     SteerTo,
     TakeFix,
+    WAIT_ARRIVED_NM,
     WAIT_NAME,
 )
 from .exit_route import ExitMixin
@@ -897,6 +898,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             if wp is None:
                 return None
             d = distance(self.est_x, self.est_y, *wp.at(self.now))
+            if isinstance(s, Wait):
+                d = max(0.0, d - WAIT_ARRIVED_NM)       # där är vi framme (`_wait_step`)
         return name, d, d / speed * 3600 if speed >= 0.5 else None
 
     @property

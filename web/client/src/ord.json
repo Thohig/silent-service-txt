@@ -3317,6 +3317,8 @@
   "direktiv": "{uppgift} · {fart} · starpom ringer: {ring}",
   "tiden": "Tiden går:",
   "vantar": "Tiden står på 1×: starpom väntar på ert svar. Svara, och låt sedan tiden gå vidare (fortsätt).",
+  "beslut": "Tiden står på 1×: starpom väntar på ert ja eller nej. Fortsätt låter den gå vidare {vart}.",
+  "star": "Tiden står på 1×. Fortsätt låter den gå vidare {vart}.",
   "andra": "Tiden går i {takt}×: en annan kapten i havet behöver lägre takt.",
   "frammest": "Tiden går i {takt}×: ni ligger främst i världen.",
   "grupper": {
@@ -3386,7 +3388,7 @@
    "ru": "КАЮТА КОМАНДИРА",
    "kort": "HYTT",
    "ga": "gå hytten",
-   "text": "Kaptenens hytt: ett skrivbord, snabbtelefonen och en smal koj bakom gardinen."
+   "text": "Kaptenens hytt: ett skrivbord, snabbtelefonen och almanackan på skottet."
   },
   {
    "rum": "central",

@@ -50,7 +50,7 @@ Data = dict[str, Any]
 TEXT: dict[str, Callable[[Data], str]] = {
     # rummen som de är
     "torpedrum": lambda d: "Längst förut. Tuberna i två rader, durken fet av olja.",
-    "kojer": lambda d: "Kaptenens hytt: ett skrivbord, snabbtelefonen och en smal koj bakom gardinen.",
+    "kojer": lambda d: "Kaptenens hytt: ett skrivbord, snabbtelefonen och almanackan på skottet.",
     "radiohytt": lambda d: "Trångt som ett skåp. Mottagarna från golv till tak, telegrafistens stol fastskruvad.",
     "maskinrum": lambda d: "Smala gångar mellan maskinerna, durkplåt och handledare.",
     "torn": lambda d: "Trångt runt periskopet, lejdaren upp mot luckan.",

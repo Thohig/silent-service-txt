@@ -9,6 +9,7 @@ from sim.events import ReportDelivered
 from sim.game import Game
 from sim.scenario import build_scenario
 from sim.stations.cabin import SLOW_S, STOP_S, SpoolTo
+from sim.stations.cabin_goal import ARRIVED_NM
 from sim.stations.radio import RadioStation
 from sim.stations.starpom import FirstOfficer
 
@@ -112,7 +113,7 @@ def test_till_malet(g, monkeypatch):
     while xo(g).spool is not None:
         g.tick()
     name, d, left = nav.goal_left()
-    assert name == "Posten" and 0 < left <= STOP_S and g.time_scale == 1
+    assert name == "Posten" and 0 < d <= ARRIVED_NM and g.time_scale == 1
 
 
 def test_utan_mal_sager_starpom_nej(g):
@@ -381,7 +382,299 @@ def test_den_som_bett_bli_vackt_far_tiden_till_klockslaget(g):
     assert g2.time_scale == 60
 
 
-@pytest.mark.parametrize("text", ["sov", "mässen", "lägg 3", "ny giv", "väck mig 04:30", "spela vidare"])
-def test_orden_for_massen_och_somnen_ar_borta(g, text):
-    from sim.orders import Unknown
-    assert isinstance(g.registry.parse(text), Unknown)
+@pytest.mark.parametrize("text,says", [
+    ("sov", "tid till 04:30"), ("vila", "tid till 04:30"), ("väck mig 05:15", "tid till 05:15"), ("väck mig vid 4", "tid till 04:00"),
+    ("gå mässen", "Avdelning 2 är er hytt"), ("mässen", "gå hytten"), ("spela kort", "gå hytten"), ("lägg 3", "gå hytten")])
+@pytest.mark.parametrize("cabin", [False, True])
+def test_de_borttagna_orderna_visar_till_hytten(g, text, says, cabin):
+    if cabin:
+        g.command("gå hytten")
+    g.command(text)
+    run(g, 5)
+    assert says in said(g, "order.unknown")[-1].text
+    assert (xo(g).in_command, g.active_suggestion()) == (cabin, None)
+
+
+@pytest.mark.parametrize("text", ["gå kojen", "gå kojerna", "gå till kojs"])
+def test_kojen_ar_hytten(g, text):
+    g.command(text)
+    assert g.status().captain_at == "cabin"
+    assert not any("koj" in line.text for line in g.rooms().lines)
+
+
+@pytest.mark.parametrize("text", ["gå kojern", "gå kojn", "gå mässn"])
+def test_ett_gammalt_ord_foreslas_aldrig_bara_det_nya(g, text):
+    assert g.registry.guess(text) == "gå hytten"
+
+
+# --- granskningens fynd (2026-12-24) ------------------------------------------------------------
+CABIN_ORDERS = [*(s.help for s in FirstOfficer.COMMANDS if s.help and "(" not in s.help), "gå torpedrummet", "gå tornet", "tid till samband", "tid till målet",
+                "tid till kontakt", "direktiv posten", "direktiv patrullera", "direktiv håll undan", "direktiv inget", "direktiv tyst",
+                "direktiv normal", "direktiv snabb", "direktiv ring alltid", "direktiv ring örlog", "direktiv ring fara", "svara", "fortsätt",
+                "lägesrapport", "gå kojen", "gå mässen", "väck mig 04:30"]
+
+
+def misspelt(order):
+    """En bokstav bort, en dubbel och två omkastade, i varje ord på minst fyra bokstäver."""
+    words = order.split()
+    for i, w in enumerate(words):
+        if len(w) >= 4 and w.isalpha():
+            m = len(w) // 2
+            for bad in (w[:-1], w[:m] + w[m + 1:], w[:m] + w[m] + w[m:], w[:m] + w[m + 1:m + 2] + w[m] + w[m + 2:]):
+                yield " ".join([*words[:i], bad, *words[i + 1:]])
+
+
+def test_ingen_felstavning_i_hytten_stoppar_spelet_eller_ringer():
+    """Varje felstavning av hyttens order: klockan går, och frågan "Menade ni …?" blir varken ett samtal eller en lapp."""
+    game = Game(build_scenario("kuba", random.Random(950)), seed=950)
+    seen, calls = [], []
+    game.bus.subscribe(ReportDelivered, lambda e: seen.append(e.report))
+    x = xo(game)
+    texts = sorted({t for o in CABIN_ORDERS for t in misspelt(o)})
+    assert len(texts) > 100
+    wake = FirstOfficer._wake
+    x._wake = lambda level, reason: (calls.append(reason), wake(x, level, reason))
+    for text in texts:
+        if not x.in_command:
+            game.command("gå hytten")
+        game.command(text)
+        run(game, 8)
+        game.suggestion = None
+    assert sum(r.type == "order.did_you_mean" for r in seen) > 60
+    assert not [c for c in calls if (c.get("why") or {}).get("type") == "order.did_you_mean"]
+    assert not any("Menade ni" in t for _, t in x.notes)
+
+
+def test_ja_pa_menade_ni_verkstaller_i_hytten(g):
+    g.command("gå hytten")
+    g.command("direktiv tyts")
+    run(g, 6)
+    g.command("ja")
+    assert xo(g).directives.care == "quiet"
+
+
+def test_den_som_bara_gar_igenom_hytten_behaller_befalet(g):
+    """Båtremsans pilar från centralen till torpedrummet går genom hytten, och tillbaka."""
+    g.set_time_scale(2, "test")
+    for order, at in (("gå hytten", "cabin"), ("gå torpedrummet", "torpedrum"), ("gå hytten", "cabin"), ("gå centralen", "central")):
+        g.command(order)
+        run(g, 5)
+        assert (g.status().captain_at, g.status().command) == (at, "starpom" if at == "cabin" else "captain")
+    assert not said(g, "xo.handback") and g.time_scale == 2
+
+
+@pytest.mark.parametrize("does", ["direktiv tyst", "starpom har befälet", "lägesrapport", "tid till samband", "tid 5", None])
+def test_den_som_gjort_nagot_i_hytten_eller_stannat_har_lamnat_over(g, monkeypatch, does):
+    quiet(g, monkeypatch)
+    g.command("gå hytten")
+    if does:
+        g.command(does)
+        run(g, 2)
+    else:
+        run(g, 121)
+    g.command("gå torpedrummet")
+    assert (g.status().captain_at, g.status().command) == ("torpedrum", "starpom")
+
+
+def test_har_starpom_beslutat_pa_vagen_igenom_sager_han_det(g):
+    g.command("gå hytten")
+    run(g, 2)
+    xo(g).decisions.append(("04:00", "djup 80"))
+    g.command("gå torpedrummet")
+    run(g, 5)
+    assert g.status().command == "captain" and "djup 80" in said(g, "xo.handback")[0].text
+
+
+def test_ett_direktiv_fran_forra_gangen_vantar_medan_kaptenen_gar_igenom(g, monkeypatch):
+    quiet(g, monkeypatch)
+    g.command("fart 5, djup 60")
+    g.command("gå hytten")
+    g.command("direktiv tyst")
+    g.command("gå centralen")
+    g.command("fart 5")
+    g.command("gå hytten")
+    run(g, 40)
+    assert g.boat.state.ordered_speed == 5
+    run(g, 120)
+    assert g.boat.state.ordered_speed == 4
+
+
+# tiden till målet
+def suggest(g, role, order, level, type_="order.declined", **more):
+    """Ett råd från en station, som det når starpom."""
+    from types import SimpleNamespace
+    r = SimpleNamespace(type=type_, role=role, alarm=False, speaker=f"{role} (X)", kind="suggest", text="",
+                        data={"order": order, "advice": {"level": level, **more}})
+    return xo(g)._objection(r, order)
+
+
+def to_post(g, monkeypatch, nm=4.0, directive=False, task=True):
+    quiet(g, monkeypatch)
+    at = place(g, 0.0, nm, task=task)
+    g.command("djup 60, fart 6, kurs mot Posten")
+    run(g, 60)
+    g.command("gå hytten")
+    if directive:
+        g.command("direktiv posten")
+    g.command("tid till målet")
+    assert xo(g).spool.name == "Posten"
+    return at
+
+
+@pytest.mark.parametrize("role", ["navigator", "plot", "sonar"])
+@pytest.mark.parametrize("directive", [False, True])
+def test_sokbenet_och_girarna_far_nej_pa_vag_till_malet(g, monkeypatch, role, directive):
+    to_post(g, monkeypatch, directive=directive)
+    for level in (Level.LEARN, Level.ROUTINE):
+        assert suggest(g, role, "kurs 090", level)["why"] == "goal"
+    assert suggest(g, role, "djup 80", Level.LEARN) is None
+    assert suggest(g, role, "kurs 090", Level.SAVE) is None and suggest(g, role, "kurs 090", Level.ESCAPE) is None
+    xo(g).spool = None
+    why = suggest(g, role, "kurs 090", Level.LEARN)
+    assert (why["why"] == "directive") if directive else why is None
+
+
+def test_uppdragets_egen_vag_far_ja_men_inte_nar_kaptenen_valt_en_annan_plats(g, monkeypatch):
+    to_post(g, monkeypatch)
+    assert suggest(g, "officer", "kurs 090", Level.MISSION) is None
+    g.knowledge.task_place = "Annan"
+    assert suggest(g, "officer", "kurs 090", Level.MISSION)["why"] == "goal"
+    assert suggest(g, "radio", "kurs 090", Level.MISSION, needed=True) is None
+
+
+@pytest.mark.parametrize("directive", [False, True])
+def test_en_tillfallig_gir_avslutar_inte_valet(g, monkeypatch, directive):
+    """Besättningen girar för något viktigare; starpom lägger tillbaka kursen och tiden går hela vägen fram."""
+    x, y = to_post(g, monkeypatch, nm=3.0, directive=directive)
+    nav = g.station(NavigationStation)
+    run(g, 300)
+    g.command("kurs 120", by="starpom")
+    run(g, 5)
+    assert xo(g).spool is not None and g.time_scale == 60
+    for _ in range(3 * 3600):
+        g.tick()
+        if xo(g).spool is None:
+            break
+    assert [r.data["what"] for r in said(g, "cabin.reached")] in ([], ["goal"])
+    run(g, 5)
+    assert said(g, "cabin.reached")[0].data["what"] == "goal" and g.time_scale == 1
+    assert distance(nav.est_x, nav.est_y, x, y) < 0.5
+
+
+def test_kaptenens_egen_kurs_avslutar_valet(g, monkeypatch):
+    to_post(g, monkeypatch)
+    run(g, 5)
+    g.command("kurs 200")
+    run(g, 5)
+    assert xo(g).spool is None and said(g, "cabin.reached")[0].data["what"] == "goal_off"
+
+
+def moving(g, dx, dy, course, kn):
+    nav = g.station(NavigationStation)
+    g.bus.publish(PositionReported(g.now, "Styrkan", nav.est_x + dx, nav.est_y + dy, 0.1, g.now, "test", motion=(course, kn), task=True))
+
+
+def test_ett_mal_som_gar_raknas_till_motet(g, monkeypatch):
+    quiet(g, monkeypatch)
+    moving(g, 0.0, 10.0, 180.0, 10.0)               # rakt mot oss: tio sjömil, vi 6 och det 10 knop
+    g.command("djup 60, fart 6")
+    run(g, 60)
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    g.command("tid till målet")
+    t0 = g.now
+    way = xo(g)._way_to("Styrkan")
+    assert way.on and way.moving and abs(angle_diff(g.boat.state.ordered_course, 0)) < 5
+    while xo(g).spool is not None and g.now - t0 < 7200:
+        g.tick()
+    assert 1200 < g.now - t0 < 2400 and distance(*g.own_position_estimate(), *g.knowledge.waypoints["Styrkan"].at(g.now)) < 1.5
+    run(g, 5)
+    assert said(g, "cabin.reached")[0].data["what"] == "goal"
+
+
+def test_gar_malet_ifran_oss_sager_starpom_nej_genast(g, monkeypatch):
+    quiet(g, monkeypatch)
+    moving(g, 0.0, 10.0, 0.0, 18.0)
+    g.command("djup 60, fart 6")
+    run(g, 60)
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    g.command("tid till målet")
+    run(g, 5)
+    assert "hinner inte dit" in said(g, "cabin.refused")[0].text and g.time_scale == 1 and xo(g).spool is None
+
+
+def test_direktivet_haller_moteskursen_mot_ett_mal_som_gar(g, monkeypatch):
+    """Förut gav det kursen mot där målet är nu, och rev upp vakthavandes möteskurs var tionde minut."""
+    quiet(g, monkeypatch)
+    moving(g, 8.0, 8.0, 270.0, 5.0)
+    g.command("djup 60, fart 6")
+    run(g, 60)
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    seen = {round(g.boat.state.ordered_course)}
+    for _ in range(3000):
+        g.tick()
+        seen.add(round(g.boat.state.ordered_course))
+    assert len(seen) == 1 and seen != {45}
+
+
+def test_i_vantlaget_ar_vi_framme(monkeypatch):
+    """Ankomsten räknas till gränsen där navigatören är framme (0,1 sjömil): tiden stannar före, och starpom säger framme."""
+    from sim.stations.navigation.common import WAIT_ARRIVED_NM, WAIT_NAME
+    from sim.stations.navigation.tasks import Wait
+    game = Game(build_scenario("kuba", random.Random(3)), seed=3)
+    game.reports = []
+    game.bus.subscribe(ReportDelivered, lambda e: game.reports.append(e.report))
+    quiet(game, monkeypatch)
+    nav = game.station(NavigationStation)
+    game.command("djup 60, fart 5, kurs 0")
+    run(game, 200)
+    game.bus.publish(PositionReported(game.now, WAIT_NAME, nav.est_x, nav.est_y + 1.0, 0.1, game.now, "test"))
+    nav.steer = Wait()
+    monkeypatch.setattr(NavigationStation, "_wait_step", lambda self, task: None)
+    game.command("gå hytten")
+    game.command("tid till målet")
+    while xo(game).spool is not None:
+        assert nav.goal_left()[1] > 0
+        game.tick()
+    assert game.time_scale == 1 and nav.goal_left()[2] <= STOP_S
+    assert distance(nav.est_x, nav.est_y, *game.knowledge.waypoints[WAIT_NAME].at(game.now)) > WAIT_ARRIVED_NM
+    xo(game)._start_spool(xo(game)._new_spool(SpoolTo("goal")).__class__("goal", name=WAIT_NAME, back="väntläget", nearest=0.05))
+    nav.steer.arrived = True
+    run(game, 5)
+    assert [r.data["what"] for r in said(game, "cabin.reached")] == ["goal", "goal"]
+
+
+@pytest.mark.parametrize("what", ["clock", "window"])
+def test_handelsen_kommer_medan_en_fraga_haller_tiden(g, monkeypatch, what):
+    from dataclasses import replace
+    quiet(g, monkeypatch)
+    g.command("gå hytten")
+    g.command("tid till samband" if what == "window" else f"tid till {g.clock_str(g.now + 900)[:5]}")
+    x = xo(g)
+    x.spool = replace(x.spool, t=g.now + STOP_S + 3)
+    x._pause_spool()
+    run(g, 12)
+    assert x.spool is None and said(g, "cabin.reached")[0].data["what"] == what
+    g.command("fortsätt")
+    run(g, 5)
+    assert said(g, "cabin.refused")[0].data["why"] == "nothing"
+
+
+def test_ar_tiden_redan_passerad_sager_starpom_det(g, monkeypatch):
+    from dataclasses import replace
+    quiet(g, monkeypatch)
+    g.command("gå hytten")
+    g.command("tid till samband")
+    x = xo(g)
+    x.spool = replace(x.spool, t=g.now - 30, paused=True)
+    run(g, 5)
+    assert x.spool is None and "är passerad" in said(g, "cabin.reached")[0].text
+
+
+def test_valet_mot_malet_sparas(g, monkeypatch):
+    import json
+    to_post(g, monkeypatch)
+    g2 = Game.from_state(json.loads(json.dumps(g.to_state())))
+    assert xo(g2).spool == xo(g).spool and xo(g2).spool.name == "Posten"

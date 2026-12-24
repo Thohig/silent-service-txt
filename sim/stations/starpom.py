@@ -213,7 +213,10 @@ def suggestion_why(why: dict | None) -> str:
     if not why:
         return ""
     phrase = phrases.PHRASES.get(why["type"])
-    return _ADDRESS.sub("", phrase(why["data"])).strip() if phrase else ""
+    try:
+        return _ADDRESS.sub("", phrase(why["data"])).strip() if phrase else ""
+    except KeyError:                    # en fras som behöver ordern (`_why_of` tar bort den): hellre inget citat än ett stoppat hav
+        return ""
 
 
 def _quoted(d: dict) -> str:
@@ -228,6 +231,8 @@ def _why_not(d: dict) -> str:
         return f"Vi håller kursen mot skjutläget för {d['designation']}, enligt ordern."
     if w == "follow":
         return f"Vi följer {d['designation']}; navigatören styr."
+    if w == "goal":
+        return f"Vi går till målet ni valt, {d['name']}."
     if w == "directive":
         return {"post": "Vi går till posten, enligt ert direktiv.", "evade": "Vi håller undan, enligt ert direktiv.",
                 "follow": f"Vi följer {d['designation']}, enligt ert direktiv."}[d["task"]]
@@ -482,7 +487,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             if order.scale > REST_SCALE and not self.in_command:
                 self.say("xo.time_refused")
                 return True
-            self.scale_before = None        # kaptenen väljer själv: centralen ändrar den inte tillbaka
+            self.scale_before = self.entered = None     # kaptenen väljer själv: centralen ändrar den inte tillbaka
             self.spool = None
         if isinstance(order, (AcceptSuggestion, DeclineSuggestion)) and self.in_command and \
                 self.ring_t is not None:
@@ -490,12 +495,15 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         return False
 
     def on_order(self, order: Order) -> None:
+        if self._issued_by != "starpom" and not isinstance(order, (walk.GoTo, TakeBack)):
+            self.entered = None             # en order i hytten: han är där, och går inte bara igenom
         if self._cabin_order(order) or self._directive_order(order) or self._room_order(order):
             return
         match order:
             case HandOver():
                 if self.in_command:
-                    self.say("xo.already")
+                    if self._issued_by != BY_ROOM:
+                        self.say("xo.already")
                     return
                 self._take_command()
                 if self._issued_by != BY_ROOM:      # kaptenen har loggat ut: ingen hör kvittensen
@@ -505,6 +513,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
                     self._walk("central")       # kaptenen har befälet och kommer tillbaka ur en avdelning
                 elif not self.in_command:
                     self.say("xo.captain_has")
+                elif self._passing():
+                    self._pass_on("central")
                 else:
                     self._arrive()
             case CallCentral():
@@ -538,6 +548,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         self.in_command = True
         self.captain_at = "cabin"
         self.scale_before = self.called_t = self.call_data = self.call_order = None
+        self.entered = None
         self.phone_orders = {}
         self.decisions = []
         self.pending = []
@@ -590,8 +601,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         if nav is not None and nav.goal in ("attack", "follow") and \
                 report.role != Role.NAVIGATOR.value and any(isinstance(o, STEERING) for o in parts):
             return {"why": nav.goal, "designation": nav.steer.designation}
-        if self._steers_against(report, any(isinstance(o, STEERING) for o in parts)):
-            return {"why": "directive", "task": self.directives.task, "designation": self.directives.designation}
+        if (against := self._steers_against(report, any(isinstance(o, (*STEERING, SettleOnBottom)) for o in parts))) is not None:
+            return against
         # ordern kräver en rapport och radion behöver masten: inte djupare än antenndjup
         radio = self._radio()
         if "rapport" in self.game.knowledge.order_tasks and radio is not None and \
@@ -657,6 +668,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
                     "rapport" in self.game.knowledge.order_tasks:
                 self._wake("question", {"kind": "window", "clock": report.data.get("clock", "")})
             return True
+        if report.type == "order.did_you_mean":
+            return False                # svaret på kaptenens egen felstavade order: han läser det, ingen ringer om det
         self._wake("danger" if report.alarm else "question",
                    {"kind": "suggestion", "who": report.speaker.split(" (")[0],
                     "proposed": order, "why": _why_of(report)})
@@ -783,7 +796,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             self.say("xo.orderly", d, kind="system", extra_delay=-1)
         if self.now % WATCH_S == 0:
             self._watch()
-        if self.now % DIRECT_S == 0:
+        if self.now % DIRECT_S == 0 and not self._passing():     # ett direktiv från förra gången väntar tills han stannat
             self._direct()
         self._cabin_update()
 
@@ -797,6 +810,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             d["moved_nm"], d["moved_course"] = self.moved
             self.moved = None
         self.in_command = False
+        self.entered = None
         self.captain_at = "central"
         self.spool = None
         self._end_task()

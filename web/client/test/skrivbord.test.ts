@@ -65,9 +65,18 @@ describe("skrivbordet", () => {
   it("Fortsätt bara när tiden väntar på svar", () => {
     const { knapp, lage, bordet } = hytten();
     expect(knapp("fortsatt").hidden).toBe(true);
-    lage({ spool: "till sambandet 04:30", spool_paused: true });
+    lage({ spool: "till sambandet 04:30", spool_paused: true, phone: "ring" });
     expect(knapp("fortsatt").hidden).toBe(false);
     expect(bordet().papper.textContent).toContain("starpom väntar på ert svar");
+  });
+
+  it("ber om svar bara medan telefonen ringer", () => {
+    const { lage, bordet } = hytten({ spool: "till sambandet 04:30", spool_paused: true, phone: "ring" });
+    lage({ phone: null });                                    // ordonnansen har varit här, eller kaptenen har svarat
+    expect(bordet().papper.textContent).toContain("Tiden står på 1×. Fortsätt låter den gå vidare till sambandet 04:30.");
+    expect(bordet().papper.textContent).not.toContain("Svara");
+    lage({ decision: "Radio föreslår sänd rapport" });
+    expect(bordet().papper.textContent).toContain("väntar på ert ja eller nej");
   });
 
   it("säger varför tiden går långsamt", () => {

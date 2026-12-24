@@ -12,7 +12,7 @@ from sim.phrases import RU_PHRASES
 from sim.scenario import build_scenario, default_scenario
 from sim.stations import FirstOfficer
 from sim.stations.starpom import (ORDERLY_S, alarm_level, in_mandate,
-                                  mandate_for)
+                                  mandate_for, suggestion_why)
 from sim.stations.navigation.tasks import Attack
 from sim.stations.torpedo_room import FireTube, FireSalvo
 
@@ -612,3 +612,28 @@ def test_an_alarm_suggestion_starpom_carries_out_keeps_the_time_and_lights_the_l
     _run(g, 8)
     rep = [r for r in reports if r.type == "xo.report"][-1]
     assert "djup 60" in rep.text and "Radarn är mycket stark" in rep.text
+
+
+@pytest.mark.parametrize("order", ["lägesraport", "gå mässn"])
+def test_a_misspelt_order_in_the_cabin_never_stops_the_game(order):
+    """Navigatörens "Menade ni …?" är svaret på kaptenens egen order: starpom ringer inte om det. Förut föll klockan (KeyError),
+    och på servern stängdes havet för alla kaptener i det."""
+    g = Game(build_scenario("kuba", random.Random(950)), seed=950)
+    seen = []
+    g.bus.subscribe(ReportDelivered, lambda e: seen.append(e.report))
+    for cmd in ("gå kojerna", "starpom har befälet"):
+        g.command(cmd)
+        for _ in range(30):
+            g.tick()
+    xo = _xo(g)
+    assert xo.in_command
+    g.command(order)
+    for _ in range(300):
+        g.tick()
+    assert any(r.type == "order.did_you_mean" for r in seen)
+    assert not any((p.get("why") or {}).get("type") == "order.did_you_mean" for p in xo.pending)
+
+
+def test_a_quoted_suggestion_without_its_data_is_left_out():
+    """En äldre sparfil kan ha frågan kvar bland det starpom väntar med."""
+    assert suggestion_why({"type": "order.did_you_mean", "data": {"text": "lägesraport"}}) == ""

@@ -91,7 +91,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   deras texter `sim/rooms.py` (`RoomsView`: skenen på båtremsan, rader, sinnen, `Cue` för ljudet). Text och ljud, inga
   bilder av rummen, inga figurer; aldrig bäringar eller sanningen om andra fartyg. Instrumenten finns bara i centralen.
 - **Kaptenens hytt** (H1–H4, avdelning 2, `docs/system/besattning.md`): starpom har alltid befälet när kaptenen är där. `stations/cabin.py`
-  (tiden till en händelse, lapparna), `stations/directives.py` (direktiven till starpom), skrivbordet i `web/client/src/vyer/skrivbord.ts`. Mät med
+  (tiden till en händelse, lapparna), `cabin_goal.py` (vägen till målet), `stations/directives.py` (direktiven till starpom), skrivbordet i `web/client/src/vyer/skrivbord.ts`. Mät med
   `kalibrering/hytten.py`. Kojen, sömnen, mässen och kortspelet är borta (kaptenens beslut): föreslå dem inte igen.
 - **Hjälpen:** `hjälp` visar de vanligaste orderna (`orders.COMMON_ORDERS`), resten står i grupper (`hjälp vapen`): `Station.HELP_GROUP`.
 - **Navigatören** är paketet `sim/stations/navigation/`: `station.py` (stationen, bestick, order,

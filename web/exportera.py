@@ -32,6 +32,8 @@ CHART_COLOUR_WORDS = {"sjökort färger": "byt", "sjökort ljust": "ljusa", "sj�
 SKRIVBORD = {
     "direktiven": "Direktiven:", "direktiv": "{uppgift} · {fart} · starpom ringer: {ring}", "tiden": "Tiden går:",
     "vantar": "Tiden står på 1×: starpom väntar på ert svar. Svara, och låt sedan tiden gå vidare (fortsätt).",
+    "beslut": "Tiden står på 1×: starpom väntar på ert ja eller nej. Fortsätt låter den gå vidare {vart}.",
+    "star": "Tiden står på 1×. Fortsätt låter den gå vidare {vart}.",
     "andra": "Tiden går i {takt}×: en annan kapten i havet behöver lägre takt.",
     "frammest": "Tiden går i {takt}×: ni ligger främst i världen.",
     "grupper": {"tiden": "Tiden till", "uppgiften": "Uppgiften", "farten": "Farten", "ring": "Ring mig vid", "staben": "Till staben"},
@@ -39,7 +41,7 @@ SKRIVBORD = {
     "posten": "Till posten", "patrullera": "Patrullera här", "folj": "Följ", "undan": "Håll undan", "inget": "Håll kursen",
     "tyst": "Tyst", "normal": "Normal", "snabb": "Snabb",
     "ring_alltid": "Varje kontakt", "ring_orlog": "Örlogsfartyg", "ring_fara": "Bara fara",
-    "uppdrag": "Begär uppdrag", 
+    "uppdrag": "Begär uppdrag",
     "haven": [["karibien", "Till Karibien", "karibien"], ["clyde", "Till Clyde", "clyde"], ["norska", "Till Norska havet", "norska havet"],
               ["nord3", "Till Barents", "barents"]],
     "telegram": "Telegrammen", "logg": "Loggboken", "sjokort": "Sjökortet", "varldskarta": "Världskartan",

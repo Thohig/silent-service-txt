@@ -146,6 +146,7 @@ class CommandSpec:
     pattern: str
     build: Callable[[re.Match], Order]
     help: str = ""
+    now: str | None = None          # ett äldre ord som ännu förstås: ordern "Menade ni …?" föreslår i stället ("": ingen)
     regex: re.Pattern = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -180,28 +181,39 @@ class CommandRegistry:
         """Menade kaptenen något annat? En felstavad order med ett ord bytt mot det närmaste ordet i
         ordförrådet (`difflib`), eller två ord ihopskrivna, som då går att tolka. Aldrig vapen eller
         avbryt uppdraget (det föreslås inte som ja-order), och aldrig svar på förslag (ja, nej)."""
-        import difflib
         words = normalize(text).split()
         if not words:
             return None
         if self._vocab is None:
-            self._vocab = sorted({w for s in self._specs
-                                  for w in re.findall(r"[a-zåäö]{3,}", s.pattern + " " + s.help)})
-        tries: list[list[str]] = []
-        for i, w in enumerate(words):
-            if len(w) >= 3 and w.isalpha():
-                for c in difflib.get_close_matches(w, self._vocab, n=3, cutoff=0.75):
-                    tries.append(words[:i] + [c] + words[i + 1:])
-        for i in range(len(words) - 1):
-            tries.append(words[:i] + [words[i] + words[i + 1]] + words[i + 2:])
-        for ws in tries:
+            self._vocab = self._words(s for s in self._specs if s.now is None)
+        old = [s for s in self._specs if s.now]
+        for ws in self._near(words, self._vocab):
             cand = " ".join(ws)
+            if any(s.now is not None and s.regex.fullmatch(cand) for s in self._specs):
+                continue                    # ett äldre ord föreslås aldrig, bara det som finns i stället (nedan)
             order = self.parse(cand)
             # ja/nej/vad föreslås gissas aldrig: frågan "Menade ni …?" skulle ersätta förslaget den gällde
             if not isinstance(order, (Unknown, Quit, AcceptSuggestion, DeclineSuggestion, AskSuggestion)) \
                     and not order.WEAPON and cand != normalize(text):
                 return cand
-        return None
+        return next((s.now for ws in self._near(words, self._words(old)) for s in old if s.regex.fullmatch(" ".join(ws))), None)
+
+    @staticmethod
+    def _words(specs: Iterable[CommandSpec]) -> list[str]:
+        return sorted({w for s in specs for w in re.findall(r"[a-zåäö]{3,}", s.pattern + " " + s.help)})
+
+    @staticmethod
+    def _near(words: list[str], vocab: list[str]) -> list[list[str]]:
+        """Raden med ett ord bytt mot ett nära, eller med två ord ihopskrivna."""
+        import difflib
+        tries: list[list[str]] = []
+        for i, w in enumerate(words):
+            if len(w) >= 3 and w.isalpha():
+                for c in difflib.get_close_matches(w, vocab, n=3, cutoff=0.75):
+                    tries.append(words[:i] + [c] + words[i + 1:])
+        for i in range(len(words) - 1):
+            tries.append(words[:i] + [words[i] + words[i + 1]] + words[i + 2:])
+        return tries
 
     def readable(self, text: str) -> str:
         """Raden som rummets journal sparar den (SP1): varje del som varken är en order eller nära en ("Menade ni …?") blir

@@ -7,6 +7,14 @@ ger direktivet igen.
     uv run python kalibrering/hytten.py [hav=clyde-varld,norska-varld] [skede=kris,krig] [frön=16] [timmar=4]
                                         [direktiv=inget,posten,…] [kärnor=4] [spara=fil]
 
+    uv run python kalibrering/hytten.py mål=8 [hav=…] [skede=fred,kris] [frön=950-957] [posten=1] [kärnor=4]
+    uv run python kalibrering/hytten.py mål=stabens [hav=karibien] [skede=kris] [timmar=3] …
+
+`mål=8`: `tid till målet` mot en fast plats så många sjömil bort, över vatten enligt kortet, kursen dit beordrad (med
+`posten=1` också `direktiv posten`). Kaptenen svarar, säger ja och `fortsätt`. Räknat: framme, avbrutet, kallad till
+centralen (fara), och sjömilen kvar till platsen när starpom säger att vi är framme. `mål=stabens`: platserna i stabens egna order, som
+de kommer, också de som går i kurs och fart; nej räknas för sig ("hinner inte dit"), och ett nytt val tidigast efter tio minuter.
+
 Per direktiv: förlorade båtar, tiden jagad, kallelser till centralen, ringningar, hur direktivet följdes (nedan) och
 tiden: hur många val som nåddes, och hur många som gick förbi (ska vara 0).
   posten       båtar som kom fram, och hur mycket närmare posten de andra kom (sjömil), av dem som hade en post
@@ -19,13 +27,14 @@ import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # repots rot
 import json
+import math
 import statistics
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 from kalibrering.varld import epoch_game
-from sim.events import ReportDelivered
+from sim.events import PositionReported, ReportDelivered
 from sim.geo import distance
 from sim.reports import Quality
 from sim.scenario.varld import WORLD_SCENARIOS
@@ -126,6 +135,118 @@ def run(args):
             "inside": inside, "follow": (follow, held), "post": None if first is None and not arrived else (arrived, first, last)}
 
 
+def place_ahead(g, nm):
+    """En plats `nm` bort över vatten: den första fria kursen från den vi har."""
+    nav = g.station(NavigationStation)
+    x, y = nav.position_estimate()
+    for off in range(0, 360, 15):
+        c = (g.boat.state.ordered_course + off) % 360
+        if nav._clear_path(x, y, c, nm + 0.5):
+            return x + nm * math.sin(math.radians(c)), y + nm * math.cos(math.radians(c))
+    return None
+
+
+def goal_run(args):
+    area, phase, seed, hours, nm, post = args
+    g = epoch_game(WORLD_SCENARIOS[area], seed, phase=phase)
+    xo, nav, k = g.station(FirstOfficer), g.station(NavigationStation), g.knowledge
+    staff = nm == "stabens"
+    tries, now_at = [], {}      # valen: {mål, rörligt, start, slut, varför, kvar}
+
+    def end(why, **more):
+        if now_at:
+            tries.append({**now_at, "why": why, "end": g.now, **more})
+            now_at.clear()
+
+    def on(e):
+        r = e.report
+        if r.type == "cabin.reached":
+            way = xo._way_to(now_at.get("name"))
+            end(r.data["what"], left=None if way is None else round(way.dist, 2))
+        elif r.type == "cabin.refused" and now_at:
+            end(f"nej: {r.data['why']}")
+        elif r.type == "xo.danger":
+            end("fara")
+    g.bus.subscribe(ReportDelivered, on)
+
+    def choose():
+        name = k.task_place if staff else "Posten"
+        way = xo._way_to(name)
+        now_at.update(name=name, moving=way.moving, start=g.now, nm=round(way.dist, 1))
+        g.command("tid till målet")
+
+    if not staff:
+        for _ in range(60):
+            g.tick()
+        spot = place_ahead(g, float(nm))
+        if spot is None:
+            return {"area": area, "phase": phase, "seed": seed, "tries": [], "lost": False}
+        g.bus.publish(PositionReported(g.now, "Posten", *spot, 0.1, g.now, "kortet", task=bool(post)))
+        g.command("kurs mot Posten, fart 5")
+    g.command("gå hytten")
+    if post and not staff:
+        g.command("direktiv posten")
+    asked = g.now - 600 if staff else g.now
+    if not staff:
+        choose()
+    stop = g.now + int(hours * 3600)
+    calm_t = g.now
+    while g.now < stop and not g.over:
+        g.tick()
+        if not staff and not now_at:
+            break
+        if k.hunted(g.now) or k.torpedo_alarm(g.now):
+            calm_t = g.now
+        if not xo.in_command:
+            sug = g.active_suggestion()
+            if sug is not None and g.now - sug[2] >= JA_S:
+                g.command("ja")
+            elif g.now - calm_t >= CALM_S and sug is None:
+                g.command("gå hytten")
+                calm_t = g.now
+            continue
+        if xo.ring_t is not None and g.now - xo.ring_t >= 5:
+            g.command("svara")
+        elif xo._decision() and g.now % JA_S == 0:
+            g.command("ja")
+        elif xo.ring_t is None and xo.spool is not None and xo.spool.paused and g.now % 30 == 0:
+            g.command("fortsätt")
+        elif staff and not now_at and xo.ring_t is None and g.now - asked >= 600 and k.task_place in k.waypoints:
+            if xo.directives.task != "post":
+                g.command("direktiv posten")
+            asked = g.now
+            choose()
+    end("tiden ute")
+    return {"area": area, "phase": phase, "seed": seed, "tries": tries,
+            "lost": (g.world.boat_outcome(g.boat.id) or {}).get("outcome") == "lost"}
+
+
+def seeds(text) -> range:
+    """"16" är 1–16, "950-957" är de åtta."""
+    lo, dash, hi = text.partition("-")
+    return range(int(lo), int(hi) + 1) if dash else range(1, int(lo) + 1)
+
+
+def goals(opt) -> None:
+    jobs = [(a, p, s, float(opt.get("timmar", 4)), opt["mål"], int(opt.get("posten", 0)))
+            for a in opt.get("hav", "karibien,clyde-varld").split(",") for p in opt.get("skede", "fred").split(",")
+            for s in seeds(opt.get("frön", "950-957"))]
+    with ProcessPoolExecutor(int(opt.get("kärnor", 4))) as ex:
+        rows = list(ex.map(goal_run, jobs))
+    for r in rows:
+        for t in r["tries"]:
+            print(f"  {r['area']} {r['phase']} {r['seed']}: {t['name']}{' (går)' if t['moving'] else ''}, {t['nm']} nm, "
+                  f"{t['why']} efter {(t['end'] - t['start']) / 60:.0f} min" + (f", {t['left']} nm kvar" if t.get("left") is not None else ""))
+    for moving in (False, True):
+        ts = [t for r in rows for t in r["tries"] if t["moving"] == moving]
+        if not ts:
+            continue
+        no, danger = sum(t["why"].startswith("nej") for t in ts), sum(t["why"] == "fara" for t in ts)
+        ok, open_ = sum(t["why"] == "goal" for t in ts), sum(t["why"] == "tiden ute" for t in ts)
+        print(f"{'mål som går' if moving else 'fast plats'}: {len(ts)} val, nej direkt {no}, fara {danger}, inte klara {open_}; framme {ok} av "
+              f"{len(ts) - no - danger - open_} utan fara")
+
+
 def kept(what, rows) -> str:
     med = lambda key: statistics.median([r[key] for r in rows if r[key] is not None] or [0])      # noqa: E731
     if what == "posten":
@@ -143,11 +264,14 @@ def kept(what, rows) -> str:
 
 def main() -> None:
     opt = dict(a.split("=", 1) for a in sys.argv[1:])
+    if "mål" in opt:
+        goals(opt)
+        return
     areas = opt.get("hav", "clyde-varld,norska-varld").split(",")
     phases = opt.get("skede", "kris,krig").split(",")
     whats = opt["direktiv"].split(",") if "direktiv" in opt else ALL
     jobs = [(a, p, s, float(opt.get("timmar", 4)), w) for a in areas for p in phases for w in whats
-            for s in range(1, int(opt.get("frön", 16)) + 1)]
+            for s in seeds(opt.get("frön", "16"))]
     # spara=fil: en rad per båt när den är klar, och nästa körning med samma fil gör bara resten
     saved = Path(opt["spara"]) if "spara" in opt else None
     done = {}

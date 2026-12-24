@@ -1,8 +1,8 @@
 """Kaptenen går i båten (R1, båten som karta): platsen, tiden och kallelsen. Vyn är `sim/rooms.py`.
 
 `gå torpedrummet`, `gå 1` … `gå 5`, `gå tornet` flyttar kaptenen (`FirstOfficer.captain_at`); avdelning 2 är hytten, där
-starpom har befälet, och `gå centralen` är starpoms order (`TakeBack`). Att gå lämnar inte över befälet: orderraden och snabbtelefonen
-fungerar i alla avdelningar. Har starpom befälet behåller han det tills kaptenen är i centralen.
+starpom har befälet (utom när kaptenen bara går igenom, `_passing`), och `gå centralen` är starpoms order (`TakeBack`).
+Att gå lämnar inte över befälet: orderraden och snabbtelefonen fungerar i alla avdelningar. Har starpom befälet behåller han det tills kaptenen är i centralen.
 
 Tiden går `REST_SCALE` utanför centralen medan läget är lugnt (`_calm`), det fortaste utan starpom, och kommer
 tillbaka till det den var när kaptenen är i centralen igen. Vid larm, förslag och telegram går den till 1× och
@@ -23,6 +23,7 @@ from ..orders import REST_SCALE, CommandSpec, Order, Unknown
 from ..ownship import PERISCOPE_DEPTH
 from ..russian import ru
 
+PASS_S = 120            # så kort stund i hytten, utan att göra något där: han gick bara igenom
 CALL_REPEAT_S = 120     # vakthavande kallar inte oftare än så
 CALL_SHOWN_S = 300      # så länge står kallelsen i rummet
 TORPEDO_NEAR_S = 60     # en torped hörd så nyligen: inte lugnt
@@ -37,6 +38,15 @@ class GoTo(Order):
     room: str
 
 
+def _slept(m: re.Match) -> Order:
+    at = f"tid till {int(m[1]):02d}:{m[2] or '00'}" if m[1] else "tid till 04:30 eller tid till samband"
+    return Unknown("", f"sömnen är borta. I hytten (gå hytten) låter ni tiden gå i stället: {at}")
+
+
+def _messed(m: re.Match) -> Order:
+    return Unknown("", "mässen och kortspelet är borta. Avdelning 2 är er hytt (gå hytten), och därifrån går tiden fort: tid till 04:30")
+
+
 def _numbered(m: re.Match) -> Order:
     n = int(m[1])
     if not 1 <= n <= len(rooms.ROOMS):
@@ -48,10 +58,16 @@ GO = r"(?:gå|ga) (?:till |upp i |upp till )?"
 COMMANDS = [
     CommandSpec(GO + r"(?:avdelning )?([0-24-9])", _numbered, "gå 1 (torpedrummet, 2 hytten, 4 radiohytten, 5 maskin)"),
     CommandSpec(GO + r"torpedrum(?:met)?", lambda m: GoTo("torpedrum"), "gå torpedrummet"),
-    CommandSpec(GO + r"(?:hytten|kojerna)", lambda m: GoTo("kojer"), "gå hytten"),
+    CommandSpec(GO + r"hytten", lambda m: GoTo("kojer"), "gå hytten"),
+    CommandSpec(GO + r"(?:kojerna|kojen|kojs)", lambda m: GoTo("kojer"), now="gå hytten"),       # som avdelning 2 hette förut
     CommandSpec(GO + r"radio(?:hytten|rummet|n)?", lambda m: GoTo("radiohytt")),
     CommandSpec(GO + r"maskin(?:rummet)?", lambda m: GoTo("maskinrum")),
     CommandSpec(GO + r"(?:kommando)?torn(?:et)?", lambda m: GoTo("torn"), "gå tornet"),
+    # orderna från före hytten (H4): svaret säger vad som finns i stället
+    CommandSpec(r"(?:sova?|vila|(?:gå|ga) och (?:lägg|lagg) dig|(?:väck|vack) mig(?: (?:vid |klockan |kl\.? )?([01]?\d|2[0-3])(?:[:.]([0-5]\d))?)?)",
+                _slept, now=""),
+    CommandSpec(r"(?:(?:" + GO + r")?(?:mässen|massen)|(?:lämna|lamna) (?:mässen|massen)|spela (?:kort|vidare)|kortspel|ny giv|"
+                r"(?:lägg|lagg) (?:korten|\d{1,2})|(?:slå|sla) \d{1,2}|(?:ta|tar) upp)", _messed, now="gå hytten"),
 ]
 
 phrases.register({
@@ -70,6 +86,7 @@ class RoomsMixin:
     scale_before: int | None = None         # tiden i centralen när kaptenen gick; None: han valde själv
     called_t: int | None = None             # vakthavandes senaste kallelse som inte är besvarad
     call_data: dict | None = None
+    entered: tuple[int, int | None] | None = None   # gick in i hytten med befälet: (när, `scale_before`), tills han gör något där
     call_order: str | None = None           # förslaget kallelsen gäller: besvarat behövs han inte längre
 
     @property
@@ -86,11 +103,33 @@ class RoomsMixin:
         if to == "central":
             return False
         if to == "cabin" and not self.in_command:       # avdelning 2 är hytten: starpom har befälet där
+            before = self.scale_before
             self._take_command()
+            self.entered = (self.now, before)
             self.say("xo.took", self._situation(), kind="ack", extra_delay=-1)
         elif to != self.captain_at:
-            self._walk(to)
+            self._pass_on(to) if self._passing() else self._walk(to)
         return True
+
+    def _passing(self) -> bool:
+        """Går kaptenen bara genom hytten (båtremsans pilar från centralen till torpedrummet)? Då har han befälet hela vägen."""
+        return self.in_command and self.captain_at == "cabin" and self.entered is not None and self.now - self.entered[0] <= PASS_S
+
+    def _pass_on(self, to: str) -> None:
+        """Vidare ur hytten med befälet. Har starpom hunnit besluta eller ringa om något säger han det, som i centralen."""
+        before = self.entered[1]
+        news = {"decisions": list(self.decisions), "reasons": list(self.pending)} if self.decisions or self.pending else None
+        self.in_command, self.entered = False, None
+        self._clear_calls()
+        self.decisions = []
+        self.asking = None
+        if news is not None:
+            self.game.set_time_scale(1, "kaptenen")
+            self.say("xo.handback", {**self._situation(), **news}, extra_delay=-1)
+        else:
+            self.scale_before = before
+            self.say("xo.captain_has", kind="ack", extra_delay=-1)
+        self._walk(to)
 
     def _walk(self, to: str) -> None:
         self.captain_at = to

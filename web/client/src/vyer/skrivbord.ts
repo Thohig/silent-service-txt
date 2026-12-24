@@ -18,7 +18,8 @@ const B = ORD.skrivbord;
 export function langsamt(spel: Spel): string | null {
   const s = spel.vyer.status, l = spel.lage;
   if (!s || s.command !== "starpom") return null;
-  if (s.spool && s.spool_paused) return B.vantar;
+  if (s.spool && s.spool_paused)               // svara går bara medan telefonen ringer; sedan återstår ja, nej eller fortsätt
+    return s.phone === "ring" ? B.vantar : (s.decision ? B.beslut : B.star).replace("{vart}", s.spool);
   if (!l || l.room_scale >= s.time_scale) return null;
   return (l.tak && l.room_scale >= l.tak ? B.frammest : B.andra).replace("{takt}", String(l.room_scale));
 }
