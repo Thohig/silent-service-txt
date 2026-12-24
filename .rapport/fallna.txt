@@ -1,0 +1,79 @@
+13 jobb klara, 1 fallna
+  success    klient
+  success    e2e (firefox)
+  success    pytest (4)
+  failure    pytest (2)
+  success    sparprov / sparprov
+  success    pytest (1)
+  success    bilder
+  success    e2e (webkit)
+  success    pytest (5)
+  success    e2e (chromium 2/2)
+  success    e2e (chromium 1/2)
+  success    pytest (6)
+  success    pytest (3)
+
+== pytest (2): failure, 1 fallna tester
+  FAILED tests/test_engelska.py::test_the_orders_in_the_players_guide_work - AssertionError: assert ['need help',..., 'done', ...] == []
+  -- slutet av loggen
+      def test_the_orders_in_the_players_guide_work():
+          """docs/PLAYING.md: varje order i tabellen är en order (eller klientens ord), och samma som den svenska."""
+          import re
+          from sim.en.order import KLIENTORD, svensk_order
+          text = (Path(__file__).resolve().parents[1] / "docs" / "PLAYING.md").read_text(encoding="utf-8")
+          tabell = text[text.index("| Area |"):text.index("`help` lists")]
+          lika = {"sonar", "radar", "radio", "fix", "n", "position"}
+          fel = [o for o in re.findall(r"`([^`]+)`", tabell) if svensk_order(o.lower()) is None and o.lower() not in lika
+                 and not re.fullmatch(r"s-\d", o.lower())]
+  >       assert fel == []
+  E       AssertionError: assert ['need help',..., 'done', ...] == []
+  E
+  E         Left contains 7 more items, first extra item: 'need help'
+  E
+  E         Full diff: (-: missing in left side, +: extra in left side)
+  E         - []
+  E         + [
+  E         +     'need help',
+  E         +     'coming to you',
+  E         +     'convoy in sight',
+  E         +     'attacking',
+  E         +     'keep clear',
+  E         +     'done',
+  E         +     'thanks',
+  E         + ]
+  
+  tests/test_engelska.py:473: AssertionError
+  ============================= slowest 15 durations =============================
+  376.75s call     tests/test_varldsdatum.py::test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed[karibien]
+  234.12s call     tests/test_clyde_varld.py::test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat[3]
+  219.54s call     tests/test_crisis.py::test_the_crisis_shows_on_the_sea_over_seeds[1-2]
+  208.59s call     tests/test_overfart.py::test_only_yes_takes_the_boat_out_of_every_area[0]
+  171.35s call     tests/test_campaign.py::test_what_has_left_the_area_is_taken_out_of_the_world
+  132.29s call     tests/test_state.py::test_a_long_world_patrol_saved_after_six_hours_goes_on_the_same
+  85.77s call     tests/test_icemap.py::test_crew_guides_boat_to_open_water_and_station_over_seeds
+  83.33s call     tests/test_stridslarm.py::test_the_minutes_against_the_truth_over_seeds
+  62.82s call     tests/test_world_sea.py::test_the_fleet_does_not_grow_while_a_boat_lies_off_the_fishing_port[1]
+  56.52s call     tests/test_engelsk_patrull.py::test_a_whole_patrol_in_english[karibien-kris-1]
+  42.36s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[jagade-2]
+  42.07s call     tests/test_net.py::test_the_chart_table_of_a_long_world_patrol_stays_the_size_of_the_view
+  40.74s call     tests/test_mot_sabotage.py::test_over_the_net_an_own_boat_sunk_in_the_area_process_recalls_the_player_in_the_lobby
+  39.15s call     tests/test_state.py::test_every_scenario_saved_at_three_times_goes_on_the_same[clyde]
+  37.93s call     tests/test_sparprov.py::test_the_saved_area_plays_on
+  =========================== short test summary info ============================
+  FAILED tests/test_engelska.py::test_the_orders_in_the_players_guide_work - AssertionError: assert ['need help',..., 'done', ...] == []
+  
+    Left contains 7 more items, first extra item: 'need help'
+  
+    Full diff: (-: missing in left side, +: extra in left side)
+    - []
+    + [
+    +     'need help',
+    +     'coming to you',
+    +     'convoy in sight',
+    +     'attacking',
+    +     'keep clear',
+    +     'done',
+    +     'thanks',
+    + ]
+  1 failed, 701 passed in 776.46s (0:12:56)
+  ##[error]Process completed with exit code 1.
