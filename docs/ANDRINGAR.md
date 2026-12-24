@@ -5,6 +5,63 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 <!-- posterna ur docs/andringar/, byggda av docs/andringar/bygg.py: ändra i filerna, inte här -->
 
+<!-- 2026-12-24-utlaggning-7-ihop.md -->
+## 2026-12-24 – Inträdet, krisen, stridslarmet och medbåtarna ihop
+
+- **Staben och slutet:** har er båt nyss slutat i ett litet hav skickar staben er aldrig dit, menyn och ordern säger varför, och i de stora haven går
+  den nya båten in minst 30 nm därifrån. Ingen blir utelåst: är det havet det enda med plats är det öppet. Beskedet, det stängda havet och platsen
+  att undvika följer med när båten flyttas till en annan webbläsare.
+- **Medbåtarna är aldrig kaptener:** de står varken bland nyheterna om kamraterna eller i världens slutrapport, räknas inte i stabens val av hav eller i
+  takten för flera båtar, och i facit står "(under stabens befäl)". Har en spelares båt fått en förlorad medbåts namn säger staben inte att den
+  tystnat, och tvärtom.
+- **Var:** `Server._shut`, `_closed_until` och `_lost`, `stangdaHav` i `meny.ts`, `ComradesMixin` (`_staff_after`), `_staff_boats_message`,
+  `Tempo._cap`. Ett test per söm: `tests/test_somnar.py`.
+- **Mätt:** fingeravtrycket mot version 6: bara stridslarmet flyttar scenarierna. Sparfilerna från version 6 går att läsa (`sparprov.py`).
+
+<!-- 2026-12-23-vk1-provkoraren.md -->
+## 2026-12-23 – VK1: provköraren för haven
+
+- **I spel:** ingenting ändrat. För den som bygger: botar spelar världens fyra hav och passen i fred, kris och krig, och larmar när spelet gör
+  sådant granskarna förut fick hitta för hand (stilla under färd, råd som vänds, råd som inte går att följa, uppdraget oense, fiende vid
+  inträdet, fara utan råd, sanningens id …).
+- **Så körs den:** `skytt.py haven`, eller `matning_ci.py haven` i Actions (~3 min). `mot=<commit>` spelar en äldre commit med dagens regler,
+  `uppdrag=<slag>` jämför förlusterna med uppdraget och utan. `provkorare.yml` kör den på pull requests som rör `sim/` och fullt på natten.
+- **Beviset:** stilla under isen 25 larm i 8 av 9 spel före rättelsen av 9.5, 0 efter; ubåten vid inträdet i 22 av 32 spel före rättelsen av
+  9.6, 0 efter; duellen i krig förlorade 13 av 24 mot 0 av 24 utan uppdraget före, 0 av 24 efter.
+- **Nya larm** på 180 spel av version 6 med frön som reglerna inte ställts in på (91–92): 19 på 648 speltimmar, 0,59 per 20 h, äkta och falska.
+  Med de kända rådkrockarna inräknade 0,96.
+- **Rådens ordning märks:** råd åt var sitt håll 123 på 648 speltimmar före den, 23 efter (olika frön). De som är kvar står i `docs/TODO.md`.
+- **Kända fynd räknas för sig** (`skytt.KNOWN`) och ger inte felkod. Råd som krockar står par för par; ett nytt par larmar.
+- **Var:** `kalibrering/orakel.py` (`HavsOrakel`), `skytt.py`, `varldsorakel.py`, `matning_ci.py`. **Tester:** `tests/test_orakel.py`,
+  `tests/test_varld_matning.py`.
+
+<!-- 2026-12-23-vk2-rapporterna.md -->
+## 2026-12-23 – VK2: rapporterna ur Actions kommer med git
+
+- **I spel:** ingenting. För den som bygger: en molnsession når inte artefakterna i GitHub Actions, och fick förut inga mätrapporter.
+- **Mätningarna** (`matning_ci.py`) och **testerna** (`tests/ci.py`) lägger rapporten som en commit överst på sin egen gren (`matning/…`, `test/…`) och
+  skriver den i loggen. Startaren hämtar den med git; artefakten är reserven. Aldrig på main eller någon annan gren.
+- **De fallna testerna** kommer kort: jobben, testernas namn och slutet av loggen (jobbet `rapport` i `tester.yml`).
+- **`kontroll.py` i Actions** på det egna arbetsträdet: `matning_ci.py kontroll [scenarier=…] [frön=N]`.
+- **`behåll=1`** låter grenen ligga kvar, och `matning_ci.py hämta <namn>` tar rapporten senare.
+- **Rättat:** `passet.py` läste ett jobbs `frö=9` som fröna 1–9, så i Actions räknades låga frön flera gånger. Siffrorna för passen som mätts i Actions
+  är vägda mot de låga fröna (`docs/TODO.md`).
+- **Var:** `kalibrering/ci_rapport.py` (ny), `matning.yml`, `tester.yml`, `kalibrering.yml`. **Tester:** `tests/test_ci_rapport.py`.
+- **Provat:** en mätning av passen och en kontroll, startade och hämtade från molnet.
+
+<!-- 2026-12-23-vk3-andringsloggen.md -->
+## 2026-12-23 – VK3: ändringsloggen i småfiler
+
+- **I spel:** ingenting. Varje steg är en egen fil i `docs/andringar/`, och `docs/andringar/bygg.py` bygger in dem överst i `docs/ANDRINGAR.md`.
+- **Ingen krock:** en gren lägger till sin fil och rör inte loggen. Den som slår ihop bygger. Provet i `tests/test_andringar.py` slår ihop två
+  grenar med riktig git: småfilerna krockar inte, två poster överst i loggen (som förut) gör det.
+- **Krockar loggen ändå** (två grenar har byggt den eller skrivit för hand) säger git till. Ta ena sidan hel och bygg om.
+- **En rättad post:** varje byggd post bär sitt filnamn i en kommentar, så rubriken går att ändra och bygga om.
+- **Testet vaktar** att det byggda är precis vad filerna säger. En post som väntar på hopslagningen är tillåten på en gren men inte på main eller i en pull request
+  mot main. En post skriven för hand kastas aldrig: skriptet säger att den ska in i en fil.
+- **De äldre posterna** (354) står kvar som de var.
+- **Var:** `docs/andringar/bygg.py`, `tests/valj.py`, `CLAUDE.md`.
+
 <!-- slut på de byggda posterna; härunder orört -->
 
 ## 2026-12-23 – IN1: ett val för att gå in i världen
