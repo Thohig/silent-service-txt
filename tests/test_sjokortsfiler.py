@@ -71,14 +71,16 @@ def test_namnen_ligger_pa_land_och_i_vatten(files, key):
         if inside:                               # i havet gäller spelets eget kort
             assert 0 < x < d["storlek"] and 0 < y < d["storlek"], name
             depth = fixed_chart(key).chart.depth_at(x, y)
+            if kind == "sund" and _inside(_rings(d.get("omatt", []), d["enhet"]), x - m, y - m):
+                continue                         # ej sjömätt: ett riktigt sund som är land i spelet
             if kind in ("hav", "sund", "bank") and depth <= 0 or kind in ("land", "o") and depth > 0:
                 wrong.append((name, depth))
             continue
         assert max(abs(x - m), abs(y - m)) <= HALF_NM, name
         on_land, shore = _inside(land, x - m, y - m), _shore_nm(land, x - m, y - m) if land else 1e9
         if kind in ("hav", "sund", "bank") and on_land or kind == "land" and not on_land \
-                or kind in ("ort", "udde") and name != "Nordpolen" and not on_land and shore > 3 \
-                or kind == "udde" and shore > 5 or kind == "o" and name != "Rockall" and not on_land and shore > 8:
+                or kind in ("ort", "udde") and not on_land and shore > 3 \
+                or kind == "udde" and shore > 5 or kind == "o" and name not in ("Rockall", "Nordpolen") and not on_land and shore > 8:
             wrong.append((name, kind, on_land, round(shore, 1)))
     assert not wrong
 
@@ -156,11 +158,11 @@ def test_provet_ar_kortets_egna_kurvor(files, key):
 def test_inget_av_sanningen_star_i_filerna(files):
     """Bara de här fälten, och inga ord om det som rör sig eller ligger gömt."""
     path, index = files
-    around = {"mitt", "storlek", "halv", "enhet", "land", "djup", "namn", "leder", "vagar", "missvisning", "noter"}
+    around = {"mitt", "storlek", "halv", "enhet", "land", "djup", "namn", "leder", "vagar", "missvisning", "noter", "lod", "lodsteg"}
     detail = {"storlek", "enhet", "toner", "steg", "djup", "botten", "slag", "prov"}
     for f in path.glob("*-*.json"):
         text = f.read_text(encoding="utf-8")
-        assert set(json.loads(text)) == (around if f.stem.startswith("omgivning") else detail), f.name
+        assert set(json.loads(text)) - {"omatt"} == (around if f.stem.startswith("omgivning") else detail), f.name
         assert not re.search(r"min(?:fält|or|erat)|hydrofon|sosus|patrull|jagare|konvoj|ubåt|vrak|\b(?:DD|SS|T|B-)\d", text, re.I), f.name
 
 
@@ -195,3 +197,56 @@ def test_leder_och_vagar_gar_i_vatten(files, key):
                 x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
                 if not (0 < x < s and 0 < y < s):
                     assert not _inside(land, x - m, y - m), (name, round(x - m), round(y - m))
+
+
+@pytest.mark.parametrize("key", SHEETS)
+def test_havens_namn_ryms_i_havet(files, key):
+    """SK4: namnet står på vatten också i den minsta skalan det syns i ("Irländska sjön" gick över Irland och England)."""
+    d = _file(files, key, "omgivning")
+    land, m = _rings(d["land"], d["enhet"]), d["storlek"] / 2
+    wide = {"hav": 11.5, "sund": 7}                                      # en bokstavs bredd och skalan, som vyer/kortgrund.ts
+    for name, x, y, kind, level, *inside in d["namn"]:
+        if kind not in wide or inside or level > 2:
+            continue
+        half = len(name) * wide[kind] / 2 / {1: 0.75, 2: 1.7}[level]
+        x = min(m + HALF_NM - half, max(m - HALF_NM + half, x))
+        on = [_inside(land, x + t * half - m, y - m) for t in np.linspace(-1, 1, 21)]
+        assert sum(on) <= 5, (name, sum(on))
+
+
+@pytest.mark.parametrize("key", ("clyde", "kola"))
+def test_det_streckade_ar_aldrig_vatten_i_spelet(files, key):
+    """SK4: ej sjömätt är riktigt vatten som är land i spelet. Var det vatten också här skulle kaptenen undvika det han får gå i;
+    och i Clyde ska sunden väster och norr om Arran vara streckade, så att ön syns."""
+    d, chart = _file(files, key, "omgivning"), fixed_chart(key).chart
+    m, land, open_ = d["storlek"] / 2, _rings(d["land"], d["enhet"]), _rings(d["omatt"], d["enhet"])
+    assert open_
+    for ring in open_:
+        for x, y in ring:
+            if abs(x) < m and abs(y) < m:
+                assert chart.depth_at(x + m, y + m) <= 0, (x + m, y + m)
+            elif max(abs(x), abs(y)) > m + 0.5:
+                assert _inside(land, x, y) or _shore_nm(land, x, y) < 0.1, (x + m, y + m)
+    if key == "clyde":
+        assert all(_inside(open_, x - m, y - m) for x, y in ((4.0, 12.0), (8.0, 19.6), (9.0, 21.0)))
+        assert not _inside(open_, 9.4 - m, 12.6 - m)                     # Arran själv
+
+
+@pytest.mark.parametrize("key", SHEETS)
+def test_lodningarna_ligger_mellan_kurvorna(files, key):
+    """SK4: siffran utanför ramen är källans: mellan de två kurvor den ligger mellan, aldrig på land, intill havet eller grundare än 200."""
+    d = _file(files, key, "omgivning")
+    m, step = d["storlek"] / 2, d["lodsteg"]
+    n = round(2 * HALF_NM / step) + 1
+    lod = np.array(d["lod"]).reshape(n, n)
+    land, deep = _rings(d["land"], d["enhet"]), sorted((int(k), _rings(r, d["enhet"])) for k, r in d["djup"].items())
+    assert (lod != 0).sum() > 500
+    for j in range(0, n, 9):
+        for i in range(0, n, 9):
+            x, y, v = i * step - HALF_NM, j * step - HALF_NM, int(lod[j, i])
+            if not v:
+                continue
+            assert max(abs(x), abs(y)) > m + 5 and not _inside(land, x, y)
+            level = max((k for k, r in deep if _inside(r, x, y)), default=0)
+            above = min((k for k, _ in deep if k > level), default=None)
+            assert (v == -level // 100) if above is None else level < v * 100 < above, (x, y, v, level)

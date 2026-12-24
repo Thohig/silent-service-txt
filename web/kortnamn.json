@@ -28,11 +28,11 @@
   },
   "clyde": {
     "missvisning": -11.2,
-    "noter": ["Efter brittiskt kort. Fyrarna efter fyrlistan 1962."],
+    "noter": ["Efter brittiskt kort. Fyrarna efter fyrlistan 1962.", "Streckat vatten är inte sjömätt. Båten går på grund där."],
     "namn": [
-      ["Atlanten", 56.6, -11.3, "hav", 1], ["Irländska sjön", 53.75, -4.95, "hav", 1], ["Nordsjön", 56.6, 1.0, "hav", 1],
+      ["Atlanten", 56.6, -11.3, "hav", 1], ["Irländska sjön", 53.85, -4.75, "sund", 2], ["Nordsjön", 56.6, 1.0, "hav", 1],
       ["Keltiska sjön", 51.2, -7.2, "hav", 1],
-      ["Nordkanalen", 54.88, -5.45, "sund", 2], ["The Minch", 58.15, -5.75, "sund", 2], ["Sankt Georgskanalen", 52.1, -5.8, "sund", 2],
+      ["Nordkanalen", 54.88, -5.45, "sund", 3], ["The Minch", 58.15, -5.75, "sund", 2], ["Sankt Georgskanalen", 52.1, -5.8, "sund", 2],
       ["Bristolkanalen", 51.35, -4.4, "sund", 2], ["Pentland Firth", 58.72, -3.2, "sund", 3], ["Firth of Lorne", 56.2, -5.95, "sund", 3],
       ["Moray Firth", 57.85, -3.4, "sund", 3], ["Firth of Forth", 56.12, -2.75, "sund", 3], ["Solway Firth", 54.75, -3.75, "sund", 3],
       ["Skottland", 57.05, -4.4, "land", 1], ["Nordirland", 54.62, -6.8, "land", 1], ["Irland", 53.15, -7.9, "land", 1],
@@ -53,7 +53,8 @@
       ["Arrandjupet", 19.6, 12.6, "sund", 2], ["Largsrännan", 22.35, 19.2, "sund", 3], ["Holy Loch", 20.7, 33.2, "sund", 3],
       ["Dunoon", 20.4, 30.9, "ort", 3], ["Rothesay", 17.0, 24.7, "ort", 3], ["Largs", 23.4, 20.6, "ort", 3], ["Wemyss Bay", 22.6, 27.1, "ort", 3],
       ["Gourock", 25.2, 33.5, "ort", 3], ["Brodick", 14.1, 13.4, "ort", 3], ["Lamlash", 14.0, 9.7, "ort", 3], ["Ardrossan", 25.3, 16.4, "ort", 3],
-      ["Troon", 30.4, 11.2, "ort", 3], ["Ayr", 31.2, 6.0, "ort", 2]
+      ["Troon", 30.4, 11.2, "ort", 3], ["Ayr", 31.2, 6.0, "ort", 2],
+      ["Kilbrannan Sound", 6.0, 16.6, "sund", 3], ["Loch Fyne", 8.6, 24.2, "sund", 3], ["ej sjömätt", 7.6, 19.6, "sund", 3]
     ],
     "leder": [
       ["leden Liverpool–Nordamerika", [[53.45, -3.4], [54.05, -5.05], [54.85, -5.4], [55.22, -5.75], [55.42, -6.25], [55.6, -7.2], [55.65, -9.0], [55.3, -13.65]]],
@@ -81,7 +82,7 @@
     "namn": [
       ["Norra ishavet", 87.5, -40.0, "hav", 1], ["Nansenbäckenet", 84.0, 40.0, "hav", 2], ["Framsundet", 80.75, 1.0, "sund", 2],
       ["Grönland", 82.9, -31.0, "land", 1], ["Svalbard", 80.0, 19.5, "land", 1], ["Nordostlandet", 80.15, 23.5, "o", 3], ["Kvitøya", 80.15, 32.5, "o", 2], ["Sjuöarna", 80.7, 20.8, "o", 3],
-      ["Nordpolen", 90.0, 0.0, "ort", 1], ["Kap Morris Jesup", 83.63, -32.5, "udde", 2], ["Jermakplatån", 81.4, 7.0, "bank", 2]
+      ["Nordpolen", 90.0, 0.0, "o", 1], ["Kap Morris Jesup", 83.63, -32.5, "udde", 2], ["Jermakplatån", 81.4, 7.0, "bank", 2]
     ],
     "inne": [],
     "leder": [],
