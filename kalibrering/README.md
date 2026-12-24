@@ -1168,7 +1168,27 @@ hav utan skott.
 
 **Lägesbilden är sällsynt med ja-boten:** 11 på 768 timmar hav, och ingen i Barents och Clyde. Båtarna läggs isär med flit och ja-boten rapporterar en
 gång på omkring sex timmar. Först krävdes 8 nm och 2 timmar och bara rapportens främsta kontakt räknades: 0 på 768 timmar hav med tre kaptener (12 h, frön 1–8). Nu
-15 nm (i de små haven `apart_nm`), 4 timmar och alla kontakter i rapporten. Hur ofta riktiga kaptener ger en är inte mätt.
+15 nm (i de små haven `apart_nm`), 4 timmar och alla kontakter i rapporten.
+
+**En ensam kapten med tre medbåtar** (granskningen, `krislaget timmar=8 kaptener=1 medbatar=3 frön=9-12` och `13-16`, 768 timmar hav per rad): 10 lägesbilder, varav
+kaptenen hann höra 4: Norska havet 6 (4 hörda), Karibien 4 (ingen hörd), ingen i Barents och Clyde. Inget krig ur fred eller kris och 1 ⇒ 1 förlorad båt.
+
+**Sex kaptener efter granskningen** (`krislaget timmar=8 frön=9-12`, 384 timmar hav per rad): 4 lägesbilder (Norska havet 1, Karibien 3), hörda 16 gånger ombord.
+Inget krig ur fred eller kris och 8 ⇒ 8 förlorade båtar, alla i Clyde i krig. Bevis: 31 lugnande i Karibien, 4 skärpande i Clyde, inga i Norska havet och Barents.
+
+**Mest är det rapporterna som håller igen, inte gränserna.** `krislaget.py` sparar lägena i alla rapporter (`reported`), och med dem räknas bilderna om med andra
+gränser. Spel av 48 med minst en bild:
+
+| gränser | en kapten och tre medbåtar (frön 13–16) | sex kaptener (frön 9–12) |
+|---|---|---|
+| 15 nm, 4 h (gäller) | 5 | 4 |
+| 20 nm, 6 h, också i de små haven | 5 | 7 |
+| 25 nm, 6 h, också i de små haven | 6 | 9 |
+| 30 nm, 8 h, också i de små haven | 6 | 9 |
+
+Bara 30 av 270 rapporter med en kapten och 43 av 358 med sex hade med något som kan vara fiendens; i Barents 1 av 138 och i Clyde 5 av 156. Ingen av gränserna ger en
+bild där. Med 25 nm och 6 h är ett område nästan hela havet och bygger på upp till sex timmar gamla rapporter, så de står kvar. En kapten som rapporterar det han har i plottet ger fler bilder än
+ja-boten; hur många är inte mätt.
 
 ## Sändningarna och jagarna
 
