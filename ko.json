@@ -14,7 +14,9 @@
   },
   "test/prov-d": {
    "sha": "ebd70ea4fb0efc4f603f256102a9b5270af07a31",
-   "tid": 1798111742.7240953
+   "tid": 1798111742.7240953,
+   "ensam": true,
+   "krock": "test/prov-a (tests/test_koprov_a.py)"
   }
  },
  "svar": {},
@@ -22,5 +24,22 @@
   "vem": "49017049",
   "slag": 0
  },
- "pagar": null
+ "pagar": {
+  "grupp": [
+   [
+    "test/prov-a",
+    "16682c82bee14443e10c7fa185135bf651da2969"
+   ],
+   [
+    "test/prov-b",
+    "9b8a3a52129c4a44cc2ce3bb146ef9567c412288"
+   ],
+   [
+    "test/prov-c",
+    "8127418d92c6298d4c766af1c96f6f5764dde87d"
+   ]
+  ],
+  "sha": "ef2ff17e59344b3d8acebdf9a51a734271fd8b03",
+  "korning": null
+ }
 }
