@@ -314,7 +314,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   SE −6 dB; vi i 4 kn och den i 10 kn +4 dB. **Lyssna akterut** (`sim/stations/baffles.py`, `BafflesMixin`
   i sonarrummet): har vi gått rakt (±20°) i 10 min i ≥ 6 kn föreslår sonar `kurs ±60°,
   fart 4` (inte medan de har oss, när navigatören styr, `steer`/`vak`, eller mot kortets land, `course_safe`); ligger vi 2 min på den kursen utan ny kontakt säger sonar att det är tomt och föreslår kursen och
-  farten tillbaka (`sonar.baffles.clear`). Går kaptenen annanstans glöms giren. **Tappad akterut**
+  farten tillbaka (`sonar.baffles.clear`), aldrig så fort att propellern kaviterar, och inte farten om ett annat råd om den följts under
+  tiden (`_back_speed`). Går kaptenen annanstans glöms giren. Sonar ber om en gir i taget (`ONE_TURN_S`, 2 min). **Tappad akterut**
   (`_astern_lost_watch`): en kontakt sonar tappat de senaste 30 min som enligt plottet (annars sista bäringen) ligger
   i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd.
   Plottets nästa ben får lägga kontakten akterut: att hålla skuggaren utanför döda sektorn (prövat 2026-11-26) gav
@@ -745,7 +746,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     rapporterat ett fartyg från posten eller legat där en timme (`genomförd`, stabens radie 5 nm), missad efter 4 h. Ombord
     räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull.
     En rapport som sänts på väg till posten räknas varken ombord eller hos staben (`_post_reported`).
-  - *Den som kommer in* får sin order genast (`_entry_task`, genom `standing_orders`): spaning, foto, följ eller bevakning, aldrig
+  - *Den som kommer in* får sin order 90 s efter inträdet, när den hemliga ordern är läst (`passage.ORDERS_S`; `_entry_task`, genom `standing_orders`): spaning, foto, följ eller bevakning, aldrig
     ett anfall, också strax före ett sambandstillfälle (`_staff` väljer inget så länge `Assignment.entry` gäller). En ny kapten som får båten visad (rundturen, manöverprovet) får den när det är klart, senast efter 20 min
     (`PassageStation._shown_around`), och styrkan läggs ut först då: annars avbröt dess pingar manöverprovet. Platsen väljs också långt från de andras uppdrag (`busy_places`).
   - *Begäran* (`begär uppdrag [spaning|foto|anfall|bevakning]`): se Radion i `besattning.md`.

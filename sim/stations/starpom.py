@@ -68,6 +68,7 @@ SUMMON_S = 120          # så långt före skjutläget ropas kaptenen till centr
 SUMMON_RANGE_NM = 3.5   # anfallsorder: ett stort fartyg så nära enligt plottet ⇒ kaptenen hit
 TIME_WARN_S = 900       # tidsgränsen så här nära: ring kaptenen
 REPEAT_S = 600          # samma fråga ringer inte igen förrän efter så här länge
+LOGGED_OUT_KEEP = 4     # så många skäl i lägesrapporten till en kapten som varit utloggad
 PHONE_ORDER_S = 600     # en telefonorder så här färsk ändrar starpom inte på förslag: han ringer
 
 # Det starpom får besluta om utan kaptenen. Vid allt annat ringer han.
@@ -352,6 +353,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
     moved: tuple[float, float] | None = None
     # vem som gav den senaste ordern (OrderIssued.by): rummet lämnar över tyst när kaptenen loggat ut
     _issued_by: str = "captain"
+    # kaptenen har loggat ut (rummet lämnade över): ingen att ringa, och starpom behåller befälet också i fara, tills han är tillbaka
+    logged_out: bool = False
     HELP_GROUP = "hytten"
     COMMANDS = [
         CommandSpec(r"(?:starpom (?:har|tar|övertar|overtar) befälet|starpom (?:har|tar) befalet|"
@@ -404,6 +407,10 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
 
     def _on_order_issued(self, e: OrderIssued) -> None:
         self._issued_by = e.by              # on_order ser vem som gav ordern
+        if e.by == BY_ROOM:
+            self.logged_out, self.ring_t = isinstance(e.order, HandOver), None
+        elif e.by == "captain":
+            self.logged_out = False
         super()._on_order_issued(e)
 
     def _on_relocated(self, e: Relocated) -> None:
@@ -604,6 +611,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             return {"why": nav.goal, "designation": nav.steer.designation}
         if self._to_goal() and any(isinstance(o, SettleOnBottom) for o in parts):       # som när vi är hemkallade (`_settle_proposal`)
             return {"why": "goal", "name": self.spool.name}
+        if self.directives.task == "evade" and any(isinstance(o, GoToWait) for o in parts):
+            return {"why": "directive", "task": "evade", "designation": ""}     # stilla vid fartygens väg: inte att hålla undan
         if (against := self._steers_against(report, any(isinstance(o, STEERING) for o in parts))) is not None:
             return against
         # ordern kräver en rapport och radion behöver masten: inte djupare än antenndjup
@@ -694,6 +703,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         """level: info (lampan), question (telefonen ringer) eller danger (högtalaren)."""
         if not self.in_command:
             return
+        if self.logged_out:
+            return self._leave_note(reason)
         level = self._ring_level(level, reason["kind"])
         if level == "question":
             key = f"{reason['kind']}:{reason.get('type') or reason.get('proposed') or ''}"
@@ -720,6 +731,15 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         if self.ring_t is None:
             self.ring_t = self.now
             self.say("xo.ring", kind="system", extra_delay=-1)
+
+    def _leave_note(self, reason: dict[str, Any]) -> None:
+        """Ingen kapten ombord: starpom behåller befälet, beslutar inom mandatet och lägger en lapp på skrivbordet. Det senaste av varje
+        slag står i lägesrapporten när kaptenen kommer tillbaka."""
+        key = lambda r: (r["kind"], r.get("type") or r.get("proposed"))       # noqa: E731
+        self.pending = [*(r for r in self.pending if key(r) != key(reason)), reason][-LOGGED_OUT_KEEP:]
+        self.lamp = True
+        self.game.log(f"STARPOM utan kapten ombord: {reason}")
+        self._note(reason_text(reason))
 
     def _watch(self) -> None:
         k, now = self.game.knowledge, self.now

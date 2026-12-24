@@ -70,6 +70,21 @@ export class Logg {
     this.andrad();
   }
 
+  /** Raden på sin plats bakåt i loggen: efter `efter` (den som var sist då), eller först om den är null eller gallrad. */
+  skrivEfter(rad: HTMLElement, efter: Element | null): void {
+    const nere = this.vidSlutet, h0 = this.remsa.scrollHeight;
+    if (efter && efter.parentElement === this.remsa) efter.after(rad);
+    else this.remsa.prepend(rad);
+    if (nere) this.tillSlutet();
+    else this.remsa.scrollTop += this.remsa.scrollHeight - h0;
+    this.andrad();
+  }
+
+  /** Det som står sist i loggen nu, för `skrivEfter`. */
+  get slutet(): Element | null {
+    return this.remsa.lastElementChild;
+  }
+
   /** Den senaste raden (inte en remsa eller slutrapporten), eller null. */
   get sista(): HTMLElement | null {
     return this.remsa.querySelector<HTMLElement>(":scope > .rad:last-child");

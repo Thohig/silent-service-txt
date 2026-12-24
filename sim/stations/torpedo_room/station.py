@@ -110,7 +110,10 @@ class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
     def on_order(self, order: Order) -> None:
         if isinstance(order, (FireTube, FireSalvo, FireAt)) and not getattr(order, "in_salvo", False) \
                 and abs(self.own.pitch) > MAX_LAUNCH_PITCH:
-            # båten lutar (djupbytet): minören skjuter på kaptenens order när den är rak
+            # båten lutar (djupbytet): minören skjuter på kaptenens order när den är rak. En kontakt som inte finns sägs genast
+            if (d := order.designation) and self._solution_for(d)[0] is None:
+                self.say("torp.refused", {"reason": f"vi har ingen kontakt {d}"})
+                return
             self._await_level = (order, self.now + LEVEL_WAIT_S, self._replay_text or self.game.order_text)
             self.say("torp.wait_level", {"pitch": round(abs(self.own.pitch))}, kind="ack")
             return

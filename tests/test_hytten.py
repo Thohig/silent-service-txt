@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -368,6 +369,28 @@ def test_hall_undan_begar_inte_mer_an_maskin_klarar(g, monkeypatch):
     assert xo(g)._away_speed() in (None, 5) and g.boat.state.ordered_speed == 5
     monkeypatch.setattr(type(g.boat), "max_speed", lambda self: 0.0)
     assert xo(g)._away_speed() is None
+
+
+def test_hall_undan_sager_nej_till_vantlaget_och_varfor(g, monkeypatch):
+    """Kaptenen 2026-12-24: under `direktiv håll undan` följde starpom rådet om väntläget, och båten låg stilla vid fartygens väg."""
+    from sim.advice import Level
+    from sim.reports import Report
+    from sim.stations.navigation.tasks import Wait
+    undan(g, monkeypatch)
+    nav = g.station(NavigationStation)
+
+    def rad(order, type="nav.suggest.record_wait", **d):
+        g._deliver(Report(g.now, nav.role.value, type, {"order": order, "range": 3.0, "side": 1.0, "minutes": 40, "quiet": True, "depth": 50,
+                          "kind": "sand", "advice": {"mark": type, "key": "x", "level": Level.MISSION, "needed": False, "before": {}, "follows": (), "deadline": None}, **d}, kind="suggest"))
+        run(g, 3)
+    rad("smygmotor, djup 50, väntläget")
+    assert not isinstance(nav.steer, Wait) and xo(g).decisions[-1][1].startswith("nej till smygmotor")
+    assert "Vi håller undan, enligt ert direktiv" in said(g, "xo.decline")[-1].text
+    rad("botten", "nav.suggest.settle")                 # rådet om botten följer han som förut
+    assert xo(g).decisions[-1][1] == "botten"
+    g.command("direktiv inget")
+    rad("smygmotor, djup 50, väntläget")
+    assert xo(g).decisions[-1][1].startswith("smygmotor")
 
 
 def test_hall_undan_ror_inte_farten_utan_nagon_att_halla_undan_fran(g, monkeypatch):
@@ -823,3 +846,19 @@ def test_valet_mot_malet_sparas(g, monkeypatch):
     to_post(g, monkeypatch)
     g2 = Game.from_state(json.loads(json.dumps(g.to_state())))
     assert xo(g2).spool == xo(g).spool and xo(g2).spool.name == "Posten"
+
+
+def test_direktiv_normal_andrar_farten_en_gang_under_en_dykning():
+    """Kavitationsfarten växer för varje meter på väg ned: starpom höjde farten ett steg i taget. Nu en gång, när båten är nere."""
+    game = Game(build_scenario("kuba", random.Random(951)), seed=951)
+    x, st = xo(game), game.boat.state
+    st.depth, st.ordered_depth = 30.0, 150.0
+    st.speed = st.ordered_speed = 4.0
+    x.directives = replace(x.directives, care="normal")
+    for depth in (30.0, 60.0, 100.0, 140.0):
+        st.depth = depth
+        assert "fart" not in (x._care_order() or "")
+    st.depth = 148.0
+    assert "fart" in x._care_order()
+    st.depth, st.ordered_speed = 60.0, 14.0             # för fort där vi är: ned med farten genast
+    assert "fart" in x._care_order()

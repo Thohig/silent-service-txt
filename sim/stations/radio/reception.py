@@ -63,7 +63,13 @@ class ReceptionMixin:
             self._broadcast()
 
     def _receive(self, i: int) -> None:
-        """Sambandstillfället är öppet: masten på antenndjup, annars flytkabeln på långvåg."""
+        """Sambandstillfället är öppet: masten på antenndjup, annars flytkabeln på långvåg. Kaptenen som just gått in läser först sin
+        order (`PassageStation.reading`): stänger tiden under det sänder staben om det vid nästa, och ingen säger att vi missade den."""
+        from ..passage import PassageStation
+        if (until := next((st.reading() for st in self.game.stations if isinstance(st, PassageStation)), None)) is not None:
+            if self.windows[i] + self.window_len <= until:
+                self._handled.add(i)
+            return
         st = self.own.state
         working = self.own.sys.health["radio"] >= 0.3
         if st.depth <= VLF_DEPTH and not self.masts_free:

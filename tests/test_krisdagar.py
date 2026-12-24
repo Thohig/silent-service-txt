@@ -154,7 +154,7 @@ def test_a_boat_at_rest_hears_the_turning_point_when_it_wakes():
             g.tick()
     assert not any("KRISEN ÄR ÖVER" in x for _, _, x in out[games[2].boat.id])
     sea.wake(2)
-    for i in range(40):
+    for i in range(120):                    # ordern vid inträdet läses först (`passage.ORDERS_S`)
         for g in games:
             g.tick()
     assert any("KRISEN ÄR ÖVER" in x for _, _, x in out[games[2].boat.id])
@@ -187,7 +187,7 @@ def test_nobody_sings_while_they_are_after_us(monkeypatch):
     monkeypatch.setattr(games[0].knowledge, "hunted", lambda now: True)
     w.epoch.phase = CRISIS
     w.epoch._begin(w, th, AGREEMENT, [])
-    for i in range(90):
+    for i in range(180):                    # efter ordern vid inträdet (`passage.ORDERS_S`)
         for g in games:
             g.tick()
     kinds = {g.boat.id: [k for _, k, _ in out[g.boat.id] if k.startswith("crisis.")] for g in games}

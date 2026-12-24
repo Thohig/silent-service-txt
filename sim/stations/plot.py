@@ -824,7 +824,8 @@ class PlotTeam(Station):
         """Föreslås inget nytt ben på kontakten, varken i update() eller på vakthavandes initiativ
         (idle_proposals)? Vi eller den har nyss girat, den är ett konvojfartyg efter det första, bandets
         mål, eller navigatören styr."""
-        return (self._maneuvered_recently(tr) or self._convoy_sibling(tr)
+        from .officer import OfficerStation
+        return (self._maneuvered_recently(tr) or self._convoy_sibling(tr) or self.game.station(OfficerStation).freight_course_due()
                 or self._navigator_steers() or self._recording_target(tr))
 
     def _recording_target(self, tr: ContactTrack) -> bool:

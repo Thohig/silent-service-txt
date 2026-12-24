@@ -286,11 +286,33 @@ def test_truth_ids_in_a_reports_data_are_flagged_but_not_designations():
     assert "sanningsid" in _kinds(o)
 
 
+def test_the_captain_who_misspells_orders_and_an_exception_in_the_clock_is_an_alarm():
+    """Felstavade order i hytten med starpom i befälet fällde klockan: boten som stavar fel, och undantaget blir ett larm."""
+    import skytt
+    typist = skytt.sea_bot("stavfel", 5)
+    slips = [typist.slip("gå hytten") for _ in range(200)]
+    assert len(set(slips)) > 30 and sum(s != "gå hytten" for s in slips) > 150
+    g, o = _game()
+    given = []
+    plain = g.command
+
+    def command(text, *a, **kw):
+        given.append(text)
+        if len(given) == 25:
+            raise KeyError("klockan")
+        return plain(text, *a, **kw)
+    g.command = command
+    typist.begin(g)
+    skytt._play(g, typist, o, 6 * 3600)
+    assert len(given) == 25 and "undantag" in _kinds(o) and any("KeyError" in a[2] for a in o.larm)
+    assert any(t not in typist.ORDERS and t != "ja" for t in given)
+
+
 def test_the_known_faults_are_counted_apart_and_a_loss_needs_more_than_chance():
     import skytt
     assert skytt.known({"typ": "råd_mot_varandra", "text": "nav.suggest.fix 'periskopdjup' och 50 s senare sonar.suggest.layer 'djup 120'"}) is None
-    assert skytt.known({"typ": "råd_vänds", "text": "nav.suggest.fix (djup 50 ⇒ 17), 0 min senare nav.suggest.record_ready 'djup 50'"})
-    assert skytt.known({"typ": "råd_vänds", "text": "nav.suggest.record_ready (djup 17 ⇒ 50), 0 min senare nav.suggest.fix 'periskopdjup'"}) is None
+    assert skytt.known({"typ": "råd_vänds", "text": "nav.suggest.area (kurs 50 ⇒ 170), 0 min senare sonar.baffles.clear 'kurs 050'"})
+    assert skytt.known({"typ": "råd_vänds", "text": "sonar.baffles.clear (kurs 170 ⇒ 50), 0 min senare nav.suggest.area 'kurs 170'"}) is None
     assert skytt.known({"typ": "samma_råd", "text": "nav.suggest.record_wait 'väntläget' 4 gånger"})
     assert skytt.known({"typ": "stilla", "text": "nav.suggest.fix sonar.suggest.layer"}) is None
     assert skytt.known({"typ": "oense_om_uppdraget", "text": "staben avgjorde uppdrag 2 (frakt: rapporterad)"}) is None
