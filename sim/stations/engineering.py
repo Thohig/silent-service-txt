@@ -546,7 +546,7 @@ class EngineeringStation(Station):
         if speed < st.ordered_speed + 2:
             return None
         turbine = turbine and own.sys.propulsion != "turbine"
-        return f"{'turbin, ' if turbine else ''}fart {speed}", {"speed": speed, "turbine": turbine, "now": st.ordered_speed}
+        return ", ".join([*(["turbin"] if turbine else []), f"fart {speed}"]), {"speed": speed, "turbine": turbine, "now": st.ordered_speed}
 
     def intercept(self, order: Order) -> bool:
         """Nödblåsning utan vatten i båten eller djupfara: fråga en gång (`confirm_once`)."""
