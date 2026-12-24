@@ -82,9 +82,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Utreda
 
-- **En ny båt sparas först vid havets nästa sparning** (slutgranskningen av utläggning 9): upp till fem spelminuter. Dör havets process dessförinnan
-  får kaptenen en ny båt, och två nya kaptener kan få varandras båtnamn. Spara havet strax efter att en ny båt lagts till, högst så ofta som
-  `SAVE_MIN_REAL_S` tillåter. Till utläggning 10.
 - **En fiende nära vid inträdet i Norska havet** (`sparprov.py`): åtta båtar fick en jagare på 1,9–4,1 sjömil 0 min efter inträdet, också före
   utläggning 9. Se efter om det är provets trängsel eller `entry.place`.
 

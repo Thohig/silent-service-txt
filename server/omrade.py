@@ -24,7 +24,7 @@ Delarna:
   dess last och antalet medbåtar, `server/medbatar.py`), `q` och `s` (en order är
   verkställd, eller låg för länge i röret och gavs inte, `server/forbindelse.py`), `m` (kaptenerna har röstat för att en båt omplaceras, `server/omplacering.py`) och `x` (sparat, stänger).
   Allt annat som skrivs till stdout går till stderr. Tar stdin slut (lobbyn borta) eller kommer SIGTERM/SIGINT:
-  spara och sluta. Området sparas också när en kapten går och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
+  spara och sluta. Området sparas också när en kapten går, strax efter att en fått en ny båt och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
   process som dödas (minnet, systemd) bara förlorar det senaste. En rad som inte går att läsa hoppas över; faller
   klockan sparas området och processen slutar. Faller den igen, inom två spelminuter, öppnas havet nästa gång ur kopian från
   före det första fallet (`Area._go_back`). Hänger den dödar lobbyn processen, och det räknas som ett fall (`AreaProcess._note_hang`).
@@ -458,6 +458,8 @@ class Area:
         self._saved_game_t = self.room.games[0].now
         self._saved_real_t = time.monotonic()
         self._mark_saved_t = -1e9
+        self._new_boat = False                      # en helt ny båt som inte är sparad än (`save_due`)
+        self._save_tried_t = -1e9                   # när havet senast sparades eller försöktes (det öppna: inte än)
         self._write_summary()
         self.watch = Watch(self)
         self.crew = Crew(self, staff if key not in (*PASS_AREAS, HARBOR) else 0)
@@ -1131,6 +1133,7 @@ class Area:
         self.addrs[c] = addr
         self.moves.entered(n, new or came, barred)
         g = self.room.games[n]
+        self._new_boat = self._new_boat or new
         if came:
             self.arrived = [*self.arrived, crossing["id"]][-ARRIVED_KEPT:]
             self.save()                                     # först havet med båten, sedan kvittensen
@@ -1613,8 +1616,12 @@ class Area:
         return out
 
     def save_due(self, real: float | None = None) -> bool:
-        """Dags att spara under spelet: `SAVE_EVERY_GAME_S` spelsekunder och `SAVE_MIN_REAL_S` sekunder sedan sist."""
+        """Dags att spara under spelet: `SAVE_EVERY_GAME_S` spelsekunder och `SAVE_MIN_REAL_S` sekunder sedan sist. En helt ny båt
+        sparas genast, inom samma `SAVE_MIN_REAL_S`: dog processen före nästa sparning fick kaptenen en annan båt, och två nya
+        kaptener kunde få varandras båtnamn."""
         real = time.monotonic() if real is None else real
+        if self._new_boat and real - self._save_tried_t >= SAVE_MIN_REAL_S:
+            return True
         return (self.room.games[0].now - self._saved_game_t >= SAVE_EVERY_GAME_S
                 and real - self._saved_real_t >= SAVE_MIN_REAL_S)
 
@@ -1671,8 +1678,10 @@ class Area:
     def save(self) -> None:
         """Hela området till filen, packat och atomärt (en halv fil blir aldrig kvar), med säkerhetskopior
         (`server/sparande.py`), och läget bredvid."""
+        self._save_tried_t = time.monotonic()
         self._forget_text()
         self.store.save(self.state_parts())
+        self._new_boat = False
         self._saved_game_t, self._saved_real_t = self.room.games[0].now, time.monotonic()
         if self._fall is not None and self._saved_game_t > self._fall["hav"] + FALL_NEAR_S:
             self._fall = None                       # havet gick förbi stället där klockan föll
