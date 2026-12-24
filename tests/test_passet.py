@@ -14,13 +14,15 @@ from passet import WAYS, pass_game  # noqa: E402
 
 from sim.area import AREAS  # noqa: E402
 from sim.enemy import DestroyerAI  # noqa: E402
-from sim.events import HuntSigns, ReportDelivered  # noqa: E402
+from sim.events import ChargeHeard, HuntSigns, ReportDelivered  # noqa: E402
 from sim.harbor import PatrolBoatAI  # noqa: E402
 from sim.overfart import AREA_WORDS, LEGS, ONWARD, PASS_AREAS, PASS_LEGS, leg, next_step  # noqa: E402
 from sim.passteatern import ECHO_ERR_NM, FAST_KN, KEEP_TRACK_S, LINES, REACT_S, Heard, PassTheatre  # noqa: E402
 from sim.sea import Sea  # noqa: E402
 from sim.stations.engineering import EngineeringStation  # noqa: E402
-from sim.stations.passage import LOUD_KN, PASS_RUN_KN, PassageStation  # noqa: E402
+from sim.reports import Quality  # noqa: E402
+from sim.stations.officer import OfficerStation  # noqa: E402
+from sim.stations.passage import LOUD_KN, LOUD_S, PASS_RUN_KN, PassageStation  # noqa: E402
 
 KEYS = [(k, w) for k in WAYS for w in WAYS[k]]
 
@@ -506,6 +508,37 @@ def test_starpom_says_once_that_it_was_the_speed():
          "waited": False}
     text = {loud: phrases.PHRASES["passage.passed"]({**d, "loud": loud}) for loud in (True, False)}
     assert "hörde farten" in text[True] and "hörde farten" not in text[False]
+
+
+@pytest.mark.parametrize("after, faster", [(60, False), (LOUD_S + 60, True)])
+def test_the_captain_who_has_slowed_is_not_told_to_go_faster_again(after, faster):
+    """Starpom: "sakta, det var farten de hörde", och sekunder senare vakthavande: "turbin, fart 10", fast vi redan saktat till 5."""
+    g = pass_game("giuk", 1, phase="krig")
+    off, passage = g.station(OfficerStation), g.station(PassageStation)
+    st = g.boat.state
+    st.depth = st.ordered_depth = 100.0
+    st.speed = st.ordered_speed = 5.0
+    passage.loud = (g.now, 18)
+    g.world.time += after
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    said = heard(g)
+    passage._speed_heard(True)
+    order, data = off._shake_plan(None)
+    assert ("fart" in order) is faster and "djup" in order
+    g.bus.publish(ChargeHeard(g.now, True, Quality.GOD, True, "sonar", 90.0))
+    assert "fart 10" in off._shake_plan(None)[0]            # laddningarna nära: då är det bort från platsen som gäller
+    for _ in range(5):
+        g.tick()
+    told = [r.text for r in said if r.type == "passage.speed_heard"]
+    assert faster and not told or "Håll farten nere" in told[0]
+
+
+def test_bombed_in_shallow_water_in_a_pass_we_never_leave_faster_than_the_line_allows(monkeypatch):
+    g = pass_game("giuk", 1, phase="krig")
+    eng = g.station(EngineeringStation)
+    g.boat.state.ordered_speed = 3.0
+    g.boat.sys.propulsion = "turbine"
+    assert eng.slip_away(220.0)["speed"] == PASS_RUN_KN
 
 
 def test_a_save_in_the_middle_of_the_chase():

@@ -442,6 +442,19 @@ def test_bombed_at_creeping_speed_in_shallow_water_we_leave_the_place(monkeypatc
     assert not _asked(off, off._evasion_watch)              # vi går redan
 
 
+def test_bombed_in_six_knots_we_leave_the_place_although_the_last_advice_is_fresh():
+    """Provköraren, giuk i krig, stavfel frö 801: laddningarna nära i 6 knop, sju minuter efter det förra rådet, och inget råd."""
+    g = _game(depth=220.0)
+    off, st = g.station(OfficerStation), g.boat.state
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    st.ordered_speed = st.speed = 6.0
+    off._suggested["shake_charges"] = g.now - 420
+    assert not _asked(off, off._evasion_watch)              # bara jagad: rådet är färskt
+    g.bus.publish(ChargeHeard(g.now, True, Quality.GOD, True, "sonar", 90.0))
+    (type, data), = _asked(off, off._evasion_watch)
+    assert type == "off.suggest.shake" and "turbin, fart" in data["order"]
+
+
 def test_no_way_out_is_proposed_from_the_bottom_or_with_jammed_planes(monkeypatch):
     g = _game(depth=60.0)
     off = _shallow_and_bombed(g, monkeypatch, 0.0)

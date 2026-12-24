@@ -19,7 +19,7 @@ CALL_S = 60                 # så länge gäller det sonar hörde som skäl för
 PING_COOLDOWN_S = 300
 CHARGES_COOLDOWN_S = 60     # plask: nytt djup, som sonars råd förut
 RUN_COOLDOWN_S = 600
-SLOW_KN = 5                 # bombade i den farten eller lägre: bort från platsen (`_bombed_slow`) …
+SLOW_KN = 6                 # bombade i den farten eller lägre (språnget börjar över den): bort från platsen (`_bombed_slow`) …
 SLOW_COOLDOWN_S = 300       # … igen först så här långt efter
 TORPEDO_SILENT_S = 60       # torpeden ohörd så länge, medan larmet gäller (döda sektorn): laddningar får ett råd om djupet
 
@@ -124,6 +124,9 @@ class EvasionMixin:
                 depth = self.dive_depth(round(last))
         if torpedo:
             run = None
+        elif run is not None and cause != "charges" and not self._bombed_slow() and self._slowed_down(run["speed"]):
+            depth = depth if depth is not None else None if run["depth_ok"] else run["depth"]
+            run = None              # kaptenen har saktat för att de hörde farten: djupet, inte fortare igen
         elif run is None and hunted and self._bombed_slow():
             run = eng.slip_away(depth if depth is not None else self.own.state.ordered_depth)
         if depth is None and run is None:
@@ -134,6 +137,11 @@ class EvasionMixin:
             parts += ["turbin", f"fart {run['speed']}"]
             data["speed"] = run["speed"]
         return ", ".join(parts), data
+
+    def _slowed_down(self, speed: int) -> bool:
+        """Har kaptenen i ett pass saktat under det språnget vill ha, efter farten som starpom säger att de hörde?"""
+        from .passage import PassageStation
+        return self.own.state.ordered_speed < speed and self.game.station(PassageStation).was_loud()
 
     def down_depth(self, want: int) -> int | None:
         """Undan radarn eller flyget medan rådet undan jakten står obesvarat: samma djup som det, inte "djup 60"."""

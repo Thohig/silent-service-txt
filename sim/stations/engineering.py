@@ -815,6 +815,8 @@ class EngineeringStation(Station):
         if s.on_bottom or s.settle or own.surfaced or not own.power or s.dmg.planes_jam:
             return None
         speed = min(int(acoustics.cavitation_speed(depth)) - 1, int(own.turbine_max_speed()))
+        if (cap := self._pass_kn()) is not None:
+            speed = min(speed, cap)             # i ett bevakat pass: aldrig så fort att det hörs långt (som `sprint`)
         return {"speed": speed, "depth": depth, "depth_ok": True} if speed >= max(SLIP_MIN_KN, st.ordered_speed + 2) else None
 
     def _pass_kn(self) -> int | None:

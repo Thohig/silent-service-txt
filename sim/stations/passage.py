@@ -292,12 +292,16 @@ class PassageStation(Station):
     def _speed_heard(self, hunted: bool) -> None:
         """Jakten märks och vi har nyss gått fort: starpom säger en gång vad som troligen hördes (ur egen fart och jakttecknen)."""
         kn = round(self.own.state.speed)
-        if kn >= LOUD_KN and not self.loud_told:
-            top = self.loud[1] if self.loud is not None and self.now - self.loud[0] <= LOUD_S else 0
-            self.loud = (self.now, max(kn, top))
-        if hunted and not self.loud_told and self.loud is not None and self.now - self.loud[0] <= LOUD_S:
+        if kn >= LOUD_KN:
+            self.loud = (self.now, max(kn, self.loud[1] if self.was_loud() else 0))
+        if hunted and not self.loud_told and self.was_loud():
             self.loud_told = True
-            self.game.say(Role.XO, "passage.speed_heard", {"speed": self.loud[1]})
+            slowed = self.own.state.ordered_speed <= PASS_RUN_KN
+            self.game.say(Role.XO, "passage.speed_heard", {"speed": self.loud[1], **({"slowed": True} if slowed else {})})
+
+    def was_loud(self) -> bool:
+        """Har vi själva gått minst `LOUD_KN` i passet den senaste kvarten?"""
+        return self._here() in PASS_AREAS and self.loud is not None and self.now - self.loud[0] <= LOUD_S
 
     def run_kn(self) -> int | None:
         """Högsta farten besättningen föreslår i ett bevakat pass, None utanför dem."""
@@ -670,7 +674,8 @@ PHRASES = {
     "passage.pass_in": _pass_in,
     "passage.passed": _passed,
     "passage.speed_heard": lambda d: f"Kapten, starpom. Det var troligen farten de hörde: vi har gått {d['speed']} knop. "
-    "Sakta, gå djupt och byt kurs, så tappar de oss.",
+    + ("Håll farten nere, gå djupt och byt kurs, så tappar de oss." if d.get("slowed") else
+       "Sakta, gå djupt och byt kurs, så tappar de oss."),
     "passage.suggest.quiet": lambda d: "Kapten, starpom. Djupt och långsamt genom passet hörs vi minst. Föreslår smygmotor, "
     f"djup {d['depth']} meter, fart {d['speed']} knop.",
     "passage.gap": lambda d: f"Kapten, navigatören. Som vi går nu är handelsfartyget {d['contact']} nära oss när vi går över "
@@ -726,7 +731,7 @@ RU_PHRASES = {
     + ("Нас преследовали: противник, вероятно, знает о нас." if d["heard"] else "Признаков обнаружения нет.")
     + f" Район: {AREA_RU[d['to']]}.",
     "passage.speed_heard": lambda d: f"{R.CAPTAIN}, старпом. Нас, вероятно, услышали из-за скорости: шли "
-    f"{R.count(d['speed'], R.KNOT)}. Сбавить ход, уйти на глубину и сменить курс.",
+    f"{R.count(d['speed'], R.KNOT)}. {'Не прибавлять ход' if d.get('slowed') else 'Сбавить ход'}, уйти на глубину и сменить курс.",
     "passage.suggest.quiet": lambda d: f"{R.CAPTAIN}, старпом. Предлагаю пройти рубеж глубоко и медленно, на электромоторе, "
     f"глубина {R.count(d['depth'], R.METER)}.",
     "passage.gap": lambda d: f"{R.CAPTAIN}, штурман. Торговое судно, {R.contact(d['contact'])}, пройдёт рядом с нами над "
