@@ -181,6 +181,8 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
 - **Havet självt** minns vilka order som getts men inte platsen i `kurs mot` (`Order.remembered`). Undantaget är en rapport som inte är levererad
   när filen skrivs: den kan citera kaptenen ("vi har ingen position för …", "förstod inte «…»") och är borta ur havet några sekunder senare. Fångas den
   av den sista filen före ett arkiv står citatet där. I hav från före rättelsen står en plats kvar tills nästa `kurs mot`.
+- **Signalerna** mellan kaptenerna (KM3) är åtta färdiga ord, aldrig fri text. Områdets sparfil har vilken båt som sände vilken signal till vilken
+  båt, när och från vilket bestick (`World.mission["signals"]`), och vad som blinkats de senaste sekunderna (`["lamp"]`); det följer med till arkivet.
 - **Arkivet** har ingen text utom de två undantagen ovan: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
   ersatta hav). Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
   men inte att spela upp förbi en order. Arkiven från före SP1, och `fore-varlden/`,
