@@ -343,6 +343,15 @@ def submerged_submarine(classification: str | None) -> bool:
     return "undervattens" in c or ("ubåt" in c and "ytläge" not in c)
 
 
+FOREIGN_SUBS = ("Polaris", "atomdriven", "amerikansk")   # säkert klassad: sonarmannen hade känt igen vår egen klass
+
+
+def foreign_submarine(classification: str | None) -> bool:
+    """Säger klassningen en ubåt som inte är en av våra? ("Trolig ubåt" kan vara vems som helst.)"""
+    c = classification or ""
+    return "ubåt" in c and "sovjetisk" not in c and any(w in c for w in FOREIGN_SUBS)
+
+
 @dataclass
 class Hunt:
     """En jakt på oss som besättningen uppfattat den: från första tecknet till det senaste (`HUNT_JOIN_S` emellan är

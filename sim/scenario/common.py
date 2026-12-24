@@ -60,6 +60,7 @@ class Scenario:
     training: tuple[str, ...] = ()
     training_area: str | None = None
     trial: bool = False                 # provturen från kajen (7.6, `hamnen.py`), inte övningen
+    drill: bool = False                 # ordern är en övningsduell: ubåten vi söker är en av våra
     no_dive_in_fjord: bool = False      # ordern förbjuder dykning innanför mynningen
     # torpedrummets laddning: {"tubes": {tub: typ}, "inventory": {typ: antal}}, annars standard
     armament: dict | None = None

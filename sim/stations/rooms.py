@@ -57,7 +57,7 @@ COMMANDS = [
 phrases.register({
     "off.call_room": lambda d: f"{ru('Komandir, v tsentralnyj')}. Kapten, vakthavande. Ni behövs i centralen: "
     + {"alarm": "{who} larmar.", "suggestion": "{who} har ett förslag.",
-       "telegram": "telegram från staben."}[d["why"]].format(who=d.get("who", "")),
+       "telegram": "telegram från staben.", "ready": "klart till strid."}[d["why"]].format(who=d.get("who", "")),
 })
 phrases.register_ru({
     "off.call_room": lambda d: f"{R.CAPTAIN}, вахтенный. Просим в центральный.",
@@ -128,9 +128,10 @@ class RoomsMixin:
                     g.active_suggestion() or g.active_question())
 
     def _call_to_central(self, report) -> None:
-        """Ett larm, ett förslag eller ett telegram medan kaptenen är borta: 1× och vakthavande kallar."""
+        """Ett larm, beredskapen (inte för vårt eget anfall), ett förslag eller ett telegram medan kaptenen är borta: 1× och vakthavande kallar."""
         why = "telegram" if report.type in TELEGRAMS else "alarm" if report.alarm else \
-            "suggestion" if report.kind == "suggest" and report.data.get("order") else None
+            "suggestion" if report.kind == "suggest" and report.data.get("order") else \
+            "ready" if report.type == "off.ready" and report.data.get("why") != "attack" else None
         if why is None or not self.away or self.in_command or report.type == "off.call_room" or \
                 report.type in OWN_WORDS or self._asked_back(report):
             return

@@ -9,7 +9,7 @@ from sim.knowledge import ContactTrack, Waypoint
 from sim.reports import Quality
 from sim.scenario import default_scenario
 from sim.stations import FirstOfficer, OfficerStation
-from sim.stations.alert import CALM_S, STEP_S
+from sim.stations.alert import CALM_S, STEP_S, _why, _why_ru
 from sim.stations.navigation import NavigationStation
 from sim.stations.navigation.tasks import Attack, Follow
 from sim.stations.sonar_room import SonarRoom
@@ -80,8 +80,46 @@ def test_the_words_carry_the_reason_and_the_minutes():
     sea = Sea()
     sea.place("S-1", DD, 4.5, 20.0)
     r = next(r for r in sea.run().said if r.type == "off.ready")
-    assert r.text == "Kapten, vakthavande. Jagare S-1 på väg mot oss, 9 minuter. Klart till strid."
-    assert not r.alarm and r.kind == "info"
+    assert r.text == "Kapten, vakthavande. Jagare S-1 på väg mot oss, kanske här inom några minuter (osäker lösning). Klart till strid."
+    assert not r.alarm and r.kind == "info" and r.quality == Quality.OSAKER and "minutes" not in r.data
+    for q, word in ((Quality.GOD, "god"), (Quality.SAKER, "säker")):
+        sea = Sea()
+        sea.place("S-1", DD, 4.5, 20.0, quality=q)
+        r = next(r for r in sea.run().said if r.type == "off.ready")
+        assert f"på väg mot oss, 7 till 11 minuter ({word} lösning)." in r.text and r.quality == q
+        assert r.data["minutes"] == [7, 11]
+
+
+def test_the_minutes_are_the_span_the_solution_allows():
+    """Spannet växer med osäkerheten, och går det inte att säga när senast sägs bara när tidigast."""
+    from types import SimpleNamespace
+    off = Sea().off
+
+    def span(sr, sc, sv, course=180.0):
+        sol = SimpleNamespace(course=course, speed=20.0, range_sigma=sr, course_sigma=sc, speed_sigma=sv)
+        return off._span(sol, 4.5, 0.0, -1.0)
+    assert span(0.0, 0.0, 0.0) == [9, 9] and span(0.3, 5.0, 1.0) == [8, 11]
+    lo, hi = span(0.6, 25.0, 3.0)
+    assert lo < 8 and 11 < hi <= 20 and span(0.6, 30.0, 3.0, course=230.0)[1] is None
+    d = {"why": "destroyer", "designation": "S-1", "sol": 2}
+    assert "S-1 på väg mot oss, tidigast om 4 minuter (god lösning)." in _why(d | {"minutes": [4, None]})
+    assert "S-1 på väg mot oss, 9 minuter (god lösning)." in _why(d | {"minutes": [9, 9]})
+    assert "S-1 på väg mot oss, 9 minuter." in _why({"why": "destroyer", "designation": "S-1", "minutes": 9})     # äldre sparfil
+    assert "от 8 минут до 11 минут" in _why_ru(d | {"minutes": [8, 11]}) and "не раньше чем через 1 минуту" in _why_ru(d | {"minutes": [1, None]})
+
+
+@pytest.mark.slow
+def test_the_minutes_against_the_truth_over_seeds():
+    """Mot sanningen i samma sekund: spannet täcker oftast den tid jagaren har kvar i farten den närmar sig med."""
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "kalibrering" / "stridslarm.py"
+    spec = importlib.util.spec_from_file_location("stridslarm_matning", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    rows = [x for seed in range(301, 307) for x in m.run(("konvoj-kort", seed, 0.9, "ja"))["rows"] if x.get("min")]
+    assert len(rows) >= 4 and all(x["kval"] >= Quality.GOD for x in rows)
+    assert sum(m.covered(x) for x in rows) >= 0.6 * len(rows), [(x["min"], x["sant_min"]) for x in rows]
 
 
 def test_a_poor_solution_says_nothing():
@@ -252,7 +290,7 @@ def test_the_clock_slows_in_the_cabin_only_when_the_phone_rings():
     sea.run(20)
     assert xo.ring_t is None and sea.g.time_scale == 60
     xo._asked.clear()
-    sea.off._ready_t = -10**9
+    sea.off._ready_seen = None
     sea.off._raise(1, sea.g.now, "air")
     assert sea.g.time_scale == 60
     sea.run(8)
@@ -279,6 +317,132 @@ def test_the_last_usable_solution_carries_on_when_the_plot_loses_it():
         sea.g.knowledge.tracks["S-1"].solution = None
         sea.g.tick()
     assert sea.steps == [(READY, "destroyer")] and old.quality == Quality.OSAKER
+
+
+def test_minutes_from_a_solution_that_is_gone_are_never_said():
+    sea = Sea()
+    sea.place("S-1", DD, 5.6, 20.0, quality=Quality.SAKER)
+    assert sea.run().steps == []
+    sea.placed.clear()
+    for _ in range(4 * 60):
+        sea.g.knowledge.tracks["S-1"].solution = None
+        sea.g.tick()
+    (r,) = [r for r in sea.said if r.type == "off.ready"]
+    assert "minutes" not in r.data and r.quality == Quality.OSAKER and "osäker lösning" in r.text
+
+
+# ---------------------------------------------------------------------- ubåten: vems är den?
+SURE = {"class_quality": Quality.SAKER}
+
+
+def _war(sea, war=True):
+    sea.run(5).g.bus.publish(NuclearOrderRead(sea.g.now, None, war, "ordern"))
+    return sea
+
+
+def _sub(label, war, quality=Quality.GOD, friends=(), **more):
+    sea = _war(Sea(), war)
+    sea.g.knowledge.friendly_boats.extend(friends)
+    sea.place("S-1", label, 3.5, 0.0, quality=quality, **more)
+    return [r.text for r in sea.run().said if r.type == "off.ready"]
+
+
+@pytest.mark.parametrize("label,class_quality,war,friends,words,ours", [
+    (SUB, Quality.SAKER, True, (), "Fientlig ubåt S-1 inom 4 sjömil.", False),
+    (SUB, Quality.SAKER, True, ("K-3",), "Fientlig ubåt S-1 inom 4 sjömil.", False),       # vår egen klass hade sonar känt igen
+    (SUB, Quality.SAKER, False, (), "Okänd ubåt S-1 inom 4 sjömil.", False),               # i fred är ingen en fiende
+    ("trolig ubåt", Quality.GOD, True, (), "Okänd ubåt S-1 inom 4 sjömil.", False),
+    ("trolig ubåt", Quality.GOD, True, ("K-3",), "Okänd ubåt S-1 inom 4 sjömil. Den kan vara en av våra.", True),
+    ("ubåt på periskopdjup", Quality.SAKER, True, ("K-3",), "Okänd ubåt S-1 inom 4 sjömil. Den kan vara en av våra.", True)])
+def test_hostile_is_said_only_of_a_surely_classified_foreign_boat_in_war(label, class_quality, war, friends, words, ours):
+    (text,) = _sub(label, war, friends=friends, class_quality=class_quality)
+    assert words in text and ("våra" in text) == ours
+
+
+def test_the_distance_to_a_boat_on_an_uncertain_solution_is_called_uncertain():
+    (text,) = _sub("trolig ubåt", True, quality=Quality.OSAKER)
+    assert "Okänd ubåt S-1, troligen inom 4 sjömil (osäker lösning)." in text
+
+
+def test_a_possible_underwater_contact_and_our_partner_in_the_drill_give_nothing():
+    assert _sub("möjlig undervattenskontakt", True) == []
+    sea = Sea()
+    sea.g.scenario.drill = True
+    sea.place("S-1", "trolig ubåt", 3.5, 0.0)
+    assert sea.run().steps == []
+    sea = Sea()
+    sea.g.knowledge.order_tasks = frozenset({"övningsduell"})
+    sea.place("S-1", "trolig ubåt", 3.5, 0.0)
+    assert sea.run().steps == []
+    from sim.scenario import build_room
+    assert all(sc.drill for sc in build_room("duell-ovning", random.Random(1)))
+
+
+def test_a_surely_hostile_boat_held_some_minutes_gives_ready_also_on_a_poor_solution():
+    sea = _war(Sea())
+    sea.place("S-1", SUB, 3.5, 0.0, quality=Quality.DALIG, **SURE)
+    assert sea.run(120).steps == []
+    sea.run(100)
+    (r,) = [r for r in sea.said if r.type == "off.ready"]
+    assert "Fientlig ubåt S-1 kan vara nära, avståndet är osäkert." in r.text and r.quality == Quality.DALIG
+    for label, war, nm, cq in ((SUB, False, 3.5, Quality.SAKER), ("trolig ubåt", True, 3.5, Quality.GOD), (SUB, True, 6.0, Quality.SAKER)):
+        sea = _war(Sea(), war)
+        sea.place("S-1", label, nm, 0.0, quality=Quality.DALIG, class_quality=cq)
+        assert sea.run(300).steps == [], label
+
+
+# ---------------------------------------------------------------------- vad som tystar vad
+def test_no_battle_stations_in_the_firing_position_against_our_own_ship():
+    sea = Sea()
+    sea.place("S-1", "bevakningsfartyg, sovjetiskt", 5.0, 0.0)
+    sea.nav._attack_what = {"what": "S-1", "designation": "S-1"}
+    sea.nav._attack_arrived_t = sea.g.now
+    assert sea.run().steps == []
+
+
+def test_an_old_ping_is_no_news_when_the_following_ends():
+    sea = _war(Sea(), False)
+    for _ in range(3):
+        sea.g.bus.publish(LampSeen(sea.g.now, "S-1"))
+        sea.g.bus.publish(HuntSigns(sea.g.now, "ping"))
+        sea.run(60)
+    assert sea.run(900).steps == []
+    sea.g.bus.publish(HuntSigns(sea.g.now, "ping"))             # ett nytt tecken larmar
+    assert sea.run(20).steps == [(BATTLE, "hunted")]
+
+
+def test_each_kind_of_threat_has_its_own_calm():
+    sea = Sea()
+    sea.g.bus.publish(AirRadarHeard(sea.g.now, "stark"))
+    sea.run(600)
+    sea.place("S-1", DD, 4.5, 20.0)
+    assert sea.run().steps == [(READY, "air"), (READY, "destroyer")]
+    sea.g.bus.publish(AirRadarHeard(sea.g.now, "stark"))
+    assert len(sea.run().steps) == 2
+
+
+@pytest.mark.parametrize("wait,again", [(120, False), (1200, True)])
+def test_they_have_us_is_battle_stations_also_after_an_alarm_from_the_plot(wait, again):
+    sea = Sea()
+    sea.nav._attack_arrived_t = sea.g.now
+    sea.run(wait)
+    sea.g.bus.publish(TorpedoInWater(sea.g.now, 1, "new", 40.0))
+    assert sea.run(20).steps == [(BATTLE, "position"), *([(BATTLE, "torpedo")] if again else [])]
+    sea.run(600).g.bus.publish(HuntSigns(sea.g.now, "ping"))    # och sedan är det tyst en halvtimme
+    assert len(sea.run(20).steps) == 1 + again
+
+
+def test_ready_calls_a_captain_in_another_compartment_but_not_for_his_own_attack():
+    for why, called in (("air", True), ("attack", False)):
+        sea = Sea()
+        xo = sea.g.station(FirstOfficer)
+        sea.g.command("gå till torpedrummet")
+        sea.run(5)
+        sea.off._raise(1, sea.g.now, why)
+        sea.run(15)
+        assert xo.away and (xo.called_t is not None) == called, why
+        assert ["Ni behövs i centralen: klart till strid." in r.text for r in sea.said if r.type == "off.call_room"] == [True] * called
+
 
 
 def test_the_captain_hears_what_the_watch_before_him_knew():

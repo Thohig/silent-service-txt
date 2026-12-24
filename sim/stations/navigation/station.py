@@ -873,6 +873,11 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         return self._attack_arrived_t
 
     @property
+    def attack_target(self) -> str | None:
+        """Målet för skjutläget vi senast kom fram till."""
+        return self._attack_what.get("designation")
+
+    @property
     def attack_eta_t(self) -> int | None:
         """Beräknad ankomst till skjutläget, medan vi anfaller."""
         return self.steer.eta_t if isinstance(self.steer, Attack) else None

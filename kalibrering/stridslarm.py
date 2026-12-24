@@ -5,7 +5,7 @@
 
 Ja-boten svarar ja på förslag efter 20 s, passiv svarar aldrig. Haven (`karibien`, `norska-varld`, `barents-varld`) mäts för sig med
 frön=100-104 timmar=4. Ett anfall är de första fientliga sjunkbomberna eller torpeden inom 6 nm efter 30 min utan. Skriptet
-läser sanningen; det går också att köra mot en äldre version av spelet (då finns bara stridslarmen).
+läser sanningen, också hur lång tid ett fartyg som sades vara några minuter bort hade kvar i sanningen; det går också att köra mot en äldre version av spelet (då finns bara stridslarmen).
 """
 from __future__ import annotations
 
@@ -57,12 +57,28 @@ def run(a) -> dict:
         near = min(((dist(v), str(v.kind)) for v in w.contacts if v.side == "enemy" and not v.sunk), default=None)
         return near and [round(near[0], 1), near[1]]
 
+    sonar = next(st for st in g.stations if type(st).__name__ == "SonarRoom")
+
+    def truth(name: str) -> dict:
+        """Avståndet till fartyget besättningen kallar `name`, och minuterna till 1,5 nm i farten det närmar sig nu (None: det gör det inte)."""
+        v = next((v for v in w.contacts if sonar.sensor.designation_of(v.id) == name), None)
+        if v is None:
+            return {}
+        r, a, o = dist(v), v.state, b.state
+        if r < 0.05:
+            return {"sant_nm": round(r, 1), "sant_min": 0.0}
+        ux, uy = (o.x - a.x) / r, (o.y - a.y) / r
+        va, vo = ((s.speed * math.sin(math.radians(s.course)), s.speed * math.cos(math.radians(s.course))) for s in (a, o))
+        closing = (va[0] - vo[0]) * ux + (va[1] - vo[1]) * uy
+        return {"sant_nm": round(r, 1), "sant_min": round(max(0.0, r - 1.5) / closing * 60, 1) if closing > 0.5 else None}
+
     def on(e) -> None:
         r = e.report
         if r.type in STEPS:
             tr = g.knowledge.tracks.get(r.data.get("designation", ""))
             rows.append({"e": STEPS[r.type], "t": g.now, "why": r.data.get("why", "hunted"), "near": nearest(),
-                         "class": tr.classification if tr else None})
+                         "class": tr.classification if tr else None, "min": r.data.get("minutes"), "text": r.text,
+                         "kval": None if r.quality is None else int(r.quality), **(truth(tr.designation) if tr else {})})
         if bot == "ja" and r.kind == "suggest" and r.data.get("order"):
             due.append((g.now + 20, r.data["order"]))
     g.bus.subscribe(ReportDelivered, on)
@@ -87,12 +103,27 @@ def run(a) -> dict:
     return {"key": key, "seed": seed, "bot": bot, "h": (g.now - t0) / 3600, "outcome": (w.outcome or {}).get("outcome"), "rows": rows}
 
 
+def covered(x: dict) -> bool:
+    """Rymmer det sagda (ett tal eller [tidigast, senast]) tiden fartyget hade kvar i sanningen? Ett ensamt tal: på en fjärdedel när."""
+    first, last = x["min"] if isinstance(x["min"], list) else (0.75 * x["min"], 1.25 * x["min"])
+    true = x["sant_min"]
+    if true is None:
+        return last is None or x["sant_nm"] <= 1.5
+    return first - 1 <= true and (last is None or true <= last + 1)
+
+
 def read(paths: list[str]) -> None:
     res = [r for p in paths for r in json.loads(Path(p).read_text())]
     h = sum(r["h"] for r in res)
     print(f"{len(res)} spel, {h:.0f} h. Utfall: " + ", ".join(
         f"{b} {dict(collections.Counter(str(r['outcome']) for r in res if r['bot'] == b))}" for b in sorted({r["bot"] for r in res})))
     attacks = [(r, x) for r in res for x in r["rows"] if x["e"] == "anfall"]
+    said = [x for r in res for x in r["rows"] if x.get("min")]
+    ok = sum(covered(x) for x in said)
+    lasts = [(x["min"][1] if isinstance(x["min"], list) else x["min"], x) for x in said]
+    far = sum(m is not None and x["sant_nm"] > 1.5 and (x["sant_min"] is None or x["sant_min"] >= 2 * m) for m, x in lasts)
+    vague = [x for r in res for x in r["rows"] if x.get("kval") is not None and not x.get("min")]
+    print(f"minuter sagda {len(said)}: sanningen inom det sagda {ok}, minst dubbelt så långt eller på väg bort {far}; sagt som osäkert {len(vague)}")
     for step in STEPS.values():
         calls = [(r, x) for r in res for x in r["rows"] if x["e"] == step]
         followed = sum(any(y["e"] == "anfall" and -60 <= y["t"] - x["t"] <= 2700 for y in r["rows"]) for r, x in calls)

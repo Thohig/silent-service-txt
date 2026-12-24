@@ -1,7 +1,10 @@
 """Staben väljer havet (IN1, `server/intradet.py`, `docs/uppdrag/intradet.md`): ett test per regel, inträdet genom lobbyn,
 två om den sista platsen, och skälet i ordern."""
+import asyncio
 import contextlib
 import json
+import os
+import signal
 import threading
 import time
 
@@ -12,9 +15,9 @@ from websockets.sync.client import connect as ws_connect
 from server import granser, omrade
 from server import lobby as server_lobby
 from server.app import ALL_FULL
-from server.intradet import COMPANY_MAX, STAFF, TASKS, choose, closed, offer, ranked
-from server.omrade import BOATS, WORLD_AREAS, Area, area_path
-from server.spelare import new_key
+from server.intradet import COMPANY_MAX, STAFF, TAKES, TASKS, choose, closed, offer, pick, ranked, taken_last
+from server.omrade import AREA_FULL, BOATS, NO_ANSWER, WORLD_AREAS, Area, area_path
+from server.spelare import new_key, owner
 
 NOW = 1_000_000.0
 
@@ -60,6 +63,36 @@ def test_a_new_captain_begins_in_the_caribbean_and_never_under_the_ice():
     assert set(_seas(full, new=True)) == {"norska", "clyde"}
     assert _seas(_rows(karibien=BOATS, clyde=1), new=True)[0] == "clyde"
     assert _seas(_rows(karibien=BOATS, clyde=BOATS, norska=BOATS), new=True) == []
+
+
+def test_nobody_takes_an_absent_captains_place_while_another_sea_has_a_free_one():
+    """Regel 2 och 3: inte heller en ny kapten i Karibien, och inte för att menyn hann föreslå havet."""
+    rows = [_row("karibien", 2, ledig=False), _row("clyde"), _row("nord3"), _row("norska")]
+    assert _seas(rows, new=True) == ["norska", "clyde", "karibien"]
+    order = ranked(rows, "fred", True, NOW)
+    assert pick(order, "karibien")["hav"] == "norska" and pick(order, "clyde")["hav"] == "clyde"
+    assert pick(order, "karibien", shut={"norska", "clyde"})["hav"] == "karibien"
+    assert pick(order, "karibien", shut=set(WORLD_AREAS)) is None and pick(order, ["x"])["hav"] == "norska"
+    assert _seas([r | {"ledig": False} for r in rows], new=True)[0] == "norska"        # ingen ledig alls: som vanligt
+    # läget sade att det fanns en ledig, havet självt att det inte gjorde det
+    free = ranked(_rows(), "fred", True, NOW)
+    assert [o["hav"] for o in taken_last(free, {"karibien"})] == ["norska", "clyde", "karibien"]
+    assert taken_last(free, {"karibien"})[-1]["grupp"] == TAKES and taken_last(free, ()) == free
+
+
+def test_the_sea_itself_refuses_when_the_staff_promised_a_free_place(tmp_path):
+    a = Area("karibien", area_path(tmp_path, "karibien"), seed=5, now=0.0)
+    keys = [new_key() for _ in range(BOATS)]
+    for c, k in enumerate(keys):
+        a.enter(c, k)
+    for c in range(BOATS):
+        a.leave(c)
+        a.seen[c] = time.time() - 30 * 3600
+        a.room.rest(c)
+    staff = {"skal": "x", "ledig": True}
+    assert a.enter(50, new_key(), staff=staff)[-1] == (50, "e", AREA_FULL) and not a.taken
+    assert not _hello(a.enter(51, keys[0], staff=staff))["new_boat"]                    # hans egen båt får han
+    assert _hello(a.enter(52, new_key(), staff=staff | {"ledig": False}))["new_boat"] and len(a.taken) == 1
 
 
 def test_company_but_not_a_crowd():
@@ -181,7 +214,7 @@ def test_two_for_the_last_place_get_a_sea_each_and_the_second_is_told(lobby, mon
         assert len(got) == 2 and all("hello" in g for g in got), got
         first, second = sorted((g["hello"] for g in got), key=lambda h: "bytt" in h)
         assert first["area"] == "karibien" and "bytt" not in first
-        assert second["area"] in ("norska", "clyde") and second["bytt"].startswith("Karibien ") and "fullt" in second["bytt"]
+        assert second["area"] in ("norska", "clyde") and second["bytt"].startswith("Karibien ") and ("fullt" in second["bytt"] or "ingen ledig plats" in second["bytt"])
         assert "VARFÖR HIT" in second["secret_order"]
         assert not srv._refusals
         monkeypatch.setattr(omrade, "MAX_WORLD_BOATS", 2)
@@ -207,3 +240,71 @@ def test_when_no_sea_takes_him_the_player_is_told(lobby, monkeypatch):  # noqa: 
     with contextlib.ExitStack() as st:
         assert _in(st, addr, new_key(), forslag="karibien")["error"] == ALL_FULL
     assert not srv.areas.open and not srv._refusals
+
+
+@pytest.mark.slow
+@pytest.mark.usefixtures("_many")
+def test_a_new_captain_leaves_the_absent_their_boats_also_when_the_summary_is_old(lobby, monkeypatch):  # noqa: F811
+    addr, srv, root = lobby
+    with contextlib.ExitStack() as st:
+        for _ in range(BOATS):
+            _in(st, addr, new_key(), "karibien")
+    for _ in range(300):
+        if not srv.areas.open:
+            break
+        time.sleep(0.1)
+    assert not srv.areas.open
+    store = omrade.sparande.Store(area_path(root, "karibien"), "karibien")
+    state = omrade.sparande.read(area_path(root, "karibien"))
+    for s in state["seats"]:
+        s["seen"] -= 30 * 3600
+    store.save(iter([json.dumps(state)]))
+    row = store.read_summary()
+    with contextlib.ExitStack() as st:
+        store.write_summary(row | {"plats_fran": 0.0})                  # läget lovar en ledig plats: havet säger nej
+        h = _in(st, addr, new_key(), ny=True, forslag="karibien")["hello"]
+        assert h["area"] in ("norska", "clyde") and h["bytt"].startswith("Karibien har ingen ledig plats"), h["bytt"]
+        assert not srv.abandoned.owed
+        # inget annat hav tar emot honom: då tar han den
+        monkeypatch.setattr(srv, "_shut", lambda me, key: None if key == "karibien" else "tar inte emot er just nu")
+        store.write_summary(row | {"plats_fran": 0.0})
+        assert _in(st, addr, new_key(), ny=True, forslag="karibien")["hello"]["area"] == "karibien"
+        assert len(srv.abandoned.owed) == 1
+
+
+@pytest.mark.slow
+@pytest.mark.usefixtures("_many")
+@pytest.mark.parametrize("dead", [False, True])
+def test_a_sea_that_hangs_never_gives_a_second_boat(lobby, monkeypatch, dead):  # noqa: F811
+    """Processen hänger längre än svarstiden när han just gått in: han får ett nej, och aldrig en båt till i ett annat hav. Är
+    den död (och ingen båt sparad) prövas nästa hav."""
+    addr, srv, _ = lobby
+    monkeypatch.setattr(omrade, "ASK_TIMEOUT_S", 2.0)
+    real, hung = srv.areas.enter, []
+
+    async def enter(key, *a, **kw):
+        p = await real(key, *a, **kw)
+        if not hung:
+            hung.append(key)
+            if not dead:
+                await asyncio.wait_for(p.loaded.wait(), 30)
+                os.kill(p.proc.pid, signal.SIGSTOP)
+                asyncio.get_running_loop().call_later(4, os.kill, p.proc.pid, signal.SIGCONT)
+            else:
+                p.proc.kill()
+        return p
+    monkeypatch.setattr(srv.areas, "enter", enter)
+    key = new_key()
+    with contextlib.ExitStack() as st:
+        first = _in(st, addr, key, ny=True, forslag="karibien")
+        assert hung == ["karibien"]
+        if dead:
+            assert first["hello"]["area"] in ("norska", "clyde") and first["hello"]["bytt"].startswith("Karibien svarar inte")
+            return
+        assert first == {"error": NO_ANSWER}
+    monkeypatch.setattr(omrade, "ASK_TIMEOUT_S", 60.0)
+    with contextlib.ExitStack() as st:
+        h = _in(st, addr, key, ny=True, forslag="norska")["hello"]
+        loop = next(iter(srv.areas.open.values())).proc._transport._loop
+        boats = asyncio.run_coroutine_threadsafe(srv._elsewhere(owner(key), ""), loop).result(60)
+        assert [b.has["omrade"] for b in boats] == [h["area"]]

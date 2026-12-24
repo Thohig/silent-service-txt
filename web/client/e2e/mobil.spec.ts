@@ -512,7 +512,7 @@ test("gå in i världen på telefonen: ett tryck, med havet och skälet under", 
   await expect(page.getByRole("option", { name: "Norska havet" })).toBeHidden();
   await matten(page);
   await page.getByRole("option", { name: "Välj hav själv" }).tap();
-  await page.getByRole("button", { name: "Öppna" }).tap();
+  await page.getByRole("button", { name: "Visa haven" }).tap();
   await expect(page.getByRole("option", { name: "Norska havet" })).toBeVisible();
   await matten(page);
   await page.getByRole("option", { name: "Gå in i världen" }).tap();

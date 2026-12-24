@@ -41,14 +41,16 @@ class Abandoned:
         except (OSError, ValueError) as e:
             print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
 
-    def add(self, id: str, owner: str, area: str, boat: str, end: str | None = None, facit: dict | None = None) -> bool:
-        """Ägarens plats i området är en annans, eller båten slutade medan han var borta (`end`, `Area._lost_away`; `facit`: slutrapportens, SF1). Sant när det står i filen: området får stryka honom ur sin."""
+    def add(self, id: str, owner: str, area: str, boat: str, end: str | None = None, facit: dict | None = None,
+            aboard: bool = False) -> bool:
+        """Ägarens plats i området är en annans, eller båten slutade medan han var borta (`end`, `Area._lost_away`; `facit`: slutrapportens, SF1; `aboard`: han var
+        ombord när den slutade, men läste inte klart). Sant när det står i filen: området får stryka honom ur sin."""
         if id in self.done:
             return True
         old = self.owed.pop(owner, None)
         if old is not None and old["id"] != id:
             self._finished(old["id"])
-        self.owed[owner] = {"id": id, "omrade": area, "bat": boat, **({"slut": end} if end else {}),
+        self.owed[owner] = {"id": id, "omrade": area, "bat": boat, **({"slut": end} if end else {}), **({"ombord": True} if aboard else {}),
                             **({"facit": facit} if isinstance(facit, dict) else {})}
         for h in list(self.owed)[:-KEPT]:
             del self.owed[h]

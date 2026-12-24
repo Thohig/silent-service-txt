@@ -906,6 +906,29 @@ rapportkön flyttade ja-botens svar några sekunder.
 
 Fingeravtrycket (30 min, 2 frön): 21 av 48 skiljer. I alla är larmraden, eller skälet i dess data, det första som skiljer.
 
+**Rättelserna inför utläggning 7 (2026-12-24).** Samma blandning på nya frön (korta 300–307, haven 300–304, 260 h), version 64d99c4d ⇒ rättad:
+
+| | korta före | korta efter | haven före | haven efter |
+|---|---|---|---|---|
+| stridslarm per timme | 0,73 | 0,88 | 0,19 | 0,21 |
+| beredskap per timme | 0,28 | 0,42 | 0,07 | 0,07 |
+| sjunkbomber utan stridslarm före | 0 av 63 | 0 av 65 | 0 av 9 | 0 av 10 |
+| stridslarmets förvarning, median | 543 s | 564 s | 1123 s | 1394 s |
+| torpeder med beredskap före | 0 av 27 | 10 av 27, median 229 s | – | – |
+| förlorade båtar | 18 | 18 | 1 | 1 |
+
+Tillsammans 0,48 ⇒ 0,57 stridslarm/h. Ökningen är revun när de får kontakt efter ett larm ur plottet (`hunted`, konvoj-kort 1,35 ⇒ 2,33/h och
+krig-kort 0,51 ⇒ 0,80). Det första larmet kom som mest 2 s senare (sju spel, talets plats i kön), och varje tecken på jakt som larmade förut larmar nu; ett spel i Karibien
+(302) tog en annan väg efter det nya larmet och jakten där blev en annan. Beredskapen för ubåten kommer i
+duell-kort före 10 av 16 torpeder: i de andra är sonar inte säker på klassen. Övningsduellen (`duell-ovning`, 900–907): beredskap mot den egna
+båten 2 ⇒ 0 av 8. Fingeravtrycket (30 min, 2 frön): 5 av 48 skiljer, av larmraderna. Ingen
+beredskap i de 174 spelen kom senare eller uteblev, men i duell-kort frö 0 uteblev en mot en "möjlig undervattenskontakt", 13 s före luckorna: den
+klassen ger inget sedan rättelsen.
+
+Minuterna mot sanningen i samma sekund (`sant_min`: tiden till 1,5 nm i farten den närmar sig just då). Med ett enda tal och bara på en god lösning
+var det sanna minst dubbelt så långt, eller fartyget på väg bort, i 13 av 23: därför sägs ett spann (1σ). Sanningen ligger inom det i 14 av 23, minst
+dubbelt så långt bort som det senaste i 5. 37 larm i de korta och 7 i haven sades som osäkra. Konvojens jagare girar: farten mot oss just nu är inte medelfarten.
+
 ## Siffrorna
 
 **Medbåtarna (M10.2–M10.3, 2026-12-23).** `varld.py takt timmar=8 botar=ja,verktyg skede=fred,krig medbatar=0,3` i Actions, på version 6

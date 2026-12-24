@@ -12,10 +12,12 @@ from sim.area import AREAS
 from sim.enemy import DestroyerAI
 from sim.events import GameEnded
 from sim.game import Game
+from sim.knowledge import ContactTrack
 from sim.reports import Quality
 from sim.scenario import build_scenario
 from sim.scenario.varld import world_patrol_room
 from sim.sea import Sea
+from sim.stations import PlotTeam
 from sim.weapons import MK37, TORPEDO_TYPES, DepthCharge, fire_guns, launch_enemy_torpedo, launch_torpedo
 
 SHARP, T5 = TORPEDO_TYPES["53-61"], next(s for s in TORPEDO_TYPES.values() if s.nuclear)
@@ -233,6 +235,26 @@ def test_grounding_is_told_with_the_speed_it_came_in_at():
 
 
 # ---------------------------------------------------------------------- det besättningen visste
+def _track(sol, held=True, label="jagare"):
+    return ContactTrack("S-1", 0, label, class_quality=Quality.GOD, held=held, solution=sol,
+                        observations=[SimpleNamespace(t=0, bearing=0.0, source="sonar", own_x=0.0, own_y=0.0)])
+
+
+@pytest.mark.parametrize("held,label,shown", ((True, "jagare", True), (False, "jagare", False), (False, "handelsfartyg", True)))
+def test_the_facit_says_a_range_only_when_the_overview_showed_one(held, label, shown):
+    """En tappad jagare står utan avstånd i översikten, och facit sade "Plottet sa 1,6 sjömil"."""
+    w, games, _ = _sea()
+    g = games[0]
+    x, y = g.own_position_estimate()
+    sol = SimpleNamespace(quality=Quality.GOD, t=g.now, x=x, y=y + 2.0, state=(0, 0, 0.0, 0.0), course=0.0, speed=0.0)
+    tr = g.knowledge.tracks["S-1"] = _track(sol, held, label)
+    (row,) = [r for r in g.station(PlotTeam).overview_items() if r.designation == "S-1"]
+    said = g._plotted(tr)
+    assert (row.range_nm is not None) == (said["nm"] is not None) == shown
+    text = facit._belief({"sid": "DD1", "nm": 1.1, "ombord": {"som": "S-1", "klass": label, **said}}, set(), set())
+    assert ("Kontakten var tappad och avståndet okänt." in text) == (not shown)
+
+
 @pytest.mark.parametrize("quality,range_told", ((None, False), (Quality.DALIG, False), (Quality.OSAKER, True), (Quality.GOD, True)))
 def test_the_plots_range_is_what_the_plot_showed_and_with_its_quality(quality, range_told, monkeypatch):
     """Bara en minst osäker lösning gav ett avstånd ombord, och plottet räknade fram den till nu."""
@@ -240,7 +262,7 @@ def test_the_plots_range_is_what_the_plot_showed_and_with_its_quality(quality, r
     g = games[0]
     x, y = g.own_position_estimate()
     sol = SimpleNamespace(quality=quality, t=g.now - 1800, x=x, y=y + 5.0, state=(0, 0, 0.0, -6.0)) if quality is not None else None
-    monkeypatch.setattr(g.knowledge, "track", lambda name: SimpleNamespace(classification="jagare", solution=sol))
+    monkeypatch.setattr(g.knowledge, "track", lambda name: _track(sol))
     monkeypatch.setattr(g.stations[0], "heard_as", lambda sid: "S-1")
     facit.found(w, g.boat, "eko", SimpleNamespace(id="DD1", kind="destroyer", state=SimpleNamespace(x=g.boat.state.x, y=g.boat.state.y + 1.1)))
     g._note_beliefs()

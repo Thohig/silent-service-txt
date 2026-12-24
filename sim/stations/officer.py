@@ -862,7 +862,7 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
                               "varning" if left < 30 else "info"))
         if k.hunted(self.now):
             items.append(Line("UPPDRAG", "Läget", "fienden har oss", "fara"))
-        elif self.now - self._ready_t <= READY_SHOWN_S:
+        elif self.now - self.ready_shown_t() <= READY_SHOWN_S:
             items.append(Line("UPPDRAG", "Läget", "klart till strid", "varning"))
         elif k.threat_held():
             items.append(Line("UPPDRAG", "Läget", "fiende i närheten", "varning"))

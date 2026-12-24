@@ -215,7 +215,10 @@ Har tjänsten mindre än 1 GB (`memory.max` i dess cgroup, läst när lobbyn sta
 första som gäller spelaren, och lobbyn väljer på nytt (`Server._staff_sends`): förslaget om det fortfarande tar emot, annars nästa.
 Säger havet självt nej, två om den sista platsen, prövas nästa utan att klienten ser felet (`_refusals`). Skälet till bytet står i
 hälsningens `bytt`, och skälet till havet i en ny båts order (`Room.sent_here`, `staben` i journalen). Den som redan har en båt kommer
-till den. Inget nytt sparas om spelaren: klienten minns om han haft en båt och var. En spärr från ett hav (omplaceringen) gäller också här.
+till den. En frånvarande kaptens plats tar staben bara när inget av haven som kan komma i fråga har en ledig, också åt en ny kapten (`TAKES`), och
+havet får veta det (`ledig` i ordern `enter`): hann den lediga platsen gå åt säger det nej i stället för att ta en frånvarandes. Svarar havet inte
+i tid kan spelaren ha fått en båt där: han får ett nej och prövar igen, aldrig en båt i ett annat hav (`NoAnswer`). Är processen död, och ingen båt
+sparad, prövas nästa hav. Inget nytt sparas om spelaren: klienten minns om han haft en båt och var. En spärr från ett hav (omplaceringen) gäller också här.
 
 **Övergivna båtar** (7.10, kaptenens beslut 2026-12-21; `Area._abandoned`, `_evict`): vill en kapten in i ett område där alla
 åtta platser hör till någon får han platsen vars kapten varit borta längst, om det är minst 24 timmar i verklig tid
@@ -238,6 +241,10 @@ till den. Inget nytt sparas om spelaren: klienten minns om han haft en båt och 
   menyn med `sett: true` nästa gång hen går in. Klienter som inte skickar `kvitterar: true` i `enter` (äldre) räknas som förut.
   Den som kommer tillbaka efter ett avbrott (`igen`) till en båt som slutat får ingen ny (`app.BOAT_ENDED`).
   Laddas sidan om medan slutet visas väntar lobbyn på havets besked (högst 8 s, `Server._settled`) innan den svarar något annat, också en hemkallad kapten.
+  Kommer han med `sett: true` medan den gamla anslutningen är öppen men död får havet kvittensen där först, och beskedet kommer inte en gång till.
+  Dog servern medan han läste lämnar havet beskedet när det läses in, också när det byggs om, och lobbyn öppnar det för att fråga
+  (`Areas.unread`, `slut_olast` i läget bredvid sparfilen) innan han får en ny båt någonstans. Var han ombord vid slutet (`ombord`, `slut_ombord` i
+  filen) säger texten inte "medan ni var borta".
 - **En ny båt efter slutet** (SF1, `server/nybat.py`): området säger var en båt slutade (ramen `n`), och lobbyn minns det i `slut.json` (0600: nyckelns
   SHA-256, havet, platsen, tiden) i 24 h. I samma hav går den nya båten in minst 30 nm därifrån (`undvik` till området, `entry.AVOID_NM`, i journalen
   som `undvik`). Når havet inte så långt (Clyde, packisen) är det stängt för honom i 2 h: `{"error": …, "stangt": {"omrade", "till"}}`. Är inget

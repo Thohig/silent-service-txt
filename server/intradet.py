@@ -5,7 +5,8 @@ väljer ur samma ordning när spelaren går in (`app.Server._staff_sends`): meny
 honom, annars det näst bästa, och då får han veta varför. I ordning:
 
 1. Aldrig ett hav som är fullt, håller på att sluta, spelar klart en gammal värld eller är stängt för spelaren.
-2. Den som aldrig haft en båt börjar i `FIRST`, annars i ett av `FIRST_ELSE`; aldrig under isen.
+2. Den som aldrig haft en båt börjar i `FIRST`, annars i ett av `FIRST_ELSE`; aldrig under isen. En frånvarande kaptens plats
+   tas (`omrade.Area._reclaim`) bara när inget av haven som kan komma i fråga har en ledig, också av en ny.
 3. Helst där det redan finns kaptener, men högst `COMPANY_MAX`. Medbåtarna är inga kaptener.
 4. Inte samma hav som sist, om två är lika bra.
 5. Annars där staben har flest uppdrag att ge (`TASKS`).
@@ -42,11 +43,14 @@ def closed(row: dict[str, Any], now: float | None = None) -> str | None:
     return None
 
 
+TAKES = 3                       # gruppen där den som går in tar en frånvarande kaptens plats
+
+
 def _group(row: dict[str, Any]) -> int:
     """Hur bra havet är (regel 3), lägst först. Sist det där den som går in tar en frånvarande kaptens plats."""
     n = row["kaptener"]
     if row.get("ledig") is False and not row.get("borjar_om"):
-        return 3
+        return TAKES
     return 0 if 1 <= n <= COMPANY_MAX else 1 if n == 0 else 2
 
 
@@ -71,9 +75,18 @@ def ranked(rows: list[dict[str, Any]], phase: str | None = None, new: bool = Fal
         seas = [r for r in seas if r["nyckel"] in (FIRST, *FIRST_ELSE)]
 
     def group(r: dict[str, Any]) -> int:
-        return -1 if new and r["nyckel"] == FIRST else _group(r)
+        g = _group(r)
+        return -1 if new and r["nyckel"] == FIRST and g != TAKES else g
     seas.sort(key=lambda r: (group(r), -_tasks(r, phase)))          # stabil: annars menyns ordning
     return [{"hav": r["nyckel"], "grupp": group(r), "skal": _why(r, new)} for r in seas]
+
+
+def pick(order: list[dict[str, Any]], shown: Any, last: str | None = None, shut: Collection[str] = ()) -> dict[str, Any] | None:
+    """Menyns förslag `shown` om havet fortfarande tar emot honom, annars stabens val nu. Har det blivit fullt av frånvarande sedan
+    menyn läste läget gäller det bara om inget annat hav har en ledig plats."""
+    best = choose(order, last, shut)
+    mine = next((o for o in order if o["hav"] == shown and o["hav"] not in shut), None)
+    return best if mine is None or best is not None and mine["grupp"] == TAKES != best["grupp"] else mine
 
 
 def choose(order: list[dict[str, Any]], last: str | None = None, shut: Collection[str] = ()) -> dict[str, Any] | None:
@@ -91,6 +104,12 @@ def offer(status: dict[str, Any]) -> dict[str, Any]:
     world = status.get("varlden") or {}
     phase = world.get("skede") or world.get("lage")             # `lage` är för sidor från före överenskommelsen (E3)
     return {"ny": ranked(status["omraden"], phase, True), "van": ranked(status["omraden"], phase)}
+
+
+def taken_last(order: list[dict[str, Any]], crowded: Collection[str]) -> list[dict[str, Any]]:
+    """Ordningen när haven i `crowded` visat sig bara ha frånvarandes platser, fast läget sade att de hade en ledig: de går sist."""
+    rows = [{**o, "grupp": TAKES} if o["hav"] in crowded else o for o in order]
+    return sorted(rows, key=lambda o: o["grupp"] == TAKES)
 
 
 def changed(proposed: str, why: str, sea: str) -> str:

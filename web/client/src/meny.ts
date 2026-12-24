@@ -678,7 +678,7 @@ export class Startmeny {
   private fallUt(n: HTMLElement, r: Extract<Rad, { typ: "val" }>): void {
     const M = ORD.mobil.meny;
     const knapp = el("button", "stor", r.omrade || r.id === "_fortsatt" || r.id === "_ga_in" ? M.ombord : r.id === "_farger" ? M.byt
-      : ["_valj_hav", "_varldskarta", "_flytt", "_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
+      : r.id === "_valj_hav" ? (this.havOppna ? M.dolj_haven : M.visa_haven) : ["_varldskarta", "_flytt", "_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
     knapp.type = "button";
     knapp.addEventListener("click", () => r.valj());
     const kan = r.id !== "_ga_med" && (this.o.adress !== null || !(r.omrade || r.id === "_ga_in" || r.id.startsWith("_rum_")));
