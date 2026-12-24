@@ -416,7 +416,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             items.append(Gauge("SAMBAND", "Nästa samband",
                                self.game.clock_str(nxt)[:5] if nxt is not None else "inget planerat",
                                WARN if i is not None else INFO))
-        items.append(Gauge("SAMBAND", "Mottaget", f"{len(self.delivered)} meddelanden", INFO))
+        items.append(Gauge("SAMBAND", "Mottaget", f"{len(self.delivered)} st", INFO))
         return items
 
     def profile_items(self) -> list:
