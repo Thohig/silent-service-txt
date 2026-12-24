@@ -331,3 +331,11 @@ it("sjökortets tryck: namnen, noterna, djupen och graderna är engelska, och br
   expect(svenska(g)).toEqual([]);
   expect([...bok.saknade]).toEqual([]);
 });
+
+it("skalstocken, hydrofonlinjen och båtarna på väg står hela på engelska (utläggning 9)", () => {
+  expect(T("1 sjömil")).toBe("1 mile");
+  expect(T("hydrofonlinjen ±1,5 nm")).toBe("hydrophone line ±1.5 nm");
+  expect(T("B-59 går genom Björnöpassagen, enligt staben den 21, kl. 19.08."))
+    .toBe("B-59 is passing through the Bear Island passage, according to the staff on the 21st at 19.08.");
+  expect([...bok.saknade]).toEqual([]);
+});

@@ -62,6 +62,7 @@ ORD: dict[str, str] = {
     "Farleden är utprickad till Poljarnyj": "The fairway is buoyed to Polyarny",
     "Djup i meter": "Depths in meters", "Djup i meter, grova utanför ramen": "Depths in meters, approximate outside the frame",
     "Missvisning {n}° väst (1962)": "Variation {}° W (1962)", "Missvisning {n}° öst (1962)": "Variation {}° E (1962)",
+    "1 sjömil": "1 mile", "hydrofonlinjen": "hydrophone line", "hydrofonlinjen ±{n} nm": "hydrophone line ±{} nm",
     "över {n}": "over {}", "+ tillbaka till sjökortet": "+ back to the chart",
     "{n}° N": "{}° N", "{n}° S": "{}° S", "{n}° Ö": "{}° E", "{n}° V": "{}° W",
     "{n}° {n}′ N": "{}° {}′ N", "{n}° {n}′ S": "{}° {}′ S", "{n}° {n}′ Ö": "{}° {}′ E", "{n}° {n}′ V": "{}° {}′ W",

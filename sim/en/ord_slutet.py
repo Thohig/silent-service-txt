@@ -56,6 +56,8 @@ _MER = {f"{sv}{mer}": f"{en}{more}" for sv, en in _GJORDE.items() for mer, more 
 
 _VAG = {**{f"den {n}, kl. {{n}}": f"on the {n}{'st' if n in (1, 21, 31) else 'nd' if n in (2, 22) else 'rd' if n in (3, 23) else 'th'} at {{}}"
            for n in range(1, 32)}, "kl. {n}": "at {}"}
+# datumets komma delade meningen om en båt på väg: "according to the staff on 21, kl. 19.08"
+_VAG |= {f"{{}}, enligt staben {sv}": f"{{}}, according to the staff {en}" for sv, en in list(_VAG.items())}
 
 ORD: dict[str, str] = med_punkt({
     **{k: v for k, v in _VEM.items() if k != "ubåten"}, '{} «{}»': '{} "{}"',

@@ -6,7 +6,7 @@ import ORD from "../ord.json";
 import { el, svg, text } from "../dom";
 import { hamtaSjokort, havsnyckel } from "../sjokortsdata";
 import type { Spel } from "../spel";
-import { type Kartlage, ritaKartan } from "../varldskarta";
+import { type Kartlage, ritaKartan, SMAL } from "../varldskarta";
 import { Fastlager } from "./fastlager";
 import { Kortgrund } from "./kortgrund";
 import { Kortkant } from "./kortkant";
@@ -37,6 +37,9 @@ export function rutnatTal(v: number): string {
   const r = Math.round(v * 100) / 100;
   return Number.isInteger(r) ? String(r) : String(r).replace(".", ",");
 }
+
+/** Marginalen i sidled runt världskartans smala blad, i kartans mått. */
+const SMALKANT = 40;
 
 /** Kortets ram: kvadratens sjömil till bildpunkter, y uppåt i sjömil och nedåt i bilden. */
 export class Ram {
@@ -219,7 +222,11 @@ export class Sjokort implements Vy {
   /** Världskartans blad i kortets ruta: samma ritning och samma källa som vyn (varldskarta.ts), och inget annat. */
   private varldsbladet(ram: Ram, k: Kartlage): SVGElement {
     const smal = ram.w < 620 && ram.h > ram.w, nyckel = JSON.stringify([k, smal]);
-    if (this.varld?.nyckel !== nyckel) this.varld = { nyckel, el: ritaKartan(k, smal) };
+    if (this.varld?.nyckel !== nyckel) {
+      this.varld = { nyckel, el: ritaKartan(k, smal) };
+      // bladet går ända ut till skärmens kant här: namnen som sticker utanför kartans ram ("the Barents Sea") klipptes
+      if (smal) this.varld.el.setAttribute("viewBox", `${-SMALKANT} 0 ${SMAL.b + 2 * SMALKANT} ${SMAL.h}`);
+    }
     this.varld.el.setAttribute("width", String(ram.w));
     this.varld.el.setAttribute("height", String(ram.h));
     return this.varld.el;
