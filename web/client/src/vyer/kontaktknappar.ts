@@ -3,11 +3,11 @@
 // Den sista heter Skjutläge: navigatören tar båten till skjutläget, och inget skjuts. Eld är aldrig en knapp.
 // Skälen är bara det raden själv säger (plottets kunskap) och egna instrument; resten svarar besättningen på.
 import type { ContactRow, StatusSnapshot } from "../kontrakt";
-import { el } from "../dom";
+import { el, text } from "../dom";
 import type { Spel } from "../spel";
 import type { Klickorder } from "./instrumentorder";
 import { fast, type Grupp, type Knapp, Knappar, periskopet } from "./knappar";
-import { lampknappar, lanternorna } from "./signalknappar";
+import { lampknappar, lampnamn, lanternorna } from "./signalknappar";
 
 /** Varför navigatören inte kan ta oss till skjutläge, när klienten vet det säkert. Ett fartyg i en konvoj går att anfalla
  *  utan egen lösning (konvojens baskurs), och klienten vet inte vilka som hör till en: med flera kontakter i plottet
@@ -24,6 +24,8 @@ export class Kontaktknappar {
   private rad: ContactRow | null = null;
   private alla: readonly ContactRow[] = [];
   private uppe = false;
+  /** Vem signalerna går till: i den rullande tabellen syns inte alltid kontaktens rad. */
+  private till = el("span", "lamptill");
   private lanternor: ReadonlySet<string> = new Set();
 
   /** lampa: signallampans knappar också. Inte där platsen är reserverad (telefonens sonar): där flyttar de bilden. */
@@ -43,6 +45,7 @@ export class Kontaktknappar {
     ] };
     const lampan: Grupp = { namn: "Signallampan", knappar: lampknappar(() => this.rad, () => this.uppe, () => this.lanternor) };
     this.knappar = new Knappar(vag, true, lampa ? [grupp, lampan] : [grupp]);
+    if (lampa) this.knappar.el.querySelector('[aria-label="Signallampan"]')!.prepend(this.till);
     if (kolumner === null) {
       this.el = this.knappar.el;
       return;
@@ -68,6 +71,9 @@ export class Kontaktknappar {
     this.alla = alla;
     this.uppe = spel?.vyer.status?.bridge === "manned";
     this.lanternor = lanternorna(spel);
+    const namn = rad && lampnamn(rad);
+    this.till.hidden = !namn;
+    text(this.till, namn ? `Signal till ${namn}, ${rad!.designation}` : "");
     if (rad && spel) this.knappar.visa(spel);
   }
 }

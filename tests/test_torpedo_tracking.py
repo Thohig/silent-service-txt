@@ -3,6 +3,7 @@ import pytest
 import random
 import re
 
+from sim import phrases
 from sim.events import BearingObserved, ContactDetected, ReportDelivered
 from sim.game import Game
 from sim.geo import bearing_to, distance
@@ -228,3 +229,11 @@ def test_the_solution_lists_only_torpedoes_aboard():
     assert "övning" not in types and "övning" not in sol.text
     assert set(types) == {t.load for t in room.tubes if t.load} | {
         k for k, n in room.inventory.items() if n > 0}
+
+
+def test_a_shot_on_a_course_names_no_target():
+    """Granskningen av samarbetet, fynd 10: varningen sade "ligger nära None" när skottet gick på en kurs."""
+    ship = {"designation": "S-1", "classification": "fiskebåt", "bearing": 40.0, "range": None, "from_target": None}
+    for near in (None, 0.4):
+        text = phrases.PHRASES["torp.neutral"]({"ships": [{**ship, "from_target": near}], "homing": True, "target": None})
+        assert "None" not in text and "S-1 (fiskebåt" in text and "målsökande" in text

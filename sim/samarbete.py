@@ -187,7 +187,11 @@ class CoopMixin:
                    or a.transfer is not None or a.entry for b in p.boats)
         if all(p.said.get(b) for b in p.boats) and not lost and self._coop_begin(world, p, *(boats[b] for b in p.boats)):
             return
-        late = p.heard and now - min(p.heard.values()) > ANSWER_S or now - p.asked_at > UNHEARD_S
+        silent = [b for b in p.boats if b not in p.said]
+        if all(b in p.heard for b in silent):           # var och en har sin tid, den som telegrammet säger
+            late = any(now - p.heard[b] > ANSWER_S for b in silent)
+        else:                                           # den ena har inte hört frågan: den andra väntar inte längre än så
+            late = p.heard and now - min(p.heard.values()) > ANSWER_S or now - p.asked_at > UNHEARD_S
         if not (lost or late or False in p.said.values() or all(p.said.get(b) for b in p.boats)):
             return
         p.state = "slut"
@@ -198,18 +202,22 @@ class CoopMixin:
             a.queue = [i for i in a.queue if not (isinstance(i, CoopAsk) and i.n == p.n)]
             if a.task is not None or not self._at_sea(world, b) or a.recalled or a.recall_queued or a.transfer is not None:
                 continue
-            self._coop_ordinary(world, boats[b], a, b in p.heard, p.said.get(b) is True)
+            heard = p.heard.get(b)
+            # den som svarat ja, eller ännu har tid på sig att svara, får veta att det inte blir något
+            told = heard is not None and (p.said.get(b) is True or b not in p.said and now - heard <= ANSWER_S)
+            self._coop_ordinary(world, boats[b], a, heard is not None, told)
         self._coop_note(world, p, "nej" if False in p.said.values() else "inget svar" if not all(p.said.get(b) for b in p.boats) else "inget mål")
 
-    def _coop_ordinary(self, world: World, boat: OwnShip, a: Assignment, heard: bool, yes: bool) -> None:
+    def _coop_ordinary(self, world: World, boat: OwnShip, a: Assignment, heard: bool, told: bool) -> None:
         """Ett vanligt uppdrag i stället, genast om båten hört frågan."""
         from .medbatar import give_way
         from .uppdrag import TaskReply
         if (t := self._pick(world, boat, a)) is not None:
             self._give(a, t)
             give_way(self, world, a)
-        if heard and (yes or t is None):
-            a.queue.insert(0, TaskReply("FRÅN HUVUDSTABEN. DET BLIR INGET GEMENSAMT UPPDRAG." + (" FORTSÄTT PATRULLERA." if t is None else "")))
+        if heard and (told or t is None):
+            a.queue.insert(0, TaskReply("FRÅN HUVUDSTABEN. DET BLIR INGET GEMENSAMT UPPDRAG." + (" FORTSÄTT PATRULLERA." if t is None else ""),
+                                        ask_over=True))
         a.hurry = heard
 
     def _coop_begin(self, world: World, p: Pair, boat: OwnShip, other: OwnShip) -> bool:
@@ -218,8 +226,12 @@ class CoopMixin:
         old = o.task if is_staff(world, other.id) else None
         if (a.task is not None) or (o.task is not None and old is None):
             return False
+        n, laid = len(self.tasks), self.setup_t.get(boat.id)
         made = {CONVOY: self._convoy_pair, DIVERT: self._divert_pair, GUARD: self._guard_pair}[p.kind](world, p, boat, a, other, o)
-        if made is None and p.kind != GUARD and (made := self._guard_pair(world, p, boat, a, other, o)) is not None:
+        if made is None and p.kind != GUARD and self._guard_places(world, boat, a, other, o) is not None:
+            for t in self.tasks[n:]:                    # styrkan som just lades ut åt dem: ingen har den, och ingen har sett den
+                self._unlay(world, t, laid)
+            made = self._guard_pair(world, p, boat, a, other, o)
             p.instead_of, p.kind = p.kind, GUARD        # det de sade ja till går inte: vakten i stället för ett avslag
         if made is None:
             return False
@@ -232,6 +244,15 @@ class CoopMixin:
             self._give(x, t)
             x.last, x.hurry, p.tasks[b.id] = t.kind, True, t.n
         return True
+
+    def _unlay(self, world: World, t: Task, laid: int | None) -> None:
+        """Ta tillbaka ett upplägg samma sekund som det lades ut (`lay_out`). `laid`: när båten fick det förra."""
+        self._remove(world, t.vessels, t.ais, t.spawners)
+        self.tasks.remove(t)
+        world.mission["setups"] = [s for s in world.mission.get("setups", []) if s["n"] != t.n]
+        self.setup_t.pop(t.boat, None)
+        if laid is not None:
+            self.setup_t[t.boat] = laid
 
     def _convoy_pair(self, world: World, p: Pair, boat: OwnShip, a: Assignment, other: OwnShip, o: Assignment) -> Any:
         t = self._coop_target(world, ("anfall",), boat, a, other, o) or self._setup_task(world, boat, ("anfall",), asked=True)

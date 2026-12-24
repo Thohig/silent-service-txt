@@ -1571,7 +1571,9 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             return self._transfer_message(item)
         if isinstance(item, TaskReply) and item.tasks:
             return RadioMessage(item.text, {"tasks": item.tasks})
-        if isinstance(item, (Notice, StaffWarning, AreaReply, TaskReply, ElsewhereNews)):
+        if isinstance(item, TaskReply):
+            return RadioMessage(item.text, ask_over=item.ask_over)
+        if isinstance(item, (Notice, StaffWarning, AreaReply, ElsewhereNews)):
             return RadioMessage(item.text)
         if isinstance(item, CoopAsk):
             return self._ask_message(world, boat, item)

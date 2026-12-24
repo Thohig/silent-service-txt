@@ -91,3 +91,11 @@ it("kontakten: anropet, sedan signalerna, och inget nedifrån djupet", () => {
   expect(order).toEqual(["signalera S-3", "signalera S-3 tack"]);
   expect(visa(rad("jagare, ångturbiner"), "manned")).toEqual([]);
 });
+
+it("kontakten: namnet står vid signalerna, för raden kan ha rullat ur rutan", () => {
+  const n = new Kontaktknappar(vagen([]), 5), till = n.el.querySelector<HTMLElement>(".lamptill")!, spel = spelet({ bridge: "manned" });
+  n.visa(rad("ubåt, sovjetisk (Projekt 627), B-36"), [], spel);
+  expect([till.hidden, till.textContent]).toEqual([false, "Signal till B-36, S-3"]);
+  n.visa(rad("jagare, amerikansk"), [], spel);
+  expect(till.hidden).toBe(true);
+});

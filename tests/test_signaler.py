@@ -331,3 +331,16 @@ def test_at_night_the_staffs_position_gives_the_advice_and_yes_works():
     g.command("ja")
     _run((g, o), 25)
     assert any(r.type == "bridge.lamp.answer" for r in mine)
+
+
+def test_an_american_submarine_is_refused_with_the_reason():
+    """Granskningens fynd 8: "utkiken ser inte S-5" om en Polarisubåt som utkiken just rapporterat."""
+    from sim.events import ClassificationChanged
+    from sim.reports import Quality
+    sea, (g, o), th, (mine, theirs) = _surfaced(clock=NOON)
+    d = _desig(g, o)
+    g.bus.publish(ClassificationChanged(g.now, d, "Polarisubåt i ytläge, amerikansk", Quality.SAKER))
+    g.command(f"signalera {d}")
+    _run((g, o), 10)
+    said = next(r.text for r in mine if r.type == "bridge.lamp.refused")
+    assert "amerikansk" in said and "ser inte" not in said

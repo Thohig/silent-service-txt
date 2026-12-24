@@ -39,11 +39,14 @@ for (const [namn, viewport] of [["stort", { width: 1600, height: 1000 }], ["lite
     await stilla(page);
     await rad("S-3").locator("td").nth(1).click();
     await expect(ute.getByRole("button")).toHaveCount(12);
+    // vem signalerna går till står vid dem: raden kan ha rullat ur rutan
+    await expect(ute.locator(".lamptill")).toHaveText(/^Signal till B-\d+, S-3$/);
     for (const b of await ute.getByRole("button").all()) { await b.scrollIntoViewIfNeeded(); await expect(b).toBeInViewport({ ratio: 0.9 }); }
     // ingen knapp sticker ut ur panelen åt sidan
     const kant = await page.locator(".kontaktruta").evaluate((e) => e.getBoundingClientRect().right);
     for (const b of await ute.getByRole("button").all()) expect(await b.evaluate((e) => e.getBoundingClientRect().right)).toBeLessThanOrEqual(kant + 1);
     await stilla(page);
+    await expect(ute.locator(".lamptill")).toBeInViewport({ ratio: 0.9 });      // också när knapparna rullats till slutet
     if (BILD) await page.screenshot({ path: `${BILD}/kontakten-${namn}.png` });
     await ute.getByRole("button", { name: "Tack" }).scrollIntoViewIfNeeded();
     await stilla(page);

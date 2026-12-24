@@ -896,13 +896,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   inom 28 nm från varandra i stabens bild (`APART_NM`). En spelare går före en medbåt.
   - **Frågan** kommer vid sambandstiden (`RadioMessage.ask`, `stations/radio/coop.py`) och besvaras med `staben ja` eller `staben nej` inom tio
     minuter; radion föreslår ja på uppdragets nivå, aldrig medan de har oss. Svaret modelleras inte som en sändning (som i omplaceringen).
-    Ett nej, från någon av dem, och tystnad ger var och en ett vanligt uppdrag. Säger båda ja kommer orderna genast på långvåg (`Assignment.hurry`).
+    Tiden räknas för var och en från när den hörde frågan, som telegrammet säger; har den ena inte hört den alls väntar staben tio minuter
+    från den andra. Ett nej, från någon av dem, och tystnad ger var och en ett vanligt uppdrag, och beskedet ("DET BLIR INGET GEMENSAMT
+    UPPDRAG", `RadioMessage.ask_over`) avslutar frågan ombord också för den som inte hunnit svara: förslaget dras tillbaka. Säger båda ja kommer orderna genast på långvåg (`Assignment.hurry`).
   - *Konvojen* (bara i krig): spanaren (`Task.kind` "spanaren") söker upp den och rapporterar; anfallaren har den som ett vanligt anfall och får
     varje rapport från spanaren genast på långvåg, som konvojens nya läge på sjökortet. Den som ligger längst fram i konvojens väg anfaller.
   - *Avledningen* (inte under isen): den ena spanar eller fotograferar, den andra ("avledning") går till en plats 8–16 nm från målet och sänder
     en full rapport därifrån, som fienden ska pejla.
     Avledaren går helst högst 10 nm dit, annars högst 15 (`DECOY_REACH_NM`). Går konvojen eller avledningen inte att lägga ut när båda sagt ja
-    blir det vakten i stället, och telegrammet säger det (`Pair.instead_of`).
+    blir det vakten i stället, och telegrammet säger det (`Pair.instead_of`); styrkan som lagts ut åt dem tas bort (`_unlay`).
   - *Vakten*: två vanliga poster, 0,4–0,65 av områdets `apart_nm` isär.
   - **Medbåten** tar den andra rollen när spelare saknas: spelaren har alltid huvudrollen, telegrammen säger "UNDER STABENS BEFÄL", och hon
     skjuter aldrig på konvojen (`medbatar.weapons_free` gäller bara en egen anfallsorder).
