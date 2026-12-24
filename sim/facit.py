@@ -318,7 +318,7 @@ def _area_part(world: World, boat) -> str:
 HEAD = {
     "lost": "{boat} är förlorad", "neutral_sunk": "{boat} är hemkallad", "peace_broken": "{boat} är hemkallad",
     "peace_shot": "{boat} är hemkallad", "own_boat_sunk": "{boat} är hemkallad", "nuclear": "{boat} är hemkallad",
-    "epoch_over": "{boat} går hem", "patrol_end": "Patrulltiden är ute",
+    "epoch_over": "{boat} går hem", "patrol_end": "Patrulltiden är ute för {boat}",
 }
 
 
