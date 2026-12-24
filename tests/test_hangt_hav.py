@@ -11,6 +11,7 @@ from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect as ws_connect
 
 from server import omrade
+from server.app import HasBoat, Server
 from server.omrade import ALIVE_S, NO_ANSWER, AreaProcess, Areas, NoAnswer, SeaHangs, area_path
 from server.spelare import new_key, owner
 from test_omraden import ORIGIN, _until, lobby  # noqa: F401
@@ -95,6 +96,30 @@ def test_a_question_that_waits_never_holds_the_other_seas(tmp_path):
             assert 2 in (await areas.enter("nord3", 2, new_key())).conns    # inte heller i samma hav
         assert not asked.done()
         asked.cancel()
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize("loaded", [True, False])
+@pytest.mark.parametrize("late", [False, True])
+def test_a_boat_in_a_sea_that_is_not_heard_is_never_left_for_another(tmp_path, monkeypatch, loaded, late):
+    """Också medan havet läses in, och också om det slutar höras först när det nya havet startar."""
+    async def go():
+        srv, player = Server(data=tmp_path), new_key()
+        me, areas = owner(player), srv.areas
+        old = _open(areas, "nord3", silent=not late, loaded=loaded)
+        new = _open(areas, "norska", silent=False)
+        new.conns.add(77)                           # någon annan är inne där
+        opened = areas._opened
+
+        async def slow(key):
+            old.heard_t -= ALIVE_S
+            return await opened(key)
+        if late:
+            monkeypatch.setattr(areas, "_opened", slow)
+        async with asyncio.timeout(1):
+            with pytest.raises(NoAnswer):
+                await srv._new_sea("norska", 1, player, "a", None, None, [HasBoat("nord3", "B-59", False, 1)])
+        assert new.conns == {77} and me not in new.entering.values()
     asyncio.run(go())
 
 

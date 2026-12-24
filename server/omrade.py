@@ -2353,10 +2353,11 @@ class Areas:
             return None
         return s | {"owners": {}} if not p.loaded.is_set() and self._old(p.key, s, closed=True) else s
 
-    def hangs(self, key: str) -> bool:
-        """Är havet öppet men hörs inte (`AreaProcess.hangs`)?"""
+    def unheard(self, key: str) -> bool:
+        """Är havet öppet men hörs inte, också medan det läses in (`AreaProcess.hangs` säger då inget)? Ingen kan lämna en båt där
+        nu; ett hav som bara är långsamt att läsa in svarar nästa gång klienten försöker."""
         p = self.open.get(key)
-        return p is not None and p.hangs
+        return p is not None and not p.done.is_set() and not p.alive
 
     async def unread(self, h: str) -> bool:
         """Slutade spelarens båt i ett hav som sedan stängdes utan att han läst slutet (processen dog, datorn startade om)? Havet

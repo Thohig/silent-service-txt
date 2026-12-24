@@ -696,13 +696,18 @@ class Server:
         """In i havet. staff: staben valde det (`_staff_sends`). Lämnar spelaren en båt i ett annat hav är den kvar tills han har en här: är havet fullt har han
         inte förlorat något."""
         me = owner(player)
-        if any(not b.has["pavag"] and self.areas.hangs(b.has["omrade"]) for b in leaves):
-            raise NoAnswer                          # havet han lämnar hörs inte: han kan inte lämna båten där, och får ingen till
+        def check() -> None:
+            if not leaves:
+                self._still_there(me, key)
+            elif any(not b.has["pavag"] and self.areas.unheard(b.has["omrade"]) for b in leaves):
+                raise NoAnswer                      # havet han lämnar hörs inte: han kan inte lämna båten där, och får ingen till
+        if leaves:
+            check()                                 # också sist, när ordern går: havet han går till kan ha tagit tid att starta
         why = self.harbor.why(me)
         if why is None and not self.areas.in_old_world(key):        # hans värld är slut (V1): han får veta det med den nya båten
             why = self.world.why(me)
         area = await self.areas.enter(key, c, player, addr, chart, None, why, offers, tell=not leaves,
-                                      check=None if leaves else lambda: self._still_there(me, key), staff=staff, acks=acks)
+                                      check=check, staff=staff, acks=acks)
         try:
             if (leaves or why is not None) and await self.areas.boat_of(key, me) is not None:
                 self.harbor.told(me)
