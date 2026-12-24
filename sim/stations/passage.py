@@ -46,7 +46,7 @@ STEP_S = 10                     # så ofta ses vägen över
 MOVED_S = 30                    # omplacerad (A4): så länge har kaptenen på sig att läsa ordern innan båten lämnar havet
 LEAVE_S = 12                    # efter ordern: starpoms rad hinner fram innan båten lämnar havet
 ARRIVED_S = 2                   # lägesrapporten så snart efter inträdet (genomgången kommer efter 5 s)
-ORDERS_S = 3                    # hemkallelsen eller ordern vidare, om den gällde redan: efter lägesrapporten
+ORDERS_S = 90                   # första uppgiften, hemkallelsen eller ordern vidare: när kaptenen hunnit läsa den hemliga ordern
 SHOWN_S = 20 * 60               # så länge kan den första uppgiften vänta på rundturen och manöverprovet
 COURSE_OFF = 15                 # kursen mot kanten föreslås när den beordrade är längre ifrån
 COURSE_EVERY_S = 900
@@ -235,7 +235,9 @@ class PassageStation(Station):
     # --- i ett spelat pass (V4) -----------------------------------------------------
     def _urgent(self) -> None:
         """Det viktiga från staben genast, på långvåg: i ett pass, och i haven vändpunkten (kriget eller överenskommelsen, E3),
-        som når alla båtar i samma stund. Starpom säger vad den betyder ombord."""
+        som når alla båtar i samma stund. Starpom säger vad den betyder ombord. Den som just gått in läser först sin order."""
+        if self.orders_t is not None and self.now < self.orders_t:
+            return
         staff = getattr(self.game.scenario.theatre, "urgent", None)
         for msg in staff(self.world, self.own) if staff is not None else ():
             radio = self.game.station(RadioStation)
