@@ -279,3 +279,21 @@ def test_the_turn_away_from_land_is_not_reversed_while_we_are_still_turning(monk
     clear["best"] = 136.0                # härifrån är andra hållet lite djupare, men giren går fortfarande klar
     nav._land_watch()
     assert [o for _, o in said] == ["kurs 316"]
+
+
+def test_sonar_never_asks_for_more_speed_than_the_motor_gives():
+    """Clyde i fred, stavfel: fart 7 på smygmotorn nekades, båten låg kvar utan fart, och navigatören bad om fart 4."""
+    from sim.stations.sonar_room import SonarRoom
+    g = _game("clyde")
+    son, st = g.station(SonarRoom), g.boat.state
+    st.depth = st.ordered_depth = 50.0
+    g.command("smygmotor")
+    for _ in range(5):
+        g.tick()
+    assert g.boat.max_speed() == 5
+    plans = [son._intercept(b, c, v) for b in range(0, 360, 30) for c in range(0, 360, 30) for v in (4.0, 8.0, 12.0)]
+    assert any(plans) and all(0 < p[1] <= 5 for p in plans if p)
+    g.command("turbin")
+    for _ in range(5):
+        g.tick()
+    assert max(p[1] for b in range(0, 360, 30) if (p := son._intercept(b, 90.0, 8.0))) > 5
