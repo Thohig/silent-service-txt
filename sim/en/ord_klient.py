@@ -71,7 +71,10 @@ ORD: dict[str, str] = {
     "Gå med": "Join", "Gå med i ett rum": "Join a room", "Koden får du av kaptenen som startade rummet": "You get the code from the captain who started the room",
     "Skriv koden och tryck Enter": "Type the code and press Enter", "Till menyn": "To the menu", "Tillbaka till menyn": "Back to the menu",
     "← → välj": "← → select", "Enter gör det": "Enter does it", "Esc tillbaka till menyn": "Esc back to the menu", "Lämna {}?": "Leave {}?",
-    "{} är {} {}, och en kapten har en båt åt gången": "{} is {} {}, and a captain has one boat at a time", "i": "in", "på väg till": "on her way to",
+    "{} är på väg till {}, och en kapten har en båt åt gången": "{} is on her way to {}, and a captain has one boat at a time",
+    "{} är i {}, och en kapten har en båt åt gången": "{} is in {}, and a captain has one boat at a time",
+    "{b}: enligt staben {}": "{}: according to the staff {}",
+    "{b} i {}": "{} in {}", "i": "in", "på väg till": "on her way to",
     "Går ni in i {} går {} hem med starpom, och platsen blir ledig för en annan kapten":
         "If you go into {}, {} goes home with the starpom, and the place becomes free for another captain",
     "Det går inte att ångra": "This cannot be undone",

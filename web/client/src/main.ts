@@ -190,7 +190,7 @@ export class Klient {
       val: (v) => this.anslut(v),
       glom: () => { this.m.forvaring.removeItem(NYCKEL); this.start(); },
       uppdrag: (nyckel) => this.uppdrag(nyckel),
-      sparas: async () => { const { SparasSida } = await import("./sparas"); return () => new SparasSida(); },     // hämtas då (bygg.mjs)
+      sparas: async () => { const { SparasSida } = await import("./sparas"); return () => new SparasSida(T); },     // hämtas då (bygg.mjs)
       ...(this.m.hamta && this.m.adress ? { varlden: {
         lage: () => hamtaLage(this.m.hamta!, this.m.adress!),
         epok: (area: string) => sparadEpok(this.m.forvaring, this.m.adress, area),

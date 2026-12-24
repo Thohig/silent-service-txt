@@ -111,8 +111,8 @@ export class LamnaBaten implements Sida {
       return k;
     };
     this.el.append(el("h2", "", `Lämna ${o.bat}?`),
-      el("p", "", `${o.bat} är ${o.pavag ? "på väg till" : "i"} ${o.dar}, och en kapten har en båt åt gången. Går ni in i `
-        + `${o.hit} går ${o.bat} hem med starpom, och platsen blir ledig för en annan kapten. Det går inte att ångra.`),
+      el("p", "", (o.pavag ? `${o.bat} är på väg till ${o.dar}, och en kapten har en båt åt gången.` : `${o.bat} är i ${o.dar}, och en kapten har en båt åt gången.`)
+        + ` Går ni in i ${o.hit} går ${o.bat} hem med starpom, och platsen blir ledig för en annan kapten. Det går inte att ångra.`),
       el("p", "dim", "Vill ni ta med båten går ni tillbaka till den: när staben skickar er till nästa hav börjar `överfart` resan."),
       el("div", "rad", knapp(`Fortsätt i ${o.dar}`, o.stanna, "stor"), knapp(`Lämna båten och gå in i ${o.hit}`, o.lamna),
         knapp("Tillbaka till menyn", o.tillbaka)));

@@ -27,6 +27,15 @@ test("en långsam förbindelse: menyn kommer på engelska, och aldrig först på
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
+test("menyns sida om det servern sparar är på engelska", async ({ page }) => {
+  await page.goto(`/?sprak=en&${NERE}`);                              // sparas.js är ett eget paket: det hade ingen ordbok
+  await page.getByRole("option", { name: "What the server saves" }).click();
+  await page.keyboard.press("Enter");
+  const sida = page.locator(".sida");
+  await expect(sida.getByRole("heading")).toHaveText("What the server saves");
+  await expect(sida).not.toContainText(/servern|sparas|och|[åäö]/i);
+});
+
 test("går ordboken inte att hämta är spelet på svenska", async ({ page }) => {
   await page.route(/ord\.en\.json/, (r) => r.abort());
   await page.goto(`/?sprak=en&${NERE}`);

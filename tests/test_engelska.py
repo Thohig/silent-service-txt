@@ -472,3 +472,24 @@ def test_the_orders_in_the_players_guide_work():
            and not re.fullmatch(r"s-\d", o.lower())]
     assert fel == []
     assert all(w in KLIENTORD for w in ("instruments", "chart", "boat", "lookout", "overview", "log", "signals", "world map"))
+
+
+def test_the_sentences_the_final_review_found_half_in_swedish():
+    from sim.overfart import AREA_NAMES
+    assert en.tr("B-59: enligt staben den 22, kl. 14.17.") == "B-59: according to the staff on the 22nd at 14.17."
+    assert en.tr("B-59 i Karibien och B-12 i Norska havet") == "B-59 in the Caribbean and B-12 in the Norwegian Sea"
+    for namn in AREA_NAMES.values():
+        for text in (f"B-59 i {namn}", f"B-34 är på väg till {namn}, och en kapten har en båt åt gången", f"B-34 är i {namn}, och en kapten har en båt åt gången"):
+            assert not en.saknas(text), text
+            assert " i " not in en.tr(text) and " och " not in en.tr(text)
+
+
+def test_the_repeated_recommendation_is_said_again_in_english():
+    from types import SimpleNamespace
+
+    from sim.en import Tolk
+    from sim.events import ReportDelivered
+    r = _rapport("order.declined")
+    igen = _rapport("order.suggestion_repeat", text=r.text)
+    ut = Tolk(SimpleNamespace(citerbara=[r])).event(ReportDelivered(0, igen))
+    assert ut.report.text == "Latest recommendation: Understood, we'll wait."

@@ -98,7 +98,7 @@ PHRASES = {
     "order.did_you_mean": lambda d: f"Captain? Did you mean \"{tr(d['order'])}\"?",
     "order.declined": lambda d: "Understood, we'll wait.",
     "off.confirm_quit": lambda d: "Captain, shall we abort the mission? Answer yes to confirm.",
-    "order.suggestion_repeat": lambda d: f"Latest recommendation: {tr(d['text'])}",
+    "order.suggestion_repeat": lambda d: f"Latest recommendation: {d['text']}",
     "order.suggestion_dropped": lambda d: f"Recommendation no longer stands: {tr(d['what'])}.",
     "plot.improved": lambda d: f"Captain, plot. Solution on {d['designation']} is now "
     f"{quality(d['solution']['quality'])}. {cap(solution_sentence(d['solution']))}",

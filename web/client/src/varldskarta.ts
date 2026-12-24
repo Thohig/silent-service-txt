@@ -313,7 +313,7 @@ export class Kartblad {
     if (nyckel === this.nyckel) return;
     this.nyckel = nyckel;
     this.lage = k;
-    this.rubrik.replaceChildren(el("b", "", V.rubrik), k.rubrik ? ` ${k.rubrik}` : "");
+    this.rubrik.replaceChildren(el("b", "", V.rubrik), k.rubrik ? ` ${T(k.rubrik)}` : "");
     this.duk.replaceChildren(ritaKartan(k, this.smal));
     for (const b of this.knappar.children) b.setAttribute("aria-pressed", String((b as HTMLElement).dataset["hav"] === k.valt));
     const rader = [havnamn(k.valt), ...havrader(k)];
