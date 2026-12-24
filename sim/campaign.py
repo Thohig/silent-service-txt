@@ -376,6 +376,7 @@ class Assignment:
     task: Task | None = None        # det staben gett båten och som inte är avgjort
     n: int = 0                      # uppgifternas nummer för båten (telegrammet)
     told_t: int | None = None       # när radion tog emot den
+    rested_s: int = 0               # så länge har båten vilat sedan dess, för fristen (L8, `vilan.py`)
     queue: list[Any] = field(default_factory=list)     # Task eller "recall": sänds vid nästa tillfälle
     next_at: int | None = None
     slot: int | None = None         # sambandstillfället som uppgiften i kön väntar på (`_staff`)
@@ -1013,11 +1014,11 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         course, speed = t.moving()
         return mx, my, course, speed
 
-    def _reach(self, world: World, t: Task, origin: tuple[float, float], start: int) -> int | None:
+    def _reach(self, world: World, t: Task, origin: tuple[float, float], start: int, limit: int | None = None) -> int | None:
         """Hur länge efter `start` (sambandstillfället) båten i `origin` kan vara inom `REACH_NM` från målet i
-        `REACH_KN` (sekunder), med målet kvar i området; None: inte inom `REACH_S` (med en epok `PACE_REACH_S`, 9.2).
+        `REACH_KN` (sekunder), med målet kvar i området; None: inte inom `limit` (`REACH_S`, med en epok `PACE_REACH_S`, 9.2).
         Ankarplatsen: fartygen ligger kvar `FOTO_LEFT_S` när båten är framme."""
-        limit = REACH_S if world.epoch is None else PACE_REACH_S
+        limit = limit or (REACH_S if world.epoch is None else PACE_REACH_S)
         plan = self._plan(t)
         if plan is None:
             return None
@@ -1305,7 +1306,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             self._resolve_for(world, a, "sänkt" if sunk else "missad")
             return
         limit = FOTO_MAX_S if task.kind == "foto" else TASK_MAX_S
-        if a.told_t is not None and now - a.told_t >= limit:
+        if a.told_t is not None and now - a.told_t - a.rested_s >= limit:
             self._resolve_for(world, a, "sänkt" if sunk else "missad")
 
     def _resolve_for(self, world: World, a: Assignment, result: str) -> None:
@@ -1378,6 +1379,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             resting = any(boat is r for r in world.resting)     # vilar: bara meddelandena, inget avgörs
             if a.task is not None and not resting:
                 self._judge_for(world, boat, a)
+            elif a.task is not None:
+                self._rest_task(world, boat, a)
             if friends or a.boats_told:
                 self._tell_boats(world, boat, a, friends, unheard, self.silent)
             for item in relay:
@@ -1763,7 +1766,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
                 if a.task is not None:
                     self._resolve_for(world, a, "inställd")
             else:
-                a.told_t = world.time
+                a.told_t, a.rested_s = world.time, 0
                 if item.kind == HUNTED:         # tiden räknas från telegrammet, också när det kom ett tillfälle för sent
                     item.t_done = world.time + HUNT_MAX_S + PACE_REACH_S
                 elif item.kind == TAIL:

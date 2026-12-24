@@ -278,6 +278,20 @@ def _friends(d: dict) -> list[str]:
         if n else []
 
 
+def _task(d: dict) -> list[str]:
+    """Uppdraget när båten har vilat (L8): fristen som gäller nu, eller att målet är borta."""
+    w = d.get("task")
+    if w is None:
+        return []
+    if "gone" in w:
+        why = {"target": "målet är borta", "time": "tiden har gått ut", "ice": "isen har slutit sig vid platsen"}[w["gone"]]
+        return [f"Uppgift {w['n']} gäller inte längre, {why}." + (" En ny order från staben är på väg." if w["new"] else "")]
+    if w["kind"] == "inspelning":
+        return [f"Uppgift {w['n']} gäller fortfarande. Polarisbåten väntas som staben sade."]
+    return [f"Uppgift {w['n']} gäller fortfarande" + (", och tiden har stått still. Den nya fristen är" if w["place"] else ", till")
+            + f" klockan {w['due']}."]
+
+
 BOATS_RU = ("лодка", "лодки", "лодок")
 
 
@@ -301,6 +315,7 @@ def _handback(d: dict) -> str:
         out.append(f"Jag har {'lättat från botten och ' if d.get('moved_lifted') else ''}flyttat båten {nm(d['moved_nm'])} sjömil "
                    f"i kurs {fmt_course(d['moved_course'])}, "
                    f"{'till djupare vatten' if d.get('moved_why') == 'shoal' else 'undan från andra fartyg'}; besticket är fört dit.")
+    out += _task(d)
     if d.get("reasons"):
         out.append(_reasons(d))
     out += situation(d) + _friends(d)
@@ -355,6 +370,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
     # en sparfil från före flytten
     moved: tuple[float, float] | None = None
     moved_why: tuple[str, bool] = ("ships", False)      # … varför, och om vi lättade från botten (`Relocated`)
+    task_word: dict | None = None       # uppdraget efter vilan (L8, `PassageStation.back`), till överlämnandet
     _recall_seen: bool | None = None    # hemkallelsen är sagd (klassens värde: en äldre sparfil, som inte vet det)
     # vem som gav den senaste ordern (OrderIssued.by): rummet lämnar över tyst när kaptenen loggat ut
     _issued_by: str = "captain"
@@ -871,6 +887,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             d["moved_nm"], d["moved_course"] = self.moved
             d["moved_why"], d["moved_lifted"] = self.moved_why
             self.moved = None
+        if self.task_word is not None:
+            d["task"], self.task_word = self.task_word, None
         self.in_command = False
         self.entered = None
         self.captain_at = "central"

@@ -135,13 +135,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
-- **Uppdragets tidsgräns under vilan** (L8 i granskningen av helheten; inget ändrat). I dag löper tiden medan båten vilar, så ett foto kan bli
-  "missad" 30 s efter väckningen. Förslag: låt fristen stå still under vilan, för de uppdrag som bara gäller den egna båten (`foto`, `spaning`,
-  `råken`, `inspelning`): när båten väcks flyttas `Assignment.told_t` fram med den tid den vilat, högst till epokens slut, och starpom säger den
-  nya fristen i sin genomgång. Uppdrag vars mål rör sig efter kalendern (konvojen, fraktfartyget, svansen, duellen) går inte att pausa: där säger
-  starpom i stället vid väckningen att målet är borta, och staben ger ett nytt i samma stund, utan ordet "missad" i slutrapporten.
-  Alternativet är att bara säga det: "Fristen gick ut medan ni vilade." Billigast, men kaptenen förlorar fortfarande uppdraget för att han sov.
-
 - **Omplaceringen** (A4, 2026-12-22, `docs/SERVER.md` § 3; ja från två nätadresser är beslutat och byggt samma dag): (1) den som begärt
   räknas som ett ja, för med tre kaptener går det annars aldrig; (2) orden `staben ja` och `staben nej` i
   stället för `ja` och `nej`; (3) "fullt överallt" är grannområdena, för överfarterna går bara dit (från Karibien bara till

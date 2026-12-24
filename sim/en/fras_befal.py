@@ -120,6 +120,20 @@ def _friends(d: dict) -> list[str]:
     return [f"The staff has {count(n, 'other boat', 'other boats')} of ours in the area."] if n else []
 
 
+def _task(d: dict) -> list[str]:
+    """Uppdraget när båten har vilat (L8)."""
+    w = d.get("task")
+    if w is None:
+        return []
+    if "gone" in w:
+        why = {"target": "the target is gone", "time": "the time has run out", "ice": "the ice has closed at the position"}[w["gone"]]
+        return [f"Task {w['n']} no longer stands: {why}." + (" A new order from the staff is on its way." if w["new"] else "")]
+    if w["kind"] == "inspelning":
+        return [f"Task {w['n']} still stands. The Polaris boat is expected as the staff said."]
+    return [f"Task {w['n']} still stands" + (", and the clock has been stopped. The new deadline is" if w["place"] else ", until")
+            + f" {w['due']}."]
+
+
 def _report(d: dict) -> str:
     out = [f"Captain, starpom. We're at {_standing(d)}."] + situation(d) + _friends(d)
     out.append(_decisions(d))
@@ -135,6 +149,7 @@ def _handback(d: dict) -> str:
         out.append(f"I've {'lifted off the bottom and ' if d.get('moved_lifted') else ''}moved the boat {nm(d['moved_nm'])} miles "
                    f"on course {fmt_course(d['moved_course'])}, "
                    f"{'into deeper water' if d.get('moved_why') == 'shoal' else 'clear of other ships'}; the DR has been carried there.")
+    out += _task(d)
     if d.get("reasons"):
         out.append(_reasons(d))
     out += situation(d) + _friends(d)
