@@ -23,6 +23,7 @@ export default defineConfig({
   // Pyodide i en worker per prov: i Actions tre åt gången (fyra kärnor), lokalt halva kärnorna
   workers: process.env.CI ? 3 : undefined,
   use: { baseURL: `http://localhost:${KLIENT_PORT}`, trace: "retain-on-failure",
+    locale: "sv-SE",                          // proven läser svenska; engelskan för de andra: engelska.spec.ts
     storageState: sedd(KLIENT_PORT) },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: MOBIL },

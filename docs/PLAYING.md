@@ -1,7 +1,8 @@
 # Playing K-114
 
 The player's guide in English; the Swedish one is in [README.sv.md](../README.sv.md) (Spela, Order). The order line understands
-English and Swedish at all times. The game's own text is in Swedish today; the English text is built and will be switched on later.
+English and Swedish at all times. The game is in English unless your
+browser is set to Swedish, Norwegian or Danish; the menu row *Language / Språk* switches.
 
 ## The first ten minutes
 
