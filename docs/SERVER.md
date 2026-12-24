@@ -203,7 +203,7 @@ som slutat (och vars kapten inte är kvar) av en ny (`Area._renew`, `Sea.renew`)
 under havets livstid. Patrullen räknas från båtens inträde (hemkallelsen efter 48 h, tiden ute efter 60 h) och
 slutrapporten är båtens egen. Havet börjar om när den gemensamma världen slutar, en vecka efter krigsutbrottet och för alla
 haven på en gång (nedan); att alla båtar i ett hav är klara avslutar det inte. Lobbyn säger nej till den nionde i ett område, "området är fullt" (`BOATS` 8), och till den
-trettonde i världen, "världen är full, försök senare" (`MAX_WORLD_BOATS` 12, 7.10; lasten i § 6). En sparfil med färre båtar
+trettonde i världen, "världen är full, försök senare" (`MAX_WORLD_BOATS` 12, 7.10; lasten i § 6), men räknar aldrig en spelares egen döda anslutning mot honom själv. En sparfil med färre båtar
 (före 5.4) börjar om (en ny epok, nedan): `BOATS` får därför inte höjas utan en migrering.
 
 **Vad de tolv räknar** (7.10): kaptenerna som är **inne** (anslutningarna till områdena, också den som väntar vid kanten),
@@ -318,6 +318,14 @@ slutade. Haven talar aldrig med varandra:
   i de andra haven och på väg (`namn`), utan en ny `rev` när bara de ändrats.
 - **Ett hav i taget läses in** (V2): processen säger `l` när havet är laddat, och lobbyn startar nästa först då
   (högst `START_TIMEOUT_S`). Toppen när alla hav öppnas på en gång efter en omstart: siffrorna under Kapaciteten.
+- **Ett hav som hänger** (S4): varje hav har sitt eget lås i lobbyn (`Areas._locks`), och en fråga väntas in utan det. Hörs processen
+  inte (`AreaProcess.hangs`, `ALIVE_S` 8 s) släpps ingen in där ("servern hann inte svara", klienten försöker igen; staben väljer ett annat hav), och lobbyn
+  svarar på vems båten är ur läget bredvid filen (`Areas._silent`): den som har en båt där får ingen till, inte heller den vars inträde processen
+  inte svarat på, eller den som vill lämna båten medan havet läses in (`Areas.unheard`). Medan havet läses in, eller aldrig har sparats, säger lobbyn
+  genast vem som ingen båt har där. Går den siste ur ett hav som hänger väntar ingen på stängningen längre än den hörs (`AreaProcess.wind_down`), och en långsam
+  får spara klart; bara när hela lobbyn stänger, eller havet startas om från en kopia, dödas den efter 20 s (`CLOSE_TIMEOUT_S`). Är den tyst i 60 s (`HUNG_S`; 180 medan havet läses in, `LOAD_HUNG_S`) dödas den, och nästa som går in öppnar havet ur filen, högst 5
+  spelminuter tillbaka; ingen ny startas förrän den gamla är borta. Tiden räknas i lobbyns egna varv, högst 2 s per varv, så en dator i viloläge
+  dödar inget. Raden i journalen: "processen har inte hörts på 60 s". Prov: `tests/test_hangt_hav.py`.
 - **Tillbaka till versionen före V1:** stoppa tjänsten, flytta undan `omraden/`, `overfarter.json` och `varldslaget.json`, flytta
   `fore-varlden/omraden` och `fore-varlden/overfarter.json` till datamappen, lägg ut den gamla versionen och starta. Det som
   spelats i den gemensamma världen följer inte med. Kopian tas bara en gång: ta bort den när vägen tillbaka inte behövs.

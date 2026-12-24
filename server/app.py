@@ -71,7 +71,7 @@ from .handelser import EventLog, short
 from .hamnen import ClosedHarbor
 from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
 from .overfarter import EDGE_RETRY_S, Crossings
-from .omrade import (AREA_FULL, HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_ANSWER, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull, NoAnswer,
+from .omrade import (AREA_FULL, HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_ANSWER, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull, NoAnswer, SeaHangs,
                      AreaProcess, Areas, all_areas, data_dir, harbor_open, world_areas)
 from .omplacering import HOUR_S
 from .nybat import Ends
@@ -752,11 +752,18 @@ class Server:
         """In i havet. staff: staben valde det (`_staff_sends`). Lämnar spelaren en båt i ett annat hav är den kvar tills han har en här: är havet fullt har han
         inte förlorat något."""
         me = owner(player)
+        def check() -> None:
+            if not leaves:
+                self._still_there(me, key)
+            elif any(not b.has["pavag"] and self.areas.unheard(b.has["omrade"]) for b in leaves):
+                raise NoAnswer                      # havet han lämnar hörs inte: han kan inte lämna båten där, och får ingen till
+        if leaves:
+            check()                                 # också sist, när ordern går: havet han går till kan ha tagit tid att starta
         why = self.harbor.why(me)
         if why is None and not self.areas.in_old_world(key):        # hans värld är slut (V1): han får veta det med den nya båten
             why = self.world.why(me)
         area = await self.areas.enter(key, c, player, addr, chart, None, why, offers, tell=not leaves,
-                                      check=None if leaves else lambda: self._still_there(me, key), staff=staff, acks=acks)
+                                      check=check, staff=staff, acks=acks)
         try:
             if (leaves or why is not None) and await self.areas.boat_of(key, me) is not None:
                 self.harbor.told(me)
@@ -810,6 +817,9 @@ class Server:
                 refused = self._refusals.get(c)
                 if refused is not None and has is not None:         # processen dog när båten redan var sparad: den är hans
                     raise NoAnswer
+            except SeaHangs:                        # inget skickades dit: nästa hav
+                no[key] = "svarar inte"
+                continue
             except NoAnswer:
                 if area is None:                    # `_new_sea` har lämnat havet
                     raise
@@ -874,6 +884,9 @@ class Server:
                         raise LobbyError(ON_ITS_WAY if crossing["id"] in self.crossings.done else LEFT_BOAT)
                     area = await self.areas.enter(key, c, player, addr, chart, crossing,
                                                   acks=bool(self.who.get(ws, {}).get("kvitterar")))
+            except NoAnswer:                        # havet hörs inte: båten är kvar på väg, och lobbyn frågar igen
+                await self._pause(ws, EDGE_RETRY_S)
+                continue
             except AreaFull as e:
                 why = WORLD if str(e) == WORLD_FULL else AREA
                 if why == AREA and key in PASS_AREAS:       # fyra kaptener är inne, och han är ingen av dem

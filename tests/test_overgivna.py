@@ -265,16 +265,17 @@ def test_a_captain_with_a_boat_elsewhere_is_not_stopped_by_an_old_notice(tmp_pat
 
 def test_the_notice_is_tried_again_when_the_order_goes_to_the_area(tmp_path):
     class Fake:
-        closing, closed, staff = False, 0, 0
+        closing, closed, staff, asking, hangs = False, 0, 0, 0, False
 
         def __init__(self):
-            self.conns, self.aboard, self.done = set(), set(), asyncio.Event()
+            self.conns, self.aboard, self.captains, self.done = set(), set(), {}, asyncio.Event()
 
         def enter(self, c, *a):
             self.conns.add(c)
 
-        async def close(self):
+        async def wind_down(self):
             self.closed += 1
+            return True
 
     async def go():
         srv = Server(data=tmp_path)
@@ -425,11 +426,12 @@ def test_the_twelfth_captain_comes_in_and_the_thirteenth_does_not(tmp_path):
     assert (BOATS, MAX_WORLD_BOATS) == (8, 12)
 
     class Fake:
-        closing, staff = False, 0
+        closing, staff, hangs = False, 0, False
 
         def __init__(self, key):
             self.key, self.done = key, asyncio.Event()
             self.conns = self.aboard = set()        # alla har en båt
+            self.captains = {}
 
         def enter(self, c, *a):
             self.conns.add(c)
@@ -452,6 +454,36 @@ def test_the_twelfth_captain_comes_in_and_the_thirteenth_does_not(tmp_path):
         areas.open["karibien"].conns.discard(3)             # en går: taket räknar dem som är inne, inte båtarna
         await areas.enter("clyde", 12, new_key())
         assert areas.boats() == 12
+    asyncio.run(go())
+
+
+def test_the_one_who_lost_the_net_is_not_shut_out_by_his_own_dead_connection(tmp_path):
+    """L1: alla platser är tagna, och en av kaptenerna går in igen innan servern märkt att hans förra anslutning är död. Området får
+    frågan ("båten har redan en kapten", som klienten försöker igen på), i stället för att lobbyn säger fullt."""
+    from server.omrade import AreaProcess
+
+    async def go():
+        async def deliver(c, kind, text):
+            pass
+        areas = Areas(tmp_path, deliver)
+        keys = [new_key() for _ in range(MAX_WORLD_BOATS)]
+        for k, mine in (("karibien", keys[:8]), ("norska", keys[8:])):
+            p = areas.open[k] = AreaProcess(k, tmp_path / k, 1, deliver)
+            for key in mine:
+                c = keys.index(key)
+                p.enter(c, key)
+                p.aboard.add(c)
+        with pytest.raises(AreaFull, match=AREA_FULL):
+            await areas.enter("karibien", 20, new_key())
+        assert 20 not in areas.open["karibien"].conns
+        assert 21 in (await areas.enter("karibien", 21, keys[2])).conns             # hans egen båt, i ett fullt hav och en full värld
+        with pytest.raises(AreaFull, match=AREA_FULL):                              # de andra haven är fulla för honom som för alla
+            await areas.enter("karibien", 22, keys[9])
+        with pytest.raises(AreaFull, match=WORLD_FULL):
+            await areas.enter("norska", 23, new_key())
+        areas.open["karibien"].leave(21)
+        areas.open["karibien"].leave(2)                                             # den döda är borta: platsen är ledig
+        assert 24 in (await areas.enter("karibien", 24, new_key())).conns
     asyncio.run(go())
 
 
