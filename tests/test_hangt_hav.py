@@ -126,6 +126,34 @@ def test_a_question_that_waits_never_holds_the_other_seas(tmp_path):
     asyncio.run(go())
 
 
+def test_a_sea_that_hangs_while_it_closes_holds_nobody_and_is_not_killed_early(tmp_path, monkeypatch):
+    """Den siste går när processen fastnar: de andra haven väntar bara tills den slutat höras, och den får spara klart."""
+    monkeypatch.setattr(omrade, "ALIVE_S", 0.4)
+    monkeypatch.setattr(omrade, "WATCH_S", 0.05)
+    monkeypatch.setattr(omrade, "CLOSE_TIMEOUT_S", 0.1)
+
+    async def go():
+        areas, me, other = Areas(tmp_path, _deliver), new_key(), new_key()
+        p = _open(areas, "nord3", silent=False)
+        p.enter(1, me)
+        p.entering.clear()
+        _summary(areas, "nord3", owners={owner(me): "B-59"}, pa_vag=[])
+        async with asyncio.timeout(3):
+            left = asyncio.ensure_future(areas.leave(p, 1))
+            await asyncio.sleep(0.05)
+            assert p.closing and p.alive
+            assert await areas.boat_of("nord3", owner(other)) is None        # väntan började medan den hördes
+            assert not p.alive
+            assert await areas.boat_of("nord3", owner(me)) == "B-59"
+            await left
+            with pytest.raises(SeaHangs):
+                await areas.enter("nord3", 2, other)                         # ingen andra process på samma fil
+            assert p.proc.killed == 0 and areas.open["nord3"] is p
+            p.done.set()                                                     # den kom tillbaka och stängde
+            assert await areas.boat_of("nord3", owner(me)) == "B-59"
+    asyncio.run(go())
+
+
 @pytest.mark.parametrize("loaded", [True, False])
 @pytest.mark.parametrize("late", [False, True])
 def test_a_boat_in_a_sea_that_is_not_heard_is_never_left_for_another(tmp_path, monkeypatch, loaded, late):
@@ -238,3 +266,24 @@ def test_a_slow_process_keeps_its_sea(lobby):  # noqa: F811
         assert _until(lambda: p.alive, timeout=10)
         assert srv.areas.open["nord3"] is p and not p.closing and p.conns
         assert owner(key) in p.captains.values()
+
+
+@pytest.mark.slow
+def test_a_slow_process_is_not_killed_when_its_only_captain_gives_up(lobby, monkeypatch):  # noqa: F811
+    """Klienten stänger efter några sekunders tystnad: processen får sina `HUNG_S`, sparar när den kommer tillbaka och slutar."""
+    monkeypatch.setattr(omrade, "CLOSE_TIMEOUT_S", 1.0)
+    addr, srv, _ = lobby
+    with contextlib.ExitStack() as st:
+        ws, h = _first(st, addr, key := new_key(), "nord3")
+        p = srv.areas.open["nord3"]
+        os.kill(p.proc.pid, signal.SIGSTOP)
+        try:
+            ws.close()
+            assert _until(lambda: p.closing, timeout=5)
+            time.sleep(ALIVE_S + 2)
+            assert p.proc.returncode is None
+            assert _first(st, addr, key, "nord3")[1] == {"error": NO_ANSWER}
+        finally:
+            os.kill(p.proc.pid, signal.SIGCONT)
+        assert _until(p.done.is_set, timeout=20) and p.proc.returncode == 0
+        assert _first(st, addr, key, "nord3")[1]["hello"]["boat"] == h["hello"]["boat"]

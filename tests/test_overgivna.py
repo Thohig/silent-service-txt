@@ -273,8 +273,9 @@ def test_the_notice_is_tried_again_when_the_order_goes_to_the_area(tmp_path):
         def enter(self, c, *a):
             self.conns.add(c)
 
-        async def close(self):
+        async def wind_down(self):
             self.closed += 1
+            return True
 
     async def go():
         srv = Server(data=tmp_path)

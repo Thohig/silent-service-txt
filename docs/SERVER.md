@@ -309,7 +309,9 @@ slutade. Haven talar aldrig med varandra:
 - **Ett hav som hänger** (S4): varje hav har sitt eget lås i lobbyn (`Areas._locks`), och en fråga väntas in utan det. Hörs processen
   inte (`AreaProcess.hangs`, `ALIVE_S` 8 s) släpps ingen in där ("servern hann inte svara", klienten försöker igen; staben väljer ett annat hav), och lobbyn
   svarar på vems båten är ur läget bredvid filen (`Areas._silent`): den som har en båt där får ingen till, inte heller den vars inträde processen
-  inte svarat på. Är den tyst i 60 s (`HUNG_S`; 180 medan havet läses in, `LOAD_HUNG_S`) dödas den, och nästa som går in öppnar havet ur filen, högst 5
+  inte svarat på, eller den som vill lämna båten medan havet läses in (`Areas.unheard`). Medan havet läses in, eller aldrig har sparats, säger lobbyn
+  genast vem som ingen båt har där. Går den siste ur ett hav som hänger väntar ingen på stängningen längre än den hörs (`AreaProcess.wind_down`), och en långsam
+  får spara klart; bara när hela lobbyn stänger, eller havet startas om från en kopia, dödas den efter 20 s (`CLOSE_TIMEOUT_S`). Är den tyst i 60 s (`HUNG_S`; 180 medan havet läses in, `LOAD_HUNG_S`) dödas den, och nästa som går in öppnar havet ur filen, högst 5
   spelminuter tillbaka; ingen ny startas förrän den gamla är borta. Tiden räknas i lobbyns egna varv, högst 2 s per varv, så en dator i viloläge
   dödar inget. Raden i journalen: "processen har inte hörts på 60 s". Prov: `tests/test_hangt_hav.py`.
 - **Tillbaka till versionen före V1:** stoppa tjänsten, flytta undan `omraden/`, `overfarter.json` och `varldslaget.json`, flytta
