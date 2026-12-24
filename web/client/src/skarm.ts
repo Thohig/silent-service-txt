@@ -175,9 +175,14 @@ export class Spelskarm {
   /** Förbindelsen är nere: igen sekunder till nästa försök (0: nu), eller null: den kommer inte tillbaka. */
   nere(skal: string, igen: number | null): void {
     this.bruten = igen !== null;
+    // en rad per avbrott: försöken skriver om den så länge inget annat kommit efter, så att loggens rader räcker till passet
+    const forra = this.nereRad !== null && this.nereRad === this.logg.slutet ? this.nereRad : null;
     this.logg.system("", igen === null ? `Förbindelsen är borta: ${skal}.`
       : `Förbindelsen bröts (${skal}). Försöker igen ${igen > 0 ? `om ${igen} s` : "nu"} …`);
+    forra?.remove();
+    this.nereRad = igen === null ? null : this.logg.slutet;
   }
+  private nereRad: Element | null = null;
 
   /** Öppna en vy ur registret, en förstorad panel eller översikten (null). Loggboken stängs. */
   oppna(namn: string | null): void {

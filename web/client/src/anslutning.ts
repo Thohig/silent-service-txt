@@ -23,6 +23,8 @@ const SVAR_S = 10;                       // bara mot en äldre server, som inte 
                                          // efter ordern visar att den kom fram
 const PLATSEN_TAGEN = "båten har redan en kapten";
 const PLATSEN_TAGEN_S = 8;               // servern tar emot 10 anslutningar i minuten (server/granser.py)
+const PLATSEN_VANTA_S = 45;              // … så länge kan det vara vår egen döda förbindelse; sedan är båten tagen på ett annat ställe
+const PLATSEN_GLEST_S = 60;              // och då försöker vi så här glest
 const VAKNA_IGEN_S = 8;                  // så långt mellan två försök när telefonen tänds och släcks
 const RESA_MARGINAL_S = 60;              // så länge efter att en överfart skulle vara slut får det dröja (havet kan behöva läsas in, server/omrade.py
                                          // START_TIMEOUT_S), sedan går klienten in igen: servern vet var båten är
@@ -210,6 +212,7 @@ export class Anslutning {
   private hink = TAKT_FOLJD;               // orderna som får gå i en följd just nu
   private hinkT = -Infinity;
   private forsok = 0;
+  private tagenSedan: number | null = null;     // platsen har varit tagen sedan dess
   private stangd = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private vakt: ReturnType<typeof setInterval> | null = null;
@@ -294,6 +297,7 @@ export class Anslutning {
       if (this.spel.senast === "hello") {
         this.forsok = 0;
         this.start = null;
+        this.tagenSedan = null;
         this.haftHello = true;
         this.halsad = true;
         if (this.oppning.op === "enter") {       // båten lämnad och erbjudandena framme: inte igen efter ett avbrott
@@ -363,7 +367,9 @@ export class Anslutning {
       }
       const steg = FORSOK_S[Math.min(this.forsok, FORSOK_S.length - 1)]!;
       // vår egen döda förbindelse har platsen tills servern märker det (högst ~40 s, server/app.py `ping_timeout`)
-      const vanta = (this.haftHello || o) && skal.startsWith(PLATSEN_TAGEN) ? Math.min(steg, PLATSEN_TAGEN_S) : steg;
+      const tagen_ = (this.haftHello || o) && skal.startsWith(PLATSEN_TAGEN);
+      this.tagenSedan = tagen_ ? this.tagenSedan ?? this.nu() : null;
+      const vanta = !tagen_ ? steg : this.nu() - this.tagenSedan! < PLATSEN_VANTA_S ? Math.min(steg, PLATSEN_TAGEN_S) : PLATSEN_GLEST_S;
       this.forsok++;
       this.lyssnare.nere(skal, vanta);
       this.forsokOm(vanta);
