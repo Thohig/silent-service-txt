@@ -93,6 +93,45 @@ def test_failed_tests_in_short():
     assert "alla gröna" in ci_rapport.report(jobs[:1], None)
 
 
+RAW = "\x1b[31;1mFAILED\x1b[0m tests/test_å.py\t1\r\n\x1b]0;titel\x07\x1b]8;;https://x.se\x1b\\länk\x1b]8;;\x1b\\\x1b(B\x1b[?25l\x08 slut\n"
+PLAIN = "FAILED tests/test_å.py\t1\nlänk slut\n"
+REFUSED = "the response contains terminal escape sequences; pass --allow-escape-sequences"
+
+
+@pytest.mark.parametrize("version", ["ny", "gammal"])
+def test_a_log_with_escape_codes_from_a_new_and_an_old_gh(version, monkeypatch):
+    calls = []
+
+    def run(cmd, **_):
+        calls.append(cmd)
+        flag = "--allow-escape-sequences" in cmd
+        if version == "gammal" and flag:
+            return subprocess.CompletedProcess(cmd, 1, "", "unknown flag: --allow-escape-sequences\n\nUsage:  gh api <endpoint>")
+        if version == "ny" and not flag:
+            return subprocess.CompletedProcess(cmd, 1, "", REFUSED)
+        return subprocess.CompletedProcess(cmd, 0, RAW, "")
+    r = ci_rapport.gh_log("api", "repos/x/actions/jobs/2/logs", run=run)
+    assert (r.returncode, r.stdout) == (0, PLAIN)
+    assert len(calls) == (1 if version == "ny" else 2) and all(c[:3] == ["gh", "api", "repos/x/actions/jobs/2/logs"] for c in calls)
+
+
+def test_a_log_that_cannot_be_fetched_is_asked_for_once():
+    calls = []
+    r = ci_rapport.gh_log("api", "x", run=lambda cmd, **_: calls.append(cmd) or subprocess.CompletedProcess(cmd, 1, "", "HTTP 404"))
+    assert r.returncode == 1 and len(calls) == 1
+    with pytest.raises(subprocess.CalledProcessError):
+        r.check_returncode()                    # `report` skriver då att loggen inte kunde hämtas
+
+
+def test_ci_writes_the_failed_log_without_escape_codes(monkeypatch):
+    monkeypatch.setattr(sys, "path", [str(ROOT / "tests"), *sys.path])
+    import ci
+    monkeypatch.setattr(ci.m.ci_rapport, "gh_log", lambda *a, **_: subprocess.CompletedProcess(a, 0, ci_rapport.plain(RAW), ""))
+    assert ci.failed_log(1) == PLAIN.strip() and ci.failed_log(1, lines=1) == "länk slut"
+    monkeypatch.setattr(ci.m.ci_rapport, "gh_log", lambda *a, **_: subprocess.CompletedProcess(a, 1, "", "HTTP 404"))
+    assert "HTTP 404" in ci.failed_log(1)
+
+
 def test_kontroll_as_a_measurement():
     config, name = matning_ci.to_config(["kontroll", "scenarier=kuba,konvoj-kort", "frön=4", "namn=k"])
     p = matning_ci.plan(config)
