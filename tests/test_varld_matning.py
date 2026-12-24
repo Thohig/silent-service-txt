@@ -308,3 +308,12 @@ def test_the_parts_of_the_seas_plan_are_the_whole_plan():
     a = {"läge": "fullt", **dict.fromkeys(("hav", "skede", "bot", "frön", "timmar", "uppdrag"), "")}
     plan = skytt.sea_plan(a)
     assert sorted(j for i in range(16) for j in plan[i::16]) == sorted(plan) and any(j[0] == "par" for j in plan)
+
+
+def test_sending_measurement_plan():
+    """`matning_ci.py sändningar …` (RA5): bara kända ord når kommandoraden."""
+    config, _ = matning_ci.to_config(["sändningar", "hav=clyde", "kapten=ofta", "frön=1-3"])
+    p = matning_ci.plan(config)
+    assert p["script"] == "sandningar" and p["args"] == "hav=clyde skede=kris,krig kapten=ofta fiende=före,efter timmar=8" and p["seeds"] == "[1, 2, 3]"
+    with pytest.raises(SystemExit):
+        matning_ci.plan({"läge": "sändningar", "hav": ["; rm"]})

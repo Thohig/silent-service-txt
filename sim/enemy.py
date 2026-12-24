@@ -142,8 +142,10 @@ class RingSearch:
         r = self.radius(now) + 1.0
         return (self.x - r, self.y - r, self.x + r, self.y + r)
 
-    def restart(self, x: float, y: float, now: int, r0: float = RING_LOST_R0_NM) -> None:
-        self.x, self.y, self.t0, self.r0 = x, y, now, r0
+    def restart(self, x: float, y: float, now: int, r0: float = RING_LOST_R0_NM, grow_kn: float = 4.0,
+                r_max: float = 20.0) -> None:
+        """Ringen börjar om; utan `grow_kn` och `r_max` som en vanlig ring, också efter en tätare (RA5, `campaign.SPOT_GROW_KN`)."""
+        self.x, self.y, self.t0, self.r0, self.grow_kn, self.r_max = x, y, now, r0, grow_kn, r_max
 
 
 @dataclass(frozen=True)

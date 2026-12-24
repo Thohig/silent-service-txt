@@ -166,6 +166,7 @@ class SendingMixin:
 
     def _emit_hf(self, seconds: float) -> None:
         """Sändningen hörs i etern så länge den pågick: fiendens pejlnät (enemy.py)."""
+        self._note_sent(seconds)
         st = self.own.state
         self.world.emit_em(Emission("hf", st.x, st.y, self.own.id, self.now, duration=seconds))
 
@@ -509,8 +510,8 @@ class SendingMixin:
             risk, q = self.risk(full.duration_s)
             self.suggest("task_report", "radio.suggest.task_report",
                          {"now": True, "designation": best[0], "seconds": full.duration_s,
-                          "risk": risk, **kind, **word}, order="sänd rapport", cooldown=REPORT_SUGGEST_S, quality=q,
-                         level=Level.MISSION)
+                          "risk": risk, **kind, **word, **self.spot_word(full.duration_s)},
+                         order="sänd rapport", cooldown=REPORT_SUGGEST_S, quality=q, level=Level.MISSION)
         elif not self._iced_over():
             self.suggest("task_report_up", "radio.suggest.task_report",
                          {"now": False, "designation": best[0], **kind, **word}, order="periskopdjup",
@@ -542,7 +543,8 @@ class SendingMixin:
         now = self.own.state.depth <= PERISCOPE_DEPTH + 0.5
         risk, q = self.risk(r.duration_s)
         self.suggest("lights_report" if now else "lights_report_up", "radio.suggest.lights",
-                     {"now": now, "n": len(r.lights), "seconds": r.duration_s, "risk": risk},
+                     {"now": now, "n": len(r.lights), "seconds": r.duration_s, "risk": risk,
+                      **(self.spot_word(r.duration_s) if now else {})},
                      order="sänd kort rapport" if now else "periskopdjup",
                      cooldown=REPORT_SUGGEST_S if now else 2 * REPORT_SUGGEST_S, quality=q, level=Level.MISSION,
                      needed=True)
@@ -567,8 +569,8 @@ class SendingMixin:
         if not r.ice or not nav.near_lead_place(r.position):
             return
         risk, q = self.risk(r.duration_s)
-        self.suggest("ice_report", "radio.suggest.ice", {"seconds": r.duration_s, "risk": risk}, order="sänd kort rapport",
-                     cooldown=ICE_SUGGEST_S, quality=q, level=Level.MISSION, follows=("nav.", "radio."))
+        self.suggest("ice_report", "radio.suggest.ice", {"seconds": r.duration_s, "risk": risk, **self.spot_word(r.duration_s)},
+                     order="sänd kort rapport", cooldown=ICE_SUGGEST_S, quality=q, level=Level.MISSION, follows=("nav.", "radio."))
 
     def _look_first(self, i: int, w0: int) -> bool:
         """Vid sambandstiden (3.10): en rundblick i periskopet före sändningen (flyg eller fartyg nära ser vi först).
@@ -625,7 +627,8 @@ class SendingMixin:
                 self._advise(i, "report_send", "radio.suggest.report",
                                 {"now": True, "seconds": full.duration_s, "risk": risk,
                                  "short": use_short, "short_s": short.duration_s,
-                                 **({"position": True} if position_only else {})},
+                                 **({"position": True} if position_only else {}),
+                                 **self.spot_word((short if use_short else full).duration_s)},
                                 order="sänd kort rapport" if use_short else "sänd rapport",
                                 cooldown=REPORT_SUGGEST_S, quality=q)
         elif st.depth > ANTENNA_DEPTH + 0.5 and not self._iced_over() and k.air_close_t is not None and k.air_close_t >= w0 \

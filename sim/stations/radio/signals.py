@@ -4,7 +4,6 @@ from __future__ import annotations
 import dataclasses
 
 from ...overview import Line
-from ...ownship import PERISCOPE_DEPTH
 from ...signaler import EVERY_S, OFF, ON, UNKNOWN, WORDS_SV, SendSignal
 
 
@@ -31,13 +30,7 @@ class RadioSignalsMixin:
         last = next((r.t for r in reversed(self.sent) if r.signal is not None and r.signal[0] == o.boat), None)
         if last is not None and self.now - last < EVERY_S:
             return f"vi signalerade till {o.boat} för {max(1, round((self.now - last) / 60))} minuter sedan, högst en signal var tionde minut"
-        if self.own.state.depth > PERISCOPE_DEPTH:
-            return "vi måste upp på periskopdjup för att sända"
-        if self.own.sys.health["radio"] < 0.3:
-            return "radion är skadad"
-        if not self.masts_free:
-            return "det är is ovanför, antennen kommer inte upp"
-        return "vi sänder redan" if self.tx_done_t is not None else None
+        return self._no_send()
 
     def _signal(self, o: SendSignal) -> None:
         from ..bridge import BridgeWatch

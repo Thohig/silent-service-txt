@@ -35,6 +35,7 @@ from .reception import ReceptionMixin
 from .moves import MovesMixin
 from .coop import CoopMixin
 from .signals import RadioSignalsMixin
+from .spot import SpotMixin
 from .sending import SendingMixin
 
 
@@ -44,7 +45,7 @@ def _task_word(text: str | None) -> str | None:
     return word if word == "" or word in TASK_WORDS else None
 
 
-class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSignalsMixin, Station):
+class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSignalsMixin, Station):
     REACHES_WORLD = True        # sändningar (pejlbara emissioner), stabens meddelanden och krigsskådeplatsen
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
@@ -190,15 +191,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSig
             case RequestTask() if (why := self._no_task_request(order.want)) is not None:
                 self.say("radio.refused", {"reason": why})
             case SendReport() | RequestArea() | RequestTask():
-                st, sys = self.own.state, self.own.sys
-                if st.depth > PERISCOPE_DEPTH:
-                    self.say("radio.refused", {"reason": "vi måste upp på periskopdjup för att sända"})
-                elif sys.health["radio"] < 0.3:
-                    self.say("radio.refused", {"reason": "radion är skadad"})
-                elif not self.masts_free:
-                    self.say("radio.refused", {"reason": "det är is ovanför, antennen kommer inte upp"})
-                elif self.tx_done_t is not None:
-                    self.say("radio.refused", {"reason": "vi sänder redan"})
+                if (why := self._no_send()) is not None:
+                    self.say("radio.refused", {"reason": why})
                 else:
                     if isinstance(order, RequestArea):
                         r = dataclasses.replace(self.draft("short"), kind="area", events=(), area=order.area)
@@ -238,6 +232,16 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSig
                     self.say("radio.intercept.start", kind="ack")
             case RadioStatus():
                 self.say("radio.status", self._status_data())
+
+    def _no_send(self) -> str | None:
+        """Varför vi inte kan sända nu (None: det går)."""
+        if self.own.state.depth > PERISCOPE_DEPTH:
+            return "vi måste upp på periskopdjup för att sända"
+        if self.own.sys.health["radio"] < 0.3:
+            return "radion är skadad"
+        if not self.masts_free:
+            return "det är is ovanför, antennen kommer inte upp"
+        return "vi sänder redan" if self.tx_done_t is not None else None
 
     def _no_request(self, area: str | None) -> str | None:
         """Varför begäran om ett nytt område inte går att sända (None: den går)."""
@@ -734,6 +738,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSig
             self._task_report_advice()
         if self.report_windows:
             self._watch_answer()
+        self._spot_watch()
         self._clear_watch()
         now = self.now
         for i, w0 in enumerate(self.windows):
