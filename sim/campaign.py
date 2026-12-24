@@ -23,8 +23,8 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
   (två gånger i rad, `RHYTHM_N`) lär sig fienden rytmen: flyget kommer till den senaste pejlplatsen strax före nästa
   sambandstid (`RHYTHM_LEAD_S`), och staben varnar en gång. En sambandstid utan pejling glömmer en (`Rhythm`).
 - **Pejlplatsen** (RA5, `pejlplatsen.py`, bara med epok): pejlas en båt flera gånger från samma plats, eller länge, lägger
-  nätet ihop fixen och jaktgruppen söker i en tätare ring kring platsen, längre (`_spot`, `_search`). En kort sändning från
-  en ny plats är som förut.
+  nätet ihop fixen och jaktgruppen söker i en tätare ring kring platsen, längre, och vid den tydligaste kommer en andra
+  grupp (`_spot`, `_search`, `_second`). En kort sändning från en ny plats är som förut.
 - **Fiskebåtarna** (3.9): kalenderns fiskeresor (händelserna "fiske", `area.Ground`) lägger `fishing.FishingFleet` ut;
   de är inga rörelser för staben och tas bort när de kommit hem långt från båtarna.
 - **Krisens kalender** (3.13): kalenderns kris-händelser (`area.Crisis`) på fasta dagar: blockadlinjen dras och
