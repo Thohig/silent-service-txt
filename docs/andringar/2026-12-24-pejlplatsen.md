@@ -11,5 +11,7 @@
     vet han aldrig, och en enda kort sändning får inte skulden.
 - **Var:** `sim/pejlplatsen.py` (regeln, delad), `campaign.py` (`_spot`, `_search`, `_second`), `stations/radio/spot.py` (varningen,
   frågan, förklaringen).
-- **Kalibrering:** SIFFROR
+- **Kalibrering:** 1 152 spel, alla fyra hav, kris och krig. Den som sänder normalt märker inget (förluster 4 ⇒ 3 av 192). Den som sänder tätt
+  från samma plats får fler grupper efter sig (1,6 ⇒ 2,1 per spel, förluster 27 ⇒ 25 av 192). Under isen är ubåtarna då nära hälften längre; i de
+  öppna haven gör de extra grupperna ingen mätbar skillnad i hur länge jagarna är nära. `kalibrering/README.md`, Sändningarna och jagarna.
 - **Prov:** `tests/test_pejlplatsen.py`; `kalibrering/sandningar.py` (i Actions: `matning_ci.py sändningar`).

@@ -1064,6 +1064,43 @@ I krig avslutades ingen fråga på 120 båttimmar, och siffrorna är desamma som
 I fred avslutades tre på 120 båttimmar (en löst, två utan svar i tid). Utan medbåtar är de gemensamma uppdragen alltså ovanliga. Plottet sade en gång att en
 ubåt kunde vara en av våra, och ingen båt såg en annan i ytläge, så lampan är bara provad i testerna.
 
+## Sändningarna och jagarna
+
+`sandningar.py` (RA5, 2026-12-24, i Actions): 24 frön × fyra hav × kris och krig × tre kaptener, 8 h, 1 152 spel. Före ⇒ efter är samma kod och
+samma frön med pejlplatsen av och på. `sällan` sänder bara det besättningen föreslår (den vanliga kaptenen), `ofta` en kort rapport var 45:e
+minut och följer rådet att flytta sig, `platsen` hela rapporten tre gånger med tio minuter emellan och ligger kvar. Per spel; ± är
+medelfelet för skillnaden mellan paren:
+
+| | förlorade av 192 | tydliga platser | grupper sända | ankomster inom 5 nm | jagarminuter inom 5 nm |
+|---|---|---|---|---|---|
+| sällan | 4 ⇒ 3 | 0,2 | 1,27 ⇒ 1,26 | 2,42 ⇒ 2,41 | 322 ⇒ 328 (+5 ± 5) |
+| ofta | 26 ⇒ 26 | 0,9 | 1,72 ⇒ 1,81 | 2,36 ⇒ 2,41 | 575 ⇒ 577 (+2 ± 7) |
+| platsen | 27 ⇒ 25 | 3,5 | 1,61 ⇒ 2,10 (+0,49 ± 0,05) | 2,50 ⇒ 2,50 | 451 ⇒ 506 (+55 ± 14) |
+
+Delat på haven, `platsen`:
+
+| | grupper sända | jagarminuter inom 5 nm | minuter någon söker |
+|---|---|---|---|
+| de tre öppna haven | 1,82 ⇒ 2,28 | 479 ⇒ 493 (+14 ± 15) | 359 ⇒ 367 (+8 ± 4) |
+| under isen (Barents) | 1,00 ⇒ 1,58 | 367 ⇒ 545 (+178 ± 24) | 396 ⇒ 405 (+9 ± 3) |
+
+Förlusterna, av 24 per ruta (de andra rutorna 0 ⇒ 0):
+
+| | sällan | ofta | platsen |
+|---|---|---|---|
+| Clyde, krig | 4 ⇒ 3 | 24 ⇒ 24 | 23 ⇒ 24 |
+| Karibien, krig | 0 ⇒ 0 | 1 ⇒ 1 | 4 ⇒ 1 |
+| Norska havet, krig | 0 ⇒ 0 | 1 ⇒ 1 | 0 ⇒ 0 |
+
+- **Den vanliga kaptenen märker inget**, och förlusterna steg inte för någon: ingen dämpning behövdes.
+- **I de öppna haven är följden fler grupper, inte mer tid med jagare intill.** Ökningen där går inte att skilja från slumpen, och de kommer
+  inte oftare. Skälet: redan före söker de i 6 av 8 timmar när någon sänder så, och den första gruppen hittar oftast båten.
+- **Under isen märks det**, också för `ofta` (347 ⇒ 407 ubåtsminuter, +59 ± 14): där hinner båten sällan fem sjömil bort på 45 minuter.
+- **Första försöket** (bara tätare ring och längre sökning, `platsen` var 45:e minut, frön 1–8) gav ingenting: 1,83 ⇒ 1,80 grupper, 277 ⇒ 280
+  minuter med någon nära. Därför den andra gruppen och den kortare spärrtiden.
+- **Att sända ofta i Clyde i krig är förlust** för ja-boten, 24 av 24, också före RA5. Det kommer av pejlingen i sig, inte av platsen.
+- Frön 1–8 och 9–24 är körda var för sig. Regeln valdes på frön 1–8.
+
 ## Siffrorna
 
 **Felen till utläggning 8 (2026-12-24).** De fem felen, `direktiv håll undan` och råden som krockade (`docs/uppdrag/kanda-fel.md`), före
