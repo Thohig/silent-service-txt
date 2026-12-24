@@ -32,10 +32,28 @@ def _without() -> None:
     WorldTheatre._evidence_step = lambda self, world: None
 
 
+def _keep_reports() -> list:
+    """Allt i rapporterna som lägesbilden räknar med, för att pröva dess gränser i efterhand: [(båten, tiden, [(slag, x, y, kurs, fart, σ)])]."""
+    from sim.campaign import WorldTheatre
+    from sim.lagesbilden import _convoy
+    rows, step = [], WorldTheatre._picture_step
+
+    def keep(self, world, friends, first):
+        for sent, truth in zip(world.mission.get("reports", [])[first:self._relayed], world.mission.get("report_truth", [])[first:self._relayed]):
+            bid = truth.get("boat")
+            seen = [r for c in sent.contacts if (r := self._relayed_contact(world, friends, bid, sent.t, c)) is not None]
+            seen = seen if sent.convoy is None else [_convoy(bid, sent.t, sent.convoy), *seen]
+            rows.append((bid, sent.t, [(r.what, r.x, r.y, r.course, r.speed, r.sigma) for r in seen]))
+        return step(self, world, friends, first)
+    WorldTheatre._picture_step = keep
+    return rows
+
+
 def sea_run(job) -> dict:
     area, phase, seed, hours, captains, crew, on = job
     if not on:
         _without()
+    reported = _keep_reports()
     from skytt import Answer
     from kalibrering import medbatar
     from varld import epoch_game
@@ -65,7 +83,7 @@ def sea_run(job) -> dict:
             pictures |= {(s.area.n, s.version) for s in th.picture.areas}
     outs = [(w.boat_outcome(g.boat.id) or {}).get("outcome") or "pågår" for g in games]
     return {"key": (area, phase, on), "outs": outs, "sent": len(w.mission.get("reports", [])), "pictures": len(pictures),
-            "told": sum(told.values()), "saw": len(told),
+            "told": sum(told.values()), "saw": len(told), "reported": reported, "seed": seed,
             "proofs": len(w.epoch.evidence), "calm": sum(c for _, c in w.epoch.evidence), "high": high,
             "war": w.epoch.phase == "krig", "h": sum(min(w.time, hours * 3600) for g in games) / 3600}
 
@@ -77,7 +95,7 @@ def seas(a: dict) -> None:
         rows = []
         for r in ex.map(sea_run, jobs):
             rows.append(r)
-            print(r, file=sys.stderr, flush=True)
+            print({k: v for k, v in r.items() if k != "reported"}, file=sys.stderr, flush=True)
     if a["ut"]:
         Path(a["ut"]).parent.mkdir(parents=True, exist_ok=True)
         Path(a["ut"]).write_text(json.dumps(rows, ensure_ascii=False))
