@@ -218,8 +218,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   fem minuterna (`SLOW_S`) och 1× en minut före (`STOP_S`), aldrig förbi. Fara: 1× och kaptenen är i centralen, och valet är borta. En fråga: 1×
   och telefonen; `fortsätt` tar upp valet igen. Allt annat nytt är en lapp på skrivbordet (`_note`, högst `NOTES_MAX`), och tiden går.
   Händer det medan en fråga håller tiden säger starpom det också då, och `fortsätt` har inget kvar att ta upp.
-  *Målet* (`stations/cabin_goal.py`, `GoalMixin`) är navigatörens väg eller en plats på kortet, och dit går starpom: sökbenet, plottets ben, sonars
-  gir och botten (nivå veta mer och rutin) får nej, och efter en gir för något viktigare lägger han tillbaka kursen när kortet visar vatten.
+  *Målet* (`stations/cabin_goal.py`, `GoalMixin`) är navigatörens väg eller en plats på kortet, och dit går starpom: sökbenet, plottets ben och sonars
+  gir (nivå veta mer och rutin) får nej, liksom botten så länge ingen jagar oss, och efter en gir för något viktigare lägger han tillbaka kursen när kortet visar vatten.
   Valet står kvar under tiden, högst en halvtimme (`GIVE_UP_S`; vaken och sambandet räknas inte). Har kaptenen valt en annan plats än uppdragets
   får också uppdragets kursråd nej. Ett mål som går räknas till mötet (`freighter.meeting`, för fraktfartyget där vakthavande har det); hinner vi inte
   dit i den fart vi har säger starpom nej genast (`too_fast`). Framme: 0,3 sjömil från en plats, 1 från ett mål som går, och i väntläget

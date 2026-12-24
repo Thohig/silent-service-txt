@@ -239,12 +239,14 @@ def goals(opt) -> None:
                   f"{t['why']} efter {(t['end'] - t['start']) / 60:.0f} min" + (f", {t['left']} nm kvar" if t.get("left") is not None else ""))
     for moving in (False, True):
         ts = [t for r in rows for t in r["tries"] if t["moving"] == moving]
+        there = [t for t in ts if t["why"] == "goal" and t["end"] - t["start"] < 60]     # valet om igen när vi redan är framme
+        ts = [t for t in ts if t not in there]
         if not ts:
             continue
         no, danger = sum(t["why"].startswith("nej") for t in ts), sum(t["why"] == "fara" for t in ts)
         ok, open_ = sum(t["why"] == "goal" for t in ts), sum(t["why"] == "tiden ute" for t in ts)
         print(f"{'mål som går' if moving else 'fast plats'}: {len(ts)} val, nej direkt {no}, fara {danger}, inte klara {open_}; framme {ok} av "
-              f"{len(ts) - no - danger - open_} utan fara")
+              f"{len(ts) - no - danger - open_} utan fara" + (f" ({len(there)} val redan framme räknas inte)" if there else ""))
 
 
 def kept(what, rows) -> str:

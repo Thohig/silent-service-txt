@@ -344,7 +344,7 @@ class DirectiveMixin:
         return level
 
     def _steers_against(self, report, steering: bool) -> dict | None:
-        """Styr rådet bort från uppgiften eller målet kaptenen valt, eller lägger oss på botten på vägen?
+        """Styr rådet bort från uppgiften eller målet kaptenen valt?
         Rådens ordning: bara det som är viktigare än uppdraget går före. Navigatörens sökben är ett råd bland de andra: vägen till posten föreslår han på uppdragets nivå."""
         a = report.data.get("advice") or self.game.suggestion_advice
         if not steering or a is None or a["level"] < Level.MISSION:

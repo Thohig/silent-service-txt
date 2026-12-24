@@ -859,6 +859,32 @@ uv run python kalibrering/hytten.py hav=norska-varld skede=krig [direktiv=tyst,s
 - **Posten i Norska havet** är oftast en styrka som går fortare än vi: kursen hålls dit, men den går ifrån oss (framme 1 av 32).
 - **Snabb** är språng och lyssning: 11 kn, och 4 kn ungefär halva tiden när sonar ber att få lyssna bakåt (medianen 5 kn). Med flit: rådens ordning.
 
+Efter granskningens rättelser (2026-12-24, frön 201–212): Norska havet i krig och kris med inget, posten och tyst, 0 av 72 förlorade, tiden aldrig
+förbi eller för fort (förut detsamma). Posten på frön 213–236: jagad 68 och 64 min per båt (förut 69 och 67), framme 4 av 48 (3): styrkorna går
+ifrån oss. Clyde i krig, posten, 6 frön à 3 h: 0 förlorade, som förut.
+
+**Tiden till målet** (`mål=8`: en fast plats så många sjömil bort, `posten=1` med direktivet; `mål=stabens`: orderns egna mål):
+
+```bash
+uv run python kalibrering/hytten.py hav=clyde-varld skede=fred mål=8 frön=970-993 [posten=1]
+uv run python kalibrering/hytten.py hav=karibien skede=kris,krig mål=stabens frön=970-993 timmar=3
+```
+
+| Fast plats, frön 970–993 | framme, utan fara | avbrutna av fara |
+|---|---|---|
+| Clyde, fred, 8 sjömil | 23 av 23 | 1 |
+| Clyde, fred, 4 sjömil, posten | 24 av 24 | 0 |
+| Clyde och Barents, krig, 8 sjömil | 42 av 42 | 6 |
+| Barents, fred, 8 sjömil | 21 av 21 | 3 |
+| Karibien, fred, 3 sjömil (med och utan posten) | 42 av 42 | 6 |
+| Norska havet, fred och kris, 3 sjömil | 14 av 14 | 34 |
+
+Före rättelserna: 1 av 23. En fara tar kaptenen till centralen, och på åtta sjömil i Karibien och Norska havet kom den nästan alltid före målet
+(24 av 24, frön 970–981). Stabens egna mål i Karibien, kris och krig: mål som går 174 val, 121 nej genast (de går ifrån oss), 34 fara, framme 16 av 18
+utan fara; fasta platser 168 val, 148 fara, framme 12 av 12. Val om igen när vi redan är framme räknas inte.
+
+**Möteskursen** (posten, fraktfartyget i Karibiens kris, frön 950–973, 9 spel med uppgiften): kursorder före bilden 67 ⇒ 23, bilden tagen i 9 av 9 som förut.
+
 ## De spelade passen
 
 `passet.py` (V4, 2026-12-23) låter botar gå igenom ett pass, eller hela vägen Barents–Clyde genom båda (`pass=hela`). Körs lokalt eller i Actions

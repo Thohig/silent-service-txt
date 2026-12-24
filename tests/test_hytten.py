@@ -534,6 +534,16 @@ def test_sokbenet_och_girarna_far_nej_pa_vag_till_malet(g, monkeypatch, role, di
     assert (why["why"] == "directive") if directive else why is None
 
 
+def test_botten_far_nej_pa_vag_till_malet_om_ingen_jagar_oss(g, monkeypatch):
+    to_post(g, monkeypatch)
+    assert suggest(g, "navigator", "botten", Level.ESCAPE)["why"] == "goal"
+    monkeypatch.setattr(type(g.knowledge), "hunted", lambda self, now: True)
+    assert suggest(g, "navigator", "botten", Level.ESCAPE) is None
+    monkeypatch.undo()
+    xo(g).spool = None
+    assert suggest(g, "navigator", "botten", Level.ESCAPE) is None
+
+
 def test_uppdragets_egen_vag_far_ja_men_inte_nar_kaptenen_valt_en_annan_plats(g, monkeypatch):
     to_post(g, monkeypatch)
     assert suggest(g, "officer", "kurs 090", Level.MISSION) is None
