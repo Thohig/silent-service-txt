@@ -7,7 +7,8 @@ Användning (från repots rot):
     uv run python kalibrering/matning_ci.py sändningar [samma argument]     # i Actions, ett frö per jobb
 
 Havet som på servern med en kapten (`varld.epoch_game`), en ja-bot. `sällan`: bara det besättningen föreslår (den vanliga kaptenen).
-`ofta`: en kort rapport var 45:e minut, och ja till rådet att lämna platsen. `platsen`: hela rapporten lika ofta, men han ligger kvar
+`ofta`: en kort rapport var 45:e minut, och ja till rådet att lämna platsen. `platsen`: lika många, men hela rapporten tre
+gånger med tio minuter emellan och sedan ett längre uppehåll, och han ligger kvar
 och säger nej till allt som flyttar båten tills fienden har henne. Ingen sänder medan fienden har båten; radiomannens fråga får ja.
 `fiende=före`: pejlplatsen räknas aldrig (`WorldTheatre._spot`), som före RA5; samma frön, så spelen är lika fram till den första.
 
@@ -38,6 +39,7 @@ from sim.geo import distance  # noqa: E402
 SEAS, PHASES = ("karibien", "clyde", "nord3", "norska"), ("fred", "kris", "krig")
 CAPTAINS, ENEMIES = ("sällan", "ofta", "platsen"), ("före", "efter")
 FIRST_S, EVERY_S = 30 * 60, 45 * 60
+BURST, BURST_S = 3, 10 * 60
 NEAR_NM, GONE_S = 5.0, 15 * 60
 SPOT = campaign.WorldTheatre._spot
 
@@ -47,7 +49,7 @@ class Sender(Captain):
 
     def __init__(self, how: str):
         super().__init__("ja")
-        self.how, self.next_t, self.sent = how, FIRST_S, False
+        self.how, self.next_t, self.sent = how, FIRST_S, 0
 
     def step(self, g) -> None:
         t = g.now - self.start
@@ -73,9 +75,10 @@ class Sender(Captain):
         if g.boat.sys.transmit_until <= g.now and g.active_question() is None:
             self.next_t = t + 300                   # nekad (is ovanför): försök igen
             return
-        self.sent, self.next_t = True, t + EVERY_S
+        self.sent, self.next_t = self.sent + 1, t + EVERY_S
         if self.how == "platsen":
             g.command("fart 2")
+            self.next_t = t + (BURST_S if self.sent % BURST else BURST * EVERY_S - (BURST - 1) * BURST_S)
 
 
 class Near:
