@@ -226,6 +226,19 @@ def test_the_epochs_end_and_a_patrol_the_staff_called_home():
     assert s["outcome"] == "patrol_done" and not f["forlust"] and f["ledde"], text
 
 
+@pytest.mark.parametrize("key", ["clyde", "nord3", "norska", "karibien"])
+def test_the_text_never_says_unseen_only_the_facit_does(key):
+    """L4 (granskningen av utläggning 7): "oupptäckta" stod över "En jagare fick eko på B-98"."""
+    from sim.epok import CRISIS, PEACE, WAR
+    from sim.scenario.varld import _outcomes
+    for sc in world_patrol_room(random.Random(1), AREAS[key], boats=2, epoch=True):
+        for phase in (PEACE, CRISIS, WAR):
+            sc.world.epoch.phase = phase
+            text = sc.world.epoch.debrief(sc, "patrol_done", {})["text"]
+            assert "oupptäckt" not in text and "undervattensläge" in text
+    assert not any("oupptäckt" in t for t in _outcomes("havet", "B-1", AREAS[key]).values())
+
+
 def test_grounding_is_told_with_the_speed_it_came_in_at():
     w, games, _ = _sea()
     g = games[0]

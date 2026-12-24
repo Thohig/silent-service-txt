@@ -470,6 +470,48 @@ def test_nar_starpom_ringer(g, ring, kind, level, rings):
     assert g.status().notes                 # lappen ligger där i alla fall
 
 
+def telegram(g, phase=None, tasks=None, **fleet):
+    """Ett telegram från staben, som radion lägger det i kunskapen."""
+    from sim.radiogram import RadioMessage
+    from sim.world_map import FleetWord
+    g.station(RadioStation).relayed(RadioMessage("FRÅN HUVUDSTABEN.", {} if tasks is None else {"tasks": tasks},
+                                                 world=None if phase is None else FleetWord(phase, **fleet)), via="vlf")
+
+
+@pytest.mark.parametrize("ring", ["fara", "örlog"])
+@pytest.mark.parametrize("phase,recalled,rings", [("krig", False, True), ("avtal", False, True), (None, True, True), (None, False, False),
+                                                  ("kris", False, False)])
+def test_vandpunkten_och_hemkallelsen_ringer_alltid(g, ring, phase, recalled, rings):
+    """S6 (granskningen av utläggning 7): med `direktiv ring fara` blev kriget en lampa, och tiden gick vidare i 60×."""
+    for order in ("gå hytten", f"direktiv ring {ring}", "tid till kontakt"):
+        g.command(order)
+    run(g, 5)
+    assert g.time_scale == 60
+    g.scenario.escape_task = "ut"
+    telegram(g, phase, ("ut",) if recalled else None)
+    run(g, 12)
+    assert (g.status().phone == "ring") == (rings or ring == "örlog")
+    assert g.time_scale == (1 if rings or ring == "örlog" else 60)
+    assert [t for _, t in xo(g).notes].count("Telegram från staben, mottagning nummer 1.") == 1
+
+
+@pytest.mark.parametrize("phase", ["krig", "avtal"])
+def test_ett_telegram_om_en_kamrat_ringer_inte_som_vandpunkten(g, phase):
+    """Stabens telegram om båtarna i andra hav har alltid läget med sig: efter krigsutbrottet ringde vart och ett."""
+    from sim.world_map import FleetBoat
+    for order in ("gå hytten", "direktiv ring fara", "tid till kontakt"):
+        g.command(order)
+    run(g, 5)
+    telegram(g, phase, boats=(FleetBoat("B-77", "clyde"),))
+    telegram(g, phase, gone=("B-77",))
+    run(g, 12)
+    assert g.status().phone != "ring" and g.time_scale == 60
+    assert sum("Telegram från staben" in t for _, t in xo(g).notes) == 2
+    telegram(g, phase)                      # vändpunkten själv ringer också om ett sådant telegram hann före
+    run(g, 12)
+    assert g.status().phone == "ring" and g.time_scale == 1
+
+
 def test_uppgiften_slutar_i_centralen_och_resten_star_kvar(g):
     g.command("gå hytten")
     g.command("direktiv patrullera")
@@ -727,6 +769,60 @@ def test_en_tillfallig_gir_avslutar_inte_valet(g, monkeypatch, directive):
     run(g, 5)
     assert said(g, "cabin.reached")[0].data["what"] == "goal" and g.time_scale == 1
     assert distance(nav.est_x, nav.est_y, x, y) < 0.5
+
+
+@pytest.mark.parametrize("directive", [False, True])
+@pytest.mark.parametrize("paused", [False, True])
+def test_hemkallelsen_avslutar_valet_och_kursen_hem_far_ja(g, monkeypatch, directive, paused):
+    """S6: starpom avslog kursen hem gång på gång, för att målet i `tid till målet` låg åt ett annat håll."""
+    to_post(g, monkeypatch, directive=directive, task=directive)
+    if paused:
+        xo(g)._pause_spool()
+    if not directive:
+        assert suggest(g, "navigator", "kurs 180", Level.MISSION)["why"] == "goal"
+    g.scenario.escape_task = "ut"
+    telegram(g, tasks=("ut",))
+    run(g, 1)
+    assert xo(g).spool is None and g.time_scale == 1
+    assert suggest(g, "navigator", "kurs 180", Level.MISSION) is None
+    run(g, 5)
+    assert "kallat hem" in said(g, "cabin.reached")[0].text
+    g.command("kurs 180", by="starpom")
+    run(g, 120)
+    assert g.boat.state.ordered_course == 180           # och direktivet för oss inte tillbaka till posten
+    g.command("kurs mot Posten")                        # väljer kaptenen ett mål efteråt gäller det
+    g.command("tid till målet")
+    run(g, 5)
+    assert xo(g).spool is not None
+
+
+def test_hemkallelsen_sager_varfor_direktivet_slutar(g):
+    for order in ("gå hytten", "direktiv patrullera"):
+        g.command(order)
+    run(g, 5)
+    g.scenario.escape_task = "ut"
+    telegram(g, tasks=("ut",))
+    run(g, 2)
+    notes = [t for _, t in xo(g).notes]
+    assert xo(g).directives.task is None and "Staben har kallat hem oss. Direktivet är avslutat, vi håller kursen." in notes
+    assert not any("ingen post" in t for t in notes)
+
+
+def test_en_aldre_sparfil_efter_hemkallelsen_behaller_direktivet(g):
+    """Fältet `_recall_seen` fanns inte: ett direktiv som gavs efter hemkallelsen ströks första sekunden."""
+    from sim.game import Game
+    from sim.state import load, save
+    g.scenario.escape_task = "ut"
+    telegram(g, tasks=("ut",))
+    for order in ("gå hytten", "direktiv patrullera"):
+        g.command(order)
+    run(g, 5)
+    assert g.recalled() and xo(g).directives.task == "area"
+    del xo(g)._recall_seen
+    old = load(save(g))
+    assert isinstance(old, Game) and "_recall_seen" not in vars(xo(old))
+    run(old, 5)
+    assert xo(old).directives.task == "area" and not any("kallat hem" in t for _, t in xo(old).notes)
 
 
 def test_kaptenens_egen_kurs_avslutar_valet(g, monkeypatch):

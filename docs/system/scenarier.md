@@ -546,7 +546,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Händelser från två kaptener, eller tre händelser, inom ett dygn och sedan läget ändrades ger krisen eller kriget i förtid.
   Ett enda skott eller en enda sänkning gör det aldrig, och spelarna tippar högst ett steg per dygn (världstid). Händelserna i
   alla haven räknas ihop: samma spelare i två hav är en kapten, och det är också två nycklar från samma nät. Självförsvar
-  räknas inte (`Epoch.defended`), och inte en båt som ingen kapten har haft. Telegrammet säger att skarpa skott fallit, inte vem. Kommer läget i
+  räknas inte (`Epoch.defended`; ett skott före angreppet är inget självförsvar, `_defending`), och inte en båt som ingen kapten har haft. Telegrammet säger att skarpa skott fallit, inte vem. Kommer läget i
   förtid flyttas dess händelser tillsammans i hela dygn (`Epoch._schedule`): ordningen, avstånden och klockslagen är kalenderns.
   *Övningsladdningarna* (B1): i fred och kris fäller jagarna bara signaler om att gå upp. En båt som ligger uppe med en jagare
   framme (inom 2 nm, som ser den och inte skjuter; högst en gång per uppstigning) inom en timme efter en sådan nära sig, utan att ha skjutit skarpt det senaste dygnet (inte heller i

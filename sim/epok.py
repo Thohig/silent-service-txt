@@ -178,6 +178,7 @@ class Epoch:
     incidents: list[Incident] = field(default_factory=list)
     captains: dict[str, str] = field(default_factory=dict)  # båtens id → kaptenen (servern; ett nummer)
     attacked: dict[str, int] = field(default_factory=dict)  # båtens id → när den senast angreps skarpt
+    attacked_from: dict[str, int] = field(default_factory=dict)     # … och det första angreppet i samma följd
     peace_shots: dict[str, int] = field(default_factory=dict)   # båten som skjutit skarpt mot ordern → när
     signalled: dict[str, int] = field(default_factory=dict)     # båtens id → senaste övningsladdningen nära den (B1)
     calms: list[dict[str, Any]] = field(default_factory=list)   # {t, boat}: båtar som gått upp på signalerna
@@ -309,7 +310,15 @@ class Epoch:
 
     def hit(self, boat_id: str, t: int) -> None:
         """Båten angreps med skarpa vapen (`weapons`): dess skott är självförsvar en tid framåt."""
+        if boat_id not in self.attacked or t - self.attacked[boat_id] > DEFENCE_S:
+            self.attacked_from[boat_id] = t
         self.attacked[boat_id] = t
+
+    def _defending(self, boat_id: str | None, t: int) -> bool:
+        """Var båten nyss skarpt angripen då? Från det första angreppet i en följd till `DEFENCE_S` efter det senaste: ett
+        skott före det första är inget självförsvar, men ett mellan två angrepp är det (`step` ser skotten var tionde sekund)."""
+        last = self.attacked.get(boat_id)
+        return last is not None and self.attacked_from.get(boat_id, t) <= t <= last + DEFENCE_S
 
     def went_up(self, world: World, boat_id: str) -> None:
         """En jagare är framme vid båten i ytläge och skjuter inte (`enemy.DestroyerAI._against_surfaced`, varje sekund;
@@ -326,9 +335,9 @@ class Epoch:
             self.calms.append({"t": world.time, "boat": boat_id})
 
     def _signalled(self, boat_id: str | None, t: int) -> bool:
-        s, hit = self.signalled.get(boat_id), self.attacked.get(boat_id)
+        s = self.signalled.get(boat_id)
         # (en ny laddning kan falla mellan skottet och nästa `step`)
-        return s is not None and -STEP_SLACK_S <= t - s <= SIGNALLED_S and (hit is None or t - hit > DEFENCE_S)
+        return s is not None and -STEP_SLACK_S <= t - s <= SIGNALLED_S and not self._defending(boat_id, t)
 
     def _watch(self, world: World, theatre: WorldTheatre) -> None:
         """Skotten och sänkningarna sedan sist. I krig bara till världen (lobbyn säger de andra haven det): inget av dem är
@@ -364,8 +373,7 @@ class Epoch:
             v.id not in self._seen
 
     def _defence(self, v: Torpedo) -> bool:
-        hit = self.attacked.get(v.owner_id)
-        return hit is not None and v.launch_t - hit <= DEFENCE_S
+        return self._defending(v.owner_id, v.launch_t)
 
     def broke_peace(self, world: World, boat_id: str) -> bool:
         """Har båten skjutit skarpt mot ordern, också ett skott som `step` inte hunnit räkna? Ändrar inget (servern

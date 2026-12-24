@@ -181,6 +181,22 @@ def test_the_pass_hears_the_turning_point_but_not_the_days():
     assert [m.world.phase for m in th.urgent(w, games[0].boat)] == [AGREEMENT]
 
 
+@pytest.mark.parametrize("phase", [WAR, AGREEMENT])
+def test_the_turning_point_rings_in_the_cabin_also_in_a_pass_and_with_only_danger(phase):
+    """S6: `direktiv ring fara` och tiden på 60×: telefonen ringer, och tiden går i 1×."""
+    from passet import pass_game
+    g = pass_game("giuk", 1, "ut", phase=CRISIS)
+    for order in ("starpom har befälet", "gå hytten", "direktiv ring fara", "tid till kontakt"):
+        g.command(order)
+        for i in range(10):
+            g.tick()
+    assert g.time_scale == 60
+    g.world.epoch._begin(g.world, g.scenario.theatre, phase, [])
+    for i in range(25):
+        g.tick()
+    assert g.status().phone == "ring" and g.time_scale == 1
+
+
 def test_nobody_sings_while_they_are_after_us(monkeypatch):
     sea, games, th = _sea("norska", seed=8)
     w, out = sea.world, _hear(games)

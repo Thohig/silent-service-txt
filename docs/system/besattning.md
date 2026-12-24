@@ -247,7 +247,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `stopped_t`) ligger vi kvar tills han ger en fart eller en försiktighet, och en lapp säger det. Rådet om väntläget säger starpom nej till, och
   varför ("Vi håller undan, enligt ert direktiv."); låg vi redan där när direktivet gavs, eller på botten, ligger vi kvar tills besättningens
   råd tar oss därifrån. På väg ned höjer `normal` och `snabb` farten en gång, när vi är nere (`DIVING_M`), inte ett steg per meter.
-  `ring fara` ringer ändå för tidsgränsen och sambandet (`ALWAYS_RINGS`).
+  `ring fara` ringer ändå för tidsgränsen, sambandet, och telegrammen om kriget, överenskommelsen och hemkallelsen (`ALWAYS_RINGS`,
+  `_telegram_watch`): tiden går då i 1×. Hemkallelsen avslutar också `tid till målet` och direktiven `posten` och `patrullera` (`_recall_watch`), så att kursen hem får ja.
   *Skrivbordet* (`web/client/src/vyer/skrivbord.ts`, också mobilens flik Hytten): ordern, direktiven, tiden, lapparna, telefonen, och knappar för
   rapporten, uppdrag, byta hav, telegrammen, loggboken, sjökortet och världskartan. Varje knapp är en skriven order. Inte eld, periskop, radar
   eller mätarna; en skriven order rings till starpom och han behåller befälet.
@@ -302,10 +303,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (låstakten räknar den inte, `Room.scale` inte heller); platsen heter då `vila`. Kaptenen som kommer tillbaka
   (`Seat.connect`) läggs in där båten låg (`Sea.wake`), eller på närmaste säkra plats om ett fientligt fartyg eller
   en annan båt är närmare än 4 nm (`RETURN_CLEAR_NM`; ringar om en sjömil ut till 20, 16 bäringar, vatten 20 m djupare
-  än båten går), och starpom lämnar över med lägesrapporten (`xo.handback`). Flytten är starpoms gång dit: båtens spel
+  än båten går; en båt på botten ligger kvar, och måste den undan för ett fartyg har den lättat, `Sea._depth`, men med läckvatten ombord ligger den kvar också då, `_waterlogged`), och starpom lämnar över med lägesrapporten (`xo.handback`). Flytten är starpoms gång dit: båtens spel
   får `Relocated` (dx, dy), navigatörens bestick följer med (felet som förut) och blir osäkrare som för gången i 5 kn
-  (`RELOCATE_KN`: σ + 0,1 nm per flyttad sjömil, nytt spår på kortet), och lägesrapporten säger hur långt och i vilken
-  kurs. Rummets överlämning när kaptenen loggat ut ges med `by=BY_ROOM`: tyst (ingen `xo.took` som ligger kvar till
+  (`RELOCATE_KN`: σ + 0,1 nm per flyttad sjömil, nytt spår på kortet), och lägesrapporten säger hur långt, i vilken
+  kurs och varför (`Relocated.why`, `lifted`). Rummets överlämning när kaptenen loggat ut ges med `by=BY_ROOM`: tyst (ingen `xo.took` som ligger kvar till
   återkomsten) och ingen inmatning (`last_command_t`). Målen och staben räknar båtarna med de vilande
   (`World.all_boats`): världspatrullen slutar inte medan en båt som inte kallats hem vilar, duellens utfall gäller båda,
   och stabens telegram och beredskapens meddelanden väntar på den som vilar (inga uppgifter avgörs eller ges medan den

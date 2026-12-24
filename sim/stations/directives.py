@@ -86,8 +86,8 @@ DIVING_M = 5                    # så långt kvar till det beordrade djupet: vi 
 TASK_WORDS = {"post": "till posten", "area": "patrullera här", "evade": "håll undan", None: "håll kursen"}
 CARE_WORDS = {"quiet": "tyst", "normal": "normal", "fast": "snabb"}
 RING_WORDS = {"contacts": "varje kontakt", "warships": "örlogsfartyg", "danger": "bara fara"}
-# det som ringer också när kaptenen bara vill bli ringd vid fara: fristerna i ordern
-ALWAYS_RINGS = frozenset({"time", "window"})
+# det som ringer också när kaptenen bara vill bli ringd vid fara: fristerna i ordern, och telegrammen om vändpunkten och hemkallelsen
+ALWAYS_RINGS = frozenset({"time", "window", "turned"})
 REFUSED = {
     "post": "Ordern har ingen post att gå till.",
     "follow": "Vi har ingen kontakt med {designation}.",

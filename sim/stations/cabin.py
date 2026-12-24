@@ -100,6 +100,7 @@ phrases.register({
         "clock": f"Klockan är snart {d.get('clock')}.",
         "goal": f"Vi är strax framme vid {d.get('name')}.",
         "goal_off": f"Vi går inte längre mot {d.get('name')}.",
+        "goal_recalled": f"Staben har kallat hem oss. Vi går inte längre mot {d.get('name')}.",
         "goal_missed": f"Vi kommer inte närmare {d.get('name')} på den här kursen.",
         "contact": f"Vi har en ny kontakt, {d.get('name')}.",
         "window_passed": f"Sambandstiden {d.get('clock')} är passerad.",

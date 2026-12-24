@@ -31,6 +31,11 @@ class FleetWord:
     boats: tuple[FleetBoat, ...] = ()
     gone: tuple[str, ...] = ()
 
+    @property
+    def about_phase(self) -> bool:
+        """Beskedet om läget självt (`WorldTheatre._crisis_message`), inte ett om båtarna, som alltid har läget med sig."""
+        return self.phase is not None and not self.boats and not self.gone
+
 
 @dataclass
 class WorldPicture:
