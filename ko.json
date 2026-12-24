@@ -18,6 +18,9 @@
   }
  },
  "svar": {},
- "ledare": null,
+ "ledare": {
+  "vem": "49017049",
+  "slag": 0
+ },
  "pagar": null
 }
