@@ -232,7 +232,10 @@ def suggestion_why(why: dict | None) -> str:
     if not why:
         return ""
     phrase = phrases.PHRASES.get(why["type"])
-    return _ADDRESS.sub("", phrase(why["data"])).strip() if phrase else ""
+    try:
+        return _ADDRESS.sub("", phrase(why["data"])).strip() if phrase else ""
+    except KeyError:                    # en fras som behöver ordern (`_why_of` tar bort den): hellre inget citat än ett stoppat hav
+        return ""
 
 
 def _quoted(d: dict) -> str:
@@ -697,6 +700,8 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
                     "rapport" in self.game.knowledge.order_tasks:
                 self._wake("question", {"kind": "window", "clock": report.data.get("clock", "")})
             return True
+        if report.type == "order.did_you_mean":
+            return False                # svaret på kaptenens egen felstavade order: han läser det, ingen ringer om det
         self._wake("danger" if report.alarm else "question",
                    {"kind": "suggestion", "who": report.speaker.split(" (")[0],
                     "proposed": order, "why": _why_of(report)})
