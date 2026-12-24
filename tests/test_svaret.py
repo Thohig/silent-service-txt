@@ -1,6 +1,8 @@
 """Vad en rapport leder till (RA1, RA2: `sim/svaret.py`, `sim/foljder.py`, `sim/stations/radio/confirm.py`)."""
 import json
 import math
+import re
+from pathlib import Path
 
 import pytest
 from test_samarbete import _pair_sea
@@ -10,6 +12,7 @@ from sim import en, foljder, medbatar, phrases, svaret
 from sim.dispatch import ReportedContact, ReportedConvoy, SentReport
 from sim.epok import CRISIS, PEACE, WAR
 from sim.game import Game
+from sim.goals import report_summary
 from sim.overfart import LEGS
 from sim.ownship import boat_name
 from sim.reports import Quality
@@ -42,7 +45,7 @@ def _report(th, w, g, contacts=(), convoy=None, events=(), kind="full"):
     s = g.boat.state
     r = SentReport(w.time, kind, (s.x, s.y, 0.3), tuple(contacts), convoy, events, number=len(sent) + 1)
     w.mission.setdefault("reports", []).append(r)
-    w.mission["report_truth"].append({"boat": g.boat.id, "t": w.time, "pos": (s.x, s.y, 0.3), "contacts": []})
+    w.mission["report_truth"].append({"boat": g.boat.id, "t": w.time, "pos": (s.x, s.y, 0.3), "own_err_nm": 0.0, "contacts": []})
     g.station(RadioStation).sent.append(r)
     th._reads_reports(w)
     return r
@@ -66,6 +69,31 @@ def _on(what="transportfartyg, amerikansk", q=GOD, convoy=False, **kw):
     else:
         r = _report(th, w, g, [_contact(w, at, what, q)])
     return sea, games, th, at, r
+
+
+# ------------------------------------------------------------------ slutrapporten läser samma rader
+def test_the_final_report_reads_a_report_written_by_hand():
+    """Raden utan `own_err_nm` fällde slutet (KeyError i `goals.report_summary`): bara prov som skrev raden själva, aldrig radion."""
+    sea, games, th, at, r = _on()
+    w, g = sea.world, games[0]
+    s = report_summary(w, [], 600, boat=g.boat.id)
+    assert s["reports"] == 1 and s["own_err_nm"] == 0.0
+
+
+@pytest.mark.parametrize("kind", ["full", "short", "contact", "area", "move", "task"])
+def test_the_radio_writes_the_whole_row_for_every_kind_of_report(kind):
+    """Radion är den enda i spelet som skriver `report_truth`, och varje slags rapport har det slutrapporten läser."""
+    sea, games, th = _pair_sea()
+    w, g = sea.world, games[0]
+    s = g.boat.state
+    r = SentReport(w.time, kind, (s.x + 0.4, s.y, 0.3), (_contact(w, (s.x, s.y)),) if kind in ("full", "contact") else (), number=1)
+    row = g.station(RadioStation)._truth_of(r)
+    assert row["own_err_nm"] == pytest.approx(0.4) and row["boat"] == g.boat.id and isinstance(row["contacts"], list)
+    w.mission["report_truth"] = [row]
+    assert report_summary(w, [], 600, boat=g.boat.id)["own_err_nm"] == pytest.approx(0.4)
+    root = Path(svaret.__file__).parent
+    writers = [f.name for f in root.rglob("*.py") if re.search(r"""setdefault\("report_truth"|\["report_truth"\]\.append""", f.read_text())]
+    assert writers == ["station.py"]
 
 
 # ------------------------------------------------------------------ regeln
