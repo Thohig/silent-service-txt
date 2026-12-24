@@ -28,6 +28,7 @@ describe("färgernas värden", () => {
   const ljusa = block(":root");
   const morka = block("body[data-farger=morka]");
   const rott = block("body.rott");
+  const rottDator = block("body.rott:not(.telefon)");      // de svagaste texterna höjda på datorn (GR1)
 
   it("de mörka och rött ljus sätter varje färg som de ljusa har, och inget annat", () => {
     const namn = fargnamn(ljusa.namn);
@@ -61,6 +62,25 @@ describe("färgernas värden", () => {
     }
   });
 
+  it("de svagaste texterna i rött ljus är minst 4,5:1 mot varje yta de står på, och fortfarande röda (GR1)", () => {
+    const kanaler = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const ljus = (h: string) => {
+      const [r, g, b] = kanaler(h).map((c) => { const x = c / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const kontrast = (a: string, b: string) => { const [x, y] = [ljus(a), ljus(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
+    const ytor: Record<string, string[]> = { k: ["--k-papper"], s: ["--s-skarm"], r: ["--r-papper"], p: ["--p-vatten", "--r-papper"], t: ["--r-papper"],
+      c: ["--c-vagg", "--c-urtavla"], h: ["--h-vagg"], ut: ["--panel"], stampel: ["--papper"], remsa: ["--remsa-falt"], blek: ["--papper", "--falt", "--panel"], dim: ["--papper", "--falt", "--panel"] };
+    expect(rottDator.namn.size).toBeGreaterThan(20);
+    for (const [namn, farg] of rottDator.namn) {
+      const [r, g, b] = kanaler(farg);
+      expect(r! > 1.4 * g! && r! > 1.4 * b!, `${namn} är röd`).toBe(true);
+      for (const yta of ytor[/^--([a-z]+)/.exec(namn)![1]!]!) {
+        expect(kontrast(farg, rott.namn.get(yta)!), `${namn} på ${yta}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it("regexen känner igen färger och inget annat", () => {
     for (const v of ["#fff", "rgba(0,0,0,.5)", "white", "color-mix(in srgb, red, blue)", "oklch(0.5 0.1 30)"]) expect(FARG.test(v), v).toBe(true);
     for (const v of ["var(--hot)", "white-space: nowrap", "inherit", "border-collapse"]) expect(FARG.test(v), v).toBe(false);
@@ -77,7 +97,10 @@ describe("färgernas värden", () => {
       for (const f of ["ljusa", "morka"] as const) {
         sattFarger(document.body, f);
         document.body.classList.add("rott");
-        for (const [k, varde] of rott.namn) expect(v(k), `${f} ${k}`).toBe(varde);
+        for (const [k, varde] of rott.namn) expect(v(k), `${f} ${k}`).toBe(rottDator.namn.get(k) ?? varde);
+        document.body.classList.add("telefon");              // telefonens röda ljus är som det var
+        for (const [k, varde] of rott.namn) expect(v(k), `telefon ${f} ${k}`).toBe(varde);
+        document.body.classList.remove("telefon");
         document.body.classList.remove("rott");
         expect(v("--papper"), f).toBe((f === "morka" ? morka : ljusa).namn.get("--papper"));
       }
@@ -91,9 +114,9 @@ describe("färgernas värden", () => {
     expect(block("body[data-kort=morka]:not(.rott) .kortfarg").namn).toEqual(k(morka.namn));
   });
 
-  it("ingen regel utanför de fem blocken skriver en färg själv", () => {
+  it("ingen regel utanför de sex blocken skriver en färg själv", () => {
     let resten = CSS;
-    for (const v of [":root", "body[data-farger=morka]", "body.rott", "body[data-kort=ljusa]:not(.rott) .kortfarg",
+    for (const v of [":root", "body[data-farger=morka]", "body.rott", "body.rott:not(.telefon)", "body[data-kort=ljusa]:not(.rott) .kortfarg",
       "body[data-kort=morka]:not(.rott) .kortfarg"]) {
       const i = resten.indexOf(`${v} {`);
       resten = resten.slice(0, i) + resten.slice(resten.indexOf("}", i) + 1);

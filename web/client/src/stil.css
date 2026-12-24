@@ -232,6 +232,27 @@ body.rott {
   --stampel-sarskild: #ffc8b8; --stampel-sarskild-falt: #5a1a14;
 }
 
+/* rött ljus på datorn: de svagaste texterna minst 4,5:1 mot sin bakgrund (GR1, uppmätt), i två steg så att det dämpade
+   fortfarande är svagare än det vanliga. Bara text: urtavlornas ringar, linjerna och vattenfallets spår är som ovan */
+body.rott:not(.telefon) {
+  --blek: #c8665a; --dim: #d07064; --stampel-tjanst: #c8665a; --remsa-under: #d8776a;
+  --k-axel: #c8665a; --k-lod: #c8665a; --k-handel: #c8665a; --k-is: #c8665a; --k-vrak: #c8665a;
+  --k-blyerts: #d8776a; --k-baring: #d07064; --k-solfjader: #d07064;
+  --r-dim: #c8665a; --r-linje: #d07064; --t-ok: #d07064; --t-av: #c8665a;
+  --p-axel: #c8665a; --p-periskop: #c8665a; --p-kortbotten: #c8665a; --p-not: #c8665a; --p-is-tunn: #c8665a;
+  --p-yta: #d07064; --p-kabel: #d07064; --p-skikt: #d07064; --p-is-tjock: #d07064; --p-ping: #d07064; --p-boj: #d07064; --p-ovrigt: #d07064;
+  --c-namn: #cc6a5e; --c-tal: #c8665a; --h-dim: #cc6a5e; --ut-remstext: #cc6a5e;
+  --s-q0-text: #f0503e;   /* sonarens ord "dålig"; spåret på skärmen är som ovan */
+}
+body.rott:not(.telefon) .sonar :is(svg, .sonarrader, .forklaring) { --s-axel: var(--k-axel); --s-tid: var(--k-axel); --s-civil: var(--k-axel);
+  --s-ofarlig: var(--k-axel); --s-tappad: var(--k-axel); --s-van: var(--dim); --s-ping: var(--dim); --s-boj: var(--dim); --s-ovrigt: var(--dim); --s-q0: var(--s-q0-text); }
+body.rott:not(.telefon) .sonar svg text.dampad, body.rott:not(.telefon) .sonar svg .dampad text { opacity: 1; }
+body.rott:not(.telefon) .sonarrader tr:is(.neutral, .tappad) { opacity: 1; }
+body.rott:not(.telefon) .kortet text.blek { opacity: 1; color: var(--k-axel); }
+body.rott:not(.telefon) .kortet .s-contour_label { color: var(--k-axel); }
+body.rott:not(.telefon) svg.kortet .k-siffra { fill: var(--k-axel); }
+body.rott:not(.telefon) svg.kortet .k-ros { opacity: 1; }
+
 /* ---- sjökortets färger för sig (spelarens val, "sjökort ljust/mörkt"): samma värden som spelets kort; utan val
    följer kortet spelets färger, och rött ljus ligger ovanpå (därför :not(.rott)) ---- */
 body[data-kort=ljusa]:not(.rott) .kortfarg {
