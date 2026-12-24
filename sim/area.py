@@ -556,7 +556,7 @@ READINESS_HALF_LIFE_S = 6 * 3600    # beredskapen halveras på så lång tid uta
 READINESS_QUIET_S = 3 * 3600        # … och efter så många lugna timmar fortare, mot golvet (2026-12-20: förut stannade
 READINESS_QUIET_HALF_LIFE_S = 90 * 60   # den kring 3,5 hela andra halvan av dygnet)
 READINESS_MAX = 5.0
-EVIDENCE_EASE = 0.85              # ett lugnande bevis (RA4) sänker beredskapen till så stor del
+EVIDENCE_EASE = 0.85              # ett lugnande bevis (RA4) sänker det som är över golvet till så stor del
 FAR_RISE, FAR_CAP = 0.5, 1.4      # striden i världens andra hav (V1): under `campaign.NOTICE_AT[0]`, där patrullerna pingar
 FAR_RISES = {"annat hav": FAR_RISE, "skärper": FAR_RISE / 2}      # … och ett skärpande bevis (RA4)
 RISE = {                            # så mycket stiger den för varje tecken på oss
@@ -605,7 +605,10 @@ class Readiness:
 
     def ease(self, t: int) -> None:
         """Ett lugnande bevis (RA4, `bevis.py`): det som är över golvet blir lite mindre. Tiden för lugnet flyttas inte."""
-        self.level, self.far = self.level * EVIDENCE_EASE, self.far * EVIDENCE_EASE
+        own = self._own(t)
+        if own > self.floor:                    # `level` gällde vid `self.t`, och klingar av till det vi vill ha nu
+            self.level *= (self.floor + (own - self.floor) * EVIDENCE_EASE) / own
+        self.far *= EVIDENCE_EASE
         self.log.append((t, "lugnar", round(self.at(t), 3)))
 
     def rise(self, t: int, why: str, times: int = 1) -> float:

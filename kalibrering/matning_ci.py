@@ -19,7 +19,7 @@ Användning (från repots rot), samma argument som `varld.py`:
       [medbatar=0,3]                                         # medbåtarna (M10.3), `kalibrering/medbatar.py`
   uv run python kalibrering/matning_ci.py passet [pass=bjorno|giuk|hela] [håll=ut,in] [skede=fred,kris,krig] [botar=…] [frön=1-16] \
       [skadad=1] [namn=…]                                    # passen mellan haven (V4), `kalibrering/passet.py`
-  uv run python kalibrering/matning_ci.py krislaget [hav=…] [skede=…] [timmar=8] [kaptener=6] [frön=1-8] [namn=…]   # RA3 och RA4 med och utan
+  uv run python kalibrering/matning_ci.py krislaget [hav=…] [skede=…] [timmar=8] [kaptener=6] [medbatar=0] [frön=1-8] [namn=…]   # RA3 och RA4 med och utan
   uv run python kalibrering/matning_ci.py kontroll [scenarier=kuba,…] [frön=N] [namn=…]    # `kontroll.py` mot baslinjen, ett jobb
   uv run python kalibrering/matning_ci.py hämta <namn>      # rapporten från en gren som ligger kvar
   Alla lägen: behåll=1 (grenen får ligga kvar)
@@ -133,7 +133,10 @@ def crisis_plan(config: dict) -> dict[str, str]:
     captains = config.get("kaptener", 6)
     if captains not in range(1, 9):
         raise SystemExit(f"kaptener {captains!r}: 1–8")
-    args = [f"timmar={hours:g}", f"kaptener={captains}"]
+    crew = config.get("medbatar", 0)
+    if crew not in range(0, 7) or captains + crew > 8:
+        raise SystemExit(f"medbatar {crew!r}: 0–6, och högst åtta båtar i havet")
+    args = [f"timmar={hours:g}", f"kaptener={captains}", f"medbatar={crew}"]
     for k, allowed in CRISIS_ARGS.items():
         v = config.get(k, list(allowed))
         if not v or any(x not in allowed for x in v):
@@ -377,10 +380,10 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
         return config, name
     if rest[:1] == ["krislaget"]:
         o = dict(x.split("=", 1) for x in rest[1:])
-        if set(o) - {*CRISIS_ARGS, "timmar", "kaptener", "frön"}:
-            raise SystemExit(f"krislaget: {', '.join(CRISIS_ARGS)}, timmar, kaptener, frön och namn=")
+        if set(o) - {*CRISIS_ARGS, "timmar", "kaptener", "medbatar", "frön"}:
+            raise SystemExit(f"krislaget: {', '.join(CRISIS_ARGS)}, timmar, kaptener, medbatar, frön och namn=")
         return {"läge": "krislaget", **{k: o[k].split(",") for k in CRISIS_ARGS if k in o}, "timmar": float(o.get("timmar", "8")), "kaptener": int(o.get("kaptener", "6")),
-                "frön": parse_seeds(o.get("frön", "1-8"))}, name
+                "medbatar": int(o.get("medbatar", "0")), "frön": parse_seeds(o.get("frön", "1-8"))}, name
     if rest[:1] == ["kontroll"]:
         o = dict(x.split("=", 1) for x in rest[1:])
         if set(o) - {"scenarier", "frön"} or not o.get("frön", "1").isdigit():

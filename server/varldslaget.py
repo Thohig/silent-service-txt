@@ -93,7 +93,7 @@ class WorldState:
         self.w = 0
         self.phase = PEACE
         self.steps: list[dict[str, Any]] = []       # {lage, w, batar: [[hav, namn]], skott, sankt}
-        self.events: list[dict[str, Any]] = []      # de som räknas nu: {id, hav, bat, kapten, vikt, skott, sankt, t}
+        self.events: list[dict[str, Any]] = []      # de som räknas nu: {id, hav, bat, kapten, vikt, skott, sankt, t, sist (när den senast växte)}
         self.seen: dict[str, int] = {}              # händelsens id → senaste revisionen
         self.news: dict[str, str] = {}              # havet → id:t på dess senaste skarpa händelse
         self.captains: dict[str, str] = {}          # ägaren (SHA-256) → kaptenens nummer i den här världen
@@ -152,7 +152,8 @@ class WorldState:
         self.steps = [{"lage": str(s["lage"]), "w": int(s["w"]), "batar": [[str(a), str(b)] for a, b in s["batar"]],
                        "skott": int(s["skott"]), "sankt": int(s["sankt"])} for s in raw["steg"]]
         self.events = [{"id": str(e["id"]), "hav": str(e["hav"]), "bat": str(e["bat"]), "kapten": str(e["kapten"]),
-                        **{k: int(e[k]) for k in ("vikt", "skott", "sankt", "t")}} for e in raw["handelser"]]
+                        **{k: int(e[k]) for k in ("vikt", "skott", "sankt", "t")}, "sist": int(e.get("sist", e["t"]))}
+                       for e in raw["handelser"]]
         self.seen = {str(k): int(v) for k, v in raw["mottagna"].items()}
         self.news = {str(k): str(v) for k, v in raw["nyheter"].items()}
         self.captains, self._captain_n = {str(k): str(v) for k, v in raw["kaptener"].items()}, int(raw["kapten_n"])
@@ -419,12 +420,12 @@ class WorldState:
             if known:                               # samma händelse har vuxit: fler skott, eller en träff
                 row = next((x for x in self.events if x["id"] == id), None)
                 if row is not None:
-                    row.update({k: int(e[k]) for k in ("vikt", "skott", "sankt")})
+                    row.update({**{k: int(e[k]) for k in ("vikt", "skott", "sankt")}, "sist": self.w})
                 continue
             if self.phase in (PEACE, CRISIS):
                 self.events.append({"id": id, "hav": key, "bat": str(e["bat"]), "kapten": str(e["kapten"]),
                                     "vikt": max(1, min(HEAVY_WEIGHT, int(e["vikt"]))), "skott": int(e["skott"]),
-                                    "sankt": int(e["sankt"]), "t": self.w})
+                                    "sankt": int(e["sankt"]), "t": self.w, "sist": self.w})
             self.news[key] = id
             self.rev += 1
         for old in list(self.seen)[:-SEEN_KEPT]:
@@ -440,7 +441,7 @@ class WorldState:
         if what != CALM or self.phase not in (PEACE, CRISIS):
             return
         self.calm += 1
-        if strikes(self.calm, self.w, self.struck_w) and (row := struck(((e, e["t"], e["vikt"]) for e in self.events), self.w)) is not None:
+        if strikes(self.calm, self.w, self.struck_w) and (row := struck(((e, e["sist"], e["vikt"]) for e in self.events), self.w)) is not None:
             self.events.remove(row)
             self.calm, self.struck_w = 0, self.w
             self.log("varld", vad="bevis", nummer=self.number, varldstid=self.w, struken=row["id"])

@@ -4,7 +4,7 @@ import json
 from server.varldslaget import WorldState
 from server.omrade import WORLD_AREAS
 from sim import foljder
-from sim.area import FAR_CAP
+from sim.area import EVIDENCE_EASE, FAR_CAP, Readiness
 from sim.bevis import CALM, EVERY_S, EVIDENCE, FOLLOW_UP, SHARP, broadcast
 from sim.epok import CRISIS, CRISIS_W, INCIDENT_GAP_S, PEACE, WAR
 from sim.entities import Vessel
@@ -149,6 +149,61 @@ def test_radio_moscow_mentions_two_proofs_the_same_day_and_never_one():
     assert broadcast(w.epoch, day_began(w.epoch, w.time)) is None
 
 
+def _ship_photo(w, boat, ship="M1"):
+    w.mission.setdefault("ship_photos", []).append({"t": w.time, "q": int(Quality.GOD), "boat": boat.id, "id": ship})
+
+
+def test_a_medbats_photo_does_not_take_the_ship_from_the_captains():
+    """Granskningen: fartyget räknades som använt när bilden togs, också av en medbåt eller i en rapport som inte räknades."""
+    w, games, th, (a, b, c) = _room()
+    w.mission["staff_boats"] = [a.id]
+    _ship_photo(w, a)
+    _sent(w, th, a, 1)
+    assert not w.epoch.evidence
+    _ship_photo(w, b)
+    _ship_photo(w, c)
+    _sent(w, th, b, 1)
+    assert len(w.epoch.evidence) == 1
+    _sent(w, th, c, 1)
+    assert len(w.epoch.evidence) == 1               # samma fartyg en gång
+    w.time += EVERY_S
+    _ship_photo(w, b)
+    _sent(w, th, b, 2)
+    assert len(w.epoch.evidence) == 1
+
+
+def test_radio_moscow_does_not_swing_with_every_proof_and_the_staff_does_not_promise_the_opposite():
+    """Granskningen: inslaget föll bort och kom tillbaka när bevisen vägde jämnt, och radiomannen läste det varje gång."""
+    w, games, th, (a, b, c) = _room()
+    _crisis(w, th)
+    first = []
+    for what in (CALM, CALM, *(SHARP, CALM) * 6):
+        w.time += 60
+        th.weigh(w, what)
+        first.append(moscow(w.epoch, w.time)[0].sv)
+    assert len(set(first[1:])) == 1 and first[0] != first[1]
+    for _ in range(4):
+        th.weigh(w, SHARP)
+    assert "TASS" in moscow(w.epoch, w.time)[0].sv
+    _proof(w, th, a, 1)
+    text = next(i.text for i in th.assignment(a).queue if "MOSKVA" in getattr(i, "text", ""))
+    assert "DET DÄMPAR ORON" in text and "RADIO MOSKVA" not in text
+
+
+def test_a_calming_proof_eases_only_what_is_over_the_floor():
+    r = Readiness()
+    r.raise_floor(0, 1.0)
+    r.rise(0, "sänkt")
+    for t in (0, 3600, 4 * 3600):
+        over = r.at(t) - 1.0
+        r.ease(t)
+        assert abs(r.at(t) - 1.0 - over * EVIDENCE_EASE) < 1e-9
+    r = Readiness()
+    r.raise_floor(0, 1.0)
+    r.ease(0)
+    assert r.at(0) == 1.0
+
+
 def test_the_medbats_and_the_war_have_no_proofs():
     w, games, th, (a, b, c) = _room()
     w.mission["staff_boats"] = [a.id]
@@ -204,3 +259,37 @@ def test_the_proofs_go_to_the_other_seas_and_strike_a_shot_in_the_world(tmp_path
     th = w.sea("clyde").spawners[0]
     boat = w.seas["clyde"].room.games[0].boat
     assert th._deeds_message(w.sea("clyde"), boat, th.assignment(boat)) is None     # inget telegram om det
+
+
+def test_shots_that_go_on_are_not_struck_until_they_stop(tmp_path):
+    """Granskningen: lobbyn räknade timmen från det första skottet, så en båt som sköt vidare ströks mitt i, och resten räknades aldrig."""
+    ws = WorldState(tmp_path, WORLD_AREAS)
+
+    def say(h, *rows):
+        ws.heard("clyde", {"nummer": ws.number, "w": int(h * 3600), "handelser": list(rows)})
+
+    def shots(rev):
+        return {"id": "s", "rev": rev, "slag": "skott", "bat": "K-1", "kapten": "K1", "vikt": 1, "skott": rev, "sankt": 0}
+
+    def proof(n):
+        return {"id": f"b{n}", "rev": 1, "slag": "kamrat", "bat": "K-2", "vad": EVIDENCE, "fartyg": CALM, "nr": ""}
+    for i in range(5):
+        say(1 + i * 0.4, shots(i + 1))
+    say(2.7, proof(1), proof(2))
+    assert len(ws.events) == 1 and ws.calm == 2
+    ws = WorldState(tmp_path, WORLD_AREAS)          # omstart: när den senast växte är sparat
+    say(3.0, proof(3))
+    assert len(ws.events) == 1
+    say(3.7, proof(4))
+    assert not ws.events and ws.phase == PEACE
+
+
+def test_a_world_saved_before_the_proofs_opens(tmp_path):
+    ws = WorldState(tmp_path, WORLD_AREAS)
+    ws.heard("clyde", {"nummer": ws.number, "w": 3600, "handelser": [
+        {"id": "s", "rev": 1, "slag": "skott", "bat": "K-1", "kapten": "K1", "vikt": 1, "skott": 1, "sankt": 0}]})
+    raw = json.loads(ws.path.read_text())
+    del raw["lugna"], raw["struken"], raw["handelser"][0]["sist"]
+    ws.path.write_text(json.dumps(raw))
+    ws = WorldState(tmp_path, WORLD_AREAS)
+    assert ws.number == 1 and ws.calm == 0 and ws.events[0]["sist"] == 3600

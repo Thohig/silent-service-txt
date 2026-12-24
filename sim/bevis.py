@@ -50,7 +50,7 @@ RADIO = " LYSSNA PÅ RADIO MOSKVA."
 @dataclass
 class Evidence:
     """Det staben läst och det som väntar på båtens nästa rapport."""
-    waiting: list[list] = field(default_factory=list)       # [båten, slaget, när det togs]
+    waiting: list[list] = field(default_factory=list)       # [båten, slaget, när det togs, fartygets id eller ""]
     last: dict[str, int] = field(default_factory=dict)      # båtens id → när dess senaste bevis räknades
     ships: list[str] = field(default_factory=list)          # fartygen som redan räknats (sanningens id)
     read: dict[str, int] = field(default_factory=dict)      # så många av varje lista i `World.mission` är lästa
@@ -67,19 +67,25 @@ def struck(events: Iterable[tuple[Any, int, int]], now: int) -> Any | None:
     return min(old, key=lambda x: x[:2])[2] if old else None
 
 
-def balance(epoch: Epoch, day_t: int) -> int:
-    """Bevisen sedan `day_t` (havets tid) i världen: lugnande minus skärpande."""
-    return sum(1 if calm else -1 for t, calm in epoch.evidence if t >= day_t)
+def leaning(epoch: Epoch, day_t: int) -> int:
+    """Hållet Moskva nämner efter bevisen sedan `day_t` (havets tid): 1 lugnare, -1 skarpare, 0 inget. När ett håll fått `MENTION` fler än
+    det andra gäller det tills det andra fått det: annars växlade inslaget fram och tillbaka, och radiomannen läste det om och om igen."""
+    n = said = 0
+    for t, calm in epoch.evidence:
+        if t >= day_t:
+            n += 1 if calm else -1
+            if abs(n) >= MENTION:
+                said = 1 if n > 0 else -1
+    return said
 
 
 def broadcast(epoch: Epoch, day_t: int) -> Broadcast | None:
     """Inslaget som nämner bevisen den dagen, bland dem som är inspelade, eller None."""
     from .broadcasts import BROADCASTS
     from .krisdagar import CRISIS_BROADCASTS
-    n = balance(epoch, day_t)
-    if abs(n) < MENTION:
+    if not (way := leaning(epoch, day_t)):
         return None
-    return CRISIS_BROADCASTS[26][1] if n > 0 else next(b for b in BROADCASTS if "TASS" in b.sv)
+    return CRISIS_BROADCASTS[26][1] if way > 0 else next(b for b in BROADCASTS if "TASS" in b.sv)
 
 
 class EvidenceMixin:
@@ -99,14 +105,13 @@ class EvidenceMixin:
             ev.read = {k: len(world.mission.get(k, [])) for k in ("photos", "ship_photos", "recordings", "reports")}
         for t, q, *boat in self._new(world, "photos"):
             if boat and q >= int(Quality.OSAKER):
-                ev.waiting.append([boat[0], "ankarplatsen", t])
+                ev.waiting.append([boat[0], "ankarplatsen", t, ""])
         for name, kind in (("ship_photos", "fraktfartyget"), ("recordings", "bandet")):
             for row in self._new(world, name):
                 v = next((v for v in world.contacts if v.id == row["id"]), None)
                 if row["id"] in ev.ships or kind == "bandet" and (v is None or v.kind != "ssbn"):
                     continue
-                ev.ships.append(row["id"])
-                ev.waiting.append([row["boat"], kind, row["t"]])
+                ev.waiting.append([row["boat"], kind, row["t"], row["id"]])
         reports, by = world.mission.get("reports", []), world.mission.get("report_truth", [])
         n = min(len(reports), len(by))
         for r, truth in zip(reports[ev.read.get("reports", 0):n], by[ev.read.get("reports", 0):n]):
@@ -120,18 +125,22 @@ class EvidenceMixin:
         if not mine or foljder.taken(world, boat_id, number) is not None:
             return
         ev.waiting = [w for w in ev.waiting if w not in mine]
+        mine = [w for w in mine if w[3] not in ev.ships]        # en annan båt kan ha hunnit före med samma fartyg
+        if not mine:
+            return
         if ep.phase not in ("fred", "kris") or is_staff(world, boat_id) or t - ev.last.get(boat_id, -EVERY_S) < EVERY_S:
             return
         from .kamrater import Deed
         what, text = KINDS[mine[0][1]]
         ev.last[boat_id] = t
+        ev.ships += dict.fromkeys(w[3] for w in mine if w[3])   # först nu är fartyget räknat: en medbåts bild tar det inte från spelarna
         foljder.note(world, boat_id, number, FOLLOW_UP)
         self._deed(Deed(boat_name(boat_id), self.adef.key, EVIDENCE, what, world.time, boat_id=boat_id))
         self.weigh(world, what)
         if (a := self.assignments.get(boat_id)) is not None:
             from .krisdagar import day_began
             from .uppdrag import TaskReply
-            heard = ep.phase == "kris" and broadcast(ep, day_began(ep, world.time)) is not None
+            heard = ep.phase == "kris" and leaning(ep, day_began(ep, world.time)) == (1 if what == CALM else -1)
             a.queue.append(TaskReply(text + (RADIO if heard else "")))
 
     def weigh(self, world: World, what: str, here: bool = True) -> None:

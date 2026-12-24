@@ -1,5 +1,6 @@
 """Lägesbilden (RA3, `sim/lagesbilden.py`): flera båtars rapporter om samma område blir en sammanfattning på allas sjökort."""
 import json
+import math
 
 from sim import foljder
 from sim.campaign import FriendReport
@@ -21,6 +22,13 @@ def _contact(x, y, t, what="jagare", course=90.0, speed=0.0):
 
 def _report(w, boat, x, y, n=1, **kw):
     w.mission.setdefault("reports", []).append(SentReport(w.time, "full", (0.0, 0.0, 1.0), (_contact(x, y, w.time, **kw),), number=n))
+    w.mission.setdefault("report_truth", []).append({"t": w.time, "boat": boat.id, "contacts": []})
+
+
+def _full(w, boat, n, *contacts):
+    """En rapport med flera kontakter: (x, y, slag)."""
+    w.mission.setdefault("reports", []).append(
+        SentReport(w.time, "full", (0.0, 0.0, 1.0), tuple(_contact(x, y, w.time, what) for x, y, what in contacts), number=n))
     w.mission.setdefault("report_truth", []).append({"t": w.time, "boat": boat.id, "contacts": []})
 
 
@@ -97,6 +105,76 @@ def test_the_same_area_is_told_again_first_when_something_is_new():
     _report(w, b, 20.0, 20.0, 2)
     th._staff(w)
     assert _news(th, w, a)
+
+
+def test_a_captain_who_reports_over_and_over_does_not_make_the_staff_repeat_itself():
+    """Granskningen: slagen växlade med vilken kontakt som prövades först, så var och en av rapporterna var något nytt."""
+    w, games, th, (a, b, c) = _room()
+    _full(w, b, 1, (20.0, 20.0, "transport"))
+    _full(w, a, 1, (20.0, 20.0, "jagare"), (21.0, 20.0, "tanker"))
+    th._staff(w)
+    area = th.picture.areas[0]
+    assert area.area.what == ("jagare", "tankfartyg", "transportfartyg")        # allt båtarna rapporterat därifrån
+    for n in range(2, 8):
+        w.time += 300
+        _full(w, a, n, *((20.0, 20.0, "jagare"), (21.0, 20.0, "tanker"))[::1 if n % 2 else -1][:1 + n % 2])
+        th._staff(w)
+    assert len(th.picture.areas) == 1 and area.version == 1
+    assert area.area.t == w.time and area.area.boats == 2
+    for n in range(8, 60):                          # hela natten: högst ett telegram i timmen, om samma område
+        w.time += 300
+        _full(w, a, n, (20.0, 20.0, "jagare"))
+        _full(w, b, n, (20.0, 20.0, "transport"))
+        th._staff(w)
+        th.deliver(w, c)
+    assert len(th.picture.areas) == 1 and area.version <= 2 + 52 * 300 // AGAIN_S
+
+
+def test_the_same_window_never_has_both_the_picture_and_the_reports_in_it():
+    w, games, th, (a, b, c) = _room()
+    _full(w, a, 1, (20.0, 20.0, "jagare"), (21.0, 20.0, "transport"))
+    th._staff(w)
+    assert _relayed(th, c)
+    _report(w, b, 20.0, 21.0)
+    th._staff(w)
+    assert _news(th, w, c) and not _relayed(th, c)  # också den främsta kontakten i en rapport med flera
+    w.time += 900
+    _report(w, a, 24.0, 20.0, 2)                    # medan telegrammet väntar
+    th._staff(w)
+    assert len(_news(th, w, c)) == 1 and not _relayed(th, c)
+    assert th.picture.areas[0].area.t == w.time and th.picture.areas[0].area.x == 22.0         # det som sägs är det senaste
+    m = next(m for m in th.deliver(w, c) if "LÄGESBILD" in m.text)
+    names = [m.waypoint[0], m.also[0][0]]
+    assert sorted(names) == sorted(f"jagare ({boat_name(x.id)})" for x in (a, b))               # ett läge per båt
+    w.time += 900
+    _report(w, a, 24.0, 20.0, 3)
+    th._staff(w)
+    assert _relayed(th, c) and not _news(th, w, c)  # den som hört bilden får rapporten
+
+
+def test_a_convoy_that_goes_on_is_the_same_area():
+    """Bilden följer konvojen: ett nytt område bredvid det gamla vore samma konvoj två gånger på kortet."""
+    w, games, th, (a, b, c) = _room()
+    _report(w, a, 20.0, 20.0, course=90.0, speed=15.0)
+    _report(w, b, 20.0, 21.0, course=90.0, speed=15.0)
+    th._staff(w)
+    w.time += 5400
+    _report(w, c, 42.5, 20.0, course=90.0, speed=15.0)
+    th._staff(w)
+    assert len(th.picture.areas) == 1 and abs(th.picture.areas[0].area.x - 42.5) < 0.1
+    assert th.picture.areas[0].area.boats == 3
+
+
+def test_the_ring_holds_everything_reported_from_the_area():
+    w, games, th, (a, b, c) = _room()
+    _report(w, a, 20.0, 20.0)
+    _full(w, b, 1, *((44.0, 20.0 + i / 10, "transport") for i in range(5)))
+    th._staff(w)
+    _report(w, c, 32.0, 20.0)
+    th._staff(w)
+    r = th.picture.areas[0].area
+    assert r.boats == 3
+    assert all(math.hypot(x - r.x, y - r.y) <= r.radius for x, y in ((20.0, 20.0), (44.0, 20.4), (32.0, 20.0)))
 
 
 def test_a_boat_that_comes_in_later_gets_the_picture_and_an_old_one_is_gone():

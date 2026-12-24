@@ -4,10 +4,12 @@
 kontakter som kan vara fiendens (`WorldTheatre._relayed_contact`, med rapportens eget fel). Är de fel blir bilden också fel.
 
 - **Ett område** (`Seen`) blir till när minst två båtar inom `TOGETHER_S` rapporterat något inom `NEAR_NM` från varandra. Medbåtarna
-  räknas: en ensam kapten får också en bild. En rapport till från samma område flyttar det.
+  räknas: en ensam kapten får också en bild. En rapport till från samma område flyttar det, också när den inte blir ett nytt telegram:
+  av varje båt räknas den senaste rapporten, med allt den säger om området.
 - **Telegrammet** (`PictureNews`) kommer vid nästa sambandstillfälle till alla båtar i havet, också dem som går in senare, och ersätter
-  de enskilda rapporterna ur området. Samma område sägs igen bara när något är nytt (en båt till, ett annat slag) eller efter
-  `AGAIN_S`; däremellan förs rapporterna vidare som förut. Det är rapportens enda följd (`foljder.py`).
+  de enskilda rapporterna ur området, också dem som kommer medan det väntar. Samma område sägs igen bara när något är nytt (fler båtar
+  än någonsin, ett slag som inte sagts om det) eller efter `AGAIN_S`; däremellan förs rapporterna vidare som förut, till dem som redan
+  hört det. Det är rapportens enda följd (`foljder.py`).
 - **Kortet**: `lagesomrade.py`. Området bleknar och är borta efter fyra timmar.
 """
 from __future__ import annotations
@@ -32,7 +34,7 @@ FOLLOW_UP = "lägesbilden"
 NEAR_NM = 15.0                  # så nära varandra är två rapporter om samma område, eller havets `apart_nm` om den är mindre …
 TOGETHER_S = 4 * 3600           # … och så nära i tiden
 AGAIN_S = 3600                  # utan något nytt sägs samma område högst så ofta
-RADIUS_NM = (2.0, 15.0)         # områdets storlek på kortet
+RADIUS_NM = (2.0, 20.0)         # områdets storlek på kortet
 MOST = 3                        # så många områden åt gången: de nyaste
 NAMED = {"ubåt": "en ubåt", "patrullbåt": "en patrullbåt"}      # en ensam "UBÅT" kunde vara vilken båt som helst
 COUNT = {2: "TVÅ", 3: "TRE", 4: "FYRA", 5: "FEM", 6: "SEX", 7: "SJU", 8: "ÅTTA"}
@@ -45,6 +47,8 @@ class Seen:
     version: int
     told_t: int                                         # när versionen skrevs
     reports: list[Any] = field(default_factory=list)    # rapporterna i det (`FriendReport`), den nyaste sist
+    most: int = 0                                       # flest båtar som sagts om det …
+    kinds: tuple[str, ...] = ()                         # … och alla slag: det som varit med en gång är inget nytt
 
 
 @dataclass
@@ -104,40 +108,53 @@ class PictureMixin:
             seen = [r for c in sent.contacts if (r := self._relayed_contact(world, friends, bid, sent.t, c)) is not None]
             if (cv := sent.convoy) is not None:
                 seen.insert(0, _convoy(bid, sent.t, cv))
-            if foljder.taken(world, bid, sent.number) is None:      # annars räknas den i nästa bild, men har redan fått sin följd
-                for r in seen:
-                    if self._picture_add(world, r):
-                        foljder.note(world, bid, sent.number, FOLLOW_UP)
-                        out.append(r)
-                        break
+            free = foljder.taken(world, bid, sent.number) is None       # annars räknas den i nästa bild, men har redan fått sin följd
+            left = seen
+            while left:
+                mine, told = self._picture_add(world, left[0], seen, free)
+                if told:                    # högst ett område per rapport blir ett telegram
+                    foljder.note(world, bid, sent.number, FOLLOW_UP)
+                    out += mine
+                    free = False
+                left = [r for r in left[1:] if r not in mine]
             p.reports += seen
         return out
 
-    def _picture_add(self, world: World, r: FriendReport) -> bool:
+    def _picture_add(self, world: World, r: FriendReport, seen: list[FriendReport], free: bool) -> tuple[list[FriendReport], bool]:
+        """Området kring r, om en annan båt rapporterat därifrån: nytt eller flyttat. `seen`: allt i samma rapport. `free`: får det bli
+        ett telegram? Svaret: det i rapporten som hör till området, och om det sägs."""
         p, latest = self.picture, {}
         near = min(NEAR_NM, self.adef.apart_nm)     # i de små haven är hela havet annars ett område
-        for old in p.reports:                       # den senaste från var båt
+        for old in p.reports:                       # den senaste rapporten från var båt, allt i den
             if old.boat_id != r.boat_id and (at := _together(r, old, near)) is not None:
-                latest[old.boat_id] = (old, at)
+                had = latest.get(old.boat_id)
+                latest[old.boat_id] = [*(had if had and had[0][0].t == old.t else ()), (old, at)]
+        mine = [r, *(x for x in seen if x is not r and distance(x.x, x.y, r.x, r.y) <= near)]
         if not latest:
-            return False
-        points = [(r.x, r.y, r.sigma), *((*at, old.sigma) for old, at in latest.values())]
-        x, y = (sum(q[i] for q in points) / len(points) for i in (0, 1))
+            return [r], False
+        others = sorted((m for ms in latest.values() for m in ms), key=lambda m: m[0].t)
+        points = [*((*at, o.sigma) for o, at in others), *((x.x, x.y, x.sigma) for x in mine)]
+        x, y = ((min(q[i] for q in points) + max(q[i] for q in points)) / 2 for i in (0, 1))
         radius = min(RADIUS_NM[1], max(RADIUS_NM[0], *(distance(x, y, px, py) + s for px, py, s in points)))
-        what = tuple(sorted({NAMED.get(w := o.what.lower(), w) for o in (r, *(o for o, _ in latest.values()))}))
-        old = min((s for s in p.areas if distance(s.area.x, s.area.y, x, y) <= near),
-                  key=lambda s: distance(s.area.x, s.area.y, x, y), default=None)
-        news = old is None or len(points) > old.area.boats or not set(what) <= set(old.area.what)
-        if not news and world.time - old.told_t < AGAIN_S:
-            return False
+        members = [*(o for o, _ in others), *reversed(mine)]
+        what = tuple(sorted({NAMED.get(w := o.what.lower(), w) for o in members}))
+        boats = 1 + len(latest)
+        # samma område som förut: det bygger på samma rapporter (en konvoj har gått vidare), annars det närmaste
+        old = min((s for s in p.areas if distance(s.area.x, s.area.y, x, y) <= near or any(o in s.reports for o, _ in others)),
+                  key=lambda s: (not any(o in s.reports for o, _ in others), distance(s.area.x, s.area.y, x, y)), default=None)
+        tell = free and (old is None or boats > old.most or not set(what) <= set(old.kinds) or world.time - old.told_t >= AGAIN_S)
         if old is None:
+            if not tell:
+                return mine, False
             p.n += 1
             old = Seen(SituationArea(p.n, 0.0, 0.0, 0.0, (), 0, 0), 0, 0)
             p.areas.append(old)
-        old.area = SituationArea(old.area.n, x, y, radius, what, len(points), r.t)
-        old.version, old.told_t = old.version + 1, world.time
-        old.reports = [*sorted((o for o, _ in latest.values()), key=lambda o: o.t), r]
-        return True
+        old.area = SituationArea(old.area.n, x, y, radius, what, boats, r.t)
+        old.reports = members
+        if tell:
+            old.version, old.told_t = old.version + 1, world.time
+            old.most, old.kinds = max(old.most, boats), tuple(sorted({*old.kinds, *what}))
+        return mine, tell
 
     def _picture_tell(self, world: World, boat: OwnShip, a: Assignment) -> None:
         """Områdena som båten inte hört om läggs i kön, i stället för rapporterna de bygger på (utom den från båten vi har ett
@@ -150,9 +167,10 @@ class PictureMixin:
             if told.get(str(s.area.n)) == s.version:
                 continue
             told[str(s.area.n)] = s.version
-            a.queue = [i for i in a.queue if i != PictureNews(s.area.n)
-                       and not (isinstance(i, FriendReport) and i in s.reports and not self.mates(boat.id, i.boat_id))]
-            a.queue.append(PictureNews(s.area.n))
+            a.queue = [*(i for i in a.queue if i != PictureNews(s.area.n)), PictureNews(s.area.n)]
+        said = [o for s in self.picture.areas if PictureNews(s.area.n) in a.queue for o in s.reports]
+        if said:
+            a.queue = [i for i in a.queue if not (isinstance(i, FriendReport) and i in said and not self.mates(boat.id, i.boat_id))]
 
     def _picture_message(self, world: World, boat: OwnShip, a: Assignment, item: PictureNews) -> RadioMessage | None:
         """Telegrammet: hur många båtar, vad, när och var, räknat från stabens bild av vårt läge. De senaste rapporterna går till
@@ -166,7 +184,8 @@ class PictureMixin:
         text = (f"FRÅN HUVUDSTABEN. LÄGESBILD. {COUNT.get(r.boats, r.boats)} BÅTAR HAR RAPPORTERAT {_words(r.what).upper()} I SAMMA OMRÅDE, "
                 f"SENAST KL {self._clock(r.t)}. OMRÅDET LIGGER CIRKA {round(distance(ox, oy, r.x, r.y))} SJÖMIL "
                 f"{_compass(bearing_to(ox, oy, r.x, r.y))} {words}. RADIEN ÄR {round(r.radius)} SJÖMIL.")
-        marks = [self._report_mark(o) for o in reversed(s.reports) if o.boat_id in a.boats_told][:2]
+        latest = {o.boat_id: o for o in s.reports if o.boat_id in a.boats_told}         # ett läge per båt, den senaste sist
+        marks = [self._report_mark(o) for o in sorted(latest.values(), key=lambda o: -o.t)][:2]
         m = RadioMessage(text, area=r)
         if marks:
             m = replace(m, waypoint=marks[0][0], motion=marks[0][1])
