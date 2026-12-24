@@ -133,24 +133,20 @@ första engelska formen är den som står i handboken och i "Menade ni …?"; re
 | `skenmål`, `motmedel` | `decoy`, `launch decoy`, `countermeasure` | – |
 | `kapa tråden (på tub 1)` | `cut the wire (on tube 1)`, `cut wire` | – |
 
-### Starpom, hytten och mässen (`sim/stations/starpom.py`, `mess.py`)
+### Starpom och hytten (`sim/stations/starpom.py`, `cabin.py`, `directives.py`)
 
 | svenska | engelska | krockar |
 |---|---|---|
 | `starpom har befälet`, `överlämna befälet` | `starpom has the conn`, `starpom take command`, `hand over command` | – |
 | `jag har befälet`, `till centralen` | `I have the conn`, `I have command`, `to the control room` | `control` är också vyordet för centralen; `to the control room` är order |
 | `lägesrapport`, `ring centralen` | `call control`, `call the starpom`, `status report` | – |
-| `svara`, `lyft luren` | `answer`, `answer the phone` | **Inte `pick up`:** se `ta upp` i kortspelet |
-| `sov`, `vila` | `sleep`, `turn in`, `rest` | – |
+| `svara`, `lyft luren` | `answer`, `answer the phone` | **Inte `pick up`:** det betyder också att plocka upp |
 | `väck mig 04:30` | `call me at 04:30`, `wake me at 0430` | `call me` är sjöspråk för väckning; ta emot både `04:30` och `0430` |
-| `mässen`, `spela kort` | `wardroom`, `play cards`, `cards` | – |
-| `lämna mässen`, `lägg korten` | `leave the wardroom`, `fold`, `put the cards away` | – |
-| `lägg 3` | `play 3`, `lead 3` | – |
-| `slå 3` | `beat 3`, `cover 3` | – |
-| `ta upp` | `take`, `take them` | – |
-| `klar`, `passar` | `done`, `pass` | – |
-| `ny giv`, `giv` | `deal`, `new deal` | – |
-| `spela vidare` | `play on` | – |
+| `direktiv posten`, `tyst`, `följ S-1`, `ring fara` | `directive post`, `silent`, `trail S-1`, `call danger` | – |
+| `tid till samband`, `tid till målet`, `tid till kontakt` | `time to radio schedule`, `time to destination`, `time to contact` | – |
+| `fortsätt` | `carry on` | – |
+
+*Ändrat 2026-12-24:* mässen, sömnen och kortspelet är borta ur spelet; `sleep`, `call me at 04:30` och `wardroom` får svaret att de är borta, som på svenska.
 
 ### Trim och skadekontrollen (`trim.py`, `damage_control.py`, `council.py`)
 
@@ -284,6 +280,11 @@ fair", "Quality good".
 | nödblåsning | emergency blow | |
 | periskopdjup, antenndjup | periscope depth, antenna depth | |
 | provdjup, krossdjup | test depth, crush depth | |
+| krigsfara (menyns beredskap) | military danger | den sovjetiska nivån; constant, raised, full |
+| SAMBAND (tavlan) | RADIO | "communications" ryms inte |
+| passet, passen | the passage, the passages | Björnöpassagen: the Bear Island passage |
+| skuggaren (uppdraget) | the shadow | |
+| de gemensamma nyheterna: "har gått hem" | "is going home" | aldrig vem som för båten |
 | stampvinkel, lutning | down angle / up angle | |
 | skrovknak | hull popping | |
 | jakt, jagade, "de har oss" | hunt, being hunted, "they have us" / "they have contact on us" | |
@@ -359,6 +360,11 @@ fair", "Quality good".
 | framdrivning (telegrafens mätare) | DRIVE | ryms i mätaren |
 | julgranen | Christmas tree | luckornas lampor |
 | provdjup, krossdjup | test depth, crush depth | |
+| krigsfara (menyns beredskap) | military danger | den sovjetiska nivån; constant, raised, full |
+| SAMBAND (tavlan) | RADIO | "communications" ryms inte |
+| passet, passen | the passage, the passages | Björnöpassagen: the Bear Island passage |
+| skuggaren (uppdraget) | the shadow | |
+| de gemensamma nyheterna: "har gått hem" | "is going home" | aldrig vem som för båten |
 
 Ryska namn i löpande text skrivs på engelskt vis (Shcherbakov, Zaytsev, Polyarny); de fasta fraserna behåller den svenska
 translittereringen. Klockslag i telegram har punkt (07.30), annars kolon. Stavningen är amerikansk (canceled, harbor).

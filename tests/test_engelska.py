@@ -1,5 +1,6 @@
 """Engelskan (sim/en/, docs/ENGELSKA.md): språket är spelarens, inte spelets."""
 import json
+from pathlib import Path
 
 import pytest
 
@@ -458,3 +459,16 @@ def test_the_phone_order_and_the_same_order_in_english_are_one():
     for skrivet, forslag, samma in (("course 090", "kurs 090", True), ("f 4", "fart 4", True), ("course 090", "kurs 100", False)):
         st._on_issued(OrderIssued(g.now, skrivet, g.registry.parse(skrivet), "captain"))
         assert (st._against_phone_order(SimpleNamespace(alarm=False), forslag) is None) == samma, skrivet
+
+
+def test_the_orders_in_the_players_guide_work():
+    """docs/PLAYING.md: varje order i tabellen är en order (eller klientens ord), och samma som den svenska."""
+    import re
+    from sim.en.order import KLIENTORD, svensk_order
+    text = (Path(__file__).resolve().parents[1] / "docs" / "PLAYING.md").read_text(encoding="utf-8")
+    tabell = text[text.index("| Area |"):text.index("`help` lists")]
+    lika = {"sonar", "radar", "radio", "fix", "n", "position"}
+    fel = [o for o in re.findall(r"`([^`]+)`", tabell) if svensk_order(o.lower()) is None and o.lower() not in lika
+           and not re.fullmatch(r"s-\d", o.lower())]
+    assert fel == []
+    assert all(w in KLIENTORD for w in ("instruments", "chart", "boat", "lookout", "overview", "log", "signals", "world map"))

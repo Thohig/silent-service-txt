@@ -9,8 +9,9 @@ Svenska: [README.sv.md](README.sv.md)
 
 ![The overview: instruments, sonar waterfall, chart, contacts with the plot's solutions, depth profile and the log](docs/bilder/oversikt.png)
 
-> **Language:** the game is in Swedish today, with the crew's fixed phrases in Russian. English is
-> planned and designed (steps E1–E6 in [docs/ENGELSKA.md](docs/ENGELSKA.md)) but not built yet.
+> **Language:** the game's text is in Swedish today, with the crew's fixed phrases in Russian. The whole game is also
+> translated into English, still switched off ([docs/ENGELSKA.md](docs/ENGELSKA.md)). The order line already understands both languages:
+> type `course 090` or `kurs 090`. The player's guide in English is [docs/PLAYING.md](docs/PLAYING.md).
 
 ## What it is
 
@@ -147,20 +148,20 @@ most 30 days in a sea somebody plays in. Text that is not an order is not kept. 
 characters are kept until the world ends, so write nothing private there. A log of who came aboard and who fired, with fingerprints
 instead of both names and network addresses, is deleted after 30 days. When a world is over the sea is archived, but not what you typed.
 
-A few orders to start with (the Swedish word, then what it does):
+A few orders to start with, in English or Swedish (more in [docs/PLAYING.md](docs/PLAYING.md)):
 
-| Order | Meaning |
-|---|---|
-| `kurs 090` · `fart 5` · `djup 100` | course, speed (knots), depth (metres) |
-| `under skiktet` | go below the thermocline; sonar picks the depth |
-| `periskopdjup` · `periskop` | periscope depth · a sweep with the periscope |
-| `S-1` | the plot's solution for contact S-1 |
-| `fix` · `position` | take a fix · where are we? |
-| `smygmotor` · `turbin` | creep motor (quiet) · main turbine |
-| `anfall S-1` · `eld S-1` | close to a firing position · fire at S-1 |
-| `starpom har befälet` | hand the watch to the executive officer and go to your cabin |
-| `tid till samband` · `direktiv tyst` | in the cabin: run time to the next radio window · tell him to go quietly |
-| `tid 5` | time compression 5× |
+| English | Swedish | Meaning |
+|---|---|---|
+| `course 090` · `speed 5` · `depth 100` | `kurs 090` · `fart 5` · `djup 100` | course, speed (knots), depth (meters) |
+| `below the layer` | `under skiktet` | go below the thermocline; sonar picks the depth |
+| `periscope depth` · `periscope` | `periskopdjup` · `periskop` | periscope depth · a sweep with the periscope |
+| `S-1` | `S-1` | the plot's solution for contact S-1 |
+| `fix` · `position` | `fix` · `position` | take a fix · where are we? |
+| `creep motor` · `turbine` | `smygmotor` · `turbin` | quiet creep motor · main turbine |
+| `attack S-1` · `fire at S-1` | `anfall S-1` · `eld S-1` | close to a firing position · fire at S-1 |
+| `starpom has the conn` | `starpom har befälet` | hand the watch to the executive officer and go to your cabin |
+| `time to radio schedule` · `directive silent` | `tid till samband` · `direktiv tyst` | in the cabin: run time to the next radio window · tell him to go quietly |
+| `time 5` | `tid 5` | time compression 5× |
 
 ## How it is built
 

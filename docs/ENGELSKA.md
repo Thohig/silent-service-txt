@@ -73,8 +73,20 @@ fält ur `data` som skiljer och på svenska ord i engelskan. Det som aldrig visa
 hel) står i `tests/engelska_undantag.json`. `uv run python tests/engelska_kalla.py --saknas <fil>` skriver raderna att fylla i, och
 `k114Ordbok.saknade` i webbläsarens konsol visar vad skärmen saknat.
 
-**Väntar:** krisen dag för dag, världskartan, mobilvyns etapp 2–3, passen (byggs med sin engelska när de byggs), Spela på engelska
-(E6), och beslutet att slå på engelskan. Verkstaden (`ui/`) förblir svensk, utan `--lang`.
+**Prov som spelar:** `tests/engelsk_patrull.py` låter en bot spela en hel patrull på engelska och läser rapporterna, vyerna och
+slutrapporten; `tests/test_engelsk_patrull.py` faller på svenska ord där (alla hav och skeden med `--slow`). `tests/test_engelska_text.py`
+har de hela raderna från servern och staben. `tests/test_engelska_medbatar.py` vaktar att medbåtarnas botkapten, som läser vyernas svenska
+ord, alltid får dem på svenska. `web/client/e2e/engelska.spec.ts`: ordboken hämtas bara av den som valt engelska, också över en långsam
+förbindelse, språket kan bytas mitt i spelet, och ingen text klipps där den svenska ryms (`e2e/klippt.ts`).
+
+**Två fällor:** text som redan är på engelska (rapporterna, starpoms motivering, lapparna) visas med `ra()`, aldrig genom ordboken igen; och en rad
+som delas i bitar (båtnamnen, `medNamn`) översätts hel före delningen.
+
+**Att slå på engelskan:** sätt `ENGELSKAN_FOR_ALLA = true` i `sprak.ts` och ändra provet "valet" i `test/sprak.test.ts`. Då väljer webbläsarens språk
+(svenska för sv, nb, nn, no och da, annars engelska), och spelarens eget val går före.
+
+**Väntar:** de gemensamma uppdragen och signalerna (`docs/uppdrag/samarbetet.md`), och beslutet att slå på engelskan. Spela på engelska är
+`docs/PLAYING.md` (orderna där prövas i `tests/test_engelska.py`). Verkstaden (`ui/`) förblir svensk, utan `--lang`.
 
 ## Mängden
 
@@ -93,7 +105,7 @@ engelska.
 | E3 | fraserna, station för station | 2–3 steg |
 | E4 | scenarierna, telegrammen, slutrapporten | 1–2 steg |
 | E5 | menyn, inledningen (`ui/menutext.py` `PROLOGUE`, 7.6), handboken, remsan, radion, klientens texter; talet på engelska (webbläsarens röst) | 1 steg |
-| E6 | README och Spela på engelska, med länk till den svenska (*README gjord 2026-12-21:* `README.md` engelsk, `README.sv.md` svensk; Spela kvar) | 1 steg |
+| E6 | README och Spela på engelska, med länk till den svenska (*README gjord 2026-12-21:* `README.md` engelsk, `README.sv.md` svensk; *Spela gjord 2026-12-24:* `docs/PLAYING.md`) | 1 steg |
 
 Ungefär 7–9 steg, 15–25 timmar. Varaktig kostnad: varje ny fras skrivs på tre språk (svenska, engelska, ryska),
 och testerna håller ordning på det.

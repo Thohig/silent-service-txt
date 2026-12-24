@@ -15,5 +15,7 @@
   telefonen och högtalaren, rådens ordning, passen, världskartan, kamraterna, krisen dag för dag, uppdragen i Barents och Norska havet,
   menyn där staben väljer havet, och slutrapportens facit. Orderna för sömnen, mässen och korten svarar att de är borta, också på engelska.
 - **Tester:** `tests/test_engelska_text.py` (hela rader som de skrivs) och `tests/engelsk_patrull.py` (en bot spelar patruller på engelska och
-  läser allt spelaren ser).
+  läser allt spelaren ser; `tests/test_engelsk_patrull.py`), `tests/test_engelska_medbatar.py` (medbåtarnas syn är alltid svensk) och
+  `web/client/e2e/engelska.spec.ts` (långsam förbindelse, byte av språk mitt i spelet, ingen klippt text).
+- **Spela på engelska:** `docs/PLAYING.md`, länkad från README.md; orderna i den prövas.
 - **Rättat på vägen:** radiohytten i världens hav gav NameError (`moscow` saknade import i `stations/radio/cabin.py`; `tests/test_radiohytten_epoken.py`).
