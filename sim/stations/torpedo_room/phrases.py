@@ -151,6 +151,15 @@ PHRASES = {
     f"{d['designation']}. Ska vi skjuta ändå? Svara ja om vi ska skjuta.",
     "torp.own_class": lambda d: f"Kapten, torpedrummet. {d['designation']} är klassad som en av våra: "
     f"{d['classification']}. Ska vi skjuta ändå? Svara ja om vi ska skjuta.",
+    "torp.drill": lambda d: "Kapten, torpedrummet. Vi övar mot en egen båt: vi sätter övningsspetsar på raka torpeder. "
+    + (f"Tub {_and(d['tubes'])} klar{'a' if len(d['tubes']) > 1 else ''} om {d['minutes']} minuter"
+       + (f", {d['spare']} i reserv" if d["spare"] else "") + ". De andra tuberna är skarpa och rörs inte." if d["tubes"] else
+       "Det finns ingen rak torped att byta spets på, så vi får vinna med rapporten."),
+    "torp.drill_end": lambda d: "Kapten, torpedrummet. Övningen är över. Vi sätter tillbaka stridsspetsarna"
+    + (f" på torpederna i tub {_and(d['tubes'])}." if d["tubes"] else "."),
+    "torp.drill_live": lambda d: f"Kapten, torpedrummet. Det där är en skarp torped ({d['type']}), och vi övar mot en egen båt"
+    + (f": {d['designation']} kan vara den. " if d["rival"] else " i närheten. ")
+    + "Övningen skjuts med övningstorpeder. Svara ja om vi ska skjuta skarpt.",
     "torp.leg_warning": lambda d: f"Kapten, torpedrummet. Varning: "
     + (f"{d['designation']} jagar och girar hela tiden, och en {d['type']} är framme om "
        f"{_mmss(d['run_s'])}. Den hinner gira." if d.get("kind") == "hunting" else
@@ -325,6 +334,11 @@ RU_PHRASES = {
     "torp.own_boat": lambda d: f"{R.CAPTAIN}, минёр. По данным штаба, рядом с целью наша лодка. "
     "Повторите приказ, если стреляем.",
     "torp.own_class": lambda d: f"{R.CAPTAIN}, минёр. Цель опознана как наша лодка. "
+    "Повторите приказ, если стреляем.",
+    "torp.drill": lambda d: f"{R.CAPTAIN}, минёр. Учение против своей лодки. "
+    + ("Ставим практические головки на прямоидущие торпеды." if d["tubes"] else "Практических торпед нет."),
+    "torp.drill_end": lambda d: f"{R.CAPTAIN}, минёр. Учение окончено. Ставим боевые головки обратно.",
+    "torp.drill_live": lambda d: f"{R.CAPTAIN}, минёр. Торпеда боевая, а мы проводим учение против своей лодки. "
     "Повторите приказ, если стреляем.",
     "torp.neutral": lambda d: f"{R.CAPTAIN}, торпедный отсек. Внимание: "
     + ("рядом с целью другие суда, головка самонаведения может взять не ту цель." if d.get("homing")

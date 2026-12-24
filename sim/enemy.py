@@ -381,7 +381,7 @@ class DestroyerAI:
         for tr in world.transients:
             if tr.source_id in friendly or tr.kind in ("splash", "uwt", "breakup"):
                 continue
-            hostile = tr.kind == "launch" or (tr.kind == "explosion" and tr.source_id.startswith("T"))
+            hostile = tr.kind == "launch" and not tr.practice or (tr.kind == "explosion" and tr.source_id.startswith("T"))
             if tr.kind == "explosion" and not hostile:
                 continue
             se = tr.level - self._tl(world, tr.x, tr.y, tr.depth) - noise - DT_PASSIVE
@@ -459,7 +459,8 @@ class DestroyerAI:
                                                         t.depth) - noise - DT_PASSIVE
             if se <= 0:
                 continue
-            self.roe = "lethal"
+            if not t.spec.exercise:         # en övningstorped gör ingen jagare skarp (ÖT), men den går undan för den
+                self.roe = "lethal"
             self.evade_until = world.time + 180
             s.order_course(bearing_to(t.state.x, t.state.y, s.x, s.y))
             s.order_speed(self.SPEED_EVADE)

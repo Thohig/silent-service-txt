@@ -71,7 +71,7 @@ class FiringMixin:
         """Raka torpeder i solfjäder: mittersta på lösningen, de andra vid sidan."""
         tubes = list(o.tubes) if o.tubes else [
             t.n for t in self.tubes if t.load and not TORPEDO_TYPES[t.load].homing
-            and not TORPEDO_TYPES[t.load].nuclear][:SALVO_MAX]
+            and not TORPEDO_TYPES[t.load].nuclear and self._drill_fits(o.designation, t.load)][:SALVO_MAX]
         tubes = [n for n in tubes if (t := self._tube(n)) is not None and t.load]
         if not tubes:
             self.say("torp.refused", {"reason": "inga laddade raka tuber för en salva"})
@@ -101,7 +101,10 @@ class FiringMixin:
                     (NUCLEAR_SALVO if TORPEDO_TYPES[self._tube(tube).load].nuclear else None):
                 self.say("torp.refused", {"reason": why})
                 return
-        if self._weapons_hold(first_type):
+        live = next((k for n in tubes if not TORPEDO_TYPES[k := self._tube(n).load].exercise), first_type)
+        if self._drill_live(o.designation, live):
+            return
+        if self._weapons_hold(live):
             return
         if self._own_boat_near(o.designation, first_type):
             return
@@ -151,6 +154,8 @@ class FiringMixin:
                 reason = f"vi har ingen kontakt {o.designation}"
             elif sol is None:
                 reason = f"plottet har ingen lösning på {o.designation}"
+            elif self._wrong_head(tr, tube.load):
+                reason = f"tub {o.tube} har en övningstorped utan stridsspets, den gör ingen nytta mot {o.designation}"
             elif self._aim(sol, tube.load) is None:
                 reason = f"{o.designation} är utom räckhåll för {TORPEDO_TYPES[tube.load].key}"
         return reason
@@ -168,11 +173,16 @@ class FiringMixin:
                 continue
             if sol is not None and self._aim(sol, t.load) is None:
                 continue
+            if TORPEDO_TYPES[t.load].exercise != self._rival(tr) and (self._rival(tr) or self._wrong_head(tr, t.load)):
+                continue            # övningens mål får bara övningstorpeder, och inget annat får dem (ÖT)
             if best is None or order[t.load] < order[best.load]:
                 best = t
         return best.n if best else None
 
     def _fire_at(self, designation: str) -> None:
+        if self._rival(self.game.knowledge.track(designation)) and (why := self._drill_shot(designation)) is not None:
+            self.say("torp.refused", {"reason": why})
+            return
         n = self._pick_tube(designation)
         if n is None:
             loaded = [t for t in self.tubes if t.load and not t.loading and t.load != "T-5"]
@@ -198,6 +208,8 @@ class FiringMixin:
             return False
         tube = self._tube(o.tube)
         spec = TORPEDO_TYPES[tube.load]
+        if not o.in_salvo and self._drill_live(o.designation, tube.load):
+            return False
         if not o.in_salvo and self._weapons_hold(tube.load):
             return False
         if not o.in_salvo and o.designation and self._own_boat_near(o.designation, tube.load):
@@ -215,7 +227,7 @@ class FiringMixin:
                 return False
             if not o.in_salvo and self._too_close(tr.designation, dist, tube.load):
                 return False
-            if not tr.warship and not (spec.exercise and tr.friendly) and \
+            if not tr.warship and not (spec.exercise and (tr.friendly or self._rival(tr))) and \
                     self._confirmed.get(tr.designation, -10**9) < self.now - CONFIRM_S:
                 # torpedrummet frågar en gång; samma order inom en minut verkställs
                 self._confirmed[tr.designation] = self.now

@@ -728,13 +728,14 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         self.world_ending = True
 
     def urgent(self, world: World, boat) -> list[RadioMessage]:
-        """Vändpunkten, kriget eller överenskommelsen, sänds genast på långvåg till alla båtar i havet i samma stund
+        """Vändpunkten, kriget eller överenskommelsen, och att en övning är slut (ÖT), sänds genast på långvåg till alla båtar i havet i samma stund
         (`stations/passage.py`), med hemkallelsen om den hör till; resten av kön väntar på sambandstillfället."""
         a = self.assignment(boat)
-        turned = [i for i in a.queue if isinstance(i, CrisisNews) and i.kind in (WAR, AGREEMENT)]
+        turned = [i for i in a.queue if isinstance(i, CrisisNews) and i.kind in (WAR, AGREEMENT)
+                  or isinstance(i, TaskReply) and i.urgent]
         if not turned:
             return []
-        now = turned + ["recall"] * ("recall" in a.queue)
+        now = turned + ["recall"] * ("recall" in a.queue and any(isinstance(i, CrisisNews) for i in turned))
         a.queue = [i for i in a.queue if i not in now]
         if "recall" in now:
             self._recalled(world, boat, a)

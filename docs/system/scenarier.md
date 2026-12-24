@@ -847,7 +847,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     oss skjuta, som områdets andra jaktubåtar.
   - *Övningsduellen* (`övningsduell`; fred och kris, två kaptener inne utan uppdrag, 6–24 nm isär): båda får ordern vid samma tillfälle, med
     den andras namn och en mötesplats mitt emellan. (Ett undantag från regeln att kamraters lägen aldrig visas ombord, bara för övningsduellen: kaptenens beslut 2026-12-23.) Den som först rapporterar den andra har vunnit. En "trolig ubåt" räcker där, och staben, som vet var
-    dess egna båtar är, säger till om det är fel ubåt. Oavgjort efter 4 h; inställd när kriget kommer eller den andra kaptenen varit borta i 15 min. Inga vapen.
+    dess egna båtar är, säger till om det är fel ubåt. Oavgjort efter 4 h; inställd när kriget kommer eller den andra kaptenen varit borta i 15 min.
+    **Övningstorpederna** (ÖT, 2026-12-24, `torpedo_room/drill.py`): en övningstorped som går under den andras skrov avgör också övningen
+    (som `goals.DuelGoal` i rummet), utan skada, sänkning eller dom. Av ordern sätter torpedrummet övningsspetsar på fyra av våra raka 53-61:
+    två i tuber (tomma först, annars de högsta) och två i reserv; de skarpa i de andra tuberna står kvar om en fiende dyker upp. Mot en ubåt
+    som kan vara den andra (`duellen.may_be_rival`: allt som inte är klassat som utländskt) väljer `eld` och salvan bara övningstorpeder, och mot
+    allt annat aldrig dem. En skarp torped frågas om en gång (`torp.drill_live`), och den frågan räcker; bara ett mål säkert klassat som fiende
+    långt från våra båtar slipper den. När övningen är slut byts spetsarna tillbaka, men inte under jakt eller torpedlarm. Avgörandet och
+    inställandet går genast på långvåg (`TaskReply.urgent`), så att ingen skjuter i en övning som är slut. Fiendens fartyg hör skotten, men blir
+    inte skarpa av dem (`Transient.practice`). Går båten över till ett annat hav är spetsarna skarpa igen (`inpassering.LIVE`).
   - Ordern säger hur länge den gäller (`Knowledge.order_until`). Då säger vakthavande själv att tiden är ute och ordern blir patrull
     (`off.task_time_out`); stabens telegram hörs först vid ett sambandstillfälle.
   - Råd som kaptenen inte följer, med eller utan ett nej, kommer allt glesare (`_suggest_task`, högst 2 h emellan) tills vi gjort som de säger.

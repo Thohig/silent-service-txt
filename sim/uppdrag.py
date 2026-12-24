@@ -129,6 +129,7 @@ class TaskReply:
     """Stabens nej på kaptenens begäran om ett uppdrag: bara text. Eller svaret på en rapport (9.6), med ordern som gäller sedan."""
     text: str
     tasks: tuple[str, ...] = ()
+    urgent: bool = False            # genast på långvåg (`WorldTheatre.urgent`): båten ska inte skjuta vidare i en övning som är slut
 
 
 class TaskingMixin(IceTaskMixin, NorskaMixin):

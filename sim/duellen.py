@@ -8,7 +8,7 @@ from .geo import distance
 
 TAIL = "svansen"                # skuggaren akterut ska skakas av
 DUEL = "duell"                  # den amerikanska ubåten i en ruta
-EXERCISE = "övningsduell"       # en annan spelares båt, utan vapen
+EXERCISE = "övningsduell"       # en annan spelares båt, med övningstorpeder
 DUELS = frozenset({DUEL, EXERCISE})
 QUARRY_NM = 10.0                # den amerikanska så nära platsen i ordern: rutan är ± 4 nm, och har den hört oss följer den efter
 OUR_CLASS = "Projekt 627"
@@ -25,6 +25,12 @@ def is_quarry(kind: str, classification: str, x: float, y: float, place: tuple[f
     if kind == EXERCISE:
         return OUR_CLASS in classification or classification == LIKELY
     return NUCLEAR in classification and "sovjetisk" not in classification
+
+
+def may_be_rival(classification: str) -> bool:
+    """Kan kontakten vara en av våra ubåtar, som båten i övningen? Allt som är eller kan vara en ubåt, utom en främmande."""
+    from .knowledge import foreign_submarine
+    return ("ubåt" in classification or "undervattens" in classification) and not foreign_submarine(classification)
 
 
 def awaits_answer(order_tasks: frozenset[str], contacts) -> bool:
