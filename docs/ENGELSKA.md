@@ -79,6 +79,9 @@ har de hela raderna från servern och staben. `tests/test_engelska_medbatar.py` 
 ord, alltid får dem på svenska. `web/client/e2e/engelska.spec.ts`: ordboken hämtas bara av den som valt engelska, också över en långsam
 förbindelse, språket kan bytas mitt i spelet, och ingen text klipps där den svenska ryms (`e2e/klippt.ts`).
 
+**Går ordboken inte att hämta** (`main.ts` `hamtaOrdboken`: tre försök, högst 12 s) är spelet på svenska, och menyn säger det på engelska
+(`UTAN_ENGELSKA`); raden Språk väljer då engelskan igen.
+
 **Två fällor:** text som redan är på engelska (rapporterna, starpoms motivering, lapparna) visas med `ra()`, aldrig genom ordboken igen; och en rad
 som delas i bitar (båtnamnen, `medNamn`) översätts hel före delningen.
 

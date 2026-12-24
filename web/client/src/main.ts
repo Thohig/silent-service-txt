@@ -46,6 +46,7 @@ export interface Miljo {
   utveckling?: boolean;                 // ?utveckling=1: menyn visar också uppdragen och rummen (7.6)
   telefon?: boolean;                    // mobilvyn och menyn för telefon (MV1, telefon.ts)
   bytSprak?: () => void;                // spelaren får välja språk (sprak.ts); utan: ingen rad i menyn
+  utanEngelska?: boolean;               // spelaren har engelska, men ordboken gick inte att hämta: menyn säger det
   stilla?: boolean;                     // ?stilla: uppdragets klocka går bara med stega() (bildjämförelsen, bilder/)
 }
 
@@ -181,6 +182,7 @@ export class Klient {
     const sprak = this.m.bytSprak ? { sprak: { nu: engelska() ? "en" as const : "sv" as const, byt: this.m.bytSprak } } : {};
     this.menyn = new Startmeny({
       ...sprak,
+      utanEngelska: this.m.utanEngelska ?? false,
       adress: this.m.adress,
       sparad: sparadPlats(this.m.forvaring, this.m.adress),
       fel: fel ?? (this.m.forvaring.nekad ? INGET_MINNE : null),
@@ -473,17 +475,42 @@ export class Klient {
   }
 }
 
-/** Den engelska ordboken (ord.en.json bredvid sidan), innan något visas. Går den inte att hämta är spelet på svenska. */
-async function hamtaOrdboken(): Promise<void> {
+/** Väntan (ms) före varje försök att hämta en del av ordboken, och den längsta tiden i allt: sedan kommer menyn ändå. */
+const ORDBOKSFORSOK = [0, 300, 1000];
+const ORDBOKSTID = 12_000;
+
+async function forsok<V>(hamta: (n: number) => Promise<V>): Promise<V> {
+  for (const [n, ms] of ORDBOKSFORSOK.entries()) {
+    if (ms) await new Promise((klar) => setTimeout(klar, ms));
+    try {
+      return await hamta(n);
+    } catch (e) {
+      if (n === ORDBOKSFORSOK.length - 1) throw e;
+    }
+  }
+  throw new Error("ordboken");
+}
+
+/** Den engelska ordboken (ord.en.json bredvid sidan), innan något visas. Falskt om den inte gick att hämta: spelet är då på svenska,
+ *  och menyn säger det på engelska. */
+async function hamtaOrdboken(): Promise<boolean> {
   try {
     const skript = new URL("ordbok.js", document.baseURI).href;
-    const [ord, m] = await Promise.all([fetch("ord.en.json").then((r) => r.json() as Promise<Record<string, string>>),
-      import(skript) as Promise<typeof import("./ordbok")>]);
+    const delar = Promise.all([
+      forsok(async (n) => {
+        const r = await fetch("ord.en.json", n ? { cache: "reload" } : {});
+        if (!r.ok) throw new Error(`ord.en.json: ${r.status}`);
+        return await r.json() as Record<string, string>;
+      }),
+      // en modul som inte gick att hämta minns webbläsaren: nästa försök har en egen adress
+      forsok((n) => import(n ? `${skript}?forsok=${n}` : skript) as Promise<typeof import("./ordbok")>)]);
+    const [ord, m] = await Promise.race([delar, new Promise<never>((_, nej) => setTimeout(() => nej(new Error("tiden")), ORDBOKSTID))]);
     sattOrdbok((window as { k114Ordbok?: Ordbok }).k114Ordbok = new m.Ordbok(ord));
   } catch {
-    return;
+    return false;
   }
   document.documentElement.lang = "en";
+  return true;
 }
 
 /** Spelarens val av språk sparas, och sidan laddas om. */
@@ -502,7 +529,7 @@ function bytSprak(till: Klientsprak): void {
 if (typeof document !== "undefined" && document.getElementById("app") && typeof window !== "undefined" && !("__vitest_worker__" in globalThis)) {
   const lager = sidminne(() => window.localStorage);           // ett nekat minne får inte stoppa sidan före menyn
   const val = valtSprak({ sok: window.location.search, sprak: navigator.languages, lager });
-  if (val.sprak === "en") await hamtaOrdboken();
+  const utanEngelska = val.sprak === "en" && !await hamtaOrdboken();
   const klient = new Klient(document.getElementById("app")!, {
     adress: serverAdress(window.location, inbyggdServer()),
     forvaring: lager,
@@ -519,7 +546,8 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
       const s = new URLSearchParams(window.location.search).get("seed");
       return s && /^\d+$/.test(s) ? Number(s) : null;
     },
-    ...(val.valbart ? { bytSprak: () => bytSprak(val.sprak === "en" ? "sv" : "en") } : {}),
+    ...(val.valbart ? { bytSprak: () => bytSprak(val.sprak === "en" && !utanEngelska ? "sv" : "en") } : {}),
+    utanEngelska,
     stilla: new URLSearchParams(window.location.search).has("stilla"),
     utveckling: new URLSearchParams(window.location.search).get("utveckling") === "1",
     telefon: arTelefon(skarmen(window)),

@@ -231,6 +231,7 @@ export interface MenyOpts {
   inledning?: { sida: (vidare: () => void) => Sida; ny: boolean; sedd: () => void };   // 7.6: ny: visas genast
   utveckling?: boolean;                 // ?utveckling=1: uppdragen och rummen också
   sprak?: { nu: Klientsprak; byt: () => void };   // spelaren får välja språk (sprak.ts); utan: ingen rad
+  utanEngelska?: boolean;               // ordboken gick inte att hämta: raden under sidhuvudet, på engelska
   telefon?: boolean;                    // MV1: ett tryck fäller ut raden, och en knapp startar den
   forst?: string | null;                // raden som är markerad först (efter ett fel: den som valdes)
 }
@@ -283,6 +284,9 @@ type Variant = (typeof MENY.uppdrag)[number]["varianter"][number];
 
 /** Raden för språket, på båda språken. */
 export const SPRAKRAD: Record<Klientsprak, string> = { sv: "Språk / Language: svenska", en: "Language / Språk: English" };
+
+/** Spelaren har engelska, men ordboken gick inte att hämta (main.ts `hamtaOrdboken`): resten av menyn är då på svenska. */
+export const UTAN_ENGELSKA = "English could not be loaded. Reload the page.";
 
 const TANGENTER = "↑ ↓ välj · Enter starta eller öppna · dubbelklick öppnar";
 
@@ -435,6 +439,11 @@ export class Startmeny {
     if (fel) h.append(fel);
     this.nere.hidden = true;
     h.append(this.nere);
+    if (this.o.utanEngelska) {
+      const rad = el("p", "nere", ra(UTAN_ENGELSKA));
+      rad.lang = "en";
+      h.append(rad);
+    }
     return h;
   }
 

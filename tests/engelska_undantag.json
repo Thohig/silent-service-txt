@@ -8,6 +8,9 @@
   "medan ni var borta",
   "är hemkallad"
  ],
+ "server/forbindelse.py": [
+  "{\"liv\": true}"
+ ],
  "server/granser.py": [
   "båtar i världen"
  ],
@@ -668,6 +671,9 @@
   "rumsljudet 7 finns inte i klienten",
   "slammer när båten lutar brant (egna.ts), odämpat i avdelning 2"
  ],
+ "web/client/src/main.ts": [
+  "7?forsok=7"
+ ],
  "web/client/src/meny.ts": [
   "&amp;",
   "&lt;",
@@ -676,6 +682,7 @@
   "Alla hav",
   "En kapten läser",
   "English",
+  "English could not be loaded",
   "English or Swedish: the crew's reports, the orders and the menus",
   "Enter",
   "Epok 7 slutade7",
@@ -683,6 +690,7 @@
   "Havet börjar om77 när nästa kapten går in.",
   "Havet börjar7.",
   "Home",
+  "Reload the page.",
   "The page reloads.",
   "Två kaptener7",
   "av 7",
@@ -860,8 +868,5 @@
  ],
  "web/client/src/worker.ts": [
   "import sys; sys.path.insert(0, '/home/pyodide/k114')"
- ],
- "server/forbindelse.py": [
-  "{\"liv\": true}"
  ]
 }

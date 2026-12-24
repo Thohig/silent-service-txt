@@ -54,11 +54,37 @@ test("menyns sida om det servern sparar är på engelska", async ({ page }) => {
   await expect(sida).not.toContainText(/servern|sparas|och|[åäö]/i);
 });
 
-test("går ordboken inte att hämta är spelet på svenska", async ({ page }) => {
-  await page.route(/ord\.en\.json/, (r) => r.abort());
-  await page.goto(`/?sprak=en&${NERE}`);
-  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("lang", "sv");
+const UTAN = "English could not be loaded. Reload the page.";
+
+for (const [vad, del] of [["orden", /ord\.en\.json/], ["motorn", /ordbok\.js/]] as const) {
+  test(`går ordboken inte att hämta (${vad}) är spelet på svenska, och menyn säger det på engelska`, async ({ page }) => {
+    await page.route(del, (r) => r.abort());
+    await page.goto(`/?sprak=en&${NERE}`);
+    await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "sv");
+    await expect(page.getByText(UTAN)).toBeVisible();
+    await page.unroute(del);                                 // raden Språk väljer engelskan igen, inte svenskan
+    await page.getByRole("option", { name: /Language/ }).dblclick();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByText(UTAN)).toHaveCount(0);
+  });
+
+  test(`ett enstaka fel (${vad}) märks inte: ordboken hämtas igen`, async ({ page }) => {
+    let n = 0;
+    await page.route(del, (r) => n++ === 0 ? r.fulfill({ status: 503, body: "{}" }) : r.continue());
+    await page.goto(`/?sprak=en&${NERE}`);
+    await expect(page.getByRole("option", { name: "Enter the world" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByText(UTAN)).toHaveCount(0);
+    expect(n).toBe(2);
+  });
+}
+
+test("svarar ingen på hämtningen av ordboken kommer menyn ändå", async ({ page }) => {
+  await page.route(/ord\.en\.json/, () => { /* aldrig något svar */ });
+  await page.goto(`/?sprak=en&${NERE}`, { waitUntil: "commit" });
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(UTAN)).toBeVisible();
 });
 
 test("språket byts mitt i spelet: samma båt, och rummet får veta det", async ({ page }) => {
