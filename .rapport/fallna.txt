@@ -1,0 +1,415 @@
+13 jobb klara, 6 fallna
+  failure    pytest (4)
+  success    sparprov / sparprov
+  success    pytest (6)
+  failure    bilder
+  success    e2e (chromium 2/2)
+  failure    pytest (3)
+  success    e2e (webkit)
+  failure    pytest (1)
+  success    klient
+  failure    pytest (5)
+  success    e2e (firefox)
+  success    e2e (chromium 1/2)
+  failure    pytest (2)
+
+== pytest (4): failure, 2 fallna tester
+  FAILED tests/test_intradet.py::test_the_staff_waits_until_the_order_is_read[nord3] - AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  FAILED tests/test_world_pings.py::test_at_most_one_ping_report_in_the_first_two_minutes_when_nobody_is_near[norska] - AssertionError: ('norska', 1, [(63, 'sonar.ping.summary'), (96, 'sonar.ping.first')])
+  -- slutet av loggen
+  
+      @pytest.mark.slow
+      @pytest.mark.parametrize("key", ["karibien", "clyde", "nord3", "norska"])
+      def test_the_staff_waits_until_the_order_is_read(tmp_path, key):
+          """Kaptenen 2026-12-24: radiogrammen kom innan den hemliga ordern var utskriven."""
+          from server.omrade import Area
+          from server.spelare import new_key
+          from sim.events import ReportDelivered
+          a = Area(key, tmp_path / f"{key}.json", seed=3, now=0.0)
+          a.enter(1, new_key())
+  >       g = a.room.games[next(iter(a.seats.values())).n]
+                                     ^^^^^^^
+  E       AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  
+  tests/test_intradet.py:322: AttributeError
+  _ test_at_most_one_ping_report_in_the_first_two_minutes_when_nobody_is_near[norska] _
+  [gw2] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+  key = 'norska'
+  
+      @pytest.mark.slow
+      @pytest.mark.parametrize("key", ["karibien", "norska"])
+      def test_at_most_one_ping_report_in_the_first_two_minutes_when_nobody_is_near(key):
+          checked = 0
+          for seed in SEEDS:
+              room, g, sonar, reports = _room(key, seed, silent=False)
+              near = 1e9
+              for _ in range(120):
+                  room.advance(1.0)
+                  near = min(near, _nearest(g))
+              if near < 10:
+                  continue
+              checked += 1
+              n = len([1 for t, _ in _pings(reports) if t <= 120])
+  >           assert n <= 1, (key, seed, [(t, r.type) for t, r in _pings(reports)])
+  E           AssertionError: ('norska', 1, [(63, 'sonar.ping.summary'), (96, 'sonar.ping.first')])
+  E           assert 2 <= 1
+  
+  tests/test_world_pings.py:235: AssertionError
+  ============================= slowest 15 durations =============================
+  133.88s call     tests/test_subpatrol.py::test_b36_is_held_down_now_and_then[1-3]
+  126.62s call     tests/test_clyde_varld.py::test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat[2]
+  76.36s call     tests/test_world_sea.py::test_the_world_is_never_empty_of_fishermen_and_merchants[4]
+  66.57s call     tests/test_world_sea.py::test_the_world_is_never_empty_of_fishermen_and_merchants[1]
+  53.76s call     tests/test_starpom.py::test_starpom_keeps_the_watch_over_several_seeds
+  37.02s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[konvoj-3]
+  33.63s call     tests/test_campaign.py::test_the_boat_is_recalled_when_its_torpedoes_are_nearly_out
+  32.20s call     tests/test_quit.py::test_report_never_reveals_truth_and_is_short
+  31.74s call     tests/test_overfarter.py::test_a_boat_goes_from_the_harbour_to_the_norwegian_sea
+  29.80s call     tests/test_idle.py::test_ask_never_offers_fire
+  26.20s call     tests/test_ice_noise.py::test_ice_contacts_are_classified_as_ice_over_seeds
+  25.83s call     tests/test_varld_matning.py::test_takt_split_and_merged
+  21.84s call     tests/test_sambandstider.py::test_at_periscope_depth_the_radio_suggests_the_short_report_and_the_staff_acknowledges_it
+  20.32s call     tests/test_fienden_soker.py::test_the_search_widens_outward_and_the_group_gives_up_when_its_time_is_out[2]
+  18.66s call     tests/test_state.py::test_every_scenario_saved_at_three_times_goes_on_the_same[konvoj-kort]
+  =========================== short test summary info ============================
+  FAILED tests/test_intradet.py::test_the_staff_waits_until_the_order_is_read[nord3] - AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  FAILED tests/test_world_pings.py::test_at_most_one_ping_report_in_the_first_two_minutes_when_nobody_is_near[norska] - AssertionError: ('norska', 1, [(63, 'sonar.ping.summary'), (96, 'sonar.ping.first')])
+  assert 2 <= 1
+  2 failed, 678 passed in 304.05s (0:05:04)
+  ##[error]Process completed with exit code 1.
+
+== bilder: failure, 8 fallna tester
+  ✘   5 [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa (20.8s)
+  ✘   4 [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka (21.2s)
+  ✘   6 [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, morka (12.3s)
+  ✘   7 [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, ljusa (13.7s)
+  [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka ──────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa ──────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, morka ──────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, ljusa ──────────────────────────────────
+  -- slutet av loggen
+      attachment #1: ovning-kort-morka-oversikt (image/png) ──────────────────────────────────────────
+      Expected: bilder/referens/linux/ovning-kort-morka-oversikt.png
+      Received: bilder-resultat/bilder-ovning-kort-morka-chromium/ovning-kort-morka-oversikt-actual.png
+      Diff:     bilder-resultat/bilder-ovning-kort-morka-chromium/ovning-kort-morka-oversikt-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/bilder-ovning-kort-morka-chromium/error-context.md
+  
+    4) [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, ljusa ─────────────────────────────────
+  
+      Error: expect(page).toHaveScreenshot(expected) failed
+  
+        640 pixels (ratio 0.01 of all image pixels) are different.
+  
+        Snapshot: ovning-kort-ljusa-oversikt.png
+  
+      Call log:
+        - Expect "soft toHaveScreenshot(ovning-kort-ljusa-oversikt.png)" with timeout 5000ms
+          - verifying given screenshot expectation
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - 640 pixels (ratio 0.01 of all image pixels) are different.
+        - waiting 100ms before taking screenshot
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - captured a stable screenshot
+        - 640 pixels (ratio 0.01 of all image pixels) are different.
+  
+  
+         at stilla.ts:45
+  
+        43 |   await page.evaluate(() => document.fonts.ready);
+        44 |   // alla bilder jämförs, också efter en som flyttat; DOLJ tar snabbtelefonens lampa i översikten ur bilden
+      > 45 |   await expect.soft(page).toHaveScreenshot(`${namn}.png`, { stylePath: DOLJ });
+           |                           ^
+        46 | }
+        47 |
+        48 | /** Stilla: spelet `s` sekunder framåt, och vänta tills sändningen kommit (klockan i `tid`). */
+          at bild (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/stilla.ts:45:27)
+          at bilder (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/bilder.spec.ts:119:7)
+          at /home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/bilder.spec.ts:133:7
+  
+      attachment #1: ovning-kort-ljusa-oversikt (image/png) ──────────────────────────────────────────
+      Expected: bilder/referens/linux/ovning-kort-ljusa-oversikt.png
+      Received: bilder-resultat/bilder-ovning-kort-ljusa-chromium/ovning-kort-ljusa-oversikt-actual.png
+      Diff:     bilder-resultat/bilder-ovning-kort-ljusa-chromium/ovning-kort-ljusa-oversikt-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/bilder-ovning-kort-ljusa-chromium/error-context.md
+  
+    4 failed
+      [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka ──────────────────────────────────
+      [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa ──────────────────────────────────
+      [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, morka ──────────────────────────────────
+      [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, ljusa ──────────────────────────────────
+    10 passed (58.7s)
+  ##[error]Process completed with exit code 1.
+
+== pytest (3): failure, 1 fallna tester
+  FAILED tests/test_spela_upp.py::test_the_replay_from_an_earlier_copy_reaches_the_mark_where_it_was_written - AssertionError: spelar upp karibien-20000101-000000-000.json.gz (karibien, epok 1) från t=121 (14:18:01), 2 rader ur karibien.json.gz; markeringen B1 14:23:01 «båten girar inte»
+  -- slutet av loggen
+      def test_the_replay_from_an_earlier_copy_reaches_the_mark_where_it_was_written(tmp_path):
+          up = _tool()
+          path = area_path(tmp_path, "karibien")
+          a = Area("karibien", path, seed=12, now=0.0)
+          clock = _Clock()
+          a.enter(1, KEY)
+          a.message(1, _cmd("tid 10"))
+          clock.run(a, 120)
+          a.save()                                                        # ett område sparas under spelet
+          early = tmp_path / "tidig.json.gz"
+          early.write_bytes(path.read_bytes())
+          a.message(1, _cmd("kurs 200"))
+          clock.run(a, 300)
+          a.message(1, _cmd("fel båten girar inte"))
+          clock.run(a, 60)
+          a.save()
+          store = sparande.Store(path, "karibien")
+          for p in store.marked():                                        # bara den tidiga och den sista bredvid
+              p.unlink()
+          (store.copies / "karibien-20000101-000000-000.json.gz").write_bytes(early.read_bytes())
+          lines: list[str] = []
+          up.main([str(path), "--fel", "-1", "--fore", "2m", "--tyst"], out=lines.append)
+          text = "\n".join(lines)
+  >       assert "från t=120" in text and "FEL «båten girar inte» — följer sparfilen" in text, text
+  E       AssertionError: spelar upp karibien-20000101-000000-000.json.gz (karibien, epok 1) från t=121 (14:18:01), 2 rader ur karibien.json.gz; markeringen B1 14:23:01 «båten girar inte»
+  E         B1 14:23:01 FEL «båten girar inte» — följer sparfilen
+  E         slut vid t=481 (14:24:01, +6 min): framme
+  E         båtarna ligger där karibien.json.gz säger: uppspelningen följer servern
+  E       assert ('från t=120' in 'spelar upp karibien-20000101-000000-000.json.gz (karibien, epok 1) från t=121 (14:18:01), 2 rader ur karibien.json.gz...en\nslut vid t=481 (14:24:01, +6 min): framme\nbåtarna ligger där karibien.json.gz säger: uppspelningen följer servern')
+  
+  tests/test_spela_upp.py:233: AssertionError
+  =============================== warnings summary ===============================
+  tests/test_andringar.py::test_the_log_is_in_step
+    /home/runner/work/silent-service-txt/silent-service-txt/tests/test_andringar.py:23: UserWarning: 4 poster i docs/andringar/ byggs in vid hopslagningen: python3 docs/andringar/bygg.py
+      warnings.warn(f"{len(left)} poster i docs/andringar/ byggs in vid hopslagningen: python3 docs/andringar/bygg.py")
+  
+  -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+  ============================= slowest 15 durations =============================
+  338.35s call     tests/test_varldsdatum.py::test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed[karibien]
+  208.08s call     tests/test_norska_varld.py::test_the_passive_boat_hears_the_sea_and_lives_the_first_watch
+  200.28s call     tests/test_anslutningsprov.py::test_bots_that_drop_log_out_and_change_keys_break_no_rule
+  138.29s call     tests/test_clyde.py::test_recording_with_the_crews_tools_over_seeds
+  124.11s call     tests/test_current.py::test_besticket_blir_battre_med_strommen
+  81.33s call     tests/test_stridslarm.py::test_the_minutes_against_the_truth_over_seeds
+  61.06s call     tests/test_war_patrol.py::test_war_patrol_runs_to_an_end_without_errors
+  55.03s call     tests/test_omplacering.py::test_three_captains_vote_through_the_server
+  48.20s call     tests/test_training.py::test_short_variant_with_a_captain_who_fires
+  41.98s call     tests/test_hamnen.py::test_the_trial_is_done_with_only_yes[3]
+  41.82s call     tests/test_chartfile.py::test_the_fixed_parts_keep_their_numbers_when_the_tables_forget
+  41.54s call     tests/test_botkapten.py::test_goes_home_when_called
+  38.03s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[jagade-2]
+  34.68s call     tests/test_fienden_soker.py::test_the_search_widens_outward_and_the_group_gives_up_when_its_time_is_out[1]
+  33.30s call     tests/test_state.py::test_every_scenario_saved_at_three_times_goes_on_the_same[ovning]
+  =========================== short test summary info ============================
+  FAILED tests/test_spela_upp.py::test_the_replay_from_an_earlier_copy_reaches_the_mark_where_it_was_written - AssertionError: spelar upp karibien-20000101-000000-000.json.gz (karibien, epok 1) från t=121 (14:18:01), 2 rader ur karibien.json.gz; markeringen B1 14:23:01 «båten girar inte»
+    B1 14:23:01 FEL «båten girar inte» — följer sparfilen
+    slut vid t=481 (14:24:01, +6 min): framme
+    båtarna ligger där karibien.json.gz säger: uppspelningen följer servern
+  assert ('från t=120' in 'spelar upp karibien-20000101-000000-000.json.gz (karibien, epok 1) från t=121 (14:18:01), 2 rader ur karibien.json.gz...en\nslut vid t=481 (14:24:01, +6 min): framme\nbåtarna ligger där karibien.json.gz säger: uppspelningen följer servern')
+  1 failed, 680 passed, 1 warning in 697.15s (0:11:37)
+  ##[error]Process completed with exit code 1.
+
+== pytest (1): failure, 3 fallna tester
+  FAILED tests/test_intradet.py::test_the_staff_waits_until_the_order_is_read[karibien] - AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  FAILED tests/test_manoverprov.py::test_a_bot_does_the_trial_in_every_sea[clyde] - AssertionError: ('clyde', 3, 817)
+  FAILED tests/test_mot_sabotage.py::test_only_the_idle_close_skips_the_wait_and_other_errors_keep_it - IndexError: list index out of range
+  -- slutet av loggen
+          done = 0
+          for seed in (1, 2, 3):
+              room, g, out = _aboard(area, seed)
+              before = dict(g.world.mission)
+              _run(room, g, 2500, _bot(g), until=lambda: "trial.done" in _types(out) or "trial.another_time" in _types(out))
+              types = _types(out)
+              steps = [r.data["step"] for _, r in out if r.type == "trial.step"]
+              assert steps, (area, seed, types[-10:])
+              assert set(steps) <= set(ICE_STEPS if area == "nord3" else STEPS)
+              if area == "nord3":
+                  assert "periskop" not in steps and "is" in steps
+              assert not g.over and g.world.mission.keys() - before.keys() <= {
+                  "boarded_t", "tasks", "report_requested", "contact_t", "setups"}      # provet är inget uppdrag; stabens första order är det (9.2)
+              assert g.scenario.theatre.assignment(g.boat) is not None
+              if "trial.done" in types:
+                  done += 1
+                  start = next(t for t, r in out if r.type == "trial.start")
+                  took = next(t for t, r in out if r.type == "trial.done") - start
+  >               assert 300 <= took <= 780, (area, seed, took)
+  E               AssertionError: ('clyde', 3, 817)
+  E               assert 817 <= 780
+  
+  tests/test_manoverprov.py:83: AssertionError
+  _______ test_only_the_idle_close_skips_the_wait_and_other_errors_keep_it _______
+  [gw2] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+  tmp_path = PosixPath('/tmp/pytest-of-runner/pytest-0/popen-gw2/test_only_the_idle_close_skips0')
+  
+      def test_only_the_idle_close_skips_the_wait_and_other_errors_keep_it(tmp_path):
+          srv = Server(data=tmp_path, salt=b"s" * 32)
+          for c, text in ((1, "felaktigt meddelande"), (2, SEA_OVER), (3, IDLE_LEFT)):
+              srv.area_conns[c] = ws = _Ws()
+              asyncio.run(srv._deliver(c, "e", text))
+  >           assert json.loads(ws.sent[0])["error"] == text and ws.closed == 1008
+                                ^^^^^^^^^^
+  E           IndexError: list index out of range
+  
+  tests/test_mot_sabotage.py:303: IndexError
+  ============================= slowest 15 durations =============================
+  384.05s call     tests/test_hamnen.py::test_all_boats_leave_the_quay_without_touching_each_other_or_the_ground
+  131.38s call     tests/test_campaign.py::test_what_passes_out_of_reach_comes_as_intelligence_once[3-4]
+  119.69s call     tests/test_overfart.py::test_only_yes_takes_the_boat_out_of_every_area[2]
+  92.85s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[konvoj-2]
+  79.56s call     tests/test_campaign.py::test_what_moves_follows_the_calendar_not_the_boat
+  71.17s call     tests/test_granser.py::test_the_fuzz_test_finds_nothing
+  62.94s call     tests/test_state.py::test_a_world_patrol_with_two_boats_is_saved_with_both
+  50.96s call     tests/test_current.py::test_strommen_mats_upp_arligt_over_froen
+  34.26s call     tests/test_training.py::test_yes_bot_gets_out_and_completes_the_programme[1]
+  29.15s call     tests/test_knowledge_prune_game.py::test_pruning_does_not_change_the_game
+  28.98s call     tests/test_botkapten.py::test_takes_the_boat_to_the_next_area[clyde-norska]
+  28.15s call     tests/test_hamnen.py::test_the_trial_is_done_with_only_yes[2]
+  26.47s call     tests/test_barents_varld.py::test_hours_under_the_ice_bring_the_hunter_submarine_and_no_one_is_caught_in_the_ice
+  22.87s call     tests/test_clydes_uppdrag.py::test_saved_in_the_middle_it_goes_on_the_same
+  21.58s call     tests/test_state.py::test_every_scenario_saved_at_three_times_goes_on_the_same[duell-kort]
+  =========================== short test summary info ============================
+  FAILED tests/test_intradet.py::test_the_staff_waits_until_the_order_is_read[karibien] - AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  FAILED tests/test_manoverprov.py::test_a_bot_does_the_trial_in_every_sea[clyde] - AssertionError: ('clyde', 3, 817)
+  assert 817 <= 780
+  FAILED tests/test_mot_sabotage.py::test_only_the_idle_close_skips_the_wait_and_other_errors_keep_it - IndexError: list index out of range
+  3 failed, 678 passed in 438.46s (0:07:18)
+  ##[error]Process completed with exit code 1.
+
+== pytest (5): failure, 2 fallna tester
+  FAILED tests/test_klientkontrakt.py::test_the_client_fixtures_are_what_the_game_sends_today - AssertionError: inte aktuella: web/client/test/fixturer/duell.json, web/client/test/fixturer/duell-slut.json, web/client/test/fixturer/hytt.json (kör `uv run python web/fixturer.py`)
+  FAILED tests/test_intradet.py::test_the_staff_waits_until_the_order_is_read[norska] - AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  -- slutet av loggen
+  ........................................................................ [ 74%]
+  ........................................................................ [ 84%]
+  ........................................................................ [ 95%]
+  ...............................                                          [100%]
+  =================================== FAILURES ===================================
+  ____________ test_the_client_fixtures_are_what_the_game_sends_today ____________
+  [gw3] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+      def test_the_client_fixtures_are_what_the_game_sends_today():
+          r = _run("fixturer.py")
+  >       assert r.returncode == 0, r.stdout + r.stderr
+  E       AssertionError: inte aktuella: web/client/test/fixturer/duell.json, web/client/test/fixturer/duell-slut.json, web/client/test/fixturer/hytt.json (kör `uv run python web/fixturer.py`)
+  E
+  E       assert 1 == 0
+  E        +  where 1 = CompletedProcess(args=['/home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python', '/home/runner/work/.../test/fixturer/duell-slut.json, web/client/test/fixturer/hytt.json (kör `uv run python web/fixturer.py`)\n', stderr='').returncode
+  
+  tests/test_klientkontrakt.py:26: AssertionError
+  _____________ test_the_staff_waits_until_the_order_is_read[norska] _____________
+  [gw1] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+  tmp_path = PosixPath('/tmp/pytest-of-runner/pytest-0/popen-gw1/test_the_staff_waits_until_the0')
+  key = 'norska'
+  
+      @pytest.mark.slow
+      @pytest.mark.parametrize("key", ["karibien", "clyde", "nord3", "norska"])
+      def test_the_staff_waits_until_the_order_is_read(tmp_path, key):
+          """Kaptenen 2026-12-24: radiogrammen kom innan den hemliga ordern var utskriven."""
+          from server.omrade import Area
+          from server.spelare import new_key
+          from sim.events import ReportDelivered
+          a = Area(key, tmp_path / f"{key}.json", seed=3, now=0.0)
+          a.enter(1, new_key())
+  >       g = a.room.games[next(iter(a.seats.values())).n]
+                                     ^^^^^^^
+  E       AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  
+  tests/test_intradet.py:322: AttributeError
+  ============================= slowest 15 durations =============================
+  800.97s call     tests/test_varldsdatum.py::test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed[clyde]
+  260.70s call     tests/test_world_sea.py::test_the_fleet_does_not_grow_while_a_boat_lies_off_the_fishing_port[2]
+  242.43s call     tests/test_subpatrol.py::test_b36_is_held_down_now_and_then[4-6]
+  144.91s call     tests/test_campaign.py::test_what_passes_out_of_reach_comes_as_intelligence_once[1-2]
+  135.35s call     tests/test_world_sea.py::test_the_world_is_never_empty_of_fishermen_and_merchants[3]
+  99.21s call     tests/test_traffic.py::test_new_ships_arrive_over_the_patrol
+  84.64s call     tests/test_webbljud.py::test_the_heavy_sounds_reach_a_laptop_speaker
+  81.03s call     tests/test_clydes_uppdrag.py::test_the_crew_that_waits_gets_its_tape[2]
+  73.23s call     tests/test_anslutningsprov.py::test_without_pauses_the_sea_runs_at_full_speed
+  66.29s call     tests/test_buggjakt_ljud_webb.py::test_closed_soundboard_ends_its_player_and_the_synth_still_speaks
+  65.79s call     tests/test_zigzag.py::test_plot_finds_the_convoy_and_its_base_course_with_periscope_looks
+  63.40s call     tests/test_subpatrol.py::test_a_world_saved_while_b36_is_held_down_goes_on_the_same
+  47.09s call     tests/test_klientkontrakt.py::test_the_client_fixtures_are_what_the_game_sends_today
+  43.89s call     tests/test_old_fixes_pings_legs.py::test_plot_gives_one_leg_suggestion_at_a_time
+  41.98s call     tests/test_sambandstider.py::test_a_missed_report_time_is_asked_for_at_the_next_window
+  =========================== short test summary info ============================
+  FAILED tests/test_klientkontrakt.py::test_the_client_fixtures_are_what_the_game_sends_today - AssertionError: inte aktuella: web/client/test/fixturer/duell.json, web/client/test/fixturer/duell-slut.json, web/client/test/fixturer/hytt.json (kör `uv run python web/fixturer.py`)
+  
+  assert 1 == 0
+   +  where 1 = CompletedProcess(args=['/home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python', '/home/runner/work/.../test/fixturer/duell-slut.json, web/client/test/fixturer/hytt.json (kör `uv run python web/fixturer.py`)\n', stderr='').returncode
+  FAILED tests/test_intradet.py::test_the_staff_waits_until_the_order_is_read[norska] - AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  2 failed, 677 passed in 1210.56s (0:20:10)
+  ##[error]Process completed with exit code 1.
+
+== pytest (2): failure, 1 fallna tester
+  FAILED tests/test_intradet.py::test_the_staff_waits_until_the_order_is_read[clyde] - AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  -- slutet av loggen
+    --durations 15 --tider tider-2.json
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  model name	: INTEL(R) XEON(R) PLATINUM 8573C
+  bringing up nodes...
+  bringing up nodes...
+  
+  ......................F................................................. [ 10%]
+  ........................................................................ [ 21%]
+  ........................................................................ [ 31%]
+  ........................................................................ [ 42%]
+  ........................................................................ [ 53%]
+  ........................................................................ [ 63%]
+  ........................................................................ [ 74%]
+  ........................................................................ [ 84%]
+  ........................................................................ [ 95%]
+  ...............................                                          [100%]
+  =================================== FAILURES ===================================
+  _____________ test_the_staff_waits_until_the_order_is_read[clyde] ______________
+  [gw2] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+  tmp_path = PosixPath('/tmp/pytest-of-runner/pytest-0/popen-gw2/test_the_staff_waits_until_the0')
+  key = 'clyde'
+  
+      @pytest.mark.slow
+      @pytest.mark.parametrize("key", ["karibien", "clyde", "nord3", "norska"])
+      def test_the_staff_waits_until_the_order_is_read(tmp_path, key):
+          """Kaptenen 2026-12-24: radiogrammen kom innan den hemliga ordern var utskriven."""
+          from server.omrade import Area
+          from server.spelare import new_key
+          from sim.events import ReportDelivered
+          a = Area(key, tmp_path / f"{key}.json", seed=3, now=0.0)
+          a.enter(1, new_key())
+  >       g = a.room.games[next(iter(a.seats.values())).n]
+                                     ^^^^^^^
+  E       AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  
+  tests/test_intradet.py:322: AttributeError
+  ============================= slowest 15 durations =============================
+  327.11s call     tests/test_varldsdatum.py::test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed[norska]
+  188.31s call     tests/test_clyde_varld.py::test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat[3]
+  187.49s call     tests/test_crisis.py::test_the_crisis_shows_on_the_sea_over_seeds[1-2]
+  181.00s call     tests/test_overfart.py::test_only_yes_takes_the_boat_out_of_every_area[1]
+  168.97s call     tests/test_epoken.py::test_a_day_in_the_epoch_runs_in_the_peace
+  155.74s call     tests/test_campaign.py::test_what_has_left_the_area_is_taken_out_of_the_world
+  111.33s call     tests/test_state.py::test_a_long_world_patrol_saved_after_six_hours_goes_on_the_same
+  81.18s call     tests/test_icemap.py::test_crew_guides_boat_to_open_water_and_station_over_seeds
+  70.71s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[konvoj-1]
+  51.40s call     tests/test_world_sea.py::test_the_fleet_does_not_grow_while_a_boat_lies_off_the_fishing_port[1]
+  39.94s call     tests/test_webbworker.py::test_the_cabin_in_every_scenario_ends_in_a_call_a_handback_or_60x[provtur]
+  36.39s call     tests/test_net.py::test_the_chart_table_of_a_long_world_patrol_stays_the_size_of_the_view
+  34.13s call     tests/test_state.py::test_every_scenario_saved_at_three_times_goes_on_the_same[clyde]
+  32.69s call     tests/test_state.py::test_every_scenario_saved_at_three_times_goes_on_the_same[clyde-in]
+  31.93s call     tests/test_varld_matning.py::test_real_games_split_and_merged
+  =========================== short test summary info ============================
+  FAILED tests/test_intradet.py::test_the_staff_waits_until_the_order_is_read[clyde] - AttributeError: 'Area' object has no attribute 'seats'. Did you mean: 'boats'?
+  1 failed, 678 passed in 677.02s (0:11:17)
+  ##[error]Process completed with exit code 1.
