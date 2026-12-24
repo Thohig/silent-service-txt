@@ -69,7 +69,7 @@ describe("färgernas värden", () => {
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
     };
     const kontrast = (a: string, b: string) => { const [x, y] = [ljus(a), ljus(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
-    const ytor: Record<string, string[]> = { k: ["--k-papper"], s: ["--s-skarm"], r: ["--r-papper"], p: ["--p-vatten", "--r-papper"], t: ["--r-papper"],
+    const ytor: Record<string, string[]> = { k: ["--k-papper"], s: ["--s-skarm"], r: ["--r-papper", "--t-varning-bg", "--t-fara-bg"], p: ["--p-vatten", "--r-papper"], t: ["--r-papper"],
       c: ["--c-vagg", "--c-urtavla"], h: ["--h-vagg"], ut: ["--panel"], stampel: ["--papper"], remsa: ["--remsa-falt"], blek: ["--papper", "--falt", "--panel"], dim: ["--papper", "--falt", "--panel"] };
     expect(rottDator.namn.size).toBeGreaterThan(20);
     for (const [namn, farg] of rottDator.namn) {

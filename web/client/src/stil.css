@@ -238,7 +238,7 @@ body.rott:not(.telefon) {
   --blek: #c8665a; --dim: #d07064; --stampel-tjanst: #c8665a; --remsa-under: #d8776a;
   --k-axel: #c8665a; --k-lod: #c8665a; --k-handel: #c8665a; --k-is: #c8665a; --k-vrak: #c8665a;
   --k-blyerts: #d8776a; --k-baring: #d07064; --k-solfjader: #d07064;
-  --r-dim: #c8665a; --r-linje: #d07064; --t-ok: #d07064; --t-av: #c8665a;
+  --r-dim: #cc6a5e; --r-linje: #d07064; --t-ok: #d07064; --t-av: #c8665a;
   --p-axel: #c8665a; --p-periskop: #c8665a; --p-kortbotten: #c8665a; --p-not: #c8665a; --p-is-tunn: #c8665a;
   --p-yta: #d07064; --p-kabel: #d07064; --p-skikt: #d07064; --p-is-tjock: #d07064; --p-ping: #d07064; --p-boj: #d07064; --p-ovrigt: #d07064;
   --c-namn: #cc6a5e; --c-tal: #c8665a; --h-dim: #cc6a5e; --ut-remstext: #cc6a5e;
@@ -331,7 +331,7 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 /* kontakterna, uppdraget och systemen: höjderna sätts i hela rader (oversikt.ts `anpassa`) */
 .oversikt .hoger > [data-panel=KONTAKTER] { flex: none; }
 .oversikt .hoger > [data-panel=KONTAKTER] > .kontaktruta { flex: none; }
-.kontaktruta { overflow: hidden auto; }
+.kontaktruta, .lagesrader, .larmrader { overflow: hidden auto; overflow-anchor: none; }
 .kontaktruta th { position: sticky; top: 0; z-index: 2; background: var(--papper); }
 .ovrubrik .antal { font-size: var(--text); }
 .ovrubrik .rest { color: var(--dim); font-weight: 400; }
@@ -343,8 +343,14 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .laget .ovrubrik .normala { order: 1; color: var(--t-ok); font-weight: 400; }
 .djupremsa { flex: 1; }
 /* uppdragets rader i två spalter när rutan är bred: det blir mer kvar till kontakterna */
-.oversikt.stor .laget { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 0 14px; }
-.oversikt.stor .laget .ovrubrik { grid-column: 1 / -1; }
+.oversikt.stor .lagesrader { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 0 14px; }
+.oversikt.stor .lagesrader .ovrubrik { grid-column: 1 / -1; }
+/* ryms inte allt: hela rader som går att rulla, fara och varning överst, utan rubrikerna mellan raderna (`anpassa`) */
+.oversikt:not(.stor) .laget.trangt .lagesrader { display: flex; flex-direction: column; }
+.laget.trangt .lage { flex: none; }
+.laget.trangt .lage.varning { order: -1; }
+.laget.trangt .lage.fara { order: -2; }
+.laget.trangt .lagesrader .ovrubrik { display: none; }
 .ovpanel > .djupord { flex: none; background: var(--r-papper); display: flex; flex-wrap: wrap; gap: 0 12px; padding: 2px 8px 0; font-size: var(--text-liten); line-height: var(--rad); color: var(--r-dim); }
 .djupord:empty { display: none; }
 .djupord .post { white-space: nowrap; }
@@ -363,7 +369,7 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 /* stort fönster (Ö1, STOR_PX): spalterna löses upp och panelerna står i ett rutnät, vattenfallet över hela bredden,
    sjökortet, kontakterna med uppdraget och varningarna, och djupprofilen bredvid varandra under det (GR1) */
 .oversikt.stor { grid-template-columns: minmax(0, 21fr) minmax(0, 58fr) minmax(300px, 21fr);
-  grid-template-rows: auto minmax(clamp(100px, 30vh - 150px, 150px), 24fr) minmax(0, 76fr);
+  grid-template-rows: auto minmax(150px, 24fr) minmax(0, 76fr);
   grid-template-areas: "band band band" "fall fall fall" "kort kont djup"; }
 .oversikt.stor .vanster { display: contents; }
 .oversikt.stor .hoger { grid-area: kont; }
@@ -371,27 +377,37 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .oversikt.stor [data-panel=VATTENFALL] { grid-area: fall; }
 .oversikt.stor [data-panel=DJUP] { grid-area: djup; }
 .oversikt.stor .underrad { flex: none; flex-direction: row; align-items: flex-start; gap: 14px; }
-.oversikt.stor .underrad > * { flex: 1 1 auto; min-width: 0; }
-.oversikt.stor .sonar .sonarrader { display: none; }      /* kontakttabellen bär klassningen */
+.oversikt.stor .underrad > * { flex: 1 1 0; min-width: 0; }
+.oversikt.bred .sonar .sonarrader { display: none; }      /* kontakttabellen bär klassningen */
 /* det mindre fönstret: klassningen under vattenfallet; bäringen, driften och lösningen står i kontakttabellen bredvid (GR1) */
 .oversikt .sonarrader :is(.baring, .drift, .losning) { display: none; }
 .oversikt .sonarrader td.klass { white-space: normal; }
-/* sonar i översikten (Ö3): klassningen i kontakttabellen bara i det stora rutnätet */
+/* sonar i översikten (Ö3): klassningen i kontakttabellen när översikten är bred (STOR_PX), annars under vattenfallet */
 .kontakter .klassrad { display: none; font-weight: 400; color: var(--blek); white-space: normal; max-width: 24ch; }
-.oversikt.stor .kontakter .klassrad { display: inline; margin-left: 1ch; }
-.oversikt.stor .kontakter td.namn { width: 100%; white-space: normal; }
+.oversikt.bred .kontakter .klassrad { display: inline; margin-left: 1ch; }
+.oversikt.bred .kontakter td.namn { width: 100%; white-space: normal; }
 /* ryms inte alla kontakterna: en rad var, klassningen kortad (hel när kontakten fälls ut) */
-.oversikt.stor .kontakter.tat tr:not(.utfalld, .vald) td.namn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; }
-.oversikt.stor .kontakter.tat .klassrad { white-space: inherit; }
+.oversikt.bred .kontakter.tat tr:not(.utfalld, .vald) td.namn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; }
+.oversikt.bred .kontakter.tat .klassrad { white-space: inherit; }
 /* förstoringen (Ö5): ett klick på en panel förstorar den; den förstorade fyller översiktens yta under sin rubrik */
 .oversikt .ovpanel:is([data-panel=INSTRUMENTEN], [data-panel=SJÖKORT], [data-panel=VATTENFALL], [data-panel=DJUP], [data-panel=SYSTEM]) { cursor: zoom-in; }
 .forstoring { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .forstoring > :not(h3) { flex: 1; min-height: 0; }
 .forstoringsrubrik .ru { color: var(--dim); font-weight: 400; }
 /* ubåten i översikten (Ö4, GR1): bara det som avviker, bredvid uppdraget; texten bryts hellre än klipps */
-.oversikt .ovtavla { overflow: hidden auto; }
-.oversikt .ovtavla.smal .instr .text { white-space: normal; }
-.oversikt .ovtavla.smal .instr { align-items: baseline; }
+.oversikt .ovtavla:is(.smal, .platt) .instr .text { white-space: normal; }
+.oversikt .ovtavla:is(.smal, .platt) .instr { align-items: baseline; }
+/* larmen i en lista när de inte ryms under sina rubriker: faran först, också mellan panelerna, och panelens namn på raden */
+.ovtavla .larmrubrik { margin: 0; padding: 0; border: 0; }
+.ovtavla:not(.platt) .larmrubrik, .ovtavla.lugn .larmrubrik, .ovtavla .instr .var { display: none; }
+.ovtavla.platt .larmrader { display: flex; flex-direction: column; }
+.ovtavla.platt .larmrader .panel { display: contents; }
+.ovtavla.platt .larmrader :is(h3, .stapel) { display: none; }
+.ovtavla.platt .larmrader > *, .ovtavla.platt .instr { flex: none; }
+.ovtavla.platt .instr.t-fara { order: -1; }
+.ovtavla.platt .lugnt { order: 1; }
+.oversikt .ovtavla.platt .instr { grid-template-columns: 1.4em 10em minmax(0, 1fr) auto; }
+.ovtavla.platt .instr .var { display: block; padding-left: 1ch; font-weight: 400; color: var(--r-dim); }
 /* instrumenten i översikten (Ö2): bandet överst; mätarna i stort fönster, siffrorna i ett mindre */
 .oversikt { grid-template-rows: auto minmax(0, 1fr); }
 .oversikt > .bandpanel { grid-column: 1 / -1; }
@@ -473,9 +489,9 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 .kontakter th { font: 400 var(--text-liten) var(--mono); color: var(--blek); text-align: left; padding: 3px 8px;
   letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid var(--papper-gra); }
 .kontakter td { padding: 2px 8px; white-space: nowrap; }
-.oversikt:not(.stor) .kontakter :is(th, td):not(.utfalld > *) { padding-inline: 5px; }
-.oversikt:not(.stor) .kontakter tr:not(.utfalld) td:is(.namn, :nth-child(4)) { white-space: normal; }     /* hellre två rader än en avklippt spalt */
-.oversikt.stor .kontakter th { white-space: nowrap; }
+.oversikt:not(.bred) .kontakter :is(th, td):not(.utfalld > *) { padding-inline: 5px; }
+.oversikt:not(.bred) .kontakter tr:not(.utfalld) td:is(.namn, :nth-child(4)) { white-space: normal; }     /* hellre två rader än en avklippt spalt */
+.oversikt.bred .kontakter th { white-space: nowrap; }
 .kontakter td:last-child, .kontakter th:last-child { text-align: right; }
 .kontakter tbody tr:nth-child(even of :not(.utfalld)) { background: var(--papper-rand); }
 .kontakter td.namn { font-weight: 700; box-shadow: inset 3px 0 0 var(--slag-civil); }
@@ -509,7 +525,7 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 .laget { background: var(--papper); color: var(--blyerts); border-radius: var(--radie); padding: 4px 10px; }
 .laget h3 { font: 400 var(--text-liten) var(--mono); color: var(--blek); margin: var(--mellan) 0 1px; letter-spacing: .04em; }
 .laget h3:first-child { margin-top: 0; }
-.lage { display: grid; grid-template-columns: 12px 100px minmax(0, 1fr); }
+.lage { display: grid; grid-template-columns: 12px 104px minmax(0, 1fr); }
 .lage .etikett { color: var(--blek); }
 .lage.varning .text, .lage.varning .marke { color: var(--q1); font-weight: 700; }
 .lage.fara .text, .lage.fara .marke { color: var(--hot); font-weight: 700; }

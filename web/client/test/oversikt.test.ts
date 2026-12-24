@@ -52,8 +52,8 @@ import { Spel } from "../src/spel";
 import { Spelskarm } from "../src/skarm";
 import { Tal } from "../src/tal";
 import { djupord, matarrader } from "../src/vyer/djup";
-import { helaRader } from "../src/vyer/helarader";
-import { KORT_MIN_NM, kortSkala, PANELER, sambandet, STOR_HOJD_PX } from "../src/vyer/oversikt";
+import { fordela, helaRader } from "../src/vyer/helarader";
+import { KORT_MIN_NM, kortSkala, PANELER, sambandet, STOR_HOJD_PX, Tavla } from "../src/vyer/oversikt";
 import { SKALOR } from "../src/vyer/sjokort";
 import type { OverviewView, ProfileView } from "../src/kontrakt";
 
@@ -169,6 +169,54 @@ describe("kontakterna får bredden (GR1)", () => {
     expect(helaRader([], 50)).toEqual({ fran: 0, antal: 0, hojd: 0 });
   });
 
+  describe("höger spalt när allt inte ryms", () => {
+    const rader = (n: number, h = 20) => Array.from({ length: n }, () => h);
+    const del = (n: number, akuta = 0, fast = 20) => ({ rader: rader(n), fast, akuta });
+
+    it("ryms allt får alla allt, bredvid varandra och under varandra", () => {
+      const d = { kontakter: del(5), laget: del(5, 1), system: del(6, 2) };
+      expect(fordela(20 + 100 + 6 + 140, d, true, 6)).toEqual({ kontakter: 5, laget: 5, system: 6 });
+      expect(fordela(120 + 6 + 120 + 6 + 140, d, false, 6)).toEqual({ kontakter: 5, laget: 5, system: 6 });
+    });
+
+    it("faran i systemen går före kontakt fyra och fem, kontakterna före varningarna", () => {
+      const d = { kontakter: del(5), laget: del(3, 1), system: del(14, 6) };
+      const n = (plats: number) => fordela(plats, d, false, 0);
+      expect(n(60 + 3 * 20 + 6 * 20 + 20)).toEqual({ kontakter: 3, laget: 1, system: 6 });
+      expect(n(60 + 5 * 20 + 6 * 20 + 3 * 20)).toEqual({ kontakter: 5, laget: 3, system: 6 });
+      expect(n(60 + 5 * 20 + 9 * 20 + 3 * 20)).toEqual({ kontakter: 5, laget: 3, system: 9 });
+    });
+
+    it("många rader i uppdraget tar inte kontakternas plats, men minst en rad var står alltid", () => {
+      const d = { kontakter: del(5), laget: del(12, 2), system: del(0) };
+      expect(fordela(40 + 9 * 20, d, false, 0)).toEqual({ kontakter: 5, laget: 4, system: 0 });
+      expect(fordela(10, { ...d, system: del(4, 4) }, false, 0)).toEqual({ kontakter: 1, laget: 1, system: 1 });
+    });
+
+    it("den utfällda kontakten och dess knappar får sin plats först", () => {
+      const d = { kontakter: del(8), laget: del(5), system: del(0) };
+      const n = fordela(40 + 6 * 20, d, false, 0, 80);
+      expect(n.laget).toBe(2);
+    });
+  });
+
+  it("larmen i en lista: faran först i hela listan (klassen platt), panelens namn på raden, sambandet inte i det stora rutnätet", () => {
+    const g = (panel: string, label: string, state: string) => ({ _typ: "Gauge", panel, label, text: label, state, level: null });
+    const sv = { _typ: "SystemsView", clock: "", items: [g("MASKIN", "Batteri", "varning"), g("SKADOR", "Radio", "fara"), g("SAMBAND", "Sändning", "varning"),
+      { _typ: "Compartment", no: 6, name: "turbin", state: "fara", note: "läcka", water: 0.4 }] } as never;
+    const t = new Tavla();
+    t.visa(sv);
+    for (const stor of [true, false]) {
+      t.smal = stor;
+      t.platt();
+      expect(t.el.classList.contains("platt")).toBe(true);
+      expect(t.antalEl.textContent).toBe(stor ? "3" : "4");
+      expect(t.lista.querySelectorAll(".instr").length).toBe(stor ? 3 : 4);
+      expect(t.lista.querySelector(".t-fara .var")!.textContent).toBe("SKADOR");
+      expect(t.lista.textContent).toContain("6 turbin");
+    }
+  });
+
   it("antalet i rubriken, de tappade för sig", () => {
     const o = new Oversikt();
     o.visaKontakter({ _typ: "OverviewView", clock: "", items: [k({}), k({ designation: "S-2" }), k({ designation: "S-3", held: false })] } as never);
@@ -177,10 +225,13 @@ describe("kontakterna får bredden (GR1)", () => {
     expect(h.textContent).toContain("1 tappad");
   });
 
-  it("ett lågt fönster har panelerna i spalter, också när det är brett", () => {
+  it("ett lågt fönster har panelerna i spalter, också när det är brett; klassningen står i den breda tabellen", () => {
     const o = new Oversikt();
     expect(o.storlek(1600, STOR_HOJD_PX)).toBe(true);
     expect(o.storlek(1600, STOR_HOJD_PX - 1)).toBe(false);
+    expect(o.el.classList.contains("bred")).toBe(true);
+    o.storlek(1300, STOR_HOJD_PX);
+    expect(o.el.classList.contains("bred")).toBe(false);
   });
 
   it("sambandet ur systemen står i uppdragets rad, i det värsta läget", () => {
