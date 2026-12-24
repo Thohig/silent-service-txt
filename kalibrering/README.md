@@ -1136,7 +1136,15 @@ hav utan skott.
 
 **Lägesbilden är sällsynt med ja-boten:** 11 på 768 timmar hav, och ingen i Barents och Clyde. Båtarna läggs isär med flit och ja-boten rapporterar en
 gång på omkring sex timmar. Först krävdes 8 nm och 2 timmar och bara rapportens främsta kontakt räknades: 0 på 768 timmar hav med tre kaptener (12 h, frön 1–8). Nu
-15 nm (i de små haven `apart_nm`), 4 timmar och alla kontakter i rapporten. Hur ofta riktiga kaptener ger en är inte mätt.
+15 nm (i de små haven `apart_nm`), 4 timmar och alla kontakter i rapporten.
+
+**En ensam kapten med tre medbåtar** (granskningen, `krislaget timmar=8 kaptener=1 medbatar=3 frön=9-12` och `13-16`, 768 timmar hav per rad): 10 lägesbilder, varav
+kaptenen hann höra 4: Norska havet 6 (4 hörda), Karibien 4 (ingen hörd), ingen i Barents och Clyde. Inget krig ur fred eller kris och 1 ⇒ 1 förlorad båt.
+
+**Gränserna är inte det som håller igen.** `krislaget.py` sparar lägena i alla rapporter (`reported`), och med dem räknas bilderna om med andra gränser (frön 13–16,
+48 spel): 15 nm och 4 h som nu ger bilder i 5 spel, 20 nm och 6 h i alla hav 5, 30 nm och 8 h 6. Bara 30 av 270 rapporter hade med något som kan vara
+fiendens, 0 av 40 i Barents och 2 av 76 i Clyde. Vidare gränser slår alltså mest ihop det som inte hör ihop, och de står kvar. En kapten som rapporterar det han
+har i plottet ger fler bilder än ja-boten; hur många är inte mätt.
 
 ## Siffrorna
 

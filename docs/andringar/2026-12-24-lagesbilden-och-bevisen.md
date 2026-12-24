@@ -9,5 +9,10 @@
 - **Högst en följd per rapport:** `sim/foljder.py`, gemensam för alla delar.
 - **Var:** `sim/lagesbilden.py`, `sim/lagesomrade.py`, `sim/bevis.py`, `Readiness.ease`, `Epoch.counting`, `krisdagar.moscow`, `WorldState._evidence`,
   `kortritning.ts`. Tester: `test_lagesbilden.py`, `test_bevis.py`, `test_foljder.py`.
-- **Mätt:** `kalibrering/krislaget.py`. Kriget kommer inte oftare eller tidigare i någon av raderna (200 världar var), och förlusterna är oförändrade
-  inom slumpen. Lägesbilden är sällsynt med botar: 11 på 768 timmar hav, ingen i Barents och Clyde. Scenarierna är oförändrade (fingeravtrycket).
+- **Granskat och rättat innan det kom ut:** staben upprepar inte samma område för varje rapport, och bilden kommer inte ihop med rapporterna den bygger på. En
+  konvoj som går vidare är samma område. En medbåts bild tar inte fraktfartyget från spelarna. Radio Moskva växlar inte fram och tillbaka. Lugnande bilder i
+  fred kunde ge ett tidigare krig: nu stryker de skott bara i krisen, aldrig ett som pågår, och växer ett struket räknas det igen. Kortet har högst tre områden,
+  och klockslaget får plats på telefonen.
+- **Mätt:** `kalibrering/krislaget.py`. Kriget kommer inte oftare eller tidigare i någon av raderna (200 världar var, också frö mot frö), och förlusterna är
+  oförändrade inom slumpen. Lägesbilden är sällsynt med botar: 11 på 768 timmar hav med sex kaptener och 10 med en kapten och tre medbåtar, ingen i Barents och
+  Clyde. Det beror på att få rapporter har en fiende med, inte på gränserna. Scenarierna är oförändrade (fingeravtrycket).
