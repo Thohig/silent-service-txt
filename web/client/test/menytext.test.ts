@@ -71,7 +71,7 @@ describe("fjärrskrivaren i den gemensamma världen (V2)", () => {
   it("skriver bara det som hänt på världens datum och i dess läge", () => {
     const sista = (n: number) => MENY.fjarrskrivare.meddelanden[n - 1]![0];
     expect(sista(hunna("21 oktober", "fred"))).toBe("20.10 22:40");
-    expect(sista(hunna("22 oktober", "fred"))).toBe("20.10 22:40");      // krisen börjar klockan 19 UTC den dagen
+    expect(sista(hunna("22 oktober", "fred"))).toBe("20.10 22:40");      // krisen börjar klockan 23 UTC den dagen
     expect(sista(hunna("22 oktober", "kris"))).toBe("22.10 23:00");
     expect(sista(hunna("25 oktober", "kris"))).toBe("25.10 21:10");
     expect(sista(hunna("28 oktober", "kris"))).toBe("28.10 02:30");

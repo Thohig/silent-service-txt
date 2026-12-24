@@ -500,7 +500,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   utanför området, `DEPART_RUN_NM`).
   **Epoken** (7.8, `sim/epok.py`, `World.epoch`; bara haven på servern, `world_patrol_room(…, epoch=True)`): alla fyra haven hör
   till en värld (V1, `docs/PLAN_EN_VARLD.md`) som börjar den 21 oktober 1962 kl 19.00 UTC i **fred**. *Världstiden W* är
-  sekunderna sedan dess; havets W är `Epoch.base_s + World.time`. **Krisen** kommer vid W 86 400 (22 oktober 19.00 UTC): staben
+  sekunderna sedan dess; havets W är `Epoch.base_s + World.time`. **Krisen** kommer vid W 100 800 (22 oktober 23.00 UTC, när Kennedy talade): staben
   telegraferar karantänen, och beredskapen sjunker inte under 1,0; i Karibien dras karantänlinjen den 24 kl 10.00. Sedan följer den
   de verkliga dagarna (nedan), och den 28 oktober 14.00 UTC (`AGREEMENT_W`) är den **löst**: läget blir `avtal`, beredskapen sjunker
   till noll, staben kallar hem alla båtar, och ett dygn senare slutar världen. **Kriget** kommer bara av spelarna (E3, 2026-12-23;
