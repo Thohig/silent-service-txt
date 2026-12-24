@@ -1,7 +1,9 @@
 // Slutet på datorn (SF1): tangentbordet hela vägen, en ny båt i samma hav, lugn skärm, och beskedet till den som var borta.
+// Det riktiga slutet går mot jaktens server (utan gränserna per adress), som flyttkoden: annars tar provet en av varlden.spec.ts tre nya spelare.
 import { expect, test } from "@playwright/test";
 import { FACIT, FEJK, fejkvarld, LAGET } from "./fejkvarld";
-import { SERVER_PORT } from "../playwright.config";
+import { JAKT_PORT } from "../playwright.config";
+import { haven } from "./menyn";
 import { tillSlutet } from "./slutet";
 
 for (const farger of ["ljusa", "morka"] as const) {
@@ -9,6 +11,7 @@ for (const farger of ["ljusa", "morka"] as const) {
     await page.addInitScript((f) => localStorage.setItem("k114.farger", f), farger);
     const order = page.getByRole("textbox", { name: "Order" });
     const ga = async () => {
+      await haven(page);
       await page.getByRole("option", { name: "Norska havet", exact: true }).dblclick();
       await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
       await order.press("Enter");
@@ -26,6 +29,7 @@ test("lugn skärm: de sista sekunderna står stilla tills kaptenen går vidare",
   await page.emulateMedia({ reducedMotion: "reduce" });
   const v = await fejkvarld(page);
   await page.goto(`/?server=${encodeURIComponent(FEJK.replace("/k114", ""))}`);
+  await haven(page);
   await page.getByRole("option", { name: "Norska havet", exact: true }).dblclick();
   await expect(page.locator(".fjarrskrivare")).toBeVisible({ timeout: 30_000 });
   v.sluta();
@@ -47,6 +51,7 @@ test("båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt
     if ((JSON.parse(String(m)) as { op: string }).op === "enter") ws.send(JSON.stringify(svar));
   }));
   await page.goto(`/?server=${encodeURIComponent(FEJK.replace("/k114", ""))}`);
+  await haven(page);
   await page.getByRole("option", { name: "Norska havet", exact: true }).dblclick();
   const blad = page.locator(".slutblad");
   await expect(blad).toContainText("K-8 är förlorad");
@@ -55,6 +60,7 @@ test("båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt
   svar = { error: "er förra båt slutade nyss i Norska havet, och havet är för litet för en ny på annat håll. Det öppnar för er kl. 16.32 (UTC); de andra haven är öppna",
     stangt: { omrade: "norska", till: 3600 } };
   const oppnar = await page.evaluate(() => `Det öppnar för er kl. ${new Date(3600_000).toTimeString().slice(0, 5).replace(":", ".")}`);
+  await haven(page);
   await page.getByRole("option", { name: "Norska havet", exact: true }).dblclick();
   await expect(page.locator("body")).toContainText(oppnar);              // spelarens egen tid, ur `till`
   await page.waitForTimeout(3000);                 // klienten försöker inte igen av sig själv
@@ -63,7 +69,8 @@ test("båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt
 
 test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta", async ({ page }) => {
   test.setTimeout(240_000);
-  await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${SERVER_PORT}`)}`);
+  await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
+  await haven(page);
   await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();
   const order = page.getByRole("textbox", { name: "Order" }), logg = page.locator(".spel section.logg"), blad = page.locator(".slutblad");
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
@@ -82,6 +89,7 @@ test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan ladd
   }).toPass({ timeout: 180_000, intervals: [5000] });
   await expect(blad).toContainText("är hemkallad");
   await page.reload();                             // inte läst än: beskedet ligger kvar hos servern
+  await haven(page);
   await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();
   await expect(blad).toContainText("är hemkallad", { timeout: 30_000 });
   await page.waitForTimeout(1600);
@@ -90,6 +98,7 @@ test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan ladd
   await page.waitForTimeout(1600);
   await page.keyboard.press("Enter");
   await expect(blad).toHaveCount(0);
+  await haven(page);
   await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();     // läst: nu gäller nästa båt
   await expect(page.locator(".fjarrskrivare .orderhuvud, .meny, .beskrivning").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("body")).toContainText(/ШИФРОГРАММА|hemkallad till Poljarnyj/, { timeout: 30_000 });
