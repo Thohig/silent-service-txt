@@ -161,10 +161,11 @@ class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin, SignalsMixin, RestTaskM
         return {v.id for v in (*t.targets, *t.vessels)}
 
     def busy_places(self, world: World, boat: OwnShip) -> list[Busy]:
-        """Där de andra båtarnas uppdrag pågår."""
-        out = []
+        """Där de andra båtarnas uppdrag pågår. En båt som vilar håller ingen plats: hennes frist står still (L8), och då stängde hon
+        dem som spelar ute i dagar."""
+        out, rest = [], {b.id for b in world.resting}
         for bid, a in self.assignments.items():
-            if bid == boat.id or a.task is None or a.task.result is not None or not self._at_sea(world, bid) \
+            if bid == boat.id or bid in rest or a.task is None or a.task.result is not None or not self._at_sea(world, bid) \
                     or not ranks(world, boat.id, bid):
                 continue
             plan = self._plan(a.task)
