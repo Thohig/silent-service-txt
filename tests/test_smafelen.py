@@ -221,3 +221,23 @@ def test_the_final_report_does_not_carry_the_boats_true_id():
     w = SimpleNamespace(mission={"war_tasks": [task, {**task, "n": 2, "boat": "OWN14"}], "war_sunk": []})
     assert task_summary(w, boat="OWN13")["tasks"] == [{"n": 1, "kind": "anfall", "result": "utförd"}]
     assert task["boat"] == "OWN13"                              # staben vet fortfarande vems uppgiften är
+
+
+# ------------------------------------------------------------------ L14: en lång orimlig rad kostar inte mer än en vanlig order
+@pytest.mark.parametrize("line", ["salva " * 33, "kusr djpu " * 20, "periskopdjupperiskopdjup" * 8, "lapp: " + "tid till " * 21,
+                                  "kusr 90;" * 25])
+def test_a_long_senseless_line_is_never_searched_for_a_guess(monkeypatch, line):
+    import difflib
+    g = _game()
+    calls = []
+    find = difflib.get_close_matches
+    monkeypatch.setattr(difflib, "get_close_matches", lambda *a, **k: calls.append(a[0]) or find(*a, **k))
+    g.command(line[:200])
+    g.registry.readable(line[:200])
+    assert not calls
+
+
+def test_a_misspelled_order_is_still_guessed():
+    g = _game()
+    assert g.registry.guess("krus 090") == "kurs 090"
+    assert g.registry.readable("krus 090; fart 5") == "krus 090; fart 5"

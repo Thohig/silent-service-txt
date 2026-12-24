@@ -156,6 +156,11 @@ class CommandSpec:
         object.__setattr__(self, "regex", re.compile(self.pattern))
 
 
+# "Menade ni …?" letar bara på rader som kan vara en felstavad order: `difflib` tar ~1 ms per ord, och servern svarar alla i
+# havet ur samma process. Orderna i hjälpen är högst ett halvdussin ord.
+GUESS_MAX_WORDS, GUESS_MAX_CHARS, GUESS_MAX_PARTS = 9, 80, 8
+
+
 class CommandRegistry:
     def __init__(self, specs: Iterable[CommandSpec] = ()):
         self._specs: list[CommandSpec] = []
@@ -188,8 +193,9 @@ class CommandRegistry:
         """Menade kaptenen något annat? En felstavad order med ett ord bytt mot det närmaste ordet i
         ordförrådet (`difflib`), eller två ord ihopskrivna, som då går att tolka. Aldrig vapen eller
         avbryt uppdraget (det föreslås inte som ja-order), och aldrig svar på förslag (ja, nej)."""
-        words = normalize(text).split()
-        if not words:
+        t = normalize(text)
+        words = t.split()
+        if not words or len(words) > GUESS_MAX_WORDS or len(t) > GUESS_MAX_CHARS:
             return None
         if self._vocab is None:
             self._vocab = self._words(s for s in self._specs if s.now is None)
@@ -237,22 +243,22 @@ class CommandRegistry:
         parts = split_orders(text)
         if len(parts) <= 1:
             return self._readable(text)
-        kept = [self._readable(p) for p in parts]
+        kept = [self._readable(p, guess=len(parts) <= GUESS_MAX_PARTS) for p in parts]
         return text if kept == parts else "; ".join(kept)
 
-    def _readable(self, text: str) -> str:
+    def _readable(self, text: str, guess: bool = True) -> str:
         order = self.parse(text)
         if not isinstance(order, Unknown) or order.reason:
             return self._without_words(text)
-        if (guess := self.guess(text)) is None:
+        if not guess or (meant := self.guess(text)) is None:
             return UNREADABLE
-        if self._without_words(guess) == guess:
+        if self._without_words(meant) == meant:
             return text
         # "begärr <fria ord>": nära en order, men orden säger inget ("Menade ni …?" frågar likadant utan dem)
         words = normalize(text).split()
         for n in range(1, len(words)):
             cut = " ".join([*words[:n], UNREADABLE])
-            if (g := self.guess(cut)) is not None and self.parse(g) == self.parse(guess):
+            if (g := self.guess(cut)) is not None and self.parse(g) == self.parse(meant):
                 return cut
         return UNREADABLE
 
