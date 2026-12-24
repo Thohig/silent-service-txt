@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 import pytest
+from test_norska_uppdrag import _duel, _exercise, _tell
 from test_samarbete import _pair_sea
 from test_uppdrag import _telegrams
 
@@ -21,7 +22,7 @@ from sim.svaret import ANSWER_S, KEPT_S, SENT_MAX_S, SILENT_S, ConfirmAsk
 from sim.theatre import STEP_S
 from sim.stations.officer import SIGHTED
 from sim.sonar import _CLASS_STAGES
-from sim.uppdrag import FOLLOW, POST, POST_S
+from sim.uppdrag import FOLLOW, LINE, POST, POST_S
 
 GOD, OSAKER = Quality.GOD, Quality.OSAKER
 
@@ -39,15 +40,17 @@ def _contact(w, at, what="transportfartyg, amerikansk", q=GOD, course=90.0, spee
     return ReportedContact(name, what, *at, course, speed, q, w.time)
 
 
-def _report(th, w, g, contacts=(), convoy=None, events=(), kind="full"):
-    """Som radion gör när rapporten är sänd; staben läser den vid nästa steg."""
+def _report(th, w, g, contacts=(), convoy=None, events=(), kind="full", read=True, ids=None):
+    """Som radion gör när rapporten är sänd; staben läser den vid nästa steg (`read`: genast)."""
     sent = [t for t in w.mission.setdefault("report_truth", []) if t["boat"] == g.boat.id]
     s = g.boat.state
     r = SentReport(w.time, kind, (s.x, s.y, 0.3), tuple(contacts), convoy, events, number=len(sent) + 1)
     w.mission.setdefault("reports", []).append(r)
-    w.mission["report_truth"].append({"boat": g.boat.id, "t": w.time, "pos": (s.x, s.y, 0.3), "own_err_nm": 0.0, "contacts": []})
+    w.mission["report_truth"].append({"boat": g.boat.id, "t": w.time, "pos": (s.x, s.y, 0.3), "own_err_nm": 0.0,
+                                     "contacts": [{"id": v, "designation": n} for n, v in (ids or {}).items()]})
     g.station(RadioStation).sent.append(r)
-    th._reads_reports(w)
+    if read:
+        th._reads_reports(w)
     return r
 
 
@@ -295,6 +298,104 @@ def test_nobody_could_go_but_a_captain_can_later():
     th.take_back(w, b)
     r = _report(th, w, g, [_contact(w, at, "jagare, amerikansk", speed=0.0)])
     assert foljder.taken(w, g.boat.id, r.number) == "skickad" and b.task.origin[0] == g.boat.id
+
+
+def _no_word(th, w, g):
+    """Två hela steg hos staben: vad kön hos båten bär om rapporterna."""
+    for _ in range(2):
+        w.time += STEP_S
+        th._staff(w)
+    assert not any(f.boat == g.boat.id and f.result == svaret.NOBODY for f in th.followups)
+    texts = [m.text for m in th.pending(w, g.boat)]
+    assert not any("INGEN ANNAN BÅT" in t for t in texts), texts
+    return texts
+
+
+@pytest.mark.parametrize("phase", [PEACE, CRISIS, WAR])
+@pytest.mark.parametrize("dx,answer", [(0.0, "ÄR LÖST"), (25.0, "GODTAS INTE")])
+def test_the_duels_own_answer_is_the_only_one(phase, dx, answer):
+    sea, games, th, t = _duel(phase)
+    w, g = sea.world, games[0]
+    _tell(th, w, g, t)
+    w.time += STEP_S
+    _report(th, w, g, [_contact(w, (t.at[0] + dx, t.at[1]), "ubåt, atomdriven, amerikansk", speed=5.0)], read=False)
+    assert sum(answer in x for x in _no_word(th, w, g)) == 1
+
+
+@pytest.mark.parametrize("phase", [PEACE, CRISIS])
+def test_the_exercises_own_answer_is_the_only_one(phase):
+    sea, games, th = _exercise(phase)
+    w, (g, o) = sea.world, games[:2]
+    w.time += STEP_S
+    s = o.boat.state
+    _report(th, w, g, [_contact(w, (s.x, s.y), "ubåt, atomdriven, amerikansk", speed=5.0)], read=False)
+    assert sum("GODTAS INTE" in x for x in _no_word(th, w, g)) == 1
+
+
+def test_the_first_missions_own_answer_is_the_only_one():
+    sea, games, th = _pair_sea(seed=1)
+    w, g = sea.world, games[0]
+    sea.rest(1)
+    s, a = g.boat.state, th.assignment(g.boat)
+    assert th.first_orders(w, g.boat, (s.x, s.y, 0.3))[0] is None
+    v, a.next_at = a.task.targets[0], 10**9
+    w.time += 600
+    _report(th, w, g, [_contact(w, (v.state.x, v.state.y), "handelsfartyg", name="S-1"),
+                       _contact(w, (s.x + 1.0, s.y + 40.0), "jagare, amerikansk", speed=25.0, name="S-2")], read=False, ids={"S-1": v.id})
+    assert sum("LÖST. BRA ARBETE" in x for x in _no_word(th, w, g)) == 1
+
+
+@pytest.mark.parametrize("phase", [PEACE, CRISIS, WAR])
+def test_nothing_is_said_when_another_captain_hunts_it(phase):
+    """Den andra kaptenen har duellen mot just den ubåten: beskedet att ingen kan gå dit vore osant."""
+    sea, games, th, t = _duel(phase)
+    w, (g, o) = sea.world, games[:2]
+    _tell(th, w, g, t)
+    for x in (g, o):
+        th.assignment(x.boat).next_at = 10**9
+    w.time += STEP_S
+    _report(th, w, o, [_contact(w, t.at, "ubåt, atomdriven, amerikansk", speed=5.0)], read=False)
+    _no_word(th, w, o)
+    assert th.assignment(g.boat).task is t
+
+
+def test_a_place_with_a_target_is_an_order_about_it():
+    """Linjens jagare: ordern bär en plats, men gäller fartyget. Ett annat fartyg, eller en ubåt just där, gör den inte."""
+    sea, games, th = _pair_sea()
+    w, (g, o) = sea.world, games[:2]
+    v = next(v for v in w.contacts if v.kind == "destroyer")
+    v.state.x, v.state.y = _spot(th, w, g, o)
+    b = th.assignment(o.boat)
+    th._give(b, th._own(w, o.boat, LINE, [v], w.time + 9999, (v.state.x, v.state.y)))
+
+    def seen(what, dx=0.0):
+        return svaret.Sighting(what, v.state.x + dx, v.state.y, 90.0, 5.0, GOD, w.time)
+    assert th._known(w, seen(svaret.DESTROYER))
+    assert not th._known(w, seen(svaret.DESTROYER, 12.0)) and not th._known(w, seen(svaret.SUB))
+
+
+@pytest.mark.parametrize("convoy", [False, True])
+def test_the_word_that_nobody_goes_stops_no_question(convoy):
+    """Beskedet säger inget om målet: en osäker rapport om samma kontakt senare ger följdfrågan."""
+    sea, games, th = _pair_sea()
+    w, (g, o) = sea.world, games[:2]
+    at = _spot(th, w, g, o)
+    for bt in (g.boat, o.boat):
+        x = th.assignment(bt)
+        th._give(x, th._own(w, bt, FOLLOW, [], w.time + 99999, (0.0, 0.0)))
+        x.told_t, x.queue = w.time, []
+
+    def send(p, q):
+        if convoy:
+            return _report(th, w, g, convoy=ReportedConvoy(*p, 90.0, 8.0, q, 4, 2))
+        return _report(th, w, g, [_contact(w, p, "jagare, amerikansk", q)])
+    r = send(at, GOD)
+    _step(th, w)
+    assert foljder.taken(w, g.boat.id, r.number) == svaret.NOBODY and len(_urgent(th, w, g)) == 1
+    w.time += 5400
+    r = send((at[0] - 20.0, at[1] + 5.0), OSAKER)
+    m, = _urgent(th, w, g)
+    assert m.confirm and foljder.taken(w, g.boat.id, r.number) == "frågad"
 
 
 @pytest.mark.parametrize("kind,word", [("tanker", svaret.TANKER), ("transport", svaret.TRANSPORT), ("destroyer", svaret.DESTROYER),

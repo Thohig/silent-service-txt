@@ -14,7 +14,8 @@ följden också fel, och staben säger aldrig mer om fienden än en båt har rap
 - **En medbåt** skickas bara mot det hon hinner (`_staff_can`): konvojen, tankfartyget och transportfartyget, posten på en ubåts väg, och
   annat vars rapporterade fart inte är högre än hennes. En jagare i 15 knop fann hon nästan aldrig (`kalibrering/rapportens_vag.py`).
 - **Ingen båt** (`_nobody`): går ingen dit får den som rapporterade ett kort besked, om inget annat blivit rapportens följd vid nästa
-  steg. Högst ett per båt och `SEND_EVERY_S`, och inte igen om samma mål.
+  steg. Högst ett per båt och `SEND_EVERY_S`, och inte igen om samma mål. Inget till den som ska vara tyst eller vars rapport fått ett
+  eget svar (`QUIET`: duellen, det första uppdraget). Beskedet hindrar ingen följdfråga.
 - **Följdfrågan** (`_ask`). Är lösningen osäker ber staben samma båt att rapportera kontakten igen inom `ANSWER_S`. Svaret avgör:
   stämmer det ger det båten nästa uppgift, om den är fri, annars går en annan båt, annars väntar uppgiften tills båten är fri
   (`_confirmed_task`). Stämmer det inte, eller var kontakten något annat, skickas ingen. Ingen kapten tas från ett uppdrag han har,
@@ -27,7 +28,7 @@ import math
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .duellen import DUEL, EXERCISE, TAIL
+from .duellen import DUEL, EXERCISE, QUARRY_NM, TAIL
 from .foljder import note, taken
 from .geo import bearing_to, distance
 from .medbatar import is_staff
@@ -64,6 +65,7 @@ A = {CONVOY: "EN KONVOJ", TANKER: "ETT TANKFARTYG", TRANSPORT: "ETT TRANSPORTFAR
      PATROL: "EN PATRULLBÅT"}
 NOBODY = "ingen båt"             # följden: beskedet att ingen annan båt kan gå dit
 SHIP_KINDS = ("transport", "tanker", "destroyer")
+SUB_KINDS = ("submarine", "ssbn")
 HEAR_NM = {"anfall": 4.0, "spaning": 9.0, "följ": 9.0, "bevakning": 1.0}
 
 
@@ -189,7 +191,7 @@ class AnswerMixin:
                 self._answers(world, boat, r, seen)
         self._answers_read = n
         self.followups = [f for f in self.followups if f.state != "slut" or world.time - f.t <= FORGET_S]
-        for f in self.followups:
+        for f in list(self.followups):
             if f.state == "skickad":
                 self._sent_watch(world, f)
             elif f.state == "frågad" and self._silenced(f):
@@ -225,7 +227,8 @@ class AnswerMixin:
 
     def _nobody(self, world: World, boat: OwnShip, report: int, s: Sighting) -> None:
         """Ingen båt går till målet. Beskedet väntar till nästa steg: bevisen (`bevis.py`) läser rapporten efter det här, och går före."""
-        if self._sent_kind(s) is None or self.assignment(boat).recalled or self._just_sent(world, boat):
+        a = self.assignment(boat)
+        if self._sent_kind(s) is None or a.recalled or a.quiet_t == world.time or self._told_quiet(a) or self._just_sent(world, boat):
             return
         if any(f.boat == boat.id and f.result in ("", NOBODY) and f.state in ("ingen", "slut") and (
                 world.time - f.t < SEND_EVERY_S or world.time - f.t < SENT_MAX_S and (same(f.seen, s) or s.designation and f.seen.designation == s.designation))
@@ -233,10 +236,18 @@ class AnswerMixin:
             return
         self.followups.append(FollowUp(boat.id, report, s, "ingen", world.time))
 
+    @staticmethod
+    def _told_quiet(a: Assignment) -> bool:
+        """Har båten ett uppdrag där den ska tiga, eller där staben svarar på rapporten i uppdraget?"""
+        return a.task is not None and a.task.kind in QUIET
+
     def _say_nobody(self, world: World, f: FollowUp) -> None:
-        a, free = self.assignments.get(f.boat), taken(world, f.boat, f.report) is None
-        self._close(world, f, NOBODY if free else "ersatt")
-        if free and a is not None and self._at_sea(world, f.boat) and not a.recalled:
+        a = self.assignments.get(f.boat)
+        if taken(world, f.boat, f.report) is not None or a is None or self._told_quiet(a):
+            self.followups.remove(f)            # inget sades: som om det aldrig varit på väg
+            return
+        self._close(world, f, NOBODY)
+        if self._at_sea(world, f.boat) and not a.recalled:
             note(world, f.boat, f.report, NOBODY)
             a.queue.append(FollowWord(f"FRÅN HUVUDSTABEN. ER RAPPORT NR {f.report} OM {THE[f.seen.what]} ÄR LÄST. "
                                       "INGEN ANNAN BÅT I NÄRHETEN KAN GÅ DIT."))
@@ -246,6 +257,8 @@ class AnswerMixin:
         if any(f.result not in ("ersatt", NOBODY) and f.state != "ingen" and world.time - f.t < SENT_MAX_S and (same(f.seen, s) or f.state != "slut" and same(s, f.seen)) for f in self.followups):
             return True
         for bid, a in self.assignments.items():
+            if a.task is not None and self._at_sea(world, bid) and self._place_has(world, a.task, s):
+                return True
             if a.task is None or a.task.at is not None and a.task.origin is None or not a.task.targets and a.task.origin is None \
                     or not self._at_sea(world, bid):
                 continue
@@ -253,6 +266,18 @@ class AnswerMixin:
             if plan is not None and distance(plan[0], plan[1], *s.at(world.time)) <= SAME_NM + s.sigma:
                 return True
         return False
+
+    @staticmethod
+    def _place_has(world: World, t: Task, s: Sighting) -> bool:
+        """En uppgift med en plats och ett mål (duellen, linjen, inspelningen): är det målet som rapporterats? Duellens ubåt är den som
+        rapporteras nära platsen i ordern (`duellen.is_quarry`), de andra målen är där de är, som i uppgifterna utan plats."""
+        if t.at is None or t.origin is not None:
+            return False
+        x, y = s.at(world.time)
+        if t.kind == DUEL:
+            return s.what == SUB and distance(x, y, *t.at) <= QUARRY_NM
+        return any(not v.sunk and (v.kind in SUB_KINDS) == (s.what == SUB) and distance(x, y, v.state.x, v.state.y) <= SAME_NM + s.sigma
+                   for v in t.targets)
 
     # ------------------------------------------------------------------ en annan båt skickas
     def _sent_kind(self, s: Sighting) -> str | None:
@@ -491,8 +516,8 @@ class AnswerMixin:
 
     def _asked_of(self, boat_id: str, s: Sighting) -> bool:
         """Har staben redan gjort något av båtens rapport om samma beteckning? Målet kan ha girat, eller den första lösningen var fel:
-        det är ändå samma kontakt ombord, och ingen ny fråga."""
-        return any(f.boat == boat_id and f.seen.designation == s.designation and (s.designation or f.seen.what == s.what)
+        det är ändå samma kontakt ombord, och ingen ny fråga. Beskedet att ingen båt går dit är inget svar om målet, och räknas inte."""
+        return any(f.boat == boat_id and f.state != "ingen" and f.result != NOBODY and f.seen.designation == s.designation and (s.designation or f.seen.what == s.what)
                    for f in self.followups if s.t - f.t < SENT_MAX_S)
 
     def _silenced(self, f: FollowUp) -> bool:

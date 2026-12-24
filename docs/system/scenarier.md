@@ -972,7 +972,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - **Når ingen dit** och är båten som rapporterade ledig får den målet själv, inte en ubåt (`_take_it`), med order att
     rapportera det igen om en halvtimme (`RadioMessage.again`). Har den ett uppdrag tas den inte från det:
     staben säger "INGEN ANNAN BÅT I NÄRHETEN KAN GÅ DIT" (`_nobody`), och det är rapportens följd. Beskedet kommer ett steg (10 s) senare och bara
-    om rapporten inte fått en annan följd, högst en gång i timmen och en gång om samma mål; målet är inte låst för det. En rapport läses före valet av nästa uppdrag (`_report_unread`).
+    om rapporten inte fått en annan följd, högst en gång i timmen och en gång om samma mål; målet är inte låst för det, och en följdfråga
+    får ställas. Inget besked till den som ska tiga eller vars rapport fått ett eget svar (`QUIET`: duellen, övningsduellen, det första uppdraget;
+    `Assignment.quiet_t`), och inte när en båt redan har order om målet, också ett med en plats i ordern (`_place_has`). En rapport läses före valet av nästa uppdrag (`_report_unread`).
   - **Följdfrågan** (osäker lösning): högst en per båt och 90 min, aldrig till den som var jagad eller har order att tiga (`QUIET`), inte under isen. Svaret
     avgör: stämmer det får båten målet som nästa uppgift om den är ledig, annars skickas en annan, annars väntar det en timme på att båten
     blir ledig. Var kontakten något annat, eller läget ett annat, skickas ingen. Inget svar på en timme: frågan faller. En
