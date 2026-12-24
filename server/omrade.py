@@ -88,7 +88,8 @@ VERSION = 9                     # 2 (M5.2): båten hör till spelarens nyckel (`
                                 # nummer i epoken (`kaptener`); 9 (V1): händelserna till världens läge (`handelser`), och
                                 # `epoch` är världens nummer (`server/varldslaget.py`)
 CLOSE_TIMEOUT_S = 20.0          # så länge väntar lobbyn på att ett område sparat och stängt
-START_TIMEOUT_S = 60.0          # så länge väntar lobbyn högst på att ett område laddats innan den startar nästa (V2)
+START_TIMEOUT_S = 20.0          # så länge väntar lobbyn högst på att ett område laddats innan den startar nästa (V2): det tar någon
+                                # sekund, och ett som hänger ska inte hålla kvar den som vill in i ett annat (S4)
 ASK_TIMEOUT_S = 60.0            # lobbyns fråga om en spelares båt: processen kan behöva starta och läsa filen först
 BEAT_S = 5.0                   # så ofta säger processen att den går, också när havet står still (ramen `p`)
 ALIVE_S = 8.0                  # hörs den inte så länge hänger den: inget livstecken till klienterna (under forbindelse.LIFE_S)
@@ -2310,9 +2311,11 @@ class Areas:
     async def boat_of(self, key: str, h: str, known: Container[str] = ()) -> str | None:
         """Namnet på båten som spelaren `h` (nyckelns SHA-256) har i området, eller None (H2). Ett stängt område svarar med
         läget bredvid sparfilen (`Area.summary`), eller öppnas en gång om läget är från före H2 (eller borta); ett öppet vars process
-        inte hörs svarar också med läget (`_silent`). NoAnswer: det går inte att veta. known: numren på
+        inte hörs svarar också med läget (`_silent`), och ett som läses in säger så genast vem som ingen båt har. NoAnswer: det går inte att veta. known: numren på
         överfarterna som lobbyn redan har. Dog processen före kvittensen står båten kvar i lägets `pa_vag`, och då är den inte där."""
         p = self.open.get(key)
+        if p is not None and not p.loaded.is_set() and (s := self._silent(p, h)) is not None and self._known(s, h, known) is None:
+            return None                             # den kan hänga: han väntar bara om han har en båt där
         if p is not None and p.closing and (p.alive or not p.loaded.is_set()):      # ett område som stänger skriver sitt läge först
             await p.done.wait()
         if (p := self.open.get(key)) is None or p.done.is_set():
@@ -2348,7 +2351,10 @@ class Areas:
         få en båt när den kommer tillbaka, och får därför ingen i ett annat hav förrän den svarat eller är borta."""
         if h in p.entering.values():
             return None
-        s = sparande.Store(area_path(self.root, p.key), p.key).read_summary()
+        store = sparande.Store(area_path(self.root, p.key), p.key)
+        s = store.read_summary()
+        if s is None and not store.candidates() and h not in p.captains.values():
+            return {"owners": {}}                   # havet har aldrig sparats: där finns bara de som gått in nu
         if s is None or not isinstance(s.get("owners"), dict):
             return None
         return s | {"owners": {}} if not p.loaded.is_set() and self._old(p.key, s, closed=True) else s

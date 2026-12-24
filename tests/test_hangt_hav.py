@@ -83,6 +83,33 @@ def test_a_boat_that_sailed_on_is_not_in_the_silent_sea(tmp_path):
     asyncio.run(go())
 
 
+def test_a_sea_that_is_read_in_answers_at_once_for_those_without_a_boat(tmp_path):
+    """Processen startade nyss och kan hänga: havet har aldrig öppnats, eller har sitt läge från förut."""
+    async def go():
+        areas, me, other = Areas(tmp_path, _deliver), new_key(), owner(new_key())
+        p = _open(areas, "nord3", silent=False, loaded=False)
+        p.enter(1, me)
+        async with asyncio.timeout(1):
+            assert await areas.boat_of("nord3", other) is None              # aldrig öppnat: ingen fil och inget läge
+        for silent in (False, True):                                        # han som är på väg in kan få en båt där än
+            if silent:
+                p.heard_t -= ALIVE_S
+            with pytest.raises((TimeoutError, NoAnswer)):
+                async with asyncio.timeout(0.1):
+                    await areas.boat_of("nord3", owner(me))
+        p.entering.clear()
+        _summary(areas, "nord3", owners={owner(me): "B-59"}, pa_vag=[])
+        async with asyncio.timeout(1):
+            assert await areas.boat_of("nord3", other) is None
+            assert await areas.boat_of("nord3", owner(me)) == "B-59"
+        area_path(areas.root, "nord3").parent.joinpath("nord3.lage.json").unlink()
+        omrade.sparande.write(area_path(areas.root, "nord3"), {"seats": []})        # filen men inget läge: det går inte att veta
+        with pytest.raises((TimeoutError, NoAnswer)):
+            async with asyncio.timeout(0.1):
+                await areas.boat_of("nord3", other)
+    asyncio.run(go())
+
+
 def test_a_question_that_waits_never_holds_the_other_seas(tmp_path):
     """Havet slutade höras nyss: frågan dit väntar, men inträdet i ett annat hav gör det inte."""
     async def go():
