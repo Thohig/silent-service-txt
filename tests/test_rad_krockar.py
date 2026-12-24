@@ -16,7 +16,7 @@ from sim.advice import Followed, Level
 from sim.icemap import Opening
 from sim.knowledge import Waypoint
 from sim.seabed import Wreck
-from sim.stations.baffles import CLEAR_KN, ONE_TURN_S
+from sim.stations.baffles import CLEAR_COOLDOWN_S, CLEAR_KN, ONE_TURN_S
 from sim.stations.freighter import COURSE_EVERY_S
 from sim.stations.navigation import NavigationStation
 from sim.stations.navigation.staff_tasks import RECORD_FIX_S, RECORD_READY_S
@@ -70,6 +70,33 @@ def test_the_speed_back_never_cavitates_and_gives_way_to_newer_advice():
     assert CLEAR_KN < fast < cavitation_speed(30.0)     # maskin bad om 7 knop en halv minut efter "fart 18"
     g.followed = (*g.followed, Followed("speed", 5.0, g.now - 60, Level.MISSION, "off.suggest.duel_go"),)
     assert sonar._back_speed(6) is None
+
+
+@pytest.mark.parametrize("answer, again", [(None, 1), ("nej", 0), ("fart 6", 0)])
+def test_the_speed_back_is_asked_for_once_more_when_the_captain_never_answered(answer, again):
+    """Han svarade inte på "kurs 210 och fart 8 igen" och gav en egen kurs: båten blev kvar i 4 knop (provköraren, nord3 frö 1)."""
+    g = _task_game(depth=100.0)
+    sonar, st = g.station(SonarRoom), g.boat.state
+    st.speed = st.ordered_speed = CLEAR_KN
+    order = []
+
+    def suggest(key, type, data, **kw):
+        if type == "sonar.baffles.speed":
+            order.append(kw["order"])
+        return True
+    sonar.suggest = suggest
+    sonar._back_asked = (g.now, 8)
+    if answer == "nej":
+        g.declined = (("sonar.baffles.clear", "kurs 210, fart 8", g.now + 20),)
+    elif answer:
+        st.ordered_speed = 6.0
+    g.world.time += CLEAR_COOLDOWN_S - 5
+    sonar._back_asked and sonar._back_again(st)
+    assert not order
+    for _ in range(3):
+        g.world.time += CLEAR_COOLDOWN_S
+        sonar._back_asked and sonar._back_again(st)
+    assert order == ["fart 8"] * again and sonar._back_asked is None
 
 
 def test_the_plot_waits_with_its_leg_while_the_navigator_wants_us_off_the_land():
