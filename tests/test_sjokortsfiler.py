@@ -107,10 +107,10 @@ def test_projektionen_ar_en_bagminut_per_sjomil_och_gar_over_polen():
     assert abs(x) < 1e-6 and abs(y - 360) < 1e-6
 
 
-def test_varje_hav_har_sin_omgivning_och_sin_fil(files):
+def test_varje_hav_har_sin_omgivning_och_sina_detaljer(files):
     path, index = files
     for key in WORLD + ("kola",):
-        assert "omgivning" in index[key], key
+        assert {"omgivning", "detalj"} <= index[key].keys(), key
         assert index[f"{AREAS[key].name}|{AREAS[key].size_nm:g}"] is not None
         o = _file(files, key, "omgivning")
         assert o["halv"] == HALF_NM and o["mitt"] == pytest.approx(list(AREAS[key].place)) and o["storlek"] == AREAS[key].size_nm
@@ -124,6 +124,33 @@ def test_kvadraterna_ligger_ratt_i_karibiens_omgivning(files):
     for key in ("kvadrat-7", "kvadrat-12"):
         sea, x0, y0 = AREAS[key].window[:3]
         assert (index[key]["omgivning"], index[key]["x0"], index[key]["y0"]) == (index[sea]["omgivning"], x0, y0)
+
+
+@pytest.mark.parametrize("key", WORLD)
+def test_djupen_ar_sjokortets(files, key):
+    """Siffran är kortets djup (kunskapen), aldrig den sanna bottens: hela meter, hela tiotal på djupt vatten."""
+    d, chart = _file(files, key, "detalj"), fixed_chart(key).chart
+    n = round(d["storlek"] / d["steg"]) + 1
+    depth = np.cumsum(d["djup"]).reshape(n, n)
+    for j in range(0, n, 7):
+        for i in range(0, n, 7):
+            want = max(0.0, float(chart.depth_at(i * d["steg"], j * d["steg"])))
+            assert abs(depth[j, i] - want) <= (5.6 if want >= 99 else 0.51), (i, j)
+    # tonerna följer samma djup
+    for level, rows in d["toner"].items():
+        rings = _rings(rows, d["enhet"])
+        for j in range(3, n - 3, 11):
+            for i in range(3, n - 3, 11):
+                want = float(chart.depth_at(i * d["steg"], j * d["steg"]))
+                if abs(want - float(level)) > max(30, want * 0.15):
+                    assert _inside(rings, i * d["steg"], j * d["steg"]) == (want > float(level)), (level, i, j, want)
+
+
+@pytest.mark.parametrize("key", WORLD)
+def test_provet_ar_kortets_egna_kurvor(files, key):
+    d = _file(files, key, "detalj")
+    starts = {(round(p.points[0][0], 4), round(p.points[0][1], 4)) for p in fixed_chart(key).items if hasattr(p, "points")}
+    assert len(d["prov"]) == 5 and all(tuple(p) in starts for p in d["prov"])
 
 
 def test_inget_av_sanningen_star_i_filerna(files):

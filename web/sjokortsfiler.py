@@ -193,6 +193,8 @@ def build(out: Path) -> Path:
         elif key == "norska-svansen":                                    # mitten av Norska havet
             o = (area.size_nm - AREAS["norska"].size_nm) / 2
             entry |= {"omgivning": around["norska"], "x0": -o, "y0": -o}
+        if (d := details(key)) is not None:
+            entry["detalj"] = write(f"detalj-{key}", d)
         index[key] = entry
         index[f"{area.name}|{area.size_nm:g}"] = entry
     (path / "sjokort.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

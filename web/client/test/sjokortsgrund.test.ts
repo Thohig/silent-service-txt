@@ -7,6 +7,7 @@ import { Karta } from "../src/mobil/karta";
 import { hamtaSjokort, havsnyckel, lasDetalj, lasOmgivning, sattHamtare, vag } from "../src/sjokortsdata";
 import { Fastlager } from "../src/vyer/fastlager";
 import { sammaKort, siffror } from "../src/vyer/kortgrund";
+import { grader, kantmarken, Kortkant } from "../src/vyer/kortkant";
 import { bakat, framat } from "../src/vyer/projektion";
 import { Ram, Sjokort } from "../src/vyer/sjokort";
 
@@ -84,6 +85,13 @@ describe("projektionen", () => {
     }
   });
 
+  it("skriver graderna som på ett svenskt sjökort", () => {
+    expect([grader(4050, "N", "S"), grader(-4260, "Ö", "V"), grader(0, "Ö", "V"), grader(5, "Ö", "V"), grader(10800, "Ö", "V")])
+      .toEqual(["67° 30′ N", "71° V", "0°", "0° 05′ Ö", "180°"]);
+    expect(kantmarken((x) => x / 10, 700, 30, (m) => grader(m, "N", "S")).map((m) => [Math.round(m.px), m.text])).toEqual([[0, "0°"], [300, "0° 30′ N"], [600, "1° N"]]);
+    expect(kantmarken((x) => { const m = 10780 + x / 10; return m > 10800 ? m - 21600 : m; }, 400, 10, (m) => grader(m, "Ö", "V")).map((m) => m.text))
+      .toEqual(["179° 40′ Ö", "179° 50′ Ö", "180°", "179° 50′ V"]);
+  });
 });
 
 describe("det fasta lagret", () => {
@@ -103,6 +111,20 @@ describe("det fasta lagret", () => {
 });
 
 describe("sjökortet", () => {
+  it("har havets ram, det blekare utanför, namnen, siffrorna, rosen och skalstocken", async () => {
+    const k = await kortet(new Sjokort());
+    expect(k.bild.querySelector(".k-omgivning")).toBeNull();        // nära: bara havet
+    expect(k.bild.querySelectorAll(".k-siffra").length).toBeGreaterThan(5);
+    expect(k.bild.querySelector(".k-ros")).toBeTruthy();
+    expect(k.bild.textContent).toContain("Missvisning 9,8° väst (1962).");
+    for (let i = 0; i < 8; i++) k.tangent("-");
+    expect(k.pxPerNm).toBeLessThan(8);
+    expect(k.bild.querySelector(".k-omgivning")).toBeTruthy();
+    expect(k.bild.querySelector(".tydlig")).toBeTruthy();
+    expect(k.bild.textContent).toContain("Norska havet");
+    expect(k.bild.outerHTML).not.toMatch(/NaN|undefined|Infinity/);
+  });
+
   it("är som förut utan filerna: samma minsta skala, inget nytt på kortet", async () => {
     const k = await kortet(new Sjokort(), null);
     for (let i = 0; i < 12; i++) k.tangent("-");
@@ -118,6 +140,7 @@ describe("sjökortet", () => {
     const k = await kortet(new Sjokort(), FILER, annat);
     expect(k.bild.querySelector(".k-siffra, .k-botten")).toBeNull();
     expect(k.bild.querySelector(".k-inne")!.classList.contains("utan-toner")).toBe(true);        // stilen gömmer dem
+    expect(k.bild.querySelector(".k-ros")).toBeTruthy();
     expect(k.bild.textContent).not.toContain("Grundet");
   });
 
@@ -131,6 +154,13 @@ describe("sjökortet", () => {
     expect(siffror(new Ram(1, 10, 10, 1200, 800), d)).toEqual([]);
     d.djup.fill(0);
     expect(siffror(new Ram(80, 10, 10, 1200, 800), d)).toEqual([]);
+  });
+
+  it("håller siffrorna borta från kanternas tal, skalstocken och rosen", () => {
+    const ram = new Ram(80, 10, 10, 1200, 800), kant = new Kortkant();
+    const e = (x: number, y: number, klass = "k-siffra") => ({ x, y, dx: 0, text: "50", lager: -1, klass, vanster: false, bredd: 12 });
+    expect([e(600, 400), e(600, 10), e(1190, 400), e(10, 400), e(100, 780), e(1150, 750)].map((x) => kant.ledigt(ram, x))).toEqual([true, false, false, false, false, false]);
+    expect(kant.ledigt(ram, e(600, 10, "k-namn"))).toBe(true);
   });
 
   it("övergår i världskartan förbi bladets kant, med det staben sagt, och kommer tillbaka", async () => {
@@ -186,8 +216,8 @@ describe("telefonen", () => {
     vi.unstubAllGlobals();
   });
 
-  it("har samma grund som datorn", async () => {
+  it("har samma grund, siffror och ros som datorn", async () => {
     const k = await kortet(new Karta({ order() {}, satt() {} } as never));
-    expect(k.bild.querySelector(".k-inne") && k.bild.querySelector(".k-siffra")).toBeTruthy();
+    expect(k.bild.querySelector(".k-inne") && k.bild.querySelector(".k-ros") && k.bild.querySelector(".k-siffra")).toBeTruthy();
   });
 });

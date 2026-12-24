@@ -9,6 +9,7 @@ import type { Spel } from "../spel";
 import { type Kartlage, ritaKartan } from "../varldskarta";
 import { Fastlager } from "./fastlager";
 import { Kortgrund } from "./kortgrund";
+import { Kortkant } from "./kortkant";
 import { rita as ritaKortet } from "./kortritning";
 import { iVarlden, kartlage } from "./varldskarta";
 import type { Vy } from "./vy";
@@ -63,6 +64,7 @@ export class Sjokort implements Vy {
   /** Det fasta på kortet, det tryckta och kanterna: görs en gång per hav (SK1–SK3). */
   private fast = new Fastlager();
   private grund = new Kortgrund();
+  private kant = new Kortkant();
   private hav = "";
   /** Zoomat förbi bladets kant (SK1): världskartan i samma ruta, med det båten hört. null: utanför världen. */
   protected bladet = false;
@@ -185,14 +187,15 @@ export class Sjokort implements Vy {
     text(this.rubrik, ["NAVIGATÖRENS SJÖKORT", v.area_name, v.clock.slice(0, 5), ...noter].join(" · "));
     text(this.skalrad, `${steg * ram.s < GRID_MIN_PX / 2 ? "" : `rutnät ${rutnatTal(steg)} nm · `}N↑${this.folj ? "" : " · ej centrerat"}${this.tangenthjalp}`);
     const [linjer, ramen, tal] = rutnat(ram, v.size_nm, steg);
-    const grund = this.grund.rita(ram, v);
+    const grund = this.grund.rita(ram, v), nat = o && this.kant.gradnat(ram, o);
     if (o) {
       ramen.classList.add("tydlig");
+      grund.etiketter = grund.etiketter.filter((e) => this.kant.ledigt(ram, e));
     }
     const [omgivning, ...inne] = grund.lager;
-    const under = grund.lager.length && omgivning!.classList.contains("k-omgivning") ? [omgivning!, ...inne] : [...grund.lager];
+    const under = grund.lager.length && omgivning!.classList.contains("k-omgivning") ? [omgivning!, nat, ...inne] : [...grund.lager];
     this.bild.replaceChildren(svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, o ? "k-utanfor" : "k-papper"),
-      ...under.filter((e): e is SVGElement => !!e), linjer, ...ritaKortet(ram, v, this.fast, grund), ramen, tal);
+      ...under.filter((e): e is SVGElement => !!e), linjer, ...ritaKortet(ram, v, this.fast, grund), ramen, tal, ...(o ? this.kant.rita(ram, o) : []));
   }
 
   /** Världskartans blad i kortets ruta: samma ritning och samma källa som vyn (varldskarta.ts), och inget annat. */
