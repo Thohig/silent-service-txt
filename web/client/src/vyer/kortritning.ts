@@ -45,11 +45,14 @@ export interface Etikett {
   x: number; y: number; dx: number; text: string; lager: number; klass: string; vanster: boolean;
   /** Mitt på punkten och så här bred (bildpunkter): namnen och djupsiffrorna. De flyttas aldrig, de stryks om de krockar. */
   bredd?: number;
+  /** Bildens höjd: etiketten hålls helt inne i bilden, prövas på båda sidor om punkten och längre bort, och stryks aldrig för
+   *  ett märkes skull, bara för en annan etikett (kontakternas namn på översiktens kort, GR1). */
+  inom?: number;
 }
 
 /** Etiketterna som får plats, efter reglerna ovan. `upptaget` är märkenas rutor, `hinder` det som bara det tryckta (namnen och
  *  siffrorna) viker för: axlarnas tal, rosen, skalstocken. `tagna` fylls på med etiketternas rutor. */
-export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinder: Ruta[] = [], tagna: Ruta[] = []): { x: number; y: number; text: string; klass: string; anchor: "start" | "end" }[] {
+export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinder: Ruta[] = [], tagna: Ruta[] = []): { x: number; y: number; text: string; klass: string; anchor: "start" | "end"; fran?: [number, number] }[] {
   const ut: ReturnType<typeof placera> = [];
   tagna.push(...upptaget);
   const ordning = etiketter.map((e, i) => [e, i] as const).sort((a, b) => b[0].lager - a[0].lager || a[1] - b[1]);
@@ -59,6 +62,15 @@ export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinde
       if (r.x1 < 0 || r.x0 > w || tagna.some((t) => krockar(r, t)) || hinder.some((t) => krockar(r, t))) continue;
       tagna.push(r);
       ut.push({ x: Math.round(x), y: e.y, text: e.text, klass: e.klass, anchor: "start" });
+      continue;
+    }
+    if (e.inom !== undefined) {
+      const p = platsInom(e, w, e.inom, tagna, tagna.slice(upptaget.length));
+      if (p) {
+        tagna.push(p);
+        const y = (p.y0 + p.y1) / 2, langt = Math.abs(y - e.y) > RAD_PX * 1.5;   // flyttad förbi en annan: en tunn linje till märket
+        ut.push({ x: p.x0 + 2, y, text: e.text, klass: e.klass, anchor: "start", ...(langt ? { fran: [e.x, e.y] } : {}) });
+      }
       continue;
     }
     const bredd = e.text.length * TECKEN_PX;
@@ -78,6 +90,45 @@ export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinde
   }
   return ut;
 }
+
+/** Etikettens ruta helt inne i bilden, på den första lediga platsen; finns ingen, den första som bara ligger över märken. */
+function platsInom(e: Etikett, w: number, h: number, tagna: Ruta[], etiketterna: Ruta[]): Ruta | null {
+  const bredd = e.text.length * TECKEN_PX, rutor: Ruta[] = [];
+  for (const d of [0, -1, 1, -2, 2, -3, 3]) {
+    for (const vanster of [e.vanster, !e.vanster]) {
+      const x = vanster ? e.x - e.dx - bredd : e.x + e.dx;
+      const y = Math.min(h - RAD_PX / 2, Math.max(RAD_PX / 2, e.y)) + d * RAD_PX;
+      if (x >= 2 && x + bredd <= w - 2 && y >= RAD_PX / 2 && y <= h - RAD_PX / 2) {
+        rutor.push({ x0: x - 2, y0: y - RAD_PX / 2, x1: x + bredd + 2, y1: y + RAD_PX / 2 });
+      }
+    }
+  }
+  const ledig = (hinder: Ruta[]) => rutor.find((r) => !hinder.some((t) => krockar(r, t)));
+  return ledig(tagna) ?? ledig(etiketterna) ?? null;
+}
+
+/** Innehållet på översiktens lilla kort (GR1): en kontakt har bara sitt namn ("S-3"; kvalitet, fart och ålder står i
+ *  tabellen) och huvudstabens punkt sitt namn utan osäkerheten; blyertsmärkena och besticket är märken utan ord. */
+export function kortaEtiketter(v: ChartView): ChartView {
+  return { ...v, items: v.items.map((i) => ("label" in i && i.label ? { ...i, label: kort(i) } : i)) };
+}
+
+function kort(i: Mark | Ray): string {
+  const s = i.label;
+  if (i.style.startsWith("pencil") || i.style === "track") return "";
+  if (i.style === "waypoint") return s.replace(/ ±.*$/, "");
+  return /^S-\d+(?= )/.exec(s)?.[0] ?? s;
+}
+
+/** Ett vrak som navigatören har som punkt ("vraket ±0,1 nm") heter bara det: kortets eget "vrak" på samma ställe stryks (GR1). */
+export function ettVrakEttNamn(v: ChartView): ChartView {
+  const punkter = v.items.filter((i): i is Mark => i._typ === "Mark" && i.style === "waypoint" && VRAKORD.test(i.label));
+  if (!punkter.length) return v;
+  const har = (m: Mark) => punkter.some((p) => Math.hypot(p.x - m.x, p.y - m.y) < SAMMA_VRAK_NM);
+  return { ...v, items: v.items.map((i) => (i._typ === "Mark" && i.style === "wreck" && i.label && har(i) ? { ...i, label: "" } : i)) };
+}
+const SAMMA_VRAK_NM = 0.05;
+const VRAKORD = /^(vrak|(the )?wreck)/;            // etiketten kommer på spelarens språk (sim/en/ord_platser.py)
 
 function streck(t: Track): string {
   if (t.char === "·") return "1.2 3.5";
@@ -113,7 +164,9 @@ export function pil(dx: number, dy: number): string {
 }
 
 /** Det tryckta som ritas med innehållet: `hinder` och `tagna` som i `placera`. */
-export interface Grund { etiketter: Etikett[]; inne: boolean; land: boolean; hinder?: Ruta[]; tagna?: Ruta[] }
+export interface Grund { etiketter: Etikett[]; inne: boolean; land: boolean; hinder?: Ruta[]; tagna?: Ruta[];
+  /** Kontakternas och punkternas etiketter får inte hamna utanför bilden eller strykas (`Etikett.inom`). */
+  inom?: boolean }
 
 /** Kortets innehåll, det fasta lagret först. fast: vyns eget lager för det som aldrig ändras (fastlager.ts). grund: omgivningens och detaljernas
  *  etiketter, och om de ritar landet och det utanför havet (kortgrund.ts). */
@@ -175,12 +228,17 @@ export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: Grun
         continue;
       }
       lager.push(svg("text", { x: px, y: py }, `${k} marke`, it.symbol));
-      if (it.layer >= 4) marken.push({ x0: px - MARKE_PX, y0: py - MARKE_PX, x1: px + MARKE_PX, y1: py + MARKE_PX });
+      if (it.layer >= 4 || grund?.inom) marken.push({ x0: px - MARKE_PX, y0: py - MARKE_PX, x1: px + MARKE_PX, y1: py + MARKE_PX });
       if (it.label) etiketter.push({ x: px, y: py, dx: 10, text: it.label, lager: it.layer, klass: k, vanster: false });
     }
   }
+  if (grund?.inom) for (const e of etiketter) if (!TRYCKT.has(/s-(\w+)/.exec(e.klass)?.[1] ?? "")) e.inom = ram.h;
   const text = svg("g", {}, "etiketter");
   for (const e of placera(etiketter, marken, ram.w, grund?.hinder, grund?.tagna)) {
+    if (e.fran) {
+      const x = e.x > e.fran[0] ? e.x - 2 : e.x + e.text.length * TECKEN_PX + 2;
+      text.append(svg("line", { x1: e.fran[0], y1: e.fran[1], x2: x, y2: e.y }, `${e.klass} linje ledare`));
+    }
     text.append(svg("text", { x: e.x, y: e.y, "text-anchor": e.anchor }, `${e.klass} etikett`, e.text));
   }
   return [...lager, text];

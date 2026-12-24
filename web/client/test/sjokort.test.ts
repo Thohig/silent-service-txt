@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { ChartView, Mark } from "../src/kontrakt";
 import { type ChartPacket, ChartTable } from "../src/tabeller";
 import { decode, type Json } from "../src/wire";
-import { cirkelSyns, klass, klipp, MARKE_PX, pil, placera, ritbara, RAD_PX, TECKEN_PX } from "../src/vyer/kortritning";
-import { Ram, rutnatSteg, rutnatTal, Sjokort } from "../src/vyer/sjokort";
+import { cirkelSyns, ettVrakEttNamn, klass, klipp, kortaEtiketter, MARKE_PX, pil, placera, ritbara, RAD_PX, TECKEN_PX } from "../src/vyer/kortritning";
+import { Ram, ritaHela, rutnatSteg, rutnatTal, Sjokort, TECKEN_NYCKEL } from "../src/vyer/sjokort";
 import { sattFarger } from "../src/tema";
 
 const FIXTUR = JSON.parse(readFileSync(join(process.cwd(), "test/fixturer/sjokort-konvoj.json"), "utf8")) as { chart: Json; packets: Json[] };
@@ -229,5 +229,49 @@ describe("teckenförklaringen", () => {
     expect(poster[0]!.textContent).toBe("@ beräknad position");
     expect(poster[0]!.querySelector("b")!.getAttribute("class")).toBe("s-own");
     expect(f.textContent).toContain("bäring utan lösning");
+  });
+
+  it("är dold, visas med ? eller ett klick, och valet minns webbläsaren (GR1)", () => {
+    localStorage.removeItem(TECKEN_NYCKEL);
+    const k = new Sjokort();
+    const f = k.el.querySelector<HTMLElement>(".forklaring")!, b = k.el.querySelector<HTMLButtonElement>(".teckenknapp")!;
+    expect(f.hidden).toBe(true);
+    expect(b.textContent).toBe("Teckenförklaring: ? eller klicka här");
+    expect(k.tangent("?")).toBe(true);
+    expect(f.hidden).toBe(false);
+    expect(new Sjokort().el.querySelector<HTMLElement>(".forklaring")!.hidden).toBe(false);
+    b.click();
+    expect(f.hidden).toBe(true);
+    expect(new Sjokort().el.querySelector<HTMLElement>(".forklaring")!.hidden).toBe(true);
+  });
+});
+
+describe("namnen på kortet (GR1)", () => {
+  const vy = (...items: Mark[]) => ({ ...KORT, items }) as ChartView;
+
+  it("ett vrak som navigatören har som punkt har ett namn, på båda språken; ett annat vrak behåller sitt", () => {
+    for (const [punkt, vrak] of [["vraket ±0,1 nm", "vrak"], ["the wreck ±0.1 nm", "wreck"]] as const) {
+      const v = ettVrakEttNamn(vy(mark({ style: "waypoint", label: punkt }), mark({ x: 0.02, style: "wreck", label: vrak }),
+        mark({ x: 3, style: "wreck", label: vrak })));
+      expect(v.items.map((i) => (i as Mark).label)).toEqual([punkt, "", vrak]);
+    }
+    const utan = vy(mark({ style: "wreck", label: "vrak" }));
+    expect(ettVrakEttNamn(utan)).toBe(utan);
+  });
+
+  it("det lilla kortet: bara kontaktens namn, och etiketterna ligger inne i bilden och aldrig på varandra", () => {
+    const v = vy(mark({ x: 5, y: 5, label: "S-3 säker, 13 kn" }), mark({ x: 5.02, y: 5.02, label: "S-4 god, 11 kn" }), mark({ x: 5.04, y: 5, label: "S-5 osäker" }),
+      mark({ x: 5.8, y: 5.6, label: "S-6 dålig" }), mark({ style: "pencil", label: "P 07:02" }), mark({ x: 5, y: 4.6, style: "waypoint", label: "vraket ±0,1 nm" }));
+    expect(kortaEtiketter(v).items.map((i) => (i as Mark).label)).toEqual(["S-3", "S-4", "S-5", "S-6", "", "vraket"]);
+    const texter = ritaHela(new Ram(100, 5, 5, 200, 140), v).flatMap((e) => [...e.querySelectorAll("text.etikett")]);
+    const rutor = texter.map((t) => {
+      const x = Number(t.getAttribute("x")), y = Number(t.getAttribute("y")), w = t.textContent!.length * TECKEN_PX;
+      return { namn: t.textContent!, x0: x, x1: x + w, y0: y - RAD_PX / 2, y1: y + RAD_PX / 2 };
+    });
+    expect(rutor.map((r) => r.namn).sort()).toEqual(["S-3", "S-4", "S-5", "S-6", "vraket"]);
+    for (const [i, a] of rutor.entries()) {
+      expect(a.x0 >= 0 && a.x1 <= 200 && a.y0 >= 0 && a.y1 <= 140, a.namn).toBe(true);
+      for (const b of rutor.slice(0, i)) expect(a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, `${a.namn}/${b.namn}`).toBe(false);
+    }
   });
 });

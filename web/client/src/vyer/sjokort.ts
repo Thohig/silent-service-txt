@@ -4,13 +4,14 @@
 import type { ChartView } from "../kontrakt";
 import ORD from "../ord.json";
 import { el, svg, text } from "../dom";
+import { sidminne } from "../forvaring";
 import { hamtaSjokort, havsnyckel } from "../sjokortsdata";
 import type { Spel } from "../spel";
 import { type Kartlage, ritaKartan } from "../varldskarta";
 import { Fastlager } from "./fastlager";
 import { Kortgrund } from "./kortgrund";
 import { Kortkant } from "./kortkant";
-import { type Grund, rita as ritaKortet, type Ruta } from "./kortritning";
+import { ettVrakEttNamn, type Grund, kortaEtiketter, rita as ritaKortet, type Ruta } from "./kortritning";
 import { iVarlden, kartlage } from "./varldskarta";
 import type { Vy } from "./vy";
 
@@ -26,6 +27,10 @@ export const PAN_PX = 120;
 /** Så länge väntar kortet innan det frågar efter filerna igen när de inte gick att hämta; dubbelt för varje gång. */
 export const IGEN_MS = 30_000;
 const IGEN_HOGST_MS = 600_000;
+/** Teckenförklaringen är dold tills kaptenen vill se den (GR1): tangenten, och valet i webbläsaren. */
+export const TECKEN_TANGENT = "?";
+export const TECKEN_NYCKEL = "k114.teckenforklaring";
+const minnet = sidminne(() => window.localStorage);
 const RESERV = { w: 900, h: 520 };              // när sidan inte har mätt ytan (testerna)
 
 export function rutnatSteg(pxPerNm: number): number {
@@ -82,12 +87,32 @@ export class Sjokort implements Vy {
   protected tangenthjalp = " · + − zoom · pilarna flyttar · mellanslag centrerar · * ljust/mörkt · Esc tillbaka";
 
   constructor() {
-    this.el.append(el("header", "kortrubrik", this.rubrik, this.skalrad), this.bild, forklaring());
+    this.el.append(el("header", "kortrubrik", this.rubrik, this.skalrad), this.bild, ...this.teckenrad());
     if (typeof ResizeObserver !== "undefined") {
       this.observator = new ResizeObserver(() => this.rita());
       this.observator.observe(this.bild);
     }
   }
+
+  private teckenknapp: HTMLButtonElement | null = null;
+
+  /** Teckenförklaringen och raden som visar och döljer den (telefonen har sin egen knapp, mobil/karta.ts). */
+  protected teckenrad(): HTMLElement[] {
+    const b = el("button", "teckenknapp");
+    b.type = "button";
+    b.addEventListener("click", () => this.visaTecken(minnet.getItem(TECKEN_NYCKEL) !== "1"));
+    this.teckenknapp = b;
+    const f = forklaring();
+    this.visaTecken = (pa) => {
+      minnet.setItem(TECKEN_NYCKEL, pa ? "1" : "0");
+      f.hidden = !pa;
+      b.setAttribute("aria-expanded", String(pa));
+      text(b, pa ? "Dölj teckenförklaringen: ? eller klicka här" : "Teckenförklaring: ? eller klicka här");
+    };
+    this.visaTecken(minnet.getItem(TECKEN_NYCKEL) === "1");
+    return [f, b];
+  }
+  private visaTecken: (pa: boolean) => void = () => {};
 
   get pxPerNm(): number { return this.s; }
   get foljer(): boolean { return this.folj; }
@@ -118,6 +143,10 @@ export class Sjokort implements Vy {
       case "+": case "=": this.steg(1); break;
       case "-": this.steg(-1); break;
       case " ": this.folj = true; break;
+      case TECKEN_TANGENT:
+        if (!this.teckenknapp) return false;
+        this.teckenknapp.click();
+        return true;
       case "ArrowLeft": case "ArrowRight": case "ArrowUp": case "ArrowDown": {
         if (this.bladet) break;
         this.mitt = this.centrum();
@@ -138,10 +167,16 @@ export class Sjokort implements Vy {
 
   visa(spel: Spel): void {
     if (!spel.vyer.chart) return;
-    this.vy = spel.vyer.chart;
+    if (spel.vyer.chart !== this.fran) this.vy = this.innehall(this.fran = spel.vyer.chart);
     this.spel = spel;
-    this.hamta(havsnyckel(this.vy, spel.vyer.world_map?.area));
+    this.hamta(havsnyckel(this.fran, spel.vyer.world_map?.area));
     this.rita();
+  }
+
+  /** Kortet som rummet skickade det, och som vyn ritar det. */
+  private fran: ChartView | null = null;
+  protected innehall(v: ChartView): ChartView {
+    return ettVrakEttNamn(v);
   }
 
   /** Omgivningen och detaljerna för havet, en gång per hav. Tills de kommit, och om de inte finns, ritas kortet utan dem. */
@@ -227,10 +262,12 @@ export class Sjokort implements Vy {
 }
 
 /** Kortet utan omgivning och detaljer (översiktens lilla kort): papperet, rutnätet, kvadratens gräns, innehållet och
- *  koordinaterna. Land är en ogenomskinlig yta: rutnätets tal sist, så att de syns ovanpå. fast: vyns eget lager (SK3). */
+ *  koordinaterna. Land är en ogenomskinlig yta: rutnätets tal sist, så att de syns ovanpå. fast: vyns eget lager (SK3).
+ *  Etiketterna är korta (`kortaEtiketter`), ligger inne i bilden och viker för varandra och rutnätets tal (GR1). */
 export function ritaHela(ram: Ram, v: ChartView, fast?: Fastlager): SVGElement[] {
   const [linjer, kant, tal] = rutnat(ram, v.size_nm, rutnatSteg(ram.s));
-  return [svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, "k-papper"), linjer, kant, ...ritaKortet(ram, v, fast), tal];
+  return [svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, "k-papper"), linjer, kant, ...ritaKortet(ram, kortaEtiketter(v), fast,
+    { etiketter: [], inne: false, land: false, inom: true, tagna: talrutor(tal) }), tal];
 }
 
 /** Rutnätet inne i kvadraten, kvadratens gräns och koordinaterna vid kanterna (öst överst, nord till vänster). */
