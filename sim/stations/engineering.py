@@ -795,13 +795,24 @@ class EngineeringStation(Station):
             return {"speed": speed, "depth": depth, "depth_ok": depth_ok, "electric": True} if speed >= 2 else None
         # inte fortare än turbinen orkar med skadorna (krig-kort frö 20: fart 11, högsta 9,8)
         speed = min(int(acoustics.cavitation_speed(depth)) - 1, int(own.turbine_max_speed()))
+        cap = self._pass_kn()                   # i ett bevakat pass: under farten som hörs långt
+        if cap is not None:
+            speed = min(speed, cap)
         if speed <= 6:
             return None
         # redan djupt och fort på turbinen: ett par knop till på ett nytt djup är inget nytt förslag
         # (krig-kort: sprint åtta gånger på 90 min, varje gång sonars undanmanöver bytte djup)
-        if s.propulsion == "turbine" and st.ordered_speed >= min(speed - 1, SPRINT_RUNNING_KN) and (depth_ok or given):
+        if s.propulsion == "turbine" and st.ordered_speed >= min(speed - 1, SPRINT_RUNNING_KN) and (depth_ok or given) and \
+                (cap is None or st.ordered_speed <= cap):
             return None
         return {"speed": speed, "depth": depth, "depth_ok": depth_ok}
+
+    def _pass_kn(self) -> int | None:
+        from .passage import PassageStation
+        try:
+            return self.game.station(PassageStation).run_kn()
+        except KeyError:
+            return None
 
     def _lift_order(self) -> tuple[str, dict] | None:
         """Bombade på botten: lätta och gå (det samlade rådet i övrigt är vakthavandes, `stations/evasion.py`)."""

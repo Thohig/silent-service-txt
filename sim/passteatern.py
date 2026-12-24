@@ -8,7 +8,7 @@ omplacering. Ordern är given när båten går in (gå igenom och ut på andra s
 Bevakningen (`PassLine`) är en hydrofonlinje tvärs passet (`harbor.HydrophoneLine`, varje båt hörs för sig), ett eller två
 bevakningsfartyg efter världens läge, och ett flygplan i taget. Hör linjen en båt får fartygen veta var efter `REACT_S`, sedan
 på nytt var `REPEAT_S` så länge den hörs, och flyget sätts in dit. Den som hörts eller jagats i passet (`heard`) är väntad i
-nästa hav (`WorldTheatre._arrived`); det kostar en jakt, inte båten. Den som går fort (`FAST_KN`) hörs på flera sjömil: då får
+nästa hav (`WorldTheatre._arrived`); det kostar en jakt, inte båten. I krig: den som går fort (`FAST_KN`) hörs på flera sjömil: då får
 fartygen kursen och farten också, lägger sig framför båten och följer den (`_Ahead`). Den som saktar tappar de igen.
 
 Att det låg fasta linjer just här i oktober 1962 är spelets antagande: källorna har den norska anläggningen vid Andøya
@@ -46,13 +46,17 @@ GUARD_LEASH_NM = 7.0                # fartygen släpper en jakt så här långt 
 GUARD_PATTERNS = 3                  # så många fällningar med skarpa gör ett fartyg innan det bryter: att bli hörd ska kosta en jakt, inte båten
 GUARD_REST_S = 4 * 3600             # … och så länge är det borta från jakten: ungefär så lång tid tar det att gå igenom
 
-# Hör linjen en båt i hög fart (`FAST_KN`) längre än `TRACK_S` räknar landstationen ut kurs och fart, och fartygen möter den
-# längre fram i stället för att gå dit den var. En smygande båt hörs för nära och för kort: för den är allt som förut.
+# I krig: hör linjen en båt i hög fart (`FAST_KN`) längre än `TRACK_S` räknar landstationen ut kurs och fart, och fartygen möter den
+# längre fram i stället för att gå dit den var. Farten är deras skattning, och den ska vara över gränsen med felet borträknat:
+# besättningens råd i passet (`stations/passage.PASS_RUN_KN`) ligger under den med marginal. En smygande båt hörs för nära och för kort: för den är allt som förut.
 FAST_KN = 12.0
 TRACK_S = 60
 FAST_REPEAT_S = 60                  # kursen och farten på nytt så ofta medan den hörs
-TRACK_ERR = (6.0, 0.08)             # fel i kursen (grader, 1σ) och farten (andel)
-KEEP_TRACK_S = 300                  # så länge gäller kursen och farten för ett fartyg som själv får en ny kontakt
+TRACK_ERR_F = 0.15                  # fel i kursen (radianer, 1σ) och farten (andel): så stor del av lägets osäkerhet genom vägen den hörts,
+TRACK_ERR = (0.04, 0.35)            # … minst och högst: växer med avståndet till hydrofonen och krymper medan den hörs
+KEEP_TRACK_S = 300                  # så länge efter att farten senast mättes gäller den för ett fartyg som själv får en ny kontakt
+ECHO_SPAN_S = 90                    # ett fartygs egna ekon ger en fart först när de spänner så lång tid …
+ECHO_ERR_NM = 0.09                  # … och de ligger så här fel: 5 knop såg ut som 16 på 30 sekunder
 MEET_MAX_S = 3600                   # längre fram än så räknas ingen mötesplats
 WAIT_S = 180                        # fartyget vill vara på plats så långt före båten …
 WAIT_KN = 10.0                      # … och går så sakta när båten är inom `LISTEN_NM` på väg mot det: annars är sonaren döv
@@ -70,6 +74,8 @@ class _Ahead:
     """Bevakningsfartyg som möter en snabb båt: styr mot mötespunkten och fäller med förhåll för laddningarnas sjunktid."""
 
     free: int = FAST_FREE
+    war: bool = False                   # regeln gäller bara i krig (`PassTheatre.step`)
+    measured_t: int | None = None       # när den höga farten senast mättes, av linjen eller fartygets egna ekon; None: den är inte snabb
 
     @property
     def CHARGES(self) -> tuple[int, int]:           # samma namn som klassvärdet i `DestroyerAI`
@@ -77,20 +83,42 @@ class _Ahead:
         return practice, round(live * CARPET_F) if self._fast() else live
 
     def _fast(self) -> bool:
-        return self.datum is not None and math.hypot(self.datum.vx, self.datum.vy) >= FAST_KN
+        return self.war and self.measured_t is not None and self.datum is not None and \
+            math.hypot(self.datum.vx, self.datum.vy) >= FAST_KN
+
+    def track(self, now: int, vx: float, vy: float) -> None:
+        """Linjens kurs och fart för läget fartyget just fick (0, 0: inte snabb)."""
+        self.datum.vx, self.datum.vy = vx, vy
+        self.measured_t = now if vx or vy else None
+
+    def _echo_kn(self) -> float | None:
+        """Farten de egna ekona visar med felet borträknat, None när de spänner för kort tid."""
+        (t0, x0, y0), (t1, x1, y1) = self.fixes[0], self.fixes[-1]
+        return (distance(x0, y0, x1, y1) - ECHO_ERR_NM) / (t1 - t0) * 3600.0 if t1 - t0 >= ECHO_SPAN_S else None
 
     def _set_datum(self, world: World, x: float, y: float, depth: float, sigma: float, fix: bool = False) -> None:
-        """Ett nytt läge utan fart (en första ping, ett ljud) på en båt den vet är snabb: kursen och farten gäller tills vidare."""
+        """Ett nytt läge på en båt den vet är snabb. Säger det inget säkert om farten (en första ping, ett ljud, två ekon tätt) gäller
+        den gamla i `KEEP_TRACK_S` från att den mättes, inte från förra kontakten. Den egna farten räknas när ekona räcker."""
         old, fast = self.datum, self._fast()
         super()._set_datum(world, x, y, depth, sigma, fix)
         d = self.datum
-        if fast and d is not None and d is not old and not (d.vx or d.vy) and d.t - old.t <= KEEP_TRACK_S:
-            d.vx, d.vy = old.vx, old.vy
-        elif fast and fix and d is not None and d is not old and d.t - old.t <= KEEP_TRACK_S:
-            # rak kurs, samma fart och djup: beräkningen blir säkrare för varje eko. Ändrar båten något släpar den, och de fäller fel
-            if math.hypot(d.vx - old.vx, d.vy - old.vy) < STEADY_KN:
-                d.vx, d.vy = old.vx + STEADY_F * (d.vx - old.vx), old.vy + STEADY_F * (d.vy - old.vy)
-            d.depth = old.depth + STEADY_F * (depth - old.depth)
+        if d is None or d is old or not self.war:
+            return
+        kn = self._echo_kn() if fix else None
+        if kn is None:
+            if fast and d.t - self.measured_t <= KEEP_TRACK_S:
+                d.vx, d.vy = old.vx, old.vy
+            else:
+                self.measured_t = None
+        elif kn < FAST_KN:
+            self.measured_t = None                  # den går inte fort (längre)
+        else:
+            if fast and d.t - self.measured_t <= KEEP_TRACK_S:
+                # rak kurs, samma fart och djup: beräkningen blir säkrare för varje eko. Ändrar båten något släpar den, och de fäller fel
+                if math.hypot(d.vx - old.vx, d.vy - old.vy) < STEADY_KN:
+                    d.vx, d.vy = old.vx + STEADY_F * (d.vx - old.vx), old.vy + STEADY_F * (d.vy - old.vy)
+                d.depth = old.depth + STEADY_F * (depth - old.depth)
+            self.measured_t = d.t
 
     def _aim(self, now: int) -> tuple[float, float]:
         """Där laddningarna möter båten: med förhåll för vägen dit och för sjunktiden."""
@@ -174,7 +202,7 @@ class Heard:
     y: float
     depth: float
     sigma: float
-    err: tuple[float, float] | None = None      # landstationens fel i kursen (grader) och farten (andel)
+    err: tuple[float, float] | None = None      # landstationens fel i kursen och farten, i σ (`TRACK_ERR_F`)
     fast: bool = False              # går den fort nog att möta (`_velocity`)?
     told_t: int | None = None       # när fartygen senast fick veta det
     track: list[tuple[int, float, float]] = field(default_factory=list)     # de senaste fem minuterna: kursen och farten
@@ -217,7 +245,7 @@ class PassTheatre(WorldTheatre):
             ai = (PassPatrol if small else PassDestroyer)(v, random.Random(rng.random()), area=self.area,
                                                          patrol_speed=GUARD_KN, leash_nm=GUARD_LEASH_NM, box=box)
             self.world_rules(ai)
-            ai.quiet_patrol = True
+            ai.quiet_patrol, ai.war = True, self.at_war
             world.contacts.append(v)
             world.ais.append(ai)
             self.pickets.append(HunterGroup([v], [ai], 10**9))
@@ -248,17 +276,22 @@ class PassTheatre(WorldTheatre):
         h.track = [p for p in h.track if world.time - p[0] <= REPEAT_S] + [(world.time, x, y)]
 
     def _velocity(self, h: Heard) -> tuple[float, float]:
-        """Kursen och farten (vx, vy i knop) ur det linjen hört, eller (0, 0): för kort tid eller för långsam."""
+        """Kursen och farten (vx, vy i knop) ur det linjen hört, eller (0, 0): i fred och kris, för kort tid eller för långsam."""
+        if not self.at_war or not h.track:          # (utan spår: ett pass sparat före regeln)
+            return 0.0, 0.0
         (t0, x0, y0), (t1, x1, y1) = h.track[0], h.track[-1]
         if t1 - t0 < TRACK_S:
             return 0.0, 0.0
-        kn = distance(x0, y0, x1, y1) / (t1 - t0) * 3600.0
-        if kn < FAST_KN:
-            return 0.0, 0.0
+        run = distance(x0, y0, x1, y1)
+        if run / (t1 - t0) * 3600.0 * 2.0 < FAST_KN:
+            return 0.0, 0.0                         # smyger: ingen skattning når dit, och ingen slump dras
         if h.err is None:                           # samma fel hela vägen: annars hoppar mötesplatsen varje minut
-            h.err = self.rng.gauss(0, TRACK_ERR[0]), self.rng.gauss(0, TRACK_ERR[1])
-        b = math.radians(bearing_to(x0, y0, x1, y1) + h.err[0])
-        kn *= 1.0 + h.err[1]
+            h.err = self.rng.gauss(0, 1.0), self.rng.gauss(0, 1.0)
+        f = min(TRACK_ERR[1], max(TRACK_ERR[0], TRACK_ERR_F * h.sigma / run))
+        kn = run / (t1 - t0) * 3600.0 * (1.0 + f * h.err[1])
+        if kn * (1.0 - f) < FAST_KN:
+            return 0.0, 0.0
+        b = math.radians(bearing_to(x0, y0, x1, y1)) + f * h.err[0]
         return kn * math.sin(b), kn * math.cos(b)
 
     def _pass_on(self, world: World) -> None:
@@ -285,8 +318,8 @@ class PassTheatre(WorldTheatre):
         for g in self.pickets:
             for ai in g.ais:
                 d = ai.datum
-                if d is not None and d.t == now and d.x == x and d.y == y:
-                    d.vx, d.vy = vx, vy
+                if isinstance(ai, _Ahead) and d is not None and d.t == now and d.x == x and d.y == y:     # (annars: äldre sparfil)
+                    ai.track(now, vx, vy)
 
     def _search(self, world: World, fx: float, fy: float, sigma: float, level: float | None = None) -> None:
         """En pejling, en sänkning eller linjen: bevakningsfartygen får platsen; ingen jaktgrupp kommer hit."""
@@ -379,7 +412,7 @@ class PassTheatre(WorldTheatre):
             self.air.next_t = min(self.air.next_t, world.time + int(AIR_GAP_S / (1.0 + level)))
         for g in self.pickets:
             for ai in g.ais:
-                ai.quiet_patrol = level < NOTICE_AT[0]
+                ai.quiet_patrol, ai.war = level < NOTICE_AT[0], self.at_war
         self.buoys.step(world, self)
         self._broken_off(world)
         self._calm_down(world)
