@@ -412,7 +412,7 @@ test("utsikten och sonarn: draget vrider, bilden är störst liggande, och inget
   expect(fel).toEqual([]);
 });
 
-test("centralen öppnar allt: ubåten, avdelningarna, kortbordet och telegrammen", async ({ page }) => {
+test("centralen öppnar allt: ubåten, avdelningarna och telegrammen", async ({ page }) => {
   test.setTimeout(150_000);
   const fel = felPaSidan(page);
   await page.setViewportSize(page.viewportSize()!.width < page.viewportSize()!.height ? { width: 360, height: 640 } : { width: 640, height: 360 });
@@ -442,17 +442,13 @@ test("centralen öppnar allt: ubåten, avdelningarna, kortbordet och telegrammen
   await oppna("rummen");
   await tryck(page, page.getByRole("button", { name: "Centralen" }));
   await vy("centralen");
-  // mässen: starpom har befälet, och korten är knappar
+  // hytten som rum: starpom har befälet
   await flik(page, "Hytten");
   await tryck(page, page.getByRole("button", { name: "Lämna befälet" }));
   await expect(topp(page, "befal")).toContainText("Starpom", { timeout: 15_000 });
-  await tryck(page, page.getByRole("button", { name: "Mässen" }));
-  await vy("rummen");
-  await expect(page.locator("button.handkort").first()).toBeVisible({ timeout: 15_000 });
+  await oppna("rummen");
+  await expect(page.locator(".rumsrubrik")).toContainText("KAPTENENS HYTT", { timeout: 15_000 });
   await matten(page);
-  if (process.env["BILD"]) await page.screenshot({ path: `${process.env["BILD"]}/massen-${page.viewportSize()!.width}.png` });
-  await tryck(page, page.getByRole("button", { name: "Lämna mässen" }));
-  await vy("rummen");
   expect(fel).toEqual([]);
 });
 

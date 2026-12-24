@@ -74,6 +74,7 @@ from .common import (
     StarFix,
     SteerTo,
     TakeFix,
+    WAIT_NAME,
 )
 from .exit_route import ExitMixin
 from .fixes import FixMixin
@@ -131,6 +132,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     _must_fix_t: int | None = None              # när fixen som inte får vänta föreslogs (`fix_first`)
     _task_name: str = ""            # uppgiftens plats, medan rådet om kursen dit får vänta (`_task_course_again`)
     SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
+    HELP_GROUP = "styrning"
     COMMANDS = [
         CommandSpec(rf"(?:kurs|k|styr)\s+{NUM}", _course, "kurs 090"),
         CommandSpec(rf"(?:gira\s+)?(babord|bb|styrbord|sb)\s+{NUM}(?:\s*(?:grader|°))?", _turn,
@@ -866,6 +868,36 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     def goal(self) -> str | None:
         """Styruppdragets namn: follow, attack, wait, fairway, station, circle eller lead."""
         return self.steer.goal if self.steer is not None else None
+
+    def goal_left(self) -> tuple[str, float, float | None] | None:
+        """Målet navigatören går mot: namnet, sjömilen dit enligt besticket och sekunderna i den fart vi gör (None: vi
+        ligger stilla). None utan mål, och när vi är framme och håller läget. Tiden i hytten går dit (`cabin.py`)."""
+        s, speed = self.steer, abs(self.ship.speed)
+        k = self.game.knowledge
+        name, d = None, 0.0
+        if isinstance(s, Attack):
+            if s.eta_t is None:
+                return None
+            left = max(0, s.eta_t - self.now)
+            return f"skjutläget mot {s.designation}", speed * left / 3600, left
+        if isinstance(s, Fairway):
+            pts = self._fairway_points()
+            name, d = "farledens slut", self._fairway_dist(pts, s.index)
+        elif isinstance(s, Wait) and not s.arrived:
+            name = WAIT_NAME
+        elif isinstance(s, Lead) and s.circle is None:
+            name = k.task_place
+        elif s is None and self.heading_for is not None and \
+                abs(angle_diff(self.ship.ordered_course, self.heading_for[1])) < 5:
+            name = self.heading_for[0]
+        if name is None:
+            return None
+        if not isinstance(s, Fairway):
+            wp = k.waypoints.get(name)
+            if wp is None:
+                return None
+            d = distance(self.est_x, self.est_y, *wp.at(self.now))
+        return name, d, d / speed * 3600 if speed >= 0.5 else None
 
     @property
     def attack_arrived_t(self) -> int:

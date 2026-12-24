@@ -1526,6 +1526,20 @@
   "order_inledning": "Flera order på en rad: kurs 090, fart 5; djup 100 (eller \"och\"). Besättningens förslag godkänns med ja (j) och avslås med nej (n). Frågar en station om din egen order svarar du ja i stället för att upprepa den. En felstavad order ger \"Menade ni …?\", och ja verkställer det.",
   "order": [
    [
+    "Vanligast",
+    [
+     "kurs 090",
+     "fart 5",
+     "djup 100",
+     "läget",
+     "periskop",
+     "S-1",
+     "eld S-1",
+     "sänd rapport",
+     "starpom har befälet"
+    ]
+   ],
+   [
     "Starpom",
     [
      "manöverprov (prova båten, ett moment i taget)",
@@ -1534,18 +1548,14 @@
      "jag har befälet",
      "lägesrapport",
      "svara",
-     "sov",
-     "väck mig 04:30",
-     "mässen",
-     "lämna mässen",
-     "lägg 3",
-     "slå 3",
-     "ta upp",
-     "klar",
-     "ny giv",
-     "spela vidare",
-     "gå 1 (torpedrummet, 2 kojerna, 4 radiohytten, 5 maskin)",
+     "tid till samband (målet, kontakt, 04:30; i hytten)",
+     "fortsätt",
+     "direktiv posten (patrullera, följ S-1, håll undan, inget)",
+     "direktiv tyst (normal, snabb)",
+     "direktiv ring alltid (örlog, fara)",
+     "gå 1 (torpedrummet, 2 hytten, 4 radiohytten, 5 maskin)",
      "gå torpedrummet",
+     "gå hytten",
      "gå tornet"
     ]
    ],
@@ -1915,6 +1925,26 @@
    "ratt": 0.7,
    "rost": 0.9,
    "efter_s": 0.8
+  },
+  "moskva": {
+   "rad": [
+    "Ur högtalaren: »",
+    "«"
+   ],
+   "inslag": [
+    [
+     "Här är Moskva. Amerikanska örlogsfartyg stoppar fartyg på öppet hav.",
+     "7ccdefe1f55a"
+    ],
+    [
+     "Här är Moskva. Ett amerikanskt spaningsplan har skjutits ned över Kuba.",
+     "b25d8aa7cafb"
+    ],
+    [
+     "Uppmärksamhet. Här är Moskva. Lyssna på ett viktigt meddelande från regeringen …",
+     "d509aa0e6df3"
+    ]
+   ]
   }
  },
  "vyer": [
@@ -2078,8 +2108,7 @@
    "djup": "Djup",
    "befal": "Befäl",
    "ni": "Ni",
-   "starpom": "Starpom",
-   "sover": "ni sover"
+   "starpom": "Starpom"
   },
   "flikarna": "Flikarna",
   "skriv": "Skriv en order",
@@ -2165,16 +2194,7 @@
   "rummen": {
    "hemma": "Ni är i centralen. Tryck på ett rum för att gå dit.",
    "ga": "Gå till",
-   "kojer": "Kojerna",
-   "bordet": "Kortbordet",
-   "ta_upp": "Ta upp",
-   "klar": "Klar",
-   "ny_giv": "Ny giv",
-   "vidare": "Spela vidare",
-   "lamna": "Lämna mässen",
-   "lagg": "Lägg",
-   "sla": "Slå med",
-   "langsamt": "tiden går i 1×"
+   "hytten": "Hytten"
   },
   "ubat": {
    "profil": "Djupprofil",
@@ -2231,7 +2251,6 @@
   "hytten": {
    "ni": "Ni har befälet. Lämna över innan ni lägger undan telefonen.",
    "starpom": "Starpom har befälet. Ni kan lägga undan telefonen.",
-   "sover": "Ni sover. Starpom har befälet och väcker er.",
    "lamna": "Lämna befälet",
    "ta": "Ta befälet",
    "rapport": "Lägesrapport",
@@ -2266,7 +2285,6 @@
   ],
   "rubrik": "VÄRLDSKARTAN",
   "skala": "ej i skala",
-  "hytten": "Världskartan ligger på skrivbordet.",
   "utanfor": "Världskartan finns bara i världen.",
   "fot": "← → väljer hav · Esc tillbaka",
   "fot_meny": "← → välj hav · Enter till havet i listan · Esc tillbaka",
@@ -3288,31 +3306,68 @@
  },
  "hytt": {
   "skylt": "КАЮТА КОМАНДИРА · kaptenens hytt",
-  "skylt_massen": "КАЮТ-КОМПАНИЯ · mässen",
   "rubrik": "KAPTENENS HYTT",
-  "order": "lägesrapport · svara · sov · mässen · jag har befälet · Esc centralen",
-  "rubrik_massen": "MÄSSEN",
-  "order_massen": "lägg 3 · slå 3 · ta upp · klar · ny giv · spela vidare · lämna mässen · jag har befälet",
+  "order": "lägesrapport · svara · tid till samband · direktiv tyst · jag har befälet · Esc centralen",
   "ringer": "Snabbtelefonen från centralen – Enter svarar",
   "lampan": "Lampan på snabbtelefonen lyser – lägesrapport ringer centralen",
-  "beslut": "Starpom väntar på ert beslut.",
-  "tur": {
-   "anfall": "Ni anfaller: lägg ett kort (lägg 3).",
-   "lägg på": "Ni kan lägga på samma valör (lägg 3), eller klar.",
-   "försvar": "Ni försvarar: slå med ett kort (slå 3), eller ta upp.",
-   "vänta": "De andra lägger.",
-   "slut": "Given är slut: ny giv."
+  "beslut": "Starpom väntar på ert beslut."
+ },
+ "skrivbord": {
+  "direktiven": "Direktiven:",
+  "direktiv": "{uppgift} · {fart} · starpom ringer: {ring}",
+  "tiden": "Tiden går:",
+  "vantar": "Tiden står på 1×: starpom väntar på ert svar. Svara, och låt sedan tiden gå vidare (fortsätt).",
+  "andra": "Tiden går i {takt}×: en annan kapten i havet behöver lägre takt.",
+  "frammest": "Tiden går i {takt}×: ni ligger främst i världen.",
+  "grupper": {
+   "tiden": "Tiden till",
+   "uppgiften": "Uppgiften",
+   "farten": "Farten",
+   "ring": "Ring mig vid",
+   "staben": "Till staben"
   },
-  "utfall": {
-   "durak": "Ni är durak.",
-   "oavgjort": "Ingen blev durak.",
-   "ut": "Ni gick ut."
-  },
-  "langsamt": "tiden går i 1× (spela vidare)",
-  "roda": [
-   "♥",
-   "♦"
-  ]
+  "fortsatt": "Fortsätt",
+  "samband": "Sambandet",
+  "malet": "Målet",
+  "kontakt": "Nästa kontakt",
+  "posten": "Till posten",
+  "patrullera": "Patrullera här",
+  "folj": "Följ",
+  "undan": "Håll undan",
+  "inget": "Håll kursen",
+  "tyst": "Tyst",
+  "normal": "Normal",
+  "snabb": "Snabb",
+  "ring_alltid": "Varje kontakt",
+  "ring_orlog": "Örlogsfartyg",
+  "ring_fara": "Bara fara",
+  "uppdrag": "Begär uppdrag",
+  "haven": [
+   [
+    "karibien",
+    "Till Karibien",
+    "karibien"
+   ],
+   [
+    "clyde",
+    "Till Clyde",
+    "clyde"
+   ],
+   [
+    "norska",
+    "Till Norska havet",
+    "norska havet"
+   ],
+   [
+    "nord3",
+    "Till Barents",
+    "barents"
+   ]
+  ],
+  "telegram": "Telegrammen",
+  "logg": "Loggboken",
+  "sjokort": "Sjökortet",
+  "varldskarta": "Världskartan"
  },
  "avdelningar": [
   {
@@ -3327,11 +3382,11 @@
   {
    "rum": "kojer",
    "nummer": "2",
-   "namn": "Kojerna och mässen",
-   "ru": "ЖИЛОЙ ОТСЕК",
-   "kort": "KOJ",
-   "ga": "gå kojerna",
-   "text": "Kojerna i tre våningar, gardinerna fördragna. Längst in mässen med sitt bord."
+   "namn": "Kaptenens hytt",
+   "ru": "КАЮТА КОМАНДИРА",
+   "kort": "HYTT",
+   "ga": "gå hytten",
+   "text": "Kaptenens hytt: ett skrivbord, snabbtelefonen och en smal koj bakom gardinen."
   },
   {
    "rum": "central",

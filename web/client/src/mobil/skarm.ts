@@ -74,12 +74,12 @@ export class Mobilskarm extends Spelskarm {
     const styr = new Styr(this.klick, (_, m) => this.nyOrder(m));
     const karta = new Karta(this.klick);
     const lista = new Kontakter(this.klick);
-    const hytt = new Hytt(this.rumsklick, this.lamnaRad, () => this.vyord(VARLDSKARTAN), () => this.byt("rummen"));
+    const hytt = new Hytt(this.rumsklick, this.lamnaRad, (n) => this.vyord(n), () => this.byt("rummen"));
     const laget = el("section", "flik laget", this.lagesrad, this.taktrad.el, this.filterrad, this.logg.el, this.skrivraden());
     this.flikar = { laget: { el: laget, visa: (spel) => this.visaLagesrad(spel), lamna: () => {} }, styr, karta, kontakter: lista, hytten: hytt,
       centralen: new Centralen((n) => (n === "telegram" ? this.telegrammen(true) : n === "varldskarta" ? this.vyord(VARLDSKARTAN) : this.byt(n))),
       ubat: new Ubatsflik(), varldskarta: new Varldsflik(klocka),
-      rummen: new Rumsflik(this.rumsklick, () => this.order("svara"), () => this.vyord(VARLDSKARTAN)),
+      rummen: new Rumsflik(this.rumsklick, () => this.order("svara"), (n) => this.vyord(n)),
       utsikt: new Utsiktsflik(this.rumsklick, (t) => this.hand(t), klocka, () => this.order("svara")),
       sonar: new Sonarflik(this.rumsklick, () => this.nyOrder({ order: "aktiv sonar", vinkel: 0 })) };
     const allt = el("button", "orderknapp", M.telegram.allt);
@@ -324,7 +324,7 @@ export class Mobilskarm extends Spelskarm {
       ["kurs", T.kurs, kurs(s.course), mal("course", kurs(s.ordered_course))],
       ["fart", T.fart, `${s.astern && s.speed > 0 ? "−" : ""}${nm(s.speed)}`, mal("speed", knDir(s.ordered_speed, s.ordered_astern))],
       ["djup", T.djup, String(Math.round(s.depth)), mal("depth", String(Math.round(s.ordered_depth)))],
-      ["befal", T.befal, s.command === "starpom" ? T.starpom : T.ni, s.sleeping ? T.sover : ""]];
+      ["befal", T.befal, s.command === "starpom" ? T.starpom : T.ni, ""]];
     const hot = flaggor(s).filter((f) => f.ton === "hot").map((f) => f.text);
     const nyckel = JSON.stringify([falt, hot]);
     if (nyckel === this.toppNyckel) return;

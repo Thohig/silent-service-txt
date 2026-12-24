@@ -33,7 +33,6 @@ from .rooms import RoomsView, room_of
 from .rooms import build as build_rooms
 from .systems import SystemsView
 from .crew import CrewMember, Role
-from .durak import CardTable
 from .events import (BY_ROOM, Boarded, EventBus, GameEnded, Handover, OrderIssued, PositionReported,
                      ReportDelivered, Tick, TimeScaleChanged)
 from .broadcasts import day_now, first_day, order_day
@@ -118,9 +117,8 @@ class StatusSnapshot:
     contact_kinds: tuple[str, ...] = ()   # slaget per hållen kontakt (sonar_view.KINDS)
     contact_bearings: tuple[float | None, ...] = ()   # plottets senaste bäring per hållen kontakt
     command: str = "captain"        # vem som har befälet: captain eller starpom
-    captain_at: str = "central"     # var kaptenen är: central, cabin (hytten), mess (mässen) eller ett rum (`sim/rooms.py`)
+    captain_at: str = "central"     # var kaptenen är: central, cabin (hytten) eller ett rum (`sim/rooms.py`)
     phone: str | None = None        # snabbtelefonen i hytten: lamp eller ring
-    sleeping: bool = False          # kaptenen sover (snabbspolat tills han väcks)
     order_day: int | None = None    # orderns dag i oktober 1962 (almanackan i hytten)
     days: int = 0                   # midnätter sedan starten (clock är redan inom dygnet)
     date: str | None = None         # dagens datum, färdigt: "2 november" (almanackan i webbklientens hytt)
@@ -135,17 +133,21 @@ class StatusSnapshot:
     leak_rate: float = 0.0          # läckorna, ton per minut (skadekontrollen)
     repairing: str | None = None    # "loud" (slag) eller "quiet" (tyst arbete) medan något lagas
     hushed: bool = False            # tystnad i båten (vakthavande): fläktarna stoppade
-    # mässen: kortbordet som kaptenen ser det (`sim/durak.py`), annars None; utanför repr, som fingeravtrycket hashar
-    cards: CardTable | None = field(default=None, repr=False)
-    # högsta fart nu med skadorna, läckan och driften (`OwnShip.max_speed`): mätarnas order i klienten; utanför repr som ovan
+    # högsta fart nu med skadorna, läckan och driften (`OwnShip.max_speed`): mätarnas order i klienten; utanför repr, som fingeravtrycket hashar
     max_speed: float = field(default=28.0, repr=False)
+    # hytten (`sim/stations/cabin.py`): det tiden går till, om en fråga avbrutit det, och lapparna (klockslag, text)
+    spool: str | None = field(default=None, repr=False)
+    spool_paused: bool = field(default=False, repr=False)
+    notes: tuple[tuple[str, str], ...] = field(default=(), repr=False)
+    # direktiven till starpom i ord (`sim/stations/directives.py`): uppgiften, försiktigheten, när han ringer
+    directives: tuple[str, str, str] | None = field(default=None, repr=False)
     tour: str | None = field(default=None, repr=False)   # starpoms rundtur vid kajen (7.6): vyn steget gäller
 
 
 def build_registry(station_classes: list[type[Station]]) -> CommandRegistry:
     reg = CommandRegistry([TIME_COMMAND, *SUGGESTION_COMMANDS])
     for cls in station_classes:
-        reg.register(*cls.COMMANDS)
+        reg.register(*cls.COMMANDS, group=cls.HELP_GROUP)
     reg.register(QUIT_COMMAND, HELP_COMMAND)
     return reg
 
@@ -195,10 +197,7 @@ def _rank(a: dict[str, Any] | None) -> int:
 
 class Game:
     # härlett eller utanför spelet: byggs igen efter inläsningen (`sim/state.py`, `_after_load`)
-    SAVE_SKIP = ("registry", "_views", "truth_log", "room_scale")
-    # takten havet faktiskt går i, satt av rummet (`sim/net.py`, `Room.advance`: den lägsta bland kaptenerna);
-    # None utan rum (terminalen): båtens egen `time_scale`
-    room_scale: int | None = None
+    SAVE_SKIP = ("registry", "_views", "truth_log")
     ending: dict | None = None          # slutrapporten när spelet är slut (`_end`); servern tar facit ur den (SF1)
     # råden (`sim/advice.py`): de kaptenen följt, det senaste per axel, och vad det väntande förslaget är för ett
     # (klassens värden gäller också spel ur äldre sparfiler)
@@ -668,10 +667,6 @@ class Game:
         if self.truth_log:
             self.truth_log.note(self.now, text)
 
-    def real_scale(self) -> int:
-        """Spelsekunder per verklig sekund: rummets takt om spelet går i ett rum, annars den egna."""
-        return self.room_scale or self.time_scale
-
     def set_time_scale(self, scale: int, reason: str = "") -> None:
         if scale != self.time_scale:
             self._version += 1
@@ -821,8 +816,8 @@ class Game:
         match order:
             case SetTimeScale(scale=n):
                 self.set_time_scale(n, "order")
-            case Help():
-                self._system("system.help", {"text": self.registry.help_text() + " " + russian.glossary()})
+            case Help(group=group):
+                self._system("system.help", {"text": russian.glossary() if group == "ryska" else self.registry.help_text(group)})
             case Quit(confirmed=False):
                 self._confirm_quit()
             case Quit():

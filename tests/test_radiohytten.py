@@ -216,3 +216,20 @@ def test_the_lines_are_only_for_the_cabin():
     g.command("gå 1")
     assert not any(k.startswith("radio.") for k in _view(g)[0])
     assert all(k in rooms.TEXT for k in ("radio.morse", "radio.decode", "radio.tx.worry", "radio.moscow", "radio.board"))
+
+
+def test_the_client_knows_which_broadcasts_are_recorded(monkeypatch, tmp_path):
+    """Radiohyttens sändningar spelas ur en inspelning när den finns (web/ljud.py, ljud/moskva.ts); annars text som förut."""
+    import numpy as np
+    from ui import menu_audio
+    from web import exportera, ljud
+    from web.spela_in_radio import write_wav
+    monkeypatch.setattr(menu_audio, "RECORDINGS", tmp_path)
+    assert exportera.sound()["moskva"]["inslag"] == [] and ljud.radio() == {}
+    b = next(b for b in BROADCASTS if b.ru)
+    path = menu_audio.recording_path(b.ru)
+    write_wav(path, np.sin(np.arange(11025) / 5) * 0.5, menu_audio.RECORDING_RATE)
+    m = exportera.sound()["moskva"]
+    assert m["inslag"] == [[b.sv, path.stem]] and list(ljud.radio()) == [path.stem]
+    before, after = m["rad"]
+    assert rooms.text("radio.moscow", {"text": b.sv}) == before + b.sv + after      # klienten finner texten i raden

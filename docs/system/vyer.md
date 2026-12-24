@@ -262,18 +262,17 @@ först och klienten under "I klienten".
   baskursen utan egen lösning, och det vet inte klienten: då svarar han själv.
   **Knapparna i avdelningarna** (KN3, 2026-12-23; `vyer/rumsknappar.ts`, `Avdelningar`): i den tomma ytan under rummets rader står
   det kaptenen kan göra där han är. Torpedrummet: Ladda för varje tom tub (`ladda tub 7 SET-53`) och Skenmål; radiohytten:
-  Sänd rapport, Avlyssna, Radio Moskva; maskinrummet: Smygmotor/Turbin, Länsa, Reparera; kojerna och hytten: Mässen, Sov. Vid
-  bordet i mässen står inga knappar: korten behöver ytan. Typen i tuben är minörens eget val (`minorensVal`: en 53-62T när ingen
+  Sänd rapport, Avlyssna, Radio Moskva; maskinrummet: Smygmotor/Turbin, Länsa, Reparera. Hytten har skrivbordets knappar (Avdelningarna, nedan). Typen i tuben är minörens eget val (`minorensVal`: en 53-62T när ingen
   tub har en, annars det mesta av SET-53 och 53-61, aldrig kärnladdningen), räknad ur systemtavlans förråd och prövad mot
   `TorpedoRoom._reload_offer` med fixturen `omladdning.json` (`web/fixturer.py` `RELOADS`). Knapparna gäller också när starpom har
   befälet, som de skrivna orderna, men aldrig efter slutet eller under en överfart. De delar minnet av de senaste klicken med
   instrumenten (`Klickorder.med`). Skälen: periskop- och antenndjupet, radion under 30 %, torr båt, inget att laga, inga skenmål
-  eller torpeder kvar, och Sov kräver att starpom har befälet.
+  eller torpeder kvar.
   Ordern `under skiktet` (`sim/stations/sonar_room.py`, `BelowLayer`): sonar väljer djupet ur skiktet, bottnen och skrovet
   (`_layer_order`, samma djup som sonars eget förslag, `_below_layer`) och `resolve` gör den till en vanlig djuporder, så att navigatören svarar och frågar som för `djup 120` (nekar han, som under nödblåsningen, är sonar tyst). Utan skikt, med
   för grund botten eller när vi redan ligger under svarar sonar i stället.
 - **Båtremsan** (R1, 2026-12-22; `web/client/src/vyer/batremsa.ts`, `nav.batremsa`): båten i genomskärning överst i alla
-  vyer, förut till vänster, i instrumentens linjespråk: 1 torpedrummet, 2 kojerna och mässen, 3 centralen, 4 radiohytten,
+  vyer, förut till vänster, i instrumentens linjespråk: 1 torpedrummet, 2 kaptenens hytt, 3 centralen, 4 radiohytten,
   5 maskinrummet och tornet. En pil under rummet där kaptenen är. Sken där något händer (`RoomsView.glows`): gult i
   torpedrummet vid laddning, rött där det läcker (läckan går före), en punkt i radiohytten medan ett telegram tas emot
   och 2 min efter. Ett klick går dit. I ett litet fönster (under 760 px brett eller 640 högt) en rad förkortningar.
@@ -284,9 +283,9 @@ först och klienten under "I klienten".
   (`RoomsView.lines`, tonen dim/warn/alarm), en kursiv rad med det man märker och hör (`senses`: lutning över 8°, knak,
   turbinen eller smygmotorn, mörkret, sjön, tystnaden, starka pingar, sjunkbomber, propellrar, eget skott; aldrig bäringar
   eller siffror), vem som har befälet, och telefonen: vakthavandes kallelse (`call`) eller starpoms samtal. Hytten
-  (`cabin`) och mässen (`mess`) är avdelning 2: i hytten almanackan (`StatusSnapshot.date`, "2 november"), repeatrarna och dörren som rader, ERT BESLUT som en
-  lapp, Enter svarar när det ringer; i mässen kortbordet (duken, motspelarnas baksidor med ◆ anfaller och ◇ försvarar,
-  leken med trumfen, omgångens par, handen numrerad, turen och givarna) med färgerna `--h-*`. Under en överfart
+  (`cabin`) är avdelning 2: almanackan (`StatusSnapshot.date`, "2 november"), repeatrarna och dörren som rader, ERT BESLUT som en
+  lapp, Enter svarar när det ringer, och *skrivbordet* (H3, `vyer/skrivbord.ts`, `.skrivbord`): ordern, direktiven, tiden, lapparna och knapparna, som är de
+  skrivna orderna. Telegrammen, loggboken, sjökortet och världskartan slås upp utan att kaptenen lämnar hytten; `Esc` går tillbaka till bordet. Under en överfart
   lappen om resan. Kärnan är `Station.room_items(at)` → `Game.rooms()` (`sim/rooms.py`; se `docs/system/besattning.md`).
   Tornets rader (R5) står överst i utsikten, ovanför okularet eller panoramat (`.tornet`, `visaTornet` i `vyer/utsikt.ts`).
   Tipset om pilarna vid orderraden står bara där de är båtens (`Orderrad.pilarna`, `Spelskarm.harPilar`).
@@ -313,7 +312,7 @@ först och klienten under "I klienten".
 - **Mobilvyn** (MV1, 2026-12-23; `web/client/src/mobil/`, bara webbklienten på en telefon): `Mobilskarm` ärver `Spelskarm` (loggen,
   orderraden, rösten, larmen, fjärrskrivaren, resan) men lägger ut allt i sex flikar: Läget (loggen, lägesraden och
   orderfältet), Centralen (`centralen.ts`, stationerna, MV2), Styr (`styr.ts`), Karta (`karta.ts`, samma `Sjokort` med drag och nyp), Kontakter (`kontakter.ts`, med
-  KN2:s knappar) och Hytten (`hytt.ts`: lämna och ta befälet, svara, sova, mässen). I alla flikar: kurs, fart, djup och befäl överst (`topp`), loggens
+  KN2:s knappar) och Hytten (`hytt.ts`: lämna och ta befälet, svara, och skrivbordet). I alla flikar: kurs, fart, djup och befäl överst (`topp`), loggens
   senaste rad och besättningens fråga med Ja och Nej (`fraga.ts`).
   - *Tryck på det som flyttat sig* (`tryck.ts`, `Tryckvakt`, också på datorn): se Knapparna på kontakterna.
   - *Kontaktraden* har fast höjd: namnet, en rad klassning (kvaliteten först; en lång kortas och står hel när raden är utfälld) och två
@@ -333,8 +332,7 @@ först och klienten under "I klienten".
     Datorns vyord fungerar som skrivna order (`VYFLIK`): `hytt` öppnar fliken Hytten, `telegram` visar Läget med bara telegrammen
     och en knapp till hela loggen, `logg` hela loggen. Loggboken har ingen egen vy här, för Läget är redan loggen över hela ytan.
   - *Avdelningarna* (`rummen.ts`, ärver `Avdelningar`): en knapp per rum är den skrivna ordern (`gå maskinrummet`). Går kaptenen mellan rummen
-    står vyn kvar; tillbaka i centralen öppnas Centralen. I mässen är korten i handen knappar (`lägg 3`, `slå 3`); ett tryck gäller
-    kortet, inte numret (`data-nyckel`), och bara Ta upp, Klar eller Ny giv som gäller nu syns.
+    står vyn kvar; tillbaka i centralen öppnas Centralen.
   - *Ubåten* (`ubat.ts`, ärver `Ubat`): djupprofilen eller hela systemtavlan, en i taget, och knappar för djupskalan och tiden.
   - *Världskartan* (`varlden.ts`): den smala kartan också liggande (datorns text blir för liten), öppen också under en överfart.
   - Stilen står sist i `stil.css` under `.mobilspel`.

@@ -124,7 +124,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   tror att starpom för båten (`Seat.starpom`, platsen säger "starpom"), men båten har ingen som svarar på förslagen förrän
   vilan; kaptenen som kommer tillbaka får "Kapten, ni har befälet" (`xo.captain_has`) i stället för lägesrapporten.
   Provet med 6 botar i 2 h: 1–2 av ~18 återkomster från starpom eller vilan. Förslag: stationen vet att kaptenen loggat ut
-  (överlämningen `BY_ROOM`) och väcker då inte (lampan och besluten inom mandatet som i sömnen), eller väcker bara en
+  (överlämningen `BY_ROOM`) och ringer då inte (lapparna och besluten inom mandatet), eller ringer bara en
   kapten som är ombord. Rör `sim/` (inte fingeravtrycket, bara rummen): kaptenens beslut.
 
 - B-36 som hålls nere i världspatrullen (M3b 3.12): i två spel av 32 hölls den nere 7 gånger på ett dygn, och staben
@@ -177,7 +177,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   havet som värld för en båt) provas före nätet?
 
 - Tiden i världens hytt (M5.3, 2026-12-20): planens beslut 5 säger "tak 10×, hytten och sömnen i 60× bara lokalt",
-  men `VARLDEN.md` § 2 och 5.3 säger 1–60× med en ombord. Byggt: ensam i området går sömnen och mässen i 60× också på
+  men `VARLDEN.md` § 2 och 5.3 säger 1–60× med en ombord. Byggt: ensam i området går tiden från hytten (`tid till …`) i 60× också på
   servern (havet väntar ändå på den enda båten); sedan 5.4 högst 10× med mer än en båt i havet. Gäller det, eller ska
   servern ha 10× också för den som är ensam?
 - Havets egen tid (M5.4 rättat, 2026-12-20): patrullen räknas nu från båtens inträde (hemkallelsen efter 48 h, tiden

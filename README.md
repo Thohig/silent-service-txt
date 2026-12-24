@@ -115,21 +115,26 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
   her compartments, the world map), steering, the chart, contacts and your cabin. Course, speed, depth and who has command are always at the top, and the crew's questions with
   yes and no show under every tab. Drag a needle and press "Ge order" to give the order. If the screen goes dark, the first
   officer takes command in the world, and you are back on board when you return. Turn the periscope by dragging the
-  picture, and drag a bearing across the sonar waterfall to hear who is there. In the
-  mess, tap a card to play it.
-- You can walk through the boat: with an empty order line `←` `→` take you to the next compartment (torpedo room, bunks and
-  mess, control room, radio room, engine room), `↑` up the tower and `↓` back to the control room. Each room has its own life in text and sound: tubes being
+  picture, and drag a bearing across the sonar waterfall to hear who is there. The cabin tab is your
+  desk.
+- You can walk through the boat: with an empty order line `←` `→` take you to the next compartment (torpedo room, your
+  cabin, control room, radio room, engine room), `↑` up the tower and `↓` back to the control room. Each room has its own life in text and sound: tubes being
   reloaded, the turbine, Morse and Radio Moscow, the hatch and the weather. The boat at the top shows
   where you are and where something is happening.
+- In your cabin (`gå hytten`) the executive officer has the watch and you lead the patrol from your desk. Let time run, up to 60×, to the next
+  radio window, the destination, a new contact or a time (`tid till samband`, `tid till 04:30`), and give him standing directives: go to the
+  post, patrol here, follow a contact, keep clear; quiet, normal or fast; and when to ring you. He slows down in time, rings when he
+  needs a decision and calls you to the control room at once in danger.
 - Click the gyro, the depth gauge, the speed gauge or the telegraph to order a course, depth or speed (a dashed needle
   shows the order first), and use the eight buttons below them for the most common orders. The overview has the gauges in
   a window from about 1400 pixels wide and the buttons from 900; otherwise open the large view with `instrument` (a very
   small window shows only figures there). Click a contact's row in the overview for four buttons on that contact: its
   solution, the periscope, follow it, and move into firing position (nothing is fired). Each compartment has buttons
-  for what you can do there: load a tube, listen to Radio Moscow, switch to the quiet motor, go to bed. A click is the same as typing the order; weapons are always typed.
+  for what you can do there: load a tube, listen to Radio Moscow, switch to the quiet motor. A click is the same as typing the order; weapons are always typed.
 - Being on the surface never ends a patrol, but in wartime a destroyer that sees you opens fire. The first salvos miss: dive
   when the bridge warns you. In peace and in the crisis it follows you and signals without shooting.
-- Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the orders, and the main menu has the full
+- Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the common orders and the groups with
+  the rest (`hjälp vapen` for weapons), and the main menu has the full
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.
 
@@ -154,6 +159,7 @@ A few orders to start with (the Swedish word, then what it does):
 | `smygmotor` · `turbin` | creep motor (quiet) · main turbine |
 | `anfall S-1` · `eld S-1` | close to a firing position · fire at S-1 |
 | `starpom har befälet` | hand the watch to the executive officer and go to your cabin |
+| `tid till samband` · `direktiv tyst` | in the cabin: run time to the next radio window · tell him to go quietly |
 | `tid 5` | time compression 5× |
 
 ## How it is built

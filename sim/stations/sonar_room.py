@@ -512,6 +512,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     _charges_t: int = -10**9
     _echo_t: int = -10**9
     _echo_last: int = -10**9
+    HELP_GROUP = "spaning"
     COMMANDS = [
         CommandSpec(r"(?:(?:gå |ga )?(?:ned |ner )?)?under (?:språng|sprang)?skiktet", lambda m: BelowLayer()),
         CommandSpec(r"aktiv sonar|pinga|ping|aktiv", lambda m: ActivePing(), "aktiv sonar"),

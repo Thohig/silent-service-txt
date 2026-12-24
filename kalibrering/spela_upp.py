@@ -267,7 +267,6 @@ class Replay:
         moved = False
         for s, g in zip(room.seats, room.games):
             if not g.over and not s.resting:
-                g.room_scale = self.scale
                 g.tick()
                 moved = True
         room.step_bots()

@@ -21,10 +21,8 @@ test("knapparna där kaptenen är", async ({ page }) => {
   await expect(rad).toBeFocused();
   // pilarna går som förut, också efter ett klick
   await page.keyboard.press("ArrowRight");
-  await expect(knappar).toHaveText(["Mässen", "Sov"]);
-  await expect(knappar.last()).toHaveAttribute("aria-disabled", "true");
-  await knappar.last().hover();
-  await expect(page.locator(".rumsknappar .knappkort:visible")).toContainText("lämna befälet först");
+  await expect(page.locator(".skrivbord")).toBeVisible();      // hytten: skrivbordet har sina egna knappar
+  await expect(knappar).toHaveCount(0);
   await page.locator("svg.silhuett .r-maskinrum").click();
   await expect(knappar).toHaveText(["Smygmotor", "Länsa", "Reparera"]);
   await stilla(page);

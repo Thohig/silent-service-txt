@@ -66,8 +66,8 @@ def test_fast_time_only_while_starpom_has_command():
     _run(g, 6)
     assert g.time_scale == 1 and any(r.type == "xo.time_refused" for r in reports)
     g.command("starpom har befälet")
-    g.command("sov")
-    assert g.time_scale == 60 and g.status().sleeping
+    g.command("tid 60")
+    assert g.time_scale == 60
 
 
 def test_mandate_never_weapons_radio_or_surface():
@@ -98,12 +98,12 @@ def test_starpom_accepts_suggestion_inside_mandate_under_his_name():
 def test_suggestion_outside_mandate_rings_the_captain():
     g, reports = _game()
     g.command("starpom har befälet")
-    g.command("sov")
+    g.command("tid 60")
     _run(g, 3)
     g.say(Role.RADIO, "order.declined", {"order": "avlyssna", "made_t": g.now}, kind="suggest")
     _run(g, 12)
     st = g.status()
-    assert st.phone == "ring" and g.time_scale == 1 and not st.sleeping
+    assert st.phone == "ring" and g.time_scale == 1
     assert g.active_suggestion() is not None       # kaptenen beslutar, per telefon
     g.command("svara")
     _run(g, 8)
@@ -158,7 +158,7 @@ def test_unanswered_call_brings_the_orderly():
 def test_danger_calls_captain_to_central():
     g, reports = _game()
     g.command("starpom har befälet")
-    g.command("sov")
+    g.command("tid 60")
     _run(g, 3)
     g.say(Role.SONAR, "sonar.splash", {"bearing": 10, "near": True}, alarm=True, kind="contact")
     _run(g, 12)
@@ -174,16 +174,6 @@ def test_alarm_levels():
     assert alarm_level("sonar.ping.first") == "question"
     assert alarm_level("sonar.new_contact") == "info"
     assert alarm_level("radio.message") is None
-
-
-def test_wake_at_clock():
-    g, reports = _game()
-    g.command("starpom har befälet")
-    target = (g.start_clock + 600) % 86400
-    g.command(f"väck mig {target // 3600:02d}:{target % 3600 // 60:02d}")
-    _run(g, 620)
-    assert _xo(g).wake_at is None
-    assert any(r.type in ("xo.ring", "xo.danger") for r in reports)
 
 
 def test_report_lists_decisions():
@@ -202,7 +192,7 @@ def test_russian_speech_for_starpom():
     g, reports = _game()
     g.command("starpom har befälet")
     g.command("lägesrapport")
-    g.command("sov")
+    g.command("tid 60")
     _run(g, 10)
     xo = [r for r in reports if r.role == "starpom" and r.kind != "system"]
     assert xo
@@ -221,7 +211,7 @@ def test_starpom_keeps_the_watch_over_several_seeds():
             by_xo = []
             g.bus.subscribe(OrderIssued, lambda e: by_xo.append(e) if e.by == "starpom" else None)
             g.command("starpom har befälet")
-            g.command("sov")
+            g.command("tid 60")
             for _ in range(2 * 3600):
                 g.tick()
                 if g.over:
@@ -231,7 +221,7 @@ def test_starpom_keeps_the_watch_over_several_seeds():
                     g.command("svara")
                 if st.command == "captain":
                     g.command("starpom har befälet")
-                    g.command("sov")
+                    g.command("tid 60")
             for e in by_xo:
                 assert isinstance(e.order, mandate_for(g.knowledge.order_tasks)), (key, seed, e.text)
                 assert not isinstance(e.order, (FireTube, FireSalvo)), (key, seed, e.text)
@@ -271,7 +261,7 @@ def test_cabin_render_shows_phone():
     g, _ = _game()
     g.command("starpom har befälet")
     _run(g, 2)
-    s = replace(g.status(), phone="ring", sleeping=True)
+    s = replace(g.status(), phone="ring")
     rows = [r.plain for r in render_cabin(s, 0.0, 100, 24)]
     assert len(rows) == 24 and all(len(r) == 100 for r in rows)
     text = "\n".join(rows)
@@ -369,7 +359,7 @@ def test_captain_is_called_to_central_before_firing_position():
     from sim.stations.navigation import NavigationStation
     g, reports = _game(key="konvoj")
     g.command("starpom har befälet")
-    g.command("sov")
+    g.command("tid 60")
     _run(g, 3)
     nav = g.station(NavigationStation)
     nav.steer = Attack("S-2", eta_t=g.now + 600)  # långt kvar: han får sova
@@ -386,7 +376,7 @@ def test_report_window_rings_the_captain():
     # radio.wait, radio.wait_lost)
     g, reports = _game(23, key="kuba-kort")
     g.command("starpom har befälet")
-    g.command("sov")
+    g.command("tid 60")
     _run(g, 30)                                  # radions förvarning kommer direkt
     assert any(r.type == "xo.accept" and "periskopdjup" in r.text for r in reports)
     assert g.status().phone == "ring" or any(r.type == "xo.orderly" for r in reports)
@@ -403,7 +393,7 @@ def test_big_ship_in_range_calls_captain_under_attack_orders_only():
     for key, called in (("konvoj", True), (None, False)):
         g, reports = _game(key=key)
         g.command("starpom har befälet")
-        g.command("sov")
+        g.command("tid 60")
         _run(g, 3)
         tr = ContactTrack("S-9", g.now, classification="trupptransport",
                           class_quality=Quality.GOD)
@@ -449,11 +439,11 @@ def _fg(text, col):
 
 def test_cabin_light_and_life():
     """H3: telefonen lyser rött på skottet när den ringer, natten släcker taklampan,
-    ögonlocken sluts när han sover, det som hänger svänger när vi är jagade, rök ger dis."""
+    det som hänger svänger när vi är jagade, rök ger dis."""
     from dataclasses import replace
-    from ui.cabin_render import lids_of, render_cabin, sway_of
+    from ui.cabin_render import render_cabin, sway_of
     g, _ = _game()
-    s = replace(g.status(), order_day=24, phone=None, sleeping=False, hunted=False, night=False,
+    s = replace(g.status(), order_day=24, phone=None, hunted=False, night=False,
                 smoke=0.0, ordered_course=g.status().course)
     calm = render_cabin(s, 0.0, 100, 26)
     ring = render_cabin(replace(s, phone="ring"), 0.0, 100, 26)     # t = 0: lampan tänd
@@ -462,12 +452,6 @@ def test_cabin_light_and_life():
     assert r1 - g1 > r0 - g0 + 30                                  # rödare
     night = render_cabin(replace(s, night=True), 0.0, 100, 26)
     assert sum(_fg(night[5], 50)) < sum(_fg(calm[5], 50))          # mörkare mitt på skottet
-    assert lids_of(s, 0.0) == 0.0
-    asleep = replace(s, sleeping=True)
-    assert all(lids_of(asleep, t) > 0.75 for t in range(0, 10))
-    assert lids_of(replace(asleep, phone="ring"), 0.0) == 0.0      # telefonen väcker
-    rows = [r.plain for r in render_cabin(asleep, 1.0, 100, 26)]
-    assert rows[3].count("█") > 90 and rows[-2].count("█") > 90     # bara en springa mitt i
     assert sway_of(s, 0.7) == 0.0
     assert max(abs(sway_of(replace(s, hunted=True), t / 10)) for t in range(60)) > 1.0
     turning = replace(s, ordered_course=(s.course + 40) % 360)
@@ -475,7 +459,7 @@ def test_cabin_light_and_life():
     hazy = "\n".join(r.plain for r in render_cabin(replace(s, smoke=0.8), 0.0, 100, 26))
     clear = "\n".join(r.plain for r in calm)
     assert hazy.count("·") > clear.count("·") + 40
-    for state in (dict(sleeping=True), dict(hunted=True), dict(smoke=1.0), dict(night=True)):
+    for state in (dict(hunted=True), dict(smoke=1.0), dict(night=True)):
         out = render_cabin(replace(s, **state), 2.0, 100, 26)
         assert len(out) == 26 and all(len(r.plain) == 100 for r in out)
 
@@ -485,7 +469,7 @@ def test_cabin_door_orderly():
     talar."""
     from dataclasses import replace
     from sim.stations.starpom import AJAR_S, STEPS_S
-    from ui.cabin_render import lids_of, render_cabin
+    from ui.cabin_render import render_cabin
     g, reports = _game(periscope=True)
     g.command("starpom har befälet")
     _run(g, 3)
@@ -503,16 +487,15 @@ def test_cabin_door_orderly():
     assert "●" in ajar and "▓" in ajar                    # ordonnansen i ljuset från gången
     closed = "\n".join(r.plain for r in render_cabin(replace(s, door=None), 0.0, 100, 26))
     assert "╼" in closed and "▓▓" not in closed.split("\n")[8]
-    assert lids_of(replace(s, sleeping=True, door="steps"), 0.0) == 0.0
 
 
-def test_info_alarm_does_not_break_the_captains_sleep():
-    """Ny kontakt tänder bara lampan: tiden står kvar på sömnens takt."""
+def test_info_alarm_does_not_stop_the_cabins_time():
+    """Ny kontakt tänder bara lampan: tiden står kvar på hyttens takt."""
     g, reports = _game()
     g.command("starpom har befälet")
     _run(g, 60)                                   # jagarens första ping: telefonen
     g.command("svara")
-    g.command("sov")
+    g.command("tid 60")
     _run(g, 5)
     scale = g.time_scale
     assert scale > 1
@@ -520,17 +503,7 @@ def test_info_alarm_does_not_break_the_captains_sleep():
                                             "classification": "okänd kontakt"}, alarm=True)
     _run(g, 10)
     assert any(r.type == "sonar.new_contact" for r in reports)
-    assert g.time_scale == scale and g.status().sleeping and g.status().phone != "ring"
-
-
-def test_a_passed_wake_time_is_dropped_at_handover():
-    g, reports = _game()
-    g.command("väck mig " + g.clock_str(g.now + 60)[:5])
-    _run(g, 600)
-    g.command("starpom har befälet")
-    _run(g, 30)
-    assert g.status().phone != "ring"
-    assert not any(r.type in ("xo.ring", "xo.call") for r in reports)
+    assert g.time_scale == scale and g.status().phone != "ring"
 
 
 def test_phone_stops_ringing_when_the_captain_takes_back_and_a_second_take_back_is_answered():
@@ -616,15 +589,15 @@ def test_orders_before_the_handover_are_not_phone_orders():
     assert g.world.own.state.ordered_depth == 150
 
 
-def test_an_alarm_suggestion_starpom_carries_out_keeps_the_sleep_and_lights_the_lamp():
+def test_an_alarm_suggestion_starpom_carries_out_keeps_the_time_and_lights_the_lamp():
     """Granskningen av M6.7–6.8: vakthavandes larmförslag (radarn mycket stark, djup 60) som starpom själv
-    verkställer sänkte tiden till 1× genom Game, utan samtal eller lampa: kaptenen sov kvar i 1× utan att veta
-    varför. Nu står sömnens takt kvar och lampan säger att något hänt; beslutet står i lägesrapporten."""
+    verkställer sänkte tiden till 1× genom Game, utan samtal eller lampa: kaptenen satt kvar i 1× utan att veta
+    varför. Nu står hyttens takt kvar och lampan säger att något hänt; beslutet står i lägesrapporten."""
     g, reports = _game()
     g.command("starpom har befälet")
     _run(g, 60)                                   # jagarens första ping: telefonen
     g.command("svara")
-    g.command("sov")
+    g.command("tid 60")
     _run(g, 5)
     scale = g.time_scale
     assert scale > 1
@@ -634,7 +607,7 @@ def test_an_alarm_suggestion_starpom_carries_out_keeps_the_sleep_and_lights_the_
     assert any(r.type == "xo.accept" for r in reports)
     assert g.world.own.state.ordered_depth == 60
     st = g.status()
-    assert g.time_scale == scale and st.sleeping and st.phone == "lamp", (g.time_scale, st.phone)
+    assert g.time_scale == scale and st.phone == "lamp", (g.time_scale, st.phone)
     g.command("ring centralen")
     _run(g, 8)
     rep = [r for r in reports if r.type == "xo.report"][-1]

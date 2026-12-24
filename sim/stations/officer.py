@@ -380,6 +380,7 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
     # klassvärden för äldre sparfiler
     _air_since: int = -10**9
     _radar_since: int = -10**9
+    HELP_GROUP = "spaning"
     COMMANDS = [
         CommandSpec(r"radar|radarsvep", lambda m: RadarSweep(), "radar"),
         CommandSpec(r"läget|laget|hur är läget\??|hur ar laget\??|situationen", lambda m: Situation(),

@@ -1,26 +1,26 @@
-"""Starpom (старпом), förste officer: håller befälet när kaptenen vilar.
+"""Starpom (старпом), förste officer: håller befälet när kaptenen är i sin hytt.
 
 Kaptenen lämnar över (`starpom har befälet`) och går till sin hytt. Starpom håller då
 de stående orderna (kurs, fart, djup och pågående uppdrag som farleden, följ eller anfall
 fortsätter som förut) och beslutar om besättningens förslag inom ett fast mandat
 (MANDATE): djup, kurs, fart, smygmotor, periskop, fix, ventilera, skenmål … Ordern
 kan lägga till (ORDER_MANDATE): i ett anfallsuppdrag går han mot skjutläget. Aldrig
-avfyring, salva, radiosändning, ytläge eller att avbryta uppdraget; då väcker han
+avfyring, salva, radiosändning, ytläge eller att avbryta uppdraget; då ringer han
 kaptenen. Han väger förslagen mot ordern (`_objection`) och säger nej till det som
 skulle bryta anfallet, följandet eller rapporten. Inga slumpade beslut, och han läser bara kunskapen och egna
 instrument.
 
-Väckning på tre nivåer:
+Han hör av sig på tre nivåer:
 - information: lampan på snabbtelefonen i hytten lyser (civil kontakt …).
 - fråga: telefonen ringer (ny hotkontakt, konvoj, telegram, förslag utanför mandatet,
-  tidsgränsen nära, väckningstid). Tiden går till 1×. Svarar kaptenen inte inom
+  tidsgränsen nära). Tiden går till 1×. Svarar kaptenen inte inom
   ORDERLY_S kommer en ordonnans och knackar.
 - fara: larm eller jakttecken. Högtalaren ropar kaptenen till centralen, tiden går
   till 1× och kaptenen tar befälet direkt och får lägesrapport.
 
 Kaptenen kan också ringa (`lägesrapport`), ge order per telefon (starpom behåller
-befälet), sova (`sov`: 60× tills han väcks) och gå till centralen (`jag har befälet`),
-där han har befälet direkt.
+befälet), ge direktiv (`directives.py`), låta tiden gå till något (`cabin.py`) och gå till centralen
+(`jag har befälet`), där han har befälet direkt.
 """
 from __future__ import annotations
 
@@ -38,14 +38,15 @@ from ..fmt import clock, count, fmt_course, kn, minutes, nm
 from ..geo import bearing_to
 from ..ownship import ANTENNA_DEPTH
 from ..orders import (REST_SCALE, AcceptSuggestion, CommandSpec, DeclineSuggestion, Order,
-                      SetTimeScale, Unknown, split_orders)
+                      SetTimeScale, split_orders)
 from ..reports import Quality
 from ..russian import ru
 from .base import Station
-from . import mess
+from . import cabin, directives
 from . import rooms as walk
-from .mess import MessMixin
-from .mess_talk import TalkMixin
+from .cabin import CabinMixin
+from .directives import STEP_S as DIRECT_S
+from .directives import DirectiveMixin
 from .rooms import RoomsMixin
 from .engineering import EngineReport, SetPropulsion, Ventilate
 from .navigation import (AttackApproach, BottomFix, EchoSounder, FollowFairway, GoToOpening, GoToStation, SearchLead,
@@ -65,12 +66,11 @@ AJAR_S = 12             # så länge står dörren på glänt medan han talar
 WATCH_S = 5             # så ofta starpom ser över läget
 SUMMON_S = 120          # så långt före skjutläget ropas kaptenen till centralen
 SUMMON_RANGE_NM = 3.5   # anfallsorder: ett stort fartyg så nära enligt plottet ⇒ kaptenen hit
-TIME_WARN_S = 900       # tidsgränsen så här nära: väck kaptenen
+TIME_WARN_S = 900       # tidsgränsen så här nära: ring kaptenen
 REPEAT_S = 600          # samma fråga ringer inte igen förrän efter så här länge
 PHONE_ORDER_S = 600     # en telefonorder så här färsk ändrar starpom inte på förslag: han ringer
-SLEEP_SCALE = 60
 
-# Det starpom får besluta om utan kaptenen. Allt annat väcker kaptenen.
+# Det starpom får besluta om utan kaptenen. Vid allt annat ringer han.
 MANDATE: tuple[type[Order], ...] = (
     SetCourse, SetSpeed, SetDepth, SetPropulsion, Ventilate,
     PeriscopeLook, PeriscopeHold, PeriscopeDown, PeriscopeTrain,
@@ -108,23 +108,6 @@ class CallCentral(Order):
 @dataclass(frozen=True)
 class AnswerPhone(Order):
     pass
-
-
-@dataclass(frozen=True)
-class Sleep(Order):
-    pass
-
-
-@dataclass(frozen=True)
-class WakeAt(Order):
-    clock_s: int        # sekunder efter midnatt
-
-
-def _wake_at(m: re.Match) -> Order:
-    h, mi = int(m[1]), int(m[2] or 0)
-    if not (0 <= h < 24 and 0 <= mi < 60):
-        return Unknown("", "klockslaget som tt:mm, t.ex. väck mig 04:30")
-    return WakeAt(h * 3600 + mi * 60)
 
 
 # Larmrapporter som inte är fara. None: starpoms egen bevakning tar det (kontakter,
@@ -184,7 +167,7 @@ def in_mandate(game, order_text: str) -> bool:
 
 # --------------------------------------------------------------------------- fraser
 def reason_text(d: dict) -> str:
-    """Varför starpom väcker kaptenen, i en mening."""
+    """Varför starpom ringer kaptenen, i en mening."""
     k = d["kind"]
     if k == "contact":
         s = f"Ny kontakt {d['designation']}, {d['label']}, bäring {fmt_course(d['bearing'])}"
@@ -205,8 +188,6 @@ def reason_text(d: dict) -> str:
         return f"Telegram från staben, mottagning nummer {d['number']}."
     if k == "time":
         return f"Det är {minutes(d['minutes'])} kvar enligt ordern."
-    if k == "wake_at":
-        return f"Klockan är {d['clock']}, ni bad att bli väckt."
     if k == "attack":
         return (f"Vi är i skjutläge mot {d['designation']} om cirka {minutes(d['minutes'])}. "
                 f"Avfyringen är ert beslut.")
@@ -247,6 +228,9 @@ def _why_not(d: dict) -> str:
         return f"Vi håller kursen mot skjutläget för {d['designation']}, enligt ordern."
     if w == "follow":
         return f"Vi följer {d['designation']}; navigatören styr."
+    if w == "directive":
+        return {"post": "Vi går till posten, enligt ert direktiv.", "evade": "Vi håller undan, enligt ert direktiv.",
+                "follow": f"Vi följer {d['designation']}, enligt ert direktiv."}[d["task"]]
     if w == "report":
         return "Radion behöver masten vid sambandstillfället; ordern kräver rapporten."
     return ""
@@ -317,11 +301,11 @@ def _handback(d: dict) -> str:
 
 PHRASES = {
     "xo.took": lambda d: f"{ru('Komandovanie prinjal')}. Jag har befälet, kapten. Vi håller "
-    f"{_standing(d)}. Jag väcker er om något händer.",
+    f"{_standing(d)}. Jag ringer om något händer.",
     "xo.already": lambda d: "Kapten, jag har redan befälet.",
     "xo.captain_has": lambda d: "Kapten, ni har befälet.",
     "xo.not_in_command": lambda d: "Kapten, ni har befälet själv. Lämna över till mig först.",
-    "xo.time_refused": lambda d: "Kapten, så fort går vakten bara när jag har befälet och ni vilar.",
+    "xo.time_refused": lambda d: "Kapten, så fort går vakten bara när jag har befälet.",
     "xo.accept": lambda d: f"{d['who']} föreslår {d['proposed']}. Verkställ.",
     "xo.decline": lambda d: f"{d['who']} föreslår {d['proposed']}. Nej. {_why_not(d)}",
     "xo.report": _report,
@@ -333,10 +317,6 @@ PHRASES = {
     "xo.danger": lambda d: f"I högtalaren: {ru('Komandir, v tsentralnyj')}! Kaptenen till "
     f"centralen! " + _reasons(d),
     "xo.phone.silent": lambda d: "Kapten, starpom. Ingen har ringt, läget är oförändrat.",
-    "xo.sleep": lambda d: "Uppfattat, kapten. Sov gott, jag väcker er.",
-    "xo.wake_at": lambda d: f"Uppfattat, kapten. Jag väcker er klockan {d['clock']}.",
-    "xo.mess": lambda d: "Uppfattat, kapten. Jag har befälet; jag ringer mässen om något händer.",
-    "xo.mess_left": lambda d: "Uppfattat, kapten.",
 }
 phrases.register(PHRASES)
 
@@ -356,21 +336,18 @@ RU_PHRASES = {
     "xo.orderly": lambda d: "Товарищ командир, старпом просит позвонить в центральный.",
     "xo.danger": lambda d: "Командир, в центральный! Командир, в центральный!",
     "xo.phone.silent": lambda d: f"{XO} Всё спокойно.",
-    "xo.sleep": lambda d: "Есть. Отдыхайте, разбужу.",
-    "xo.wake_at": lambda d: "Есть, разбужу.",
-    "xo.mess": lambda d: "Есть. Если что, позвоню в кают-компанию.",
-    "xo.mess_left": lambda d: "Есть.",
 }
 phrases.register_ru(RU_PHRASES)
 
 
-class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
+class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
     role = Role.XO
     # båten kom tillbaka ur vilan på en annan plats (sjömil, kurs dit), till lägesrapporten; klassens värde:
     # en sparfil från före flytten
     moved: tuple[float, float] | None = None
     # vem som gav den senaste ordern (OrderIssued.by): rummet lämnar över tyst när kaptenen loggat ut
     _issued_by: str = "captain"
+    HELP_GROUP = "hytten"
     COMMANDS = [
         CommandSpec(r"(?:starpom (?:har|tar|övertar|overtar) befälet|starpom (?:har|tar) befalet|"
                     r"(?:överlämna|overlamna|lämna över|lamna over|ge) befälet(?: till starpom)?|"
@@ -382,10 +359,8 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         CommandSpec(r"(?:ring (?:centralen|starpom)|lägesrapport|lagesrapport)",
                     lambda m: CallCentral(), "lägesrapport"),
         CommandSpec(r"(?:svara|svara telefonen|lyft luren)", lambda m: AnswerPhone(), "svara"),
-        CommandSpec(r"(?:sov|sova|vila|gå och lägg dig|ga och lagg dig)", lambda m: Sleep(), "sov"),
-        CommandSpec(r"väck mig (?:vid |klockan |kl\.? )?(\d{1,2})(?:[:.](\d{2}))?",
-                    _wake_at, "väck mig 04:30"),
-        *mess.COMMANDS,
+        *cabin.COMMANDS,
+        *directives.COMMANDS,
         *walk.COMMANDS,
     ]
 
@@ -397,15 +372,13 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
     def __init__(self, game):
         super().__init__(game)
         self.in_command = False
-        self.captain_at = "central"         # central, cabin, mess eller ett av rummen (`sim/rooms.py`, `WALKS`)
-        self.sleeping = False
+        self.captain_at = "central"         # central, cabin (hytten) eller ett av rummen (`sim/rooms.py`, `WALKS`)
         self.ring_t: int | None = None      # telefonen ringer sedan
         self.orderly_t: int | None = None   # ordonnansen knackade
         self.pending: list[dict] = []       # det kaptenen ska få veta (orsaker)
         self.asking: dict | None = None     # förslaget starpom senast bad kaptenen besluta om
         self.lamp = False
         self.decisions: list[tuple[str, str]] = []   # (klocka, order) sedan förra samtalet
-        self.wake_at: int | None = None     # simtid
         self._seen: set[str] = set()
         self._convoy_seen = False
         self._telegrams_seen = 0
@@ -447,10 +420,10 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         return {"command": "starpom" if self.in_command else "captain",
                 "captain_at": self.captain_at,
                 "phone": "ring" if self.ring_t is not None else "lamp" if self.lamp else None,
-                "sleeping": self.sleeping, "order_day": self.order_day, "date": self._date(), "door": self._door(),
+                "order_day": self.order_day, "date": self._date(), "door": self._door(),
                 "decision": self._decision(),
                 "decision_why": suggestion_why(self.asking.get("why")) if self._decision() else None,
-                **self._mess_fields()}
+                **self._cabin_fields()}
 
     def _date(self) -> str | None:
         """Dagens datum i almanackan."""
@@ -458,7 +431,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         return day_words(day) if day else None
 
     def room_items(self, at: str) -> list:
-        return self._room_items() + (self._mess_cues() if at == "kojer" else [])
+        return self._room_items()
 
     def _decision(self) -> str | None:
         """Förslaget som väntar på kaptenens ja eller nej sedan han svarat i telefonen."""
@@ -509,15 +482,15 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
             if order.scale > REST_SCALE and not self.in_command:
                 self.say("xo.time_refused")
                 return True
-            self.sleeping = self.sleeping and order.scale > REST_SCALE
             self.scale_before = None        # kaptenen väljer själv: centralen ändrar den inte tillbaka
+            self.spool = None
         if isinstance(order, (AcceptSuggestion, DeclineSuggestion)) and self.in_command and \
                 self.ring_t is not None:
             self._answer()                  # ja eller nej: kaptenen lyfter luren först
         return False
 
     def on_order(self, order: Order) -> None:
-        if self._mess_order(order) or self._room_order(order):
+        if self._cabin_order(order) or self._directive_order(order) or self._room_order(order):
             return
         match order:
             case HandOver():
@@ -559,21 +532,6 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
                     self._answer()
                 else:
                     self.say("xo.phone.silent")
-            case Sleep():
-                if not self.in_command:
-                    self.say("xo.not_in_command")
-                    return
-                self.sleeping = True
-                self.captain_at = "cabin"       # från mässen till kojen
-                self.say("xo.sleep", kind="ack")
-                self.game.set_time_scale(SLEEP_SCALE, "sömn")
-            case WakeAt(clock_s=c):
-                start = self.game.start_clock
-                t = c - start % 86400
-                while t <= self.now:
-                    t += 86400
-                self.wake_at = t
-                self.say("xo.wake_at", {"clock": clock(c)[:5]}, kind="ack")
 
     def _take_command(self) -> None:
         """Starpom tar befälet och kaptenen går till hytten."""
@@ -585,8 +543,8 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         self.pending = []
         self.asking = None
         self.lamp = False
-        if self.wake_at is not None and self.wake_at <= self.now:
-            self.wake_at = None         # en väckningstid som redan passerat gäller inte
+        self.spool = None
+        self.notes = ()
         self._mark_seen()
 
     def keeps_time_scale(self, report) -> bool:
@@ -632,6 +590,8 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         if nav is not None and nav.goal in ("attack", "follow") and \
                 report.role != Role.NAVIGATOR.value and any(isinstance(o, STEERING) for o in parts):
             return {"why": nav.goal, "designation": nav.steer.designation}
+        if self._steers_against(report, any(isinstance(o, STEERING) for o in parts)):
+            return {"why": "directive", "task": self.directives.task, "designation": self.directives.designation}
         # ordern kräver en rapport och radion behöver masten: inte djupare än antenndjup
         radio = self._radio()
         if "rapport" in self.game.knowledge.order_tasks and radio is not None and \
@@ -719,6 +679,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         """level: info (lampan), question (telefonen ringer) eller danger (högtalaren)."""
         if not self.in_command:
             return
+        level = self._ring_level(level, reason["kind"])
         if level == "question":
             key = f"{reason['kind']}:{reason.get('type') or reason.get('proposed') or ''}"
             if reason["kind"] in ("suggestion", "alarm", "phone_order"):
@@ -727,12 +688,13 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
                 self._asked[key] = self.now
         self.pending.append(reason)
         self.game.log(f"STARPOM väcker ({level}): {reason}")
+        self._note(reason_text(reason))
         if level == "info":
             self.lamp = True
-            if self.captain_at != "cabin":  # i mässen avbryter också sonar kortspelet, och i rummen likaså
-                self.game.set_time_scale(1, "mässen")
+            if self.captain_at != "cabin":  # i de andra rummen
+                self.game.set_time_scale(1, "avdelningarna")
             return
-        self.sleeping = False
+        self._pause_spool()
         self.game.set_time_scale(1, "starpom")
         if level == "danger":
             d = {"reasons": [reason]}
@@ -790,9 +752,6 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         if end is not None and not self._time_warned and end - now <= TIME_WARN_S:
             self._time_warned = True
             self._wake("question", {"kind": "time", "minutes": max(1, (end - now) // 60)})
-        if self.wake_at is not None and now >= self.wake_at:
-            self.wake_at = None
-            self._wake("question", {"kind": "wake_at", "clock": self.game.clock_str()[:5]})
 
     def _target_watch(self) -> None:
         """Anfallsorder: ett klassat stort fartyg med färsk lösning närmare än SUMMON_RANGE_NM
@@ -813,7 +772,6 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
             return
 
     def update(self) -> None:
-        self._talk_update()
         if not self.in_command:
             return
         if self.ring_t is not None and self.captain_at == "cabin" and \
@@ -825,7 +783,9 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
             self.say("xo.orderly", d, kind="system", extra_delay=-1)
         if self.now % WATCH_S == 0:
             self._watch()
-        self._mess_update()
+        if self.now % DIRECT_S == 0:
+            self._direct()
+        self._cabin_update()
 
     def _arrive(self, first: dict | None = None) -> None:
         """Kaptenen är i centralen: befälet tillbaka och lägesrapport. first: larmet som kallade
@@ -838,7 +798,8 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
             self.moved = None
         self.in_command = False
         self.captain_at = "central"
-        self.sleeping = False
+        self.spool = None
+        self._end_task()
         self._clear_calls()
         self.decisions = []
         self.game.set_time_scale(1, "kaptenen")

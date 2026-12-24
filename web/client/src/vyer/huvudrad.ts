@@ -24,7 +24,7 @@ export function flaggor(s: StatusSnapshot): Flagga[] {
   if (s.flooding > 0.5) ut.push({ text: `VATTEN ${Math.round(s.flooding)} t`, ton: "hot" });
   if (s.surfaced) ut.push({ text: "YTLÄGE", ton: "info" });
   else if (s.periscope_depth) ut.push({ text: s.masts_up ? "MASTER UPPE" : "PERISKOPDJUP", ton: s.masts_up ? "hot" : "order" });
-  if (s.command === "starpom") ut.push({ text: "STARPOM HAR BEFÄLET" + (s.sleeping ? " · ni sover" : ""), ton: "order" });
+  if (s.command === "starpom") ut.push({ text: "STARPOM HAR BEFÄLET", ton: "order" });
   return ut;
 }
 

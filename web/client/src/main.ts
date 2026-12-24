@@ -241,6 +241,7 @@ export class Klient {
     this.stangSpeletsLjud();
     if (this.m.ljud) {
       this.ljudbord = skarm.ljudbord = new Ljudbord(this.m.ljud.mixer(), this.m.tal);
+      this.m.tal.inspelad = (r) => this.ljudbord?.inspelad(r) ?? false;
       this.ljudbord.pinglage = this.installning.ping;
     }
     skarm.pinglage = (ping) => this.pinglage(ping);

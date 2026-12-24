@@ -231,6 +231,7 @@ class PeriscopeWatch(Station):
     REACHES_WORLD = True        # periskopet (sensor)
     role = Role.OFFICER
     MAST_ORDERS = (PeriscopeLook,)
+    HELP_GROUP = "spaning"
     COMMANDS = [
         # resten (upp, ned, vrid, förstoring) sköts med tangenterna i periskopbilden
         CommandSpec(r"periskop|titta", lambda m: PeriscopeLook(), "periskop (svep)"),

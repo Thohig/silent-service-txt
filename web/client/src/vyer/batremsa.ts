@@ -11,9 +11,9 @@ export interface Avdelning { rum: Rumsnamn; nummer: string; namn: string; ru: st
 export const AVDELNINGAR = ORD.avdelningar as Avdelning[];
 export const avdelning = (rum: string): Avdelning => AVDELNINGAR.find((a) => a.rum === rum) ?? AVDELNINGAR[2]!;
 
-/** Rummet på remsan för kaptenens plats: hytten och mässen är avdelning 2 (sim/rooms.py room_of). */
+/** Rummet på remsan för kaptenens plats: hytten är avdelning 2 (sim/rooms.py room_of). */
 export function rumFor(plats: string): Rumsnamn {
-  return (plats === "cabin" || plats === "mess" ? "kojer" : plats) as Rumsnamn;
+  return (plats === "cabin" ? "kojer" : plats) as Rumsnamn;
 }
 
 const VARFOR: Record<string, string> = { loading: "laddar om", leak: "läcka", telegram: "telegram" };

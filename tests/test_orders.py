@@ -1,5 +1,5 @@
 from sim.game import build_registry
-from sim.orders import Help, SetTimeScale, Unknown
+from sim.orders import COMMON_ORDERS, HELP_GROUPS, Help, SetTimeScale, Unknown
 from sim.stations import (DEFAULT_STATIONS, QuerySolution, SetCourse, SetDepth,
                           SetSpeed, ShowPlot)
 
@@ -34,17 +34,28 @@ def test_invalid_orders():
     assert isinstance(parse("dyk dyk dyk"), Unknown)
 
 
-def test_help_lists_every_station_command():
-    h = reg.help_text()
-    for word in ("kurs 090", "fart 5", "djup 100", "tid 1|2|5|10", "S-1 (", "eld S-1", "fix (",
-                 "torped (", "läget (", "radio moskva"):
-        assert word in h
+def test_help_is_short_and_every_order_is_in_a_group():
+    short = reg.help_text()
+    assert len(short) < 500 and "Flera order på en rad" in short
+    for word in ("kurs 090", "fart 5", "djup 100", "tid 1|2|5|10", "S-1", "eld S-1", "hjälp vapen", "avbryt uppdraget"):
+        assert word in short
+    for c in COMMON_ORDERS:
+        assert not isinstance(parse(c), Unknown), c
+    helps = [s.help for cls in DEFAULT_STATIONS for s in cls.COMMANDS if s.help]
+    assert {cls.HELP_GROUP for cls in DEFAULT_STATIONS} == set(HELP_GROUPS) - {"ryska"}
+    groups = [reg.help_text(g) for g in HELP_GROUPS[:-1]]
+    for h in helps:
+        assert sum(f" {h}" in g for g in groups) >= 1, h
+    assert parse("hjälp vapen") == parse("hjalp om vapen") == Help("vapen") and parse("hjälp baten") == Help("båten")
+    assert "vapen" in parse("hjälp banan").reason
+
+
+def test_help_leaves_the_silent_synonyms_out():
+    h = " ".join(reg.help_text(g) for g in HELP_GROUPS[:-1])
     for gone in ("läge S-1", "plot S-1", "skjutlösning S-1", "stjärnfix", "bottenfix", "periskop upp",
                  "förstoring", "sakta back", "full back", "· tuber ·", "eld tub 1 mot", "eld tub 1-3",
                  "sänd rapport S-3", "förslag sonar", "lyssna radio"):
         assert gone not in h, gone              # finns kvar som tysta synonymer
-    assert "· hjälp." in h                       # hjälp registreras sist
-    assert "Flera order på en rad" in h
 
 
 # --- flera order på en rad -----------------------------------------------------------

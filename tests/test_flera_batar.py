@@ -57,15 +57,15 @@ def test_the_time_scale_is_the_lowest_wish_and_at_most_ten_with_more_than_one_bo
     a = Area("karibien", area_path(tmp_path, "karibien"), seed=7, now=0.0)
     a.enter(1, new_key())
     ga = a.room.games[0]
-    ga.set_time_scale(60, "sömn")                    # ensam i havet: sömnen och mässen i 60× (5.3)
+    ga.set_time_scale(60, "hytten")                    # ensam i havet: hyttens 60× (5.3)
     assert a.room.scale() == 60
     a.enter(2, new_key())
     gb = a.room.games[1]
     _run(a, 15)                                      # stabens första order (9.2) är framme och sänkte takten, som varje telegram
-    ga.set_time_scale(60, "sömn")
+    ga.set_time_scale(60, "hytten")
     gb.set_time_scale(5, "order")
     assert a.room.in_sea == 2 and a.room.scale() == 5                # den lägsta önskan
-    gb.set_time_scale(30, "sömn")
+    gb.set_time_scale(30, "hytten")
     assert a.room.scale() == SHARED_SCALE_CAP == 10                  # taket
     _run(a, 60)
     a.room.seats[0]._sent_v = None                   # allt en gång till: på en långsam dator är redan allt skickat (None)
@@ -79,8 +79,8 @@ def test_lobby_rooms_on_the_server_have_the_same_cap():
     room = Lobby().create("duell-ovning", "10.0.0.1")
     assert room.shared_cap == SHARED_SCALE_CAP
     a, b = room.take(), room.take()
-    room.games[0].set_time_scale(60, "sömn")
-    room.games[1].set_time_scale(60, "sömn")
+    room.games[0].set_time_scale(60, "hytten")
+    room.games[1].set_time_scale(60, "hytten")
     assert room.scale() == 10
     assert Room("duell-ovning", 1).shared_cap is None                 # på samma dator (TCP, workern): inget tak
 

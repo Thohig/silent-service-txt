@@ -122,6 +122,7 @@ def solution_data(sol: Solution) -> dict:
 
 class PlotTeam(Station):
     role = Role.PLOT
+    HELP_GROUP = "spaning"
     COMMANDS = [
         CommandSpec(rf"{DESIG}\s*\??", lambda m: AskContact(desig(m[1])),
                     "S-1 (lösningen, solfjädern på kortet och skjutlösningen)"),

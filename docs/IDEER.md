@@ -19,7 +19,7 @@ Inga just nu (döda sektorn i alla scenarier byggd 2026-11-23).
 Mot dötiden i världen (spånat 2026-12-19). Inga slumpade kriser: allt kommer ur klockan, slitaget, vädret,
 området och fienden, och hörs som besättningens rapporter och förslag.
 
-- **Mässen och kortspelet**: byggd i planens 5.3 (2026-12-20, `sim/durak.py`, `sim/stations/mess.py`; `docs/system/besattning.md`).
+- **Mässen och kortspelet**: byggd i planens 5.3 (2026-12-20) och borttagen med kaptenens hytt (H4, 2026-12-23).
 - **Väderomslaget och sonarbojarna**: byggda i D1 (2026-12-22; `docs/system/hav.md`, Barometern, och
   `docs/system/scenarier.md`, Bojfältet).
 - **Skiktet över dygnet:** solen värmer ytan, språngskiktet stiger på eftermiddagen och sjunker på natten;

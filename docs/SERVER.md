@@ -76,7 +76,7 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
   utan spelare stängs efter 10 min, ett rum stängs efter 3 timmar.
 - **Tappad anslutning:** båten väntar (havet står) i 2 min; sedan tar **starpom** befälet med spelets egen
   överlämning (`starpom har befälet`, `stations/starpom.py`: håller orderna, beslutar inom sitt mandat, skjuter
-  aldrig, väcker kaptenen vid fara) tills kaptenen ansluter igen med koden och platsens nyckel (i hälsningen;
+  aldrig, kallar kaptenen vid fara) tills kaptenen ansluter igen med koden och platsens nyckel (i hälsningen;
   webbläsaren sparar den i `localStorage`), och då `jag har befälet`. Ingen kapten ansluten på 10 min: rummet
   stängs.
 - *Byggt 2026-12-17:* `server/lobby.py` (koderna, gränserna, stängningen, hälsan), `server/app.py` (websocket,
@@ -190,7 +190,7 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
 **Flera båtar i ett område** (M5.4, `server/omrade.py`, `sim/net.py`): ett område har 8 båtar (`BOATS`). De som ingen
 haft väntar i vila utanför havet (`Sea.rest`) och kostar inget; den som går in tar en, och dess patrull börjar då
 (`events.Boarded`: inga missade sambandstider, besticket från inträdet). Takten är den lägsta önskan bland kaptenerna,
-och med mer än en båt i havet högst 10× (`SHARED_SCALE_CAP`, beslut 5; ensam i havet går sömnen och mässen i 60× som i
+och med mer än en båt i havet högst 10× (`SHARED_SCALE_CAP`, beslut 5; ensam i havet går tiden från hytten i 60× som i
 5.3). Samma tak gäller lobbyns övningsrum. Varje båt slutar för sig (`World.separate`): en sänkt båt, en kapten som
 avbryter, en båt som sänkt ett civilt fartyg, eller en båt som gått hem är slut och tas ur havet
 (`Sea.retire`, platsen `slut`), och spelarens nyckel får en ny ledig båt i samma hav. Finns ingen ledig ersätts en båt
@@ -344,7 +344,7 @@ Datorstyrda båtar under stabens befäl i världens hav (`server/medbatar.py`; r
   Aldrig i passen, i hamnen eller på den sista lediga platsen. Är ingen inne står havet stilla, och de med det.
 - **Platserna:** en medbåt har ingen ägare och räknas inte mot de tolv. Behöver en kapten platsen (ny, tillbaka eller från ett annat hav) tas
   den genast, före en frånvarande kaptens båt; helst en som ingen spelare hör. Fullt beror aldrig på dem. De räknas inte heller mot
-  60×-taket: den som är ensam kapten i havet behåller mässens och sömnens takt.
+  60×-taket: den som är ensam kapten i havet behåller hyttens takt.
 - **Lasten:** varje hav säger sin processortid och hur sen klockan är i pulsen (ramen `p`). Går haven tillsammans över 1,1 kärna, eller ligger något
   efter mer än en fjärdedel av tiden, sänker lobbyn taket för medbåtarna ett steg i halvminuten, när det varat i en kvarts minut (`Governor`; en rad i journalen och `medbat_tak` i
   händelseloggen), och höjer det igen efter tio lugna minuter under 0,85 kärna. Det rör aldrig spelarnas båtar.

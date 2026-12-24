@@ -40,8 +40,8 @@ MAX_ORDER_CHARS = 200          # en order är en rad, inget annat
 VIEW_GAP_S = 0.25              # vyerna högst fyra gånger i sekunden (tid 10: inte varje steg); händelserna direkt
 GRACE_S = 120.0                # en kapten borta så länge: havet väntar; sedan tar starpom befälet
 REST_AFTER_S = 900             # starpom har haft befälet så här länge (speltid) medan andra spelar: båten vilar
-SHARED_SCALE_CAP = 10          # takten på servern när flera båtar är i havet (planens beslut 5, M5.4): sömnen och
-                               # mässen i 30× och 60× bara för den som är ensam i havet
+SHARED_SCALE_CAP = 10          # takten på servern när flera båtar är i havet (planens beslut 5, M5.4): hyttens
+                               # 60× bara för den som är ensam i havet
 # platsraden i klienten (`Seat.who`, web/exportera.py): det som behöver förklaras; kapten, starpom och ledig står som de är
 SEAT_WORDS = {"borta": "kaptenen borta, starpom för", "vila": "kaptenen borta, båten vilar",
               "slut": "patrullen slut"}
@@ -185,7 +185,7 @@ class Seat:
 
     def hand_over(self) -> None:
         """Starpom tar befälet (kaptenen har gått, eller ingen har kommit); hade kaptenen redan lämnat över (han
-        sover, eller är i mässen) behåller starpom det, och kaptenen får det tillbaka när han kommer."""
+        är i hytten) behåller starpom det, och kaptenen får det tillbaka när han kommer."""
         self.room.record(self.n, "starpom")
         self.starpom = True
         game = self.room.games[self.n]
@@ -599,7 +599,7 @@ class Room:
     def scale(self) -> int:
         """Takten: den lägsta någon ansluten kapten valt (larm sänker den egna båtens till 1). Starpoms båtar
         räknas inte: den som spelar ensam ska kunna komprimera tiden. Med `shared_cap` och mer än en båt i havet
-        (också starpoms, men inte medbåtarna) högst så mycket: sömnen och mässen i 60× bara för den kapten som är ensam i havet.
+        (också starpoms, men inte medbåtarna) högst så mycket: hyttens 60× bara för den kapten som är ensam i havet.
         Planens A3: en kapten utan order på `IDLE_SCALE_S` räknas inte (`_captains`), och den som ensam hållit havet
         under `HOLD_FLOOR` i `HOLD_MAX_S` räknas som `HOLD_FLOOR` (`_judge`)."""
         live = [max(g.time_scale, HOLD_FLOOR) if s.lifted else g.time_scale for s, g in self._captains()]
@@ -628,7 +628,6 @@ class Room:
                 self._scale_said = before
             for s, g in zip(self.seats, self.games):
                 if not g.over and not s.resting:
-                    g.room_scale = before   # takten havet går i (mässens motspelare räknar verklig tid med den)
                     g.tick()            # låstakten: havet går när alla bett om sekunden (`Sea.request`)
             self.step_bots()
             self._acc -= 1.0

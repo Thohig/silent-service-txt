@@ -47,7 +47,8 @@ class Unknown(Order):
 
 @dataclass(frozen=True)
 class Help(Order):
-    pass
+    """`hjälp`: de vanligaste orderna och grupperna; `hjälp vapen`: gruppens order."""
+    group: str = ""
 
 
 @dataclass(frozen=True)
@@ -154,11 +155,13 @@ class CommandSpec:
 class CommandRegistry:
     def __init__(self, specs: Iterable[CommandSpec] = ()):
         self._specs: list[CommandSpec] = []
+        self._helps: list[tuple[str, str]] = []         # (gruppen i hjälpen, ordern som den skrivs)
         self._vocab: list[str] | None = None
         self.register(*specs)
 
-    def register(self, *specs: CommandSpec) -> None:
+    def register(self, *specs: CommandSpec, group: str = "") -> None:
         self._specs.extend(specs)
+        self._helps += [(group, s.help) for s in specs if s.help]
         self._vocab = None
 
     def parse(self, text: str) -> Order:
@@ -241,9 +244,13 @@ class CommandRegistry:
                     return cut
         return text
 
-    def help_text(self) -> str:
-        return ("Order: " + " · ".join(s.help for s in self._specs if s.help)
-                + ". Flera order på en rad: kurs 090, fart 5; djup 100 (eller \"och\").")
+    def help_text(self, group: str = "") -> str:
+        """De vanligaste orderna och vad mer det finns hjälp om, eller en grupps alla order."""
+        if group:
+            return f"Order, {group}: " + " · ".join(h for g, h in self._helps if g == group) + "."
+        general = [h for g, h in self._helps if not g]
+        return ("Vanligast: " + " · ".join([*COMMON_ORDERS, *general]) + ". Flera order på en rad: kurs 090, fart 5; djup 100 "
+                "(eller \"och\"). Fler order: " + " · ".join(f"hjälp {g}" for g in HELP_GROUPS) + ".")
 
 
 def _time_scale(m: re.Match) -> Order:
@@ -259,7 +266,21 @@ QUIT_COMMAND = CommandSpec(
     r"avbryt (?:patrullen|uppdraget|uppdrag|övningen|ovningen)|sluta spela)"
     r"(?P<confirmed> bekräftat| bekraftat)?",
     lambda m: Quit(confirmed=bool(m.group("confirmed"))), "avbryt uppdraget")
-HELP_COMMAND = CommandSpec(r"hjälp|hjalp|\?|order", lambda m: Help(), "hjälp")
+HELP_GROUPS = ("styrning", "spaning", "vapen", "radion", "båten", "hytten", "ryska")     # `Station.HELP_GROUP`, och ordlistan
+COMMON_ORDERS = ("kurs 090", "fart 5", "djup 100", "läget", "periskop", "S-1", "eld S-1", "sänd rapport",
+                 "starpom har befälet")
+
+
+def _help(m: re.Match) -> Order:
+    word = m[1] or ""
+    if not word:
+        return Help()
+    plain = str.maketrans("åäö", "aao")
+    group = next((g for g in HELP_GROUPS if word in (g, g.translate(plain)) or (g == "radion" and word == "radio")), None)
+    return Help(group) if group else Unknown("", "hjälp finns om " + ", ".join(HELP_GROUPS[:-1]) + f" och {HELP_GROUPS[-1]}")
+
+
+HELP_COMMAND = CommandSpec(r"(?:hjälp|hjalp|\?|order)(?:\s+(?:om\s+)?([a-zåäö]+|…))?", _help, "hjälp")
 
 SUGGESTION_COMMANDS = [
     CommandSpec(r"ja|j|verkställ|verkstall|gör så|gor sa|utför|utfor|aye|jest|есть",

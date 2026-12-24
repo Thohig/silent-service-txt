@@ -25,10 +25,7 @@ export const AVDELNINGSLJUD = {
   baklucka: e("avdelning/lucka", "torpedrum"),               // bakluckan stängs, 1,6 s
   skott_inne: e("avdelning/skott", "torpedrum"),             // tryckluften, vattnet i röret, ventilen, 3,2 s
   tradtrumma: s("avdelning/trad", "torpedrum"),              // trådtrumman rullar ut (53-62T)
-  // 2 kojerna och mässen
-  sorl: s("avdelning/sorl", "kojer"),                        // sorl utan ord
-  kort_blandas: e("avdelning/kort_blandas", "kojer"),        // 1,9 s
-  kort_laggs: e("avdelning/kort_laggs", "kojer"),            // fem kort mot bordet, 1,6 s
+  // 2 hytten
   mugg: e("avdelning/mugg", "kojer"),                        // muggen glider vid lutning, 1,2 s
   // 4 radiohytten
   morse: s("avdelning/morse", "radiohytt"),                  // en femsiffergrupp i bruset; takten med `takt`

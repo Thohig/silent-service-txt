@@ -1,7 +1,7 @@
 """Kaptenen går i båten (R1, båten som karta): platsen, tiden och kallelsen. Vyn är `sim/rooms.py`.
 
-`gå torpedrummet`, `gå 1` … `gå 5`, `gå tornet` flyttar kaptenen (`FirstOfficer.captain_at`); `gå mässen` är mässens
-order och `gå centralen` starpoms (`TakeBack`). Att gå lämnar inte över befälet: orderraden och snabbtelefonen
+`gå torpedrummet`, `gå 1` … `gå 5`, `gå tornet` flyttar kaptenen (`FirstOfficer.captain_at`); avdelning 2 är hytten, där
+starpom har befälet, och `gå centralen` är starpoms order (`TakeBack`). Att gå lämnar inte över befälet: orderraden och snabbtelefonen
 fungerar i alla avdelningar. Har starpom befälet behåller han det tills kaptenen är i centralen.
 
 Tiden går `REST_SCALE` utanför centralen medan läget är lugnt (`_calm`), det fortaste utan starpom, och kommer
@@ -46,9 +46,9 @@ def _numbered(m: re.Match) -> Order:
 
 GO = r"(?:gå|ga) (?:till |upp i |upp till )?"
 COMMANDS = [
-    CommandSpec(GO + r"(?:avdelning )?([0-24-9])", _numbered, "gå 1 (torpedrummet, 2 kojerna, 4 radiohytten, 5 maskin)"),
+    CommandSpec(GO + r"(?:avdelning )?([0-24-9])", _numbered, "gå 1 (torpedrummet, 2 hytten, 4 radiohytten, 5 maskin)"),
     CommandSpec(GO + r"torpedrum(?:met)?", lambda m: GoTo("torpedrum"), "gå torpedrummet"),
-    CommandSpec(GO + r"(?:kojerna|kojen|hytten)", lambda m: GoTo("kojer")),
+    CommandSpec(GO + r"(?:hytten|kojerna)", lambda m: GoTo("kojer"), "gå hytten"),
     CommandSpec(GO + r"radio(?:hytten|rummet|n)?", lambda m: GoTo("radiohytt")),
     CommandSpec(GO + r"maskin(?:rummet)?", lambda m: GoTo("maskinrum")),
     CommandSpec(GO + r"(?:kommando)?torn(?:et)?", lambda m: GoTo("torn"), "gå tornet"),
@@ -82,24 +82,24 @@ class RoomsMixin:
     def _room_order(self, order: Order) -> bool:
         if not isinstance(order, GoTo):
             return False
-        # med starpom i befäl är avdelning 2 hytten, där kaptenen vilar
-        to = "cabin" if order.room == "kojer" and self.in_command else order.room
+        to = "cabin" if order.room == "kojer" else order.room
         if to == "central":
             return False
-        if to != self.captain_at:
+        if to == "cabin" and not self.in_command:       # avdelning 2 är hytten: starpom har befälet där
+            self._take_command()
+            self.say("xo.took", self._situation(), kind="ack", extra_delay=-1)
+        elif to != self.captain_at:
             self._walk(to)
         return True
 
     def _walk(self, to: str) -> None:
-        was, self.captain_at = self.captain_at, to
-        self.sleeping = False
+        self.captain_at = to
+        self.spool = None
         g = self.game
         if to == "central":
             self.called_t = self.call_data = self.call_order = None
-        if self.in_command:                 # starpom har befälet: hyttens regler, men inte sömnens och mässens fart
-            if was == "mess":
-                g.set_time_scale(1, "hytten")
-            elif g.time_scale > REST_SCALE:
+        if self.in_command:                 # starpom har befälet: hyttens regler, men inte hyttens fart
+            if g.time_scale > REST_SCALE:
                 g.set_time_scale(REST_SCALE, "avdelningarna")
             return
         if self.away:

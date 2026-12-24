@@ -27,7 +27,7 @@ def test_segments_split_russian_from_swedish():
 
 def test_every_word_has_meaning_in_help():
     g, reports = _game()
-    g.command("hjälp")
+    g.command("hjälp ryska")
     g.tick()
     text = next(r.text for r in reports if r.type == "system.help")
     for w in WORDS.values():

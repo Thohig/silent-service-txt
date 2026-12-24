@@ -244,7 +244,7 @@ def test_the_clock_slows_in_the_cabin_only_when_the_phone_rings():
     sea = Sea()
     xo = sea.g.station(FirstOfficer)
     sea.g.command("starpom har befälet")
-    sea.g.command("sov")
+    sea.g.command("tid till kontakt")
     sea.run(3)
     assert sea.g.time_scale == 60
     xo._asked["alarm:off.ready"] = sea.g.now             # nyss frågat: ingen ny signal

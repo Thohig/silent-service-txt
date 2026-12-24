@@ -385,7 +385,7 @@ CREW_TEXT = {
     ("torpedo", "ubåt"): "Torpedrummet, {name}. Vi har bara övningstorpeder under provturen. `torped` säger vad som ligger i "
                          "tuberna; elden är alltid er order.",
     ("officer", "utsikt"): "Utkiken lyder under mig. `periskop` ger ett varv runt horisonten.",
-    ("starpom", "hytt"): "Det här är mitt jobb: jag håller befälet medan ni sover. `lägesrapport` ger er läget i telefonen.",
+    ("starpom", "hytt"): "Det här är mitt jobb: jag håller befälet medan ni är i hytten. `lägesrapport` ger er läget i telefonen.",
     ("radio", "logg"): "Radion, {name}. Stabens telegram hamnar här. På patrull säger `radio` när staben sänder nästa gång; "
                         "under provturen är det tyst.",
 }

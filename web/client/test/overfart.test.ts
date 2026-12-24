@@ -29,7 +29,7 @@ interface Sock {
 
 const resa = (over: Partial<Overfart> = {}): Overfart => ({ fran: "nord3", till: "norska", bat: "B-59", resa_s: 60,
   kvar_s: 60, vantar: false, rader: ["B-59 går från Barents hav till Norska havet.",
-    "Djupt och långsamt genom Björnöpassagen.", "Starpom har befälet och väcker er när vi är framme."], ...over });
+    "Djupt och långsamt genom Björnöpassagen.", "Starpom har befälet och ringer när vi är framme."], ...over });
 
 function halsning(area: string, ny: boolean): string {
   const h = JSON.parse(fixtur.hello) as { hello: Record<string, unknown> };

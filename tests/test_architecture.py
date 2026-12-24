@@ -54,7 +54,7 @@ def test_new_station_plugs_in_with_commands_updates_and_reports():
     _run(g, 15)
     assert room.fired == [2]
     assert room.ticks == 15
-    assert "tub 1" in g.registry.help_text()
+    assert "tub 1" in g.registry.help_text(FakeTorpedoRoom.HELP_GROUP)
     # okänd meddelandetyp får en reservformulering i stället för att krascha
     assert any(r.type == "torpedo.fired" and "2" in r.text for r in reports)
 

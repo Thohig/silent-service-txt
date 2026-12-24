@@ -56,6 +56,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     _post_s = 0                     # så länge vi bevakat posten, enligt besticket (9.2)
     _post_order_t = 0               # ordern tiden gäller: en ny post räknas från början
     MAST_ORDERS = (SendReport, RequestArea, RequestTask)
+    HELP_GROUP = "radion"
     COMMANDS = [
         CommandSpec(r"(?:sänd |sand )?kort rapport|rapportera kort",
                     lambda m: SendReport("short"), "sänd kort rapport"),

@@ -120,14 +120,14 @@ def _reports(outs: list[str]) -> list[dict]:
     return [ev["f"]["report"]["f"] for o in outs for ev in _push(o)["ev"] if ev["__c"].endswith("ReportDelivered")]
 
 
-def test_the_cabin_in_a_scenario_sleeps_in_60x_until_the_phone_rings():
-    """M6.7–6.8: hytten i ensamspelet. Starpom tar befälet, kaptenen sover och tiden går i 60× i workerns klocka (en
+def test_the_cabin_in_a_scenario_goes_in_60x_until_the_phone_rings():
+    """M6.7–6.8: hytten i ensamspelet. Starpom tar befälet, kaptenen är i hytten och tiden går i 60× i workerns klocka (en
     titt var FRAME_S), tills starpom ringer; då 1× igen, och kaptenen svarar i telefonen."""
     e = Ensam("kuba", 3)
     e.befal()
     now = e.clock.last = 1000.0                   # en fast klocka: datorns ger ibland ett steg strax under 1 s
     outs = _command(e, "starpom har befälet")
-    outs += _command(e, "sov")
+    outs += _command(e, "tid 60")
     assert e.game.time_scale == 60
     start, real, rang, seen = e.game.now, 0.0, [], set()
     while e.game.time_scale == 60 and real < 120:
@@ -143,7 +143,7 @@ def test_the_cabin_in_a_scenario_sleeps_in_60x_until_the_phone_rings():
     for _ in range(3):                            # telefonen ringer i nästa steg, i 1×
         now += 1.0
         rang += [r["type"] for r in _reports(e.frame(now)) if r["type"].startswith("xo.")]
-    assert {"xo.took", "xo.sleep", "xo.ring"} <= set(rang), rang
+    assert {"xo.took", "xo.ring"} <= set(rang), rang
     assert e.game.time_scale == 1, "starpom ringer och tiden går ned till 1×"
     assert game_s / real > 55, f"{game_s} spelsekunder på {real:.1f} s"
     assert seen == {("starpom", "cabin")}         # hytten i klienten: starpom har befälet, kaptenen i hytten
@@ -167,16 +167,16 @@ def _scenario_keys() -> list[str]:
 
 @pytest.mark.slow
 @pytest.mark.parametrize("key", _scenario_keys())
-def test_the_cabin_in_every_scenario_ends_in_a_call_a_handback_or_sleep(key):
-    """Granskningen av M6.7–6.8: hytten i varje uppdrag i workern (frö 3). Sömnen i 60× slutar i ett av tre
+def test_the_cabin_in_every_scenario_ends_in_a_call_a_handback_or_60x(key):
+    """Granskningen av M6.7–6.8: hytten i varje uppdrag i workern (frö 3). Hyttens 60× slutar i ett av tre
     lägen: telefonen ringer, starpom lämnar tillbaka befälet (fara: kaptenen i centralen), eller
-    sömnen står kvar i 60× (lampan får lysa). Aldrig 1× i hytten utan att telefonen ringer (konvoj-kort och
+    tiden går kvar i 60× (lampan får lysa). Aldrig 1× i hytten utan att telefonen ringer (konvoj-kort och
     konvoj-mot gick ned till 1× när starpom själv verkställde vakthavandes larmförslag)."""
     e = Ensam(key, 3)
     e.befal()
     now = e.clock.last = 1000.0                   # en fast klocka: datorns ger ibland ett steg strax under 1 s
     _command(e, "starpom har befälet")
-    _command(e, "sov")
+    _command(e, "tid 60")
     assert e.game.time_scale == 60, key
     real = 0.0
     while e.game.time_scale == 60 and real < 120 and not e.over:
@@ -189,8 +189,8 @@ def test_the_cabin_in_every_scenario_ends_in_a_call_a_handback_or_sleep(key):
     st = e.game.status()
     ring = st.command == "starpom" and st.captain_at == "cabin" and st.phone == "ring"
     handback = st.command == "captain" and st.captain_at == "central"
-    asleep = st.command == "starpom" and st.captain_at == "cabin" and e.game.time_scale == 60
-    assert ring or handback or asleep or e.over, (key, st.command, st.captain_at, st.phone, e.game.time_scale)
+    goes_on = st.command == "starpom" and st.captain_at == "cabin" and e.game.time_scale == 60
+    assert ring or handback or goes_on or e.over, (key, st.command, st.captain_at, st.phone, e.game.time_scale)
     assert not (st.captain_at == "cabin" and e.game.time_scale == 1 and st.phone != "ring"), key
 
 

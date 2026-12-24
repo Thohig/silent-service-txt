@@ -90,6 +90,10 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 - **Avdelningarna** (R1–R6, båten som karta): kaptenens plats är `FirstOfficer.captain_at` (`stations/rooms.py`), rummen och
   deras texter `sim/rooms.py` (`RoomsView`: skenen på båtremsan, rader, sinnen, `Cue` för ljudet). Text och ljud, inga
   bilder av rummen, inga figurer; aldrig bäringar eller sanningen om andra fartyg. Instrumenten finns bara i centralen.
+- **Kaptenens hytt** (H1–H4, avdelning 2, `docs/system/besattning.md`): starpom har alltid befälet när kaptenen är där. `stations/cabin.py`
+  (tiden till en händelse, lapparna), `stations/directives.py` (direktiven till starpom), skrivbordet i `web/client/src/vyer/skrivbord.ts`. Mät med
+  `kalibrering/hytten.py`. Kojen, sömnen, mässen och kortspelet är borta (kaptenens beslut): föreslå dem inte igen.
+- **Hjälpen:** `hjälp` visar de vanligaste orderna (`orders.COMMON_ORDERS`), resten står i grupper (`hjälp vapen`): `Station.HELP_GROUP`.
 - **Navigatören** är paketet `sim/stations/navigation/`: `station.py` (stationen, bestick, order,
   `update`), `common.py` (konstanter och order), `phrases.py`, och delarna som `NavigationStation` ärver:
   `fixes.py`, `bottom.py`, `ice.py`, `steering.py`, `exit_route.py`, `current.py` (strömmen ur fixarna).
@@ -233,7 +237,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 - **Ryska** (`sim/russian.py`): fasta fraser i `WORDS` (translitterering, kyrilliska, svensk
   betydelse). Skriv dem med `ru("Jest")` i fraserna; betydelsen ska framgå av svensk text bredvid,
   aldrig siffror eller bedömningar på ryska. `segments()` delar texten; verkstadens tal läser ryskan med
-  `RU_VOICE` (Milena) och resten med Alva (klienten läser inte upp ryskan, se nedan). Ordlistan visas i `hjälp`. Beredskap (`off.ready`, lugn rapport)
+  `RU_VOICE` (Milena) och resten med Alva (klienten läser inte upp ryskan, se nedan). Ordlistan visas i `hjälp ryska`. Beredskap (`off.ready`, lugn rapport)
   och stridslarm (`off.battle_stations`, revun) i två steg ur plottet och hörseln (`stations/alert.py`, samma steg igen efter 30 min lugn; mät med
   `kalibrering/stridslarm.py`; snabb pingtakt räknas bara med starka pingar,
   ≥ 142 dB mottaget, ~8 nm: `PING_NEAR_RL`; svagare ger `sonar.ping.fast_far` utan larm); avdelningarna rapporterar (`eng.inspected`)
@@ -305,7 +309,7 @@ Systemen i detalj (läs filen för det system du ändrar, och uppdatera den där
   Sjögången, Vädret
 - `docs/system/utkik.md`: Bryggan, Periskopet, Periskopbilden (båda i utsikten)
 - `docs/system/besattning.md`: Skadekontrollen (läckor, avdelningar, länspumpar, reparation, belastning), Radion och telegrammen, Rapporten till staben, Huvudstaben,
-  Slutrapportens samband, Radiospaning, Kärnvapenrådet, Starpom, Mässen och kortspelet, Hytten som utloggning och vilan, Trim och flytkraft, Lutningen (stampvinkeln), Back i maskin,
+  Slutrapportens samband, Radiospaning, Kärnvapenrådet, Starpom, Kaptenens hytt (tiden, direktiven, skrivbordet), Hytten som utloggning och vilan, Trim och flytkraft, Lutningen (stampvinkeln), Back i maskin,
   Trimmaren, Besättningen under jakt, Fråga en gång
 - `docs/system/vyer.md`: Huvudskärmen, Loggboken, Loggen, Översikten, Sjökortet, Sonarvyn, Huvudraden och sjögången, Ubåten, Djupprofilen, Centralen, Hytten i webbklienten, Världskartan, Systemtavlan
 - `docs/system/granssnitt.md`: Huvudmenyn, Ljud
