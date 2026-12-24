@@ -78,6 +78,7 @@ from .overgivna import Abandoned
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
 from .spelare import NO_KEY, owner, valid_key
+from .utskick import Full, Outbox
 from .varldslaget import WorldState
 from .lobby import Lobby, LobbyError
 
@@ -85,7 +86,7 @@ PREFIX = "/k114"
 ORIGINS = ["https://thohig.github.io"]
 HELLO_TIMEOUT_S = 30           # så länge får en ny anslutning vara tyst innan den säger vad den vill
 STATUS_CACHE_S = 1.0           # `/k114/omraden` läser filerna högst en gång i sekunden (och när någon gått in eller ut)
-SEND_TIMEOUT_S = 2.0           # en klient som inte tar emot stoppar inte de andra rummen
+CLOSING_S = 3.0                # så länge väntar servern på de sista beskeden när den stängs
 LOCAL = ("127.0.0.1", "::1")
 ADMIN_SOCKET = "admin.sock"    # `k114-admin` (server/admin.py) talar med lobbyn här, i datamappen, aldrig över nätet
 ADMIN_MAX = 1 << 16
@@ -245,6 +246,8 @@ class Server:
         self._choosing: dict[str, list] = {}
         self._refusals: dict[int, str | None] = {}  # anslutningarna där staben väljer hav → områdets nej (`_staff_sends`)
         self.area_conns: dict[int, ServerConnection] = {}
+        self.boxes: dict[ServerConnection, Outbox] = {}     # sändkön per anslutning
+        self._tasks: set[asyncio.Future] = set()
         self.links = Links()                        # numren på sändningarna, sena order och livstecknet
         self._ids = itertools.count(1)
         if salt is None:
@@ -304,23 +307,59 @@ class Server:
 
     # ------------------------------------------------------------------ en anslutning
     async def _send(self, ws: ServerConnection, text: str) -> None:
-        await asyncio.wait_for(ws.send(text), SEND_TIMEOUT_S)
+        """En sändning utan nummer, efter det som väntar i kön; klar när den gått ut."""
+        await self._box(ws).say(text)
 
     async def _say(self, ws: ServerConnection, text: str = "{}") -> None:
         """En sändning till en klient som gått in: numrerad, med kvittenserna (`server/forbindelse.py`)."""
-        link = self.links.open.get(ws)
-        if link is None:
-            await self._send(ws, text)
-            return
-        out, nr = link.wrap(text), link.nr
-        await self._send(ws, out)
-        link.sent(nr)
+        await self._box(ws).say(text, True)
+
+    def _post(self, ws: ServerConnection, text: str) -> None:
+        """Som `_say`, utan att vänta: havet och rummen skickar så, och en klient som inte tar emot håller inte upp de andra."""
+        with contextlib.suppress(Full, ConnectionClosed):       # kön har redan stängt anslutningen
+            self._box(ws).put(text, True)
+
+    def _box(self, ws: ServerConnection) -> Outbox:
+        """Anslutningens sändkö (`server/utskick.py`): `handler` lägger den i `boxes` och tar bort den när klienten gått."""
+        box = self.boxes.get(ws)
+        if box is None:
+            def failed(error: BaseException) -> None:
+                if not isinstance(error, (Full, ConnectionClosed)):
+                    print(f"sändningen: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
+                self._cut(ws)
+
+            async def send(text: str, numbered: bool) -> None:
+                link = self.links.open.get(ws) if numbered else None
+                if link is None:
+                    await ws.send(text)
+                    return
+                out, nr = link.wrap(text), link.nr      # numret och kvittenserna sätts när den går, inte när den läggs i kön
+                await ws.send(out)
+                link.sent(nr)
+            box = Outbox(send, failed)
+        return box
+
+    @staticmethod
+    def _cut(ws: ServerConnection) -> None:
+        """Bryt anslutningen nu. `ws.close()` väntar på att klienten läser, och det är just det den inte gör."""
+        if (transport := getattr(ws, "transport", None)) is not None:
+            transport.abort()
+
+    def _spawn(self, coro) -> None:
+        """En uppgift vid sidan om; servern väntar en stund på dem när den stängs (`settle`)."""
+        t = asyncio.ensure_future(coro)
+        self._tasks.add(t)
+        t.add_done_callback(self._tasks.discard)
+
+    async def settle(self) -> None:
+        if self._tasks:
+            await asyncio.wait(set(self._tasks), timeout=CLOSING_S)
 
     async def _life(self, ws: ServerConnection, link: Link) -> None:
         try:
             await self._say(ws)
-        except (ConnectionClosed, asyncio.TimeoutError):
-            asyncio.ensure_future(ws.close())
+        except (Full, ConnectionClosed, asyncio.TimeoutError):
+            self._cut(ws)
         finally:
             link.busy = False
 
@@ -328,7 +367,7 @@ class Server:
         """Livstecknet till dem som inte hört något på ett tag, och det som väntar på en sändning när havet står still."""
         self.links.tend()
         for ws, link in list(self.links.open.items()):
-            if link.due:
+            if link.due and self._box(ws).idle:     # annars är något redan på väg, och kvittenserna går med det
                 link.busy = True                    # en långsam klient håller inte upp de andra
                 asyncio.ensure_future(self._life(ws, link))
 
@@ -369,6 +408,14 @@ class Server:
         return seat
 
     async def handler(self, ws: ServerConnection) -> None:
+        self.boxes[ws] = box = self._box(ws)
+        try:
+            await self._handle(ws)
+        finally:
+            del self.boxes[ws]
+            box.close()
+
+    async def _handle(self, ws: ServerConnection) -> None:
         real_ip = client_ip(ws)
         ip = self.guard.address(real_ip)            # bara hashen: adressen själv räknas och sparas aldrig
         net = self.guard.network(real_ip)
@@ -449,7 +496,7 @@ class Server:
         except (ValueError, KeyError, IndexError, TypeError):
             release()
             await self._error(ws, "felaktigt meddelande")
-        except (ConnectionClosed, asyncio.TimeoutError):
+        except (Full, ConnectionClosed, asyncio.TimeoutError):
             pass
         except Exception as e:                      # ett fel i servern: syns i loggen, stänger bara den anslutningen
             print(f"anslutning: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
@@ -865,16 +912,16 @@ class Server:
             if bag.get("moved") and not self._takes(bag["to"], post["owner"]):       # omplacerad, och fullt där (A4)
                 self.crossings.wait(crossing, AREA)
                 e = Moved(bag["from"], bag["moved"], bag["name"], bag["to"])
-                asyncio.ensure_future(self._error(ws, str(e), omplacerad=e.moved))
+                self._spawn(self._error(ws, str(e), omplacerad=e.moved))
                 return kept
-            asyncio.ensure_future(self._sail(ws, self.crossings.message(crossing)))
+            self._spawn(self._sail(ws, self.crossings.message(crossing)))
         return kept
 
     async def _sail(self, ws: ServerConnection, text: str) -> None:
         try:
             await self._send(ws, text)
             await ws.close(1000, SAILED)
-        except (ConnectionClosed, asyncio.TimeoutError):
+        except (Full, ConnectionClosed, asyncio.TimeoutError):
             pass
 
     def _arrived(self, id: str) -> None:
@@ -902,7 +949,7 @@ class Server:
         self.crossings.wait(crossing, AREA)
         try:
             await self._send(ws, self.crossings.message(crossing, AREA))
-        except (ConnectionClosed, asyncio.TimeoutError):
+        except (Full, ConnectionClosed, asyncio.TimeoutError):
             return
         await asyncio.sleep(EDGE_RETRY_S)
         async with self._chooses(owner(player)):
@@ -933,11 +980,11 @@ class Server:
                 return
             if text == IDLE_LEFT:                   # området stängde den (A3): ingen väntan; andra fel som förut
                 self._area_closed.add(c)
-            await self._error(ws, text)
+            self._spawn(self._error(ws, text))
             return
         if kind == "b":                             # platsen gick till en annan medan han var på väg in (7.10)
             self._area_closed.add(c)
-            await self._say_lost(ws)
+            self._spawn(self._say_lost(ws))
             return
         if kind == "o":                             # han är inne: ett fel härifrån är hans
             self._refusals.pop(c, None)
@@ -948,10 +995,7 @@ class Server:
         if kind == "w":                             # fullt för båten som kommer från ett annat område (7.7)
             asyncio.ensure_future(self._at_edge(c))
             return
-        try:
-            await self._say(ws, text)
-        except (ConnectionClosed, asyncio.TimeoutError):
-            asyncio.ensure_future(ws.close())
+        self._post(ws, text)
 
     async def _say_lost(self, ws: ServerConnection) -> None:
         """Områdets nej: beskedet kom just före (ramen `t`). Finns det inte här har han fått det förut, och området vet nu
@@ -970,9 +1014,10 @@ class Server:
         fick den det. Att det gick att skicka säger inget: en sida som stängts läser det aldrig."""
         try:
             await self._send(ws, json.dumps({"error": text, **more}))
-        except (ConnectionClosed, asyncio.TimeoutError):
+        except (Full, ConnectionClosed, asyncio.TimeoutError):
+            self._cut(ws)
             return False
-        with contextlib.suppress(ConnectionClosed, asyncio.TimeoutError):
+        with contextlib.suppress(ConnectionClosed):
             await ws.close(1008, close_reason(text))
         return ws.close_code not in (None, 1006)
 
@@ -1056,7 +1101,7 @@ class Server:
                 self._kicked.add(w["c"])
             self.events.write("sparkad", omrade=w.get("omrade"), rum=w.get("rum"), skal=why,
                               spelare=short(w.get("spelare")), adress=short(w.get("adress")))
-            asyncio.ensure_future(self._error(ws, KICKED))
+            self._spawn(self._error(ws, KICKED))
         return len(found)
 
     async def admin_op(self, req: dict) -> dict:
@@ -1140,7 +1185,7 @@ class Server:
         if closed:
             for seat, ws in list(self.conns.items()):
                 if seat.room.code in closed:
-                    asyncio.ensure_future(self._error(ws, "rummet är stängt"))
+                    self._spawn(self._error(ws, "rummet är stängt"))
         for e in self.lobby.rooms.values():
             e.room.advance(dt)
 
@@ -1148,12 +1193,8 @@ class Server:
         """Klockan (`sim.net.Clock`, delad med workern i webbläsaren) för alla rum, och sändningarna."""
         async def send(seat: Seat, out: str) -> None:
             ws = self.conns.get(seat)
-            if ws is None:
-                return
-            try:
-                await self._say(ws, out)
-            except (ConnectionClosed, asyncio.TimeoutError):
-                asyncio.ensure_future(ws.close())
+            if ws is not None:
+                self._post(ws, out)
         await Clock(self.step, self.conns.keys).run(send)
 
 
@@ -1201,6 +1242,7 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
                 with contextlib.suppress(OSError):
                     srv.admin_socket.unlink()
             await srv.areas.close_all()             # områdena sparas innan servern går
+            await srv.settle()                      # … och kaptenerna får beskedet
             if srv.lock is not None:
                 srv.lock.close()
                 srv.lock = None
