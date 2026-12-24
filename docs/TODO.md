@@ -82,9 +82,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Utreda
 
-- **En fiende nära vid inträdet i Norska havet** (`sparprov.py`): åtta båtar fick en jagare på 1,9–4,1 sjömil 0 min efter inträdet, också före
-  utläggning 9. Se efter om det är provets trängsel eller `entry.place`.
-
 - **Sparandet i flera varv av klockan** (S10, andra delen, inte gjord): `Area.save` körs rakt i områdets klocka, så havet står still medan filen
   kodas. De tappade spårens bäringar gallras nu, men tiden följer ändå med hur mycket som finns i havet. Att koda på flera varv kräver att havet
   står still eller kopieras under tiden (en halv sekund blandad med nästa ger en fil som inte går ihop), och SIGTERM, utloggning och omstart
