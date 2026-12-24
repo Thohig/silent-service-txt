@@ -62,6 +62,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import facit
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
+from .bevis import Evidence, EvidenceMixin
 from .buoys import BuoySearch
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
 from .duellen import DUEL, TAIL
@@ -76,6 +77,7 @@ from .knowledge import FOREIGN_SUBS
 from .ownship import boat_name
 from .overfart import AREA_NAMES, LEGS, ONWARD, TASK, next_step
 from .kamrater import SILENT, ComradesMixin, Deed
+from .lagesbilden import Picture, PictureMixin, PictureNews
 from .world_map import FleetBoat, FleetWord, fleet_text
 from .overfart import leg as way
 from .radiogram import RadioMessage
@@ -414,7 +416,7 @@ class Assignment:
 
 
 @dataclass
-class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
+class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, Theatre):
     """Krigsskådeplatsen som motor för ett område (se modulens text). `tasks` är rörelserna i havet."""
     adef: AreaDef | None = None
     calendar: Calendar = field(default_factory=Calendar)
@@ -478,6 +480,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
     _answers_read: int = 0                      # så många rapporter har staben läst för det
     _signals_read: int = 0                      # så många av kaptenernas signaler (KM3) har staben läst
     _task_asked_n: int = 0                      # så många begäran om uppdrag har staben läst
+    picture: Picture = field(default_factory=Picture)           # lägesbilden (RA3, `lagesbilden.py`)
+    evidence: Evidence = field(default_factory=Evidence)        # bilderna och banden (RA4, `bevis.py`)
 
     @property
     def under_ice(self) -> bool:
@@ -1233,6 +1237,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         a.subs_told = []
         a.boats_told = []
         a.posts_told = {}
+        self.picture.told.pop(boat.id, None)
         a.comrades = {b.name: [b.area, b.to] for b in self.order_word(world, boat).boats}      # de står i ordern (V3)
         a.next_at = None
         a.known = (boat.state.x, boat.state.y, 0.0, world.time)
@@ -1374,7 +1379,9 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         news, self.subs.news = self.subs.news, []
         friends = self._friend_boats(world)
         unheard = self.unheard_boats(world)
+        first = self._relayed                           # rapporterna från och med den är nya
         relay = self._relay(world, friends)
+        pictured = self._picture_step(world, friends, first)      # de som blev en lägesbild sägs i den (RA3)
         self._read_requests(world)
         self._read_task_requests(world)
         self._read_signals(world)
@@ -1394,9 +1401,11 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             if friends or a.boats_told:
                 self._tell_boats(world, boat, a, friends, unheard, self.silent)
             for item in relay:
-                if item.boat_id in a.boats_told or self.mates(boat.id, item.boat_id):        # den nyaste rapporten från båten gäller
+                if (item.boat_id in a.boats_told and (item not in pictured or is_staff(world, boat.id))
+                        or self.mates(boat.id, item.boat_id)):        # den nyaste rapporten från båten gäller
                     a.queue = [i for i in a.queue if not (isinstance(i, FriendReport) and i.boat_id == item.boat_id)]
                     a.queue.append(item)
+            self._picture_tell(world, boat, a)
             for ai in self.subs.friendly():         # B-36 har gått in i området: staben meddelar alla båtar
                 if ai.vessel.id not in a.subs_told and not ai.leaving(now):
                     a.subs_told.append(ai.vessel.id)
@@ -1475,21 +1484,24 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             if (cv := r.convoy) is not None:
                 out.append(FriendReport(bid, r.t, "KONVOJ", cv.x, cv.y, cv.course, cv.speed))
                 continue
-            for c in r.contacts:
-                word = next((w for k, w in FRIEND_REPORT_WORDS if k in c.classification), None)
-                age = max(0, r.t - c.t)
-                if word is None or "sovjetisk" in c.classification or age > FRIEND_CONTACT_MAX_S:
-                    continue
-                run, a = (c.speed or 0.0) * age / 3600.0, math.radians(c.course or 0.0)
-                x, y = c.x + run * math.sin(a), c.y + run * math.cos(a)
-                sig = FRIEND_REPORT_SIGMA_NM + FRIEND_REPORT_DRIFT_KN * age / 3600.0
-                if word == "UBÅT" and not any(w in c.classification for w in FOREIGN_SUBS) \
-                        and self._may_be_ours(world, [b for b in friends if b != bid], x, y, sig):
-                    continue
-                out.append(FriendReport(bid, r.t, word, x, y, c.course, c.speed, sig))
-                break
+            if (first := next((f for c in r.contacts if (f := self._relayed_contact(world, friends, bid, r.t, c)) is not None), None)) is not None:
+                out.append(first)
         self._relayed = n
         return out
+
+    def _relayed_contact(self, world: World, friends: list[str], bid: str, t: int, c) -> FriendReport | None:
+        """En kontakt i en rapport sänd vid t, så som staben för den vidare, eller None: den kan inte vara fiendens, eller är för gammal."""
+        word = next((w for k, w in FRIEND_REPORT_WORDS if k in c.classification), None)
+        age = max(0, t - c.t)
+        if word is None or "sovjetisk" in c.classification or age > FRIEND_CONTACT_MAX_S:
+            return None
+        run, a = (c.speed or 0.0) * age / 3600.0, math.radians(c.course or 0.0)
+        x, y = c.x + run * math.sin(a), c.y + run * math.cos(a)
+        sig = FRIEND_REPORT_SIGMA_NM + FRIEND_REPORT_DRIFT_KN * age / 3600.0
+        if word == "UBÅT" and not any(w in c.classification for w in FOREIGN_SUBS) \
+                and self._may_be_ours(world, [b for b in friends if b != bid], x, y, sig):
+            return None
+        return FriendReport(bid, t, word, x, y, c.course, c.speed, sig)
 
     def _may_be_ours(self, world: World, friends: list[str], x: float, y: float, sig: float) -> bool:
         """Kan ubåten på (x, y) vara en av våra, så långt staben vet: en annan spelares båt (stabens bild av den,
@@ -1614,6 +1626,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             return self._staff_boats_message(world, boat, a, item)
         if isinstance(item, FriendReport):
             return self._friend_report_message(world, boat, a, item)
+        if isinstance(item, PictureNews):
+            return self._picture_message(world, boat, a, item)
         if isinstance(item, CrisisNews):
             return self._crisis_message(world, boat, a, item)
         if isinstance(item, HeldNews):
@@ -1772,7 +1786,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
                 continue
             out.append(m)
             if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, FriendlyBoat, StaffBoats, FriendReport, HeldNews,
-                                 CrisisNews, AreaReply, TaskReply, ElsewhereNews, SignalItem, FollowWord)) \
+                                 CrisisNews, AreaReply, TaskReply, ElsewhereNews, SignalItem, FollowWord, PictureNews)) \
                     or item == PATROL:
                 pass
             elif isinstance(item, ConfirmAsk):
@@ -1825,6 +1839,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         self._pace(world)
         self._sinkings(world)
         self._note_deeds(world)
+        self._evidence_step(world)
         self._seen(world)
         for x, y in self._sunk_search:      # efter `_seen`: beredskapen har stigit för sänkningen
             self._search(world, x, y, AIR_SINK_SIGMA_NM)

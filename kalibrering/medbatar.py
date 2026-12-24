@@ -31,8 +31,9 @@ NOISE = ("ping", "depth", "explosion", "charge")        # i rapportens typ: jakt
 
 
 class Rigg:
-    def __init__(self, game, most: int, seed: int) -> None:
-        self.game, self.most, self.seed = game, most, seed
+    def __init__(self, game, most: int, seed: int, first: int = 1) -> None:
+        """first: den första platsen som är ledig (de före är kaptener, `krislaget.py`)."""
+        self.game, self.most, self.seed, self.first = game, most, seed, first
         self.sea, self.world = game.sea, game.world
         self.t0 = game.now
         self.bots: dict[int, medbatar.Botkapten] = {}
@@ -77,7 +78,7 @@ class Rigg:
                 self.gone.add(n)
                 self.next_in = max(self.next_in, now + REPLACE_S)
         if len(self.live()) < self.most and now >= self.next_in and \
-                (n := next((n for n in range(1, len(self.sea.games)) if n not in self.bots), None)) is not None:
+                (n := next((n for n in range(self.first, len(self.sea.games)) if n not in self.bots), None)) is not None:
             g = self.sea.games[n]
             self.bots[n] = medbatar.board(g, n, f"{self.seed}:{n}")
             self.names.add(boat_name(g.boat.id))

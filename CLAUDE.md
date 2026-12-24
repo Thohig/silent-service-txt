@@ -216,6 +216,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   och vad som händer när en går bort. Bara här får två båtar ha samma mål (`mates`). Mät med `kalibrering/samarbete.py`.
 - **Vad en rapport leder till** (RA1, RA2, `sim/svaret.py`, `AnswerMixin`; ombord `stations/radio/confirm.py`): en annan båt skickas, eller staben ber om
   bekräftelse. Bara ur det som sänts (`Task.origin`), aldrig ur sanningen. Högst en följd per rapport: allt som svarar på en rapport frågar `sim/foljder.py`. Mät med `kalibrering/rapporterna.py`.
+- **Rapporternas följder** (RA3, RA4): högst en per rapport (`sim/foljder.py`, `taken` och `note`: allt nytt som svarar på en rapport frågar där).
+  `sim/lagesbilden.py` (flera båtars rapporter blir ett område på allas sjökort, `lagesomrade.py`), `sim/bevis.py` (bilder och band rör beredskapen och
+  Radio Moskva; de tippar aldrig kriget, bara skjuter upp det). Mät med `kalibrering/krislaget.py`.
 - **Signalerna** (KM3, `sim/signaler.py`: orden, staben `SignalsMixin`, lampans räckvidd; ombord `stations/radio/signals.py` och bryggans lampa
   `stations/lamp.py`): färdiga ord, aldrig fri text mellan spelare. Lampans namn ligger i `ContactTrack.comrade`. Knapparna: `vyer/signalknappar.ts`.
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i

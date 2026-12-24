@@ -11,11 +11,12 @@ from dataclasses import dataclass, field, replace
 
 from .events import (AirRadarHeard, BearingObserved, ChargeHeard, InterceptHeard, BridgeSighted, ClassificationChanged, ContactDetected,
                      ConvoyAssessed, ContactLost, ContactSunk, EventBus, FriendlyBoatReported, HuntSigns, IceSounded, LampSeen, OpeningNotFound,
-                     PeriscopeBlocked, PeriscopeSighted, PhotoTaken, PositionReported, RecordingMade,
+                     PeriscopeBlocked, PeriscopeSighted, PhotoTaken, PositionReported, RecordingMade, SituationReported,
                      ListeningExercise, NuclearOrderRead, TasksOrdered, TelegramReceived, TorpedoExercise,
                      TransferOrdered,
                      TorpedoInWater)
 from .icemap import IceMap
+from .lagesomrade import MOST, SituationArea, stage
 from .periscope import MAST_KINDS, PeriscopePicture
 from .seabed import Seabed
 from .environment import Almanac, TidalStream
@@ -441,6 +442,7 @@ class Knowledge:
     # de andra av våra båtar som staben meddelat i området (7.0): namnen; läget är positionen med samma namn
     friendly_boats: list[str] = field(default_factory=list)
     fleet: WorldPicture = field(default_factory=WorldPicture)       # världens läge och båtarna enligt staben (V3)
+    situations: dict[str, SituationArea] = field(default_factory=dict)      # stabens lägesbild (RA3): områdets nummer → området
 
     def __post_init__(self) -> None:
         """Kortets vrak är kända platser ("kurs mot vraket"): läget som kortet anger, med kortets fel."""
@@ -462,6 +464,7 @@ class Knowledge:
         bus.subscribe(TasksOrdered, self._on_tasks)
         bus.subscribe(TransferOrdered, self._on_transfer)
         bus.subscribe(FriendlyBoatReported, self._on_friendly_boat)
+        bus.subscribe(SituationReported, self._on_situation)
         bus.subscribe(ChargeHeard, self._on_charge)
         bus.subscribe(NuclearOrderRead, self._on_nuclear_order)
         bus.subscribe(HuntSigns, self._on_hunt)
@@ -571,6 +574,10 @@ class Knowledge:
             if d <= reach:
                 return name
         return None
+
+    def _on_situation(self, e: SituationReported) -> None:
+        held = {k: a for k, a in self.situations.items() if stage(a, e.t) is not None} | {str(e.area.n): e.area}
+        self.situations = dict(sorted(held.items(), key=lambda i: i[1].t)[-MOST:])
 
     def _on_tasks(self, e: TasksOrdered) -> None:
         self.order_tasks, self.order_tasks_t = frozenset(e.tasks), e.t

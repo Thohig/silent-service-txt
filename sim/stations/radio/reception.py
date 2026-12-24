@@ -7,7 +7,7 @@ from ...broadcasts import broadcasts_for, day_now, first_day
 from ...headquarters import MAX_PER_WINDOW
 from ...krisdagar import moscow
 from ...epok import PEACE
-from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, TasksOrdered, TransferOrdered,
+from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, SituationReported, TasksOrdered, TransferOrdered,
                       TelegramReceived)
 from ...ownship import ANTENNA_DEPTH
 from ...world_map import FleetWord
@@ -199,6 +199,8 @@ class ReceptionMixin:
             self._coop_asked(msg.ask)
         if msg.also is not None:
             self.game.bus.publish(PositionReported(self.now, *msg.also[0], motion=msg.also[1]))
+        if msg.area is not None:            # lägesbilden (RA3)
+            self.game.bus.publish(SituationReported(self.now, msg.area))
         if msg.waypoint is not None:
             name, x, y, sigma, t_pos = msg.waypoint
             self.game.bus.publish(PositionReported(self.now, name, x, y, sigma, t_pos,

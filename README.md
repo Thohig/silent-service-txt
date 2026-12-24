@@ -54,6 +54,9 @@ The four seas are one world and share one situation. It starts on 21 October 196
 crisis then follows the real days, with a telegram from headquarters and news on Radio Moscow for each. On the 28th it is resolved and every
 boat is called home, unless captains have opened fire and tipped the world into war, in whichever sea, but never on a single shot.
 
+**Your reports matter.** When several boats have reported from the same area the staff draws a situation picture on everyone's chart, and it
+fades with time. Pictures and tapes go on to Moscow: they ease or raise the tension a little, and Radio Moscow sometimes mentions it.
+
 A sea keeps going while you are not aboard: up to eight captains, one boat each (twelve across all four seas), with convoys, task forces and the enemy's
 hunt following their own schedule, and staff orders written from the situation. A patrol lasts two days of game time from
 when you go in. No login: the browser remembers your boat, and if you log out the starpom takes command and the boat waits
