@@ -1,0 +1,422 @@
+13 jobb klara, 12 fallna
+  cancelled  klient
+  cancelled  pytest (3)
+  cancelled  pytest (5)
+  cancelled  e2e (firefox)
+  cancelled  e2e (webkit)
+  cancelled  pytest (2)
+  cancelled  pytest (4)
+  cancelled  e2e (chromium 1/2)
+  cancelled  e2e (chromium 2/2)
+  cancelled  pytest (1)
+  cancelled  pytest (6)
+  cancelled  sparprov / sparprov
+  skipped    bilder
+
+== klient: cancelled, 0 fallna tester
+  -- slutet av loggen
+       ✓ PageUp och PageDown i andra vyer bläddrar i remsan och öppnar ingen bok 354ms
+       ✓ Esc går tillbaka till den vy kaptenen kom från; den står kvar under boken och vilar 398ms
+       ✓ boken står inte i Tab-ordningen: Tab stänger den och förstorar nästa panel; en vys ord stänger den 450ms
+       ✓ orden logg och telegram växlar lagret och filtret, med det tomma filtrets text 358ms
+       ✓ remsorna och stämplarna har sina färger ur stil.css, skilda från papperet (ljusa) 544ms
+       ✓ remsorna och stämplarna har sina färger ur stil.css, skilda från papperet (morka) 391ms
+   ✓ test/mobilvyer.test.ts (20 tests) 1990ms
+   ✓ test/mobil.test.ts (20 tests) 1962ms
+   ✓ test/instrumentorder.test.ts (22 tests) 3236ms
+     ✓ knapparna (7)
+       ✓ aldrig eld, kärnladdning eller nödblåsning 939ms
+       ✓ skälen: farten med periskopet, kikaren på bryggan, reaktorn, botten 667ms
+   ✓ test/siluett.test.ts (15 tests) 558ms
+     ✓ i utsikten (11)
+       ✓ bredden följer vinkeln utan hopp när fartyget girar 367ms
+   ✓ test/sjokort.test.ts (21 tests) 147ms
+   ✓ test/central.test.ts (15 tests) 804ms
+   ✓ test/vyer.test.ts (16 tests) 5157ms
+     ✓ vyerna i spelet (13)
+       ✓ ordet sjökort öppnar och stänger kortet, och når aldrig servern 652ms
+       ✓ Tab förstorar panelerna i tur och ordning, också med text i raden; Esc tillbaka med tom rad och tömmer annars 605ms
+       ✓ Tab från utsikten och hytten går till översikten, aldrig till en annan vy 350ms
+       ✓ ett klick på en panel förstorar den; kontakterna förstorar inget 369ms
+       ✓ vyns tangenter gäller bara med tom rad, och före historiken 338ms
+       ✓ ubåten öppnas med ubåt, profil och system; tangenterna bara med tom rad; läget står kvar och når aldrig servern 525ms
+       ✓ central är översikten; instrument förstorar mätartavlan, som har inga tangenter och skickar aldrig något 362ms
+       ✓ utsikten öppnas med sina ord; periskopets tangenter är order utan rad i loggen, bara med tom rad 343ms
+       ✓ rapporterna når centralen också medan den är stängd 314ms
+       ✓ ett klick i kortet ger orderraden fokus tillbaka, men inte när kaptenen markerat text 310ms
+       ✓ kortet ritar papperet, rutnätet med tal, kvadraten och båten, och läget står kvar när det öppnas igen 604ms
+   ✓ test/tema.test.ts (18 tests) 289ms
+   ✓ test/larm.test.ts (18 tests) 312ms
+   ✓ test/varldskarta.test.ts (16 tests) 3485ms
+     ✓ vyn ombord (8)
+       ✓ öppnas med sina ord, utan order och utan att kaptenen flyttar sig, och Esc eller ordet går tillbaka 628ms
+       ✓ skriver tangenterna under kartan 377ms
+       ✓ Tab går tillbaka till hytten när kaptenen är där och starpom har befälet, utan ett råd om centralen 375ms
+       ✓ går till hytten med Esc och Tab när överfarten började med kartan öppen från översikten 773ms
+       ✓ finns bara i världen 351ms
+       ✓ pilarna väljer hav åt det håll de ligger, och nästa gång börjar den på båtens hav 378ms
+   ✓ test/ljud.test.ts (17 tests) 199ms
+   ✓ test/rumsljud.test.ts (15 tests) 1219ms
+     ✓ rummets lager (5)
+       ✓ varje slinga i blandningen hörs i sitt rum, i bakgrundens volym 680ms
+   ✓ test/oversikt.test.ts (17 tests) 1646ms
+     ✓ översikten som den gamla (5)
+       ✓ har panelerna i terminalens ordning: sjökortet, vattenfallet och djupet till vänster, kontakterna och systemen till höger 356ms
+     ✓ sonar i översikten (Ö3) (2)
+       ✓ stort: vattenfallet har namnraden; litet: inte 362ms
+     ✓ ubåten i översikten (Ö4) (3)
+       ✓ stort: tavlan som smal kolumn och djupet till krossdjupet; litet: som förut 351ms
+   ✓ test/tryck.test.ts (15 tests) 113ms
+   ✓ test/tal.test.ts (12 tests) 56ms
+   ✓ test/ljudkvalitet.test.ts (11 tests) 86ms
+   ✓ test/volym.test.ts (9 tests) 112ms
+   ✓ test/rumsknappar.test.ts (15 tests) 584ms
+   ✓ test/overfart.test.ts (6 tests) 2179ms
+     ✓ överfarten (4)
+       ✓ världskartans tidtagare stannar när kaptenen går till menyn eller kommer fram med kartan öppen 1954ms
+   ✓ test/kontaktknappar.test.ts (10 tests) 936ms
+  ##[error]The operation was canceled.
+
+== pytest (3): cancelled, 0 fallna tester
+  -- slutet av loggen
+  Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e
+  Cache hit for: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e
+  Received 15614646 of 19808950 (78.8%), 14.9 MBs/sec
+  Received 19808950 of 19808950 (100.0%), 18.1 MBs/sec
+  Cache Size: ~19 MB (19808950 B)
+  [command]/usr/bin/tar -xf /home/runner/work/_temp/ea56d014-2939-4134-8d3a-4929df30a9f9/cache.tzst -P -C /home/runner/work/silent-service-txt/silent-service-txt --use-compress-program unzstd
+  Cache restored successfully
+  cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e
+  Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  Cache hit for: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  Received 31126049 of 31126049 (100.0%), 30.7 MBs/sec
+  Cache Size: ~30 MB (31126049 B)
+  [command]/usr/bin/tar -xf /home/runner/work/_temp/d555ba99-d7e2-4628-9882-9341f8bc3f1d/cache.tzst -P -C /home/runner/work/silent-service-txt/silent-service-txt --use-compress-program unzstd
+  Cache restored successfully
+  cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  ##[group]Run uv python install 3.12
+  uv python install 3.12
+  uv sync --locked
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  Installed Python 3.12.16 in 36ms
+   + cpython-3.12.16-linux-x86_64-gnu (python3.12)
+  Using CPython 3.12.16
+  Creating virtual environment at: .venv
+  Resolved 25 packages in 1ms
+  Installed 21 packages in 26ms
+   + cffi==2.1.1
+   + execnet==2.1.2
+   + iniconfig==2.3.1
+   + linkify-it-py==2.2.0
+   + markdown-it-py==4.3.0
+   + mdit-py-plugins==0.7.0
+   + mdurl==0.1.2
+   + numpy==2.5.4
+   + packaging==26.3
+   + platformdirs==4.14.5
+   + pluggy==1.7.0
+   + pycparser==3.12
+   + pygments==2.21.0
+   + pytest==9.2.0
+   + pytest-xdist==3.8.0
+   + rich==15.0.0
+   + sounddevice==0.5.6
+   + soundfile==0.14.0
+   + textual==8.2.8
+   + typing-extensions==4.16.0
+   + websockets==17.4
+  ##[group]Run grep -m1 "model name" /proc/cpuinfo
+  grep -m1 "model name" /proc/cpuinfo
+  uv run pytest -q --slow --shard 3/6 --maxschedchunk 1 \
+    --durations 15 --tider tider-3.json
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  model name	: AMD EPYC 9V74 80-Core Processor
+  ##[error]The operation was canceled.
+
+== pytest (5): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159357666731/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== e2e (firefox): cancelled, 0 fallna tester
+  -- slutet av loggen
+  Get:13 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libavutil60 amd64 7:8.0.1-3ubuntu2 [485 kB]
+  Get:14 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libcodec2-1.2 amd64 1.2.0-4 [9016 kB]
+  Get:15 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libdav1d7 amd64 1.5.3-1 [561 kB]
+  Get:16 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libgsm1 amd64 1.0.23-2 [30.2 kB]
+  Get:17 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 libmpg123-0t64 amd64 1.33.3-2 [180 kB]
+  Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libmp3lame0 amd64 3.101~svn6525+dfsg-2ubuntu0.1 [123 kB]
+  Get:19 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 libopus0 amd64 1.6.1-1 [3557 kB]
+  Get:20 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 librav1e0.8 amd64 0.8.1-7 [1062 kB]
+  Get:21 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libshine3 amd64 3.1.1-3build1 [24.9 kB]
+  Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libspeex1 amd64 1.2.1-3ubuntu0.26.04.1 [64.1 kB]
+  Get:23 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libsvtav1enc2 amd64 2.3.0+dfsg-1build1 [2782 kB]
+  Get:24 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libsoxr0 amd64 0.1.3-4.1 [82.0 kB]
+  Get:25 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libswresample6 amd64 7:8.0.1-3ubuntu2 [80.9 kB]
+  Get:26 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 libtheoradec2 amd64 1.2.0+dfsg-6 [56.5 kB]
+  Get:27 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 libtheoraenc2 amd64 1.2.0+dfsg-6 [108 kB]
+  Get:28 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 libtwolame0 amd64 0.4.0-2build4 [53.3 kB]
+  Get:29 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 libvorbisenc2 amd64 1.3.7-3build2 [79.9 kB]
+  Get:30 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 libvpx12 amd64 1.16.0-3 [1257 kB]
+  Get:31 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libx264-165 amd64 2:0.165.3222+gitb35605ac-3build1 [610 kB]
+  Get:32 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libx265-215 amd64 4.1-4 [1321 kB]
+  Get:33 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libxvidcore4 amd64 2:1.3.7-3 [221 kB]
+  Get:34 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libzvbi-common all 0.2.44-1ubuntu2 [43.0 kB]
+  Get:35 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libzvbi0t64 amd64 0.2.44-1ubuntu2 [266 kB]
+  Get:36 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libavcodec62 amd64 7:8.0.1-3ubuntu2 [10.2 MB]
+  Get:37 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libpangocairo-1.0-0 amd64 1.57.0-1ubuntu0.1 [29.3 kB]
+  Get:38 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libpangoft2-1.0-0 amd64 1.57.0-1ubuntu0.1 [52.9 kB]
+  Get:39 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libpango-1.0-0 amd64 1.57.0-1ubuntu0.1 [236 kB]
+  Get:40 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-encodings all 1:1.0.5-0ubuntu3 [576 kB]
+  Get:41 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-utils amd64 1:7.7+7build1 [97.3 kB]
+  Get:42 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-cyrillic all 1:1.0.5+nmu1build1 [384 kB]
+  Get:43 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-scalable all 1:1.0.3-1.3build1 [304 kB]
+  Fetched 54.7 MB in 1s (63.9 MB/s)
+  Selecting previously unselected package fonts-ipafont-gothic.
+  (Reading database ...
+  (Reading database ... 5%
+  (Reading database ... 10%
+  (Reading database ... 15%
+  (Reading database ... 20%
+  (Reading database ... 25%
+  (Reading database ... 30%
+  (Reading database ... 35%
+  (Reading database ... 40%
+  (Reading database ... 45%
+  (Reading database ... 50%
+  (Reading database ... 55%
+  (Reading database ... 60%
+  (Reading database ... 65%
+  (Reading database ... 70%
+  (Reading database ... 75%
+  (Reading database ... 80%
+  (Reading database ... 85%
+  (Reading database ... 90%
+  (Reading database ... 95%
+  (Reading database ... 100%
+  (Reading database ... 214874 files and directories currently installed.)
+  Preparing to unpack .../00-fonts-ipafont-gothic_00303-23ubuntu1_all.deb ...
+  Unpacking fonts-ipafont-gothic (00303-23ubuntu1) ...
+  Selecting previously unselected package fonts-freefont-ttf.
+  Preparing to unpack .../01-fonts-freefont-ttf_20211204+svn4273-4build1_all.deb ...
+  Unpacking fonts-freefont-ttf (20211204+svn4273-4build1) ...
+  ##[error]The operation was canceled.
+
+== e2e (webkit): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159357666818/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== pytest (2): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159357666857/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== pytest (4): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159357666901/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== e2e (chromium 1/2): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159357666920/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== e2e (chromium 2/2): cancelled, 0 fallna tester
+  -- slutet av loggen
+  Selecting previously unselected package xfonts-scalable.
+  Preparing to unpack .../11-xfonts-scalable_1%3a1.0.3-1.3build1_all.deb ...
+  Unpacking xfonts-scalable (1:1.0.3-1.3build1) ...
+  Setting up libpango-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+  Setting up fonts-wqy-zenhei (0.9.45-8build1) ...
+  Setting up fonts-freefont-ttf (20211204+svn4273-4build1) ...
+  Setting up fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+  Setting up xfonts-encodings (1:1.0.5-0ubuntu3) ...
+  Setting up fonts-ipafont-gothic (00303-23ubuntu1) ...
+  update-alternatives: using /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf to provide /usr/share/fonts/truetype/fonts-japanese-gothic.ttf (fonts-japanese-gothic.ttf) in auto mode
+  Setting up libpangoft2-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+  Setting up libpangocairo-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+  Setting up fonts-unifont (1:16.0.04-1build1) ...
+  Setting up xfonts-utils (1:7.7+7build1) ...
+  Setting up xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+  Setting up xfonts-scalable (1:1.0.3-1.3build1) ...
+  Processing triggers for libc-bin (2.43-2ubuntu2.8) ...
+  Processing triggers for man-db (2.13.1-1build1) ...
+  Not building database; man-db/auto-update is not 'true'.
+  Processing triggers for fontconfig (2.17.1-3ubuntu1) ...
+  
+  Running kernel seems to be up-to-date.
+  
+  Restarting services...
+  
+  Service restarts being deferred:
+   systemctl restart hosted-compute-agent.service
+  
+  No containers need to be restarted.
+  
+  No user sessions are running outdated binaries.
+  
+  No VM guests are running outdated hypervisor (qemu) binaries on this host.
+  Downloading Chrome for Testing 160.0.8195.19 (playwright chromium v1259) from https://cdn.playwright.dev/builds/cft/160.0.8195.19/linux64/chrome-linux64.zip
+  |                                                                                |   0% of 206.2 MiB
+  |■■■■■■■■                                                                        |  10% of 206.2 MiB
+  |■■■■■■■■■■■■■■■■                                                                |  20% of 206.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 206.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 206.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 206.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 206.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 206.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 206.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 206.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 206.2 MiB
+  Chrome for Testing 160.0.8195.19 (playwright chromium v1259) downloaded to /home/runner/.cache/ms-playwright/chromium-1259
+  Downloading FFmpeg (playwright ffmpeg v1013) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1013/ffmpeg-linux.zip
+  |                                                                                |   0% of 2.2 MiB
+  |■■■■■■■■                                                                        |  10% of 2.2 MiB
+  |■■■■■■■■■■■■■■■■                                                                |  20% of 2.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 2.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 2.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 2.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 2.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 2.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 2.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.2 MiB
+  |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.2 MiB
+  FFmpeg (playwright ffmpeg v1013) downloaded to /home/runner/.cache/ms-playwright/ffmpeg-1013
+  Downloading Chrome Headless Shell 160.0.8195.19 (playwright chromium-headless-shell v1259) from https://cdn.playwright.dev/builds/cft/160.0.8195.19/linux64/chrome-headless-shell-linux64.zip
+  ##[error]The operation was canceled.
+
+== pytest (1): cancelled, 0 fallna tester
+  -- slutet av loggen
+    sparse-checkout-cone-mode: true
+    fetch-depth: 1
+    fetch-tags: false
+    show-progress: true
+    lfs: false
+    submodules: false
+    set-safe-directory: true
+    allow-unsafe-pr-checkout: false
+  ##[endgroup]
+  Syncing repository: Thohig/silent-service-txt
+  ##[group]Getting Git version info
+  Working directory is '/home/runner/work/silent-service-txt/silent-service-txt'
+  [command]/usr/bin/git version
+  git version 2.56.1
+  ##[endgroup]
+  Temporarily overriding HOME='/home/runner/work/_temp/553aacf2-3c6f-4314-b8a2-28692463eb6e' before making global git config changes
+  Adding repository directory to the temporary git global config as a safe directory
+  [command]/usr/bin/git config --global --add safe.directory /home/runner/work/silent-service-txt/silent-service-txt
+  Deleting the contents of '/home/runner/work/silent-service-txt/silent-service-txt'
+  ##[group]Determining repository object format
+  ##[endgroup]
+  ##[group]Initializing the repository
+  [command]/usr/bin/git init /home/runner/work/silent-service-txt/silent-service-txt
+  hint: Using 'master' as the name for the initial branch. This default branch name
+  hint: will change to "main" in Git 3.0. To configure the initial branch name
+  hint: to use in all of your new repositories, which will suppress this warning,
+  hint: call:
+  hint:
+  hint: 	git config --global init.defaultBranch <name>
+  hint:
+  hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+  hint: 'development'. The just-created branch can be renamed via this command:
+  hint:
+  hint: 	git branch -m <name>
+  hint:
+  hint: Disable this message with "git config set advice.defaultBranchName false"
+  Initialized empty Git repository in /home/runner/work/silent-service-txt/silent-service-txt/.git/
+  [command]/usr/bin/git remote add origin https://github.com/Thohig/silent-service-txt
+  ##[endgroup]
+  ##[group]Disabling automatic garbage collection
+  [command]/usr/bin/git config --local gc.auto 0
+  ##[endgroup]
+  ##[group]Setting up auth
+  Removing SSH command configuration
+  [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+  [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+  Removing HTTP extra header
+  [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+  [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+  Removing includeIf entries pointing to credentials config files
+  [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+  [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+  [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-91993844-0c61-4932-896f-c4de0d58ecad.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+  [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/silent-service-txt/silent-service-txt/.git.path /home/runner/work/_temp/git-credentials-91993844-0c61-4932-896f-c4de0d58ecad.config
+  [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/silent-service-txt/silent-service-txt/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-91993844-0c61-4932-896f-c4de0d58ecad.config
+  [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-91993844-0c61-4932-896f-c4de0d58ecad.config
+  [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-91993844-0c61-4932-896f-c4de0d58ecad.config
+  ##[endgroup]
+  ##[group]Fetching the repository
+  [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +f1d2959fcb819f1e03726b9498f0bb6bbc63170c:refs/remotes/origin/test/kanda-fel-3
+  ##[error]The operation was canceled.
+
+== pytest (6): cancelled, 0 fallna tester
+  -- slutet av loggen
+  loggen kunde inte hämtas: Command '['gh', 'api', 'repos/Thohig/silent-service-txt/actions/jobs/159357666975/logs', '--allow-escape-sequences']' returned non-zero exit status 1.
+
+== sparprov / sparprov: cancelled, 0 fallna tester
+  -- slutet av loggen
+  /home/runner/work/silent-service-txt/silent-service-txt/uv.lock
+  Found 1 files to hash.
+  Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e
+  Cache hit for: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e
+  Received 19808950 of 19808950 (100.0%), 34.9 MBs/sec
+  Cache Size: ~19 MB (19808950 B)
+  [command]/usr/bin/tar -xf /home/runner/work/_temp/4ff3670f-6097-4f9d-8d72-faa7acaea308/cache.tzst -P -C /home/runner/work/silent-service-txt/silent-service-txt --use-compress-program unzstd
+  Cache restored successfully
+  cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e
+  Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  Cache hit for: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  Received 31126049 of 31126049 (100.0%), 57.6 MBs/sec
+  Cache Size: ~30 MB (31126049 B)
+  [command]/usr/bin/tar -xf /home/runner/work/_temp/57020218-ac0c-4fff-a897-8f508187fe28/cache.tzst -P -C /home/runner/work/silent-service-txt/silent-service-txt --use-compress-program unzstd
+  Cache restored successfully
+  cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-unknown-py-71661e0d15513618a046fc131ad8acdfbf313e68b427ece791e9c0453b6b814e-python
+  ##[group]Run uv python install 3.12
+  uv python install 3.12
+  uv sync --locked
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  Installed Python 3.12.16 in 25ms
+   + cpython-3.12.16-linux-x86_64-gnu (python3.12)
+  Using CPython 3.12.16
+  Creating virtual environment at: .venv
+  Resolved 25 packages in 0.94ms
+  Installed 21 packages in 36ms
+   + cffi==2.1.1
+   + execnet==2.1.2
+   + iniconfig==2.3.1
+   + linkify-it-py==2.2.0
+   + markdown-it-py==4.3.0
+   + mdit-py-plugins==0.7.0
+   + mdurl==0.1.2
+   + numpy==2.5.4
+   + packaging==26.3
+   + platformdirs==4.14.5
+   + pluggy==1.7.0
+   + pycparser==3.12
+   + pygments==2.21.0
+   + pytest==9.2.0
+   + pytest-xdist==3.8.0
+   + rich==15.0.0
+   + sounddevice==0.5.6
+   + soundfile==0.14.0
+   + textual==8.2.8
+   + typing-extensions==4.16.0
+   + websockets==17.4
+  ##[group]Run uv run python kalibrering/sparprov.py --timmar 3
+  uv run python kalibrering/sparprov.py --timmar 3
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+    GH_TOKEN: ***
+    GH_REPO: Thohig/silent-service-txt
+  ##[endgroup]
+  ##[error]The operation was canceled.
