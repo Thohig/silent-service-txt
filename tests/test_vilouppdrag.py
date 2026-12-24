@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from sim.epok import CRISIS, PEACE
+from sim.epok import CRISIS, PEACE, WAR
 from sim.events import ReportDelivered
 from sim.isuppdrag import ICE, ICE_GRACE_S
 from sim.scenario.varldsupplagg import SETUPS, lay_out
@@ -15,6 +15,8 @@ from sim.theatre import STEP_S
 from sim.uppdrag import (
     FOLLOW,
     FREIGHT,
+    FREIGHT_GONE_S,
+    FREIGHT_MAX_S,
     LIGHTS,
     POST,
     POST_MAX_S,
@@ -224,6 +226,90 @@ def test_a_short_rest_keeps_the_freighter():
     _rest(sea, games, 60)
     sea.wake(0)
     assert a.task is t and "gone" not in _word(games[0])
+
+
+@pytest.mark.parametrize("shot", [False, True])
+def test_the_freighters_deadline_is_the_one_the_staff_judges_by(shot):
+    """Utan foto är det över efter två timmar, med foto efter tre: det starpom säger är det som gäller."""
+    sea, games, th, a = _freight()
+    g, w, t = games[0], sea.world, a.task
+    if shot:
+        w.mission["ship_photos"] = [{"t": w.time, "q": 2, "boat": g.boat.id, "id": t.targets[0].id}]
+    end = a.told_t + (FREIGHT_MAX_S if shot else FREIGHT_GONE_S)
+    _rest(sea, games, 60)
+    sea.wake(0)
+    assert _word(g)["due"] == g.clock_str(end)[:5]
+    for w.time in (end - STEP_S, end):
+        assert a.task is t
+        th._judge_for(w, g.boat, a)
+    assert a.task is None and a.done[-1]["result"] == "missad"
+
+
+@pytest.mark.parametrize("shot", [False, True])
+def test_the_freighter_is_never_missed_right_after_the_wake(shot):
+    """Två minuter före tvåtimmarsgränsen, och fartyget ligger kvar i närheten."""
+    sea, games, th, a = _freight()
+    g, w, t = games[0], sea.world, a.task
+    if shot:
+        w.mission["ship_photos"] = [{"t": w.time, "q": 2, "boat": g.boat.id, "id": t.targets[0].id}]
+    _rest(sea, games, FREIGHT_GONE_S - 120)
+    s = t.targets[0].state
+    s.x, s.y, s.speed = g.boat.state.x + 3.0, g.boat.state.y, 0.0
+    sea.wake(0)
+    if shot:                                    # bara rapporten är kvar, och en timme till den
+        assert a.task is t and "due" in _word(g)
+    else:
+        assert a.task is None and a.done[-1]["result"] == BROKEN and _word(g)["gone"] == "target" and _word(g)["new"]
+
+
+@pytest.mark.parametrize("kind, phase", [("foto", PEACE), ("spaning", PEACE), ("anfall", WAR)])
+def test_a_target_another_boat_sank_is_told_and_a_new_order_comes(kind, phase):
+    for seed in range(1, 6):
+        sea, games, th = _two(seed=seed, phase=phase)
+        g, w = games[0], sea.world
+        t = next((t for k, s in SETUPS.items() if s.kind == kind and (t := lay_out(th, w, g.boat, k)) is not None), None)
+        if t is not None:
+            break
+    a = _give(sea, g, th, t)
+    n = a.n
+    sea.rest(0)
+    for v in t.targets:
+        v.sunk = True
+        w.mission.setdefault("sunk_by", {})[v.id] = games[1].boat.id
+    w.mission["last_sink_t"] = w.time
+    _run(games, sea, 60)
+    sea.wake(0)
+    word = _word(g)
+    assert word["gone"] == "target" and word["new"] and a.entry
+    assert a.done[-1]["result"] == "borta" == w.mission["war_tasks"][-1]["result"]     # "målet sänkt av en annan båt"
+    assert g.knowledge.order_tasks == {"patrull"}
+    said = _handback(g)
+    _run(games, sea, AGAIN_S + 5)
+    text = next(r.text for r in said if r.type == "xo.handback")
+    assert f"Uppgift {n} gäller inte längre, målet är borta. En ny order från staben är på väg." in text
+    assert a.task is not None and a.task is not t
+
+
+# ------------------------------------------------------------------ de som spelar går före
+def test_resting_boats_do_not_hold_their_places():
+    """Fyra vilar i Barents i tolv timmar: den som går in får ändå en order (förut fick 5 av 12 frön ingen)."""
+    for seed in range(1, 7):
+        sea, games, th = _sea("nord3", seed=seed, boats=8, awake=5)
+        w, new = sea.world, games[7].boat
+        for g in games[:5]:
+            th.assignment(g.boat).entry = False
+            for m in th.deliver(w, g.boat):
+                g.station(RadioStation).relayed(m)
+        held = [th.assignment(g.boat).task for g in games[:4]]
+        for n in range(1, 4):
+            sea.rest(n)
+        _rest(sea, games, 12 * HOUR)
+        assert any(t is not None and t.result is None for t in held)        # fristerna står still …
+        assert len(th.busy_places(w, new)) <= 1                             # … men bara den som spelar håller sin plats
+        sea.wake(7, fresh=True)
+        a = th.assignment(new)
+        th._entry_task(w, new, a)
+        assert a.task is not None, seed
 
 
 def test_no_new_task_for_the_one_who_is_recalled():

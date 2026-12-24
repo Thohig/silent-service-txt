@@ -197,7 +197,8 @@ def _v7_to_v8(state: dict) -> dict:
         _add_station(objects, g, tag, {
             "wanted": False, "step": None, "step_t": 0, "begun_t": 0, "ice": False, "order": None, "asked_t": -10**9, "part": "", "asked_n": 0,
             "skipped": {"$t": []}, "target": None, "wrong": {"$t": []}, "leg_t": None, "looks": 0, "sent_t": None, "reply_t": None,
-            "photo": None, "fast": False, "loud": False, "found": False, "leg_quality": None, "masts_s": 0, "alarm_t": -10**9},
+            "photo": None, "fast": False, "loud": False, "found": False, "leg_quality": None, "masts_s": 0, "alarm_t": -10**9,
+            "clear_t": None, "idle_t": 0, "solved": False, "away": False, "back_t": None},
             (("OrderIssued", "_on_order_issued"), ("TelegramReceived", "_on_telegram"), ("PhotoTaken", "_on_photo"), ("ReportDelivered", "_on_report")))
     return {**state, "objects": objects}
 

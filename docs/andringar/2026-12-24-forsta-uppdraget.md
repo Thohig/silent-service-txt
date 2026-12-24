@@ -11,4 +11,9 @@
   `ERBJUDANDEN` i `minbat.ts`, engelskan i `sim/en/fras_forsta.py`. Sparformat 8 (en ny station läggs till i äldre världar).
 - **Mätt** (`kalibrering/forsta_uppdraget.py`, fyra hav, fred, kris och krig, 8 frön): uppdraget gavs varje gång och löstes i 185 av 192 spel, på
   17–37 min i `tid 1` i fred (median 22–29), råken på 42–95. Botar kan inte visa om en människa förstår starpom: det återstår att se.
-- **Känt:** i Clyde pejlar jagarna ofta sändaren när rapporten går, så där blir slutet oroligare än i de andra haven. Scenarierna är oförändrade (fingeravtrycket).
+- **Efter granskningen:** navigatören föreslår inte botten under uppdraget (i Clyde tappades kontakten så i en tredjedel av spelen). Den som läser
+  långsamt har frågan kvar i fem minuter, och stabens vanliga order väntar så länge; starpom hör med staben innan han frågar, och drar tillbaka frågan när
+  ett larm kommer. Nej till råken avslutar genomgången. Går fartyget rakt över oss går vi ned under det och fortsätter. Jagas vi efter rapporten får
+  kaptenen veta att uppdraget är löst (`first.solved`), och den som varit borta får frågan om att fortsätta (`first.still`).
+- **Känt:** i Clyde pejlar jagarna ofta sändaren när rapporten går, så där kan jakten efteråt bli lång. Kravet på 8 sjömil till patrullbåtarna i stället för
+  6 hade tagit bort uppdraget i 3 av 24 spel där, och är inte gjort. Scenarierna är oförändrade (fingeravtrycket).

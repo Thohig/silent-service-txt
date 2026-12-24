@@ -55,6 +55,7 @@ DEPART_S = 25               # efter genomgången: så länge innan utläggningen
 DEPART_EVERY_S = 900
 OFFER_STANDS_S = 300        # ett erbjudande till sjöss utan svar: så länge innan nästa
 OFFER_SEEN_S = 60           # så länge ska frågan ha stått för att räknas som ställd
+OFFER_COMES_S = 90          # … eller senare, när det väntat bakom ett larm (`Game.held`)
 ARRIVES_S = 8               # förslaget levereras några sekunder efter att det gjordes
 OFFERS_N = 6                # så många frågor ställs som mest, omtagningarna medräknade
 TOUR = "rundtur"
@@ -311,18 +312,23 @@ class HarborOfficer(Station):
             else:
                 self._tour_step()
             return
-        if not self.offers or self.now < self.offer_t or trials.active or self._starpom_leads() or self.game.active_suggestion() is not None \
-                or trials.trouble(self.now - CALM_S):
+        if trials.active:
+            self.offer_t = self.now + TRIAL_OFFER_S         # nästa fråga strax efter provet
+        if not self.offers or self.now < self.offer_t or trials.active or self._starpom_leads() or self.game.active_suggestion() is not None:
             return
         what = self.offers[0]
+        # det första uppdraget räknar själv larmen: ett besvarat grundråd är ingen fara för det
+        if trials.trouble(self.now - CALM_S, alarm_t=self.game.station(FirstMissionOfficer).alarm_t if what == FIRST else None):
+            return
         if what == TRIAL and not trials.ready():
             return
         if what == FIRST and not (may := self.game.station(FirstMissionOfficer).offer()):
             if may is None:
-                self.offers = self.offers[1:]       # staben har redan gett oss en annan order
+                self.offers = self.offers[1:]       # staben har redan gett oss en annan order, eller har inget lugnt uppdrag här nu
             return
         offer = {TOUR: "tour.offer", TRIAL: "trial.offer", FIRST: "first.offer"}[what]
-        if self.suggest(f"offer{self.offer_n}", offer, {"boat": self.game.scenario.boat_name, "sea": True}, order=what, cooldown=3600,
+        ice = {"ice": True} if what == FIRST and self.game.station(PassageStation).first_ice() else {}
+        if self.suggest(f"offer{self.offer_n}", offer, {"boat": self.game.scenario.boat_name, "sea": True, **ice}, order=what, cooldown=3600,
                         level=Level.LESSON):
             self.offers, self.offered, self.offer_n = self.offers[1:], (what, self.now), self.offer_n + 1
             # manöverprovet kommer efter rundturen: obesvarad står frågan kvar så länge förslaget gör det
@@ -337,12 +343,21 @@ class HarborOfficer(Station):
         if self.offered is None:
             return
         (what, t), sug = self.offered, self.game.active_suggestion()
-        if sug is not None and sug[0] == what and self.now - t < OFFER_SEEN_S or self.now - t < ARRIVES_S:
-            return
+        if sug is not None and sug[0] == what or self.now - t < ARRIVES_S:
+            return                  # så länge `ja` svarar på frågan väntar stabens första uppgift
+        if self.game.suggested_at.get(what, -1) < t and self.now - t < OFFER_COMES_S:
+            return                  # inte levererad än: ett larm går före
         self.offered = None
         if sug is not None and sug[0] != what and self.now - t < OFFER_SEEN_S and self.offer_n < OFFERS_N \
                 and self.game.last_command_t < t:
             self.offers, self.offer_t = (what, *self.offers), self.now + OFFER_SEEN_S
+
+    def put_back(self, advice: dict) -> None:
+        """Frågan nådde aldrig kaptenen, eller drogs tillbaka innan han svarat (läget ändrades): den ställs igen när det går."""
+        super().put_back(advice)
+        if self.offered is not None and advice["key"].startswith("offer") and self.offer_n < OFFERS_N:
+            what, self.offered = self.offered[0], None
+            self.offers, self.offer_t = (what, *self.offers), self.now + TRIAL_OFFER_S
 
     def _tour_step(self) -> None:
         stop, key = STOPS[self.stop], f"tour{self.stop}:{self.stop_t}"
