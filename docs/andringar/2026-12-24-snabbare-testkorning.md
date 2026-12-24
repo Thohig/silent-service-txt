@@ -11,3 +11,8 @@
   allt: regeln står på ett ställe (`urval.far_valja`), och jobbet `bevis` prövar den en gång till och blir rött om något saknas.
 - **Var:** `tests/urval.py`, `tests/beroenden.py`, `tests/ko.py`, `tests/ci.py`, `tests/tider.py`, `tests/conftest.py`, `tester.yml`.
 - **Tester:** `tests/test_urval.py`, `tests/test_ko.py`, `tests/test_tider.py`.
+- **Mätt i Actions:** längsta pytest-jobbet låg i snitt 57 % över medel före (sex körningar, 714–1037 s) och 34 % efter (fem körningar, 624–746 s).
+  Målet, 15 %, nås inte: löparna är 0,7–2 gånger olika snabba, och ett enda test (ett hav i 24 h) tar 5–11 min och går inte att dela utan att
+  kravet blir svagare. En hel svit tar 14–17 min (förut omkring 26, men då var kön längre). Oförändrad kod: 235 av 4 464 tester, 6 min. En
+  ändring i `sim/` kör i stort sett allt. Det som föll: 2 min.
+- **Provat med planterade fel:** ett test, en gren av fyra i kön, och ett fel i `kalibrering/orakel.py`: rött och rätt utpekat varje gång.
