@@ -47,6 +47,7 @@ ORD: dict[str, str] = {
     "spaning": "reconnaissance", "bevakning": "surveillance", "anfall": "attack",
 
     # --- översikten, tavlan och profilen -----------------------------------------------
+    "Bekräfta": "Confirm", "{}, rapportera läge, kurs och fart senast {}": "{}, report position, course and speed by {}",
     "Staben frågar": "Staff asks",
     "omplacera {}? svara staben ja eller staben nej": "relocate {}? answer staff yes or staff no",
     "Begäran": "Request",

@@ -30,6 +30,7 @@ class Headquarters:
     expects_report: bool = False
     standing: bool = False          # ordern kräver rapport vid varje sambandstillfälle (report_required)
     at_war: bool = False            # ordern eller ett telegram säger krig: inga fredsförbehåll
+    asks: bool = True               # falskt i haven med en epok: där avgör krigsskådeplatsens stab vad en konvoj leder till (`svaret.py`)
     recalled: bool = False          # hemkallade: bara kvittenser, ingen ny uppgift och ingen rapport väntas
     received: list[SentReport] = field(default_factory=list)
     queue: list[str] = field(default_factory=list)
@@ -79,7 +80,7 @@ class Headquarters:
         self.queue.append(f"FRÅN HUVUDSTABEN. ER RAPPORT NR {r.number} MOTTAGEN.")
         if self.recalled:
             return                  # på väg hem: kvittensen räcker
-        if r.convoy is not None and not self._asked_convoy and not self.at_war:
+        if r.convoy is not None and not self._asked_convoy and not self.at_war and self.asks:
             self._asked_convoy = True
             self.queue.append("FRÅN HUVUDSTABEN. FÖLJ KONVOJEN. RAPPORTERA KURS OCH FART VID "
                               "NÄSTA SAMBANDSTILLFÄLLE.")

@@ -278,6 +278,8 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `kaos.py` | scenarier, frön (kommaseparerade), minuter | kaosboten: slumpade, udda och felaktiga order (också `länsa`, `läns stopp`, `reparera …`), ja/nej/jest på förslagen, vyer varje minut; letar undantag, oifyllda fält, punktdecimaler, kurser utan tre siffror, NaN, sanningens id:n; flödet till `logs/kaos/` |
 | `spela_upp.py` | ett områdes sparfil från servern (huvudfilen, en kopia), `--fel N`, `--fore`, `--efter`, `--kor` | ingen bot: spelar upp rummets journal (kaptenernas order, in och ut, starpom, vila, nya båtar, takten) som servern; rapporterna per båt, sanningsloggen, världsoraklet; se Spela upp en spelares värld nedan |
 | `samarbete.py` | konvojen, avledningen eller vakten; `skede=`, `hav=`, `med=ja\|medbåt\|borta\|ensam`, `bot=`, `frön=` | två båtar får stabens fråga om ett gemensamt uppdrag: hur ofta det löses, båtarnas delar, förluster och jagade minuter (Gemensamma uppdrag) |
+| `rapporterna.py` | en del av `varld.py takt … medbatar=0,3` | hur många av spelarens rapporter som får en följd (RA1, RA2), när kaptenen får veta det och hur den slutar (Vad rapporterna leder till) |
+| `rapportens_vag.py` | hav, skeden, frön | en sann rapport om ett riktigt fartyg: finner medbåten som skickas målet, och hur nära kommer hon? |
 | `tillsammans.py` | `båtar=2`, `skede=`, `hav=`, `timmar=6`, `frön=`, `rot=KATALOG` | ja-botar i samma hav: förluster, råd per timme och tiden som jagad, också med en äldre version (`rot`) |
 | `sparprov.py` | `--fran COMMIT` (standard: den utlagda), `--timmar`, `--omrade`, `--behall` | ja-botar genom serverns område: den gamla versionen bygger områdenas sparfiler, koden här läser dem, spelar vidare med världsoraklet och startar lobbyn med dem; felkod 1 om något inte går. Krävs före varje utläggning av servern (`docs/SERVER.md` § 5) |
 | `utlaggningsprov.py` | `--sida URL`, `--commit SHA`, `--server VÄRD` eller `ws://127.0.0.1:8802`, `--vantar` | en bot i världen i ~30 s: efter en utläggning provar den klienten på Pages, serverns hälsa och områden, och går in, ger en order, loggar ut, kommer tillbaka och avbryter patrullen; felkod 1 om något inte går. Sist i `pages.yml` (`docs/SERVER.md` § 5) |
@@ -1086,6 +1088,34 @@ reglerna ställdes in (2026-12-24, åtta frön per ruta: små skillnader säger 
 I krig avslutades ingen fråga på 120 båttimmar, och siffrorna är desamma som före: staben frågar bara när båda är utan uppgift vid sambandstiden, inom 28 nm.
 I fred avslutades tre på 120 båttimmar (en löst, två utan svar i tid). Utan medbåtar är de gemensamma uppdragen alltså ovanliga. Plottet sade en gång att en
 ubåt kunde vara en av våra, och ingen båt såg en annan i ytläge, så lampan är bara provad i testerna.
+
+## Vad rapporterna leder till
+
+`matning_ci.py takt timmar=8 botar=ja frön=1-8 skede=fred,kris,krig medbatar=0,3` (2026-12-24, i Actions), utgångsläget b36b3c62 ⇒ med följderna. Per rad 24 spel;
+skedena delar frön, så spelen liknar varandra de första timmarna. "Av intresse": rapporten bar en konvoj, ett transportfartyg, en jagare, en patrullbåt eller en ubåt.
+
+| hav, medbåtar | uppgifter | dötid, median min | tid i luckor > 30 min | jagad | rapporter | av intresse | följd (alla sagda inom 1 h) |
+|---|---|---|---|---|---|---|---|
+| Karibien, 0 | 58 ⇒ 59 | 2,9 ⇒ 2,8 | 19 ⇒ 18 % | 40 ⇒ 41 % | 13 | 10 | 6 (5 frågor, 1 egen) |
+| Karibien, 3 | 59 ⇒ 59 | 3,5 ⇒ 3,5 | 20 ⇒ 20 % | 25 ⇒ 25 % | 8 | 6 | 4 (skickade) |
+| Clyde, 0 | 76 ⇒ 76 | 5,1 ⇒ 5,1 | 42 ⇒ 42 % | 14 ⇒ 14 % | 1 | 0 | 0 |
+| Clyde, 3 | 80 ⇒ 80 | 4,0 ⇒ 4,0 | 31 ⇒ 31 % | 21 ⇒ 21 % | 13 | 8 | 0 |
+| Barents, 0 | 88 ⇒ 89 | 5,5 ⇒ 5,5 | 45 ⇒ 43 % | 0 | 2 | 2 | 0 |
+| Barents, 3 | 85 ⇒ 85 | 5,0 ⇒ 5,0 | 41 ⇒ 41 % | 0 | 0 | 0 | 0 |
+| Norska havet, 0 | 65 ⇒ 65 | 3,0 ⇒ 3,0 | 19 ⇒ 18 % | 34 ⇒ 34 % | 25 | 25 | 7 (frågor) |
+| Norska havet, 3 | 68 ⇒ 68 | 3,3 ⇒ 3,3 | 19 ⇒ 19 % | 23 ⇒ 24 % | 19 | 16 | 4 (3 frågor, 1 skickad) |
+
+- 21 av 67 rapporter av intresse (31 %; 26 % av alla 81) fick en följd. Ja-boten sänder bara en full rapport på ungefär 19 h, så talen är små.
+- **Utan följd:** många av dem sade bara att båten jagats, eller bar en kontakt med för gammal lösning (> 30 min, i Clyde Polarisbåten efter 100–134 min). I
+  Barents var kaptenen ensam. Testerna visar att en färsk, god rapport ger en följd i alla fyra haven.
+- **Hur de slutade:** frågorna 14 utan svar och 1 öppen (ja-boten jagades, eller fick ingen ny lösning). De skickade: 3 fann inget, 2 svarade inte. Clyde och Barents mättes
+  före den sista ändringen (den tappade kontakten, nedan), som bara rör en båt med en order ur en rapport; där skickades ingen.
+
+`rapportens_vag.py`, Karibien och Norska havet, fred och krig: innan radion föreslog att rapportera ett nyss tappat mål fann medbåten det i 0 av 11, sedan i 1 av 14.
+Hon går i 8 knop mot jagare i 15, och i flera spel var hon inom 0,3–3 nm men jagades bort utan att hinna rapportera. Med högst en timmes väg till målet
+(`MEET_MAX_S`) 2 av 12 i fred, i stort sett samma spel: gränsen står kvar på två timmar.
+Efter granskningens rättelser (samma skript, frön 1–4): 1 av 16, som förut. Ett av spelen slutade innan följden var avgjord. Tabellen ovan är mätt
+före rättelserna och har inte körts om: tankfartygen räknades inte då, och två kaptener i samma hav mäts inte där.
 
 ## Siffrorna
 

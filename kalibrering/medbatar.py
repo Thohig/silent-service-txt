@@ -19,6 +19,7 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # repots rot
 import statistics
 from collections import Counter
 
+from kalibrering import rapporterna  # noqa: E402
 from server.medbatar import FIRST_S, GAP_S, REPLACE_S
 from sim import medbatar
 from sim.events import ReportDelivered, TelegramReceived
@@ -117,6 +118,7 @@ def report(rows: list[dict]) -> None:
                   f"{statistics.median(gaps) / 60:.0f} min, i luckor över 30 min {100 * sum(g for g in gaps if g > 1800) / sum(gaps):.0f} %; "
                   f"uppgifter {sum(r['given'] for r in mine)} ({', '.join(f'{k} {v}' for k, v in tasks.most_common())}), "
                   f"spelaren sänkte {sum(r['marks']['sunk_player'] for r in mine)}")
+            rapporterna.report(mine, h)
             if n:
                 m = [r["marks"] for r in mine]
                 kinds, ends = sum((Counter(x["kinds"]) for x in m), Counter()), sum((Counter(x["ends"]) for x in m), Counter())

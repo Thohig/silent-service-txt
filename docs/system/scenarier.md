@@ -939,6 +939,35 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - Undantaget från "aldrig samma mål åt två" gäller bara de två (`mates`). Utfallet står i `World.mission["coop"]`; mät med
     `kalibrering/samarbete.py`.
 
+- **Vad en rapport leder till** (RA1 och RA2, 2026-12-24; `sim/svaret.py`, `AnswerMixin` i `WorldTheatre`, bara med `World.epoch`): staben
+  läser spelarnas fulla rapporter och rapporter om en kontakt var 10:e s. Högst en följd per rapport, delat med de andra delarna genom
+  `sim/foljder.py` (`taken`, `note`; `World.mission["foljder"]`). Allt räknas ur det som sänts (`Sighting`): läget framräknat med den
+  rapporterade kursen och farten, aldrig ur sanningen. Är rapporten fel blir följden också fel. Medbåtarnas rapporter ger inga följder.
+  - **Vad staben bryr sig om:** konvoj, tankfartyg och transportfartyg först, sedan främmande ubåt, jagare och patrullbåt. Inte handelsfartyg, sovjetiska
+    båtar eller en ubåt som kan vara en av våra, inte det en båt redan har order om (`_known`), och inte samma mål en gång till inom 3 h.
+  - **En annan båt skickas** (god lösning; under isen räcker en osäker): en spelares båt utan uppdrag, annars en medbåt med ett lugnt uppdrag, som når målet
+    eller dess väg inom 2 h i 8 knop (`_meet`). Ordern går genast på långvåg. Konvojen och transporterna ska följas, i krig anfallas, jagaren
+    följas och ubåtens väg bevakas från en post. Uppgiften är en vanlig `Task` med `origin` (vem, rapportens nummer, målet, läge, kurs, fart, σ,
+    tid) och utan mål ur sanningen; `at` flyttas med kursen och farten. Den gäller 3 h, står inte still medan båten vilar, och högst en båt i timmen skickas för samma kaptens rapporter.
+  - **Den som rapporterade** får genast veta vilken båt som går, och sedan hur det gick: den andra båtens rapport om målet ("DET ÄR KONVOJEN NI
+    RAPPORTERADE. BRA ARBETE.", med läget till sjökortet), en sänkning när båten själv rapporterat den, att den inte fann målet, inte söker längre eller inte har svarat (tyst hela tiden: då säger staben bara det).
+    Tappar båten målet, till exempel för att den jagas bort, föreslår radion ändå rapporten i 30 min (`confirm._sought_kept`).
+    Staben säger aldrig att en båt är förlorad. En sänkning räknas bara om fartyget låg där det rapporterade målet kan vara (`near`); annars är
+    uppgiften inte löst, och staben säger att båten sänkte ett annat fartyg. En post som är över utan ubåten: "FANN INTE", om båten hört av sig.
+  - **Två lediga kaptener** får inte varandras mål: är den som rapporterade framme minst 20 min före den andra kaptenen får den målet själv
+    (`_closest`; en medbåt skickas ändå hellre), och den som själv rapporterat ett mål de senaste 10 min skickas inte till någon annans (`_own_find`).
+  - **Når ingen dit** och är båten som rapporterade ledig får den målet själv, inte en ubåt (`_take_it`), med order att
+    rapportera det igen om en halvtimme (`RadioMessage.again`). Har den ett uppdrag händer inget: ingen tas från
+    det han har. En rapport läses före valet av nästa uppdrag (`_report_unread`).
+  - **Följdfrågan** (osäker lösning): högst en per båt och 90 min, aldrig till den som var jagad eller har order att tiga (`QUIET`), inte under isen. Svaret
+    avgör: stämmer det får båten målet som nästa uppgift om den är ledig, annars skickas en annan, annars väntar det en timme på att båten
+    blir ledig. Var kontakten något annat, eller läget ett annat, skickas ingen. Inget svar på en timme: frågan faller. En
+    framräknad gammal lösning är inget svar: något måste ha hörts efter frågan (`Sighting.heard_t`). Samma beteckning ger ingen ny fråga på 3 h.
+    Får båten en order att tiga faller frågan (`_silenced`). En god rapport om samma mål, från en annan kapten eller från båten innan den hört frågan,
+    avgör den (`_replaces`): rapporten får sin vanliga följd, och den som hört frågan får veta att svaret inte behövs.
+  - Medbåten skjuter på en sådan order bara när inget av en spelares mål är inom skotthåll (`medbatar.weapons_free`), och lämnar anfallet om en
+    spelare får order om samma mål. Mät med `varld.py takt … medbatar=0,3` (`kalibrering/rapporterna.py`).
+
 - **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):
   världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). På servern sedan 7.7, och i menyn sedan H2.
   Mitten av det är svansens hav. Båtarna börjar i norra och östra halvan, kurs 225

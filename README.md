@@ -96,6 +96,10 @@ missing one of the staff's boats takes the other part, and if the other captain 
 Norwegian Sea you can also train against each other: the torpedo room loads practice torpedoes, and one that passes under the
 other's hull decides the exercise without harm.
 
+**What a report leads to:** report a convoy or an important ship with its course and speed and the staff may send another boat, a fellow
+captain or one of the staff's own. You are told which one, and later how it went. If the solution is uncertain the staff may ask you to confirm it within an
+hour: report the contact again. If it holds, the target may become your next task.
+
 **Signals:** you reach another captain in the same sea with ready-made signals, never free text: `signal B-59 need help`
 (also hunted, coming to you, convoy in sight, attacking, keep clear, done, thanks). By radio it is an ordinary transmission the enemy can
 take a bearing on, passed on by the staff at the other's next radio window, at most one every ten minutes to the same boat. If you meet on

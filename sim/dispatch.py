@@ -7,6 +7,7 @@ Huvudstaben (`headquarters.py`) och slutrapporten (`goals.py`) läser vad vi sä
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from .duellen import DUELS
@@ -131,7 +132,8 @@ def _convoy(k: Knowledge, now: int) -> ReportedConvoy | None:
     c = k.convoy
     if c is None:
         return None
-    x, y, course, speed = c.advance(now)
+    x, y, vx, vy = c.advance(now)
+    course, speed = math.degrees(math.atan2(vx, vy)) % 360, math.hypot(vx, vy)
     q = c.base.quality if c.base is not None else Quality.OSAKER
     return ReportedConvoy(x, y, course, speed, q, len(c.members), len(c.escorts))
 

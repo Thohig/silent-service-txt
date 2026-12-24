@@ -68,7 +68,8 @@ def give_way(theatre: WorldTheatre, world: World, a: Assignment) -> None:
     for bid, o in theatre.assignments.items():
         if o.task is None or o is a or not is_staff(world, bid) or theatre.mates(a.boat_id, bid):     # ett gemensamt uppdrag (KM2)
             continue
-        if o.task is a.task or not ships.isdisjoint(theatre._ship_ids(o.task)):
+        if o.task is a.task or not ships.isdisjoint(theatre._ship_ids(o.task)) \
+                or o.task.kind == "anfall" and theatre._sent_same(a.task, o.task):      # målet ur en rapport (RA1)
             theatre.take_back(world, o)
 
 
@@ -127,7 +128,7 @@ def weapons_free(theatre: WorldTheatre | None, world: World, boat_id: str) -> bo
         if o.task is a.task or not ships.isdisjoint(theatre._ship_ids(o.task)):
             return False
         # botkaptenen väljer målet ur plottet: är en spelares anfallsmål inom skotthåll kan det bli det
-        if o.task.kind == "anfall" and any(not v.sunk and distance(me.x, me.y, v.state.x, v.state.y) <= SHOT_NM for v in o.task.vessels):
+        if (o.task.kind == "anfall" or a.task.origin is not None) and any(not v.sunk and distance(me.x, me.y, v.state.x, v.state.y) <= SHOT_NM for v in o.task.vessels):
             return False
     return True
 

@@ -90,7 +90,7 @@ def test_a_target_another_boat_sank_is_no_solved_task(who, result, sunk):
     sea, games, th = _sea("karibien", seed=1)
     w, me, him = sea.world, games[0].boat, games[1].boat
     ships = [SimpleNamespace(id=f"K{n}", kind="transport", sunk=True) for n in range(4)]
-    task = SimpleNamespace(n=99, kind="anfall", name="konvoj 1", targets=ships, ais=[], result=None, at=None)
+    task = SimpleNamespace(n=99, kind="anfall", name="konvoj 1", targets=ships, ais=[], result=None, at=None, origin=None)
     a = th.assignment(me)
     a.n, a.task, a.told_t = 1, task, w.time
     for n, v in enumerate(task.targets):

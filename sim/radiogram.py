@@ -31,6 +31,10 @@ class RadioMessage:
     staff: tuple[tuple[str, bool, tuple[float, float, float, int] | None], ...] = ()
     ask: tuple[int, str, str, int] | None = None    # stabens fråga om ett gemensamt uppdrag (KM2): (numret, båten, slaget, senast)
     ask_over: bool = False              # frågan om det gemensamma uppdraget gäller inte längre: radion väntar inte på kaptenens svar
+    confirm: tuple[str, str, int] | None = None     # stabens följdfråga (RA2): (beteckningen eller "", målet, senast)
+    confirm_over: bool = False          # en annan båt har bekräftat kontakten: radion väntar inte på vårt svar
+    # ordern gäller ett mål någon redan rapporterat (RA1): en kontakt från före ordern räknas, och rapporten väntas tidigast så här långt efter den (s)
+    again: int | None = None
     signal: tuple[str, str] | None = None           # en färdig signal från en annan båt (KM3): (namnet, orden)
     world: FleetWord | None = None      # världens läge och båtarna i andra hav (V3): till världskartan
 

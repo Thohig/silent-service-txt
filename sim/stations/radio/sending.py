@@ -396,13 +396,15 @@ class SendingMixin:
         post, follow = "bevakning" in k.order_tasks, "följ" in k.order_tasks
         if post and (not self._on_post() or self._post_reported()):
             return None                     # en rapport på vägen dit räknas inte: staben vill ha den från posten
+        if self._too_soon_again():
+            return None
         for tr in k.tracks.values():
             sol = tr.solution
             trader = post and "handelsfartyg" in tr.classification
-            if not tr.held or tr.benign and not trader or tr.friendly or sol is None or sol.quality < Quality.OSAKER:
+            if not tr.held and not self._sought_kept(tr) or tr.benign and not trader or tr.friendly or sol is None or sol.quality < Quality.OSAKER:
                 continue
             if follow and not any(w in tr.classification for w in ("jagare", "patrull", "ubåt")) \
-                    or tr.first_t < k.order_tasks_t and not follow and not post:
+                    or tr.first_t < k.order_tasks_t and not follow and not post and self._again is None:
                 continue
             if self.scouting() and not any(self._of_the_force(c, sol.range_sigma) for c in contacts_of(k, tr.designation)):
                 continue
@@ -494,7 +496,7 @@ class SendingMixin:
             self._decoy_report_advice()
             return
         best = self._task_target()
-        kept = self._kept_force() if best is None and self.tx_done_t is None else ()
+        kept = self._kept_force() if best is None and self.tx_done_t is None and not self._too_soon_again() else ()
         if kept:
             best = (kept[0].designation, kept[0].quality)
         if best is None:
