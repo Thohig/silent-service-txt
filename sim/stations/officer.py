@@ -421,6 +421,8 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
             return True     # mycket stark radar nyss: masterna syns (fixen tas mot botten i stället)
         if not self.game.knowledge.hunted(self.now) or self.own.sys.smoke >= SMOKE_MUST_VENT:
             return False
+        if self._slow_holds(order):
+            return True     # kaptenen saktade medan rådet låg i kön, eller medan det stod
         from ..orders import split_orders
         from .engineering import Ventilate
         from .navigation.common import GoToOpening, SetDepth, TakeFix

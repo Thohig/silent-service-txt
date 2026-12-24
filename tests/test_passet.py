@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 
 from passet import WAYS, pass_game  # noqa: E402
 
+from sim.advice import Level  # noqa: E402
 from sim.area import AREAS  # noqa: E402
 from sim.enemy import DestroyerAI  # noqa: E402
 from sim.events import ChargeHeard, HuntSigns, ReportDelivered  # noqa: E402
@@ -21,8 +22,10 @@ from sim.passteatern import ECHO_ERR_NM, FAST_KN, KEEP_TRACK_S, LINES, REACT_S, 
 from sim.sea import Sea  # noqa: E402
 from sim.stations.engineering import EngineeringStation  # noqa: E402
 from sim.reports import Quality  # noqa: E402
+from sim.stations.navigation import NavigationStation  # noqa: E402
 from sim.stations.officer import OfficerStation  # noqa: E402
 from sim.stations.passage import LOUD_KN, LOUD_S, PASS_RUN_KN, PassageStation  # noqa: E402
+from sim.stations.sonar_room import SonarRoom  # noqa: E402
 
 KEYS = [(k, w) for k in WAYS for w in WAYS[k]]
 
@@ -594,3 +597,64 @@ def test_a_pass_saved_before_the_rule_goes_on():
     for _ in range(1200):
         g.tick()
     assert th.heard[g.boat.id].told_t is not None
+
+
+def _slowed_hunt(ordered_depth=100.0, course=180.0, ping=0.0):
+    """De har oss i passet, och vi har nyss gått 22 knop. Sonar hör pingen i bäringen `ping`."""
+    g = pass_game("giuk", 1, phase="krig")
+    st = g.boat.state
+    st.depth = st.ordered_depth = ordered_depth
+    st.course = st.ordered_course = course
+    st.speed = st.ordered_speed = 22.0
+    g.station(PassageStation).loud = (g.now, 22)
+    g.station(SonarRoom)._pings["S-1"] = {"last": g.now, "bearing": ping, "rl": 150.0}
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    return g, g.station(OfficerStation), st
+
+
+@pytest.mark.parametrize("where", ["kön", "obesvarat"])
+def test_an_advice_to_run_is_not_given_when_the_captain_slows_before_he_hears_it(where):
+    """Giuk frö 1–6: rådet räknades ut när jakten började, kaptenen sade "fart 5", och 4–13 s senare kom "turbin, fart 10"."""
+    g, off, st = _slowed_hunt()
+    said, order = heard(g), "djup 220, turbin, fart 10"
+    assert not off.vetoes(order)
+    assert off.suggest("shake", "off.suggest.shake", {"depth": 220.0, "speed": 10}, order=order, cooldown=600, level=Level.ESCAPE)
+    r = next(r for r in g.queue.queued() if r.type == "off.suggest.shake")
+    if where == "obesvarat":
+        g.queue.drop(lambda q: q is r)
+        g._deliver(r)
+        assert g.active_suggestion()[0] == order
+    said.clear()
+    g.command("fart 5")
+    assert off.vetoes(order) and not off.vetoes("djup 220, skenmål") and not off.vetoes("fart 6")
+    for _ in range(40):
+        g.bus.publish(HuntSigns(g.now, "ping"))
+        g.tick()
+    orders = [r.data["order"] for r in said if r.type == "off.suggest.shake"]
+    assert orders and not any("fart" in o for o in orders)
+    assert any("djup" in o or "kurs" in o for o in orders)
+    g.bus.publish(ChargeHeard(g.now, True, Quality.GOD, True, "sonar", 90.0))
+    assert not off.vetoes(order)                            # laddningarna nära: bort från platsen
+
+
+def test_deep_enough_and_slow_the_advice_is_a_course_away_from_the_pinger(monkeypatch):
+    """Giuk frö 4: djupare gick inte och farten ströks, och de hade oss i tolv minuter utan ett råd."""
+    import sim.en.fras_befal as en
+    from sim import phrases
+    g, off, st = _slowed_hunt(course=20.0)
+    st.ordered_speed = 5.0
+    eng, nav = g.station(EngineeringStation), g.station(NavigationStation)
+    monkeypatch.setattr(eng, "sprint", lambda **_: {"speed": 9, "depth": 100.0, "depth_ok": True})
+    monkeypatch.setattr(nav, "course_safe", lambda c: True)
+    monkeypatch.setattr(nav, "chart_ahead", lambda c: (1000.0, 1.0))
+    order, data = off._shake_plan(None)
+    assert order == "kurs 180" and data["course"] == 180 and data["depth"] is None
+    assert "kurs 180" in phrases.PHRASES["off.suggest.shake"](data) and "course 180" in en._shake(data)
+    assert "курс" in phrases.RU_PHRASES["off.suggest.shake"](data)
+    monkeypatch.setattr(nav, "chart_ahead", lambda c: (60.0 if c == 180 else 1000.0, 1.0))
+    assert off._shake_plan(None)[0] == "kurs 210"           # för grunt rakt bort
+    st.ordered_course = 200.0
+    assert off._shake_plan(None) is None                    # redan på väg bort, djupt och sakta
+    st.ordered_course = 20.0
+    g.station(SonarRoom)._pings.clear()
+    assert off._shake_plan(None) is None                    # ingen ping att gå bort från

@@ -84,6 +84,7 @@ PING_DOUBLE_DB = 2.0        # nytt datum, på samma nivå och bäring: två ping
 # på 230 dB når hit på ~8 nm (~5,5 nm genom skiktet). Svagare pingar i snabb takt jagar något
 # långt bort: sonar säger det, men inget stridslarm (HuntSigns) och inget förslag om att undvika.
 SLOW_AFTER_BACK_S = 1800        # sonar föreslog den gamla farten igen: så länge ber den inte om låg fart
+PINGER_FRESH_S = 120         # så färsk ping räcker för bäringen bort från pingaren (`pinger_bearing`)
 PING_NEAR_RL = 142.0
 # Styrkan som avstånd (spaningen, `ping_within`): med skiktets avdrag är pingaren inom så här många sjömil (nm, dB). Mätt 2026-12-24
 # (3 700 pingar från jagare, Norska havet och Karibien i krig): 142 dB under skiktet 3,6–4,5 nm, 148 dB 2,0–2,6; över skiktet sju dB till.
@@ -1484,6 +1485,11 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         säger det också när plottets lösning just börjat om."""
         db = dict(PING_RANGE_DB)[nm]
         return any(self.now - t < seconds and level >= db for t, level in self._ping_levels)
+
+    def pinger_bearing(self) -> float | None:
+        """Bäringen till den starkaste pingaren de senaste två minuterna, None om ingen hörs."""
+        heard = [p for p in self._pings.values() if p["last"] is not None and self.now - p["last"] <= PINGER_FRESH_S and "bearing" in p]
+        return max(heard, key=lambda p: p.get("rl", 0.0))["bearing"] if heard else None
 
     def _call_evade(self, cause: str) -> None:
         """De har oss: vakthavande väger sonars djup mot maskins fart och ger ett råd (`stations/evasion.py`)."""

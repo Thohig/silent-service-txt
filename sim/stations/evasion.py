@@ -13,6 +13,8 @@ from __future__ import annotations
 from .. import phrases
 from .. import russian as R
 from ..advice import EVASIONS, EVERYTHING, HOLD_S, SHALLOW, Concern, Level, MastRisk, differs
+from ..fmt import fmt_course
+from ..geo import angle_diff
 from .base import Proposal
 
 CALL_S = 60                 # så länge gäller det sonar hörde som skäl för ett råd
@@ -20,6 +22,7 @@ PING_COOLDOWN_S = 300
 CHARGES_COOLDOWN_S = 60     # plask: nytt djup, som sonars råd förut
 RUN_COOLDOWN_S = 600
 SLOW_KN = 6                 # bombade i den farten eller lägre (språnget börjar över den): bort från platsen (`_bombed_slow`) …
+AWAY_DEG = 60               # så nära rakt bort från den som pingar räcker: ingen ny kurs (`_away_course`)
 SLOW_COOLDOWN_S = 300       # … igen först så här långt efter
 TORPEDO_SILENT_S = 60       # torpeden ohörd så länge, medan larmet gäller (döda sektorn): laddningar får ett råd om djupet
 
@@ -59,6 +62,8 @@ class EvasionMixin:
         charges = fresh and cause == "charges"
         if not charges and not slow and order == self._shake_order and now - last < RUN_COOLDOWN_S:
             return              # samma råd, och kaptenen valde något annat: igen först när laddningarna faller, eller efter en stund
+        if not charges and "course" in data and "kurs" in self._shake_order and now - last < RUN_COOLDOWN_S:
+            return              # kursen bort är redan föreslagen, med skenmålet
         if self.suggest("shake_run" if run_now else "shake_slow" if slow else "shake_charges" if charges else "shake_ping" if fresh else "shake", "off.suggest.shake", data,
                         order=order, alarm=fresh or run_now or slow, level=Level.ESCAPE,
                         cooldown=CHARGES_COOLDOWN_S if charges else SLOW_COOLDOWN_S if slow else PING_COOLDOWN_S if fresh else RUN_COOLDOWN_S):
@@ -124,24 +129,55 @@ class EvasionMixin:
                 depth = self.dive_depth(round(last))
         if torpedo:
             run = None
-        elif run is not None and cause != "charges" and not self._bombed_slow() and self._slowed_down(run["speed"]):
+        held = False
+        if not torpedo and run is not None and cause != "charges" and not self._bombed_slow() and self._slowed_down(run["speed"]):
             depth = depth if depth is not None else None if run["depth_ok"] else run["depth"]
-            run = None              # kaptenen har saktat för att de hörde farten: djupet, inte fortare igen
-        elif run is None and hunted and self._bombed_slow():
+            run, held = None, True  # kaptenen har saktat för att de hörde farten: djupet, inte fortare igen
+        elif not torpedo and run is None and hunted and self._bombed_slow():
             run = eng.slip_away(depth if depth is not None else self.own.state.ordered_depth)
-        if depth is None and run is None:
+        course = self._away_course() if held and depth is None else None
+        if depth is None and run is None and course is None:
             return None
-        parts = [f"djup {depth:.0f}"] if depth is not None else []
+        parts = ([f"djup {depth:.0f}"] if depth is not None else []) + ([f"kurs {course:03d}"] if course is not None else [])
         data = {"depth": depth, "cause": cause, "pinged": k.hunt_t <= k.pinged_t or self.now - k.pinged_t <= 300}
         if run is not None:
             parts += ["turbin", f"fart {run['speed']}"]
             data["speed"] = run["speed"]
+        if course is not None:
+            data["course"] = course
         return ", ".join(parts), data
 
     def _slowed_down(self, speed: int) -> bool:
         """Har kaptenen i ett pass saktat under det språnget vill ha, efter farten som starpom säger att de hörde?"""
         from .passage import PassageStation
         return self.own.state.ordered_speed < speed and self.game.station(PassageStation).was_loud()
+
+    def _slow_holds(self, order: str) -> bool:
+        """Skulle rådet få den som saktat i passet att gå fortare igen (`_slowed_down`)? Rådet räknades kanske ut innan han saktade och låg i
+        kön. Inte när laddningarna nyss föll (då gäller farten bort från platsen) eller en torped går."""
+        from ..orders import split_orders
+        from .navigation.common import SetSpeed
+        k, (t, cause) = self.game.knowledge, self._sonar().evade_call
+        if k.torpedo_alarm(self.now) or cause == "charges" and self.now - t <= CALL_S or self._bombed_slow():
+            return False
+        orders = (self.game.registry.parse(p) for p in split_orders(order))
+        return any(isinstance(o, SetSpeed) and not o.astern and o.speed > SLOW_KN and self._slowed_down(o.speed) for o in orders)
+
+    def _away_course(self) -> int | None:
+        """Kursen bort från den som pingar, i hela tiotal: det starpom säger, när vi redan är djupt nog och ska hålla farten nere. None när
+        vi redan går ditåt, eller när kortet är för grunt för djupet åt det hållet."""
+        nav, st, bearing = self._nav(), self.own.state, self._sonar().pinger_bearing()
+        if bearing is None or st.ordered_course is None or nav.vak is not None:
+            return None
+        away = bearing + 180
+        if abs(angle_diff(away, st.ordered_course)) <= AWAY_DEG:
+            return None
+        for off in (0, 30, -30, 60, -60):
+            c = round((away + off) / 10) * 10 % 360
+            ahead = nav.chart_ahead(c)
+            if nav.course_safe(c) and (ahead is None or nav._over(ahead[0]) >= st.ordered_depth):
+                return c
+        return None
 
     def down_depth(self, want: int) -> int | None:
         """Undan radarn eller flyget medan rådet undan jakten står obesvarat: samma djup som det, inte "djup 60"."""
@@ -185,7 +221,7 @@ class EvasionMixin:
 
 def _shake(d: dict) -> str:
     parts = (["skenmål"] if d.get("decoy") else []) + ([f"djup {d['depth']:.0f}"] if d.get("depth") is not None else []) + \
-        (["turbin", f"fart {d['speed']}"] if d.get("speed") else [])
+        ([f"kurs {fmt_course(d['course'])}"] if d.get("course") is not None else []) + (["turbin", f"fart {d['speed']}"] if d.get("speed") else [])
     what = " och ".join(x for x in (", ".join(parts[:-1]), parts[-1]) if x)
     if d.get("cause") == "charges":
         return f"Kapten, vakthavande. Laddningar i vattnet! Föreslår {what}, så att de är inställda på fel djup."
@@ -196,7 +232,7 @@ def _shake(d: dict) -> str:
 
 def _shake_ru(d: dict) -> str:
     parts = ([f"глубину {R.count(d['depth'], R.METER)}"] if d.get("depth") is not None else []) + \
-        ([f"турбину и ход {R.count(d['speed'], R.KNOT)}"] if d.get("speed") else []) + \
+        ([f"курс {R.course(d['course'])}"] if d.get("course") is not None else []) + ([f"турбину и ход {R.count(d['speed'], R.KNOT)}"] if d.get("speed") else []) + \
         (["имитатор"] if d.get("decoy") else [])
     why = "Бомбы в воде!" if d.get("cause") == "charges" else \
         "Нас держат гидролокатором." if d.get("pinged", True) else "Нас держат."

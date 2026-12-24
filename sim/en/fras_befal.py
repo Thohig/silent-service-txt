@@ -481,7 +481,7 @@ ALERT = {
 # --- undanmanövern, svansen och duellen (`stations/evasion.py`, `tail.py`, `duel.py`) -----
 def _shake(d: dict) -> str:
     parts = (["a decoy"] if d.get("decoy") else []) + ([f"depth {d['depth']:.0f}"] if d.get("depth") is not None else []) + \
-        (["turbine", f"speed {d['speed']}"] if d.get("speed") else [])
+        ([f"course {fmt_course(d['course'])}"] if d.get("course") is not None else []) + (["turbine", f"speed {d['speed']}"] if d.get("speed") else [])
     what = " and ".join(x for x in (", ".join(parts[:-1]), parts[-1]) if x)
     if d.get("cause") == "charges":
         return f"Captain, officer of the watch. Charges in the water! Recommend {what}, so they're set for the wrong depth."
