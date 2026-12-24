@@ -528,10 +528,11 @@ class EngineeringStation(Station):
 
     def _speed_back(self) -> tuple[str, dict] | None:
         """Farten igen när framdrivningen orkar, om skadan sänkte den och inte kaptenen: båten låg annars kvar i 1,5 knop i timmar. Med ett
-        hot i plottet det elmotorn ger, annars turbinen, aldrig så att propellern kaviterar."""
+        hot i plottet det elmotorn ger, annars turbinen, aldrig så att propellern kaviterar.
+        Ligger vi still på kaptenens order (`ligg still`) är farten hans."""
         own, st, k = self.own, self.own.state, self.game.knowledge
         if self._cut_kn is None or st.ordered_speed >= STUCK_KN or st.ordered_astern or own.sys.on_bottom or own.sys.settle or \
-                k.hunted(self.now) or not self._hunt_quiet():
+                own.sys.trim.hover or k.hunted(self.now) or not self._hunt_quiet():
             return None
         from .navigation import NavigationStation
         if self.game.station(NavigationStation).vak is not None:
