@@ -5,12 +5,13 @@ spelar. Bara den tiden räknas: medan starpom för båten går den som vanligt, 
 
 - **Uppdrag som bara gäller den egna båten** (`PAUSED`): för varje steg båten vilar flyttas fristen lika långt (`_rest_task`:
   `Assignment.rested_s`, och `Task.t_done`), högst till havets slut. `told_t` rörs inte: det båten sänt och fotograferat före vilan
-  räknas ur den, och slutrapporten säger när ordern gavs. En vila till, eller en omstart av servern mitt i, lägger bara till.
-- **Mål som rör sig** väntar inte. Inspelningen hör dit: fristen är Polarisbåtens passage. Det första uppdragets fartyg
-  (`forsta.py`) också: det går förbi, och kaptenen kan be om uppdraget igen (`första uppdraget`). Gemensamma uppdrag och övningsduellen
+  räknas ur den, och slutrapporten säger när ordern gavs. Platsen hålls inte åt båten (`busy_places`): de som spelar
+  går före. En vila till, eller en omstart av servern mitt i, lägger bara till.
+- **Mål som rör sig** väntar inte. Inspelningen hör dit: fristen är Polarisbåtens passage. Gemensamma uppdrag och övningsduellen
   också: där får kamraten inte vänta på en vilande båt.
-- **Väckningen** (`woken`, ur `Sea.wake`): är målet borta, eller tiden slut, är uppdraget `BROKEN` (aldrig "missad"), och staben ger
-  ett nytt så snart starpom lämnat över (`Assignment.entry`, `PassageStation.back`). Annars säger starpom fristen som gäller nu.
+- **Väckningen** (`woken`, ur `Sea.wake`): är målet borta, eller tiden slut, är uppdraget `BROKEN` (aldrig "missad"; "borta" om en
+  annan båt sänkte målet), och staben ger ett nytt så snart starpom lämnat över (`Assignment.entry`,
+  `PassageStation.back`). Annars säger starpom fristen som gäller nu.
 """
 from __future__ import annotations
 
@@ -51,15 +52,16 @@ class RestTaskMixin:
         p = self._pair_of(boat_id)
         return p is not None and p.tasks.get(boat_id) == t.n
 
-    def _due(self, a: Assignment) -> int | None:
-        """När fristen går ut (simtid), så som uppdraget avgörs (`_judge_for`, `_judge_own`, `norska.py`, `samarbete.py`)."""
-        from .forsta import FIRST, FIRST_MAX_S
+    def _due(self, a: Assignment, shot: bool = False) -> int | None:
+        """När fristen går ut (simtid), så som uppdraget avgörs (`_judge_for`, `_judge_own`, `norska.py`, `samarbete.py`).
+        `shot`: båten har fotograferat fraktfartyget (`_freight_shot`)."""
         from .norska import DUEL_MAX_S, TAIL_MAX_S
         from .samarbete import DECOY, DECOY_MAX_S, SPOT, SPOT_MAX_S
         from .uppdrag import (
             FOLLOW,
             FOLLOW_MAX_S,
             FREIGHT,
+            FREIGHT_GONE_S,
             FREIGHT_MAX_S,
             HUNT_MAX_S,
             HUNTED,
@@ -76,8 +78,8 @@ class RestTaskMixin:
         if t.kind == ICE:
             return t.t_done - ICE_GRACE_S
         span = {"foto": FOTO_MAX_S, "spaning": TASK_MAX_S, "anfall": TASK_MAX_S, FOLLOW: FOLLOW_MAX_S, LINE: LINE_MAX_S,
-                FREIGHT: FREIGHT_MAX_S, HUNTED: HUNT_MAX_S, POST: POST_MAX_S, TAIL: TAIL_MAX_S, DUEL: DUEL_MAX_S,
-                SPOT: SPOT_MAX_S, DECOY: DECOY_MAX_S, FIRST: FIRST_MAX_S}.get(t.kind)
+                FREIGHT: FREIGHT_MAX_S if shot else FREIGHT_GONE_S, HUNTED: HUNT_MAX_S, POST: POST_MAX_S, TAIL: TAIL_MAX_S,
+                DUEL: DUEL_MAX_S, SPOT: SPOT_MAX_S, DECOY: DECOY_MAX_S, FIRST: FIRST_MAX_S}.get(t.kind)
         if span is None:
             return None
         due = a.told_t + a.rested_s + span
@@ -100,18 +102,20 @@ class RestTaskMixin:
         a = self.assignment(boat)
         if world.epoch is None or a.task is None or a.told_t is None or a.task.kind == EXERCISE:
             return None
+        from .uppdrag import FREIGHT
         t, word = a.task, {"n": a.n, "kind": a.task.kind}
         why = self._lost(world, boat, a)
         if why is None:                     # det som är gjort räknas, och "missad" blir det aldrig för att kaptenen var borta
             self._judge_for(world, boat, a)
             if a.task is t:
-                due = self._due(a)
+                due = self._due(a, t.kind == FREIGHT and bool(self._freight_shot(world, a)))
                 return {**word, "due": due, "place": self._paused(boat.id, a)} if due is not None else None
-            if a.done[-1]["result"] != "missad":
+            if a.done[-1]["result"] not in ("missad", "borta"):
                 return None
             why = "target"
-            a.done[-1]["result"] = BROKEN   # samma post som i `mission["war_tasks"]`
-            t.result = BROKEN if t.result == "missad" else t.result
+            if a.done[-1]["result"] == "missad":    # "borta": en annan båt sänkte målet, och det står kvar i slutrapporten
+                a.done[-1]["result"] = BROKEN       # samma post som i `mission["war_tasks"]`
+                t.result = BROKEN if t.result == "missad" else t.result
         else:
             self._resolve_for(world, a, BROKEN)
         new = not (a.recalled or a.recall_queued or a.transfer is not None or a.bound is not None or self.world_ending
@@ -141,11 +145,12 @@ class RestTaskMixin:
             return None                     # avgörs som vanligt
         if t.result == "borta":
             return "target"
-        if not self._paused(boat.id, a) and (due := self._due(a)) is not None and due - now < REST_LEFT_S:
+        shot = t.kind == FREIGHT and bool(self._freight_shot(world, a))
+        if not self._paused(boat.id, a) and (due := self._due(a, shot)) is not None and due - now < REST_LEFT_S:
             return "time" if t.kind == LINE else "target"
         if t.kind == FOLLOW and (near is None or near > FOLLOW_LOST_NM):
             return "target"
-        if t.kind == FREIGHT and any(p["boat"] == boat.id and p["t"] >= a.told_t for p in world.mission.get("ship_photos", [])):
+        if shot:
             return None                     # bilden är tagen: bara rapporten är kvar
         if t.kind in ("anfall", "spaning", FREIGHT) and self._reach(world, t, (o.x, o.y), now, REST_REACH_S) is None:
             return "target"

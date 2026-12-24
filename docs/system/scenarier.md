@@ -779,13 +779,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
 - **Uppdraget och vilan** (L8, 2026-12-24; `sim/vilan.py`, `RestTaskMixin` i `TaskingMixin`; bara med `World.epoch`): förut löpte fristen medan båten
   vilade (`Sea.rest`), och ett foto kunde bli "missad" 30 s efter väckningen.
   - *Bara den egna båten* (`foto`, `spaning`, `råken`, `bevakning`, `fyrar`): fristen flyttas lika långt som båten vilar, högst till havets slut
-    (`Assignment.rested_s`, `Task.t_done`; `told_t` rörs inte, så det båten gjort före vilan räknas). Starpom säger den nya fristen när han lämnar över, och
-    under isen har navigatören samma. Tiden då starpom för båten räknas som vanligt. Fyrarna gäller bara så länge det är mörkt, `råken` bara om det finns en
-    råk kvar vid platsen, och `spaning` bara om styrkan går att nå.
+    (`Assignment.rested_s`, `Task.t_done`; `told_t` rörs inte, så det båten gjort före vilan räknas). Platsen hålls inte så länge (`busy_places`
+    hoppar över båtar som vilar): annars fick de som spelar inga uppdrag i Barents. Starpom säger den nya fristen när han lämnar över,
+    och under isen har navigatören samma. Tiden då starpom för båten räknas som vanligt. Fyrarna gäller bara så länge det är mörkt,
+    `råken` bara om det finns en råk kvar vid platsen, och `spaning` bara om styrkan går att nå.
   - *Mål som rör sig* (konvojen, fraktfartyget, `följ`, linjen, jagarna, svansen, duellen, och `inspelning`, vars frist är Polarisbåtens passage): ingen
-    paus. Går målet inte att nå, eller är mindre än 30 min kvar, är uppdraget `avbruten` i slutrapporten (aldrig "missad", och aldrig "undkom" för att
-    skuggaren tappade en båt som vilade). Starpom säger det, och staben ger ett nytt 45 s efter (`PassageStation.AGAIN_S`), utom åt den som är
-    hemkallad eller på väg till ett annat hav.
+    paus. Fraktfartygets frist är 2 h utan foto och 3 h med (`_freight_shot`). Går målet inte att nå, eller är mindre än
+    30 min kvar, är uppdraget `avbruten` i slutrapporten (aldrig "missad", och aldrig "undkom" för att skuggaren tappade en båt som vilade), eller `borta` om en annan båt sänkte målet. Starpom säger det, och staben ger ett nytt 45 s efter
+    (`PassageStation.AGAIN_S`), utom åt den som är hemkallad eller på väg till ett annat hav.
   - *Gemensamma uppdrag och övningsduellen:* som förut, kamraten väntar inte på en vilande båt. Tester: `tests/test_vilouppdrag.py`.
 - **Karibiens uppdrag** (9.3, 2026-12-23; `sim/uppdrag.py`, ombord `sim/stations/freighter.py`): tre egna slag utöver 9.2:s, i tur
   och ordning med dem (det som var längst sedan först, `_given_n`).
