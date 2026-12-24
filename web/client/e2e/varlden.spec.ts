@@ -51,7 +51,8 @@ test("webbläsaren nekar sidan sitt minne: menyn säger det, och havet går att 
       Object.defineProperty(window, namn, { get() { throw new DOMException("Access is denied for this document.", "SecurityError"); } });
     }
   });
-  await page.goto(sida);
+  // servern utan gränser: den andra släpper in tre nya spelare i timmen från samma adress, och de andra proven tar dem
+  await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
   await page.keyboard.press("Escape");                       // inledningen: den här webbläsaren minns inte att den är läst
   await expect(page.locator(".fel")).toContainText("Webbläsaren låter inte sidan spara något");
   await haven(page);
