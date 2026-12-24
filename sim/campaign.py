@@ -1369,8 +1369,9 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, Theatre):
         news, self.subs.news = self.subs.news, []
         friends = self._friend_boats(world)
         unheard = self.unheard_boats(world)
+        first = self._relayed                           # rapporterna från och med den är nya
         relay = self._relay(world, friends)
-        pictured = self._picture_step(world, relay)     # de som blev en lägesbild sägs i den (RA3)
+        pictured = self._picture_step(world, friends, first)      # de som blev en lägesbild sägs i den (RA3)
         self._read_requests(world)
         self._read_task_requests(world)
         self._read_signals(world)
@@ -1470,21 +1471,24 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, Theatre):
             if (cv := r.convoy) is not None:
                 out.append(FriendReport(bid, r.t, "KONVOJ", cv.x, cv.y, cv.course, cv.speed))
                 continue
-            for c in r.contacts:
-                word = next((w for k, w in FRIEND_REPORT_WORDS if k in c.classification), None)
-                age = max(0, r.t - c.t)
-                if word is None or "sovjetisk" in c.classification or age > FRIEND_CONTACT_MAX_S:
-                    continue
-                run, a = (c.speed or 0.0) * age / 3600.0, math.radians(c.course or 0.0)
-                x, y = c.x + run * math.sin(a), c.y + run * math.cos(a)
-                sig = FRIEND_REPORT_SIGMA_NM + FRIEND_REPORT_DRIFT_KN * age / 3600.0
-                if word == "UBÅT" and not any(w in c.classification for w in FOREIGN_SUBS) \
-                        and self._may_be_ours(world, [b for b in friends if b != bid], x, y, sig):
-                    continue
-                out.append(FriendReport(bid, r.t, word, x, y, c.course, c.speed, sig))
-                break
+            if (first := next((f for c in r.contacts if (f := self._relayed_contact(world, friends, bid, r.t, c)) is not None), None)) is not None:
+                out.append(first)
         self._relayed = n
         return out
+
+    def _relayed_contact(self, world: World, friends: list[str], bid: str, t: int, c) -> FriendReport | None:
+        """En kontakt i en rapport sänd vid t, så som staben för den vidare, eller None: den kan inte vara fiendens, eller är för gammal."""
+        word = next((w for k, w in FRIEND_REPORT_WORDS if k in c.classification), None)
+        age = max(0, t - c.t)
+        if word is None or "sovjetisk" in c.classification or age > FRIEND_CONTACT_MAX_S:
+            return None
+        run, a = (c.speed or 0.0) * age / 3600.0, math.radians(c.course or 0.0)
+        x, y = c.x + run * math.sin(a), c.y + run * math.cos(a)
+        sig = FRIEND_REPORT_SIGMA_NM + FRIEND_REPORT_DRIFT_KN * age / 3600.0
+        if word == "UBÅT" and not any(w in c.classification for w in FOREIGN_SUBS) \
+                and self._may_be_ours(world, [b for b in friends if b != bid], x, y, sig):
+            return None
+        return FriendReport(bid, t, word, x, y, c.course, c.speed, sig)
 
     def _may_be_ours(self, world: World, friends: list[str], x: float, y: float, sig: float) -> bool:
         """Kan ubåten på (x, y) vara en av våra, så långt staben vet: en annan spelares båt (stabens bild av den,

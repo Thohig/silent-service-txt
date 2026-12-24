@@ -148,4 +148,4 @@ def test_the_picture_is_saved_and_nothing_happens_without_an_epoch():
     assert t2.picture.areas == th.picture.areas
     assert any("LÄGESBILD" in m.text for m in t2.pending(again.world, again.boat))
     w.epoch = None
-    assert th._picture_step(w, [FriendReport(c.id, w.time, "JAGARE", 20.0, 20.0)]) == []
+    assert th._picture_step(w, [c.id], 0) == []
