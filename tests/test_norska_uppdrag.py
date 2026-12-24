@@ -339,6 +339,24 @@ def test_no_exercise_in_war():
     assert th._exercise_task(sea.world, games[0].boat, th.assignment(games[0].boat)) is None
 
 
+def test_no_exercise_with_a_captain_whom_the_staff_has_asked_about_a_mission_together():
+    """Tre båtar: A och B har stabens fråga (`Pair`) när C får sitt uppdrag. Fick A övningen blev det inget av löftet till B."""
+    from sim.samarbete import GUARD, Pair
+    sea, games, th = _sea("norska", seed=1, boats=3, phase=PEACE, awake=3)
+    for g in games:
+        a = th.assignment(g.boat)
+        a.task, a.told_t, a.entry, a.stands, a.queue, a.given = None, None, False, False, [], []
+    th.tasks.clear()
+    a, b, c = (g.boat for g in games)
+    _apart(sea, [games[2], games[0]], th)
+    b.state.x, b.state.y = a.state.x, a.state.y             # A och B ligger lika bra till för C
+    p = Pair(1, GUARD, [a.id, b.id], sea.world.time)
+    th.pairs.append(p)
+    assert th._exercise_task(sea.world, c, th.assignment(c)) is None and not th.tasks
+    p.state = "slut"                                        # frågan är borta: då går det
+    assert th._exercise_task(sea.world, c, th.assignment(c)).rival in (a.id, b.id)
+
+
 @pytest.mark.parametrize("n", [0, 1])
 def test_the_first_report_of_the_other_boat_wins(n):
     sea, games, th = _exercise()
