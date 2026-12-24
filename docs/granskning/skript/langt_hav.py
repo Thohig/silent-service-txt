@@ -32,11 +32,13 @@ n = 0
 from sim.epok import AGREEMENT_W, CRISIS_W  # noqa: E402
 sagt = {"kris": CRISIS_W, "avtal": AGREEMENT_W}
 rev = 1
+steg_nr = 0
 while n < dygn * 86400:
     got = h.frame(1.0)
     h.out.clear()
     bytes_ += sum(len(x[2]) for x in got)
-    n += 1
+    steg_nr += 1
+    n = h.area.room.games[0].world.time             # spelets sekunder: ett steg är tio när kaptenerna satt `tid 10`
     w = h.area._world_t()
     for lage, at in list(sagt.items()):
         if w >= at:
@@ -44,7 +46,7 @@ while n < dygn * 86400:
             m = {**h.area.world, "rev": rev, "w": w, "lage": lage, "steg": [*h.area.world["steg"], {"lage": lage, "w": at, "batar": [], "skott": 0, "sankt": 0}]}
             h.area.world_state(m)
             del sagt[lage]
-    if n % 20 == 0:
+    if steg_nr % 10 == 0:
         for c in range(1, nb + 1):
             g = h.game(c)
             if g is None or g.over:
@@ -56,8 +58,6 @@ while n < dygn * 86400:
             elif g.time_scale == 1:
                 h.order(c, "tid 10")
         h.out.clear()
-    if n % 300 == 0 and h.area.save_due(1e12):
-        pass
     if n >= nästa:
         cpu = time.process_time()
         h.area.save()
@@ -65,6 +65,6 @@ while n < dygn * 86400:
         steg = max(1, n - senast_n)
         world = h.area.room.games[0].world
         delar = {k: len(v) for k, v in vars(world).items() if hasattr(v, "__len__") and len(v) > 150}
-        print(f"{n / 86400:5.2f} | {(cpu - t_wall) / steg * 1000:5.2f} | {rss()} | {h.path.stat().st_size // 1024} | {spar:.2f} | {bytes_ / steg / nb:.0f} | {nya} | {delar} journal {len(h.area.room.journal)}", flush=True)
+        print(f"{w / 86400:5.2f} | {(cpu - t_wall) / steg * 1000:5.2f} | {rss()} | {h.path.stat().st_size // 1024} | {spar:.2f} | {bytes_ / steg / nb:.0f} | {nya} | {delar} journal {len(h.area.room.journal)}", flush=True)
         senast_n, bytes_, t_wall = n, 0, time.process_time()
         nästa += int(ARG.get("rad", 3600))

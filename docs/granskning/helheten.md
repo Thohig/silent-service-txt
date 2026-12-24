@@ -198,3 +198,53 @@ karibien, clyde och norska. Rättelse: ta bort fältet i `task_summary`.
 `CommandRegistry.guess` (`sim/orders.py:180`) letar med `difflib` utan tak på orden: 15 ms för den värsta raden på 200 tecken mot 0,08 ms
 för en vanlig order (`dyra_order.py`). Med tio order i sekunden är det ungefär en femtedels kärna per anslutning, i havets process.
 Rättelse: gissa bara på rader med få ord och tecken.
+
+### L15. Dokumentation och död kod (litet)
+- **Namn som inte finns:** `fail_grounding` (`docs/system/scenarier.md:94`), `ui/overview.py` (`docs/system/vyer.md:47`), `tests/test_massen.py`
+  (`kalibrering/README.md:1929`).
+- **Används ingenstans** (vulture, och en sökning efter varje namn): `BACKGROUND_NOISE_DB` (`sim/acoustics.py:14`), `CACHED` (`sim/remote.py:44`),
+  `CLYDE_PLACE` (`scenario/clyde.py:29`), `HOLD_MAX_KN` (`stations/periscope.py:73`), `KN_MPS` (`collision.py:30`), `NORWEGIAN_SEA_PLACE`
+  (`scenario/svansen.py:44`), `ORDER_TEXT` och `REACH_TEXT` (`stations/council.py:46`, `:90`), `SYNODIC_DAYS` (`sky.py:14`), `WAR_PLACE`
+  (`scenario/krig.py:26`), `character` (`seabed.py:933`), `chart_hint` (`harbor.py:296`), `order_age_s` (`war.py:39`), `tide_now` och
+  `fix_done_t` (`stations/navigation/station.py:534`, `:929`). Utläggning 9 eller senare.
+
+## Vad som höll
+1. **Orderna.** `orderfuzz.py`, 294 körningar och drygt 88 000 order ur registrets egna mönster, en fjärdedel felstavade: sexton lägen (centralen,
+   hytten, starpom i befälet, avdelning 1, 4 och 5, tornet, larm i centralen och i hytten, rundturen, manöverprovet, på botten, i ytläge,
+   överfarten, efter slutet, omladdat ur filen) i de fyra haven och båda passen, i fred, kris, krig och avtal. Klockan föll aldrig; det enda
+   undantaget är L2. Övningsduellen med två kaptener: 900 order utan fel (`rumsfuzz.py`).
+2. **Epoken.** `epoken.py`, en riktig lobby med alla fyra haven och slumpande kaptener. Avtalet: från dygn 6,3 till en ny värld, sex kaptener,
+   omstart mitt i. Kriget: tippat av två kaptener, till krigsslutet och en ny värld, två gånger (fem och åtta kaptener), den ena med SIGTERM
+   och SIGKILL mitt i kriget. Dygn, läge och världens nummer överlevde varje omstart, och alla hav bytte värld. Lobbyn låg på 65–101 MB.
+3. **Delarna mot varandra.** Tippningen (ett skott, en salva eller en kärnladdning räcker aldrig ensam; två kaptener gör det), medbåtarna (skjuter
+   inte utanför krig), krig och avtal inom 15 s i centralen, avdelning 1 och passen, en vilande båt får dem vid väckningen. Slutets text, orsak och facit
+   stämde för tolv sätt att sluta utöver L3–L5. Platserna: åtta i ett hav, tolv i världen, en båt per spelare också med två hav på en gång
+   (`platserna.py`). Överfarterna, passen på servern och omplaceringen: testerna med `--slow` på main är gröna.
+4. **Kunskapen.** Cirka 36 speltimmar och 520 MB sändningar till fyra kaptener genomsökta: inga id:n på fiender eller andra båtar, inga
+   nycklar eller frön, inga sanna lägen utöver L11. Menyns läge, hälsan och sju sorters felbesked rena.
+5. **Sparfilerna.** 32 lägen sparade, lästa och körda 20 min till med samma order, två frön: 31 lika i rapporter och tillstånd; det
+   sista är den öppna omröstningen, som ska strykas.
+6. **Klienten.** Inträde, omladdning, två flikar, alla svar vid återanslutning, menyn i sju lägen, 1440×900 och 1920×1080, iPhone 13 stående och liggande, Pixel 7,
+   ljust och mörkt: inga konsolfel och ingen sidledes överrinning. 2 400 sändningar i följd: minnet planar ut.
+7. **Gränserna.** Många anslutningar, stora och trasiga meddelanden, fält av fel sort i första meddelandet (190 stycken), trasig http: alla
+   nekades eller stängdes, och serverns logg fick inga undantag. Det som tog sig igenom är S1 och L14.
+8. **Ett hav hela epoken i ett svep** (`langt_hav.py`): mäts när det här skrivs; siffrorna kommer.
+
+## Vad som inte är prövat
+- **S1 bakom den riktiga serverns proxy.** Den har egna buffertar, så stillestånden kan bli kortare eller komma senare där.
+- **Firefox och WebKit** finns inte på maskinen. Telefonen är emulerad i Chromium: tangentbordet, ljudet och ett riktigt nätbyte är inte provade.
+- **Epoken utan genvägar.** Avtalskörningen började på dygn 6,3 och krigen på dygn 0,9 och 1,2, kriget varade ett dygn i stället för sju,
+  och väntetiderna och gränserna per adress var kortade.
+- **Överfart och omplacering mitt i epokkörningen.** Med slumpade order blev det bara enstaka överfarter och ingen omröstning; de är prövade med
+  testerna och var för sig.
+- **Svansen, duellen, råken, frakten och inspelningen mot hytten och vilan** är prövade med order och sparning, men deras stationer är
+  inte granskade för hur de möter varandra. Fiendens Mk 37 och en egen torped mot den egna båten i slutet är inte provade.
+- **Gallringen efter 15 och 30 dygn** och `rensa-arkiv` med framflyttad klocka.
+- **Död kod i TypeScript.**
+
+## Egna val
+- Haven startades med spelets egna klasser i en lokal server, med kortade väntetider där det står. Den riktiga servern och sidan är inte rörda.
+- "Stort" är det som kaptenen inte kan ta sig ur eller tror fel om; "litet" är resten. S2–S4 är med trots att felet är planterat: de avgör vad
+  nästa okända fel kostar.
+- Skripten startar alltid en egen lokal server och tar ingen adress, eftersom repot är offentligt.
+- Alla fynd är omkörda av mig efter att de hittats, på minst ett av de två frön som står vid dem; de andra kördes av hjälpgranskarna i samma session.
