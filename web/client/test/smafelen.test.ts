@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Report, StatusSnapshot } from "../src/kontrakt";
 import { Mobilskarm } from "../src/mobil/skarm";
 import { Spelskarm } from "../src/skarm";
 import { Spel, type Taktlage } from "../src/spel";
@@ -39,5 +40,17 @@ describe("knapparna för tiden", () => {
       knapp().click();
       expect(skickat.length).toBe(2);
     }
+  });
+});
+
+describe("talet i en ny värld", () => {
+  it("det som sades i den förra världen tystar inget i den nya, fast klockan där är tidigare", () => {
+    const { skarm, spel, tal } = spela(Spelskarm);
+    const r = { type: "nav.fix", role: "navigator", kind: "info", data: {}, quality: null, rank: 1, spoken: true, alarm: false, text: "Fix." } as unknown as Report;
+    const s = (sim_time: number) => ({ sim_time, time_scale: 1 }) as StatusSnapshot;
+    expect(tal.onskad(r, s(7 * 86400))).toBe(true);
+    expect(tal.onskad(r, s(7 * 86400 + 60))).toBe(false);
+    skarm.hello(spel);
+    expect(tal.onskad(r, s(60))).toBe(true);
   });
 });
