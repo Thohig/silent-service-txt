@@ -1109,6 +1109,8 @@ skedena delar frön, så spelen liknar varandra de första timmarna. "Av intress
 `rapportens_vag.py`, Karibien och Norska havet, fred och krig: innan radion föreslog att rapportera ett nyss tappat mål fann medbåten det i 0 av 11, sedan i 1 av 14.
 Hon går i 8 knop mot jagare i 15, och i flera spel var hon inom 0,3–3 nm men jagades bort utan att hinna rapportera. Med högst en timmes väg till målet
 (`MEET_MAX_S`) 2 av 12 i fred, i stort sett samma spel: gränsen står kvar på två timmar.
+Efter granskningens rättelser (samma skript, frön 1–4): 1 av 16, som förut. Ett av spelen slutade innan följden var avgjord. Tabellen ovan är mätt
+före rättelserna och har inte körts om: tankfartygen räknades inte då, och två kaptener i samma hav mäts inte där.
 
 ## Siffrorna
 
