@@ -97,7 +97,7 @@ def pass_plan(config: dict) -> dict[str, str]:
 
 
 # `kalibrering/skytt.py haven` (VK1): spelen delas på lika många jobb som `delar`, och numret i matrisen är delen
-SEA_ARGS = {"läge": ("snabbt", "fullt"), "hav": ("nord3", "norska", "clyde", "karibien", "bjorno", "giuk"), "skede": EPOCH_PHASES,
+SEA_ARGS = {"läge": ("snabbt", "fullt"), "hav": ("nord3", "norska", "clyde", "karibien", "bjorno", "giuk"), "skede": (*EPOCH_PHASES, "hem"),
             "bot": ("ja", "nej", "passiv", "slump", "stavfel", "borta"),
             "uppdrag": ("svansen", "duell", "inspelning", "fyrar", "frakt", "linjen", "jagad", "råken")}
 SEA_NUMBERS = {"frön": r"\d{1,6}([-,]\d{1,6})*", "timmar": r"\d{1,2}(\.\d)?", "mot": r"[0-9a-f]{40}"}

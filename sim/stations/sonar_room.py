@@ -974,7 +974,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                                 f"djup {d:.0f}", {"layer": env.layer_depth, "depth": d}, level=self._layer_level()))
         # inte under jakt: då vill maskin springa (Kuba frö 31: fart 4, och 25 s senare fart 16)
         if not held and st.ordered_speed > 6 and not self.own.bridge_open and \
-                not self.game.knowledge.hunted(self.now):
+                not self.game.knowledge.hunted(self.now) and not self.game.recalled():
             out.append(Proposal(4, "idle_slow", "sonar.suggest.slow", "fart 4",
                                 {"speed": st.ordered_speed}, level=Level.LEARN))
         return out
@@ -1045,6 +1045,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         """Vi hör dåligt i farten. Falskt: rådet får vänta (`Station.later`)."""
         if self.now - self._back_t < SLOW_AFTER_BACK_S:
             return True             # sonar bad själv om den gamla farten efter lyssnandet
+        if self.game.recalled():
+            return True             # hemkallade: navigatören håller farten ut, och ångrade "fart 4" några sekunder efter kaptenens ja
         v = self.own.state.speed
         return v <= 6 or self.own.bridge_open or self.suggest(
             "slow", "sonar.suggest.slow", {"speed": v}, order="fart 4", cooldown=600, level=Level.LEARN) or \

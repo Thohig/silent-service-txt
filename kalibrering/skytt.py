@@ -21,14 +21,15 @@ Sammanfattningen: larmen per typ (med det första exemplets sammanhang), skotten
 
 Provköraren för haven (VK1, 2026-12-23):
     PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven [läge=snabbt|fullt] [hav=nord3,norska,clyde,karibien,bjorno,giuk]
-        [skede=fred,kris,krig] [bot=ja,nej,passiv,slump,stavfel,borta] [frön=1-4] [timmar=3] [ut=fil.json] [mot=<commit>]
+        [skede=fred,kris,krig,hem] [bot=ja,nej,passiv,slump,stavfel,borta] [frön=1-4] [timmar=3] [ut=fil.json] [mot=<commit>]
     … haven uppdrag=duell,svansen,… [skede=krig] [bot=ja] [frön=1-24] [timmar=4]
     … haven ihop fil.json … [ut=alla.json]
 Världens hav och passen som servern öppnar dem, med epoken i `skede`; larmen är `orakel.HavsOrakel`. Botarna: ja, nej, passiv,
 slump (kaptenens egna order ur `slump`, ja på vartannat råd), stavfel (som slump, men varannan rad är felstavad, också ur hytten med
 starpom i befälet) och borta (två båtar i rummet där kaptenerna loggar ut och in,
 starpom har befälet, `varldsorakel.py`). läge=snabbt är varje hav och pass med varje bot (skedet växlar), fullt varje hav,
-skede och bot med fler frön och uppdragen mot utan uppdrag. `uppdrag=`: samma sparade läge spelas med uppdraget och utan, och
+skede och bot med fler frön och uppdragen mot utan uppdrag. `skede=hem` (bara haven, inte passen): krisen löses efter en kvart och
+staben kallar hem alla, så att vägen ut spelas; snabbt läge har ett sådant spel per hav med ja-boten. `uppdrag=`: samma sparade läge spelas med uppdraget och utan, och
 förlusterna jämförs per frö (larmet `uppdraget_förlorar`). `mot=`: samma prov med dagens verktyg på en äldre commit (i ett eget
 arbetsträd, som tas bort efteråt). Äkta fynd som
 väntar på sin rättelse står i `KNOWN` och räknas för sig; antalet nya larm per 20 speltimmar står sist, och felkoden är 1 när
@@ -222,6 +223,7 @@ def summary(mode, rows) -> None:
 SEAS = ("nord3", "norska", "clyde", "karibien")
 PASSES = ("bjorno", "giuk")
 PHASES = ("fred", "kris", "krig")
+HOME, HOME_S = "hem", 15 * 60               # kris, och så långt in överenskommelsen och hemkallelsen
 SEA_BOTS = ("ja", "nej", "passiv", "slump", "stavfel", "borta")
 FORE_S, OFFER_S = 20 * 60, 3 * 3600         # uppdraget mot utan: så länge patrull före, och så länge försöker staben
 # uppdragen per hav (`uppdrag.py`, `norska.py`, `isuppdrag.py`): metoden i skådeplatsen som lägger ut det, och skedet det prövas i när
@@ -261,7 +263,23 @@ def sea_game(area: str, seed: int, phase: str) -> Game:
         from passet import pass_game            # inte i commits före V4
         return pass_game(area, seed, "ut" if seed % 2 else "in", phase)
     from varld import epoch_game
-    return epoch_game(area, seed, 2, phase)
+    return epoch_game(area, seed, 2, "kris" if phase == HOME else phase)
+
+
+def called_home(g: Game):
+    """Körs varje sekund: efter `HOME_S` är krisen löst och världen nära sitt slut, som lobbyn säger det till havet."""
+    w, told = g.world, []
+
+    def keep():
+        if told or w.time < HOME_S:
+            return
+        told.append(w.time)
+        now = w.epoch.base_s + w.time
+        w.epoch.led = True
+        g.scenario.theatre.world_state(w, {
+            "w": now, "lage": "avtal", "steg": [{"lage": "avtal", "w": now, "batar": [], "skott": 0, "sankt": 0}],
+            "slut_w": now + 6 * 3600, "nyheter": [], "namn": [], "slut_nara": True})
+    return keep
 
 
 class Whims:
@@ -425,7 +443,7 @@ def run_sea(job) -> dict:
         oracle, cap = HavsOrakel(g, says_yes=bot == "ja"), sea_bot(bot, seed)
         cap.begin(g)
         t0 = g.now
-        _play(g, cap, oracle, int(hours * 3600), write)
+        _play(g, cap, oracle, int(hours * 3600), write, called_home(g) if phase == HOME else None)
         out = (g.world.boat_outcome(g.boat.id) or g.world.outcome or {}).get("outcome") or "pågår"
         larm = _larm(oracle.larm)
         write({"utfall": out, "minuter": (g.now - t0) // 60, "larm": larm})
@@ -531,13 +549,17 @@ def sea_plan(a: dict) -> list[tuple]:
                 for b in words("bot") or ["ja"] for s in seeds or range(1, 25)]
     areas, phases, bots = words("hav") or [*SEAS, *PASSES], words("skede"), words("bot") or list(SEA_BOTS)
     if a["läge"] == "fullt":
-        plan = [("spel", ar, ph, b, s, hours or 6.0) for ar in areas for ph in phases or PHASES for b in bots for s in seeds or (1, 2)]
+        plan = [("spel", ar, ph, b, s, hours or 6.0) for ar in areas for ph in phases or (*PHASES, HOME) for b in bots for s in seeds or (1, 2)
+                if ph != HOME or ar in SEAS and b != "borta"]
         return plan if a["bot"] else plan + [("par", k, ph, "ja", s, 4.0) for k, (ar, _, ph) in TASKS.items() if ar in areas for s in range(1, 25)]
     plan = []
     for i, ar in enumerate(areas):
         for j, b in enumerate(bots):
             for ph in phases or (PHASES[(i + j) % 3],):
-                plan += [("spel", ar, ph, b, s, hours or 3.0) for s in seeds or (1,)]
+                if ph != HOME or ar in SEAS and b != "borta":
+                    plan += [("spel", ar, ph, b, s, hours or 3.0) for s in seeds or (1,)]
+        if ar in SEAS and "ja" in bots and not phases:
+            plan += [("spel", ar, HOME, "ja", s, hours or 3.0) for s in seeds or (1,)]
     # de dyra haven först, så att processerna slutar ungefär samtidigt
     order = {"clyde": 0, "norska": 1, "karibien": 1}
     return sorted(plan, key=lambda j: (order.get(j[1], 2), j[3] != "borta"))
@@ -620,7 +642,7 @@ def sea_main(argv: list[str]) -> int:
     if "ihop" in argv:
         rows = [r for f in files for r in json.loads(_Path(f).read_text())["rows"]]
     else:
-        for k, known in (("hav", (*SEAS, *PASSES)), ("skede", PHASES), ("bot", SEA_BOTS), ("uppdrag", TASKS), ("läge", ("snabbt", "fullt"))):
+        for k, known in (("hav", (*SEAS, *PASSES)), ("skede", (*PHASES, HOME)), ("bot", SEA_BOTS), ("uppdrag", TASKS), ("läge", ("snabbt", "fullt"))):
             if bad := [x for x in a[k].split(",") if x and x not in known]:
                 raise SystemExit(f"okänt {k} {', '.join(bad)}: {', '.join(known)}")
         plan = sea_plan(a)

@@ -321,3 +321,21 @@ def test_the_known_faults_are_counted_apart_and_a_loss_needs_more_than_chance():
     assert skytt.pair_verdict(rows[10:14])[2] == 0.25                       # två förluster av fyra: kan vara slump
     plan = skytt.sea_plan({"läge": "snabbt", **dict.fromkeys(("hav", "skede", "bot", "frön", "timmar", "uppdrag"), "")})
     assert {j[1] for j in plan} == {*skytt.SEAS, *skytt.PASSES} and {j[3] for j in plan} == set(skytt.SEA_BOTS)
+
+
+def test_the_way_home_is_played_and_only_in_the_seas():
+    """`skede=hem`: krisen löses, staben kallar hem, och besättningens råd på vägen ut prövas."""
+    import skytt
+    from sim.game import Game
+    a = dict.fromkeys(("hav", "skede", "bot", "frön", "timmar", "uppdrag"), "")
+    fast = skytt.sea_plan({"läge": "snabbt", **a})
+    assert sorted(j[1] for j in fast if j[2] == skytt.HOME) == sorted(skytt.SEAS)
+    assert {j[1] for j in skytt.sea_plan({"läge": "fullt", **a}) if j[2] == skytt.HOME} == set(skytt.SEAS)
+    g = skytt.sea_game("norska", 1, skytt.HOME)
+    assert isinstance(g, Game) and g.world.epoch.phase == "kris"
+    keep = skytt.called_home(g)
+    keep()
+    assert g.world.epoch.phase == "kris"
+    g.world.time += skytt.HOME_S
+    keep()
+    assert g.world.epoch.phase == "avtal" and g.scenario.theatre.world_ending
