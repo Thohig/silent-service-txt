@@ -3,7 +3,7 @@ import { arFacit, Slutblad } from "./vyer/slutet";
 import { MENY } from "./menytext";
 import { inbyggdServer, omradenAdress, serverAdress } from "./adress";
 import { Anslutning, type Forvaring, glomSlutLast, glomSpelarNyckel, iOmradet, type Lyssnare, NYCKEL, slutLast, sparaEpok, sparadEpok, sparadPlats, STABEN, type Stabensfraga, spelarNyckel } from "./anslutning";
-import { el } from "./dom";
+import { el, text } from "./dom";
 import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
@@ -21,6 +21,8 @@ import type { Borta, HarBat, Omplacerad, Spel } from "./spel";
 import { Tal } from "./tal";
 import { Mobilskarm } from "./mobil/skarm";
 import { arTelefon, skarmen } from "./telefon";
+import type { Ordbok } from "./ordbok";
+import { type Klientsprak, engelska, sattOrdbok, SPRAK_NYCKEL, T, valtSprak } from "./sprak";
 import { type Kropp, lasFarger, lasKort, sattFarger, sattKort } from "./tema";
 
 export const VERSION = "0.1.0";
@@ -42,6 +44,7 @@ export interface Miljo {
   hamtaKort?: HamtaKort;                // områdenas fasta kort (kort/, 7.5); utan: servern skickar dem
   utveckling?: boolean;                 // ?utveckling=1: menyn visar också uppdragen och rummen (7.6)
   telefon?: boolean;                    // mobilvyn och menyn för telefon (MV1, telefon.ts)
+  bytSprak?: () => void;                // spelaren får välja språk (sprak.ts); utan: ingen rad i menyn
   stilla?: boolean;                     // ?stilla: uppdragets klocka går bara med stega() (bildjämförelsen, bilder/)
 }
 
@@ -174,7 +177,9 @@ export class Klient {
       this.menyljud = null;
     }
     if (!this.menyljud && this.m.ljud) this.menyljud = new Menyljud(this.m.ljud.mixer());
+    const sprak = this.m.bytSprak ? { sprak: { nu: engelska() ? "en" as const : "sv" as const, byt: this.m.bytSprak } } : {};
     this.menyn = new Startmeny({
+      ...sprak,
       adress: this.m.adress,
       sparad: sparadPlats(this.m.forvaring, this.m.adress),
       fel,
@@ -205,7 +210,7 @@ export class Klient {
       ljud: this.menyljud,
       sidor: {
         installningar: () => new Installningar({ varde: this.installning, andra: (i) => this.andraInstallning(i),
-          senastFro: this.senastFro, telefon: this.m.telefon ?? false }),
+          senastFro: this.senastFro, telefon: this.m.telefon ?? false, ...sprak }),
         handbok: () => new Handbok(this.m.telefon ?? false),
       },
     });
@@ -267,7 +272,7 @@ export class Klient {
       nere: (skal, igen) => {
         if (!this.skarm) {
           if (igen === null) this.start(`Det gick inte: ${skal}.`);
-          else status.textContent = `Kommer inte fram (${skal}). Försöker igen om ${igen} s …`;
+          else text(status, `Kommer inte fram (${skal}). Försöker igen om ${igen} s …`);
           return;
         }
         this.skarm.nere(skal, igen);
@@ -410,7 +415,7 @@ export class Klient {
         if (o.omplacerad) sparaOmplacerad(this.m.forvaring, this.m.adress, o.omplacerad);
         sparaBat(this.m.forvaring, this.m.adress, { omrade: o.till, bat: o.bat, nar: "", slut: null, pavag: true });
         if (this.skarm) this.skarm.resan(a.spel);
-        else status.textContent = o.rader.join(" ");
+        else text(status, o.rader.join(" "));
         if (!ga) return;
         const hamta = this.m.hamtaKort ? hamtaKortfil(this.m.hamtaKort, o.till) : Promise.resolve(null);
         void hamta.then((k) => {
@@ -480,7 +485,7 @@ export class Klient {
     });
     const a: LokalAnslutning = new LokalAnslutning(nyckel, this.m.seed?.() ?? this.installning.fro, {
       ...lyss,
-      laddar: (t) => { status.textContent = `Laddar: ${t}`; },
+      laddar: (t) => { text(status, `Laddar: ${t}`); },
       varm: () => this.skarm?.vakten(false),
     }, this.m.bas ?? "", this.m.worker!, this.m.stilla ?? false);
     this.anslutning = a;
@@ -488,7 +493,30 @@ export class Klient {
   }
 }
 
+/** Den engelska ordboken (ord.en.json bredvid sidan), innan något visas. Går den inte att hämta är spelet på svenska. */
+async function hamtaOrdboken(): Promise<void> {
+  try {
+    const skript = new URL("ordbok.js", document.baseURI).href;
+    const [ord, m] = await Promise.all([fetch("ord.en.json").then((r) => r.json() as Promise<Record<string, string>>),
+      import(skript) as Promise<typeof import("./ordbok")>]);
+    sattOrdbok((window as { k114Ordbok?: Ordbok }).k114Ordbok = new m.Ordbok(ord));
+  } catch {
+    return;
+  }
+  document.documentElement.lang = "en";
+}
+
+/** Spelarens val av språk sparas, och sidan laddas om. */
+function bytSprak(till: Klientsprak): void {
+  try {
+    window.localStorage.setItem(SPRAK_NYCKEL, till);
+  } catch { /* privat läge: valet går inte att spara */ }
+  window.location.reload();
+}
+
 if (typeof document !== "undefined" && document.getElementById("app") && typeof window !== "undefined" && !("__vitest_worker__" in globalThis)) {
+  const val = valtSprak({ sok: window.location.search, sprak: navigator.languages, lager: window.localStorage });
+  if (val.sprak === "en") await hamtaOrdboken();
   const klient = new Klient(document.getElementById("app")!, {
     adress: serverAdress(window.location, inbyggdServer()),
     forvaring: window.localStorage,
@@ -497,7 +525,7 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     kropp: document.body,
     worker: () => new Worker(new URL("worker.js", window.location.href)) as unknown as WorkerLik,
     bas: window.location.href,
-    fraga: (t) => window.confirm(t),
+    fraga: (t) => window.confirm(T(t)),
     hamta: (url) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
     hamtaKort: (fil, fast) => fetch(new URL(`kort/${fil}`, window.location.href), { cache: fast ? "force-cache" : "no-cache" })
       .then((r) => (r.ok ? r.json() : null)),
@@ -505,6 +533,7 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
       const s = new URLSearchParams(window.location.search).get("seed");
       return s && /^\d+$/.test(s) ? Number(s) : null;
     },
+    ...(val.valbart ? { bytSprak: () => bytSprak(val.sprak === "en" ? "sv" : "en") } : {}),
     stilla: new URLSearchParams(window.location.search).has("stilla"),
     utveckling: new URLSearchParams(window.location.search).get("utveckling") === "1",
     telefon: arTelefon(skarmen(window)),

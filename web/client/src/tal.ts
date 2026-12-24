@@ -5,6 +5,7 @@ import type { Report, StatusSnapshot } from "./kontrakt";
 import ORD from "./ord.json";
 import { franCentralen, talEffekt } from "./ljud/ljudbord";
 import { talText, utanRyska } from "./ryska";
+import { engelska } from "./sprak";
 
 export type Niva = "allt" | "viktigt" | "larm" | "av";
 
@@ -12,6 +13,10 @@ export type Niva = "allt" | "viktigt" | "larm" | "av";
 export interface Rost { namn: string; kod: string }
 /** Besättningens röst: den enda platsen som avgör språket de talar (texten görs om av `talText`). */
 export const BESATTNINGEN: Rost = { namn: "Alva", kod: "sv-SE" };
+/** … och på engelska (sprak.ts): vilken engelsk röst som helst duger, helst brittisk eller amerikansk och på datorn. */
+const BESATTNINGEN_EN: Rost = { namn: "", kod: "en-GB" };
+const ENGELSKA = /^en[-_](GB|US)/i;
+const besattningen = () => (engelska() ? BESATTNINGEN_EN : BESATTNINGEN);
 /** Hallåmannen i Radio Moskva ur radiohyttens högtalare. Menyns sändningar är inspelade (ljud/menyljud.ts). */
 export const RADIO_MOSKVA: Rost = { namn: "Milena", kod: "ru-RU" };
 
@@ -49,6 +54,10 @@ export class Tal {
   /** Webbläsarens röst, eller null: då läser standardrösten. */
   rost(r: Rost): SpeechSynthesisVoice | null {
     const v = this.talare?.getVoices() ?? [];
+    if (r === BESATTNINGEN_EN) {
+      const en = v.filter((x) => /^en\b/i.test(x.lang));
+      return en.find((x) => ENGELSKA.test(x.lang) && x.localService) ?? en.find((x) => ENGELSKA.test(x.lang)) ?? en[0] ?? null;
+    }
     const kod = (x: SpeechSynthesisVoice) => x.lang.replace("_", "-");
     return v.find((x) => x.name.startsWith(r.namn))
       ?? v.find((x) => kod(x).startsWith(r.kod) && x.localService)
@@ -82,7 +91,7 @@ export class Tal {
     const extra = data["read_aloud"];
     const text = r.kind === "ack" && this.niva !== "allt" ? ORD.kortkvittens
       : r.text + (typeof extra === "string" ? ` ${extra}` : "");
-    return { text: talText(utanRyska(text)), rost: BESATTNINGEN };
+    return { text: talText(utanRyska(text)), rost: besattningen() };
   }
 
   /** Nästa replik börjar tidigast om så många sekunder (larmet som just gick nästan avklingat). */
@@ -99,7 +108,7 @@ export class Tal {
 
   sag(text: string): void {
     if (!this.talare || !this.pa || this.niva === "av") return;
-    this.lagg({ text: talText(utanRyska(text)), rost: BESATTNINGEN, roll: "", bradskande: true, t: this.nu(), styrka: 1 });
+    this.lagg({ text: talText(utanRyska(text)), rost: besattningen(), roll: "", bradskande: true, t: this.nu(), styrka: 1 });
   }
 
   private lagg(r: Replik): void {
@@ -144,7 +153,7 @@ export class Tal {
     const u = new SpeechSynthesisUtterance(r.text);
     const rost = this.rost(r.rost);
     if (rost) u.voice = rost;
-    u.lang = r.rost.kod;
+    u.lang = (r.rost === BESATTNINGEN_EN && rost?.lang) || r.rost.kod;
     u.rate = Math.min(2, Math.max(0.5, (TAKT[r.roll] ?? ORD.standard_takt) / 180));
     u.volume = r.styrka;                                       // telefonen och tystnaden (talEffekt)
     let klar = false;

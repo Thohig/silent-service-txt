@@ -10,6 +10,7 @@ import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import { kortplats } from "../tryck";
 import type { Klickorder } from "./instrumentorder";
+import { T } from "../sprak";
 
 const G = ORD.central.order;
 
@@ -116,7 +117,7 @@ export class Knappar {
     for (const g of grupper) {
       const grupp = el("div", "knappgrupp", smal ? null : el("span", "gruppnamn", g.namn));
       grupp.setAttribute("role", "group");
-      grupp.setAttribute("aria-label", g.namn);
+      grupp.setAttribute("aria-label", T(g.namn));
       const par = el("div", "knapppar");
       for (const k of g.knappar) par.append(this.knapp(k));
       grupp.append(par);
@@ -207,6 +208,7 @@ export class Knappar {
     const hinder = this.vag.hinder();
     for (const r of this.rader) {
       r.el.hidden = r.knapp.visas?.() === false;
+      if (r.el.hidden) continue;
       r.skal = hinder ?? r.knapp.skal?.(s) ?? null;
       text(r.ord, r.knapp.ord(s));
       const av = String(r.skal !== null);
@@ -214,7 +216,7 @@ export class Knappar {
       if (r.el.getAttribute("aria-disabled") !== av) r.el.setAttribute("aria-disabled", av);
       const o = r.knapp.order(s);
       if (r.el.dataset["order"] !== o) r.el.dataset["order"] = o;      // tryck.ts: bytt order under pekaren
-      const b = this.besked(r, s);
+      const b = T(this.besked(r, s));
       if (r.el.getAttribute("aria-description") !== b) r.el.setAttribute("aria-description", b);
       r.el.classList.toggle("galler", r.knapp.galler?.(s, skikt) ?? false);
     }

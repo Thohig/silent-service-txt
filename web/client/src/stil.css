@@ -1607,3 +1607,11 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .slutrapport .slutknappar { display: flex; gap: 10px; padding: 8px 0 0 2ch; }
 .slutrapport .slutknappar button { min-height: 36px; }
 .mobilspel .slutrapport .slutknappar { display: none; }      /* knapparna står i frågans plats */
+/* Engelskan (sprak.ts, <html lang="en">): bara det som längre ord kräver; svenskan ser ut som förut */
+:lang(en) .startmeny .installningar .val .namn { width: 18ch; }
+:lang(en) .startmeny .val .etikett::first-letter, :lang(en) .startmeny .beskrivning > :first-child::first-letter,
+:lang(en) .startmeny .beskrivning p::first-letter { text-transform: uppercase; }
+:lang(en) .startmeny .val .etikett, :lang(en) .startmeny .beskrivning > b:first-child { display: inline-block; }   /* ::first-letter gäller inte inline */
+:lang(en) .startmeny:not(.telefon) .val.fet .etikett { width: auto; flex: 1; }   /* "Introduction: October 1962" fyller kolumnen */
+:lang(en) .tavla .instr { grid-template-columns: 1.4em 11em auto minmax(0, 1fr); }
+:lang(en) .profil text { letter-spacing: -.06em; }

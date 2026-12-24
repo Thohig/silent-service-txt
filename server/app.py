@@ -60,6 +60,7 @@ from websockets.exceptions import ConnectionClosed
 
 from sim.chartfile import valid_name
 from sim.net import Clock, Seat, is_presence, mark_text, order_text
+from sim.en import giltigt
 from sim.overfart import AREA, AREA_NAMES, DEEP, PASS_AREAS, WORLD, hours, leg
 from sim.remote import PROTOCOL
 
@@ -381,6 +382,7 @@ class Server:
         else:
             raise LobbyError("okänt meddelande")
         assert seat is not None
+        seat.speak(first.get("sprak"))
         return seat
 
     async def handler(self, ws: ServerConnection) -> None:
@@ -545,6 +547,8 @@ class Server:
         self.guard.boat_in(addr)
         c = next(self._ids)
         self.area_conns[c] = ws
+        if (sprak := giltigt(first.get("sprak"))) != "sv":
+            self.areas.sprak[c] = sprak
         link = self.links.enter(ws, me)
         link.alive = lambda: self.areas.alive(key)      # `key` som den är då: en båt på överfart byter område nedan
         if ws in self.who:
@@ -616,6 +620,7 @@ class Server:
         finally:
             self.guard.boat_out(addr)
             self.area_conns.pop(c, None)
+            self.areas.sprak.pop(c, None)
             self._entering.pop(c, None)
             self._leaving.pop(c, None)
             kicked, closed = self._kicked.pop(c, None), c in self._area_closed

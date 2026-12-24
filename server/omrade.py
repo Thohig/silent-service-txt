@@ -854,7 +854,7 @@ class Area:
               offers: list[str] | None = None, tell: bool = True,
               barred: float | None = None, same: list[str] | None = None,
               captain: str | None = None, me: str | None = None,
-              staff: dict | None = None, avoid: list[float] | None = None) -> list[tuple[int, str, str]]:
+              staff: dict | None = None, avoid: list[float] | None = None, sprak: str | None = None) -> list[tuple[int, str, str]]:
         """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
         Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
@@ -868,6 +868,7 @@ class Area:
         me: ägaren, när lobbyn vet att båten flyttats till nyckeln (SP2, `server/flytten.py`); utan: nyckelns SHA-256.
         staff: staben valde havet (IN1, `intradet.py`): `skal` står i en ny båts order, `bytt` säger att menyns hav inte gick,
         `ledig` att han aldrig får en frånvarande kaptens plats här (ett annat hav har kanske en ledig): då är svaret `AREA_FULL`.
+        sprak: språket kaptenen valt (`net.Seat.speak`).
         captain: kaptenens nummer i den gemensamma världen (lobbyn, V1); utan det räknar området själv.
         avoid: platsen där hans förra båt slutade här (SF1, `server/nybat.py`): en ny båt går in långt därifrån.
         barred: när den som staben nyss omplacerat får begära och rösta igen (unix-tid, lobbyns spärrlista, A4).
@@ -927,6 +928,7 @@ class Area:
         if avoid and self.owners[n] is None and not came:
             self.room.avoid(n, [float(v) for v in avoid[:2]])
         self.room.take(token=seat.token, chart=chart)
+        seat.speak(sprak)
         new = self.owners[n] is None
         self.owners[n] = h
         self.seen[n] = time.time()
@@ -1723,7 +1725,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                         emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr"), msg.get("kort"),
                                         msg.get("overfart"), msg.get("slut"), msg.get("erbjud"),
                                         bool(msg.get("besked", True)), msg.get("omplacerad"), msg.get("samma"), msg.get("kapten"),
-                                        msg.get("agare"), msg.get("staben"), msg.get("undvik")))
+                                        msg.get("agare"), msg.get("staben"), msg.get("undvik"), msg.get("sprak")))
                     elif op == "varlden":           # världens läge (V1)
                         emit(area.world_state(msg))
                     elif op == "varldstakt":        # taket för takten (V2)
@@ -1839,6 +1841,7 @@ class AreaProcess:
         self.recalled, self.departed, self.arrived, self.taken = recalled, departed, arrived, taken
         self.moved, self.barred, self.same = moved, barred, same
         self.conns: set[int] = set()
+        self.sprak: dict[int, str] = {}             # anslutningarna som inte är svenska (`Areas.sprak`)
         # anslutningarna som har en båt (hälsningen har kommit), inte de som väntar vid kanten eller just fått nej:
         # bara de räknas mot områdets `BOATS`
         self.aboard: set[int] = set()
@@ -1988,6 +1991,8 @@ class AreaProcess:
                "besked": tell, **({"kvitterar": True} if acks else {})}
         if staff is not None:
             msg["staben"] = staff
+        if c in self.sprak:                         # kaptenen har valt engelska
+            msg["sprak"] = self.sprak[c]
         if valid_key(player):
             if me is None:
                 me = owner(player)
@@ -2083,6 +2088,7 @@ class Areas:
         self.avoid: Callable[[str, str], list[float] | None] | None = None
         self.rng = rng or random.Random()
         self.open: dict[str, AreaProcess] = {}
+        self.sprak: dict[int, str] = {}             # anslutningens språk när det inte är svenska (lobbyn)
         self._lock = asyncio.Lock()
         self.governor = Governor(from_env())        # lasten (M10.3): taket för medbåtarna i alla hav
         self._loading: AreaProcess | None = None    # processen som startades senast: nästa väntar tills den är laddad (V2)
@@ -2150,6 +2156,7 @@ class Areas:
                             world, self._heard)
             p.finished, p.avoid = self.finished, self.avoid
             p.beat = self._beat
+            p.sprak = self.sprak
             await p.start()
             if self.governor.cap is not None:
                 p.tell_staff(self.governor.cap)

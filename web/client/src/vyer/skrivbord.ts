@@ -5,6 +5,7 @@
 // StatusSnapshot (sim/stations/cabin.py, directives.py), ordern ur översiktens rader.
 import type { StatusSnapshot } from "../kontrakt";
 import { el } from "../dom";
+import { ra } from "../sprak";
 import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import type { Klickorder } from "./instrumentorder";
@@ -119,7 +120,7 @@ export class Skrivbord {
     if (nyckel === this.nyckel) return;
     this.nyckel = nyckel;
     this.papper.replaceChildren(...rader.map(([ton, etikett, t]) =>
-      el("p", ton ? `t-${ton}` : "", etikett ? el("span", "etikett", `${etikett} `) : null, t)));
+      el("p", ton ? `t-${ton}` : "", etikett ? el("span", "etikett", `${etikett} `) : null, ton === "lapp" ? ra(t) : t)));
   }
 
   lamna(): void {

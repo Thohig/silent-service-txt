@@ -3,6 +3,7 @@
 // (hälsningen, sändningarna), så `Spel` och `Spelskarm` är desamma; bara transporten är en annan.
 import type { Lyssnare } from "./anslutning";
 import { MAX_ORDER } from "./anslutning";
+import { engelska } from "./sprak";
 import { ServerFel, Spel } from "./spel";
 
 /** Pyodide i workern. */
@@ -12,7 +13,7 @@ export const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
  *  `stilla` (bildjämförelsen, web/client/bilder/): klockan går bara med `stega` (spelsekunder), så att samma frö ger
  *  samma bild. */
 export type TillWorker =
-  | { op: "start"; scenario: string; seed: number | null; bas: string; stilla?: boolean }
+  | { op: "start"; scenario: string; seed: number | null; bas: string; stilla?: boolean; sprak?: "en" }
   | { op: "befal" }
   | { op: "stega"; s: number }
   | { op: "command"; rad: string };
@@ -61,7 +62,7 @@ export class LokalAnslutning {
     w.onmessage = (e) => this.ta(e.data);
     w.onerror = (e) => this.fel(`workern stannade (${e.message || "okänt fel"})`);
     w.postMessage({ op: "start", scenario: this.scenario, seed: this.seed, bas: this.bas,
-      ...(this.stilla ? { stilla: true } : {}) });
+      ...(this.stilla ? { stilla: true } : {}), ...(engelska() ? { sprak: "en" as const } : {}) });
   }
 
   private ta(m: FranWorker): void {

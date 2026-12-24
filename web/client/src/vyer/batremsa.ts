@@ -5,6 +5,7 @@
 import type { Glow } from "../kontrakt";
 import { el, svg } from "../dom";
 import ORD from "../ord.json";
+import { T } from "../sprak";
 
 export type Rumsnamn = "torpedrum" | "kojer" | "central" | "radiohytt" | "maskinrum" | "torn";
 export interface Avdelning { rum: Rumsnamn; nummer: string; namn: string; ru: string; kort: string; ga: string; text: string }
@@ -27,7 +28,7 @@ export class Batremsa {
   private nyckel = "";
 
   constructor(private ga: (rum: Rumsnamn) => void) {
-    this.el.setAttribute("aria-label", "Båten");
+    this.el.setAttribute("aria-label", T("Båten"));
     this.el.hidden = true;
   }
 
@@ -68,7 +69,7 @@ export class Batremsa {
     const rad = el("div", "forkortningar", ...[...delar.slice(0, 3), delar[5]!, ...delar.slice(3, 5)].map((d) => {
       const k = el("button", klass(d), d.a.nummer ? `${d.a.nummer} ${d.a.kort}` : d.a.kort, d.punkt ? el("span", "punkt", " •") : null);
       k.type = "button";
-      k.title = titel(d);
+      k.title = T(titel(d));
       k.tabIndex = -1;                           // fokus står i orderraden
       if (d.a.rum === at) k.setAttribute("aria-current", "location");
       k.addEventListener("click", () => this.ga(d.a.rum));

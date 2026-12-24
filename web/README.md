@@ -40,6 +40,8 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
 - `spela_in_radio.py`: spelar in Radio Moskvas sändningar med Milena till `ui/radio/` (på en Mac; kör om
   när `BULLETINS` ändras och committa). Klienten har bara inspelningarna (`ljud.py`). Apples licens för systemrösterna
   gäller personligt, icke-kommersiellt bruk; inspelningarna ligger på en offentlig sida.
+- Engelskan: `client/src/ord.en.json` (av `exportera.py`, ur `sim/en/`) och `ordbok.js`, ett eget skript. Båda hämtas bara av den som
+  spelar på engelska (`?sprak=en`), och räknas inte i klientens storlek. `docs/ENGELSKA.md`.
 - Fartygen i utsikten: `client/siluetter.json`, konturer ur egna modeller i Blender (`siluetter/`, README där).
 - Typsnittet: `client/fonts/k114-mono*.woff2` (normal, fet, kursiv, fet kursiv; ~90 kB var), DejaVu Sans Mono 2.37
   beskuret till det spelet skriver, med brailletecknen ritade i cellen (DejaVu Sans Mono har ingen braille: webbläsaren

@@ -28,6 +28,7 @@ import { Ubatsflik } from "./ubat";
 import { Utsiktsflik } from "./utsikt";
 import { Varldsflik } from "./varlden";
 import { foljYtan } from "./yta";
+import { T } from "../sprak";
 
 const M = ORD.mobil;
 export const FLIKAR = ["laget", "centralen", "styr", "karta", "kontakter", "hytten"] as const;
@@ -88,7 +89,7 @@ export class Mobilskarm extends Spelskarm {
     this.filterrad.append(el("span", "", M.telegram.bara), allt);
     this.filterrad.hidden = true;
     this.flikrad.setAttribute("role", "tablist");
-    this.flikrad.setAttribute("aria-label", M.flikarna);
+    this.flikrad.setAttribute("aria-label", T(M.flikarna));
     for (const f of FLIKAR) {
       const b = el("button", `f-${f}`, M.flikar[f]);
       b.type = "button";
@@ -124,7 +125,7 @@ export class Mobilskarm extends Spelskarm {
   private skrivraden(): HTMLElement {
     const i = this.orderrad.input;
     this.orderrad.behallFokus = false;
-    i.placeholder = M.skriv;
+    i.placeholder = T(M.skriv);
     i.setAttribute("autocapitalize", "none");
     i.setAttribute("autocorrect", "off");
     i.enterKeyHint = "send";
@@ -136,7 +137,7 @@ export class Mobilskarm extends Spelskarm {
       const t = i.value.trim();
       if (!t) return;
       i.value = "";
-      this.orderrad.sand(t);
+      this.orderrad.sand(t, true);
     });
     return el("div", "skrivrad", i, ge);
   }

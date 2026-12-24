@@ -28,6 +28,7 @@ from . import chartfile, medbatar, wire
 from .botkapten import botkapten_i
 from .events import BY_ROOM
 from .game import QUIT_CONFIRMED
+from .en import Tolk, giltigt
 from .remote import PROTOCOL, ChartItems, GameHost, ProfileItems, PushGame, SonarItems
 from .sea import open_room
 from .taktfragan import Tempo, tempo_text
@@ -51,6 +52,7 @@ CAPTAIN_TAKES = "jag har befälet"
 # och texten (`Room.note`, bara i världens områden, som sparas: `server/omrade.py`). Svaret säger inget mer än att det
 # är antecknat. Ordet och svaret går till klienten genom `web/exportera.py` (ord.json `fel`).
 MARK_WORD = "fel"
+MARK_WORDS = {MARK_WORD, "bug"}      # samma ord på engelska
 MARK_REPLY = "Antecknat."
 MARK_CHARS = 80                # så mycket av kaptenens text sparas (SP1, docs/SERVER.md § 3)
 MARKS_KEPT = 100               # markeringarna i ett område (de äldsta går först)
@@ -103,11 +105,16 @@ def is_presence(line: str | bytes) -> bool:
     return isinstance(msg, dict) and msg.get("op") == PRESENCE_OP
 
 
+def languages(journal: Any) -> dict[int, str]:
+    """Språket kaptenen på varje plats valt senast ("en", "sv"), ur journalen."""
+    return {n: value for _, _, n, kind, value in journal if kind == "sprak"}
+
+
 def mark_text(order: str) -> str | None:
     """Texten i `fel <text>` (tom med bara `fel`), eller None: ingen markering."""
     t = order.strip()
     word, _, rest = t.partition(" ")
-    return rest.strip() if word.lower() == MARK_WORD else None
+    return rest.strip() if word.lower() in MARK_WORDS else None
 
 
 class Seat:
@@ -139,6 +146,7 @@ class Seat:
         self._sent_takt: dict = {}
         self._sent_map = None                   # världskartan som den senast skickades (V3)
         self._views_t = -1e9
+        self.tolk: Tolk | None = None       # kaptenen har valt engelska (`speak`, sim/en/)
         self.fixed: chartfile.FixedChart | None = None      # områdets fasta kort som anslutningen redan har (7.5)
         self._items = ChartItems()
         self._sonar = SonarItems()
@@ -221,6 +229,15 @@ class Seat:
         self._profile = ProfileItems()
         self.host.drain()
 
+    def speak(self, sprak: object) -> None:
+        """Språket kaptenen valt (`sprak` i klientens första meddelande); okänt eller inget är svenska. Rör bara
+        texten på väg till klienten."""
+        self.tolk = Tolk(self.host) if giltigt(sprak) == "en" else None
+        valt = "en" if self.tolk is not None else "sv"
+        self.host.game.registry.engelska = valt == "en"         # gissningen är spelets: uppspelningen behöver veta det
+        if valt != languages(self.room.journal or ()).get(self.n, "sv"):
+            self.room.record(self.n, "sprak", valt)
+
     def handle(self, line: str) -> None:
         """Ett meddelande från klienten. Bara order: klockan och vyerna är rummets."""
         text = order_text(line)
@@ -252,6 +269,8 @@ class Seat:
         ändrats, men högst var `min_gap` sekund; de som väntar kommer med en senare sändning."""
         v = self.host.version()
         events = self.host.drain()
+        if self.tolk is not None:
+            events = [self.tolk.event(e) for e in events]
         seats = [[s.name, s.who] for s in self.room.seats]
         takt = self.room.tempo.view(self.n)
         now = time.monotonic()
@@ -262,6 +281,8 @@ class Seat:
         views: dict[str, Any] = {}
         if send_views:
             views = self.host.views()
+            if self.tolk is not None:
+                views = self.tolk.vyer(views)
             views["chart"] = self._items.pack(views["chart"])
             views["sonar"] = self._sonar.pack(views["sonar"])
             views["profile"] = self._profile.pack(views["profile"])

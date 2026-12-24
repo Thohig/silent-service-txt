@@ -1,7 +1,7 @@
 # Engelska som standard när webbläsaren inte är svensk, ryskan kvar (2026-12-19)
 
 Kaptenens fråga: spelet på engelska för den som inte har webbläsaren på svenska, men ryskan i spelet ska vara kvar.
-**Beslutat 2026-12-19:** byggs efter M7, i stegen E1–E6 nedan; *ändrat 2026-12-20:* efter bytet (M8), som flyttades före M7 (`docs/BYTET.md`, beslut 3), så att engelskan syns direkt på startsidan. Inte byggt än. Det bryter mot regeln i CLAUDE.md "allt spelaren ser är svenska", som då ändras till
+**Beslutat 2026-12-19:** byggs efter M7, i stegen E1–E6 nedan; *ändrat 2026-12-20:* efter bytet (M8), som flyttades före M7 (`docs/BYTET.md`, beslut 3), så att engelskan syns direkt på startsidan. **E1–E5 byggda 2026-12-23** (nedan, Så är det byggt); avstängt för spelarna tills kaptenen slår på det. Det bröt mot regeln i CLAUDE.md "allt spelaren ser är svenska", som då ändras till
 "allt spelaren ser finns på svenska och engelska".
 
 **Ordlistan:** `docs/ENGELSKA_ORDLISTA.md` (2026-12-20) är facit för orderna, besättningens titlar, termerna och tonen. Följ den i E1–E6; fyra krockar (`status`, `trim`, `report`, `sound`) avgörs i E2.
@@ -40,6 +40,41 @@ Rapporterna är redan `type` + `data` och blir text först vid leverans (`phrase
 4. **Testerna:** som för ryskan i dag: varje fras, order, scenariotext och menytext måste finnas på engelska (utom
    `NO_SPEECH` och det som är ryskt), och engelsk text får inte innehålla å, ä, ö eller kända svenska ord.
    Fingeravtrycket räknas på svenska och ska vara oförändrat (rapporternas data är densamma).
+
+## Så är det byggt (2026-12-23, E1–E5)
+
+Det blev inte `lang=` i varje frasregister (punkt 1–3 ovan var planen) utan egna filer, så att svenskan kan byggas vidare
+utan krockar. Spelet räknar och minns på svenska; engelskan görs på vägen ut till den plats som valt den.
+
+- **Rapporterna** (`sim/en/fras_*.py`, `PHRASES`): en engelsk fras per rapporttyp ur samma `data`. `net.Seat` har en `Tolk`
+  (`sim/en/__init__.py`) när spelaren valt engelska. Två kaptener i samma hav kan ha var sitt språk.
+- **Ordboken** (`sim/en/ord_*.py`, `ORD`): allt annat, svensk text till engelsk. `{}` är vad som helst, `{n}` ett tal (också 9 000,
+  som blir 9,000), `{b}` en beteckning (S-3), `{k}` ett rums kod, `{1}` byter ordning. Tre mellanslag skiljer bitar av en rubrik. `web/exportera.py` skriver den till `web/client/src/ord.en.json`; klienten översätter det den visar med `T()`
+  (`ordbok.ts`, samma regler som `sim/en/ordbok.py`, hållna lika av `test/ord.en.prov.json`). `el`, `svg` och `text` gör det själva;
+  skrivs en sträng direkt i `replaceChildren` eller `append` behövs `T()`. `ra(text)` är text som inte ska översättas.
+  Ett ord med två betydelser får ett sammanhang: `Ti("Drift", "baring")` slår upp `"Drift|baring"`. En order på en knapp visas i
+  loggen på engelska (`ordern()`); det kaptenen skrivit själv står som skrivet.
+- **Citaten:** en text som citerar en rapport (starpoms skäl, slutrapportens händelser, vakthavandes kallelse) får den omformulerad
+  ur rapporten själv. Efter en omstart av servern finns gamla rapporter inte kvar: raden utelämnas då i slutrapporten.
+- **Stympade telegram:** samma ord och siffror är borta på båda språken. Radion sparar den hela texten när rapporten skapas
+  (`RadioStation._garbled_whole`) och `sim/en/telegramord.py` säger vilka engelska ord som svarar mot vilka svenska: ett nytt ord i
+  ett telegram läggs där (testet säger vilket). Originalet går aldrig till klienten.
+- **Orderna** (`sim/en/order.py`, `ord_order.py`): orderraden förstår båda språken alltid. "Menade ni …?" gissar på engelska bara för
+  den som valt engelska (`CommandRegistry.engelska`; journalens rad `sprak` för uppspelningen).
+- **Bredderna:** där engelskan är längre än rutan står regeln sist i `stil.css` under `:lang(en)`. Svenskan är orörd.
+- **Avstängt:** `ENGELSKAN_FOR_ALLA = false` i `sprak.ts`. Prova med `?sprak=en` i adressen. När den blir sann väljer webbläsarens
+  språk, och raden Språk kommer i inställningarna för alla.
+
+**Vyerna:** `web/client/test/engelska.test.ts` går genom datorns och telefonens alla vyer, menyn och slutrapporten på engelska och
+faller på varje text som ordboken saknar, också text satt ihop av flera värden och skärmläsarens ord.
+
+**Ny text:** kör `uv run pytest -n0 tests/test_engelska.py`. Den faller på varje fras, order och spelartext utan engelska, på
+fält ur `data` som skiljer och på svenska ord i engelskan. Det som aldrig visas (nycklar, bitar av en mening som ordboken har
+hel) står i `tests/engelska_undantag.json`. `uv run python tests/engelska_kalla.py --saknas <fil>` skriver raderna att fylla i, och
+`k114Ordbok.saknade` i webbläsarens konsol visar vad skärmen saknat.
+
+**Väntar:** krisen dag för dag, världskartan, mobilvyns etapp 2–3, passen (byggs med sin engelska när de byggs), Spela på engelska
+(E6), och beslutet att slå på engelskan. Verkstaden (`ui/`) förblir svensk, utan `--lang`.
 
 ## Mängden
 

@@ -20,6 +20,8 @@ for (const size of [32, 180]) copyFileSync(join(here, "..", "..", "ikon", `k114-
 copyFileSync(join(here, "social-preview.png"), join(out, "social-preview.png"));
 // fartygens konturer i utsikten (web/siluetter/): hämtas när spelet börjar, inte med startsidan
 copyFileSync(join(here, "siluetter.json"), join(out, "siluetter.json"));
+// den engelska ordboken (web/exportera.py ur sim/en/): hämtas bara av den som spelar på engelska (src/sprak.ts)
+copyFileSync(join(here, "src", "ord.en.json"), join(out, "ord.en.json"));
 mkdirSync(join(out, "flerspel"), { recursive: true });
 copyFileSync(join(here, "flerspel.html"), join(out, "flerspel", "index.html"));
 for (const f of readdirSync(join(here, "fonts"))) {
@@ -50,11 +52,13 @@ const options = {
 // ensamspelets worker (M6.4): ett klassiskt skript (importScripts för Pyodide), inte en modul
 const worker = { ...options, entryPoints: [join(here, "src", "worker.ts")], format: "iife", outfile: join(out, "worker.js") };
 const flytten = { ...options, entryPoints: [join(here, "src", "flytten.ts")], outfile: join(out, "flytten.js") };
+// den engelska ordbokens motor: en modul för sig, hämtas som ord.en.json
+const ordbok = { ...options, entryPoints: [join(here, "src", "ordbok.ts")], outfile: join(out, "ordbok.js") };
 if (watch) {
-  for (const o of [options, worker, flytten]) await (await context(o)).watch();
+  for (const o of [options, worker, flytten, ordbok]) await (await context(o)).watch();
 } else {
   // stilmallen utan kommentarer (storleken: docs/BYTET.md § 4, punkt 8); typsnitten hämtas som förut, var för sig
   const stil = { entryPoints: [join(here, "src", "stil.css")], outfile: join(out, "stil.css"), bundle: true, minify: true, charset: "utf8",
     external: ["*.woff2"], logLevel: "info" };
-  await Promise.all([build(options), build(worker), build(flytten), build(stil)]);
+  await Promise.all([build(options), build(worker), build(flytten), build(ordbok), build(stil)]);
 }

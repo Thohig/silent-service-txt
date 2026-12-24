@@ -3,8 +3,9 @@
 // (vyer/varldskarta.ts), i menyn stabens läge nu (menykarta.ts), och de två blandas aldrig. Kustlinjen är egen och grov, och
 // kartan är inte i skala: en båt står i ett hav eller på en väg, aldrig på ett läge i havet. Haven, vägarna, passen och
 // texterna kommer ur sim/overfart.py och web/exportera.py (ord.json).
-import { el, medNamn, svg } from "./dom";
+import { el, medNamn, svg, text as skriv } from "./dom";
 import ORD from "./ord.json";
+import { ra, T } from "./sprak";
 
 export const V = ORD.varldskarta;
 
@@ -146,7 +147,7 @@ export function ritaKartan(k: Kartlage, smal = false): SVGSVGElement {
   ut.append(svg("svg", { width: m.b, height: m.h }, "vk-land", ...LAND.map((p) => svg("path", { d: `${d(p.map((q) => punkt(q, m)))}Z` }))));
   const vagar = svg("g", {}, "vk-vagar"), passen = svg("g", {}, "vk-passen"), haven = svg("g", {}, "vk-haven"), batar = svg("g", {}, "vk-batar");
   const text = (x: number, y: number, ankare: string, cls: string, s: string) =>
-    svg("text", { x, y, "text-anchor": ankare }, cls, s);
+    svg("text", { x, y, "text-anchor": ankare }, cls, cls === "vk-passnamn" ? ra(s) : s);
   for (const v of V.vagar) {
     const p = linje(v, v.mellan[0]!, m);
     const seglar = k.batar.filter((b) => b.till !== null && vagen(b.hav, b.till) === v);
@@ -161,7 +162,7 @@ export function ritaKartan(k: Kartlage, smal = false): SVGSVGElement {
       [tx, ty, ankare] = s.text;
       const g = svg("g", { "data-pass": v.pass }, "vk-pass", svg("circle", { cx: mitt[0], cy: mitt[1], r: 13 }));
       if (!smal) {
-        const ord = V.pass.find((x) => x.nyckel === v.pass)!.namn.split(" "), per = Math.ceil(ord.length / s.rader);
+        const ord = T(V.pass.find((x) => x.nyckel === v.pass)!.namn).split(" "), per = Math.ceil(ord.length / s.rader);
         for (let i = 0; i < s.rader; i++) {
           g.append(text(mitt[0] + tx, mitt[1] + ty + i * 16, ankare, "vk-passnamn", ord.slice(i * per, (i + 1) * per).join(" ")));
         }
@@ -321,6 +322,6 @@ export class Kartblad {
       this.om.replaceChildren(el("h3", "", rader[0]!), ...rader.slice(1).map((r) => el("p", "", ...medNamn(r))));
     }
     this.not.hidden = !k.not;
-    this.not.textContent = k.not ?? "";
+    skriv(this.not, k.not ?? "");
   }
 }

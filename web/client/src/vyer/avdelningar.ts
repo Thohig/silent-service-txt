@@ -8,6 +8,7 @@ import type { RoomsView, StatusSnapshot } from "../kontrakt";
 import { el, text } from "../dom";
 import { heltal, klocka, knDir, kurs } from "../format";
 import ORD from "../ord.json";
+import { T, citat, ra } from "../sprak";
 import type { Overfart, Spel } from "../spel";
 import { avdelning, rumFor } from "./batremsa";
 import type { Klickorder } from "./instrumentorder";
@@ -83,7 +84,7 @@ export class Avdelningar implements Vy {
     this.el.dataset["rum"] = rum;
     text(this.skylt, hytt ? H.skylt : `${a.ru} · ${a.namn.toLowerCase()}`);
     this.rubrik.replaceChildren(el("b", "", hytt ? H.rubrik : `${a.nummer} ${a.namn.toUpperCase()}`.trim()),
-      o || !this.tangenter ? "" : ` ${hytt ? H.order : PILARNA}`);
+      o || !this.tangenter ? "" : T(` ${hytt ? H.order : PILARNA}`));
     this.visaRader(s, vy, a.text);
     this.el.classList.toggle("vid-skrivbordet", hytt);
     if (this.skrivbord) {
@@ -124,7 +125,7 @@ export class Avdelningar implements Vy {
     delete this.samtal.dataset["n"];
     delete this.fot.dataset["n"];
     this.fot.replaceChildren(el("span", "durkskylt", STARPOM),
-      o.vantar ? ` ${o.bat} väntar vid kanten` : ` ${o.bat} · på väg`);
+      T(o.vantar ? ` ${o.bat} väntar vid kanten` : ` ${o.bat} · på väg`));
     this.lapp.hidden = false;
     this.lapp.replaceChildren(el("div", "lapprubrik", "ÖVERFARTEN"), ...o.rader.map((r) => el("div", "resrad", r)));
   }
@@ -140,7 +141,7 @@ export class Avdelningar implements Vy {
       return;
     }
     this.fot.replaceChildren(el("span", "durkskylt", STARPOM),
-      ` kurs ${kurs(s.ordered_course)} · fart ${knDir(s.ordered_speed, s.ordered_astern)} kn · djup ${heltal(s.ordered_depth)} m`,
+      T(` kurs ${kurs(s.ordered_course)} · fart ${knDir(s.ordered_speed, s.ordered_astern)} kn · djup ${heltal(s.ordered_depth)} m`),
       ` · ${klocka(s.clock).slice(0, 5)}`);
   }
 
@@ -160,17 +161,17 @@ export class Avdelningar implements Vy {
     }
     if (s.phone === "ring") {
       this.samtal.classList.add("ringer");
-      this.samtal.replaceChildren(el("span", "plat", "☎ RINGER"), ` ${this.tangenter ? H.ringer : ORD.mobil.hytten.ringer}`);
+      this.samtal.replaceChildren(el("span", "plat", "☎ RINGER"), T(` ${this.tangenter ? H.ringer : ORD.mobil.hytten.ringer}`));
     } else if (s.decision) {
       const [vem, vad] = s.decision.split(" föreslår ");
-      this.samtal.replaceChildren(el("span", "plat", "ERT BESLUT"), ` ${s.decision}. `, el("b", "ja", "ja"), " verkställer · ",
-        el("b", "nej", "nej"), " avslår");
+      this.samtal.replaceChildren(el("span", "plat", "ERT BESLUT"), T(` ${s.decision}. `), el("b", "ja", "ja"), T(" verkställer · "),
+        el("b", "nej", "nej"), T(" avslår"));
       this.lapp.hidden = false;
-      this.lapp.replaceChildren(el("div", "lapprubrik", "ERT BESLUT"), el("div", "vem", `${vem} föreslår: ${vad ?? ""}`),
-        s.decision_why ? el("div", "citat", `»${s.decision_why}«`) : "", el("div", "vantar", H.beslut));
+      this.lapp.replaceChildren(el("div", "lapprubrik", "ERT BESLUT"), el("div", "vem", T(`${vem} föreslår`) + `: ${T(vad ?? "")}`),
+        s.decision_why ? el("div", "citat", ra(citat(s.decision_why))) : "", el("div", "vantar", H.beslut));
     } else if (s.phone === "lamp") {
       this.samtal.classList.add("lampan");
-      this.samtal.replaceChildren(` ${this.tangenter ? H.lampan : ORD.mobil.hytten.lampan}`);
+      this.samtal.replaceChildren(T(` ${this.tangenter ? H.lampan : ORD.mobil.hytten.lampan}`));
     } else {
       this.samtal.replaceChildren();
     }

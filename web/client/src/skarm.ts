@@ -27,6 +27,7 @@ import { iVarlden, VARLDSKARTAN } from "./vyer/varldskarta";
 import { LOGGRAD, PANELRUBRIK, VYRAD } from "./vyer/vyord";
 import { Taktrad } from "./vyer/takt";
 import ORD from "./ord.json";
+import { ordern, T } from "./sprak";
 import { aktuella, bytKort, type Kortfarger, KORT_TANGENT, KORTNAMN, type Kropp, type Lager, NAMN, sattFarger, sattKort } from "./tema";
 
 const NIVATEXT = ORD.talniva_text as Record<string, string>;
@@ -108,7 +109,7 @@ export class Spelskarm {
               private lager: Lager | null = null,
               private klockan: () => number = () => performance.now() / 1000) {
     void laddaKonturer();                        // fartygen i utsikten, innan den öppnas
-    this.orderrad = new Orderrad((t) => this.order(t));
+    this.orderrad = new Orderrad((t, skriven) => this.order(t, skriven));
     this.klick = new Klickorder((t) => this.orderrad.sand(t), () => this.klickhinder(), this.klockan);
     this.rumsklick = this.klick.med(() => this.orderhinder());
     this.oversikt = new Oversikt(this.klick);
@@ -459,7 +460,7 @@ export class Spelskarm {
     const utrop = (BEFAL.utrop_text as Record<string, string>)[h.room];
     if (utrop) {
       this.logg.system(nu, BEFAL.utrop.replace("{text}", utrop));
-      this.tal.sag(utrop);
+      this.tal.sag(T(utrop));
     }
   }
 
@@ -588,10 +589,10 @@ export class Spelskarm {
     return ok;
   }
 
-  order(text: string): void {
+  order(text: string, skriven = false): void {
     this.stangFjarr();                           // kaptenen tar befälet med sin första order
     const eget = egetOrd(text);
-    this.logg.kapten(this.nu, text);
+    this.logg.kapten(this.nu, skriven ? text : ordern(text));
     if (eget) {
       const svar = this.egen(eget);
       if (svar) this.logg.system(this.nu, svar);
@@ -754,7 +755,7 @@ export class Spelskarm {
     this.loggbok.oppna(false, true);
     if (this.efterSlut) {
       const tillbaka = this.efterSlut;
-      this.orderrad.input.placeholder = BEFAL.slut;
+      this.orderrad.input.placeholder = T(BEFAL.slut);
       this.orderrad.tom = () => tillbaka();
     }
   }

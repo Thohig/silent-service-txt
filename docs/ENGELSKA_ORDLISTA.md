@@ -1,6 +1,6 @@
-# Engelska ordlistan (underlag för E1–E6)
+# Engelska ordlistan
 
-Underlag för engelskan i `docs/ENGELSKA.md`, skrivet 2026-12-20 innan något är byggt. Ordlistan gör översättningen
+Underlag för engelskan i `docs/ENGELSKA.md`, skrivet 2026-12-20 innan något var byggt; E1–E5 följer den. Ordlistan gör översättningen
 enhetlig: samma svenska ord blir alltid samma engelska ord, i orderna, fraserna, handboken och menyn. Ändras ett val
 här under E2–E5 ändras det här först.
 
@@ -54,7 +54,7 @@ första engelska formen är den som står i handboken och i "Menade ni …?"; re
 | `stjärnfix`, `sextant` | `star fix`, `star sight`, `sextant` | – |
 | `bottenfix`, `fix mot botten` | `bottom fix`, `depth fix` | – |
 | `position`, `var är vi?`, `pos` | `position`, `where are we?`, `pos` | lika |
-| `ström` | `current`, `set and drift` | – |
+| `ström` | `current` | Inte `set and drift`: orderraden delar på `and` |
 | `ekolod`, `loda` | `sounding`, `fathometer`, `take a sounding` | **Inte `sound`:** gränssnittets ljudord (`ljud` ⇒ `sound`) |
 | `isekolod`, `isläge` | `ice sounding`, `ice picture`, `upward sounder` | – |
 | `vak`, `gå till vaken`, `öppningen` | `polynya`, `go to the polynya`, `lead`, `opening` | – |
@@ -75,7 +75,7 @@ första engelska formen är den som står i handboken och i "Menade ni …?"; re
 | `starta reaktorn` | `start the reactor`, `reactor startup` | – |
 | `stäng reaktorn`, `reaktor av` | `shut down the reactor`, `reactor shutdown` | **Inte `scram`:** det är snabbstoppet, en händelse, inte en order |
 | `nödblåsning`, `blås alla tankar` | `emergency blow`, `blow all main ballast`, `blow all tanks` | – |
-| `maskin`, `skaderapport`, `skador`, `status` | `engine room`, `engineering report`, `damage report` | **`status` finns redan på svenska som maskinrapport.** En engelsk spelare väntar sig läget. Beslut i E2: låt `status` vara maskinrapport (inga order byter namn) och skriv det i handboken, eller flytta det till `läget` på båda språken |
+| `maskin`, `skaderapport`, `skador`, `status` | `engine room`, `engineering report`, `damage report` | **`status` är maskinrapporten på båda språken** (beslut i E2: ingen svensk order byter betydelse); läget är `situation` |
 | `ventilera`, `vädra` | `ventilate`, `ventilate the boat` | – |
 
 ### Sonar (`sim/stations/sonar_room.py`)
@@ -156,7 +156,7 @@ första engelska formen är den som står i handboken och i "Menade ni …?"; re
 
 | svenska | engelska | krockar |
 |---|---|---|
-| `trimma`, `trimma båten` | `trim the boat`, `catch a trim` | **`trim` ensamt är trimrapporten på svenska.** En engelsk spelare läser `trim` som "trimma". Beslut i E2; förslag: `trim` behåller svenska betydelsen och handboken visar `trim the boat` |
+| `trimma`, `trimma båten` | `trim the boat`, `catch a trim` | **`trim` ensamt är trimrapporten på båda språken** (beslut i E2); att trimma är `trim the boat` |
 | `trim`, `trimrapport`, `trimläge` | `trim report`, `trim` | se ovan |
 | `trim stopp`, `stoppa pumparna` | `stop trimming`, `secure the pumps` | – |
 | `ligg still`, `hovra` | `hover`, `hold her steady` | – |
@@ -181,6 +181,14 @@ första engelska formen är den som står i handboken och i "Menade ni …?"; re
 | `ljud`, `ljud av`/`på` | `sound`, `sound off`/`on` | se `ekolod` |
 | `tal ryska`/`tal svenska` | – | Borta 2026-12-23: talet följer spelarens språk, orden ger bara ett besked |
 | `tal allt`/`viktigt`/`larm`/`av` | `speech all`/`important`/`alarms`/`off` | – |
+
+### Så blev det i E2
+
+Tabellen är `sim/en/order.py`: engelskt mönster ⇒ den svenska ordern, prövad först när ingen svensk order passar. Därför
+kan en svensk order aldrig byta betydelse, och stationerna är orörda. Krockarna: `status` och `trim` är rapporterna, som på
+svenska; `report` ensamt är läget och sänder aldrig (att sända är `send report` eller `transmit`); `sound` är ljudet i
+gränssnittet och ekolodet `sounding`. "Menade ni …?" prövar det svenska ordförrådet först och sedan det engelska, och
+gissar aldrig en vapenorder eller ett ja på något av språken. `docs/ENGELSKA.md` har resten.
 
 ### Att se upp med i E2
 
@@ -322,6 +330,38 @@ fair", "Quality good".
 | verkställer | carrying out | |
 | uppfattat | understood | Inte "roger" eller "copy" |
 | kapten? (förstod inte) | Captain? | |
+
+### Val gjorda i E3–E5 (2026-12-23)
+
+| svenska | engelska | anmärkning |
+|---|---|---|
+| signalladdning, övningsladdning (jagarens) | signal charge | aldrig "practice charge"; övningstorped = exercise torpedo, skarp = war-shot |
+| uppdrag (stabens) / uppgift (numrerad) | mission / task | |
+| bevakning (uppdraget) | surveillance | `barrier` förstås också |
+| Kvadrat 7, 12, 14 | Square 7 | aldrig "Grid Square"; "area North-3", "North-7" |
+| telegram | signal | "Signal number 3 from the staff" |
+| Kolafjorden, fjorden / mynningen | the Kola Inlet, the inlet / the mouth | Guantánamos inlopp: the entrance |
+| kajen | the pier | |
+| bilder | pictures | |
+| tornet | the tower (rummet, `go to the tower`) / the sail (skrovdelen, luckan) | |
+| depåfartyg | depot ship (sovjetiskt) / tender (Holy Loch) | |
+| packisen | the pack ice | |
+| 22 oktober | 22 October | |
+| provtur / manöverprov | sea trial / handling trials | |
+| lägesrapport till staben / starpoms läge | position report / status report | |
+| (jagaren) har er | holds contact on you | |
+| marinens huvudstab | Naval Main Staff; the staff i löptext | |
+| flytkabel, långvåg, pejla | floating wire, VLF, DF | |
+| sambandstillfälle | radio schedule | "Schedule" på instrumenten |
+| isskruvning, isbrus | ice ridging, ice noise | |
+| packbox, tätning | packing gland | |
+| djuproder, sidoroder | planes, rudder | |
+| framdrivning (telegrafens mätare) | DRIVE | ryms i mätaren |
+| julgranen | Christmas tree | luckornas lampor |
+| provdjup, krossdjup | test depth, crush depth | |
+
+Ryska namn i löpande text skrivs på engelskt vis (Shcherbakov, Zaytsev, Polyarny); de fasta fraserna behåller den svenska
+translittereringen. Klockslag i telegram har punkt (07.30), annars kolon. Stavningen är amerikansk (canceled, harbor).
 
 ### Kvittenser
 

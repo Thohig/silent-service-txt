@@ -12,10 +12,14 @@ const DIST = fileURLToPath(new URL("../dist-e2e/", import.meta.url));
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
 const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;             // i utvecklingsläget (7.6)
 
+/** Hämtas inte med startsidan: konturerna när spelet börjar, engelskan bara av den som spelar på engelska. */
+const SENARE = new Set(["siluetter.json", "flytten.js", "ord.en.json", "ordbok.js",
+  "social-preview.png"]);     // bara länkens bild (og:image): sidan hämtar den aldrig, så den är inte klientens storlek
+
 /** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
  * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen, och fartygens konturer
  * (`siluetter.json`) när spelets skärm öppnas, och menyns sida om båten (`flytten.js`, SP2) när raden öppnas: provet nedan
- * ser att startsidan inte hämtar dem.
+ * ser att startsidan inte hämtar dem. Engelskan (`ord.en.json`, `ordbok.js`) räknas inte heller.
  * `social-preview.png` hämtar spelaren aldrig: bara länken till bilden står i sidans `og:image`, för andra sidors förhandsvisning. */
 function klientensStorlek(): { byte: number; filer: string[] } {
   const filer: string[] = [];
@@ -24,8 +28,7 @@ function klientensStorlek(): { byte: number; filer: string[] } {
       const p = join(dir, f);
       if (statSync(p).isDirectory()) {
         if (f !== "py" && f !== "ljud" && f !== "kort") ga(p, `${rel}${f}/`);
-      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE") && f !== "siluetter.json" && f !== "flytten.js"
-        && f !== "social-preview.png") filer.push(`${rel}${f}`);
+      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE") && !SENARE.has(f)) filer.push(`${rel}${f}`);
     }
   };
   ga(DIST, "");
@@ -63,6 +66,23 @@ test("menyns rubriker ryms i listan", async ({ page }) => {
         || r.firstElementChild!.getBoundingClientRect().right > r.parentElement!.getBoundingClientRect().right)
       .map((r) => r.textContent));
     expect(klippta, `${width} px`).toEqual([]);
+  }
+});
+
+test("menyn på engelska: ingen rad klipps i kolumnen", async ({ page }) => {
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/?sprak=en&${NERE}`);
+    await expect(page.getByRole("option", { name: /Introduction: October 1962/ })).toBeVisible();
+    const klippta = await page.locator(".startmeny .val .etikett").evaluateAll((e) => e.filter((x) => x.scrollWidth > x.clientWidth)
+      .map((x) => x.textContent));
+    expect(klippta, `${width} px`).toEqual([]);
+    const luft = await page.locator(".startmeny .val.fet .etikett").evaluateAll((e) => e.map((x) => {
+      const r = document.createRange();
+      r.selectNodeContents(x);
+      return x.getBoundingClientRect().right - r.getBoundingClientRect().right;
+    }));
+    expect(Math.min(...luft), "inte precis lika bred som kolumnen").toBeGreaterThan(4);
   }
 });
 
