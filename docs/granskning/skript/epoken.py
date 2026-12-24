@@ -69,6 +69,7 @@ class Kapten:
         self.area = AREAS[i % 4]
         self.why, self.inne, self.nycklar, self.overfarter = Counter(), 0, 0, 0
         self.sköt = 0
+        self.sett = False
         self.ny()
 
     def ny(self):
@@ -81,7 +82,8 @@ class Kapten:
             k = self.k = G.Klient(srv[0], f"198.51.100.{self.i + 1}", self.key)
             self.key = k.player
             try:
-                await k.enter(self.area, timeout=40, erbjud=["rundtur"] if rng.random() < .3 else [])
+                await k.enter(self.area, timeout=40, erbjud=["rundtur"] if rng.random() < .3 else [], **({"sett": True} if self.sett else {}))
+                self.sett = False
             except Exception as e:
                 self.why[type(e).__name__] += 1
                 await asyncio.sleep(1.5)
@@ -97,6 +99,11 @@ class Kapten:
                 if k.hello is None:
                     e = str((k.error or {}).get("error"))
                     self.why[e[:90]] += 1
+                    m = k.error or {}
+                    if "borta" in m or "gick förlorad" in e or "hemkallad" in e:       # beskedet är läst, som sidan säger till
+                        self.sett = True
+                    if isinstance(m.get("har"), dict):                                  # båten är i ett annat hav: dit
+                        self.area = m["har"]["omrade"]
                     if "spärr" in e or "hemkalla" in e.lower() or "kallat hem" in e:
                         self.ny()
                     elif "inget sådant" in e or "full" in e or "Välj" in e or "slut" in e:

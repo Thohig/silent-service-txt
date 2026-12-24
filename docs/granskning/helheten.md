@@ -1,7 +1,16 @@
 # Granskning av helheten (main `5fc7d149`)
 
-**Pågår.** Fynden skrivs in när de är bekräftade två gånger. Skripten står i `docs/granskning/skript/`; de körs från ett
-arbetsträd med koden som ska prövas: `cd <trädet>; K114_KOD=$PWD .venv/bin/python <den här grenen>/docs/granskning/skript/<skript>.py`.
+Granskad 2026-12-24 av en molnsession, med lokala servrar och ingen ändring i spelet. Skripten står i `docs/granskning/skript/` och körs
+från ett arbetsträd med main: `cd <main>; K114_KOD=$PWD .venv/bin/python <den här grenen>/docs/granskning/skript/<skript>.py …`. Klientens
+(`klient_*.mjs`): `K114=<main med byggd web/client/dist> CHROMIUM=<webbläsaren> node …`. Varje fynd är kört minst två gånger om inget
+annat står. "Vilande" betyder att följden är bevisad med ett planterat fel, men att inget riktigt fel som utlöser den hittades.
+
+## Kort
+- **Ingen order fäller ett hav.** Det som kan stänga eller stanna havet för alla i dag är en klient som inte tar emot (S1). S2–S4 gör
+  ett annat fel värre än det behöver bli: rätta dem innan nästa hittas av spelarna.
+- **Till utläggning 8, i den här ordningen:** S1, S2 och S4 (dörren), S9 (sidan om vad vi sparar), S5, S6, S7, S8. Små och billiga: L2, L4 och
+  nekad lagring i L9. Resten kan vänta till utläggning 9.
+- **Epoken går runt** båda vägarna, med omstarter mitt i, till en ny värld.
 
 ## Fynden
 
@@ -59,7 +68,7 @@ arbetsträd med koden som ska prövas: `cd <trädet>; K114_KOD=$PWD .venv/bin/py
 - **Återskapa:** `orderfuzz.py` (flera hav och lägen, `ValueError: invalid literal for int()`).
 - **Orsak:** `\d` i orderna tar alla skrifters siffror, `desig` (`sim/orders.py:121`) bara 0–9, och `int("")` kastar.
 - **Rättelse:** `[0-9]` i `desig`s motsvarighet i orderna, eller `NFKC` och samma teckenklass på båda ställena.
-- **Utläggning 8:** nej.
+- **Utläggning 8:** gärna, en rad.
 
 ### S5. På botten före vilan, svävande efteråt (stort)
 - **Spelaren märker:** han lägger båten på botten och loggar ut. Tillbaka säger starpom "Jag har flyttat båten 1,0 sjömil i kurs 045,
