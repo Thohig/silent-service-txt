@@ -16,7 +16,8 @@ class _World:
 
     def __init__(self):
         self.time, self.mission, self.charges, self.transients = 0, {}, [], []
-        self.rng, self.epoch = random.Random(1), None
+        self.rng = random.Random(1)
+        self.epoch = None                       # som i scenarierna: ingen epok som räknar angreppen
 
     def emit(self, tr):
         self.transients.append(tr)
