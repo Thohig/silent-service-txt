@@ -1,0 +1,67 @@
+# Testerna, mätningarna och buggjakten i detalj
+
+Flyttat ur CLAUDE.md (2026-12-24). Det som gäller varje arbetspass står kvar där (Arbetssätt); här står hur testerna väljs, vad
+Actions gör och vad skripten lovar.
+
+## Testerna
+- Testerna körs parallellt (pytest-xdist, `-n auto` i pyproject; `-n0` för seriellt). Ett test som
+  tar mer än ~1 s (hela spel, flera frön, uppvärmning, gränssnitt) märks `@pytest.mark.slow` och körs
+  bara med `--slow` (`tests/conftest.py`); ett långsamt test som rör gränssnittet får också markören `ui` (sätts
+  av conftest). Kör `uv run python tests/valj.py` före varje commit: de snabba testerna för all kod, de långsamma
+  gränssnittstesterna när `ui/`/`web/` ändrats, fingeravtrycket när `sim/` ändrats (mot utgångsläget, räknat en
+  gång per commit i `.fingeravtryck/`) och de långsamma spelen bara om det skiljer sig, nätets tester, de ändrade
+  testfilerna, och allt vid ändrade beroenden; bara dokumentation kör inget. `--slow` före större steg (nya
+  system, kalibrering). Webben publiceras först när CI:s tester gått igenom (`pages.yml` efter `tester.yml`). GitHub Actions (`.github/workflows/tester.yml`) kör alla
+  testerna (`--slow`, i sex jobb delade efter uppmätt tid; tiderna förnyas av sig själva ur de senaste körningarnas bevis, nattens
+  alltid med, och `tests/tider.json` är reserven; dela
+  tester över ~2 min per frö om kraven går att dela) vid push till main, pull request, varje natt (03.00 UTC, main) och manuellt (`workflow_dispatch`); uv:s cache och
+  Python cachas (`setup-uv`: `cache-dependency-glob: uv.lock`, `cache-python`); ändringar som
+  bara rör `.md` och `docs/` kör inget. `.github/workflows/kalibrering.yml` kör `kontroll.py` mot baslinjen varje
+  söndag och för hand och misslyckas när något flyttat (efter en medveten ändring: `--spara` lokalt och committa). Repot är offentligt sedan 2026-11-21 (minuterna är
+  gratis). `setup-uv` har inga flyttande huvudtaggar: exakt version (`@v10.3.3`); övriga actions på huvudversion. Scenariotestet hoppar över de korta
+  varianternas uppvärmning utan `--slow`.
+- **Testerna i Actions så mycket som möjligt** (beslutat 2026-12-19): `uv run python tests/ci.py` gör en
+  commit av arbetsträdet på samma sätt, pushar den till `test/<din gren>-<arbetsträdets fyra tecken>` (eller `namn=`), startar `tester.yml`, väntar, skriver vad som
+  hoppades över och de jobb och tester som föll (samma väg som mätrapporten, jobbet `rapport`) och tar bort
+  grenen (`behåll=1`: den ligger kvar). Samma arbetsträd och gren igen avbryter den gamla körningen. `test/*` får pushas för det; Pages publicerar bara
+  efter main. Lokalt körs bara det som måste köras på
+  Macen: fingeravtrycket (`kalibrering/fingeravtryck.py` eller `tests/valj.py`, som också kör de snabba testerna)
+  och `kontroll.py`; de långsamma testerna och klientens tester går i Actions. Före commit: fingeravtrycket lokalt och
+  `tests/ci.py` gröna.
+  - **Bara det som behövs** (TK3, `tests/urval.py`): ett test hoppas över när ett bevis från de tre senaste dygnen har det grönt med samma kod,
+    data och beroenden (`tests/beroenden.py`: importerna ur källan, filerna det läste när det kördes). Startar det en process är beroendet
+    oklart, och då körs det alltid. `hela=1` kör allt. `fallna=<körning>` kör bara det som inte var grönt där och är **ingen hel svit**: kör
+    `tests/ci.py` utan den före commiten.
+  - **Allt körs alltid** vid push till main, på pull requests, på natten och i utläggningens slutprov (`alla=1`, uppdragen i alla tre
+    webbläsarna). `urval.far_valja` är enda platsen för regeln, och jobbet `bevis` prövar den en gång till: rött om något hoppats över där,
+    om ett test varken körts eller hoppats över med rätta, eller om en del saknas. Ändra den aldrig utan `tests/test_urval.py`.
+  - **Flera grenar** (TK2, `tests/ko.py`): kön på grenen `test/ko` slår ihop grenarna som väntar och kör en svit; faller den delas gruppen och
+    bara det som föll körs om, tills den skyldiga är funnen. Vad som händer när en session dör står i filen.
+  - **Utläggningen går först:** `ci.py` och `ko.py` väntar på en push till main och ett slutprov, och viker om dess jobb står kvar i kö. Kontot har
+    högst 20 jobb samtidigt (GitHubs Free, mätt 2026-12-24), och en hel svit är 14.
+- Bildjämförelsen av klienten (`web/client/bilder/`, `web/README.md`): `npm run bilder` i `web/client` (också `tests/valj.py`
+  när klientens utseende ändrats) jämför menyn och varje vy med referensbilderna och skriver en rapport med före, efter
+  och skillnad; efter en medveten ändring `npm run bilder:uppdatera` och referenserna med i commiten.
+
+## Mätningarna och provkörarna
+- Världspatrullens mätning (`kalibrering/varld.py`) kan köras i GitHub Actions: `kalibrering/matning_ci.py` med samma
+  argument gör en commit av arbetsträdet som det är (också ocommittat; grenen, indexet och stashen rörs inte), pushar
+  den till en gren `matning/<namn>` (`.github/workflows/matning.yml`, ett frö per jobb, `varld.py ihop` slår ihop till
+  samma rapport som lokalt), väntar, hämtar
+  rapporten med git (jobbet lägger den som en commit överst på mätgrenen, `kalibrering/ci_rapport.py`, och skriver den i loggen: en molnsession når
+  inte artefakterna), sparar den i `.matning/` och tar bort grenen (`behåll=1`: den ligger kvar, `hämta <namn>` senare). `matning_ci.py kontroll` kör `kontroll.py` så. Grenarna
+  `matning/*` får pushas för det; aldrig main. Commiten blir offentlig: av ospårade filer kommer bara spelets slag i spelets
+  kataloger med (`sim/`, `ui/`, `tests/`, `kalibrering/`, `server/`, `web/`; `.py`, `.json`, `.md` …), aldrig sådant som liknar en hemlighet (`.env`, nycklar; `.gitignore` har dem) eller
+  inbäddade repon (`matning_ci.split_untracked`). Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
+  `matning.yml` kör bara mätningarna (testerna har sitt eget flöde, fingeravtrycket körs lokalt):
+  Linux och Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
+- Buggjakt efter en ändring (`kalibrering/README.md`, Buggjakt): `kontroll.py` säger vad som flyttat och vilka
+  frön; `skillnad.py scenario frö --mot <commit>` visar första rapporten som skiljer (sparar timmar av spårande);
+  `skytt.py ja|skjut|lyssna alla` kör botarna med oraklet (larm mot sanningen: grund utan varning, tjat, låg
+  fart kvar, säker men fel …) och skriver JSON-loggar som `sok.py` söker i. Nytt fel hittat för hand ⇒ nytt larm
+  i `orakel.py`.
+- Provköraren för haven (`skytt.py haven`, VK1): världens hav och passen med epoken, botarna ja, nej, passiv, slump och borta,
+  och reglerna i `orakel.HavsOrakel` (råd som vänds eller drar åt var sitt håll, stilla, uppdraget oense, fara utan råd …). Kör den
+  efter en ändring av råden, uppdragen eller haven (`matning_ci.py haven`, ~3 min i Actions); `provkorare.yml` kör den på pull
+  requests som rör `sim/` och fullt varje natt. Ett rättat fynd: stryk raden i `skytt.KNOWN`. `uppdrag=<slag>` jämför förlusterna med
+  uppdraget och utan, `mot=<commit>` spelar en äldre commit med dagens regler.

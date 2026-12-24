@@ -231,3 +231,30 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   (`data["designation"]`) läses inte igen inom 3 min speltid (`REPEAT_S`) om inte kvaliteten ändrats; larm och förslag
   upprepas alltid. Tidskomprimering: från ×2 (`COMPRESSED_SCALE`) tystnar rutinen, från ×8 (`FAST_SCALE`) allt utom
   larm och förslag. Mätningen i `kalibrering/README.md` (Siffrorna): viktigt läser upp 42 % mindre än allt (loggen oförändrad).
+
+## Ryskan och talet: reglerna (flyttade ur CLAUDE.md 2026-12-24)
+
+- **Ryska** (`sim/russian.py`): fasta fraser i `WORDS` (translitterering, kyrilliska, svensk
+  betydelse). Skriv dem med `ru("Jest")` i fraserna; betydelsen ska framgå av svensk text bredvid,
+  aldrig siffror eller bedömningar på ryska. `segments()` delar texten; verkstadens tal läser ryskan med
+  `RU_VOICE` (Milena) och resten med Alva (klienten läser inte upp ryskan, se nedan). Ordlistan visas i `hjälp ryska`. Beredskap (`off.ready`, lugn rapport)
+  och stridslarm (`off.battle_stations`, revun) i två steg ur plottet och hörseln (`stations/alert.py`, samma steg igen efter 30 min lugn; mät med
+  `kalibrering/stridslarm.py`; snabb pingtakt räknas bara med starka pingar,
+  ≥ 142 dB mottaget, ~8 nm: `PING_NEAR_RL`; svagare ger `sonar.ping.fast_far` utan larm); avdelningarna rapporterar (`eng.inspected`)
+  60 s efter haverilarm eller kraftig tryckvåg.
+- **Ryskt tal** (bara verkstaden sedan 2026-12-23; replikerna ska städas, `docs/TODO.md`): varje station registrerar `RU_PHRASES` med `phrases.register_ru()` ur samma `data`;
+  `render()` fyller `Report.speech` (kyrilliskt), annars `russian.fallback()` (vem som rapporterar).
+  Vad som läses upp avgör talnivån i `ui/audio.py` (`tal viktigt` standard, i klienten `tal lugnt`: larm, förslag, svar på order, `allt`, `larm`, `av`) efter rapportens
+  rang, som `phrases.render` fyller i (`Report.rank` ur `phrases.speech_rank`, `ROUTINE_TYPES`; `Report.spoken`), så att
+  den följer med över nätet: ny rapport som är rutin ⇒ lägg typen i `sim/phrases.py`; larm och förslag läses alltid.
+  Hjälp i `russian.py`: `course` (siffra för siffra), `count`/`dec`/`mmss` med rätt böjning (kasus efter preposition: `"gen"` efter около/от/до, `"prep"` efter в, `"acc"` för tid och efter через/на; `CASES`), `contact`
+  (S-1 → цель 1), `CLASS_RU`. Inget latinskt i talet (testas). `SoundBoard.language` ("ru" som
+  standard, `tal ryska`/`tal svenska`); utan Milena svenskt tal. Ny fras ⇒ lägg till rysk fras (testet kräver det för alla utom `phrases.NO_SPEECH`, det som aldrig
+  läses upp: systemrader och tabeller). Svensk fritext i `data` (t.ex. `reason`) läses inte på ryska:
+  lägg en nyckel bredvid (`why`) eller säg det allmänt ("Выполнить не могу").
+  Talsyntesen i terminalen bor bara i `ui/voices.py` (`backend()`, `MacSay`: röst per språk, `start`, `render`); `say`
+  utanför den filen fångas av `tests/test_voices.py`.
+- **Talet i webbklienten** (`web/client/src/tal.ts`, webbläsarens talsyntes): besättningen talar svenska (engelska till engelsk text),
+  med och utan rysk röst i webbläsaren. `BESATTNINGEN` och `BESATTNINGEN_EN` är enda platsen för röstens språk. De ryska formlerna i texten läses inte upp (`ryska.ts`
+  `utanRyska`; är hela repliken rysk läses betydelsen, kvittensen "Uppfattat"). `Report.speech` används inte. Rysk text står kvar
+  överallt. Bara Radio Moskva hörs på ryska: inspelad, i menyn och i radiohytten (`krisdagar.SPOKEN`; en ny sändning: `web/spela_in_radio.py` på en Mac).
