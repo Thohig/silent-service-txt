@@ -40,6 +40,16 @@ export function epokSlut(h: Hello): string | null {
     : `Staben har kallat hem alla båtar: världen har börjat om${ny} efter en ändring som inte gick att föra över.`;
 }
 
+/** Tillbaka efter ett avbrott, och båten är inte densamma: världen har börjat om eller båten är ny. Vad som har hänt, eller null
+ *  (samma båt). `epoch_end` kan ha gått förlorad med en hälsning som aldrig kom fram: då avgör epoken. */
+export function nyBatEfterAvbrott(fore: Hello | null, h: Hello): string | null {
+  if (!fore || !h.area) return null;
+  const epok = typeof fore.epoch === "number" && typeof h.epoch === "number" && fore.epoch !== h.epoch;
+  if (!epok && !h.new_boat) return null;
+  return `Förbindelsen är tillbaka. ${epokSlut(h) ?? (epok ? `Världen har börjat om (epok ${h.epoch}), och ni har en ny båt.`
+    : "Er förra båt finns inte kvar, och ni har en ny.")}`;
+}
+
 export type Plats = "kapten" | "starpom" | "borta" | "vila" | "ledig" | "slut" | "staben";
 
 export interface Lage {
@@ -73,6 +83,7 @@ export type Handelse = ReportDelivered | SoundHeard | OwnSoundMade | TimeScaleCh
  * och hur länge den tar i verklig tid. `vantar`: området eller världen är full, båten väntar vid kanten. */
 export interface Overfart {
   fran: string; till: string; bat: string; resa_s: number; kvar_s: number; vantar: boolean; rader: string[];
+  liv?: boolean;                                        // servern ger livstecken under resan (server/forbindelse.py VOYAGE_LIFE)
   omplacerad?: Omplacerad;                              // staben skickade båten dit (planens A4)
 }
 

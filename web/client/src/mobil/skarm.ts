@@ -272,6 +272,7 @@ export class Mobilskarm extends Spelskarm {
 
   /** Förbindelsen: en ruta medan den är nere och en rad i loggen, inte en rad per försök. */
   override nere(skal: string, igen: number | null): void {
+    this.bruten = igen !== null;
     if (igen === null) {
       this.logg.system(this.nu, M.borta.replace("{skal}", skal));
       this.fraga.satt("nere", `slut ${skal}`, () => ruta("nere", null, M.borta.replace("{skal}", skal),
@@ -284,10 +285,20 @@ export class Mobilskarm extends Spelskarm {
     if (this.spel) this.visaOversikt(this.spel);
   }
 
-  override hello(spel: Spel, utskrift = false): void {
+  override hello(spel: Spel, utskrift = false, nyBat: string | null = null): void {
+    this.tillbaka();
+    super.hello(spel, utskrift, nyBat);
+  }
+
+  /** Under resan kommer ingen hälsning förrän båten är framme: serverns besked om den räcker. */
+  override resan(spel: Spel): void {
+    this.tillbaka();
+    super.resan(spel);
+  }
+
+  private tillbaka(): void {
     this.utan = false;
     this.fraga.satt("nere", null, () => this.fraga.el);
-    super.hello(spel, utskrift);
   }
 
   protected override visaSlutet(): void {
