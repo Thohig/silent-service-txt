@@ -215,6 +215,8 @@ ENGINEERING = {
     f"astern, and we can be heard a long way off. Recommend astern {knots(d['speed'])}." if d.get("astern") else
     f"Captain, engine room. We're cavitating, we can be heard a long way off. Recommend speed {knots(d['speed'])}.",
     "eng.suggest.restart": lambda d: "Captain, engine room. Recommend restarting the reactor.",
+    "eng.suggest.speed_back": lambda d: f"Captain, engine room. The propulsion can take more again, and we've been making {knots(d['now'])} since the "
+    f"damage. Recommend {'turbine, ' if d['turbine'] else ''}speed {d['speed']}.",
     "eng.suggest.blow": lambda d: "Captain, engine room! We're taking on water and sinking, "
     f"{plural(round(d['flooding']), 'ton')} aboard. Recommend emergency blow!",
     "eng.suggest.lift": _lift,
