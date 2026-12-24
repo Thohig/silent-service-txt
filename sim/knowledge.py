@@ -502,7 +502,8 @@ class Knowledge:
 
     def _on_friendly_boat(self, e: FriendlyBoatReported) -> None:
         """Staben meddelar en annan av våra båtar (7.0): in i området, eller ut (då glöms läget)."""
-        self.fleet.here(e.t, e.name, e.present)
+        if not e.staff or e.present:    # världskartan är kaptenernas båtar: en medbåt med en borta båts namn tar bort den
+            self.fleet.here(e.t, e.name, e.present and not e.staff)
         if e.present:
             if e.name not in self.friendly_boats:
                 self.friendly_boats.append(e.name)

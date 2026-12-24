@@ -265,7 +265,7 @@ def test_a_captain_with_a_boat_elsewhere_is_not_stopped_by_an_old_notice(tmp_pat
 
 def test_the_notice_is_tried_again_when_the_order_goes_to_the_area(tmp_path):
     class Fake:
-        closing, closed = False, 0
+        closing, closed, staff = False, 0, 0
 
         def __init__(self):
             self.conns, self.aboard, self.done = set(), set(), asyncio.Event()
@@ -425,7 +425,7 @@ def test_the_twelfth_captain_comes_in_and_the_thirteenth_does_not(tmp_path):
     assert (BOATS, MAX_WORLD_BOATS) == (8, 12)
 
     class Fake:
-        closing = False
+        closing, staff = False, 0
 
         def __init__(self, key):
             self.key, self.done = key, asyncio.Event()

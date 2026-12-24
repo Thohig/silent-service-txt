@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import acoustics
 from .fmt import count, kn, nm
+from .medbatar import is_staff
 
 if TYPE_CHECKING:
     from .entities import Vessel
@@ -80,7 +81,7 @@ def _who(world: World, by: Vessel | None) -> Row:
         return {}
     if any(b.id == by.id for b in world.all_boats):
         from .ownship import boat_name
-        return {"sid": by.id, "slag": "own", "namn": boat_name(by.id)}
+        return {"sid": by.id, "slag": "own", "namn": boat_name(by.id) + (" (under stabens befäl)" if is_staff(world, by.id) else "")}
     from .traffic import soviet_ai, soviet_name
     ai = soviet_ai(world, by) if by.kind == "merchant" else None
     return {"sid": by.id, "slag": by.kind, **({"namn": soviet_name(ai)} if ai is not None else {})}

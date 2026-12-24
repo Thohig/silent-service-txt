@@ -56,7 +56,7 @@ class Tempo:
         """Det lägsta taket som gäller nu, och skälet."""
         room = self.room
         caps = [(room.world_cap, LEADS)] if room.world_cap is not None else []
-        if room.shared_cap is not None and room.in_sea > 1:
+        if room.shared_cap is not None and room.in_sea - room.staff_n > 1:      # som `Room.scale`: medbåtarna räknas inte
             caps.append((room.shared_cap, SHARED))
         return min(caps, key=lambda c: c[0], default=None)
 

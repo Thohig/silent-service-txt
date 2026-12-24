@@ -42,6 +42,7 @@ from .epok import PEACE
 from .duellen import DUEL, EXERCISE, TAIL
 from .geo import bearing_to, distance
 from .isuppdrag import ICE, ICE_LEFT_S, IceTaskMixin
+from .medbatar import POST_FAR_NM, WAYS as STAFF_WAYS, far_off, give_way, is_staff, players, post_beside, ranks
 from .norska import NORSKA_KINDS, NorskaMixin
 from .radiogram import RadioMessage, second_place
 from .seabed import light_visible
@@ -144,7 +145,7 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
         if world.epoch is None:
             return False
         ids = self._ship_ids(t)
-        return any(a.task is not None and (a.task is t or not ids.isdisjoint(self._ship_ids(a.task)))
+        return any(ranks(world, boat.id, bid) and a.task is not None and (a.task is t or not ids.isdisjoint(self._ship_ids(a.task)))
                    and bid != boat.id and self._at_sea(world, bid) for bid, a in self.assignments.items())
 
     @staticmethod
@@ -156,7 +157,8 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
         """Där de andra båtarnas uppdrag pågår."""
         out = []
         for bid, a in self.assignments.items():
-            if bid == boat.id or a.task is None or a.task.result is not None or not self._at_sea(world, bid):
+            if bid == boat.id or a.task is None or a.task.result is not None or not self._at_sea(world, bid) \
+                    or not ranks(world, boat.id, bid):
                 continue
             plan = self._plan(a.task)
             if plan is not None:
@@ -169,6 +171,9 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
     def _pick(self, world: World, boat: OwnShip, a: Assignment, want: str | None = None, attack: bool = True,
               skip: str | None = None) -> Task | None:
         """Nästa uppdrag åt båten (`want`: slaget kaptenen begärt; `attack`: får det vara ett anfall; `skip`: inte det här slaget)."""
+        if is_staff(world, boat.id) and far_off(self, world, boat) and (t := self._post_task(world, boat, a)) is not None:
+            a.last = POST
+            return t
         kinds = (want,) if want is not None else ("anfall", "spaning", "foto")
         if not attack or not self.at_war:
             kinds = tuple(k for k in kinds if k != "anfall")
@@ -177,6 +182,7 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
             a.last = t.kind
             return t
         crisis = world.epoch is not None and world.epoch.phase != PEACE
+        staff = is_staff(world, boat.id)        # en medbåt: bara de lugna, som inget läggs ut för (M10.2)
         ways = [(RECORD, lambda: self._record_task(world, boat, a, now=want is not None or not attack)
                  if want in (None, "spaning") else None),
                 (LIGHTS, lambda: self._lights_task(world, boat, a) if want in (None, "spaning") else None),
@@ -193,7 +199,7 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
         # inte samma sak två gånger i rad om det går, och det som var längst sedan först
         ways.sort(key=lambda w: (w[0] == a.last, self._given_n(boat, w[0])))
         for name, make in ways:
-            if name != skip and (t := make()) is not None:
+            if name != skip and (not staff or name in STAFF_WAYS) and (t := make()) is not None:
                 a.last = name
                 return t
         return None
@@ -210,6 +216,14 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
         a.given.append(t.n)
         a.queue.append(t)
 
+    def take_back(self, world: World, a: Assignment) -> None:
+        """Uppgiften går till en annan båt (M10.2, `medbatar.give_way`): inställd, med beskedet i kön om båten hört ordern."""
+        told, n = a.told_t is not None, a.n
+        self._resolve_for(world, a, "inställd")
+        if told:
+            a.queue.append(TaskReply(f"FRÅN HUVUDSTABEN. UPPGIFT {n} INSTÄLLD. EN ANNAN BÅT HAR DEN. "
+                                     f"FORTSÄTT PATRULLERA {self.area_name.upper()}.", ("patrull",)))
+
     def _entry_task(self, world: World, boat: OwnShip, a: Assignment) -> None:
         """Ordern åt den som går in, aldrig ett anfall. Inte på genomresa eller hemkallad. Den väljs, och styrkan läggs ut, först
         när ordern ges (`_staff` väljer inget så länge `entry` gäller): låg styrkan ute under rundturen och manöverprovet avbröt dess pingar dem."""
@@ -218,6 +232,7 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
             return
         if (t := self._pick(world, boat, a, attack=False)) is not None:
             self._give(a, t)
+            give_way(self, world, a)
 
     def _setup_task(self, world: World, boat: OwnShip, kinds: tuple[str, ...], asked: bool = False) -> Task | None:
         """Ett av scenariernas upplägg runt båten (9.1), av de slag staben kan ge."""
@@ -253,6 +268,7 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
     def _others_ships(self, world: World, boat: OwnShip) -> set[str]:
         """Fartygen i de andra båtarnas uppdrag."""
         return {i for b, o in self.assignments.items() if b != boat.id and o.task is not None and self._at_sea(world, b)
+                and ranks(world, boat.id, b)
                 for i in self._ship_ids(o.task)}
 
     def _had_ships(self, boat: OwnShip, kind: str) -> set[str]:
@@ -478,6 +494,12 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
         for _ in range(TRIES):
             r, b = rng.uniform(*POST_NM), math.radians(rng.uniform(0.0, 360.0))
             ring.append((x + r * math.sin(b), y + r * math.cos(b)))
+        if is_staff(world, boat.id):        # medbåtens post ligger i rutan bredvid en spelares (M10.2)
+            far = [(x + 2 * (px - x), y + 2 * (py - y)) for px, py in ring]
+            at = post_beside(self, world, boat, [p for p in (*lanes, *ring, *far) if POST_NM[0] <= distance(x, y, *p) <= POST_FAR_NM
+                                                 and self._inside(*p, -1.0) and self._deep(world, *p, POST_DEPTH_M)])
+            if at is not None:
+                return self._own(world, boat, POST, [], world.time + POST_MAX_S + PACE_REACH_S, at)
         for px, py in [*lanes, *ring]:
             if POST_NM[0] <= distance(x, y, px, py) <= POST_NM[1] and self._inside(px, py, -1.0) \
                     and self._deep(world, px, py, POST_DEPTH_M) \
@@ -690,13 +712,14 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
         if old is not None:
             self._resolve_for(world, a, "utbytt")
         self._give(a, t)
+        give_way(self, world, a)
 
     def _no_task(self, world: World, boat: OwnShip, a: Assignment, want: str | None) -> str | None:
         if a.recalled or "recall" in a.queue:
             return "NI ÄR HEMKALLADE."
         if a.transfer is not None or a.bound is not None or self.world_ending:
             return "TIDIGARE ORDER GÄLLER."
-        if sum(1 for b in world.boats if self._at_sea(world, b.id)) > 1:
+        if sum(1 for b in players(world) if self._at_sea(world, b.id)) > 1:
             return "STABEN FÖRDELAR UPPDRAGEN NÄR FLERA AV VÅRA BÅTAR ÄR I OMRÅDET."
         if want == "anfall" and not self.at_war:
             return "ANFALL FÅR INTE SKE."
@@ -715,7 +738,7 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
             del self.quiet_t[bid]               # vilar: tiden räknas från att den vaknar
         for boat in world.boats:
             a = self.assignment(boat)
-            if not self._at_sea(world, boat.id) or a.recalled or a.transfer is not None:
+            if not self._at_sea(world, boat.id) or a.recalled or a.transfer is not None or is_staff(world, boat.id):
                 self.quiet_t[boat.id] = now     # på väg ut: där ska den vara ifred
                 continue
             busy = a.task is not None and a.told_t is not None and a.task.kind != POST \

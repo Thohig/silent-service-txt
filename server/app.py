@@ -244,6 +244,7 @@ class Server:
                            same=lambda h: self.guard.same(h), world=self.world)
         self.ends = Ends(Path(root), world=lambda: self.world.number)       # där spelarnas båtar slutade, för nästa båt (SF1)
         self.areas.finished, self.areas.avoid = self._finished, self.ends.avoid
+        self.areas.governor.log = self.events.write         # lastens tak för medbåtarna (M10.3): raden `medbat_tak`
         self.abandoned = Abandoned(root)            # de som förlorat sin plats och inte fått veta det (7.10)
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
         self.harbor = ClosedHarbor(root)            # hamnen från 7.6, stängd utom i verkstaden (H2)

@@ -1,4 +1,5 @@
 """Nyheterna om kamraterna (KM1): det viktiga som de andra spelarnas båtar gjort, i stabens telegram, i alla hav.
+Medbåtarna (`medbatar.py`) är ingens kamrater: de är aldrig en nyhet och står inte i slutrapporten.
 
 Tre sorters bragder (`Deed`): ett sänkt fiendefartyg, ett löst uppdrag, och en båt som inte hörs av. Staben vet bara det den kan veta:
 en sänkning och ett löst uppdrag när båten själv har rapporterat efteråt, och en förlorad båt först när den varit tyst i
@@ -11,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from .medbatar import is_staff
 from .overfart import AREA_NAMES
 from .ownship import boat_name
 from .radiogram import RadioMessage
@@ -96,7 +98,7 @@ class ComradesMixin:
                 continue
             self.deed_ships.append(vid)
             v = next((c for c in world.contacts if c.id == vid), None)
-            if v is not None and v.side == "enemy" and v.kind in SHIP_WORDS and bid in self.entered:
+            if v is not None and v.side == "enemy" and v.kind in SHIP_WORDS and bid in self.entered and not is_staff(world, bid):
                 self.unreported.append([bid, SHIP_WORDS[v.kind], world.time])
         reports, by = world.mission.get("reports", []), world.mission.get("report_truth", [])
         n = min(len(reports), len(by))
@@ -110,14 +112,14 @@ class ComradesMixin:
                 self._deed(Deed(boat_name(x[0]), self.adef.key, TASK, t=world.time, boat_id=x[0]))
         self._deeds_read = n
         for bid, o in world.boat_outcomes.items():
-            if o["outcome"] == "lost" and bid in self.entered and bid not in self.silent and world.time - o["t"] >= SILENT_S:
+            if o["outcome"] == "lost" and bid in self.entered and bid not in self.silent and not is_staff(world, bid) and world.time - o["t"] >= SILENT_S:
                 self.silent.append(bid)
                 self._deed(Deed(boat_name(bid), self.adef.key, SILENT, t=world.time, boat_id=bid))
 
     def _solved(self, world: World, boat_id: str, result: str, since: int | None = None) -> None:
         """Uppdraget är löst (sanning). En nyhet blir det först när båten rapporterat efter det som löste det (`since`, annars nu):
         "rapporterad" är själv en rapport, det andra väntar i `unsaid`."""
-        if world.epoch is None or result not in SOLVED:
+        if world.epoch is None or result not in SOLVED or is_staff(world, boat_id):
             return
         since = world.time if since is None else since
         if result == "rapporterad" or any(r.get("boat") == boat_id and r["t"] >= since for r in world.mission.get("report_truth", [])):
@@ -129,11 +131,17 @@ class ComradesMixin:
         """Namnen som en båt till sjöss har, så vitt staben vet: här, och i de andra haven. En ny båt ärver den förlorades namn."""
         return {boat_name(b) for b in self._friend_boats(world)} | {b[0] for b in self.comrades}
 
+    def _staff_after(self, world: World, d: Deed) -> bool:
+        """Fick en medbåt den förlorade båtens namn sedan? Då säger staben inget om den: det lät som om medbåten tystnat."""
+        since = self.entered.index(d.boat_id) if d.boat_id in self.entered else len(self.entered)
+        return any(is_staff(world, b) and boat_name(b) == d.boat for b in self.entered[since:])
+
     def _unheard(self, world: World) -> list[str]:
         """Båtarna (id) som är förlorade utan att staben märkt det än: den säger inget om dem, inte heller att de lämnat havet."""
         if world.epoch is None:
             return []
-        return [b for b, o in world.boat_outcomes.items() if o["outcome"] == "lost" and b in self.entered and b not in self.silent]
+        return [b for b, o in world.boat_outcomes.items() if o["outcome"] == "lost" and b in self.entered and b not in self.silent
+                and not is_staff(world, b)]
 
     def hear_deeds(self, world: World, rows: list[dict[str, Any]], own: bool = False) -> bool:
         """Bragderna i de andra haven, ur världens läge (`world_state`). Sant om någon var ny. `own`: också det egna havets (ett hav
@@ -159,7 +167,7 @@ class ComradesMixin:
         told, alive = a.comrades or {}, self._alive(world)
         fresh = [d for d in self.deeds[a.deeds_n:] if d.boat_id != boat.id and d.boat != boat_name(boat.id)
                  and world.time - d.t < OLD_S
-                 and (d.what != SILENT or d.boat not in alive and (d.area == self.adef.key or d.boat in told))]
+                 and (d.what != SILENT or d.boat not in alive and not self._staff_after(world, d) and (d.area == self.adef.key or d.boat in told))]
         if not fresh:
             return None
         gone = tuple(sorted({d.boat for d in fresh if d.what == SILENT}))
@@ -178,7 +186,7 @@ class ComradesMixin:
         """Vad varje båt bidrog med i epoken: [{båten, havet, orden}], de som gjort mest först. I det egna havet också det som aldrig
         rapporterades. Varje båt för sig, också när en ny båt har den förlorades namn."""
         here = self.adef.key
-        rows: dict[tuple[str, str, str], list[Deed]] = {(boat_name(b), here, b): [] for b in self.entered}
+        rows: dict[tuple[str, str, str], list[Deed]] = {(boat_name(b), here, b): [] for b in self.entered if not is_staff(world, b)}
         for d in [*self.deeds, *(Deed(boat_name(b), here, SUNK, s, t, boat_id=b) for b, s, t in self.unreported),
                   *(Deed(boat_name(b), here, TASK, t=t, boat_id=b) for b, t in self.unsaid),
                   *(Deed(boat_name(b), here, SILENT, boat_id=b) for b in self._unheard(world))]:

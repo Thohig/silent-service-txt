@@ -34,6 +34,11 @@ svarar inte på förslag, så att de är kvar när servern startar om. I omstart
     uv run python kalibrering/omraden_last.py 4,4 6 10 10 90 kopior      # två områden med 4 båtar var, båda Karibien
     uv run python kalibrering/omraden_last.py 8,4 6 10 10 90 öppna       # tolv kaptener i två hav (7.10)
 
+Medbåtarna (M10.3) kommer av sig själva, `K114_MEDBATAR` i miljön säger hur många (0: inga); `medbåtar` i rapporten är minst och flest
+ute efter uppvärmningen. Varm = 20 min så att alla hunnit in:
+
+    uv run python kalibrering/omraden_last.py 1,1,1,1 6 10 20             # fyra hav med en kapten och tre medbåtar var
+
 Siffrorna gäller den här datorn (Macen); på servern mäts de i steget efter 5.6.
 """
 from __future__ import annotations
@@ -51,6 +56,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from pathlib import Path
 
 from websockets.asyncio.client import connect
@@ -193,11 +199,12 @@ async def measure(per_area: list[int], hours: float, scale: int, warm_min: float
                 except (IndexError, ValueError):
                     pass
         row["spel_s"] = {k: max((b.now for b in bots if b.area == k), default=0) for k in keys}
+        row["medbåtar"] = await asyncio.to_thread(staff_of, url)
         samples.append(row)
         game = min(row["spel_s"].values())
         print(json.dumps({"vägg_s": row["vägg_s"], "spel_h": round(game / 3600, 2),
                           "rss_mb": {k: round(v[0]) for k, v in row["områden"].items()},
-                          "lobby_mb": round(row["lobby"][0])}, ensure_ascii=False), flush=True)
+                          "lobby_mb": round(row["lobby"][0]), "medbåtar": row["medbåtar"]}, ensure_ascii=False), flush=True)
         if game >= target:
             break
     until_now = time.monotonic()
@@ -208,6 +215,15 @@ async def measure(per_area: list[int], hours: float, scale: int, warm_min: float
         t.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
     return out
+
+
+def staff_of(url: str) -> int:
+    """Medbåtarna i alla hav (M10.3), ur serverns hälsa."""
+    try:
+        with urllib.request.urlopen(url.replace("ws://", "http://") + "/halsa", timeout=5) as r:
+            return int(json.loads(r.read()).get("medbatar", 0))
+    except (OSError, ValueError):
+        return 0
 
 
 def total_rss(server_pid: int) -> float:
@@ -354,6 +370,7 @@ def report(per_area, keys, scale, samples, warm, wall, bots) -> dict:
                     "kärna": round((last["lobby"][1] - first["lobby"][1]) / span, 3)}
     out["allt"] = {"rss_mb": round(rss_total), "kärna": round(cpu_total, 3),
                    "rss_mb_topp": round(max(s["lobby"][0] + sum(v[0] for v in s["områden"].values()) for s in samples))}
+    out["medbåtar"] = [min(s["medbåtar"] for s in samples if s["vägg_s"] >= first["vägg_s"]), max(s["medbåtar"] for s in samples)]
     errs = [e for b in bots for e in b.errors]
     if errs:
         out["fel"] = errs[:10]

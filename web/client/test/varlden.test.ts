@@ -68,6 +68,15 @@ describe("världens rader i beskrivningen", () => {
     expect(omradesRader("karibien", lage(), null, false, null, nu).join(" ")).not.toContain("tagna");      // en äldre server
   });
 
+  it("medbåtarna står för sig, aldrig bland kaptenerna (M10.2)", () => {
+    expect(omradesRader("karibien", lage({ kaptener: 1, medbatar: 3 }, 1), null)).toEqual(expect.arrayContaining([
+      "En kapten i havet just nu.", "3 båtar under stabens befäl, styrda av datorn."]));
+    expect(omradesRader("karibien", lage({ kaptener: 3, medbatar: 1 }, 3), null).join(" "))
+      .toContain("3 kaptener i havet just nu. En båt under stabens befäl, styrd av datorn.");
+    expect(kaptenerna("karibien", lage({ kaptener: 1, medbatar: 3 }, 1))).toBe("1 av 8");
+    expect(omradesRader("karibien", lage({ kaptener: 1 }, 1), null).join(" ")).not.toContain("datorn");
+  });
+
   it("ett hav som är slut med kaptener kvar: den som har en båt där ser slutet, världen börjar om för andra", () => {
     const slut = new Date(2026, 11, 22, 14, 4, 30);
     const kvar = lage({ borjar_om: "havet", kaptener: 1, borjar_om_kl: slut.getTime() / 1000 }, 1);

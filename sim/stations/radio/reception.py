@@ -175,6 +175,10 @@ class ReceptionMixin:
             self.hq.cancel_report_request()
         if msg.friend is not None:         # en annan av våra båtar (7.0): före läget, som då hör till den
             self.game.bus.publish(FriendlyBoatReported(self.now, *msg.friend))
+        for name, present, at in msg.staff:     # medbåtarna (M10.2)
+            self.game.bus.publish(FriendlyBoatReported(self.now, name, present, staff=True))
+            if at is not None:
+                self.game.bus.publish(PositionReported(self.now, name, *at))
         if msg.also is not None:
             self.game.bus.publish(PositionReported(self.now, *msg.also[0], motion=msg.also[1]))
         if msg.waypoint is not None:

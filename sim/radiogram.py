@@ -27,6 +27,8 @@ class RadioMessage:
     # en annan spelares båt i området (7.0): (namn, i området); radion lägger den i kunskapen
     # (`events.FriendlyBoatReported`, `Knowledge.friendly_boats`)
     friend: tuple[str, bool] | None = None
+    # medbåtarna i området (M10.2), flera i ett telegram: (namn, i området, läget som i `waypoint` eller None)
+    staff: tuple[tuple[str, bool, tuple[float, float, float, int] | None], ...] = ()
     world: FleetWord | None = None      # världens läge och båtarna i andra hav (V3): till världskartan
 
 

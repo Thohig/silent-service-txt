@@ -72,6 +72,10 @@ så att de andra hinner ikapp. Går det långsammare än du valt säger en rad v
 en knapp; de svarar ja eller nej, och den som är jagad frågas inte. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag: båten är som du
 lämnade den, men plotten och uppgiften börjar om. Starpom säger det när du kommer ombord.
 
+**Båtar under stabens befäl.** Är ni få kaptener i havet skickar staben ut några av sina egna båtar, så att det inte är tomt: tre när
+du är ensam (en i Clyde), ingen när ni är fyra. De styrs av datorn, och det står överallt: i telegrammen ("under stabens befäl") och i menyn, som räknar dem för sig.
+De tar aldrig din plats, din uppgift eller ditt mål. Skjut inte på dem: de är våra, precis som de andra kaptenernas.
+
 **Det servern sparar.** Inget namn, ingen e-post och ingen nätadress i klartext. Servern känner igen din webbläsare på ett avtryck av nyckeln och
 minns båten. Orderna du skriver sparas så länge de behövs för att räkna om havet efter ett fel, oftast ett halvt dygn, och högst 30 dygn
 i ett hav där någon spelar. Skriver du något som inte är en order sparas det inte. Skriver du `fel …` för att anmäla ett fel sparas de 80
@@ -366,7 +370,7 @@ sim/                 ren Python, ingen Textual
   periscope.py       periskopbilden: synlig del, vinkel på bogen, lanternor (kunskap)
   convoy.py          SANNING: konvojens ledpunkt, sicksack, formation och nödgir
   theatre.py         SANNING: krigsskådeplatsen: krigspatrullens uppgifter, telegrammen, hemkallelsen, följderna
-  botkapten/         botkaptenen, medbåtarnas kapten: spelar genom GameView, aldrig sanningen (inte inkopplad än)
+  botkapten/         botkaptenen, medbåtarnas kapten: spelar genom GameView, aldrig sanningen
   radiogram.py       ett radiogram från staben: text, flaggor, position (scenarierna och krigsskådeplatsen)
   stations/          ett system ombord per modul
     base.py          Station: COMMANDS, on_order, update, say, suggest
