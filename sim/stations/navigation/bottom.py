@@ -258,6 +258,10 @@ class BottomMixin:
         elif not new_depth:
             self.say("nav.settle.aborted", data, kind="ack")
 
+    def left_halted(self) -> bool:
+        """Ligger båten kvar utan fart fast kaptenen inte bett om det, och skälet är över? Under jakt är det vakthavandes sak."""
+        return self._halted_t >= 0 and self.ship.ordered_speed == 0 and not self.own.sys.dmg.planes_jam and self.now - self._halted_t >= HALTED_ASK_S
+
     def _lifted_watch(self) -> None:
         """Båten har ingen fart, och kaptenen har inte bett om det: lättad från botten på en djuporder (clyde i krig, frö 70: still i en
         timme medan han sa ja till allt), eller stoppad av något som är över (maskins stopp för de fastnade djuprodren, frö 88: 78

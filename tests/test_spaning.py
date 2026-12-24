@@ -7,7 +7,7 @@ import pytest
 from sim import phrases
 from sim.advice import SIGN_NEEDED_S, Level
 from sim.dispatch import report_text
-from sim.events import HuntSigns
+from sim.events import ChargeHeard, HuntSigns
 from sim.game import Game
 from sim.knowledge import ContactTrack, Waypoint
 from sim.reports import Quality, Report
@@ -413,3 +413,56 @@ def test_a_course_to_the_task_from_standstill_has_a_speed():
     g.boat.state.halt()
     (_, data), = _asked(nav, lambda: nav._suggest_task_course("fyrplatsen", 0))
     assert data["order"] == "kurs mot fyrplatsen, fart 5"
+
+
+# --- bombade i smygfart --------------------------------------------------------------------------
+def _shallow_and_bombed(g, monkeypatch, speed):
+    """Femtio meter vatten på sin höjd, jagade, och en skarp laddning nära."""
+    off, sonar, nav, st = g.station(OfficerStation), g.station(SonarRoom), g.station(NavigationStation), g.boat.state
+    monkeypatch.setattr(type(sonar), "_depth_limit", lambda self: 60.0)
+    monkeypatch.setattr(type(nav), "depth_limit", lambda self: 60.0)
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    st.ordered_speed = st.speed = speed
+    g.bus.publish(ChargeHeard(g.now, True, Quality.GOD, True, "sonar", 90.0))
+    assert g.knowledge.hunted(g.now) and g.knowledge.charged_close(g.now)
+    return off
+
+
+@pytest.mark.parametrize("speed", [0.0, 3.0, 5.0])
+def test_bombed_at_creeping_speed_in_shallow_water_we_leave_the_place(monkeypatch, speed):
+    """Clyde i krig, frö 1: fem minuter i smygfart under laddningarna utan ett råd. Språnget kräver hundra meter vatten."""
+    g = _game(depth=60.0)
+    off = _shallow_and_bombed(g, monkeypatch, speed)
+    (type, data), = _asked(off, off._evasion_watch)
+    assert type == "off.suggest.shake" and data["order"] == "turbin, fart 7, skenmål" and "turbin och fart 7" in phrases.PHRASES[type](data)
+    assert not _asked(off, off._evasion_watch)              # en gång, inte varje sekund
+    g.command(data["order"])
+    g.world.time += 400
+    g.bus.publish(ChargeHeard(g.now, True, Quality.GOD, True, "sonar", 90.0))
+    assert not _asked(off, off._evasion_watch)              # vi går redan
+
+
+def test_no_way_out_is_proposed_from_the_bottom_or_with_jammed_planes(monkeypatch):
+    g = _game(depth=60.0)
+    off = _shallow_and_bombed(g, monkeypatch, 0.0)
+    g.boat.sys.dmg.planes_jam = True
+    assert not _asked(off, off._evasion_watch)              # maskin har stoppat, rodren sitter fast
+    g.boat.sys.dmg.planes_jam = False
+    g.boat.sys.on_bottom = True                             # där är det maskin som säger att vi ska lätta (`eng.suggest.lift`)
+    assert not _asked(off, off._evasion_watch)
+
+
+def test_hunted_and_left_without_speed_after_the_crews_own_stop():
+    """Clyde i krig, frö 88: 78 minuter i fart 0 efter maskins stopp för de fastnade djuprodren, hårt jagad."""
+    g = _game(depth=60.0)
+    off, nav = g.station(OfficerStation), g.station(NavigationStation)
+    g.boat.state.halt()
+    _halted(g)
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    nav._lifted_watch()
+    off._suggested["shake"] = g.now                         # rådet undan gavs när jakten började
+    g.world.time += HALTED_ASK_S
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    assert not _asked(nav, nav._lifted_watch)               # vakthavandes sak under jakt
+    (type, data), = _asked(off, off._evasion_watch)
+    assert type == "off.suggest.shake" and data["speed"] >= 5

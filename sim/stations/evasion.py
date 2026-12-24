@@ -19,6 +19,8 @@ CALL_S = 60                 # så länge gäller det sonar hörde som skäl för
 PING_COOLDOWN_S = 300
 CHARGES_COOLDOWN_S = 60     # plask: nytt djup, som sonars råd förut
 RUN_COOLDOWN_S = 600
+SLOW_KN = 5                 # bombade i den farten eller lägre: bort från platsen (`_bombed_slow`) …
+SLOW_COOLDOWN_S = 300       # … igen först så här långt efter
 TORPEDO_SILENT_S = 60       # torpeden ohörd så länge, medan larmet gäller (döda sektorn): laddningar får ett råd om djupet
 
 
@@ -38,30 +40,36 @@ class EvasionMixin:
                 fresh and now - k.torpedo_t > TORPEDO_SILENT_S):
             return              # torpeden är sonars sak; har den tystnat akterut gäller laddningarna och ekot nu
         # ett samlat råd i taget: det som står obesvarat upprepas inte för att skälet är ett annat
-        last = max(self._suggested.get(key, -10**9) for key in ("shake", "shake_ping", "shake_charges", "shake_run"))
+        last = max(self._suggested.get(key, -10**9) for key in ("shake", "shake_ping", "shake_charges", "shake_run", "shake_slow"))
         # rådet gavs innan de hade oss (helikoptern doppade, en boj pingade) och gällde bara djupet: farten har ingen spärr
         run_now = k.hunted(now) and not self._shake_ran and bool(k.hunts) and k.hunts[-1].t0 >= last > 0
-        if not fresh and (not k.hunted(now) or now - last < RUN_COOLDOWN_S and not run_now):
+        slow = not fresh and self._bombed_slow() and now - last >= CHARGES_COOLDOWN_S
+        if not fresh and (not k.hunted(now) or now - last < RUN_COOLDOWN_S and not run_now and not slow):
             return
         plan = self._shake_plan(cause if fresh else None)
         if plan is None:
             return
         order, data = plan
-        run_now = run_now and "speed" in data
-        if not fresh and now - last < RUN_COOLDOWN_S and not run_now:
+        run_now, slow = run_now and "speed" in data, slow and "speed" in data
+        if not fresh and now - last < RUN_COOLDOWN_S and not run_now and not slow:
             return
         if decoy := self._decoy():
             order, data = f"{order}, skenmål", {**data, "decoy": True}
         charges = fresh and cause == "charges"
-        if self.suggest("shake_run" if run_now else "shake_charges" if charges else "shake_ping" if fresh else "shake", "off.suggest.shake", data,
-                        order=order, alarm=fresh or run_now, level=Level.ESCAPE,
-                        cooldown=CHARGES_COOLDOWN_S if charges else PING_COOLDOWN_S if fresh else RUN_COOLDOWN_S):
+        if self.suggest("shake_run" if run_now else "shake_slow" if slow else "shake_charges" if charges else "shake_ping" if fresh else "shake", "off.suggest.shake", data,
+                        order=order, alarm=fresh or run_now or slow, level=Level.ESCAPE,
+                        cooldown=CHARGES_COOLDOWN_S if charges else SLOW_COOLDOWN_S if slow else PING_COOLDOWN_S if fresh else RUN_COOLDOWN_S):
             self._call_seen = t
             self._shake_depth = (now, data["depth"])
             self._shake_ran = "speed" in data
             self._shake_decoy = decoy
             if decoy:
                 self._torpedo_room().take_decoy()
+
+    def _bombed_slow(self) -> bool:
+        """Faller skarpa laddningar nära medan vi smyger eller ligger stilla? Då vet de var vi är, och tystnad hjälper inte. Eller ligger
+        vi kvar i fart 0 efter maskins stopp (`BottomMixin.left_halted`)?"""
+        return self.own.state.ordered_speed <= SLOW_KN and self.game.knowledge.charged_close(self.now, CALL_S) or self._nav().left_halted()
 
     def _torpedo_room(self):
         from .torpedo_room import TorpedoRoom
@@ -113,6 +121,8 @@ class EvasionMixin:
                 depth = self.dive_depth(round(last))
         if torpedo:
             run = None
+        elif run is None and hunted and self._bombed_slow():
+            run = eng.slip_away(depth if depth is not None else self.own.state.ordered_depth)
         if depth is None and run is None:
             return None
         parts = [f"djup {depth:.0f}"] if depth is not None else []
