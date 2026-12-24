@@ -416,6 +416,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
 
     def _on_issued(self, e: OrderIssued) -> None:
         """Kaptenens order per telefon: starpom ändrar dem inte själv på ett förslag."""
+        self._note_stop(e.order, e.by == "captain" and not self.game.accepting)
         if self.in_command and e.by == "captain":
             for slot in order_slots(e.order):
                 self.phone_orders[slot] = (e.t, _canon(e.text))

@@ -23,10 +23,13 @@ from ..fmt import fmt_course
 from ..geo import angle_diff, bearing_to, distance
 from ..orders import DESIG, CommandSpec, Order, desig
 from ..reports import Quality
+from .navigation import SetSpeed, SettleOnBottom
+from .trim import Hover
 
 STEP_S = 30
 AGAIN_S = 300                   # samma order igen (den gick inte att utföra) tidigast så här långt efter
 QUIET_KN, NORMAL_KN, FAST_KN = 4, 8, 14
+CARE_KN = {"quiet": QUIET_KN, "normal": NORMAL_KN, "fast": FAST_KN}
 CAVITATION_MARGIN_KN = 1        # aldrig närmare farten där propellern kaviterar
 FAST_DEPTH_M = 150              # snabbt: så djupt, där propellern tål mer
 CREEP_BATTERY = 0.6             # tyst: smygmotorn när batteriet räcker
@@ -36,6 +39,7 @@ AREA_KN = 5
 EVADE_NM = 10.0                 # håll undan: fartyg närmare än så (eller utan avstånd)
 EVADE_OFF_DEG = 60              # kursen duger när den bär så här långt från fartyget
 EVADE_DEPTH_M = 100
+EVADE_KN = 8                    # utan ett direktiv om farten; alltid under kavitationsfarten
 CLEAR_NM = 3.0                  # så långt fram ska kortet visa vatten på kursen
 TASKS = ("post", "area", "follow", "evade")
 
@@ -120,6 +124,7 @@ class DirectiveMixin:
     """Direktiven i `FirstOfficer`. Klassens värde gäller också båtar ur äldre sparfiler."""
     directives: Directives = Directives()
     _directed: tuple[tuple[str, int], ...] = ()     # orderna direktivet gett: (ordern, när)
+    stopped_t: int | None = None    # kaptenens egen stopporder (`fart 0`, `ligg still`, `botten`), tills någon ger en ny fart
 
     def _directive_order(self, o: Order) -> bool:
         if not isinstance(o, Directive):
@@ -143,6 +148,8 @@ class DirectiveMixin:
             self.directives = replace(d, ring=o.value)
         self._directed = ()
         self.say("xo.directive", {"axis": o.axis, "value": o.value, "designation": o.designation}, kind="ack", extra_delay=-1)
+        if self.directives.task == "evade" and self._lies_still():
+            self._note("Vi ligger still, som ni beordrade. För att hålla undan behöver jag fart: ge en fart eller direktiv tyst.")
         self._direct()
         return True
 
@@ -202,6 +209,17 @@ class DirectiveMixin:
     def _phoned(self, slot: str, since: int) -> bool:
         """Har kaptenen beordrat något annat per telefon sedan direktivet?"""
         return slot in self.phone_orders and self.phone_orders[slot][0] > since
+
+    def _note_stop(self, o: Order, own: bool) -> None:
+        """Kaptenens egen stopporder gäller tills någon ger en annan fart. own: ordern är hans, inte ett råd han sagt ja till."""
+        if isinstance(o, (SetSpeed, SettleOnBottom, Hover)):
+            stop = isinstance(o, (Hover, SettleOnBottom)) or o.speed == 0 and not o.astern
+            self.stopped_t = self.now if own and stop else None
+
+    def _lies_still(self) -> bool:
+        """Ligger vi still för att kaptenen själv beordrat det, och har han inte sagt något om farten sedan dess?"""
+        return self.stopped_t is not None and self.own.state.ordered_speed < 1 and \
+            (self.directives.care is None or self.directives.care_t < self.stopped_t)
 
     def _task_order(self) -> str | None:
         d, nav = self.directives, self._nav()
@@ -283,8 +301,10 @@ class DirectiveMixin:
         # förbi mitten med en sned kurs: benen täcker området i stället för en linje
         return None if abs(angle_diff(home, self.own.state.ordered_course)) <= 60 else self._pick(home + 20)
 
-    # håll undan
-    def _away(self) -> str | None:
+    # håll undan. Har de oss väntar direktivet (`_in_danger`), så på botten under en jakt ligger vi kvar; utan jakt lättar farten båten, när
+    # rådet som lade oss där stått sin tid (`advice.HOLD_S`)
+    def _close(self) -> list[tuple[float, float]]:
+        """Fartygen vi håller undan från, ur plottet: (vikt, bäring), det närmaste tyngst."""
         near = []
         for tr in self.game.knowledge.tracks.values():
             if not tr.threat or tr.last_bearing is None:
@@ -293,6 +313,12 @@ class DirectiveMixin:
             r = sol.range_nm if sol is not None and sol.quality >= Quality.OSAKER else None
             if r is None or r <= EVADE_NM:
                 near.append((1.0 / max(r or EVADE_NM, 0.5), tr.last_bearing))
+        return near
+
+    def _away(self) -> str | None:
+        nav, sys, near = self._nav(), self.own.sys, self._close()
+        if nav.goal in ("wait", "circle") or (sys.on_bottom or sys.settle) and self._away_speed() is None:
+            return None                     # i väntläget ligger vi kvar, och på botten när kaptenen själv lagt oss där
         if not near:
             return None
         sx = sum(w * math.sin(math.radians(b)) for w, b in near)
@@ -303,24 +329,41 @@ class DirectiveMixin:
             parts.append(c)
         if st.ordered_depth < EVADE_DEPTH_M / 2 and (deep := self.dive_depth(EVADE_DEPTH_M)) and deep > st.ordered_depth + 10:
             parts.append(f"djup {deep}")
+        if (v := self._away_speed()) is not None:
+            parts.append(f"fart {v}")
         return ", ".join(parts) or None
+
+    def _away_speed(self) -> int | None:
+        """Farten undan: kursen bort hjälper inte en båt som ligger nästan stilla. Tyst, alltså under kavitationsfarten där vi är.
+        Den fart vi redan har duger om den är minst så hög och tyst; ett direktiv om farten sänker den i `_care_order`."""
+        d, st, nav = self.directives, self.own.state, self._nav()
+        if self._lies_still() or self._phoned("speed", max(d.task_t, d.care_t)) or nav.vak is not None or nav.ice_first():
+            return None
+        limit = self._quiet_limit()
+        want = min(CARE_KN.get(d.care, EVADE_KN), limit)
+        return want if want >= 1 and (st.ordered_speed <= want - 1 or st.ordered_speed > limit) else None      # 0: maskin har ingen kraft
+
+    def _quiet_limit(self) -> int:
+        """Högsta farten där propellern inte kaviterar, på det grundaste av djupet nu och det beordrade, och som maskin klarar."""
+        st = self.own.state
+        return min(math.floor(acoustics.cavitation_speed(min(st.depth, st.ordered_depth))) - CAVITATION_MARGIN_KN,
+                   math.floor(self.own.max_speed()))
 
     # försiktigheten
     def _care_order(self) -> str | None:
         d, nav, own = self.directives, self._nav(), self.own
         st = own.state
-        if d.care is None or self._phoned("speed", d.care_t) or nav is None or nav.vak is not None or \
+        if d.care is None or self._phoned("speed", d.care_t) or d.task == "evade" and self._lies_still() or nav is None or nav.vak is not None or \
                 own.sys.on_bottom or own.sys.settle or own.surfaced or (radio := self._radio()) is not None and radio.busy_up():
             return None
         # navigatören håller farten när han följer, anfaller eller ligger i väntläget: tyst sänker den bara
         if nav.goal in ("follow", "attack", "wait", "lead", "circle") and \
                 not (d.care == "quiet" and nav.goal == "follow" and st.ordered_speed > QUIET_KN):
             return None
-        want = {"quiet": QUIET_KN, "normal": NORMAL_KN, "fast": FAST_KN}[d.care]
+        want = CARE_KN[d.care]
         if d.task == "area" and d.care == "normal":
             want = AREA_KN
-        quiet_limit = math.floor(acoustics.cavitation_speed(min(st.depth, st.ordered_depth))) - CAVITATION_MARGIN_KN
-        want = max(2, min(want, quiet_limit, math.floor(own.max_speed())))
+        want = max(2, min(want, self._quiet_limit()))
         parts = []
         if d.care == "fast" and not self._phoned("depth", d.care_t) and st.ordered_depth < FAST_DEPTH_M - 20 and \
                 (deep := self.dive_depth(FAST_DEPTH_M)) and deep >= st.ordered_depth + 20:
