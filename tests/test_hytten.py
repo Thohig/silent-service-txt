@@ -370,6 +370,28 @@ def test_hall_undan_begar_inte_mer_an_maskin_klarar(g, monkeypatch):
     assert xo(g)._away_speed() is None
 
 
+def test_hall_undan_sager_nej_till_vantlaget_och_varfor(g, monkeypatch):
+    """Kaptenen 2026-12-24: under `direktiv håll undan` följde starpom rådet om väntläget, och båten låg stilla vid fartygens väg."""
+    from sim.advice import Level
+    from sim.reports import Report
+    from sim.stations.navigation.tasks import Wait
+    undan(g, monkeypatch)
+    nav = g.station(NavigationStation)
+
+    def rad(order, type="nav.suggest.record_wait", **d):
+        g._deliver(Report(g.now, nav.role.value, type, {"order": order, "range": 3.0, "side": 1.0, "minutes": 40, "quiet": True, "depth": 50,
+                          "kind": "sand", "advice": {"mark": type, "key": "x", "level": Level.MISSION, "needed": False, "before": {}, "follows": (), "deadline": None}, **d}, kind="suggest"))
+        run(g, 3)
+    rad("smygmotor, djup 50, väntläget")
+    assert not isinstance(nav.steer, Wait) and xo(g).decisions[-1][1].startswith("nej till smygmotor")
+    assert "Vi håller undan, enligt ert direktiv" in said(g, "xo.decline")[-1].text
+    rad("botten", "nav.suggest.settle")                 # rådet om botten följer han som förut
+    assert xo(g).decisions[-1][1] == "botten"
+    g.command("direktiv inget")
+    rad("smygmotor, djup 50, väntläget")
+    assert xo(g).decisions[-1][1].startswith("smygmotor")
+
+
 def test_hall_undan_ror_inte_farten_utan_nagon_att_halla_undan_fran(g, monkeypatch):
     assert undan(g, monkeypatch, near=False).ordered_speed == 1
 

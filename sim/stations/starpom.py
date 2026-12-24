@@ -611,6 +611,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             return {"why": nav.goal, "designation": nav.steer.designation}
         if self._to_goal() and any(isinstance(o, SettleOnBottom) for o in parts):       # som när vi är hemkallade (`_settle_proposal`)
             return {"why": "goal", "name": self.spool.name}
+        if self.directives.task == "evade" and any(isinstance(o, GoToWait) for o in parts):
+            return {"why": "directive", "task": "evade", "designation": ""}     # stilla vid fartygens väg: inte att hålla undan
         if (against := self._steers_against(report, any(isinstance(o, STEERING) for o in parts))) is not None:
             return against
         # ordern kräver en rapport och radion behöver masten: inte djupare än antenndjup
