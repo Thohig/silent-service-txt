@@ -107,7 +107,7 @@ def reportable(k: Knowledge, tr: ContactTrack) -> bool:
     return asked and sol.range_sigma <= TASK_REPORT_SIGMA_NM
 
 
-def contacts_of(k: Knowledge, target: str | None = None) -> list[ReportedContact]:
+def contacts_of(k: Knowledge, target: str | None = None, limit: int | None = MAX_CONTACTS) -> list[ReportedContact]:
     out = []
     for tr in k.tracks.values():
         sol = tr.solution
@@ -123,7 +123,7 @@ def contacts_of(k: Knowledge, target: str | None = None) -> list[ReportedContact
     out.sort(key=lambda c: (k.tracks[c.designation].photo_t is None, not any(w in c.classification for w in ("jagare", "ubåt", "patrull",
                                                                        "bevakning")),
                             -int(c.quality)))
-    return out[:MAX_CONTACTS]
+    return out[:limit]
 
 
 def _convoy(k: Knowledge, now: int) -> ReportedConvoy | None:

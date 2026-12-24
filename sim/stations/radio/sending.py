@@ -21,6 +21,13 @@ from .common import (
 NOT_THE_FORCE = frozenset({"följ", "bevakning", "frakt", "linjen", "fyrar", "råken"}) | DUELS     # `rapport` om något annat än styrkan
 
 
+FORCE_RADIUS_NM = 3.0       # styrkan i spaningen: så långt från dess mitt går fartygen och eskorten …
+FORCE_SIGMAS = 2.5          # … utöver osäkerheten i läget staben gav, framräknat med kursen och farten i ordern …
+FORCE_OWN_SIGMA_NM = 2.0    # … och i vår egen lösning, högst så här mycket
+FORCE_COURSE = 75.0         # eskorten sicksackar kring styrkans kurs; en jagare på väg åt ett annat håll hör inte dit …
+FORCE_MOVES_KN = 4.0        # … om den går
+
+
 def _warship(tr) -> bool:
     return "jagare" in tr.classification or "ubåt" in tr.classification
 
@@ -60,8 +67,29 @@ class SendingMixin:
                     ice=nav.ice_word() if nav is not None else "")
         if kind == "full":
             now = {c.designation for c in r.contacts}
-            r = dataclasses.replace(r, contacts=(*r.contacts, *(c for c in self._kept_force() if c.designation not in now))[:MAX_CONTACTS])
+            found = (*(contacts_of(self.game.knowledge, limit=None) if self.scouting() else r.contacts),
+                     *(c for c in self._kept_force() if c.designation not in now))
+            if self.scouting():             # styrkan först: fem får plats
+                found = sorted(found, key=lambda c: not self._of_the_force(c))
+            r = dataclasses.replace(r, contacts=tuple(found[:MAX_CONTACTS]))
         return r
+
+    def _of_the_force(self, c: ReportedContact, sigma: float = 0.0) -> bool:
+        """Spaningen: ligger fartyget där staben sagt att styrkan är? Läget i ordern, framräknat med dess kurs och fart till lösningens
+        tid; ett örlogsfartyg ska också gå åt samma håll (eskorten). Förut dög vilket fartyg som helst som kommit efter ordern: en
+        ensam jagares läge sändes, och uppgiften blev "missad"."""
+        k = self.game.knowledge
+        wp, tr = k.waypoints.get(k.task_place), k.tracks.get(c.designation)
+        if wp is None:
+            return True
+        if wp.motion is not None and (tr is None or not is_big_ship(tr)) and c.speed >= FORCE_MOVES_KN \
+                and abs(angle_diff(c.course, wp.motion[0])) > FORCE_COURSE:
+            return False
+        return distance(c.x, c.y, *wp.at(c.t)) <= FORCE_RADIUS_NM + FORCE_SIGMAS * wp.sigma(c.t) + min(sigma, FORCE_OWN_SIGMA_NM)
+
+    def _reports_force(self, r: SentReport) -> bool:
+        """Svarar rapporten på spaningsuppgiften? Andra uppgifter: varje rapport, som förut."""
+        return not self.scouting() or any(self._of_the_force(c) for c in r.contacts)
 
     def _keep_force(self) -> None:
         """Spaningen: medan plottet har lösningar på det som kommit efter uppgiften antecknar radion dem. Jagade, eller med eskorten nära,
@@ -70,8 +98,8 @@ class SendingMixin:
         if not self.scouting():
             self._force = ()
             return
-        new = {c.designation: c for c in contacts_of(k) if (tr := k.tracks[c.designation]).held and not tr.friendly and not tr.benign
-               and tr.first_t >= k.order_tasks_t}
+        new = {c.designation: c for c in contacts_of(k, limit=None) if (tr := k.tracks[c.designation]).held and not tr.friendly and not tr.benign
+               and tr.first_t >= k.order_tasks_t and self._of_the_force(c, tr.solution.range_sigma)}
         self._force = (*(c for c in self._force if c.designation not in new and self.now - c.t <= SCOUT_KEPT_S), *new.values())
 
     def _kept_force(self) -> tuple[ReportedContact, ...]:
@@ -372,6 +400,8 @@ class SendingMixin:
                 continue
             if follow and not any(w in tr.classification for w in ("jagare", "patrull", "ubåt")) \
                     or tr.first_t < k.order_tasks_t and not follow and not post:
+                continue
+            if self.scouting() and not any(self._of_the_force(c, sol.range_sigma) for c in contacts_of(k, tr.designation)):
                 continue
             if best is None or sol.quality > best[1]:
                 best = (tr.designation, sol.quality)

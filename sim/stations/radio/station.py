@@ -693,7 +693,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 answers = awaits_answer(self.game.knowledge.order_tasks, r.contacts)
                 if answers:                         # duellerna (9.6): staben säger genast om det var den
                     self._reply_t = self.now + REPLY_S
-                if r.kind not in ("short", "area", "move", "task"):
+                if r.kind not in ("short", "area", "move", "task") and self._reports_force(r):      # fel fartyg: staben väntar ännu
                     self._task_reported_t = self.now
                 self.sent.append(r)
                 self.say("radio.sent", {"contacts": len(r.contacts), "telegram": r.number,

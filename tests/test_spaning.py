@@ -33,7 +33,7 @@ def _game(depth=100.0, tasks=("rapport",)):
     for _ in range(5):
         g.tick()
     k = g.knowledge
-    k.order_tasks, k.order_tasks_t = frozenset(tasks), g.now
+    k.order_tasks, k.order_tasks_t, k.task_place = frozenset(tasks), g.now, None        # inget läge från staben (`_force_expected`)
     return g
 
 
@@ -244,6 +244,46 @@ def test_the_attack_waits_for_the_report_the_order_puts_first():
     assert not _asked(nav, nav._convoy_watch)
     radio._task_reported_t = g.now
     assert [t for t, _ in _asked(nav, nav._convoy_watch)] == ["nav.suggest.attack"]
+
+
+# --- rätt fartyg -------------------------------------------------------------------------------
+def _force_expected(g, nm, course=90.0, speed=10.0):
+    """Staben har sagt att styrkan är rakt norrut på `nm` sjömil."""
+    x, y = g.own_position_estimate()
+    g.knowledge.waypoints["styrkan"] = Waypoint("styrkan", x, y + nm, 2.5, g.now, motion=(course, speed))
+    g.knowledge.task_place = "styrkan"
+
+
+def _heading(g, name, course):
+    tr = g.knowledge.tracks[name]
+    tr.solution = dataclasses.replace(tr.solution, course=course)
+
+
+def test_the_report_is_about_the_ship_where_the_staff_said_the_force_is():
+    """Omprovet 2026-12-23: 4–6 av ~70 spaningar sände en annan jagares läge, och uppgiften blev "missad"."""
+    g = _game(depth=17.0)
+    radio = g.station(RadioStation)
+    _force_expected(g, 26.0)
+    _track(g, "S-1", DESTROYER, 6.0, quality=Quality.SAKER)             # en ensam jagare på vägen dit
+    assert radio._task_target() is None and not _asked(radio, radio._task_report_advice)
+    assert radio.scouting() and not radio._reports_force(radio.draft("full"))       # sänder kaptenen ändå väntar staben ännu på styrkan
+    _track(g, "S-2", TRANSPORT, 24.0, quality=Quality.OSAKER)
+    assert radio._task_target() == ("S-2", Quality.OSAKER)
+    r = radio.draft("full")
+    assert [c.designation for c in r.contacts] == ["S-2", "S-1"] and radio._reports_force(r)      # styrkan först, om alla inte får plats
+
+
+def test_a_destroyer_going_the_other_way_is_not_the_escort():
+    g = _game(depth=17.0)
+    radio = g.station(RadioStation)
+    _force_expected(g, 8.0)
+    _track(g, "S-1", DESTROYER, 6.0)
+    assert radio._task_target() == ("S-1", Quality.GOD)
+    _heading(g, "S-1", 270.0)
+    assert radio._task_target() is None
+    _track(g, "S-2", TRANSPORT, 7.0)
+    _heading(g, "S-2", 270.0)                                           # transporterna finns bara i styrkan
+    assert radio._task_target() == ("S-2", Quality.GOD)
 
 
 # --- från botten ----------------------------------------------------------------------------------
