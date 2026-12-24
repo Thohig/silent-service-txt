@@ -77,7 +77,7 @@ test("menyn på engelska: ingen rad klipps i kolumnen", async ({ page }) => {
     const klippta = await page.locator(".startmeny .val .etikett").evaluateAll((e) => e.filter((x) => x.scrollWidth > x.clientWidth)
       .map((x) => x.textContent));
     expect(klippta, `${width} px`).toEqual([]);
-    const luft = await page.locator(".startmeny .val.fet .etikett").evaluateAll((e) => e.map((x) => {
+    const luft = await page.locator(".startmeny .val.fet .etikett:visible").evaluateAll((e) => e.map((x) => {
       const r = document.createRange();
       r.selectNodeContents(x);
       return x.getBoundingClientRect().right - r.getBoundingClientRect().right;
