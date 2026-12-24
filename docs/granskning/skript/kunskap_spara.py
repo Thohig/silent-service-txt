@@ -169,6 +169,9 @@ def ended(h, rng):
     h.order(1, "avbryt uppdraget bekräftat")
     h.order(1, "ja")
     go(h, 30)
+    assert h.game(1).over
+    h.area.leave(1, grace=False)        # han går från slutrapporten; annars får han en ny båt i den ena och inte i den andra
+    go(h, 5)
     return []
 
 
@@ -256,8 +259,7 @@ def run(name):
     h.area.room._acc = 0.0
     for c, s in h.area.conns.items():
         h2.enter(c, "abcd"[c - 1] * 32, captain=f"K{c}")
-        if name != "slut":
-            assert h2.area.conns[c].n == s.n
+        assert h2.area.conns[c].n == s.n
     for x in (h, h2):                           # räknat från samma order: tyst i fem minuter räknas kaptenen inte i takten
         for seat in x.area.conns.values():
             seat.order_real = x.area.room.real_s
@@ -274,13 +276,14 @@ def run(name):
         for x in (h, h2):
             here(x)
             x.frame(1.0)
-        g = h.game(1)
+        c = min(h.area.conns)
+        g = h.game(c)
         if g is not None and g.suggestion is not None and step % 25 == 0:
             for x in (h, h2):
-                x.order(1, "ja")
+                x.order(c, "ja")
         if step % 200 == 100:
             for x in (h, h2):
-                x.order(1, ("status", "djup 70", "fart 5", "periskopdjup")[step // 200 % 4])
+                x.order(c, ("status", "djup 70", "fart 5", "periskopdjup")[step // 200 % 4])
         if h.area.room.games[0].world.time != h2.area.room.games[0].world.time:
             print("   tiden skiljer", step, h.area.room.games[0].world.time, h2.area.room.games[0].world.time)
             break

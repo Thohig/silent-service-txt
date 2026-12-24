@@ -148,3 +148,44 @@ Alla omkörda av mig i Chromium mot den byggda klienten.
 - **Ett meddelande sidan inte kan läsa ger en ny anslutning i sekunden utan slut** (13 på 15 s). Kan hända efter en ny version med gammal
   flik. `klient_okand_klass.mjs`; `anslutning.ts:290` nollar `forsok` vid varje hälsning. Rättelse: nolla efter en läst sändning, och be
   spelaren ladda om sidan efter några försök.
+
+### S9. Kaptenens egna ord blir kvar i arkivet (stort som löfte, osynligt i spelet)
+- **Vad som händer:** `kurs mott <ord>` ger "Menade ni …?", och ordet ligger sedan kvar i havets fil, i kopiorna och i arkivet när världen är
+  slut. Detsamma gäller en rätt skriven `kurs mot <ord>` per telefon till starpom. `docs/SERVER.md` § 3 och menysidan "Det servern
+  sparar" lovar att det inte är så.
+- **Återskapa:** `orden_blir_kvar.py` (en order, en sparning: ordet står kvar efter `without_text`) och `kunskap_text.py hav=karibien
+  skede=kris frö=1` (och norska, krig, frö 2: 86 orderslag i sex lägen, bara de här blir kvar).
+- **Orsak:** `sim/game.py:472` (`suggested_at` har ordern som nyckel) och `sim/stations/starpom.py:422` (`phone_orders`), och frågan själv
+  medan den är obesvarad. `sparande.without_text` stryker bara journalen och `fel`.
+- **Rättelse:** spara nyckeln och texten utan det fria ordet, som `Order.remembered` gör; låt `without_text` stryka fälten i de filer som
+  finns; ett fall i `tests/test_spelarnas_text.py`.
+- **Utläggning 8:** ja: det är sidan om vad vi sparar som inte stämmer.
+
+### L10. "Patrullen slut" röjer en förlorad båt före staben (litet)
+- **Spelaren märker:** de andra i havet ser "B-130: patrullen slut" sekunden efter att den förlorade kaptenen gått, men staben tiger i fyra
+  timmar. Slut utan telegram betyder alltså förlorad.
+- **Återskapa:** `kunskap_tyst.py karibien 1` (och `norska 2`). **Orsak:** `Seat.who` (`sim/net.py:183`), raden i `skarm.ts:554`.
+- **Rättelse:** `borta` till de andra så länge båten är i `_unheard`. Utläggning 9.
+
+### L11. Två sanna tal når kaptenen (litet, men bryter principen)
+- **Aktiv sonar:** ekot lägger en linje på sjökortet i den sanna bäringen (37,0646°, sant 37,0646°) medan rapporten säger 036.
+  `sim/stations/sonar_room.py:714` skickar `world.true_bearing` i `ContactDetected`. Rättelse: dra mätfelet först och använd det i båda.
+- **Fotoförslaget:** "cirka 0,8 sjömil bort" är det sanna avståndet (0,804), när periskopet i samma svep mätte 0,94
+  (`sim/stations/officer.py:818`). Rättelse: periskopets avstånd.
+- **Återskapa:** `kunskap_exakt.py 1` (och 2), karibien i krig, order `aktiv` och `periskop`. Utläggning 9.
+
+### L12. Full disk när havet börjar om fäller klockan (litet)
+- **Spelaren märker:** står havet inför sin omstart och filen inte går att skriva stängs havet, utan slutraden, och nästa öppning är den
+  senaste sparade stunden före slutet. Under spelet i övrigt gör en full disk inget.
+- **Återskapa:** `full_disk_vid_omstart.py` (felet är planterat i skrivningen): "KLOCKAN FÖLL: OSError". Går disken att skriva igen är allt som förut.
+- **Orsak:** `Area._restart` (`server/omrade.py:790`) anropar `self.save()` inne i `frame`, utanför det `try` som skyddar de andra.
+- **Rättelse:** fånga felet där och börja om ändå. Utläggning 9.
+
+### L13. Slutrapportens data bär den egna båtens id (obetydligt)
+`war.tasks[].boat` är `OWN13` och liknande, bara den egna båtens, och visas inte i klienten (`sim/theatre.py:519`). Sågs i epokkörningen i
+karibien, clyde och norska. Rättelse: ta bort fältet i `task_summary`.
+
+### L14. En lång orimlig order kostar 15–20 ms (litet)
+`CommandRegistry.guess` (`sim/orders.py:180`) letar med `difflib` utan tak på orden: 15 ms för den värsta raden på 200 tecken mot 0,08 ms
+för en vanlig order (`dyra_order.py`). Med tio order i sekunden är det ungefär en femtedels kärna per anslutning, i havets process.
+Rättelse: gissa bara på rader med få ord och tecken.
