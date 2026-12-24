@@ -7,7 +7,8 @@ spelar. Bara den tiden räknas: medan starpom för båten går den som vanligt, 
   `Assignment.rested_s`, och `Task.t_done`), högst till havets slut. `told_t` rörs inte: det båten sänt och fotograferat före vilan
   räknas ur den, och slutrapporten säger när ordern gavs. Platsen hålls inte åt båten (`busy_places`): de som spelar
   går före. En vila till, eller en omstart av servern mitt i, lägger bara till.
-- **Mål som rör sig** väntar inte. Inspelningen hör dit: fristen är Polarisbåtens passage. Gemensamma uppdrag och övningsduellen
+- **Mål som rör sig** väntar inte. Inspelningen hör dit: fristen är Polarisbåtens passage. Det första uppdragets fartyg
+  (`forsta.py`) också: det går förbi, och kaptenen kan be om uppdraget igen (`första uppdraget`). Gemensamma uppdrag och övningsduellen
   också: där får kamraten inte vänta på en vilande båt.
 - **Väckningen** (`woken`, ur `Sea.wake`): är målet borta, eller tiden slut, är uppdraget `BROKEN` (aldrig "missad"; "borta" om en
   annan båt sänkte målet), och staben ger ett nytt så snart starpom lämnat över (`Assignment.entry`,
@@ -55,6 +56,7 @@ class RestTaskMixin:
     def _due(self, a: Assignment, shot: bool = False) -> int | None:
         """När fristen går ut (simtid), så som uppdraget avgörs (`_judge_for`, `_judge_own`, `norska.py`, `samarbete.py`).
         `shot`: båten har fotograferat fraktfartyget (`_freight_shot`)."""
+        from .forsta import FIRST, FIRST_MAX_S
         from .norska import DUEL_MAX_S, TAIL_MAX_S
         from .samarbete import DECOY, DECOY_MAX_S, SPOT, SPOT_MAX_S
         from .uppdrag import (
