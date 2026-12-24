@@ -46,6 +46,8 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from sim import own_words
+
 SUFFIX = ".json.gz"
 LEVEL = 6                           # gzip: nivå 1 ger 7 % större fil, 9 dubbla tiden; skillnaderna är små
 BACKUPS = 12                        # säkerhetskopior per område
@@ -84,8 +86,9 @@ def _strip(state: dict) -> int:
 
 
 def without_text(data: bytes) -> bytes:
-    """Områdets fil (byten, packad eller inte) utan kaptenernas text: för arkivet (SP1). Havet kopieras som det är, utan att
-    läsas in: en hel fil är hundratals MB som objekt. ValueError (eller `READ_ERRORS`) om filen inte går att läsa."""
+    """Områdets fil (byten, packad eller inte) utan kaptenernas text: för arkivet (SP1). Havet läses inte in,
+    en hel fil är hundratals MB som objekt: orden där (filer från före utläggning 8) stryks i JSON-texten (`sim/own_words.py`).
+    ValueError (eller `READ_ERRORS`) om filen inte går att läsa."""
     return _stripped(data)[0]
 
 
@@ -108,6 +111,9 @@ def _stripped(data: bytes) -> tuple[bytes, int]:
             state = json.loads(raw)
             n = _strip(state)
             raw = json.dumps(state, separators=(",", ":")).encode()
+        text, more = own_words.strip(raw.decode())
+        if more:
+            raw, n = text.encode(), n + more
     except (TypeError, AttributeError, KeyError, IndexError) as e:
         raise ValueError(f"filen har fel form ({type(e).__name__}: {e})") from None
     return (gzip.compress(raw, compresslevel=LEVEL, mtime=0) if packed else raw), n

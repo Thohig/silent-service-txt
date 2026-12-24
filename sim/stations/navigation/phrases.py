@@ -5,6 +5,7 @@ from ... import phrases
 from ... import russian as R
 from ...fmt import fmt_course, kn, nm
 from ...icemap import OPEN_M, thickness_words
+from ...orders import UNREADABLE
 from ...russian import ru
 from .common import BOTTOM_WORDS, WAIT_SIDE_NM
 
@@ -293,7 +294,7 @@ PHRASES = {
     + (f", på turbinen i {d['speed']} knop, så är vi där om "
        f"{round(d['range'] / d['speed'] * 60 / 10) * 10} minuter." if d.get("speed") else
        f", {d['slow']} knop." if d.get("slow") else "."),
-    "nav.steer.none": lambda d: f"Kapten, vi har ingen position för {d['name']}."
+    "nav.steer.none": lambda d: f"Kapten, vi har ingen position för {'den platsen' if d['name'] == UNREADABLE else d['name']}."
     + (f" Vi känner till: {', '.join(d['known'])}." if d["known"] else ""),
     "nav.steer.bank": lambda d: f"Kurs {fmt_course(d['course'])} mot banken, {nm(d['range'])} sjömil "
     f"till {d['depth']:.0f} meter enligt kortet, ± {nm(d['sigma'])}.",

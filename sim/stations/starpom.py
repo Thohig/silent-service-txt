@@ -400,6 +400,13 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         sc = getattr(game, "scenario", None)
         self.order_day = first_day(sc) if sc and sc.secret_order else None
 
+    def _after_load(self) -> None:
+        """En sparfil från före rättelsen minns kaptenens egna ord i `kurs mot` per telefon (SP1). Spelet är redan inläst."""
+        self.phone_orders = {slot: (t, _canon(self.game.own_words(text))) for slot, (t, text) in self.phone_orders.items()}
+        for p in self.pending:
+            if "ordered" in p:
+                p["ordered"] = _canon(self.game.own_words(p["ordered"]))
+
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(ReportDelivered, self._on_report)
@@ -425,7 +432,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         self._note_stop(e.order, e.by == "captain" and not self.game.accepting)
         if self.in_command and e.by == "captain":
             for slot in order_slots(e.order):
-                self.phone_orders[slot] = (e.t, _canon(e.text))
+                self.phone_orders[slot] = (e.t, _canon(self.game.own_words(e.text)))
 
     # --- läget ------------------------------------------------------------------
     def status_fields(self) -> dict:

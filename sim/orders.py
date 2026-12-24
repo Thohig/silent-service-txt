@@ -257,6 +257,23 @@ class CommandRegistry:
                     return cut
         return text
 
+    def own_words(self, text: str, place: Callable[[str], str]) -> str:
+        """Ordern (också flera på en rad) som spelet får minnas den (SP1): utan de ord kaptenen skrivit fritt. En plats blir
+        `place(namnet)`: namnet i kunskapen, eller `UNREADABLE`. En order utan egna ord är oförändrad."""
+        parts = split_orders(text)
+        kept = [self._own_words(p, place) for p in parts]
+        return text if kept == parts else ", ".join(kept)
+
+    def _own_words(self, text: str, place: Callable[[str], str]) -> str:
+        t, order = normalize(text), self.parse(text)
+        if isinstance(order, Unknown) and not order.reason:
+            return UNREADABLE
+        if order.remembered() == order:
+            return self._without_words(text)
+        m = next(m for s in self._specs if (m := s.regex.fullmatch(t)))
+        name = place(m[1])
+        return text if name == m[1] else t[:m.start(1)] + name + t[m.end(1):]
+
     def help_text(self, group: str = "") -> str:
         """De vanligaste orderna och vad mer det finns hjälp om, eller en grupps alla order."""
         if group:
