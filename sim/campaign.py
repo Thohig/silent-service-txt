@@ -76,6 +76,7 @@ from .knowledge import FOREIGN_SUBS
 from .ownship import boat_name
 from .overfart import AREA_NAMES, LEGS, ONWARD, TASK, next_step
 from .kamrater import SILENT, ComradesMixin, Deed
+from .lagesbilden import Picture, PictureMixin, PictureNews
 from .world_map import FleetBoat, FleetWord, fleet_text
 from .overfart import leg as way
 from .radiogram import RadioMessage
@@ -413,7 +414,7 @@ class Assignment:
 
 
 @dataclass
-class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
+class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, Theatre):
     """Krigsskådeplatsen som motor för ett område (se modulens text). `tasks` är rörelserna i havet."""
     adef: AreaDef | None = None
     calendar: Calendar = field(default_factory=Calendar)
@@ -475,6 +476,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
     _coop_read: int = 0                         # så många svar på dem har staben läst
     _signals_read: int = 0                      # så många av kaptenernas signaler (KM3) har staben läst
     _task_asked_n: int = 0                      # så många begäran om uppdrag har staben läst
+    picture: Picture = field(default_factory=Picture)           # lägesbilden (RA3, `lagesbilden.py`)
 
     @property
     def under_ice(self) -> bool:
@@ -1227,6 +1229,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         a.subs_told = []
         a.boats_told = []
         a.posts_told = {}
+        self.picture.told.pop(boat.id, None)
         a.comrades = {b.name: [b.area, b.to] for b in self.order_word(world, boat).boats}      # de står i ordern (V3)
         a.next_at = None
         a.known = (boat.state.x, boat.state.y, 0.0, world.time)
@@ -1367,6 +1370,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         friends = self._friend_boats(world)
         unheard = self.unheard_boats(world)
         relay = self._relay(world, friends)
+        pictured = self._picture_step(world, relay)     # de som blev en lägesbild sägs i den (RA3)
         self._read_requests(world)
         self._read_task_requests(world)
         self._read_signals(world)
@@ -1385,9 +1389,11 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             if friends or a.boats_told:
                 self._tell_boats(world, boat, a, friends, unheard, self.silent)
             for item in relay:
-                if item.boat_id in a.boats_told or self.mates(boat.id, item.boat_id):        # den nyaste rapporten från båten gäller
+                if (item.boat_id in a.boats_told and (item not in pictured or is_staff(world, boat.id))
+                        or self.mates(boat.id, item.boat_id)):        # den nyaste rapporten från båten gäller
                     a.queue = [i for i in a.queue if not (isinstance(i, FriendReport) and i.boat_id == item.boat_id)]
                     a.queue.append(item)
+            self._picture_tell(world, boat, a)
             for ai in self.subs.friendly():         # B-36 har gått in i området: staben meddelar alla båtar
                 if ai.vessel.id not in a.subs_told and not ai.leaving(now):
                     a.subs_told.append(ai.vessel.id)
@@ -1599,6 +1605,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             return self._staff_boats_message(world, boat, a, item)
         if isinstance(item, FriendReport):
             return self._friend_report_message(world, boat, a, item)
+        if isinstance(item, PictureNews):
+            return self._picture_message(world, boat, a, item)
         if isinstance(item, CrisisNews):
             return self._crisis_message(world, boat, a, item)
         if isinstance(item, HeldNews):
@@ -1755,7 +1763,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
                 continue
             out.append(m)
             if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, FriendlyBoat, StaffBoats, FriendReport, HeldNews,
-                                 CrisisNews, AreaReply, TaskReply, ElsewhereNews, SignalItem)) \
+                                 CrisisNews, AreaReply, TaskReply, ElsewhereNews, SignalItem, PictureNews)) \
                     or item == PATROL:
                 pass
             elif isinstance(item, CoopAsk):

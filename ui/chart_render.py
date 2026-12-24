@@ -37,6 +37,7 @@ STYLE = {
     "ice_thick": "#4f6358",
     "opening": "bold #5fd7ff",
     "waypoint": "bold #c6a0ff",
+    "situation": "#c6a0ff", "situation_2": "#a486d0", "situation_3": "#77619a",      # stabens lägesbild, blekare med tiden
     "light": "bold #f0d060",        # fyrar ur fyrlistan
     "wreck": "#a08c6c",             # vrak ur sjökortet
     "contact": "bold cyan",
