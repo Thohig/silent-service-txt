@@ -53,5 +53,14 @@
   "vem": "49017049",
   "slag": 15
  },
- "pagar": null
+ "pagar": {
+  "grupp": [
+   [
+    "test/prov-d",
+    "ebd70ea4fb0efc4f603f256102a9b5270af07a31"
+   ]
+  ],
+  "sha": "ebd70ea4fb0efc4f603f256102a9b5270af07a31",
+  "korning": null
+ }
 }
