@@ -114,6 +114,7 @@ export class Ljudbord {
     this.status = s;
     this.rum = rummet(rum);
     this.pingar.jakt(!!s && !s.over && s.hunted, this.nu());
+    if (!this.pa || !s || s.over || s.hunted) this.radion.stoppaBandet();
     if (this.pa && !this.forladdat) {
       this.forladdat = true;
       for (const x of FORLADDA) void this.mixer.bank.ladda(x);
@@ -168,6 +169,7 @@ export class Ljudbord {
   rapport(r: Report): boolean {
     this.pingar.rapport(r, this.nu());
     if (franCentralen(r, this.status)) return false;
+    if (r.alarm) this.radion.stoppaBandet();
     if (!this.pa) return true;
     // i radiohytten vrider han på ratten själv (rummets ljud), när han börjar leta
     const ton = larmFor(r);
@@ -184,6 +186,16 @@ export class Ljudbord {
   /** Rösten till en rapport är inspelad (Radio Moskva) och hörs nu: talsyntesen läser den inte. */
   inspelad(r: Report): boolean {
     return this.pa && this.radion.rapport(r, this.nu());
+  }
+
+  /** Går bandet med Kennedys tal nu? */
+  get bandetGar(): boolean {
+    return this.pa && this.radion.talar(this.nu());
+  }
+
+  /** `tal av` medan det går. */
+  stoppaBandet(): void {
+    this.radion.stoppaBandet();
   }
 
   /** Det sonaren hör, panorerat efter den relativa bäringen. */

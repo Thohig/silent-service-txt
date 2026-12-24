@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .broadcasts import BROADCASTS, Broadcast, broadcasts_for
+from .kennedy import MOSCOW_ANSWERS_S
 
 if TYPE_CHECKING:
     from .campaign import WorldTheatre
@@ -140,6 +141,8 @@ def moscow(epoch: Epoch, now: int) -> list[Broadcast]:
         return list(AGREEMENT_BROADCASTS)
     if epoch.phase == WAR:              # krigets egna dagar, räknade från utbrottet: först tiger Moskva
         return broadcasts_for(28 + max(0, _utc_day(epoch.base_s + now) - _utc_day(epoch.base_s + epoch.phase_t)))
+    if epoch.phase == CRISIS and now - epoch.phase_t < MOSCOW_ANSWERS_S:       # talet nyss: Moskva svarar dagen därpå (KT1)
+        return broadcasts_for(21)
     if epoch.phase == CRISIS:
         day = next((d.day for d in reversed(DAYS) if d.w <= epoch.base_s + now), 22)
         return list(CRISIS_BROADCASTS.get(day) or broadcasts_for(day))

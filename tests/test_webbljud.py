@@ -82,7 +82,8 @@ def test_the_files_stay_small(built):
     cabin = {menu_audio.recording_path(b.ru).stem for b in SPOKEN} - {menu_audio.recording_path(b.ru).stem for b in menutext.BULLETINS}
     size = {f: f.stat().st_size for f in out.rglob("*.mp3")}
     on_demand = [n for f, n in size.items() if f.parent.name == "radio" and f.stem in cabin]
-    assert sum(size.values()) - sum(on_demand) < 2.5e6
+    (kennedy,) = [n for f, n in size.items() if f.stem == "kennedy"]                    # bandet (KT1) hämtas när det spelas
+    assert sum(size.values()) - sum(on_demand) - kennedy < 2.5e6 and kennedy < 6e5
     assert len(on_demand) == len(cabin) and max(on_demand) < 1e5 and sum(on_demand) < 1e6
 
 
@@ -143,3 +144,11 @@ def test_damage_control_is_heard_in_the_right_order():
     assert r["läcka 0,1 t/min"]["över"] > 3 and r["läcka 2 t/min"]["över"] < 16
     assert 2 < peak["reparationens slag"] < 7
     assert min(peak.values()) > -9
+
+
+def test_kennedys_clip_is_his_own_voice_as_long_as_the_radio_room_believes():
+    """KT1: klippet går genom kortvågsmottagaren, och raden i radiohytten står lika länge som det hörs."""
+    from sim import kennedy
+    x = ljud.kennedy()
+    assert np.max(np.abs(x)) <= 1 and np.sqrt(np.mean(x ** 2)) > 0.05
+    assert abs(len(x) / ambience.RATE - kennedy.CLIP_S) < 2

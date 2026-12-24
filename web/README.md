@@ -46,7 +46,7 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
 - `typer.py`, `fixturer.py`, `exportera.py`: klientens kontrakt (`src/kontrakt.ts`), fixturerna och `src/ord.json`
   (spelets texter och tabeller ur `sim/` och `ui/`).
 - `ljud.py` (M6.1): webbklientens ljud som filer, ur samma syntes som terminalen (`ui/ambience.py`,
-  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget)
+  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget; Kennedys band 0,33 MB, hämtat när det spelas)
   i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/`, `radio/`, `avdelning/` och `handelser/`, och `ljud.json` (fil, slinga
   eller inte, längd i rutor, kontrollsumma, varianterna och händelserna, L2). En slinga får 0,25 s av sig själv vikt runt i båda ändar, så att MP3-avkodarens
   fördröjning inte ger en skarv: klienten loopar exakt `rutor` rutor därinne. Klientens egna bygge (`bygg.mjs`) har
@@ -55,6 +55,10 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
 - `spela_in_radio.py`: spelar in Radio Moskvas sändningar med Milena till `ui/radio/` (på en Mac; kör om
   när `BULLETINS` ändras och committa). Klienten har bara inspelningarna (`ljud.py`). Apples licens för systemrösterna
   gäller personligt, icke-kommersiellt bruk; inspelningarna ligger på en offentlig sida.
+- Kennedys tal (KT1): `web/tal/kennedy.flac`, ett klipp ur talet till nationen den 22 oktober 1962, med hans egen röst; `ljud.py` lägger det
+  genom kortvågsmottagaren (`radio/kennedy`). Källa: John F. Kennedy Presidential Library, JFKWHA-142-001, public domain enligt bibliotekets
+  sida. Originalfilen (sha256 börjar `2070f4eaac1d`) ligger inte i repot. Aldrig en konstgjord röst. Texterna: `sim/kennedy.py` och
+  `sim/en/ord_radio.py` (`KENNEDY`).
 - Engelskan: `client/src/ord.en.json` (av `exportera.py`, ur `sim/en/`) och `ordbok.js`, ett eget skript. Båda hämtas bara av den som
   spelar på engelska (`?sprak=en`), och räknas inte i klientens storlek. `docs/ENGELSKA.md`.
 - Fartygen i utsikten: `client/siluetter.json`, konturer ur egna modeller i Blender (`siluetter/`, README där).

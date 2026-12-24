@@ -19,7 +19,7 @@ from sim.uppdrag import (EMPTY_S, FOLLOW, OWN_KINDS, PACE_REACH_S, POST, POST_S,
                          _ahead, _along)
 
 HAVEN = ("karibien", "clyde", "nord3", "norska")
-W = {PEACE: 0, CRISIS: CRISIS_W + 3600, WAR: WAR_W + 3600}
+W = {PEACE: 0, CRISIS: CRISIS_W + 21 * 3600, WAR: WAR_W + 3600}
 
 
 def _sea(key="karibien", seed=1, boats=3, phase=PEACE, awake=1):

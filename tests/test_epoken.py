@@ -98,7 +98,7 @@ def test_every_sea_starts_when_the_world_does_and_follows_the_calendar(key):
     assert not any("SKARPA SKOTT" in t for t in _news(th, games[0].boat))       # kalendern, ingen har skjutit
     rows = ep.debrief(games[0].scenario, "epoch_over", w.outcome or {})
     assert [(r["phase"], r["day"], r["clock"]) for r in rows["epoch"]] == [
-        ("kris", 22, STARTS[key]), ("krig", local_time(key, WAR_W)[0], ep._clock(WAR_W))]
+        ("kris", local_time(key, CRISIS_W)[0], ep._clock(CRISIS_W)), ("krig", local_time(key, WAR_W)[0], ep._clock(WAR_W))]
     assert "börjar om den 21 oktober, i fred" in rows["text"]
     # krigets händelser kommer på samma dagar och klockslag som i krisens kalender (3.13)
     for c in AREAS[key].crisis:
@@ -115,6 +115,7 @@ def test_the_same_moment_has_one_utc_time_in_every_sea():
         day, clock = local_time(key, 0)
         assert (ep.day(0), ep.clock0) == (day, clock)
     assert phase_on(0) == PEACE and phase_on(CRISIS_W - 1) == PEACE and phase_on(CRISIS_W) == CRISIS
+    assert CRISIS_W == 100_800 and local_time("karibien", CRISIS_W)[0] == 22       # 23.00 UTC, när Kennedy talade
     assert phase_on(AGREEMENT_W - 1) == CRISIS and phase_on(AGREEMENT_W) == AGREEMENT
     assert next_start() == ("21 oktober", PEACE)
 
@@ -497,8 +498,9 @@ def test_the_order_follows_the_epoch_when_a_boat_comes_in(key):
     _step(w, th, CRISIS_W + 3600)
     sea.wake(1, fresh=True)
     order = games[1].secret_order
-    assert "1. KRIS. USA HAR UTLYST" in order                       # samma dag: nyss
-    assert "DATUM: 22 OKTOBER" in order and home_names(key)[1] in order
+    day = local_time(key, CRISIS_W + 3600)[0]                       # midnatt UTC: den 22 i Karibien, den 23 österut
+    assert ("1. KRIS. USA HAR UTLYST" if day == 22 else "1. KRIS. USA SATTE KUBA I KARANTÄN DEN") in order
+    assert f"DATUM: {day} OKTOBER" in order and home_names(key)[1] in order
     assert "LUGNT" not in order and "K-114" not in order and "SJÄLVFÖRSVAR" in order and not games[1].scenario.at_war
     _war(w, th, ep.at((31, 23 * 3600)))
     _step(w, th, ep.at((32, 12 * 3600)))

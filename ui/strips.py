@@ -14,10 +14,10 @@ MAX_W = 96                  # remsan är smalare än en bred logg, som papper
 def strip_lines(number: int | str, kind: str, clock: str, text: str, width: int,
                 note: str = "") -> list[Text]:
     """En remsa: rubrik på rött fält och texten under, `width` tecken bred. `kind`: telegram
-    (staben), broadcast (Radio Moskva), outgoing (vår rapport till staben) eller order (den
+    (staben), broadcast (Radio Moskva), washington (Kennedys tal), outgoing (vår rapport till staben) eller order (den
     hemliga ordern; `note` = stämpeln)."""
     w = max(30, min(width - 2, MAX_W))
-    broadcast = kind == "broadcast"
+    broadcast = kind == "broadcast"         # det sagda ordet står kursivt
     if kind == "order":
         left = f" ШИФРОГРАММА · Вх. № {number} · {clock}"
         right = f"ordern{', ' + note if note else ''} "
@@ -30,6 +30,10 @@ def strip_lines(number: int | str, kind: str, clock: str, text: str, width: int,
         left = f" РАДИО МОСКВА · {clock}"
         right = f"rundradio, nr {number} "
         head_style = f"bold {INK} on {RED_DARK}"
+    elif kind == "washington":              # Kennedys tal (KT1)
+        left = f" ГОВОРИТ ВАШИНГТОН · {clock}"
+        right = f"president Kennedy, nr {number} "
+        head_style = f"bold {INK} on {RED_DARK}"
     else:
         left = f" РАДИОГРАММА № {number} · {clock}"
         right = "telegram från staben "
@@ -39,7 +43,7 @@ def strip_lines(number: int | str, kind: str, clock: str, text: str, width: int,
     rows = [Text(" " + left + " " * max(2, w - len(left) - len(right)) + right,
                  style=head_style, no_wrap=True, overflow="crop")]
     rows[0].stylize("default", 0, 1)
-    body = Text(text.strip("\n"), style=f"italic {INK}" if broadcast else f"bold {INK}")
+    body = Text(text.strip("\n"), style=f"italic {INK}" if kind in ("broadcast", "washington") else f"bold {INK}")
     for line in body.wrap(_console(), w - 2):
         t = Text("   ")
         t.append_text(line)

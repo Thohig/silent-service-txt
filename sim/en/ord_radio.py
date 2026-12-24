@@ -2,7 +2,21 @@
 `sim/headquarters.py`, `dispatch.py`, `radiogram.py`, `broadcasts.py`, `crisis_story.py`)."""
 from __future__ import annotations
 
+from ..kennedy import PARTS, TEXT
 from .ord_order import SIGNALORD
+
+# Kennedys egna ord i klippet (KT1), stycke för stycke som `kennedy.PARTS`
+KENNEDY = (
+    "Within the past week, unmistakable evidence has established the fact that a series of offensive missile sites is now "
+    "in preparation on that imprisoned island. The purpose of these bases can be none other than to provide a nuclear "
+    "strike capability against the Western Hemisphere.",
+    "First: To halt this offensive buildup, a strict quarantine on all offensive military equipment under shipment to Cuba "
+    "is being initiated. All ships of any kind bound for Cuba from whatever nation or port will, if found to contain "
+    "cargoes of offensive weapons, be turned back.",
+    "Third: It shall be the policy of this Nation to regard any nuclear missile launched from Cuba against any nation in "
+    "the Western Hemisphere as an attack by the Soviet Union on the United States, requiring a full retaliatory response "
+    "upon the Soviet Union.",
+)
 
 # --- skälen till nej (radio.refused) ---------------------------------------------------
 ORD: dict[str, str] = {
@@ -137,6 +151,14 @@ ORD: dict[str, str] = {
     "Arbetare i hela världen protesterar mot kriget i Karibiska havet":
         "Workers all over the world are protesting against the war in the Caribbean Sea",
     "Vi sänder musik": "We bring you music",
+
+    # --- Kennedys tal (KT1): originalets ord ---------------------------------------------
+    TEXT: "\n".join(KENNEDY), **dict(zip(PARTS, KENNEDY, strict=True)),
+    "Ur högtalaren Kennedys röst, genom bruset. Radiomannen skriver med.":
+        "Kennedy's voice from the loudspeaker, through the static. The radio operator is writing it down.",
+    "Bandet med Kennedys tal ligger bredvid mottagaren.": "The tape of Kennedy's speech lies beside the receiver.",
+    "fienden har oss, högtalaren är av": "the enemy has us, the loudspeaker is off",
+    "vi sänder": "we're transmitting", "vi har inget sådant band": "we have no such tape",
 
     # --- krisen på tavlan och i genomgången --------------------------------------------
     "Sedan i somras för våra fartyg trupper och materiel till Kuba, Operation Anadyr":

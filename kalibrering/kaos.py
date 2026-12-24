@@ -27,7 +27,7 @@ ORDERS = [
     "läget", "position", "fix", "stjärnfix", "bottenfix", "ström", "ekolod", "isekolod", "vak",
     "drivstationen", "botten", "trimma", "trim stopp", "trim", "ligg still", "periskop", "periskop 047",
     "periskop S-1", "periskop upp", "periskop ned", "förstoring hög", "radar", "foto", "aktiv sonar",
-    "sänd rapport", "sänd kort rapport", "avlyssna", "radio moskva", "radio", "torped", "torpeder",
+    "sänd rapport", "sänd kort rapport", "avlyssna", "radio moskva", "kennedys tal", "radio", "torped", "torpeder",
     "eld S-1", "eld S-1", "salva S-2", "eld tub 1 kurs 045", "eld tub 9 kurs 045", "ladda tub 1 SET-53",
     "ladda tub 3 53-62T", "ladda tub 7 T-5", "ladda tub 2 banan", "kapa tråden", "skenmål",
     "kärnvapenråd", "S-1", "S-2", "S-9", "S-0", "följ S-1", "anfall S-1", "anfall S-7", "kurs mot nätet",

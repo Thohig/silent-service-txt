@@ -151,6 +151,7 @@ ORDER: list[tuple[str, object]] = [
     (r"radio traffic", "radio"),
     (r"(?:monitor|listen to)(?: the)? traffic|radio intercept", "avlyssna"),
     (r"(?:listen to )?(?:the )?(?:radio moscow|moscow)|listen to the radio", "radio moskva"),
+    (r"(?:play |listen to )?(?:kennedy(?:'?s)?(?: speech)?|(?:the )?(?:speech|tape))", "kennedys tal"),
     # plottet
     (rf"(?:solution|contact)(?: (?:on|for))?\s+{S}", r"lösning \1"),
     (r"solutions?|the plot", "plott"),

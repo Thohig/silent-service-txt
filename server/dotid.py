@@ -38,7 +38,7 @@ KINDS = ("kontakt", "order", "telegram", "förslag", "larm", "vikt")
 STRICT = ("kontakt", "order", "telegram", "förslag", "larm")    # utan rapporterna av vikt
 TELEGRAM_TYPES = frozenset({"radio.message"})
 NOT_WEIGHT_KINDS = frozenset({"ack", "done", "system", "suggest"})
-NOT_WEIGHT_TYPES = frozenset({"radio.moscow", "radio.nothing"})
+NOT_WEIGHT_TYPES = frozenset({"radio.moscow", "radio.kennedy.again", "radio.nothing"})
 # Förslag som är skötsel och inte något i världen (samma som riktmärket i `varld.py`): vakthavandes initiativ efter
 # tystnad (stationernas idle_proposals) och det som kommer efter klockan (fix, döda sektorn, skiktet, laddningen,
 # sambandets förvarning, rundblicken före lägesrapporten).
