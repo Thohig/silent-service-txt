@@ -1030,6 +1030,13 @@ dubbelt så långt bort som det senaste i 5. 37 larm i de korta och 7 i haven sa
 - **Spaningen** (fel 5, ja-boten, frön 840–863, 288 h per sida): 7 av 45 uppgifter rapporterade ⇒ 7 av 45, råd per timme 10,2 ⇒ 10,2,
   förluster 0 ⇒ 0. Rättningen ger alltså inte fler lösta spaningar, och inget blev sämre.
 - **Första uppgiften** (radiogrammen vid inträdet): 128 inträden i de fyra haven, åtta tider före sambandet: alltid exakt en uppgift.
+- **Fraktfartyget** (`karibiens_uppdrag.py frakt`, fred, ja-boten): att hindra både sökbenet och plottets ben på väg dit gav 18 rapporterade av 24
+  mot 21, så bara sökbenet hindras: frön 1–72 55 av 72 före och efter. Plottets ben står kvar i `KNOWN`.
+- **Slutkoden på frön 260–261** (alla hav och pass, ja, slump, stavfel och borta, 180 h): nya larm 14 ⇒ 12, sex av dem på vägen till
+  fraktfartyget (sökbenet rättades efter körningen). En båt av 60 förlorad mot ingen före: Clyde i krig, två jagare i grunt vatten.
+- **Clyde i krig och kris** (ja, frön 210–221, 95 h): 1 förlust av 24 före och efter.
+- **`kontroll.py`**: bara `duell ja` flyttade (undan i 83 min i stället för 46, frö 1 hann inte ut): efter lyssningen i kölvattnet föreslås
+  16 knop i stället för 28, som kaviterade. Inga fler förluster. Baslinjen är inte sparad om: det görs på Macen.
 - **Sändkön** (S1): se `docs/andringar/2026-12-24-havet-stannar-inte.md`.
 
 **Medbåtarna (M10.2–M10.3, 2026-12-23).** `varld.py takt timmar=8 botar=ja,verktyg skede=fred,krig medbatar=0,3` i Actions, på version 6

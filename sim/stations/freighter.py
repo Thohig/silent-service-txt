@@ -193,8 +193,9 @@ class FreighterMixin:
             return None
         return None, *wp.at(self.now), *wp.motion
 
-    def _freight_way(self, place) -> tuple[int, int] | None:
-        """(kursen, farten) till mötet med fraktfartyget (`_freighter_place`), eller None: nära nog, eller vi går redan dit."""
+    def _freight_way(self, place, again: bool = False) -> tuple[int, int] | None:
+        """(kursen, farten) till mötet med fraktfartyget (`_freighter_place`), eller None: nära nog, eller vi går redan dit (`again`: vägen
+        också då, för den som tänker ta oss av den)."""
         d, x, y, course, speed = place
         st = self.own.state
         ex, ey = self.game.own_position_estimate()
@@ -203,12 +204,12 @@ class FreighterMixin:
                               speed * math.sin(math.radians(course)) - st.ordered_speed * math.sin(math.radians(st.ordered_course)),
                               speed * math.cos(math.radians(course)) - st.ordered_speed * math.cos(math.radians(st.ordered_course)))
         flagged = d is not None and self.game.knowledge.tracks[d].freighter and r <= FLAG_NM      # nära nog redan: bilden, inte vägen
-        if r <= CLOSE_NM or flagged or near <= CLOSE_NM and hours <= 2.0:
+        if r <= CLOSE_NM or flagged or near <= CLOSE_NM and hours <= 2.0 and not again:
             return None
         deep = max(st.ordered_depth, PERISCOPE_DEPTH)
         fast = min(APPROACH_KN[1], int(acoustics.cavitation_speed(deep) - 0.5))
         way = meeting(bearing_to(ex, ey, x, y), course, speed, sorted({APPROACH_KN[0], max(APPROACH_KN[0], fast)}))
-        if way is None or abs(angle_diff(way[0], st.ordered_course)) <= COURSE_OFF_DEG and way[1] <= st.ordered_speed:
+        if way is None or not again and abs(angle_diff(way[0], st.ordered_course)) <= COURSE_OFF_DEG and way[1] <= st.ordered_speed:
             return None
         return way
 
@@ -238,12 +239,14 @@ class FreighterMixin:
             self.suggest("freight_look", "off.suggest.freight_look", data,
                          order=f"periskop {d}" if d else "periskop", cooldown=LOOK_EVERY_S, level=Level.MISSION)
 
-    def freight_course_due(self) -> bool:
-        """Kommer rådet om kursen mot fraktfartyget strax? Då ber ingen annan om en gir dessförinnan (navigatörens sökben, plottets ben)."""
+    def freight_course_due(self, on_way: bool = False) -> bool:
+        """Kommer rådet om kursen mot fraktfartyget strax? Då ber ingen annan om en gir dessförinnan (navigatörens sökben, plottets ben).
+        `on_way`: också när vi redan går dit, och rådet kommer genast igen om någon tar oss av kursen (sökbenet: vi vet vart vi ska).
+        Plottets ben får komma: utan dem missades fler fraktfartyg."""
         k = self.game.knowledge
         return "frakt" in k.order_tasks and self.now - self._suggested.get("freight_course", -10**9) >= COURSE_EVERY_S - COURSE_SOON_S \
             and not k.hunted(self.now) and not self._photographed() and (place := self._freighter_place()) is not None \
-            and self._freight_way(place) is not None
+            and self._freight_way(place, again=on_way) is not None
 
     def _too_thick(self, r: float) -> bool:
         """Såg periskopet nyss att sikten är kortare än avståndet? Då ger en titt till inget (var femte minut i 0,3 sjömils sikt)."""

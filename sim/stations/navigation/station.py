@@ -286,7 +286,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
     def _freight_course_due(self) -> bool:
         from ..officer import OfficerStation
-        return self.game.station(OfficerStation).freight_course_due()
+        return self.game.station(OfficerStation).freight_course_due(on_way=True)
 
     def _task_dive_watch(self) -> None:
         """Under kölarna på väg till uppgiften: nu kursen och farten."""
