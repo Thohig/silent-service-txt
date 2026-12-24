@@ -82,17 +82,23 @@ först och klienten under "I klienten".
   botten som är grundare). Ett mindre fönster har två spalter och instrumenten som en rad siffror.
   **Kontakterna får bredden** (GR1, 2026-12-24): mittspalten är 58 av 100 delar och tabellen (kontakten med sonars klassning efter namnet,
   `klassning`; bäring, drift, avstånd, kurs och fart, lösning) har en rad per kontakt. Rubriken säger antalet hållna, de tappade för sig
-  och "n till, rulla" när allt inte ryms. `Oversikt.anpassa` fördelar höjden: uppdraget helt, de fem första kontakterna, sedan
-  systemen; listorna klipps mellan två rader (`helarader.ts`), aldrig mitt i en, och ryms inte kontakterna kortas klassningen (klassen `tat`; hel när
-  kontakten fälls ut). Under kontakterna står UPPDRAG (ordern, tiden, läget och sambandet, med systemtavlans nästa samband
+  och "n till, rulla" när allt inte ryms. `Oversikt.anpassa` mäter raderna och `helarader.fordela` fördelar höjden när allt inte ryms: en rad var,
+  tre kontakter, systemens fara, uppdragets fara och varning, tre rader av uppdraget, fem kontakter, resten av uppdraget, systemens varningar, resten av
+  kontakterna. Kontakterna, uppdraget och systemen är då var sin `Rullista`: hela rader, också när kaptenen rullat (listan ställer sig vid en rad
+  när rullningen vilar), "n till, rulla" i rubriken medan den rullas, och knapparna under en utfälld kontakt följer med när ytan krymper, tills
+  kaptenen rullar bort dem. De täta formerna: kontakternas klassning kortas (klassen `tat`; hel när kontakten fälls ut), uppdraget får fara och varning
+  överst (`trangt`), och systemens larm blir en enda lista (`platt`) med all fara först, också mellan panelerna, panelens namn på raden och antalet i rubriken. Under kontakterna står UPPDRAG (ordern, tiden, läget och sambandet, med systemtavlans nästa samband
   och mottaget i samma rad i det värsta läget, `sambandet`) och bredvid systemens varningar (`systemtavla.avvikelser`); finns inga tar de ingen
-  plats, och uppdragets rubrik säger "alla system normala". Under 520 bildpunkters höjd (`STOR_HOJD_PX`, ett fönster under ungefär 850)
-  står panelerna i två spalter också i ett brett fönster, så att minst fem kontakter ryms; i de två spalterna är systemtavlan hel som förut.
+  plats, och uppdragets rubrik säger "alla system normala". I ett fönster lägre än 930 bildpunkter (`STOR_HOJD_PX`)
+  står panelerna i två spalter också när det är brett. Fönstrets höjd avgör, aldrig översiktens: den krymper när ett förslag eller havets rad kommer, och
+  då får inget byta plats. I de två spalterna är systemtavlan hel som förut när den ryms (avdelningarna som larmar står också där), och från 1400 i bredd
+  står klassningen i kontakttabellen (klassen `bred`) så att vattenfallet behåller sin höjd; smalare står den under vattenfallet.
   Den stora kompassen och djuplistan bredvid loggen är borta. Bäringarna till kontakterna står i tabellen
   och i namnraden över vattenfallet (det mindre fönstret: vid strecken), vår kurs i huvudraden och på gyrot. Periskopdjupet, isen och
   ekolodet står i raden under djupprofilen (`djup.ts` `Djuprad`, `djupord`), med prov- och krossdjupet när de ligger under profilens skala.
   Det lilla kortet skriver bara kontaktens namn ("S-3", `kortaEtiketter`); etiketterna hålls inne i bilden och aldrig på varandra
-  (`Etikett.inom`; flyttas en långt går en tunn linje till märket).
+  (`Etikett.inom`; flyttas en långt går en tunn linje till märket). De som gäller nu får plats före gamla bäringar, och ett namn som inte får plats vid
+  kanten står längre in längs sin bäringslinje (`Etikett.langs`). Bara på ett mycket litet kort (ett fönster kring 900×700) kan något av sju namn saknas.
   **Rött ljus på datorn** (GR1): de svagaste texterna har höjda färger i blocket `body.rott:not(.telefon)` i `stil.css`, minst 4,5:1 mot
   sin yta (`test/tema.test.ts` räknar); mätarnas ringar, linjerna och vattenfallets spår är som förut, och telefonen också. Canvas ritas i skärmens upplösning (`dom.dpr`, om igen när den byts), kortets och profilens linjer
   är tunnare. **Förstoringen** (Ö5, `vyer/vy.ts` `PANELVYER`, `vyord.ts`): Tab förstorar panelerna i tur och ordning

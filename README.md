@@ -147,7 +147,7 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
   needs a decision and calls you to the control room at once in danger.
 - Click the gyro, the depth gauge, the speed gauge or the telegraph to order a course, depth or speed (a dashed needle
   shows the order first), and use the eight buttons below them for the most common orders. The overview has the gauges in
-  a window from about 1400 pixels wide and the buttons from 900; otherwise open the large view with `instruments` (a very
+  a window from about 1400 pixels wide and 930 high, and the buttons 900 wide; otherwise open the large view with `instruments` (a very
   small window shows only figures there). Click a contact's row in the overview for four buttons on that contact: its
   solution, the periscope, follow it, and move into firing position (nothing is fired). Each compartment has buttons
   for what you can do there: load a tube, listen to Radio Moscow, switch to the quiet motor. A click is the same as typing the order; weapons are always typed.
