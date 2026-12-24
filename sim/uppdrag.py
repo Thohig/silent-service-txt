@@ -23,6 +23,7 @@
   (`busy_places`) ligger långt från de andras pågående uppdrag.
 - **Begäran** (`begär uppdrag`): en kapten som är ensam i havet får välja slag, och staben svarar inom någon minut om
   antennen är uppe. Är flera inne är det staben som fördelar.
+- **Ur en rapport** (RA1, RA2, `svaret.py`): en båt skickas dit en annan rapporterat något, eller får det den själv bekräftat.
 - **Vilan** (L8, `vilan.py`): fristen står still medan båten vilar, eller så är målet borta när den väcks.
 - **Takten** (`_pace`): en båt som varit utan kontakt och uppdrag i `EMPTY_S` får ett handelsfartyg mot sig, under isen ubåten på
   väg till drivstationen. Bevakningen räknas inte som ett uppdrag här: på posten ska något komma. Att båten hör något vet
@@ -50,6 +51,7 @@ from .medbatar import POST_FAR_NM, WAYS as STAFF_WAYS, far_off, give_way, is_sta
 from .norska import NORSKA_KINDS, NorskaMixin
 from .radiogram import RadioMessage, second_place
 from .samarbete import COOP_KINDS, CoopMixin
+from .svaret import AnswerMixin
 from .signaler import SignalsMixin
 from .seabed import light_visible
 from .ship import ShipState
@@ -140,7 +142,7 @@ class TaskReply:
     urgent: bool = False            # genast på långvåg (`WorldTheatre.urgent`): båten ska inte skjuta vidare i en övning som är slut
 
 
-class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, SignalsMixin, RestTaskMixin):
+class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, SignalsMixin, RestTaskMixin, AnswerMixin):
     """Uppdragen, som `campaign.WorldTheatre` ärver."""
 
     # ------------------------------------------------------------------ fördelningen
@@ -154,7 +156,8 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Signals
         if world.epoch is None:
             return False
         ids = self._ship_ids(t)
-        return any(ranks(world, boat.id, bid) and a.task is not None and (a.task is t or not ids.isdisjoint(self._ship_ids(a.task)))
+        return any(ranks(world, boat.id, bid) and a.task is not None and (a.task is t or not ids.isdisjoint(self._ship_ids(a.task))
+                                                                          or self._sent_same(a.task, t))
                    and bid != boat.id and self._at_sea(world, bid) for bid, a in self.assignments.items())
 
     @staticmethod
@@ -182,6 +185,9 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Signals
         """Nästa uppdrag åt båten (`want`: slaget kaptenen begärt; `attack`: får det vara ett anfall; `skip`: inte det här slaget)."""
         if is_staff(world, boat.id) and far_off(self, world, boat) and (t := self._post_task(world, boat, a)) is not None:
             a.last = POST
+            return t
+        if want is None and not is_staff(world, boat.id) and (t := self._confirmed_task(world, boat, a)) is not None:
+            a.last = t.kind                 # målet som båten bekräftat på stabens fråga (RA2)
             return t
         kinds = (want,) if want is not None else ("anfall", "spaning", "foto")
         if not attack or not self.at_war:

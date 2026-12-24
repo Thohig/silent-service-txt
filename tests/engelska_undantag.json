@@ -630,6 +630,24 @@
  "sim/subpatrol.py": [
   "PAT"
  ],
+ "sim/svaret.py": [
+  "ANFALLA DEN",
+  "BEVAKA DESS VÄG",
+  "CIRKA 7 SJÖMIL 7 7",
+  "FANN 7 MEN SÄNKTE INGET FARTYG.",
+  "FANN INTE 7.",
+  "FÖLJA DEN",
+  "HAR FÅTT ORDER ATT 7",
+  "HAR INTE SVARAT OM 7.",
+  "KONTAKT 7,",
+  "NI RAPPORTERADE",
+  "SÖKER INTE LÄNGRE EFTER 7.",
+  "TRANSPORTFARTYG",
+  "bekräftad",
+  "frågad",
+  "för sent",
+  "inget svar"
+ ],
  "sim/theatre.py": [
   "FIENTLIGA FARTYG TILL ANKARS 7, BEVAKADE AV 7",
   "KL 7 CIRKA 7 SJÖMIL 7 7",

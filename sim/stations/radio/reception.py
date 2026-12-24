@@ -174,6 +174,7 @@ class ReceptionMixin:
                                                    f"telegram {self.received}"))
         self.world.mission.update(msg.flags)
         if "tasks" in msg.flags:
+            self._again = msg.again
             self.game.bus.publish(TasksOrdered(self.now, tuple(msg.flags["tasks"]),
                                                f"telegram {self.received}", msg.flags.get("task_until")))
         if msg.flags.get("transfer"):       # till ett annat område (7.7)
@@ -188,6 +189,8 @@ class ReceptionMixin:
             self.game.bus.publish(FriendlyBoatReported(self.now, name, present, staff=True))
             if at is not None:
                 self.game.bus.publish(PositionReported(self.now, name, *at))
+        if msg.confirm is not None:
+            self._confirm_asked(msg.confirm)
         if msg.ask_over:
             self._coop = None
         if msg.ask is not None:

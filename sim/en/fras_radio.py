@@ -172,6 +172,10 @@ PHRASES = {
     "radio.coop.late": lambda d: f"Captain, radio. The time to answer on the mission with {d['mate']} is up. The staff will give us one of our own.",
     "radio.signal.mute": lambda d: f"Understood, Captain. Signals from {d['boat']} "
     + ("will not be passed on to you." if d["off"] else "will be passed on to you again."),
+    "radio.suggest.confirm": lambda d: f"Captain, radio. The staff wants {d['name'] or tr(d['what'])} confirmed by {d['clock']}, and plot "
+    "has a solution. " + (f"Recommend we send the report now, {d['seconds']} seconds. The risk that they DF us is {_risk(d)}." if d["now"]
+                          else "Recommend periscope depth to send it."),
+    "radio.confirm.late": lambda d: f"Captain, radio. The time to confirm {d['name'] or tr(d['what'])} is up. The staff no longer counts on it.",
     "radio.suggest.decoy": lambda d: "Captain, radio. We're at the position, and the staff wants the enemy to DF us here. Recommend "
     + (f"the full report now, {d['seconds']} seconds. Then deep and away." if d["now"] else "periscope depth to send the full report."),
     "radio.nothing": lambda d: "Radio schedule: no new signals for us.",

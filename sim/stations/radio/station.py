@@ -33,6 +33,7 @@ from .common import (
 from . import cabin
 from .reception import ReceptionMixin
 from .moves import MovesMixin
+from .confirm import ConfirmMixin
 from .coop import CoopMixin
 from .signals import RadioSignalsMixin
 from .sending import SendingMixin
@@ -44,7 +45,7 @@ def _task_word(text: str | None) -> str | None:
     return word if word == "" or word in TASK_WORDS else None
 
 
-class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSignalsMixin, Station):
+class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, ConfirmMixin, RadioSignalsMixin, Station):
     REACHES_WORLD = True        # sändningar (pejlbara emissioner), stabens meddelanden och krigsskådeplatsen
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
@@ -372,7 +373,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSig
 
     def overview_items(self) -> list:
         """Sambandet under UPPDRAG i översikten: öppet nu (och till när), annars nästa tillfälle; och stabens fråga (A4)."""
-        return self._window_items() + self._coop_items() + self._signal_items() + self._move_items()
+        return self._window_items() + self._coop_items() + self._confirm_items() + self._signal_items() + self._move_items()
 
     def _window_items(self) -> list:
         i = self.window_pending()
@@ -722,6 +723,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSig
                 self.sent.append(r)
                 self.say("radio.sent", {"contacts": len(r.contacts), "telegram": r.number,
                                         "telegram_kind": "outgoing", "text": report_text(r), **({"reply": "begäran" if r.task is not None else "rapport"} if r.task is not None or answers else {})})
+                self.hq.asks = w.epoch is None
                 self.game.bus.publish(ReportTransmitted(self.now, r))
                 self.game.bus.publish(OwnActionLogged(self.now, "report"))
                 if self.report_windows and r.task is None and not answers:
@@ -731,6 +733,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSig
         self._staff_reply()
         self._post_watch()
         self._coop_watch()
+        self._confirm_watch()
         if self.now % 30 == 0:
             self._task_report_advice()
         if self.report_windows:

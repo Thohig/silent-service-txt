@@ -104,6 +104,8 @@ class Task:
     course: float = 0.0         # kursen målet har när det passerar platsen (9.4: Polarisbåten)
     rival: str = ""             # övningsduellens andra båt (9.6), och tiden för den senaste rapporten staben läst
     read_t: int = -1
+    # ur en båts rapport (RA1, `svaret.py`): (båten, rapportens nummer, målet, x, y, kurs, fart, σ, tid). `at` är läget framräknat ur den
+    origin: tuple | None = None
 
     def guard(self) -> str:
         """Ankarplatsens vakt i telegrammet: jagaren, i världens upplägg en patrullbåt som i sundet."""

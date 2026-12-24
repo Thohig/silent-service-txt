@@ -44,7 +44,8 @@ class RestTaskMixin:
     def _paused(self, boat_id: str, a: Assignment) -> bool:
         """Står fristen still medan båten vilar?"""
         t = a.task
-        return t is not None and a.told_t is not None and t.kind in PAUSED and not self._in_pair(boat_id, t)
+        return t is not None and a.told_t is not None and t.kind in PAUSED and not self._in_pair(boat_id, t) \
+            and (t.origin is None or t.kind == PAUSED[3])      # målet ur en rapport (RA1) går vidare
 
     def _in_pair(self, boat_id: str, t: Task) -> bool:
         """Hör uppdraget till ett gemensamt (KM2)?"""
@@ -56,6 +57,7 @@ class RestTaskMixin:
         from .forsta import FIRST, FIRST_MAX_S
         from .norska import DUEL_MAX_S, TAIL_MAX_S
         from .samarbete import DECOY, DECOY_MAX_S, SPOT, SPOT_MAX_S
+        from .svaret import SENT_MAX_S
         from .uppdrag import (
             FOLLOW,
             FOLLOW_MAX_S,
@@ -71,6 +73,8 @@ class RestTaskMixin:
             RECORD,
         )
         t = a.task
+        if t.origin is not None and t.kind != POST:
+            return a.told_t + SENT_MAX_S
         if t.kind in (RECORD, LIGHTS):
             return t.t_done
         if t.kind == ICE:
@@ -137,6 +141,9 @@ class RestTaskMixin:
             ice, r = world.env.ice, ICE_REPORT_NM - ICE_SEEN_NM
             spots = [t.at, *((t.at[0] + r * math.sin(math.radians(b)), t.at[1] + r * math.cos(math.radians(b))) for b in range(0, 360, 45))]
             return "ice" if ice is not None and all(wide_lead(ice, *p) is None for p in spots) else None
+        if t.origin is not None and t.kind != PAUSED[3]:        # ur en annan båts rapport (RA1)
+            left = self._due(a) - now
+            return "target" if left < REST_LEFT_S or self._reach(world, t, (o.x, o.y), now, REST_REACH_S) is None else None
         if t.targets and all(v.sunk for v in t.targets):
             return None                     # avgörs som vanligt
         if t.result == "borta":
