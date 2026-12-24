@@ -291,7 +291,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (låstakten räknar den inte, `Room.scale` inte heller); platsen heter då `vila`. Kaptenen som kommer tillbaka
   (`Seat.connect`) läggs in där båten låg (`Sea.wake`), eller på närmaste säkra plats om ett fientligt fartyg eller
   en annan båt är närmare än 4 nm (`RETURN_CLEAR_NM`; ringar om en sjömil ut till 20, 16 bäringar, vatten 20 m djupare
-  än båten går; en båt på botten ligger kvar, och måste den undan för ett fartyg har den lättat, `Sea._depth`), och starpom lämnar över med lägesrapporten (`xo.handback`). Flytten är starpoms gång dit: båtens spel
+  än båten går; en båt på botten ligger kvar, och måste den undan för ett fartyg har den lättat, `Sea._depth`, men med läckvatten ombord ligger den kvar också då, `_waterlogged`), och starpom lämnar över med lägesrapporten (`xo.handback`). Flytten är starpoms gång dit: båtens spel
   får `Relocated` (dx, dy), navigatörens bestick följer med (felet som förut) och blir osäkrare som för gången i 5 kn
   (`RELOCATE_KN`: σ + 0,1 nm per flyttad sjömil, nytt spår på kortet), och lägesrapporten säger hur långt, i vilken
   kurs och varför (`Relocated.why`, `lifted`). Rummets överlämning när kaptenen loggat ut ges med `by=BY_ROOM`: tyst (ingen `xo.took` som ligger kvar till

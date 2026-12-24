@@ -15,6 +15,7 @@ går inte att sänka och väntar ingen på; dess spel står still. `wake` lägge
 närmaste säkra plats om ett fientligt fartyg eller en annan båt är inom `RETURN_CLEAR_NM`. Flytten är starpoms gång
 dit: båtens spel får `Relocated`, och navigatörens bestick följer med (osäkrare), starpom säger det i lägesrapporten.
 En båt på botten ligger kvar där; måste den undan för ett fartyg har den lättat och går fri från botten på den nya platsen.
+Har den läckvatten ombord ligger den kvar bredvid fartyget: utan fart bär inget den, och över djupt vatten hade den sjunkit.
 """
 from __future__ import annotations
 
@@ -24,6 +25,8 @@ from typing import TYPE_CHECKING, Callable
 from .entry import RETURN_CLEAR_NM
 from .geo import distance
 from .ice import ceiling
+from .seabed import CLEAR_M, keel_clearance
+from .trim import CONTROL_LOST_T
 
 if TYPE_CHECKING:
     from .game import Game
@@ -154,6 +157,7 @@ class Sea:
         if n not in self.resting or self.games[n].over:
             return
         boat = self.games[n].boat
+        self._really_lying(boat)
         self.world.resting.remove(boat)
         self.resting = tuple(k for k in self.resting if k != n)
         staff = next((sp for sp in self.world.spawners if hasattr(sp, "entry_place")), None) if fresh and not stay else None
@@ -261,6 +265,19 @@ class Sea:
             return False
         return True
 
+    @staticmethod
+    def _waterlogged(boat) -> bool:
+        """Läckvatten ombord (eller en läcka öppen): båten går inte att hålla svävande utan fart, bara botten bär den."""
+        return boat.sys.flooding > CONTROL_LOST_T or boat.sys.leak_rate > 0
+
+    def _really_lying(self, boat) -> None:
+        """En äldre sparfil: en väckning före rättelsen lämnade båten svävande men räknad som på botten. Den har lättat. En båt
+        med läckvatten får vara: den sjönk om inget bar den."""
+        st, sys, sb = boat.state, boat.sys, self.world.env.seabed
+        if sys.on_bottom and sb is not None and not self._waterlogged(boat) and \
+                keel_clearance(sb, st.x, st.y, st.course, st.depth) > CLEAR_M:
+            sys.on_bottom = sys.bottom_contact = sys.settle = False
+
     def _depth(self, boat, x: float, y: float) -> float | None:
         """Djupet båten har på platsen, fri från botten, eller None: det går inte. Djupet är det den har; ligger den på
         botten (eller är på väg dit) lättar den, och får gå grundare där vattnet är det."""
@@ -278,7 +295,10 @@ class Sea:
     def safe_place(self, boat) -> tuple[float, float] | None:
         """Den närmaste säkra platsen (None: där båten ligger går bra, eller ingen finns inom sökningen)."""
         x0, y0 = boat.state.x, boat.state.y
-        if self._alone(boat, x0, y0) and (boat.sys.on_bottom or boat.sys.settle or self._depth(boat, x0, y0) is not None):
+        lying = boat.sys.on_bottom or boat.sys.settle
+        if lying and self._waterlogged(boat):
+            return None                 # för tung för att lätta: kvar på botten, också bredvid ett fartyg
+        if self._alone(boat, x0, y0) and (lying or self._depth(boat, x0, y0) is not None):
             return None                 # på botten, eller på väg dit: där ligger den bra
         for r in range(1, RETURN_SEARCH_NM + 1):
             for i in range(RETURN_BEARINGS):

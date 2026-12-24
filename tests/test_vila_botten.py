@@ -135,3 +135,33 @@ def test_an_older_save_with_a_move_still_to_tell():
     for _ in range(20):
         b.other.tick(), b.g.tick()
     assert any("undan från andra fartyg" in r.text for r in b.heard if r.type == "xo.handback")
+
+
+@pytest.mark.parametrize("leak", [False, True], ids=["vatten", "läcka"])
+def test_a_waterlogged_boat_is_not_lifted_over_deep_water(leak):
+    """Granskningen av rättelsen: tung och utan fart lades den över djupt vatten och sjönk förbi krossdjupet."""
+    b = Lying()
+    bottom(b.w, lambda x, y: b.at[2] if math.hypot(x - b.at[0], y - b.at[1]) < 0.5 else 2000.0)
+    if leak:
+        b.boat.sys.leak_rate = 0.4                      # vattnet har inte hunnit in än
+    else:
+        b.boat.sys.dmg.water[4] = b.boat.sys.dmg.water[5] = 15.0
+        b.boat.sys.flooding = b.boat.sys.dmg._flood_seen = 30.0
+    b.foe_near()
+    text = b.back()
+    for _ in range(280):
+        b.other.tick(), b.g.tick()
+    st = b.boat.state
+    assert (st.x, st.y, st.depth) == b.at and b.boat.sys.on_bottom and not b.boat.sunk
+    assert "lättat" not in text and "flyttat" not in text
+
+
+@pytest.mark.parametrize("flooding", [0.0, 30.0])
+def test_an_older_save_hovering_but_counted_as_on_the_bottom(flooding):
+    b = Lying(seed=21)
+    st, sys = b.boat.state, b.boat.sys
+    st.depth = st.ordered_depth = b.at[2] - 30          # så lämnade den gamla väckningen den
+    sys.flooding = flooding
+    b.sea.wake(1)
+    assert (sys.on_bottom, sys.bottom_contact) == ((True, True) if flooding else (False, False))
+    assert (st.x, st.y, st.depth) == (*b.at[:2], b.at[2] - 30)
