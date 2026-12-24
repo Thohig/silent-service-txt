@@ -581,10 +581,14 @@ class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin, SignalsMixin, RestTaskM
         elif now - a.told_t - a.rested_s >= POST_MAX_S:
             self._resolve_for(world, a, "missad")
 
+    @staticmethod
+    def _freight_shot(world: World, a: Assignment) -> dict[str, int]:
+        """Fraktfartygen båten fotograferat sedan ordern (id och när): då gäller `FREIGHT_MAX_S`, annars `FREIGHT_GONE_S`."""
+        return {p["id"]: p["t"] for p in world.mission.get("ship_photos", []) if p["boat"] == a.boat_id and p["t"] >= a.told_t}
+
     def _judge_freight(self, world: World, boat: OwnShip, a: Assignment, sent: list[dict]) -> None:
         """Klart när båten fotograferat ett sovjetiskt fraktfartyg och sedan rapporterat det: vilket det än var."""
-        shot = {p["id"]: p["t"] for p in world.mission.get("ship_photos", [])
-                if p["boat"] == boat.id and p["t"] >= a.told_t}
+        shot = self._freight_shot(world, a)
         done = next((c["id"] for r in sent for c in r["contacts"] if r["t"] >= shot.get(c.get("id"), 10**9)), None)
         if done is None:
             if world.time - a.told_t >= (FREIGHT_MAX_S if shot else FREIGHT_GONE_S):
