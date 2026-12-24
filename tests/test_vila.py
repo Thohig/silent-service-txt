@@ -11,8 +11,10 @@ from sim.geo import distance
 from sim.goals import PatrolGoal
 from sim.net import GRACE_S, REST_AFTER_S, Room
 from sim.scenario.varld import world_patrol_room
+from sim.reports import Report
 from sim.sea import RETURN_CLEAR_NM, Sea
 from sim.stations.navigation import NavigationStation
+from sim.stations.starpom import FirstOfficer
 
 from server import sparande
 from server.omrade import Area, area_path
@@ -70,6 +72,38 @@ def test_the_captain_comes_back_where_the_boat_lay_and_gets_the_situation_report
     for _ in range(30):
         room.step(1.0, now=GRACE_S + 3)
     assert gb.status().command == "captain" and "xo.handback" in heard
+
+
+def test_starpom_keeps_the_command_in_danger_when_the_captain_has_logged_out():
+    """Förut kallade han kaptenen i högtalaren och lämnade över till ingen (V6): båten hade ingen som svarade på råden."""
+    room = Room("duell-ovning", 4)
+    a, b = room.take(), room.take()
+    gb = room.games[1]
+    xo = gb.station(FirstOfficer)
+    heard = []
+    gb.bus.subscribe(ReportDelivered, lambda e: heard.append(e.report))
+    _away(room, b)
+    assert b.starpom and xo.in_command and xo.logged_out
+    xo._wake("danger", {"kind": "hunted"})
+    xo._wake("question", {"kind": "convoy"})
+    xo._wake("danger", {"kind": "hunted"})
+    for _ in range(40):
+        room.step(1.0, now=GRACE_S + 2)
+    assert xo.in_command and xo.ring_t is None and gb.status().command == "starpom"
+    assert not {"xo.danger", "xo.ring", "xo.orderly", "xo.handback"} & {r.type for r in heard}
+    gb._deliver(Report(gb.now, "", "off.suggest.shake", {"order": "djup 90", "depth": 90, "advice": {
+        "by": "OfficerStation", "key": "down", "level": 2, "follows": "", "deadline": None, "needed": False, "about": "",
+        "before": [None, None]}}, kind="suggest", alarm=True))
+    assert gb.boat.state.ordered_depth == 90                    # han beslutar själv
+    room.take(token=b.token)
+    for _ in range(30):
+        room.step(1.0, now=GRACE_S + 3)
+    back = [r for r in heard if r.type == "xo.handback"]
+    assert len(back) == 1 and "fienden troligen har kontakt" in back[0].text and "konvoj" in back[0].text
+    assert not xo.in_command and not xo.logged_out
+    gb.command("starpom har befälet")
+    xo._wake("danger", {"kind": "hunted"})
+    assert not xo.in_command                                    # kaptenen ombord kallas till centralen som förut
 
 
 def test_a_boat_coming_back_next_to_another_is_moved_to_the_nearest_safe_place():
