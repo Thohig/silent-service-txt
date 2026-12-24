@@ -23,6 +23,8 @@ frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 
 | 5 | **KM2** gemensamma uppdrag, **KM3** färdiga signaler och signallampan | `uppdrag/kamraterna.md` | 5–6 h |
 | 5 | **ÖT** övningstorpeder i övningsduellen i Norska havet (kaptenen 2026-12-23), som i rummet `duell-ovning`: en träff avgör, ingen skada, aldrig skarpt mot en kamrat; att först rapportera den andra räknas fortfarande | | 1–2 h |
 | 6 | **E6** engelskan: grenen slås ihop, de sista texterna | nedan | 2–3 h |
+| 6 | Kända fel och krockande råd, och stabens första radiogram 1–2 min efter inträdet (utläggning 8) | `uppdrag/kanda-fel.md` | 3–4 h |
+| 7 | **SK1–SK3** sjökortet visar mer av världen, med fler detaljer (utläggning 9, kaptenen 2026-12-24) | `uppdrag/sjokortet.md` | 6–9 h |
 | för sig | Farligare full fart genom passen (28 knop i krig: 15–30 % förlorade, den som smyger märker inget) | egen gren i molnet | |
 | för sig | `CLAUDE.md` kortas: kalibreringshistoriken till `kalibrering/README.md`, lärdomarna av arbetssättet in | | 1 h |
 
