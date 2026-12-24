@@ -99,6 +99,7 @@ def light_items(lights) -> tuple:
 LIFTED_ASK_S = 30           # lättat från botten utan fart: så länge har kaptenen på sig att ge den själv …
 LIFTED_AGAIN_S = 300        # … och så ofta ber navigatören om den
 LIFTED_KN = 4               # tyst, och nog för att rodren ska bära
+LIFT_CLEAR_S = 180          # lättat från botten: så länge kan kölen ha kontakt utan att vi sitter fast
 
 
 class BottomMixin:
@@ -109,6 +110,7 @@ class BottomMixin:
     _stay_down_depth: int | None = None
     _lay: bool = False                          # låg vi på botten förra sekunden
     _lifted_t: int = -1                         # när vi lättade från botten utan fart (`_lifted_watch`)
+    _off_bottom_t: int = -10**9                 # när vi senast lättade från botten (`_unstick_watch`)
     _stay_down_course: float | None = None      # kursen då: girar kaptenen gäller de vanliga varningarna
 
     def _contours(self) -> tuple:
@@ -249,7 +251,7 @@ class BottomMixin:
                 if abs(s.depth - safe) > 1:
                     self._pending.add("depth")
         if lying:
-            self._lifted_t = self.now
+            self._lifted_t = self._off_bottom_t = self.now
             self.say("nav.settle.lift", data, kind="ack")
         elif not new_depth:
             self.say("nav.settle.aborted", data, kind="ack")
@@ -445,9 +447,12 @@ class BottomMixin:
     def _unstick_watch(self) -> None:
         """Fast mot land eller stoppade tvärt mot en isvägg: föreslå att gå loss åt andra
         hållet, sakta (back om fören tog i, framåt om aktern gjorde det). Efter en grundstötning
-        behövs det inte: båten lyfts upp från botten och kommer loss av sig själv."""
+        behövs det inte: båten lyfts upp från botten och kommer loss av sig själv. Inte heller när vi just lättat från
+        botten (kölen har kontakt några sekunder till), och aldrig under jakt: med rådet gick båten akterut i 2 knop
+        mitt under bomberna."""
         s, sys = self.ship, self.own.sys
-        if sys.settle or sys.on_bottom or self.now % 5:
+        if sys.settle or sys.on_bottom or self.now % 5 or self.now - self._off_bottom_t < LIFT_CLEAR_S or \
+                self.game.knowledge.hunted(self.now):
             return
         stop = sys.hull_stop
         if stop is not None and stop[2] == "ice" and not sys.bottom_contact and \

@@ -13,7 +13,7 @@ from sim.knowledge import ContactTrack
 from sim.reports import Quality
 from sim.scenario import build_scenario
 from sim.stations import NavigationStation, SonarRoom
-from sim.stations.navigation.bottom import LIFTED_ASK_S
+from sim.stations.navigation.bottom import LIFT_CLEAR_S, LIFTED_ASK_S
 from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
 from sim.stations.radio.common import SCOUT_KEPT_S, SCOUT_NEAR_S, SCOUT_SAFE_NM
@@ -289,3 +289,27 @@ def test_a_stop_before_the_bottom_does_not_count_after_it():
     g.boat.state.speed = 0.0
     g.world.time += LIFTED_ASK_S
     assert [t for t, _ in _asked(nav, nav._lifted_watch)] == ["nav.suggest.way"]
+
+
+def _pressed(g):
+    """Kölen har kontakt och loggen visar ingen fart."""
+    g.boat.sys.on_bottom, g.boat.sys.bottom_contact = False, True
+    g.boat.state.speed = 0.0
+    g.world.time += 5 - g.now % 5
+
+
+def test_no_backing_when_we_have_just_left_the_bottom():
+    """"Fören ligger an, föreslår back 2" några sekunder efter att vi lättat (karibien, frö 413)."""
+    g, nav = _lifted("djup 60, fart 6")
+    _pressed(g)
+    assert not _asked(nav, nav._unstick_watch)
+    g.world.time += LIFT_CLEAR_S                    # fast på riktigt: rådet kommer
+    assert [t for t, _ in _asked(nav, nav._unstick_watch)] == ["nav.suggest.unstick"]
+
+
+def test_no_backing_while_they_hunt_us():
+    g = _game()
+    nav = g.station(NavigationStation)
+    _pressed(g)
+    g.bus.publish(HuntSigns(g.now, "charges"))
+    assert g.knowledge.hunted(g.now) and not _asked(nav, nav._unstick_watch)
