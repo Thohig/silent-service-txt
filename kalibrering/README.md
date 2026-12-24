@@ -1094,7 +1094,9 @@ Förlusterna, av 24 per ruta (de andra rutorna 0 ⇒ 0):
 
 - **Mätt om efter granskningen** (samma frön). Under isen kom den andra ubåten förut redan 60 s efter den första, och ubåtsminuterna steg
   367 ⇒ 545; nu väntar den 20 minuter. Den vanliga kaptenen fick 0,2 tydliga platser per spel av besättningens egna långa rapporter; nu
-  föreslår radion bara kontakten uppgiften gäller.
+  föreslår radion bara kontakten uppgiften gäller, eller för styrkan i spaningen de kontakter som ryms under en minut. Norska havet, ja-boten,
+  24 spel på 6 h (kris och krig, med duellen), före ⇒ efter: sändningar på minst 60 s 9 ⇒ 0, förklaringar från radiomannen 6 ⇒ 0, spaningen
+  rapporterad 10 ⇒ 10, duellen 7 ⇒ 8. Med bara en kontakt också i spaningen blev den 9: en ensam jagare hörde till någon annan.
 - **Den vanliga kaptenen märker inget**, och förlusterna steg inte för någon: ingen dämpning behövdes.
 - **I de öppna haven är följden fler grupper, inte mer tid med jagare intill.** Ökningen där går inte att skilja från slumpen, och de kommer
   inte oftare. Skälet: redan före söker de i 6 av 8 timmar när någon sänder så, och den första gruppen hittar oftast båten.
