@@ -18,6 +18,24 @@ test("den svenska sidan hämtar aldrig engelskan", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "sv");
 });
 
+for (const [locale, sprak, rad] of [["sv-SE", "sv", GA_IN], ["nb-NO", "sv", GA_IN], ["da-DK", "sv", GA_IN], ["en-US", "en", "Enter the world"],
+  ["de-DE", "en", "Enter the world"]] as const) {
+  test(`webbläsaren på ${locale}: menyn på ${sprak}, och raden Språk byter`, async ({ browser, baseURL }) => {
+    const sammanhang = await browser.newContext({ locale, baseURL: baseURL! });
+    const page = await sammanhang.newPage();
+    await page.addInitScript(() => localStorage.setItem("k114.inledning", "1"));
+    await page.goto(`/?${NERE}`);
+    await expect(page.getByRole("option", { name: rad })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", sprak);
+    await page.getByRole("option", { name: /Language/ }).dblclick();
+    const andra = sprak === "sv" ? "en" : "sv";
+    await expect(page.locator("html")).toHaveAttribute("lang", andra);
+    await page.reload();                                       // valet minns, före webbläsarens språk
+    await expect(page.locator("html")).toHaveAttribute("lang", andra);
+    await sammanhang.close();
+  });
+}
+
 test("en långsam förbindelse: menyn kommer på engelska, och aldrig först på svenska", async ({ page }) => {
   await page.route(/ord\.en\.json/, async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
   await page.goto(`/?sprak=en&${NERE}`, { waitUntil: "commit" });
