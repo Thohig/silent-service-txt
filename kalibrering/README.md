@@ -861,6 +861,21 @@ Det som är kvar: i scenarierna TMA (själva LM-räkningen) och paketen; i värl
 ~1300 + 2100 delar per båt och sändning), sonarens svep (spritt på många små funktioner: tröskeln, döda sektorn,
 utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 
+## Starpom och uppdraget
+
+`starpom_uppdrag.py` (2026-12-24): staben ger ett uppdrag av varje slag, starpom har befälet, och varje beslut som tar från uppdraget det som det
+behöver (dyker, girar bort, stannar, saktar, lämnar platsen) räknas, med rådet och om en fara pågick. Fartyget ordern gäller läses ur sanningen, så att
+plottets ben om det inte räknas som brott.
+
+```bash
+PYTHONHASHSEED=0 uv run python kalibrering/starpom_uppdrag.py [uppdrag=frakt,foto] [läge=ute|hytt|ja] [skede=krig] [frön=1-6] [spara=fil]
+```
+
+Utloggad kapten (`ute`), 2,5 h, frön 1–6, brott utan fara före ⇒ efter uppdragets steg (`stations/steps.py`): frakt 10 ⇒ 5, linjen 12 ⇒ 2, foto 18 ⇒ 1,
+följ 20 ⇒ 15 och 12 ⇒ 9 (Norska havet), bevakning 14 ⇒ 4 (fyra hav), fyrar 26 ⇒ 1, duell 2 ⇒ 0, gemensamma 8 ⇒ 1; jagad, spaning, inspelning, råken,
+svansen, första uppdraget och överfarten 0 ⇒ 0. Summa 122 ⇒ 38, 0 av 138 förlorade före och efter. I krig (frön 1–5, linjen, foto, spaning, följ,
+bevakning) 49 ⇒ 19, förlorade 1 ⇒ 0 av 30. Kvar i `följ` är plottets ben om fartygen i den styrka vi ska följa, och på vägen att lyssna akterut i tre minuter.
+
 ## Direktiven
 
 `hytten.py` (H2, 2026-12-23): kaptenen går till hytten, ger ett direktiv och låter tiden gå till sambandet; han svarar i telefonen, säger ja,
