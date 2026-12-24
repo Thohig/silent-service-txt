@@ -726,6 +726,54 @@ uv run python kalibrering/sparprov.py                    # den som pages.yml sen
   vars steg `Skicka` gick bra. Väntar servern på att rum ska stängas kan en ännu äldre version gå där: då provas inte den.
 - `tests/test_sparprov.py` har en sparad fil i formatet från 2026-12-21 (`tests/data/sparprov/`), som ska gå att läsa framöver.
 
+### Att backa en utläggning (2026-12-24)
+
+En äldre version läser inte en nyare sparfil: havets format står i filen (`sim.state.FORMAT_VERSION`, 7 sedan utläggning 7; före den 6) och
+migreringarna går bara framåt. Att bara byta tillbaka koden tar därför båtarna från kaptenerna. **Prövat 2026-12-24** på en egen dator: filer
+byggda av version 6 (`967438b6`), öppnade och sparade av den nya, och sedan version 6:s server på samma mapp:
+
+| Mappen version 6 får | Vad den gör |
+|---|---|
+| havens filer i format 7, en kopia i format 6 i `omraden/kopior/` | servern startar ("sparfilens version 7 är nyare än koden (6)" i loggen), filen läggs i `omraden/arkiv/<nyckel>-olasbar-<tid>` och havet öppnas ur kopian. Kaptenerna har sina båtar, som de var då. Båtarna som kommit fram från ett annat hav efter kopian är borta, för `overfarter.json` har dem som framme |
+| detsamma, men alla kopior är i format 7 (den nya har gått i tolv timmar med någon inne: `BACKUPS`) | servern startar, men **havet börjar om**: filen och kopiorna går till `omraden/arkiv/<nyckel>-epok<n>-<tid>/` och alla får en ny båt med beskedet om driftsättningen |
+| mappen som den var före utläggningen | allt som då: båtarna, ägarna, och båtarna på väg kommer fram |
+
+Servern stannar alltså aldrig på en för ny fil, och säger inget utom i loggen. Hittar den gamla versionen läget `avtal` i `varldslaget.json` läggs
+också den filen undan (`.olasbar-<tid>`) och läget tas ur havens. Därför: **ta en kopia av hela mappen före varje utläggning som höjer
+`FORMAT_VERSION`**, och lägg tillbaka den *innan* den gamla versionen startar. Kommandona för filerna är prövade med version 6 på en egen dator och
+`misslyckad` i `tests/test_deploy.py`; på servern är de inte körda. Som root:
+
+```bash
+# före utläggningen, när ingen spelar (stoppet sparar haven)
+D=/var/lib/private/k114
+systemctl stop k114 && tar -C $D --exclude=./admin.sock -cpf /root/k114-fore.tar . ; systemctl start k114
+
+# backa: 1. stoppa tjänsten och bytet (timern hade annars bytt fram igen inom en minut)
+systemctl stop k114-byt.timer k114-byt.service k114
+# 2. undan med det nya (det ligger kvar i /root/k114-efter), och tillbaka med kopian. Loggen, saltet och spärrarna står kvar som de är
+mkdir /root/k114-efter
+cd $D && find . -mindepth 1 -maxdepth 1 ! -name logg ! -name salt ! -name sparrar.json -exec mv {} /root/k114-efter/ \;
+tar -C $D --exclude=./logg --exclude=./salt --exclude=./sparrar.json -xpf /root/k114-fore.tar
+# 3. den förra versionen, och den nya prövas inte igen förrän vid nästa utläggning
+readlink /opt/k114/forra                                          # ska vara den gamla versionens mapp
+ln -sfn "$(readlink /opt/k114/forra)" /opt/k114/aktuell
+head -n 1 /opt/k114/utlagg/nasta > /opt/k114/misslyckad
+# 4. starta, och se att haven öppnas ur sina egna filer
+systemctl start k114 && sleep 5 && curl -fsS http://127.0.0.1:8802/k114/halsa
+journalctl -u k114 -n 50 | grep -E "nyare än koden|epok .* slut"  # ska inte ge något
+systemctl start k114-byt.timer
+```
+
+- **Hela mappen, inte bara `omraden/`:** båtarna på väg (`overfarter.json`), världens datum och läge (`varldslaget.json`) och hemkallelserna hör
+  till samma ögonblick. Läggs bara haven tillbaka försvinner båtarna som var på väg då och har kommit fram sedan dess.
+- **Spelarna förlorar** allt sedan kopian: resor, rapporter och träffar, och världens dag går tillbaka. En båt som sänkts sedan dess lever igen. En
+  båt som börjat efter kopian finns inte: kaptenen får en ny. Den som flyttat sin båt till en annan webbläsare sedan dess har den i den förra igen.
+- **Finns ingen kopia** är säkerhetskopiorna i `omraden/kopior/` reserven, och bara de som är från före utläggningen. Backa då inom
+  tolv timmar, eller rätta framåt i stället: den nya versionen läser alla äldre filer.
+- **`k114-byt` som backar av sig självt** (den nya svarar inte inom 15 s) behöver inget av detta: inget hav har då öppnats av den nya.
+- **Sidan** backas inte av det här: Pages har kvar den nya klienten. En push av den gamla koden stoppas av `sparprov` (den läser inte den utlagda
+  versionens filer), och det är rätt så: rätta framåt.
+
 ### Provet efter utläggningen (U2, 2026-12-22)
 
 Sist i `pages.yml` går jobbet `prov` (`kalibrering/utlaggningsprov.py`), över samma vägar som spelarna och utan ssh. Faller det
