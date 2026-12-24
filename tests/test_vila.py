@@ -77,7 +77,7 @@ def test_the_captain_comes_back_where_the_boat_lay_and_gets_the_situation_report
 def test_starpom_keeps_the_command_in_danger_when_the_captain_has_logged_out():
     """Förut kallade han kaptenen i högtalaren och lämnade över till ingen (V6): båten hade ingen som svarade på råden."""
     room = Room("duell-ovning", 4)
-    a, b = room.take(), room.take()
+    _, b = room.take(), room.take()
     gb = room.games[1]
     xo = gb.station(FirstOfficer)
     heard = []
