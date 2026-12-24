@@ -948,7 +948,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     plottet får de två senaste lägena som förut, ett per båt. Av varje båt räknas den senaste rapporten, med allt den säger om området. Medan
     telegrammet väntar flyttar nya rapporter området, och de kommer inte bredvid det. Samma område sägs igen när något är nytt (fler båtar än
     någonsin, ett slag som inte sagts om det: `Seen.most`, `kinds`) eller efter en timme (`AGAIN_S`), hur ofta en kapten än rapporterar. Bygger en
-    ny bild på samma rapporter är det samma område (en konvoj har gått vidare). Högst tre åt gången. En båt som går in senare får dem som finns.
+    ny bild på samma rapporter är det samma område (en konvoj har gått vidare). Högst tre åt gången, de nyaste, också på kortet (`lagesomrade.MOST`). En båt som går in senare får dem som finns.
   - **Sjökortet:** `RadioMessage.area` ⇒ `events.SituationReported` ⇒ `Knowledge.situations` ⇒ `lagesomrade.chart_items`: en ring och ett märke som
     bleknar i tre steg (75 min, 150 min) och är borta efter fyra timmar (`FADE_S`).
 - **Högst en följd per rapport** (`sim/foljder.py`): allt staben gör av en sänd rapport frågar `taken` och skriver `note` (båten och rapportens
@@ -964,7 +964,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     dagen tills de väger två åt det andra (`bevis.leaning`); staben säger "lyssna på Radio Moskva" bara till den vars bevis pekade dit:
     "Sovjetunionen vill lösa krisen …" eller "TASS förklarar …".
   - *Haven emellan:* lobbyn för bevisen vidare som bragder (`Deed.what` = `bevis`; inget telegram om dem) och stryker händelsen själv
-    (`WorldState._evidence`, `lugna` och `struken` i `varldslaget.json`). Slutrapporten säger hur många bevis varje båt sände.
+    (`WorldState._evidence`, `lugna`, `struken` och `strukna` i `varldslaget.json`). Världens tid är det främsta havets, så ett struket skott i ett hav som ligger efter
+    kan växa än: då räknas det igen, med sin nya vikt. Bevisen har egna platser bland bragderna (`PROOFS_KEPT`) och tränger aldrig ut en sänkning. Slutrapporten säger hur många bevis varje båt sände.
   - Mät båda med `kalibrering/krislaget.py`.
 
 - **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):

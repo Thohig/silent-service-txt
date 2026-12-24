@@ -14,6 +14,7 @@ from .fmt import clock
 FADE_S = (75 * 60, 150 * 60, 4 * 3600)      # yngre än så: tydligt, blekare, blekast; äldre: borta från kortet
 STYLES = ("situation", "situation_2", "situation_3")
 ORDER = ("konvoj", "jagare", "en patrullbåt", "en ubåt", "tankfartyg", "transportfartyg")     # det viktigaste först
+MOST = 3                                    # så många områden åt gången, i stabens telegram och på kortet: de nyaste
 ON_CHART = 2                                # så många slag får plats vid märket på en telefon
 
 

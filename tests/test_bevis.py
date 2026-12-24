@@ -1,7 +1,7 @@
 """Bilder och bevis (RA4, `sim/bevis.py`): de rör krisen lite, aldrig på en enda rapport, och kriget tippas bara av skotten."""
 import json
 
-from server.varldslaget import WorldState
+from server.varldslaget import DEEDS_KEPT, PROOFS_KEPT, WorldState
 from server.omrade import WORLD_AREAS
 from sim import foljder
 from sim.area import EVIDENCE_EASE, FAR_CAP, Readiness
@@ -316,12 +316,61 @@ def test_shots_that_go_on_are_not_struck_until_they_stop(tmp_path):
     assert not ws.events and ws.phase == CRISIS
 
 
+def test_a_struck_shot_that_grows_counts_again(tmp_path):
+    """Granskningen: världens tid är det främsta havets, så ett skott i ett hav som ligger efter kunde strykas medan båten sköt vidare.
+    Resten kastades, också en kärnladdning. Nu räknas händelsen igen, med sin nya vikt, från när den började."""
+    def say(ws, sea, h, *rows):
+        ws.heard(sea, {"nummer": ws.number, "w": CRISIS_W + int(h * 3600), "handelser": list(rows)})
+
+    def shot(id, rev, heavy=1):
+        return {"id": id, "rev": rev, "slag": "skott", "bat": "K-1", "kapten": "K1", "vikt": heavy, "skott": rev, "sankt": 0}
+
+    def proof(n):
+        return {"id": f"b{n}", "rev": 1, "slag": "kamrat", "bat": "K-2", "vad": EVIDENCE, "fartyg": CALM, "nr": ""}
+
+    def struck(name):
+        ws = WorldState(tmp_path / name, WORLD_AREAS)
+        say(ws, "clyde", 0)
+        say(ws, "clyde", 1, shot("s", 1))
+        say(ws, "norska", 3, proof(1), proof(2))            # ett annat hav är två timmar före
+        assert not ws.events and ws.struck_w is not None
+        return WorldState(tmp_path / name, WORLD_AREAS)     # det strukna är sparat
+    ws = struck("vaxer")
+    say(ws, "clyde", 1.1, shot("s", 1))                     # samma en gång till: inget nytt
+    assert not ws.events
+    say(ws, "clyde", 1.2, shot("s", 2, heavy=2))            # en kärnladdning
+    assert [(e["id"], e["vikt"], e["t"], e["sist"]) for e in ws.events] == [("s", 2, CRISIS_W + 3600, CRISIS_W + 3 * 3600)]
+    say(ws, "clyde", 1.3, shot("s", 3, heavy=2))
+    assert len(ws.events) == 1 and ws.phase == CRISIS
+    say(ws, "clyde", 2, shot("s2", 1))                      # 2 + 1 = kedjan
+    assert ws.phase == WAR and not ws.struck
+    ws = struck("lugnat")                                   # en båt gick upp på signalerna: då räknas det inte igen
+    say(ws, "clyde", 1.1, {"id": "l", "rev": 1, "slag": "lugn", "bat": "K-1"})
+    say(ws, "clyde", 1.2, shot("s", 2))
+    assert not ws.events
+
+
+def test_the_proofs_never_push_out_the_other_deeds(tmp_path):
+    """Granskningen: bevisen delade plats med sänkningarna och uppdragen, och trängde ut dem ur slutrapporten i ett hav som byggs om."""
+    def deed(i, what, ship):
+        return {"id": f"{what}{i}", "rev": 1, "slag": "kamrat", "bat": "K-2", "vad": what, "fartyg": ship, "nr": ""}
+    ws = WorldState(tmp_path, WORLD_AREAS)
+    rows = [deed(i, "sänkt", "jagare") for i in range(3)] + [deed(i, EVIDENCE, CALM) for i in range(DEEDS_KEPT + 20)]
+    rows += [deed(9, "sänkt", "tankfartyg")]
+    ws.heard("clyde", {"nummer": ws.number, "w": 3600, "handelser": rows})
+    kept = [d["id"] for d in ws.deeds]
+    proofs = [f"{EVIDENCE}{i}" for i in range(DEEDS_KEPT + 20 - PROOFS_KEPT, DEEDS_KEPT + 20)]
+    assert kept == ["sänkt0", "sänkt1", "sänkt2", *proofs, "sänkt9"]
+    ws.heard("clyde", {"nummer": ws.number, "w": 3700, "handelser": [deed(i, "sänkt", "jagare") for i in range(10, 10 + DEEDS_KEPT)]})
+    assert sum(d["vad"] == EVIDENCE for d in ws.deeds) == PROOFS_KEPT and len(ws.deeds) == DEEDS_KEPT + PROOFS_KEPT
+
+
 def test_a_world_saved_before_the_proofs_opens(tmp_path):
     ws = WorldState(tmp_path, WORLD_AREAS)
     ws.heard("clyde", {"nummer": ws.number, "w": 3600, "handelser": [
         {"id": "s", "rev": 1, "slag": "skott", "bat": "K-1", "kapten": "K1", "vikt": 1, "skott": 1, "sankt": 0}]})
     raw = json.loads(ws.path.read_text())
-    del raw["lugna"], raw["struken"], raw["handelser"][0]["sist"]
+    del raw["lugna"], raw["struken"], raw["strukna"], raw["handelser"][0]["sist"]
     ws.path.write_text(json.dumps(raw))
     ws = WorldState(tmp_path, WORLD_AREAS)
     assert ws.number == 1 and ws.calm == 0 and ws.events[0]["sist"] == 3600

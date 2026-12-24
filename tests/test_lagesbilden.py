@@ -7,8 +7,9 @@ from sim.campaign import FRIEND_REPORT_WORDS, FriendReport
 from sim.chart import Mark, Ring
 from sim.dispatch import ReportedContact, SentReport
 from sim.en import tr
+from sim.events import SituationReported
 from sim.lagesbilden import AGAIN_S, FOLLOW_UP, TOGETHER_S, PictureNews
-from sim.lagesomrade import FADE_S, ORDER, STYLES, SituationArea, label
+from sim.lagesomrade import FADE_S, MOST, ORDER, STYLES, SituationArea, label
 from sim.ownship import boat_name
 from sim.reports import Quality
 from sim.sea import Sea
@@ -218,6 +219,17 @@ def test_the_area_is_on_the_chart_and_fades():
     assert {w.lower() for _, w in FRIEND_REPORT_WORDS} | {"konvoj"} == {w.removeprefix("en ") for w in ORDER}
     # plottet har de senaste rapporterna som när de förs vidare för sig
     assert f"jagare ({boat_name(b.id)})" in g.knowledge.waypoints
+
+
+def test_the_chart_keeps_only_the_newest_areas():
+    """Granskningen: taket gällde bara stabens kö, så en båt som hört om många områden hade alla ringarna i fyra timmar."""
+    w, games, th, (a, b, c) = _room()
+    g = games[2]
+    for n, t in enumerate((0, 600, 1200, 1800, 2400), 1):
+        g.bus.publish(SituationReported(t, SituationArea(n, 5.0 * n, 20.0, 3.0, ("jagare",), 2, t)))
+    assert list(g.knowledge.situations) == ["3", "4", "5"] and len(g.knowledge.situations) == MOST
+    g.bus.publish(SituationReported(2500, SituationArea(3, 15.0, 21.0, 3.0, ("jagare",), 3, 2500)))     # ett som flyttat tar ingen ny plats
+    assert set(g.knowledge.situations) == {"3", "4", "5"} and g.knowledge.situations["3"].boats == 3
 
 
 def test_the_picture_is_saved_and_nothing_happens_without_an_epoch():

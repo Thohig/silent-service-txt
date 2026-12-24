@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import foljder
 from .geo import bearing_to, distance
-from .lagesomrade import FADE_S, ORDER, SituationArea
+from .lagesomrade import FADE_S, MOST, ORDER, SituationArea
 from .medbatar import is_staff
 from .ownship import boat_name
 from .radiogram import RadioMessage
@@ -35,7 +35,6 @@ NEAR_NM = 15.0                  # så nära varandra är två rapporter om samma
 TOGETHER_S = 4 * 3600           # … och så nära i tiden
 AGAIN_S = 3600                  # utan något nytt sägs samma område högst så ofta
 RADIUS_NM = (2.0, 20.0)         # områdets storlek på kortet
-MOST = 3                        # så många områden åt gången: de nyaste
 NAMED = {"ubåt": "en ubåt", "patrullbåt": "en patrullbåt"}      # en ensam "UBÅT" kunde vara vilken båt som helst
 COUNT = {2: "TVÅ", 3: "TRE", 4: "FYRA", 5: "FEM", 6: "SEX", 7: "SJU", 8: "ÅTTA"}
 
