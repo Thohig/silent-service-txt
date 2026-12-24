@@ -1,6 +1,10 @@
 """Radiohytten som rum (R4, `sim/stations/radio/cabin.py`): morsen, dechiffreringen, sändningen, Moskva, tavlan."""
 import random
 import re
+import sys
+from pathlib import Path
+
+import pytest
 
 from sim import rooms
 from sim.broadcasts import BROADCASTS
@@ -233,3 +237,20 @@ def test_the_client_knows_which_broadcasts_are_recorded(monkeypatch, tmp_path):
     assert m["inslag"] == [[b.sv, path.stem]] and list(ljud.radio()) == [path.stem]
     before, after = m["rad"]
     assert rooms.text("radio.moscow", {"text": b.sv}) == before + b.sv + after      # klienten finner texten i raden
+
+
+@pytest.mark.parametrize("area", ["karibien", "clyde", "nord3", "norska"])
+@pytest.mark.parametrize("phase", ["fred", "krig"])
+def test_the_cabin_opens_at_antenna_depth_in_every_sea(area, phase):
+    """Med krisen dag för dag (`World.epoch`) väljer högtalaren ur `krisdagar`: ett namn som saknades fällde klockan, och havet för alla."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
+    from skytt import sea_game
+    g = sea_game(area, 7, phase)
+    assert g.world.epoch is not None
+    g.command("gå 4")
+    g.boat.state.depth = 15.0
+    st = g.station(RadioStation)
+    _view(g)
+    assert cabin._on_air(st) is not None and cabin.hears_moscow(st) in (True, False)
+    g.tick()
+    _view(g)

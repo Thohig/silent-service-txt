@@ -164,7 +164,7 @@ gamla webben") om inget annat står.
 |---|---|---|
 | `?scenario=` och `?seed=` | `main.ts` (`klient.ensam`, `seed`) | `uppdrag.spec.ts`: `?scenario=` fyra uppdrag; `?seed=` i `ovning-kort` (Inställningarna efteråt: "Senaste uppdraget hade frö 5", fröets inställning slumpad) |
 | ljudet: `ljud`, `ljud av/på`, `ctrl+t`/`ctrl+l` | `Klient` (tangenten), `Spelskarm.vaxlaLjud` | `ljud av`, `ctrl+l` |
-| talet: `tal viktigt\|allt\|larm\|av` | `orderrad.ts` (`talniva`), `tal.ts` | `tal allt` |
+| talet: `tal lugnt\|viktigt\|allt\|larm\|av` | `orderrad.ts` (`talniva`), `tal.ts` | `tal allt` |
 | talet: `tal ryska\|svenska` | borttaget 2026-12-23: besättningen talar svenska, orden ger det beskedet (`orderrad.ts`, `sprak`) | båda |
 | loggboken: PageUp ned och bakåt, PageDown framåt och upp förbi slutet, `logg` | `vyer/loggbok.ts` | alla |
 | `telegram`: bara remsorna | `vyer/loggbok.ts` | `telegram`, `logg` |

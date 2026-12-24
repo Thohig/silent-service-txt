@@ -14,6 +14,7 @@ from ... import rooms
 from ...broadcasts import broadcasts_for, day_now, first_day, order_day
 from ...crisis_story import FACTS, facts_for
 from ...dispatch import BASE_S, GROUP_S
+from ...krisdagar import moscow
 from ...ownship import ANTENNA_DEPTH
 from .common import LISTEN_S, RECEIVE_S, TELEGRAM_GLOW_S, VLF_RECEIVE_S
 
