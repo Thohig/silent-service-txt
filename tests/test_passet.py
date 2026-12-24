@@ -468,7 +468,7 @@ def _guess(kn, sigma, n, seeds=400):
 
 def test_the_line_is_surer_near_and_after_a_while():
     """Fynd 5: felet var detsamma på alla avstånd, och gränsen prövades mot den sanna farten."""
-    near, far, soon = (statistics.pstdev(v for v in _guess(28.0, s, n) if v) for s, n in ((0.4, 30), (2.5, 30), (0.4, 8)))
+    near, far, soon = (statistics.pstdev(v for v in _guess(28.0, s, n) if v) for s, n in ((1.0, 30), (2.5, 30), (1.0, 8)))
     assert near * 1.3 < far and near * 1.3 < soon
     assert all(_guess(28.0, 1.0, 30))
     some = _guess(14.0, 1.0, 30)                    # nära gränsen avgör deras skattning, inte sanningen

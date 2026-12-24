@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .campaign import AIR_GAP_S, NOTICE_AT, STEP_S, Assignment, CrisisNews, WorldTheatre
-from .enemy import DestroyerAI
+from .enemy import Datum, DestroyerAI
 from .entities import Vessel
 from .epok import LAGEN
 from .geo import bearing_to, distance
@@ -52,7 +52,7 @@ GUARD_REST_S = 4 * 3600             # … och så länge är det borta från jak
 FAST_KN = 12.0
 TRACK_S = 60
 FAST_REPEAT_S = 60                  # kursen och farten på nytt så ofta medan den hörs
-TRACK_ERR_F = 0.15                  # fel i kursen (radianer, 1σ) och farten (andel): så stor del av lägets osäkerhet genom vägen den hörts,
+TRACK_ERR_F = 0.06                  # fel i kursen (radianer, 1σ) och farten (andel): så stor del av lägets osäkerhet genom vägen den hörts,
 TRACK_ERR = (0.04, 0.35)            # … minst och högst: växer med avståndet till hydrofonen och krymper medan den hörs
 KEEP_TRACK_S = 300                  # så länge efter att farten senast mättes gäller den för ett fartyg som själv får en ny kontakt
 ECHO_SPAN_S = 90                    # ett fartygs egna ekon ger en fart först när de spänner så lång tid …
@@ -106,19 +106,28 @@ class _Ahead:
             return
         kn = self._echo_kn() if fix else None
         if kn is None:
-            if fast and d.t - self.measured_t <= KEEP_TRACK_S:
-                d.vx, d.vy = old.vx, old.vy
-            else:
+            if not fast or d.t - self.measured_t > KEEP_TRACK_S:
                 self.measured_t = None
+            elif not self._steady(old, d):
+                d.vx, d.vy = old.vx, old.vy         # två täta ekon som inte stämmer: den gamla farten
         elif kn < FAST_KN:
             self.measured_t = None                  # den går inte fort (längre)
         else:
             if fast and d.t - self.measured_t <= KEEP_TRACK_S:
-                # rak kurs, samma fart och djup: beräkningen blir säkrare för varje eko. Ändrar båten något släpar den, och de fäller fel
-                if math.hypot(d.vx - old.vx, d.vy - old.vy) < STEADY_KN:
-                    d.vx, d.vy = old.vx + STEADY_F * (d.vx - old.vx), old.vy + STEADY_F * (d.vy - old.vy)
-                d.depth = old.depth + STEADY_F * (depth - old.depth)
+                self._steady(old, d)
             self.measured_t = d.t
+
+    @staticmethod
+    def _steady(old: Datum, d: Datum) -> bool:
+        """Rak kurs, samma fart och djup: beräkningen blir säkrare för varje eko. Ändrar båten något släpar den, och de fäller fel. Falskt
+        när den nya farten inte stämmer med den gamla, eller saknas."""
+        if not (d.vx or d.vy):
+            return False
+        d.depth = old.depth + STEADY_F * (d.depth - old.depth)
+        if math.hypot(d.vx - old.vx, d.vy - old.vy) >= STEADY_KN:
+            return False
+        d.vx, d.vy = old.vx + STEADY_F * (d.vx - old.vx), old.vy + STEADY_F * (d.vy - old.vy)
+        return True
 
     def _aim(self, now: int) -> tuple[float, float]:
         """Där laddningarna möter båten: med förhåll för vägen dit och för sjunktiden."""
