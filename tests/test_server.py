@@ -170,7 +170,7 @@ def stack():
 
 
 def _open(stack, addr, first, origin=ORIGIN):
-    ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=origin, open_timeout=5))
+    ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=origin, open_timeout=5, max_size=None))
     ws.send(json.dumps(first))
     msg = json.loads(ws.recv(timeout=5))
     if "error" in msg:
@@ -206,7 +206,7 @@ def test_only_the_game_s_own_page_may_open_a_websocket(server):
     addr, _ = server
     for origin in ("https://example.com", None):
         with pytest.raises(InvalidStatus):
-            with ws_connect(f"ws://{addr}/k114", origin=origin, open_timeout=5):
+            with ws_connect(f"ws://{addr}/k114", origin=origin, open_timeout=5, max_size=None):
                 pass
 
 

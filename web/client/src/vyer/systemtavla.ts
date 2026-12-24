@@ -73,6 +73,12 @@ export function falla(sv: SystemsView, hojd: number, rorRader = 1): Fallning {
   return { oppna: namn.filter((n) => !fallda.includes(n)), fallda, larm: namn.filter((n) => larm.includes(n)) };
 }
 
+/** Raderna tavlan tar efter fällningen. */
+export function falldaRader(sv: SystemsView, f: Fallning, rorRader = 1): number {
+  return f.oppna.reduce((s, n) => s + 1 + (f.larm.includes(n) ? matare(sv, n).filter((g) => allvar(g.state) >= VARNING).length
+    : matare(sv, n).length + (n === "VAPEN" && rorstall(sv) ? rorRader : 0)), 0) + (f.fallda.length ? 1 : 0);
+}
+
 /** Raderna tavlan behöver fullt utfälld. */
 export function heltRader(sv: SystemsView, rorRader = 1): number {
   return paneler(sv).reduce((s, n) => s + 1 + matare(sv, n).length + (n === "VAPEN" && rorstall(sv) ? rorRader : 0), 0);
@@ -135,25 +141,34 @@ export function ritaTavla(sv: SystemsView, f: Fallning): HTMLElement[] {
   return ut;
 }
 
-/** Raden när inget avviker (översiktens smala kolumn, Ö4). */
+/** Raden när inget avviker (översiktens uppdrag). */
 export const NORMALA = "alla system normala";
-/** Sambandet står alltid i den smala kolumnen: radions öppna tillfällen. */
+/** Panelen som inte hör till varningarna: radions öppna tillfällen, i uppdraget. */
 export const ALLTID = "SAMBAND";
 
-/** Systemtavlan som en smal kolumn (översiktens stora rutnät, Ö4): bara det som inte är normalt, i varning och fara,
- *  panel för panel med det värsta först, och avdelningarna som larmar; annars raden NORMALA. Sambandet alltid. */
+/** Systemtavlan i översiktens stora rutnät (Ö4, GR1): bara det som inte är normalt, i varning och fara, panel för panel med
+ *  det värsta först, och avdelningarna som larmar. Tom när allt är normalt: då står NORMALA i uppdragets rubrik. Sambandet
+ *  står alltid i uppdraget (oversikt.ts `sambandet`). */
 export function avvikelser(sv: SystemsView): HTMLElement[] {
   const ut: HTMLElement[] = [];
   const namn = paneler(sv).filter((n) => n !== ALLTID).map((n, i) => [n, i] as const)
     .sort((a, b) => allvar(panelTillstand(sv, b[0])) - allvar(panelTillstand(sv, a[0])) || a[1] - b[1]).map(([n]) => n);
   for (const n of namn) if (allvar(panelTillstand(sv, n)) >= VARNING) ut.push(panel(sv, n, true));
-  const avd = sv.items.filter((i): i is Compartment => i._typ === "Compartment" && allvar(i.state) >= VARNING);
-  if (avd.length) {
-    ut.push(el("section", "panel avdelningar", el("h3", "", el("span", "namn", "AVDELNINGAR")),
-      ...avd.map((a) => el("div", `instr t-${a.state}`, el("span", "marke", MARKEN[a.state] ?? " "),
-        el("span", "etikett", `${a.no} ${a.name}`), el("span", "text", a.note)))));
-  }
-  if (!ut.length) ut.push(el("div", "lugnt t-ok normala", el("span", "marke", MARKEN["ok"] ?? "·"), ` ${NORMALA}`));
-  if (paneler(sv).includes(ALLTID)) ut.push(panel(sv, ALLTID));
+  const avd = avdelningslarm(sv);
+  if (avd) ut.push(avd);
   return ut;
+}
+
+/** Avdelningarna som larmar, eller null. */
+export function avdelningslarm(sv: SystemsView): HTMLElement | null {
+  const avd = sv.items.filter((i): i is Compartment => i._typ === "Compartment" && allvar(i.state) >= VARNING);
+  return avd.length ? el("section", "panel avdelningar", el("h3", "", el("span", "namn", "AVDELNINGAR")),
+    ...avd.map((a) => el("div", `instr t-${a.state}`, el("span", "marke", MARKEN[a.state] ?? " "),
+      el("span", "etikett", `${a.no} ${a.name}`), el("span", "text", a.note)))) : null;
+}
+
+/** Så många mätare och avdelningar i varning eller fara; i det stora rutnätet står sambandet i uppdraget. */
+export function antalLarm(sv: SystemsView, stor: boolean): number {
+  const m = sv.items.filter((i): i is Gauge => i._typ === "Gauge").filter((g) => !(stor && g.panel === ALLTID));
+  return [...m, ...sv.items.filter((i): i is Compartment => i._typ === "Compartment")].filter((i) => allvar(i.state) >= VARNING).length;
 }

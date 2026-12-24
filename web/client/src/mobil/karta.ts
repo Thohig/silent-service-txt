@@ -5,7 +5,8 @@ import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import type { Klickorder } from "../vyer/instrumentorder";
 import { fast, Knappar } from "../vyer/knappar";
-import { SKALOR, Sjokort } from "../vyer/sjokort";
+import { forklaring, SKALOR, Sjokort } from "../vyer/sjokort";
+import type { ChartView } from "../kontrakt";
 
 const K = ORD.mobil.karta;
 /** Så långt förbi bladets kant (andel av dess skala) nyper man för att få världskartan. */
@@ -45,6 +46,15 @@ export class Karta extends Sjokort {
     const slapp = (e: PointerEvent) => { this.fingrar.delete(e.pointerId); this.nypt = null; };
     this.bild.addEventListener("pointerup", slapp);
     this.bild.addEventListener("pointercancel", slapp);
+  }
+
+  /** Teckenförklaringen visas med knappen Tecken, och kortet är som rummet skickade det. */
+  protected override teckenrad(): HTMLElement[] {
+    return [forklaring()];
+  }
+
+  protected override innehall(v: ChartView): ChartView {
+    return v;
   }
 
   /** Ett steg närmare (1) eller längre ut (-1) på datorns skalor. */

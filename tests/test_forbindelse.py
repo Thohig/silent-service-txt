@@ -219,7 +219,7 @@ class Phone:
     """En klient som bara läser när testet vill, som en telefon vars nät hackar."""
 
     def __init__(self, stack, addr, first):
-        self.ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+        self.ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
         self.ws.send(json.dumps(first))
         self.got = []
 

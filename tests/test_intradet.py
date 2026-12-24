@@ -161,7 +161,7 @@ def _many(monkeypatch):
 
 
 def _in(stack, addr, key, area=STAFF, **more) -> dict:
-    ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+    ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
     ws.send(json.dumps({"op": "enter", "area": area, "player": key, **more}))
     return json.loads(ws.recv(timeout=60))
 

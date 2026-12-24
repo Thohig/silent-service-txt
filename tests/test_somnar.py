@@ -98,7 +98,7 @@ def test_the_menu_learns_of_the_closed_sea_when_the_last_sheet_is_read(lobby):  
     srv.ends.add(owner(key), "clyde", 20.0, 20.0, "x", srv.world.number)
     with contextlib.ExitStack() as st:
         srv.ends.posts, held = {}, srv.ends.posts
-        ws = st.enter_context(connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+        ws = st.enter_context(connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
         ws.send(json.dumps({"op": "enter", "area": "clyde", "player": key, "kvitterar": True}))
         assert "hello" in json.loads(ws.recv(timeout=60))
         srv.ends.posts = held                                       # båten slutar här

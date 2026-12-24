@@ -48,20 +48,38 @@ export interface Etikett {
   bredd?: number;
   /** Redan på spelarens språk: bredden räknas på det som visas, och ordboken slår inte upp det igen. */
   klar?: boolean;
+  /** Bildens höjd: etiketten hålls helt inne i bilden, prövas på båda sidor om punkten och längre bort, och stryks aldrig för
+   *  ett märkes skull, bara för en annan etikett (kontakternas namn på översiktens kort, GR1). */
+  inom?: number;
+  /** Bäringslinjens synliga del inåt från punkten: riktningen och längden (bildpunkter). Etiketten får stå längre in längs den. */
+  langs?: [number, number, number];
 }
+
+/** Etiketterna som inte stryks (`inom`): de som gäller nu före gamla (bleka), och handelsfartygen sist av båda. */
+const eftersom = (e: Etikett) => (e.inom === undefined ? 0 : (/ blek/.test(e.klass) ? 2 : 0) + (/s-merchant/.test(e.klass) ? 1 : 0));
 
 /** Etiketterna som får plats, efter reglerna ovan. `upptaget` är märkenas rutor, `hinder` det som bara det tryckta (namnen och
  *  siffrorna) viker för: axlarnas tal, rosen, skalstocken. `tagna` fylls på med etiketternas rutor. */
-export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinder: Ruta[] = [], tagna: Ruta[] = []): { x: number; y: number; text: string; klass: string; anchor: "start" | "end"; klar?: boolean }[] {
+export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinder: Ruta[] = [], tagna: Ruta[] = []): { x: number; y: number; text: string; klass: string; anchor: "start" | "end"; klar?: boolean; fran?: [number, number]  }[] {
   const ut: ReturnType<typeof placera> = [];
   tagna.push(...upptaget);
-  const ordning = etiketter.map((e, i) => [e, i] as const).sort((a, b) => b[0].lager - a[0].lager || a[1] - b[1]);
+  const forsta = tagna.length;                    // etiketternas egna rutor börjar här, efter rutnätets tal och märkena
+  const ordning = etiketter.map((e, i) => [e, i] as const).sort((a, b) => eftersom(a[0]) - eftersom(b[0]) || b[0].lager - a[0].lager || a[1] - b[1]);
   for (const [e] of ordning) {
     if (e.bredd !== undefined) {
       const x = e.x + e.dx - (e.dx ? 0 : e.bredd / 2), r = { x0: x - 2, y0: e.y - RAD_PX / 2, x1: x + e.bredd + 2, y1: e.y + RAD_PX / 2 };
       if (r.x1 < 0 || r.x0 > w || tagna.some((t) => krockar(r, t)) || hinder.some((t) => krockar(r, t))) continue;
       tagna.push(r);
       ut.push({ x: Math.round(x), y: e.y, text: e.text, klass: e.klass, anchor: "start", klar: e.klar });
+      continue;
+    }
+    if (e.inom !== undefined) {
+      const p = platsInom(e, w, e.inom, tagna, tagna.slice(forsta));
+      if (p) {
+        tagna.push(p.ruta);
+        const y = (p.ruta.y0 + p.ruta.y1) / 2, langt = Math.abs(y - p.vid[1]) > RAD_PX * 1.5;   // flyttad förbi en annan: en tunn linje till märket
+        ut.push({ x: p.ruta.x0 + 2, y, text: e.text, klass: e.klass, anchor: "start", ...(langt ? { fran: p.vid } : {}) });
+      }
       continue;
     }
     const bredd = e.text.length * TECKEN_PX;
@@ -81,6 +99,53 @@ export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinde
   }
   return ut;
 }
+
+/** Steget mellan platserna längs en bäringslinje, och hur stor del av den som får användas: närmast oss löper linjerna ihop. */
+const LANGS_STEG_PX = 20, LANGS_DEL = 0.75;
+
+/** Etikettens ruta helt inne i bilden och punkten den hör till: vid punkten, längre in längs bäringslinjen, sedan längre bort från
+ *  punkten. Den första lediga platsen; finns ingen, den första som bara ligger över märken. */
+function platsInom(e: Etikett, w: number, h: number, tagna: Ruta[], etiketterna: Ruta[]): { ruta: Ruta; vid: [number, number] } | null {
+  const bredd = e.text.length * TECKEN_PX, platser: { ruta: Ruta; vid: [number, number] }[] = [];
+  const prova = (px: number, py: number, rader: number[]) => {
+    for (const d of rader) for (const vanster of [e.vanster, !e.vanster]) {
+      const x = vanster ? px - e.dx - bredd : px + e.dx;
+      const y = Math.min(h - RAD_PX / 2, Math.max(RAD_PX / 2, py)) + d * RAD_PX;
+      if (x >= 2 && x + bredd <= w - 2 && y >= RAD_PX / 2 && y <= h - RAD_PX / 2) {
+        platser.push({ ruta: { x0: x - 2, y0: y - RAD_PX / 2, x1: x + bredd + 2, y1: y + RAD_PX / 2 }, vid: [px, py] });
+      }
+    }
+  };
+  prova(e.x, e.y, [0, -1, 1]);
+  const [ux, uy, langd] = e.langs ?? [0, 0, 0];
+  for (let s = LANGS_STEG_PX; s <= langd * LANGS_DEL; s += LANGS_STEG_PX) prova(e.x + ux * s, e.y + uy * s, [0]);
+  prova(e.x, e.y, [-2, 2, -3, 3, -4, 4, -5, 5]);
+  const ledig = (hinder: Ruta[]) => platser.find((p) => !hinder.some((t) => krockar(p.ruta, t)));
+  return ledig(tagna) ?? ledig(etiketterna) ?? null;
+}
+
+/** Innehållet på översiktens lilla kort (GR1): en kontakt har bara sitt namn ("S-3"; kvalitet, fart och ålder står i
+ *  tabellen) och huvudstabens punkt sitt namn utan osäkerheten; blyertsmärkena och besticket är märken utan ord. */
+export function kortaEtiketter(v: ChartView): ChartView {
+  return { ...v, items: v.items.map((i) => ("label" in i && i.label ? { ...i, label: kort(i) } : i)) };
+}
+
+function kort(i: Mark | Ray): string {
+  const s = i.label;
+  if (i.style.startsWith("pencil") || i.style === "track") return "";
+  if (i.style === "waypoint") return s.replace(/ ±.*$/, "");
+  return /^S-\d+(?= )/.exec(s)?.[0] ?? s;
+}
+
+/** Ett vrak som navigatören har som punkt ("vraket ±0,1 nm") heter bara det: kortets eget "vrak" på samma ställe stryks (GR1). */
+export function ettVrakEttNamn(v: ChartView): ChartView {
+  const punkter = v.items.filter((i): i is Mark => i._typ === "Mark" && i.style === "waypoint" && VRAKORD.test(i.label));
+  if (!punkter.length) return v;
+  const har = (m: Mark) => punkter.some((p) => Math.hypot(p.x - m.x, p.y - m.y) < SAMMA_VRAK_NM);
+  return { ...v, items: v.items.map((i) => (i._typ === "Mark" && i.style === "wreck" && i.label && har(i) ? { ...i, label: "" } : i)) };
+}
+const SAMMA_VRAK_NM = 0.05;
+const VRAKORD = /^(vrak|(the )?wreck)/;            // etiketten kommer på spelarens språk (sim/en/ord_platser.py)
 
 function streck(t: Track): string {
   if (t.char === "·") return "1.2 3.5";
@@ -116,7 +181,9 @@ export function pil(dx: number, dy: number): string {
 }
 
 /** Det tryckta som ritas med innehållet: `hinder` och `tagna` som i `placera`. */
-export interface Grund { etiketter: Etikett[]; inne: boolean; land: boolean; hinder?: Ruta[]; tagna?: Ruta[] }
+export interface Grund { etiketter: Etikett[]; inne: boolean; land: boolean; hinder?: Ruta[]; tagna?: Ruta[];
+  /** Kontakternas och punkternas etiketter får inte hamna utanför bilden eller strykas (`Etikett.inom`). */
+  inom?: boolean }
 
 /** Kortets innehåll, det fasta lagret först. fast: vyns eget lager för det som aldrig ändras (fastlager.ts). grund: omgivningens och detaljernas
  *  etiketter, och om de ritar landet och det utanför havet (kortgrund.ts). */
@@ -158,7 +225,8 @@ export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: Grun
       const [a, b2, c, d] = synlig;
       lager.push(svg("line", { x1: a, y1: b2, x2: c, y2: d }, `${klass(it.style, it.quality, it.faded)} linje stral`));
       if (it.label) {                                       // vid den sista synliga punkten (terminalens `last`)
-        etiketter.push({ x: c, y: d, dx: 4, text: it.label, lager: it.layer, klass: klass(it.style, it.quality, it.faded), vanster: x1 < x0 });
+        etiketter.push({ x: c, y: d, dx: 4, text: it.label, lager: it.layer, klass: klass(it.style, it.quality, it.faded), vanster: x1 < x0,
+          langs: [(a - c) / (Math.hypot(a - c, b2 - d) || 1), (b2 - d) / (Math.hypot(a - c, b2 - d) || 1), Math.hypot(a - c, b2 - d)] });
       }
     } else {
       if (grund?.inne && ram.s < ORD_SKALA && TRYCKT.has(it.style)) continue;
@@ -178,12 +246,17 @@ export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: Grun
         continue;
       }
       lager.push(svg("text", { x: px, y: py }, `${k} marke`, it.symbol));
-      if (it.layer >= 4) marken.push({ x0: px - MARKE_PX, y0: py - MARKE_PX, x1: px + MARKE_PX, y1: py + MARKE_PX });
+      if (it.layer >= 4 || grund?.inom) marken.push({ x0: px - MARKE_PX, y0: py - MARKE_PX, x1: px + MARKE_PX, y1: py + MARKE_PX });
       if (it.label) etiketter.push({ x: px, y: py, dx: 10, text: it.label, lager: it.layer, klass: k, vanster: false });
     }
   }
+  if (grund?.inom) for (const e of etiketter) if (!TRYCKT.has(/s-(\w+)/.exec(e.klass)?.[1] ?? "")) e.inom = ram.h;
   const text = svg("g", {}, "etiketter");
   for (const e of placera(etiketter, marken, ram.w, grund?.hinder, grund?.tagna)) {
+    if (e.fran) {
+      const x = e.x > e.fran[0] ? e.x - 2 : e.x + e.text.length * TECKEN_PX + 2;
+      text.append(svg("line", { x1: e.fran[0], y1: e.fran[1], x2: x, y2: e.y }, `${e.klass} linje ledare`));
+    }
     text.append(svg("text", { x: e.x, y: e.y, "text-anchor": e.anchor }, `${e.klass} etikett`, e.klar ? ra(e.text) : e.text));
   }
   return [...lager, text];

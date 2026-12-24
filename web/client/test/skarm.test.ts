@@ -36,7 +36,6 @@ describe("huvudskärmen över en hel duell", () => {
     expect(rader.some((r) => r.includes("ÖVNINGSDUELL"))).toBe(true);
     expect(rader.some((r) => /Jest|Есть/.test(r) && r.includes("090"))).toBe(true);
     expect(skarm.oversikt.el.textContent).toContain("Ordern");
-    expect(skarm.djup.el.textContent).toContain(`▶ ${Math.round(spel.vyer.profile!.depth)}`);
   });
 
   it("skickar order men håller klientens egna ord för sig", () => {

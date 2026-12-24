@@ -102,7 +102,7 @@ export class Sonar implements Vy {
   /** Ytan vattenfallet har nu, med marginalerna. */
   yta(): { w: number; h: number } {
     const r = this.skarm.getBoundingClientRect();
-    return { w: r.width || RESERV.w, h: r.height || RESERV.h };
+    return { w: r.width || RESERV.w, h: r.width ? r.height : RESERV.h };      // höjden 0: raderna tog hela ytan
   }
 
   /** Geometrin för ytan nu. */
@@ -245,11 +245,16 @@ export class Sonar implements Vy {
   private visaRader(v: SonarView, h: number): void {
     const alla = sorteradeRader(v);
     const max = Math.max(1, Math.floor(h / RAD_PX / this.raderAndel));
-    const { visas, fler } = radurval(alla, max);
-    const tr = visas.map(kontaktrad);
-    if (fler) tr.push(el("tr", "fler", el("td", "", `… och ${fler} till`)));
-    if (fler) (tr.at(-1)!.firstChild as HTMLTableCellElement).colSpan = 5;
-    this.rader.replaceChildren(el("tbody", "", ...tr));
+    // en rad som bryts (smal spalt) tar plats för två: då färre rader, så att vattenfallet behåller sin andel
+    for (let n = max; n >= 1; n--) {
+      const { visas, fler } = radurval(alla, n);
+      if (!visas.length) { this.rader.replaceChildren(); break; }      // bara "… och n till" säger ingenting: vattenfallet får ytan
+      const tr = visas.map(kontaktrad);
+      if (fler) tr.push(el("tr", "fler", el("td", "", `… och ${fler} till`)));
+      if (fler) (tr.at(-1)!.firstChild as HTMLTableCellElement).colSpan = 5;
+      this.rader.replaceChildren(el("tbody", "", ...tr));
+      if (this.rader.getBoundingClientRect().height <= (max + 0.9) * RAD_PX) break;
+    }
   }
 }
 

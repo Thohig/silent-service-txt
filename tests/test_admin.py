@@ -399,7 +399,7 @@ def _enter(stack, addr, player):
     """Gå in; "båten har redan en kapten" är tillfälligt (lobbyn har inte hunnit släppa den förra anslutningen)."""
     end = time.monotonic() + 15
     while True:
-        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
         ws.send(json.dumps({"op": "enter", "area": "karibien", "player": player}))
         msg = json.loads(ws.recv(timeout=30))
         if msg.get("error") not in ("båten har redan en kapten", "högst två båtar från samma adress") \

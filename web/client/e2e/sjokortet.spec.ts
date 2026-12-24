@@ -45,6 +45,26 @@ for (const farger of ["ljusa", "morka"] as const) {
   });
 }
 
+test("ett klick på teckenförklaringens rad låter orderraden ha fokus: nästa order går fram", async ({ page }) => {
+  const fel = felPaSidan(page);
+  await fejkvarld(page);
+  await page.goto(`/?server=${server}&omrade=norska`);
+  await kortet(page);
+  const rad = page.getByRole("textbox", { name: "Order" }), knapp = page.locator(".teckenknapp");
+  await expect(page.locator(".mitt .forklaring")).toBeHidden();
+  await knapp.click();
+  await expect(page.locator(".mitt .forklaring")).toBeVisible();
+  await expect(rad).toBeFocused();
+  await page.keyboard.type("kurs 090");
+  await expect(rad).toHaveValue("kurs 090");
+  await rad.fill("");
+  await knapp.click();
+  await expect(page.locator(".mitt .forklaring")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".oversikt")).toBeVisible();
+  expect(fel).toEqual([]);
+});
+
 test("utan filerna är kortet som förut", async ({ page }) => {
   await page.route(/\/sjokort\//, (r) => r.abort());
   const fel = felPaSidan(page);

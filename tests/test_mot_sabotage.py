@@ -350,7 +350,7 @@ def test_over_the_net_the_presence_keeps_the_connection_and_a_recalled_player_ge
     addr, srv = lobby
     key = new_key()
     with contextlib.ExitStack() as stack:
-        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
         ws.send(json.dumps({"op": "enter", "area": "karibien", "player": key}))
         assert "hello" in json.loads(ws.recv(timeout=30))
         for _ in range(3):
@@ -361,7 +361,7 @@ def test_over_the_net_the_presence_keeps_the_connection_and_a_recalled_player_ge
             msg = json.loads(ws.recv(timeout=5))
             assert "error" not in msg
     srv._recalled(owner(key))                               # som när områdets process sagt till (ramen `h`)
-    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5) as ws:
+    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None) as ws:
         ws.send(json.dumps({"op": "enter", "area": "karibien", "player": key}))
         msg = json.loads(ws.recv(timeout=30))
         assert msg["error"].startswith("hemkallad till Poljarnyj")
@@ -383,7 +383,7 @@ def test_over_the_net_an_own_boat_sunk_in_the_area_process_recalls_the_player_in
     a.leave(1, grace=False)
     a.leave(2, grace=False)
     a.save()
-    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5) as ws:
+    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None) as ws:
         ws.send(json.dumps({"op": "enter", "area": "karibien", "player": k1}))
         assert "hello" in json.loads(ws.recv(timeout=30))
         ws.send(_cmd("tid 10"))

@@ -357,7 +357,7 @@ class _Ch:
 
 
 def _enter(stack, addr, player=KEY):
-    ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+    ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
     ws.send(json.dumps({"op": "enter", "area": "karibien", **({"player": player} if player else {})}))
     msg = json.loads(ws.recv(timeout=30))
     if "error" in msg:
@@ -420,7 +420,7 @@ def test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes(
 @pytest.mark.slow
 def test_an_unknown_area_is_refused(lobby):
     addr, _, _ = lobby
-    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5) as ws:
+    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None) as ws:
         ws.send(json.dumps({"op": "enter", "area": "atlantis"}))
         assert json.loads(ws.recv(timeout=5)) == {"error": "det finns inget sådant område"}
 

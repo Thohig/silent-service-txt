@@ -154,7 +154,7 @@ def test_only_what_the_client_asks_for_is_offered(tmp_path):
 
 # ---------------------------------------------------------------------- genom lobbyn
 def _ws(stack, addr, area, player, **more):
-    ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+    ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
     ws.send(json.dumps({"op": "enter", "area": area, "player": player, **more}))
     return ws
 

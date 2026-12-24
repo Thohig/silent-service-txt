@@ -257,7 +257,7 @@ def test_the_two_lists():
 # ---------------------------------------------------------------------- hela vägen, med processerna och lobbyn
 def _player(addr, stack, key):
     def enter(area, **more):
-        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
         ws.send(json.dumps({"op": "enter", "area": area, "player": key, **more}))
         return ws
     return enter

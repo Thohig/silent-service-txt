@@ -313,7 +313,7 @@ def test_a_boat_goes_from_the_harbour_to_the_norwegian_sea(lobby, monkeypatch): 
     a.save()
 
     def enter(stack, area, **more):
-        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
         ws.send(json.dumps({"op": "enter", "area": area, "player": key, **more}))
         return ws
 
@@ -362,7 +362,7 @@ def test_a_dead_connection_on_the_voyage_never_makes_two_boats(lobby, monkeypatc
     srv.crossings.add({"id": "x", "owner": owner(key), "bag": _bag("norska", "clyde")})
 
     def enter(stack, **more):
-        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
         ws.send(json.dumps({"op": "enter", "area": "clyde", "player": key, **more}))
         return ws
 

@@ -221,7 +221,7 @@ def test_the_captain_who_comes_back_is_told_and_chooses_again(lobby, monkeypatch
     name = a.room.games[0].scenario.boat_name
 
     def first(key, area):
-        with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5) as ws:
+        with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None) as ws:
             ws.send(json.dumps({"op": "enter", "area": area, "player": key}))
             return json.loads(ws.recv(timeout=30))
     assert first(new_key(), "karibien")["hello"]["boat"] == 0
@@ -542,7 +542,7 @@ def test_a_long_no_closes_the_connection_properly(lobby):  # noqa: F811
     addr, srv, _ = lobby
     key = new_key()
     srv.recalls.add(owner(key))
-    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5) as ws:
+    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None) as ws:
         ws.send(json.dumps({"op": "enter", "area": "karibien", "player": key}))
         text = json.loads(ws.recv(timeout=10))["error"]
         with pytest.raises(ConnectionClosed):
