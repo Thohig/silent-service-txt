@@ -89,6 +89,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
     - `fart 4` för att höra, strax tillbaka till marschfart, eller mot den fart mötesplatsen behöver: karibien fred ja 81 15.12.18, norska
       fred borta 83 20.20.48, krig borta 84 20.13.15, kris borta 81 21.59.26 och 22.00.04, clyde kris borta 83 21.30.04.
     - Under skiktet, och två minuter senare upp för titten på lasten: karibien kris borta 80 14.55.34, fred slump 82 15.31.04.
+    - Plottets ben på väg till fraktfartyget, och kursen dit tillbaka inom minuten: karibien fred ja och borta 261. Utan benen missades fler (18 av 24
+      rapporterade mot 21).
     - Radion föreslår `fart 8`, och 20 s senare `fart 3` för kabeln: karibien fred borta 83 15.16.17.
     - Upp för rapporten fem minuter efter att vakthavande tagit oss ned för helikoptern: karibien krig borta 84 15.45.35.
   - Samma råd om och om igen fast kaptenen sagt ja: rapporten uppe (karibien krig borta 84 15.45.35).

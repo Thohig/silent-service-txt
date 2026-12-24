@@ -110,12 +110,15 @@ def test_no_other_turn_just_before_the_course_to_the_freighter():
     assert not off.freight_course_due()
     _tell(th, sea.world, g, th._freight_task(sea.world, g.boat, th.assignment(g.boat)))
     place = off._freighter_place()
-    due = off._freight_way(place) is not None
-    assert off.freight_course_due() == due
+    way = off._freight_way(place, again=True)
+    assert off.freight_course_due() == (way is not None)
+    if way is not None:                                 # på väg dit: ett sökben tog oss av kursen, och rådet kom genast igen
+        g.boat.state.ordered_course, g.boat.state.ordered_speed = way
+        assert off._freight_way(place) is None and off.freight_course_due()
     off._suggested["freight_course"] = g.now            # nyss sagt: de andra får be om sina ben
     assert not off.freight_course_due()
     g.world.time += COURSE_EVERY_S
-    assert off.freight_course_due() == (off._freight_way(off._freighter_place()) is not None)
+    assert off.freight_course_due() == (off._freight_way(off._freighter_place(), again=True) is not None)
 
 
 def test_no_look_when_the_periscope_just_saw_how_thick_it_is():
