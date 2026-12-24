@@ -1,0 +1,137 @@
+7 jobb klara, 2 fallna
+  success    plan
+  failure    pytest (1)
+  skipped    sparprov
+  skipped    e2e (${{ matrix.webblasare }}${{ (((matrix.webblasare == 'chromium') && format(' {0}/2', matrix.del)) || '') }})
+  skipped    bilder
+  skipped    klient
+  failure    bevis
+
+== pytest (1): failure, 1 fallna tester
+  FAILED tests/test_koprov_b.py::test_b - AssertionError: assert 'skyldig' == ''
+  -- slutet av loggen
+   + sounddevice==0.5.6
+   + soundfile==0.14.0
+   + textual==8.2.8
+   + typing-extensions==4.16.0
+   + websockets==17.4
+  ##[group]Run actions/download-artifact@v7
+  with:
+    name: plan
+    path: plan
+    merge-multiple: false
+    repository: Thohig/silent-service-txt
+    run-id: 51578106685
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  Downloading single artifact
+  Preparing to download the following artifacts:
+  - plan (ID: 17764748738, Size: 512780, Expected Digest: sha256:2cd629391bcbd683583308e5e6b32dd5a787740144f60f283e401614a7c71476)
+  Redirecting to blob download url: https://productionresultssa14.blob.core.windows.net/actions-results/58b2b0e3-05db-489f-ac69-36ef897675ad/workflow-job-run-aae314d7-483c-5b72-a01c-842d5db77117/artifacts/64879f7d6b960a01909762d911a32d4582c20010c5641ee90278b644a9e3b525.zip
+  Starting download of artifact to: /home/runner/work/silent-service-txt/silent-service-txt/plan
+  (node:2352) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+  (Use `node --trace-deprecation ...` to show where the warning was created)
+  SHA256 digest of downloaded artifact is 2cd629391bcbd683583308e5e6b32dd5a787740144f60f283e401614a7c71476
+  Artifact download completed successfully.
+  Total of 1 artifact(s) downloaded
+  Download artifact has finished successfully
+  ##[group]Run grep -m1 "model name" /proc/cpuinfo
+  grep -m1 "model name" /proc/cpuinfo
+  uv run pytest -q --slow --shard 1/1 --maxschedchunk 1 \
+    --durations 15 --plan=plan/plan.json --resultat=resultat-1.json
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  model name	: Intel(R) Xeon(R) 6975P-C
+  bringing up nodes...
+  bringing up nodes...
+  
+  sssF                                                                     [100%]
+  =================================== FAILURES ===================================
+  ____________________________________ test_b ____________________________________
+  [gw1] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+      def test_b():
+  >       assert "skyldig" == ""
+  E       AssertionError: assert 'skyldig' == ''
+  E
+  E         + skyldig
+  
+  tests/test_koprov_b.py:2: AssertionError
+  ============================= slowest 15 durations =============================
+  
+  (12 durations < 0.005s hidden.  Use -vv to show these durations.)
+  =========================== short test summary info ============================
+  FAILED tests/test_koprov_b.py::test_b - AssertionError: assert 'skyldig' == ''
+  
+    + skyldig
+  1 failed, 3 skipped in 11.99s
+  ##[error]Process completed with exit code 1.
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+        14 tests/test_systems.py
+         6 tests/test_tail.py
+        14 tests/test_taktfragan.py
+         4 tests/test_telegram.py
+         6 tests/test_temperament.py
+        10 tests/test_tider.py
+        28 tests/test_tma.py
+         5 tests/test_tma_settled.py
+        12 tests/test_tornet.py
+         4 tests/test_torpedo_countdown.py
+        10 tests/test_torpedo_faults.py
+        10 tests/test_torpedo_tracking.py
+         7 tests/test_torpedrummet.py
+        15 tests/test_traffic.py
+        27 tests/test_training.py
+        32 tests/test_tre_fel.py
+        10 tests/test_trim.py
+        12 tests/test_trim_station.py
+         8 tests/test_ui_smoke.py
+        43 tests/test_uppdrag.py
+        32 tests/test_urval.py
+         3 tests/test_us_attack.py
+        88 tests/test_utkik_typ.py
+        15 tests/test_utlaggningsprov.py
+        12 tests/test_valj.py
+         1 tests/test_varld_last.py
+        19 tests/test_varld_matning.py
+        10 tests/test_varld_riktmarke.py
+        66 tests/test_varldsdatum.py
+        20 tests/test_varldskartan.py
+        43 tests/test_varldslaget.py
+         7 tests/test_varldsorakel.py
+        56 tests/test_varldsupplagg.py
+         3 tests/test_views.py
+         9 tests/test_vila.py
+         6 tests/test_voices.py
+        19 tests/test_war_council.py
+        20 tests/test_war_patrol.py
+         9 tests/test_warmup.py
+         6 tests/test_weapons.py
+         8 tests/test_weather.py
+         9 tests/test_webbljud.py
+        34 tests/test_webbworker.py
+         9 tests/test_wire_torpedo.py
+        20 tests/test_world_pings.py
+        13 tests/test_world_sea.py
+         7 tests/test_wrecks.py
+        34 tests/test_ytlage.py
+        23 tests/test_zigzag.py
+    mot commit d43b5e31488d6eace82f7658644865f506c281d6 (körningen 51572720634): 4
+         1 jobbet e2e-chromium-1
+         1 jobbet e2e-chromium-2
+         1 jobbet e2e-firefox-1
+         1 jobbet e2e-webkit-1
+  182 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 23, epoken 1, flera_batar 1, forbindelse 2, granser 2, intradet 7, klientkontrakt 3, ko 16, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 3, overfarter 1, overgivna 4, passen_pa_servern 3, somnar 6, t
+  FEL: föll: tests/test_koprov_b.py::test_b
+  FEL: del 1: pytest slutade med 1
+  FEL: jobbet pytest: failure
+  
+  ##[error]Process completed with exit code 1.
