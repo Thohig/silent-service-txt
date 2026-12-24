@@ -383,7 +383,9 @@ class AnswerMixin:
                 self._tell(world, f, f"FRÅN HUVUDSTABEN. {name} HAR INTE SVARAT OM {what}.", "tyst")
             return
         result = next((d["result"] for d in a.done if d.get("task") == f.task), None) if a is not None else None
-        if result == "missad":
+        if result == "missad" and not f.found and not any(r.get("boat") == f.receiver and r["t"] > f.t for r in world.mission.get("report_truth", [])):
+            self._tell(world, f, f"FRÅN HUVUDSTABEN. {name} HAR INTE SVARAT OM {what}.", "tyst")     # inte ett ord: staben vet inte
+        elif result == "missad":
             self._tell(world, f, f"FRÅN HUVUDSTABEN. {name} FANN {what} MEN SÄNKTE INGET FARTYG." if f.found else
                        f"FRÅN HUVUDSTABEN. {name} FANN INTE {what}.", "missad")
         elif result in ("inställd", "avbruten", "utbytt") or result is None and self._at_sea(world, f.receiver):

@@ -11,6 +11,7 @@ from ...reports import Quality
 from .common import REPORT_SUGGEST_S
 
 CONFIRM_STEP_S = 30
+SOUGHT_KEPT_S = 30 * 60     # så gammal lösning räknar staben med (`svaret.CONTACT_MAX_S`)
 LAST_S = 20 * 60        # så nära tiden är också en osäker lösning ett svar
 
 
@@ -23,6 +24,13 @@ class ConfirmMixin:
     def _too_soon_again(self) -> bool:
         """Vi fick målet vi själva rapporterade: staben vill veta var det är senare, inte samma sak en gång till."""
         return self.now < self.game.knowledge.order_tasks_t + (self._again or 0)
+
+    def _sought_kept(self, tr) -> bool:
+        """Målet i en order ur en rapport, hört sedan ordern och nyss tappat: när jakten är över går det fortfarande att rapportera.
+        Utan det fann båten målet, jagades bort, och staben fick höra att den inte funnit något."""
+        since = self.game.knowledge.order_tasks_t
+        return self._again is not None and not tr.sunk and tr.solution is not None \
+            and tr.solution.t >= since and self.now - tr.solution.t <= SOUGHT_KEPT_S
 
     def _fresh(self, r, name: str, since: int) -> bool:
         """Bär rapporten kontakten, eller något av konvojens fartyg, med en lösning vi fått efter frågan?"""

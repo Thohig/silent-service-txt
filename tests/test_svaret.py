@@ -237,17 +237,21 @@ def test_another_ship_is_not_the_one():
     assert th.followups[0].state == "skickad"
 
 
-def test_not_found_the_reporter_is_told():
+@pytest.mark.parametrize("heard", [True, False])
+def test_not_found_the_reporter_is_told(heard):
+    """Har båten rapporterat något annat fann den inte målet. Har den varit tyst säger staben bara det."""
     sea, games, th, at, r = _on()
     w, (g, o) = sea.world, games[:2]
     a = _told(th, w, o)
     _urgent(th, w, g)
     w.time += SENT_MAX_S
+    if heard:
+        _report(th, w, o, kind="short")
     th._judge_for(w, o.boat, a)
     assert a.done[-1]["result"] == "missad"
     th._reads_reports(w)
     m, = _urgent(th, w, g)
-    assert "FANN INTE TRANSPORTFARTYGET NI RAPPORTERADE" in m.text
+    assert ("FANN INTE TRANSPORTFARTYGET NI RAPPORTERADE" if heard else "HAR INTE SVARAT OM TRANSPORTFARTYGET") in m.text
     _english([m])
 
 
@@ -389,6 +393,21 @@ def test_not_confirmed_nobody_is_sent(what, dx):
     assert th.followups[0].result == "avskriven" and any("SKICKAR INGEN BÅT" in m.text for m in ms)
     assert th.assignment(o.boat).task is None and th.assignment(g.boat).task is None
     _english(ms)
+
+
+@pytest.mark.parametrize("again,age,ok", [(0, 600, True), (0, 2400, False), (None, 600, False)])
+def test_the_target_of_a_sent_order_can_be_reported_after_the_hunt(again, age, ok):
+    """Båten fann målet, jagades bort och tappade det: radion föreslår ändå rapporten, men bara i en order ur en rapport."""
+    from types import SimpleNamespace
+    sea, games, th = _pair_sea()
+    g = games[0]
+    radio, g.knowledge.order_tasks_t = g.station(RadioStation), 0
+    sea.world.time = 5000
+    radio._again = again
+    track = SimpleNamespace(sunk=False, solution=SimpleNamespace(t=g.now - age))
+    assert radio._sought_kept(track) is ok
+    g.knowledge.order_tasks_t = g.now - age + 1             # hörd före ordern: den gäller inte
+    assert not radio._sought_kept(track)
 
 
 def test_the_same_old_solution_confirms_nothing():

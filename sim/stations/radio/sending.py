@@ -401,7 +401,7 @@ class SendingMixin:
         for tr in k.tracks.values():
             sol = tr.solution
             trader = post and "handelsfartyg" in tr.classification
-            if not tr.held or tr.benign and not trader or tr.friendly or sol is None or sol.quality < Quality.OSAKER:
+            if not tr.held and not self._sought_kept(tr) or tr.benign and not trader or tr.friendly or sol is None or sol.quality < Quality.OSAKER:
                 continue
             if follow and not any(w in tr.classification for w in ("jagare", "patrull", "ubåt")) \
                     or tr.first_t < k.order_tasks_t and not follow and not post and self._again is None:
