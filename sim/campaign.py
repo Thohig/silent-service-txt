@@ -62,6 +62,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import facit
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
+from .bevis import Evidence, EvidenceMixin
 from .buoys import BuoySearch
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
 from .duellen import DUEL, TAIL
@@ -414,7 +415,7 @@ class Assignment:
 
 
 @dataclass
-class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, Theatre):
+class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, Theatre):
     """Krigsskådeplatsen som motor för ett område (se modulens text). `tasks` är rörelserna i havet."""
     adef: AreaDef | None = None
     calendar: Calendar = field(default_factory=Calendar)
@@ -477,6 +478,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, Theatre):
     _signals_read: int = 0                      # så många av kaptenernas signaler (KM3) har staben läst
     _task_asked_n: int = 0                      # så många begäran om uppdrag har staben läst
     picture: Picture = field(default_factory=Picture)           # lägesbilden (RA3, `lagesbilden.py`)
+    evidence: Evidence = field(default_factory=Evidence)        # bilderna och banden (RA4, `bevis.py`)
 
     @property
     def under_ice(self) -> bool:
@@ -1818,6 +1820,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, Theatre):
         self._pace(world)
         self._sinkings(world)
         self._note_deeds(world)
+        self._evidence_step(world)
         self._seen(world)
         for x, y in self._sunk_search:      # efter `_seen`: beredskapen har stigit för sänkningen
             self._search(world, x, y, AIR_SINK_SIGMA_NM)

@@ -100,6 +100,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Har bryggan lampan mot båten går samma order med den (Signallampan i `docs/system/utkik.md`).
 - **En av våra båtar** (`Knowledge.maybe_comrade`, KM3): ligger stabens läge för en av våra båtar, med dess osäkerhet, inom 10 nm från
   en ubåt i plottet säger plottet det en gång per kontakt ("S-3 kan vara B-59", osäkert), och torpedrummet frågar en gång före skottet.
+- **Vad rapporten leder till i världen** (RA3, RA4): stabens lägesbild på allas sjökort när flera båtar rapporterat ur samma område, och bilderna och banden
+  som följer med rapporten till Moskva. Radiomannen läser telegrammet, navigatören lägger ut området, och vid Radio Moskva hörs det ibland. Högst en
+  följd per rapport (`sim/foljder.py`); reglerna står i `scenarier.md`, Lägesbilden och Bilder och bevis.
 - **Huvudstaben** (`sim/headquarters.py`, R3; ägs av radion, läser aldrig världen): vet bara vad vi
   sänt (`ReportTransmitted`, avbrutna räknas inte). Svarar vid nästa sambandstillfälle, före
   scenariots och krigsskådeplatsens telegram (som staben läser först, `read_order`: krig, ny uppgift,

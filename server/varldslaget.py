@@ -40,6 +40,7 @@ from typing import Any, Callable, Iterable
 
 from sim.epok import (AGREEMENT, AGREEMENT_W, CRISIS, CRISIS_W, ENDING_S, HEAVY_WEIGHT, LAGEN, PEACE, WAR, WORLD_DAY,
                       WORLD_UTC_S, end_at, tips)
+from sim.bevis import CALM, EVIDENCE, strikes, struck
 from sim.state import EPOCH
 
 from . import sparande
@@ -102,6 +103,8 @@ class WorldState:
         self.boats: dict[str, dict[str, list]] = {}     # havet → ägaren (SHA-256) → [båtens namn, när den senast hade sin kapten]
         self.deeds: list[dict[str, str]] = []       # båtarnas bragder (KM1): {id, hav, bat, vad, fartyg, nr} (nr: vilken av båtarna med namnet)
         self.quiet: dict[str, list[str]] = {}       # havet → namnen på de förlorade båtarna som staben ännu tror är där (`Area.quiet`)
+        self.calm = 0                               # lugnande bevis sedan läget ändrades eller en händelse ströks (RA4, `sim/bevis.py`)
+        self.struck_w: int | None = None            # när den senast ströks, i världstid
         self._leads: set[str] = set()               # haven som ligger främst (`pace`)
         self.ending_told = False                    # har haven fått veta att slutet är nära (sparat: `_advance`)
         self._unsaved = False                       # den senaste sparningen misslyckades: inget kvitteras förrän en gått
@@ -139,7 +142,7 @@ class WorldState:
     def _blank() -> dict[str, Any]:
         return {"number": 1, "rev": 1, "w": 0, "phase": PEACE, "steps": [], "events": [], "seen": {}, "news": {},
                 "captains": {}, "_captain_n": 0, "seas": {}, "last": None, "former": {}, "boats": {}, "_leads": set(),
-                "ending_told": False, "deeds": [], "quiet": {}}
+                "ending_told": False, "deeds": [], "quiet": {}, "calm": 0, "struck_w": None}
 
     def _read(self, raw: Any) -> None:
         if not isinstance(raw, dict) or raw.get("version") != VERSION or raw["lage"] not in LAGEN:
@@ -160,13 +163,15 @@ class WorldState:
         self.former = {str(k): str(v) for k, v in raw["former"].items()}
         self.ending_told = bool(raw.get("slut_sagt"))
         self.deeds = [{**{k: str(d[k]) for k in ("id", "hav", "bat", "vad", "fartyg")}, "nr": str(d.get("nr", ""))} for d in raw.get("bragder", ())]
+        self.calm = int(raw.get("lugna", 0))
+        self.struck_w = None if raw.get("struken") is None else int(raw["struken"])
         int(raw["kod"])
 
     def _state(self) -> dict[str, Any]:
         return {"version": VERSION, "nummer": self.number, "kod": EPOCH, "rev": self.rev, "w": self.w, "lage": self.phase,
                 "steg": self.steps, "handelser": self.events, "mottagna": self.seen, "nyheter": self.news,
                 "kaptener": self.captains, "kapten_n": self._captain_n, "haven": self.seas, "forra": self.last,
-                "former": self.former, "slut_sagt": self.ending_told, "bragder": self.deeds}
+                "former": self.former, "slut_sagt": self.ending_told, "bragder": self.deeds, "lugna": self.calm, "struken": self.struck_w}
 
     def save(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -346,7 +351,7 @@ class WorldState:
         self.phase = phase
         self.steps = [*self.steps, {"lage": phase, "w": w, "batar": boats, "skott": sum(e["skott"] for e in by),
                                     "sankt": sum(e["sankt"] for e in by)}]
-        self.events = []
+        self.events, self.calm, self.struck_w = [], 0, None
         self.rev += 1
         self.log("varld", vad="lage", nummer=self.number, lage=phase, varldstid=w, tippad=boats or None)
 
@@ -405,6 +410,8 @@ class WorldState:
                 self.deeds = [*self.deeds, {"id": id, "hav": key, **{k: str(e[k]) for k in ("bat", "vad", "fartyg")},
                                             "nr": str(e.get("nr", ""))}][-DEEDS_KEPT:]
                 self.rev += 1
+                if e["vad"] == EVIDENCE:            # bilder och bevis (RA4): de kan bara skjuta upp ett skifte
+                    self._evidence(str(e["fartyg"]))
                 continue
             if e["slag"] == "lugn":
                 self.events = [x for x in self.events if x["hav"] != key]
@@ -427,6 +434,16 @@ class WorldState:
             if not self._saved():
                 acks = []
         return acks, self.rev != rev or self._names(key) != names
+
+    def _evidence(self, what: str) -> None:
+        """Två lugnande bevis stryker den äldsta lätta händelsen, i vilket hav den än hände, högst en per dygn (`bevis.strikes`)."""
+        if what != CALM or self.phase not in (PEACE, CRISIS):
+            return
+        self.calm += 1
+        if strikes(self.calm, self.w, self.struck_w) and (row := struck(((e, e["t"], e["vikt"]) for e in self.events), self.w)) is not None:
+            self.events.remove(row)
+            self.calm, self.struck_w = 0, self.w
+            self.log("varld", vad="bevis", nummer=self.number, varldstid=self.w, struken=row["id"])
 
     def crossing(self) -> list[tuple[str, str, float]]:
         """Båtarna på väg mellan haven: (ägaren, namnet, när den gick)."""

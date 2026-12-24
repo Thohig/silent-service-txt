@@ -392,6 +392,9 @@ först och klienten under "I klienten".
   - *Passen* är egna element (`g[data-pass=bjorno|giuk]`, platsen i `PASS`), där en båt i ett pass (V4) ritas,
     den egna och kamraterna. En halv väg (hav till pass) ritas på den halvan av vägen (`passvag`). Haven på båda sidor nämner båten i
     text. I menyn kommer de ur `i_pass` i `/k114/omraden`, som bara finns när någon är i ett pass.
+- **Stabens lägesbild på sjökortet** (RA3, 2026-12-24; stilarna `situation`, `situation_2`, `situation_3`): en streckad, svagt fylld ring med ◎ och
+  "jagare, kl. 14.20" (den senaste rapporten), i stabens färg, som bleknar i tre steg och är borta efter fyra timmar. Dator och telefon; översiktens
+  lilla kort har bara ringen. Bara steget ändras med tiden, så att kortets delar inte skickas om.
 - **Sjökortet i webbklienten** (SK1–SK4, `web/client/src/vyer/sjokort.ts`, telefonen `mobil/karta.ts` som ärver den): runt havets kvadrat finns ett
   blad på 600 × 600 sjömil med kust, grova djup, namn, handelsleder och vägarna till grannhaven, blekare; kvadraten har en tydlig ram och är som förut
   hela det spelbara havet. Längst ut ryms bladet, och ett steg till (`-`, "Längre ut" eller nypet förbi kanten) visar världskartan i samma ruta, bara i

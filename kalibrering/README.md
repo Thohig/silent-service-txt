@@ -226,6 +226,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `skillnad.py` | ett scenario, ett frö, `--mot COMMIT`, `--bot`, `--minuter`, `--sammanhang` | samma frö med arbetskopian och en äldre commit (utpackad i `logs/skillnad/`); första rapport som skiljer, med sammanhang från båda. `spela.py` spelar och skriver flödet som JSON |
 | `skytt.py` | läge (`ja`, `skjut`, `lyssna`, `nej`), scenarier eller `alla`, frön, minuter | ja-boten, skyttebot (eld/salva på säkra lösningar, går förbi frågorna), lyssnande skyttebot (avstår vid långt skott, tar anfallet, skjuter på god i skjutläget) och nej-boten (nej på varje förslag); oraklet (`orakel.py`) larmar för grund utan varning, skjutläge för djupt, tjat, samma rapport 4 gånger på 60 s (`upprepar`), låg fart kvar, säker men fel, neutral utan varning, textfel, undantag; flödet som JSON till `logs/skytt/<läge>/` |
 | `skytt.py haven` | `läge=snabbt` eller `fullt`, `hav=`, `skede=`, `bot=`, `frön=`, `timmar=`, `uppdrag=`, `mot=<commit>`, `ihop` | provköraren för haven (VK1, ovan): ja, nej, passiv, slump och borta i världens hav och passen, med havens regler ur `orakel.py` |
+| `krislaget.py` (också `matning_ci.py krislaget`) | `haven timmar= frön= hav= skede= kaptener=`; `varlden frön= bevis=` | ja-kaptener i samma hav med och utan lägesbilden och bevisen (RA3, RA4): förluster, beredskap, följder; `varlden`: lobbyns läge i hela epoken, hur ofta och när kriget kommer |
 | `sok.py` | läge, `--typ`, `--text`, `--roll`, `--scenario`, `--antal`, `--visa`, `--larm` | söker i skytt-loggarna |
 | `varldsorakel.py` | karibien med flera båtar genom rummet (`sim/net.py`): `båtar=4 timmar=12 frön=1-4 bot=ja vila=1`; `hav=clyde` ett av serverns hav med epoken (9.4) | en bot per båt (passiv, ja, verktyg, undvik ur `varld.py`, skjut som skyttens, eller blandat), kaptener som går och kommer (starpom, vila, väckning) och båtar som slutar och ersätts; larm per regel (sänkt utan utfall, rapport efter slutet, vilande som hörs/rör sig/pejlas, båt utan befäl, tid ute, havet slut, sanningens id, `orakel.py` per båt); loggarna till `logs/skytt/varld-<bot>/` (`sok.py varld-ja --larm`) |
 | `talniva.py` | kommaseparerade, frön, `--typer` | ja-boten med ett `SoundBoard` per talnivå: tecken och repliker per timme som läses upp, larm och förslag för sig; `--typer` listar det som läses mest på nivån viktigt (finjustera `ROUTINE_TYPES` i `ui/audio.py`) |
@@ -1081,6 +1082,53 @@ reglerna ställdes in (2026-12-24, åtta frön per ruta: små skillnader säger 
 I krig avslutades ingen fråga på 120 båttimmar, och siffrorna är desamma som före: staben frågar bara när båda är utan uppgift vid sambandstiden, inom 28 nm.
 I fred avslutades tre på 120 båttimmar (en löst, två utan svar i tid). Utan medbåtar är de gemensamma uppdragen alltså ovanliga. Plottet sade en gång att en
 ubåt kunde vara en av våra, och ingen båt såg en annan i ytläge, så lampan är bara provad i testerna.
+
+## Lägesbilden och bevisen
+
+`krislaget.py` (RA3 och RA4, 2026-12-24): blir kriget vanligare eller tidigare, och förloras fler båtar? Samma spel utan delarna ("utan", som före) och med.
+
+**Kriget** (`varlden frön=1-200`): lobbyns eget läge (`WorldState`) i hela epoken med tolv kaptener. Skotten är påhittade och desamma i alla rader med samma
+takt (15 % av dem träffar); bevisen är blandade (70 % lugnande) där inget annat sägs. Raden med 0 bevis är före.
+
+| skott per kapten och dygn | bevis per kapten och dygn | krig | dygn till krig (median) | dygn till kris (median) |
+|---|---|---|---|---|
+| 0.05 | 0 | 127 av 200 | 3.2 | 1.0 |
+| 0.05 | 0.5 | 98 av 200 | 3.3 | 1.0 |
+| 0.05 | 2, bara lugnande | 76 av 200 | 3.7 | 1.0 |
+| 0.05 | 2, bara skärpande | 127 av 200 | 3.2 | 1.0 |
+| 0.1 | 0 | 193 av 200 | 2.3 | 1.0 |
+| 0.1 | 0.5 | 184 av 200 | 3.0 | 1.0 |
+| 0.1 | 2, bara lugnande | 169 av 200 | 3.1 | 1.0 |
+| 0.1 | 2, bara skärpande | 193 av 200 | 2.3 | 1.0 |
+| 0.2 | 0 | 200 av 200 | 1.7 | 0.7 |
+| 0.2 | 0.5 | 200 av 200 | 1.8 | 0.8 |
+| 0.2 | 2, bara lugnande | 199 av 200 | 1.9 | 1.0 |
+| 0.2 | 2, bara skärpande | 200 av 200 | 1.7 | 0.7 |
+| 0.5 | 0 | 200 av 200 | 1.3 | 0.3 |
+| 0.5 | 0.5 | 200 av 200 | 1.3 | 0.3 |
+| 0.5 | 2, bara lugnande | 200 av 200 | 1.4 | 0.4 |
+| 0.5 | 2, bara skärpande | 200 av 200 | 1.3 | 0.3 |
+
+Kriget kommer aldrig oftare eller tidigare av bevis, och skärpande bevis ändrar ingenting. Lugnande skjuter upp det, mest när få skjuter. Första versionen strök en
+händelse för vartannat bevis utan tak: med två bevis per kapten och dygn föll krigen från 127 till 59 av 200 (0,05 skott, 70 % lugnande). Därför högst en strykning per
+dygn (`bevis.STRIKE_GAP_S`).
+
+**Haven** (`matning_ci.py krislaget timmar=8 frön=1-8`, i Actions): sex ja-kaptener i samma hav, 384 båttimmar per rad. Ja-boten skjuter aldrig i fred och kris, så
+kriget kommer inte där i någon rad.
+
+| hav | rapporter utan ⇒ med | lägesbilder fred, kris, krig | bevis fred, kris | förluster i krig utan ⇒ med |
+|---|---|---|---|---|
+| Barents (nord3) | 190 ⇒ 190 | 0, 0, 0 | 0, 0 | 0 ⇒ 0 |
+| Norska havet | 214 ⇒ 211 | 4, 2, 2 | 0, 0 | 0 ⇒ 1 |
+| Clyde | 199 ⇒ 198 | 0, 0, 0 | 1, 2 (skärpande) | 13 ⇒ 13 |
+| Karibien | 201 ⇒ 191 | 0, 1, 2 | 29, 35 (lugnande) | 1 ⇒ 1 |
+
+Inga förluster i fred och kris i någon rad. En förlust till av 192 båtar i krig är inom slumpen. Mätningen gjordes före taket på strykningen, som inte rör ett
+hav utan skott.
+
+**Lägesbilden är sällsynt med ja-boten:** 11 på 768 timmar hav, och ingen i Barents och Clyde. Båtarna läggs isär med flit och ja-boten rapporterar en
+gång på omkring sex timmar. Först krävdes 8 nm och 2 timmar och bara rapportens främsta kontakt räknades: 0 på 768 timmar hav med tre kaptener (12 h, frön 1–8). Nu
+15 nm (i de små haven `apart_nm`), 4 timmar och alla kontakter i rapporten. Hur ofta riktiga kaptener ger en är inte mätt.
 
 ## Siffrorna
 

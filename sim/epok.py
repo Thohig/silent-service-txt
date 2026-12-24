@@ -152,6 +152,7 @@ class Incident:
     sunk: int = 0
     signalled: bool = False         # mot jagare som bara fällt övningsladdningar (B1)
     nuclear: bool = False           # en kärnladdning bland skotten
+    struck: int | None = None       # när lugnande bevis strök den (RA4, `bevis.py`): räknas inte längre
 
     @property
     def weight(self) -> int:
@@ -192,6 +193,7 @@ class Epoch:
     led: bool = False                                       # världen bestämmer läget (servern, `follow`)
     defended: dict[str, int] = field(default_factory=dict)  # båtens id → dess senaste skott i självförsvar
     days_w: int | None = None                               # krisens dagar är sagda till och med den här världstiden
+    evidence: list[tuple[int, bool]] = field(default_factory=list)  # bevisen i världen (RA4): (när, lugnar det)
 
     @classmethod
     def begin(cls, key: str, led: bool = False, state: dict[str, Any] | None = None) -> Epoch:
@@ -402,9 +404,12 @@ class Epoch:
         """Händelserna i havet som tippar läget nu (`tips`): sedan läget ändrades, och efter en båts uppgång (B1)."""
         if self.phase == AGREEMENT:
             return []
+        return tips(self.counting(), now, max((s["t"] for s in self.steps if s["boats"]), default=None))
+
+    def counting(self) -> list[Incident]:
+        """Händelserna som räknas: efter att läget ändrades, efter en båts uppgång (B1), och inte strukna av bevis (RA4)."""
         since = max(self.phase_t, self._calm_t())
-        return tips((i for i in self.incidents if i.t > since), now,
-                    max((s["t"] for s in self.steps if s["boats"]), default=None))
+        return [i for i in self.incidents if i.t > since and i.struck is None]
 
     def events(self, phase: str) -> tuple[Crisis, ...]:
         if phase == CRISIS:

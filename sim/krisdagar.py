@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .bevis import broadcast
 from .broadcasts import BROADCASTS, Broadcast, broadcasts_for
 
 if TYPE_CHECKING:
@@ -132,6 +133,11 @@ def _utc_day(w: int) -> int:
     return (w + WORLD_UTC_S) // 86400
 
 
+def day_began(epoch: Epoch, now: int) -> int:
+    """När krisens dag nu började, i havets tid: den senaste i `DAYS`, eller krisen själv."""
+    return max([epoch.phase_t, *(t for d in DAYS if (t := d.w - epoch.base_s) <= now)])
+
+
 def moscow(epoch: Epoch, now: int) -> list[Broadcast]:
     """Sändningarna nu, efter världens läge och dag. I krisen och kriget byter de efter världstiden, i alla haven på en gång."""
     from .epok import AGREEMENT, CRISIS, WAR
@@ -142,5 +148,8 @@ def moscow(epoch: Epoch, now: int) -> list[Broadcast]:
         return broadcasts_for(28 + max(0, _utc_day(epoch.base_s + now) - _utc_day(epoch.base_s + epoch.phase_t)))
     if epoch.phase == CRISIS:
         day = next((d.day for d in reversed(DAYS) if d.w <= epoch.base_s + now), 22)
-        return list(CRISIS_BROADCASTS.get(day) or broadcasts_for(day))
+        today = list(CRISIS_BROADCASTS.get(day) or broadcasts_for(day))
+        if (b := broadcast(epoch, day_began(epoch, now))) is not None:       # bilderna och banden kaptenerna sänt (RA4)
+            today = [b, *(x for x in today if x != b)]
+        return today
     return broadcasts_for(min(day, 21))

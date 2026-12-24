@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from .bevis import EVIDENCE
 from .medbatar import is_staff
 from .overfart import AREA_NAMES
 from .ownship import boat_name
@@ -153,6 +154,8 @@ class ComradesMixin:
                 nr = r.get("nr", "")
                 self._deed(Deed(r["bat"], r["hav"], r["vad"], r.get("fartyg", ""), world.time, r["id"], f"{r['hav']}:{nr}" if nr else ""))
                 new = True
+                if r["vad"] == EVIDENCE and not own and world.time:     # bilder och bevis ur ett annat hav (RA4), inte det gamla
+                    self.weigh(world, r.get("fartyg", ""), here=False)
         return new
 
     # ------------------------------------------------------------------ telegrammet
@@ -167,7 +170,7 @@ class ComradesMixin:
             return None
         told, alive = a.comrades or {}, self._alive(world)
         fresh = [d for d in self.deeds[a.deeds_n:] if d.boat_id != boat.id and d.boat != boat_name(boat.id)
-                 and world.time - d.t < OLD_S
+                 and world.time - d.t < OLD_S and d.what != EVIDENCE
                  and (d.what != SILENT or d.boat not in alive and not self._staff_after(world, d) and (d.area == self.adef.key or d.boat in told))]
         if not fresh:
             return None
@@ -206,6 +209,8 @@ class ComradesMixin:
             words = [f"sänkte {_ships(sunk)}"] if sunk else []
             if tasks:
                 words.append(f"löste {NUMBERS[tasks] if tasks < len(NUMBERS) else tasks} uppdrag")
+            if proofs := sum(d.what == EVIDENCE for d in ds):
+                words.append(f"sände {'ett' if proofs == 1 else NUMBERS[proofs] if proofs < len(NUMBERS) else proofs} bevis till staben")
             if any(d.what == SILENT for d in ds):
                 words.append("kom inte hem")
             out.append((-len(sunk) * 2 - tasks, name, {"boat": name, "area": AREA_NAMES[area], "text": _and(words or ["patrullerade"])}))
