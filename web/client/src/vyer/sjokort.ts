@@ -39,7 +39,7 @@ export function rutnatTal(v: number): string {
 }
 
 /** Marginalen i sidled runt världskartans smala blad, i kartans mått. */
-const SMALKANT = 40;
+const SMALKANT = 16;
 
 /** Kortets ram: kvadratens sjömil till bildpunkter, y uppåt i sjömil och nedåt i bilden. */
 export class Ram {
