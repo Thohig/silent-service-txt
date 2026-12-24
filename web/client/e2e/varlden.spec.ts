@@ -43,6 +43,33 @@ test("världen ur menyn", async ({ page }) => {
   expect(fel).toEqual([]);
 });
 
+test("webbläsaren nekar sidan sitt minne: menyn säger det, och havet går att spela", async ({ page }) => {
+  const fel: string[] = [];
+  page.on("pageerror", (e) => fel.push(e.message));
+  await page.addInitScript(() => {
+    for (const namn of ["localStorage", "sessionStorage"]) {
+      Object.defineProperty(window, namn, { get() { throw new DOMException("Access is denied for this document.", "SecurityError"); } });
+    }
+  });
+  await page.goto(sida);
+  await page.keyboard.press("Escape");                       // inledningen: den här webbläsaren minns inte att den är läst
+  await expect(page.locator(".fel")).toContainText("Webbläsaren låter inte sidan spara något");
+  await haven(page);
+  await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
+  const order = page.getByRole("textbox", { name: "Order" });
+  await order.press("Enter");
+  await order.press("Enter");
+  await order.fill("kurs 100");
+  await order.press("Enter");
+  await expect(page.locator("section.logg")).toContainText("Jest, kurs 100", { timeout: 15_000 });
+  await page.getByRole("button", { name: "Till menyn" }).click();
+  await haven(page);
+  await page.getByRole("option", { name: "Karibien", exact: true }).click();
+  await expect(page.locator(".beskrivning")).toContainText("Ni har varit här förut");     // så länge sidan är öppen
+  expect(fel).toEqual([]);
+});
+
 test("direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och ett annat hav frågar om båten", async ({ page }) => {
   test.setTimeout(300_000);
   const fel: string[] = [];

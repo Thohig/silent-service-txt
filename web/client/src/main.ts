@@ -17,6 +17,7 @@ import { klippVolym, LJUDGRUPPER, Ljudprov, type Ljudgrupp } from "./ljud/volym"
 import { Menyljud } from "./ljud/menyljud";
 import { type MenyVal, omradesNamn, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
+import { INGET_MINNE, sidminne, type Sidminne } from "./forvaring";
 import type { Borta, HarBat, Omplacerad, Spel } from "./spel";
 import { Tal } from "./tal";
 import { Mobilskarm } from "./mobil/skarm";
@@ -29,7 +30,7 @@ export const INLEDNING_NYCKEL = "k114.inledning";
 
 export interface Miljo {
   adress: string | null;
-  forvaring: Forvaring;
+  forvaring: Forvaring & Partial<Pick<Sidminne, "nekad">>;     // nekad: inget sparas (forvaring.ts), och menyn säger det
   tal: Tal;
   socket?: (url: string) => WebSocket;
   kropp: Kropp;
@@ -177,7 +178,7 @@ export class Klient {
     this.menyn = new Startmeny({
       adress: this.m.adress,
       sparad: sparadPlats(this.m.forvaring, this.m.adress),
-      fel,
+      fel: fel ?? (this.m.forvaring.nekad ? INGET_MINNE : null),
       forst: fel ? this.valdRad : null,
       kropp: this.m.kropp,
       lager: this.m.forvaring,
@@ -464,7 +465,7 @@ export class Klient {
 if (typeof document !== "undefined" && document.getElementById("app") && typeof window !== "undefined" && !("__vitest_worker__" in globalThis)) {
   const klient = new Klient(document.getElementById("app")!, {
     adress: serverAdress(window.location, inbyggdServer()),
-    forvaring: window.localStorage,
+    forvaring: sidminne(() => window.localStorage),
     tal: new Tal("speechSynthesis" in window && !navigator.webdriver ? window.speechSynthesis : null),   // prov talar inte
     ljud: Ljud.skapa(window, new URL("ljud/", window.location.href).href),
     kropp: document.body,
