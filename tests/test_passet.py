@@ -533,6 +533,31 @@ def test_the_captain_who_has_slowed_is_not_told_to_go_faster_again(after, faster
     assert faster and not told or "Håll farten nere" in told[0]
 
 
+def test_a_speed_kept_after_starpom_has_said_it_still_counts():
+    """Starpom säger det en gång, men farten räknas från när vi senast gick fort: den som saktar en halvtimme senare får inte "fart 10"."""
+    g = pass_game("giuk", 1, phase="krig")
+    off, passage = g.station(OfficerStation), g.station(PassageStation)
+    st = g.boat.state
+    st.depth = st.ordered_depth = 100.0
+    st.speed = st.ordered_speed = 18.0
+    passage.loud, passage.loud_told = (g.now, 18), True
+    g.world.time += 2 * LOUD_S
+    passage._speed_heard(True)
+    st.speed = st.ordered_speed = 5.0
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    assert passage.was_loud() and "fart" not in off._shake_plan(None)[0]
+
+
+@pytest.mark.parametrize("slowed", [False, True])
+def test_starpom_asks_the_captain_who_has_slowed_to_keep_it_down_in_every_language(slowed):
+    import sim.en.fras_overfart as en
+    from sim import phrases
+    d = {"speed": 18, **({"slowed": True} if slowed else {})}
+    sv, eng, ru = (t["passage.speed_heard"](d) for t in (phrases.PHRASES, en.PASSAGE, phrases.RU_PHRASES))
+    assert ("Håll farten nere" in sv, "Keep the speed down" in eng, "Не прибавлять ход" in ru) == (slowed,) * 3
+    assert ("Sakta, gå djupt" in sv, "Slow down" in eng, "Сбавить ход" in ru) == (not slowed,) * 3
+
+
 def test_bombed_in_shallow_water_in_a_pass_we_never_leave_faster_than_the_line_allows(monkeypatch):
     g = pass_game("giuk", 1, phase="krig")
     eng = g.station(EngineeringStation)

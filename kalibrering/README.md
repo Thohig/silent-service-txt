@@ -26,10 +26,11 @@ uv run python kalibrering/sok.py lyssna --larm
 fred, kris eller krig, och `orakel.HavsOrakel` larmar mot sanningen med reglerna ur det granskarna hittade för hand 22–23 december
 (modulens text räknar upp dem). Botarna: `ja`, `nej`, `passiv`, `slump` (kaptenens egna order och ja på vartannat råd) och `borta`
 (två båtar i rummet, kaptenerna loggar ut och in, starpom har befälet: `varldsorakel.py`, som har samma regler per båt), och `stavfel` (som `slump`, med skrivfel i varannan order,
-också i hytten). Ett undantag i klockan är ett larm och stoppar inte körningen.
+också i hytten). `skede=hem` (bara haven) löser krisen efter en kvart och kallar hem alla, så att vägen ut spelas; snabbt läge har ett sådant
+spel per hav med ja-boten, fullt läge alla botar utom `borta`. Ett undantag i klockan är ett larm och stoppar inte körningen.
 
 ```bash
-PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven                              # snabbt: 30 spel à 3 h, ~3,5 min på 4 kärnor
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven                              # snabbt: 40 spel à 3 h, ~4 min på 4 kärnor
 PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven hav=nord3 skede=krig bot=ja frön=221-224 timmar=12
 PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven … mot=02d7c5b               # samma prov på en äldre commit
 PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven uppdrag=duell frön=1-24     # med uppdraget mot utan, från samma läge
