@@ -16,7 +16,6 @@ frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 
 | 1 | **GR1** en tydligare översikt (lokalt, byggs) | `uppdrag/oversikten.md` | 3–5 h |
 | 2 | **FU1–FU2** "Första kontakten": ett första uppdrag för nya kaptener, starpom leder i sex steg (lokalt, efter utläggning 9) | `uppdrag/forsta-uppdraget.md` | 5–8 h |
 | 3 | **RA1–RA5** vad rapporterna leder till: en annan båt skickas, följdfrågan, lägesbilden, krisen, fienden (lokalt, efter FU) | `uppdrag/rapporterna.md` | 10–15 h |
-| för sig | `CLAUDE.md` kortas: kalibreringshistoriken till `kalibrering/README.md`, lärdomarna av arbetssättet in | | 1 h |
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
 

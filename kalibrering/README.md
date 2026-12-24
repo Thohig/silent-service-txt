@@ -1087,6 +1087,136 @@ I krig avslutades ingen fråga på 120 båttimmar, och siffrorna är desamma som
 I fred avslutades tre på 120 båttimmar (en löst, två utan svar i tid). Utan medbåtar är de gemensamma uppdragen alltså ovanliga. Plottet sade en gång att en
 ubåt kunde vara en av våra, och ingen båt såg en annan i ytläge, så lampan är bara provad i testerna.
 
+## Kalibreringen
+
+Flyttad ur CLAUDE.md (2026-12-24): värdena spelet är inställt på, varför, och vad mätningarna visade. Ändra medvetet, kör sedan
+provspel, och uppdatera här. Botarnas utfall står under Siffrorna nedan.
+
+- Språngskikt 60 m, 7 dB (`Thermocline` i `environment.py`). Arktis (`ArcticProfile`):
+  inget skikt, sfäriskt till 1 nm sedan cylindriskt, isstudsar 2,4 dB/nm som halveras
+  vid 150 m medeldjup. Kavitationsfart `6 + djup/25` kn.
+- Jagare: källnivå `137 + 1,25·fart`, under 3 kn linjärt ned till 12 dB lägre vid stopp (alla fartyg:
+  `IDLE_KN`, `IDLE_DB`, bara hjälpmaskinerna); ping 230 dB; aktiv räckvidd ~4,4 nm över
+  skiktet, ~2 nm under. Passivt hör den oss sällan om vi inte kaviterar.
+- Egen ubåt: turbin 128 dB, smygmotor 112, reaktorpumpar 120 (går alltid när
+  reaktorn är i drift). Vi hör jagaren på ~5–6 nm under skiktet i 5 kn.
+- TMA: svaga antaganden (fart σ 30 kn, avstånd log-normal kring 6 nm), 30 min
+  fönster, kvalitet ur σ_r/r (10/25/50 %), fart > 35 kn ⇒ dålig. Målmanöver vid
+  chi² > 4 eller brytpunktstest > 15 (två raka ben före/efter 5 eller 10 min mot ett;
+  raka mål ger median 2, max ~12). Plottlaget säger manöver högst var 5:e min per kontakt.
+  Två ben i sicksack ska normalt ge god/säker lösning på ~20 min.
+  Ärlig kvalitet (`tma.py`): processbrus för målets manöver q = 1 kn²/h (3 gav ofta bara osäker på
+  två ben); utan nya bäringar sannolikheten τ/(τ + 10 min) att målet girat, σ 90° (en 10 min gammal
+  lösning blir osäker); jagare som pingar medan vi är jagade q = 400 (inte i lugn patrull: då
+  tappade plottet patrulljagaren och radion gick upp för tidigt); mål som plottet vet sicksackar
+  (konvojfartyg eller två märkta girar, `Knowledge.zigzags`) q = 30 (med q = 1 var konvojlösningar
+  god/säker med σ 0,02–0,1 nm men 1–3 nm fel, för låg fart); kursens σ ≥ 15/30/60° ⇒ högst
+  god/osäker/dålig när målet kan gå (fart + 2σ ≥ 3 kn; med bara farten ≥ 3 kn kallades ett mål
+  i 6 kn skattat till 2 kn god med okänd kurs). Brytpunktstestet räknar utan brus. Mot sanningen (ja-boten,
+  övning/kuba/konvoj-kort/sundet, 8 frön): grova fel (avstånd > 50 % eller kurs > 90°) bland god/säker
+  11 % ⇒ 9 %, fel > 3σ 18 % ⇒ 11 %; säkra lösningar med kurs > 90° fel 6 % ⇒ ~1 %. Efter slumpen per
+  station och q för sicksack (2026-11-18): grova 6,9 % ⇒ 4,8 %, > 3σ 10,4 % ⇒ 7,9 % (konvoj-kort god
+  grova 18 % ⇒ 8 %). Avståndets σ har ett golv på 0,05 nm (`RANGE_SIGMA_FLOOR_NM`, ~båtens längd): utan det
+  kollapsade lösningar på patrullbåten i sundet mot oss med σ ≈ 0 och kallades säkra (sundet säker grova
+  18 % ⇒ 0); alla scenarier grova 4,8 % ⇒ 3,9 %, > 3σ 7,9 % ⇒ 6,0 %. Kurstaket när målet kan gå (2026-11-21, övning/kuba/konvoj-kort/sundet/krig-kort): god grova
+  6,5 % ⇒ 5,3 %, säker grova 2,5 % ⇒ 1,7 %, säker > 3σ 9,5 % ⇒ 5,1 %. Det som är kvar är mest girar de senaste minuterna som plottet inte hunnit se. Därför (2026-11-22): mål som girar ofta (q ≥ 30, sicksack eller jagare som jagar) kan ha girat
+  osett de senaste 3 min (`RECENT_TURN_S`, kortat till tiden sedan senaste titt med kurs): sannolikheten lag/(lag + 7,5 min), gir 50° (1σ);
+  säker bara med en färsk titt. Säkra lösningar på sicksackande mål med kurs > 3σ 28 % ⇒ 6 %; alla säkra grova 1,7 % ⇒ 1,1 %, > 3σ 5,1 % ⇒ 5,7 %.
+  En lösning som inte satt sig (2026-11-23, `Knowledge._settled`) är ett steg lägre (god ⇒ osäker, säker ⇒ god): hopp > 1σ
+  (`JUMP_SIGMA`, mot lösningen minst 20 s före, i deras sammanlagda σ) de senaste 2 min, eller en lucka > 3 min (`GAP_S`) i
+  bäringarna som slutade för < 5 min sedan. Säkra grova 1,1 % ⇒ 0,5 % (frön 9–16: 2,4 % ⇒ 0,2 %), goda 5,8 % ⇒ 2,8 %
+  (6,5 % ⇒ 4,7 %), ~10 % färre säkra.
+  Ubåtar i undervattensläge (`submerged_submarine`, sonars klassning) och konvojens eskort räknas som
+  sicksackande, q = 30 (2026-11-23; fartyg i grupp innan konvojen är känd, `Knowledge.grouped`, sedan 2026-11-24:
+  konvoj goda grovt fel 28 % ⇒ 21 %, 24 frön; övningens bevakningsfartyg q = 10, `PATROL_MANEUVER_Q`: goda grovt fel
+  3,2 % ⇒ 2,6 %, säkra 0,4 % ⇒ 0,2 %, med 30 blev torpedövningens lösning för sällan god): duell-kort goda lösningar på ubåten grovt fel 69 % ⇒ 50 %, kurs > 90° fel
+  56 % ⇒ 17 %; konvojernas säkra men grovt fel lösningar på jagarna 7 ⇒ 3 (32 spel).
+  Säker kräver bäringar över minst 20 min (`SURE_MIN_SPAN_S`) om inget avstånd mätts i fönstret (2026-11-24): konvojens
+  fartyg kallades säkra på 0,7–1,2 nm efter 6–10 min (sant 2,8–3,7); säkra grovt fel 2,9 % ⇒ 0,4 %, > 3σ 3,6 % ⇒ 0,4 %,
+  16 % färre säkra. Luckan som sänker ett steg är > 3 min (`GAP_S`, förut 10): goda grovt fel 5,2 % ⇒ 3,2 %.
+  En jagare som pingar utan att jaga oss (patrull, eskort) q = 10 (`PINGER_MANEUVER_Q`, 2026-11-25): goda grovt fel
+  4,7 % ⇒ 4,1 %, konvojens 10,3 % ⇒ 5,3 %; säkra 232 ⇒ 242, grovt fel 0,4 % som förut. Täckningskrav före säker gav inget.
+  Varmstart (T1, 2026-12-21): plottet börjar Levenberg–Marquardt från spårets förra lösning på samma ben (framräknad
+  till t_ref; inte efter en omstart, `tma_from_t`) och söker från alla sju startavstånd bara när den inte konvergerar,
+  passar sämre än normaliserad chi² 2 (`WARM_MAX_FIT`) eller hamnar orimligt; brytpunktstestet börjar från lösningen.
+  Ja-boten, övning/kuba/konvoj-kort/sundet/krig-kort, 16 frön: goda grovt fel 4,8 % ⇒ 4,7 %, > 3σ 5,6 % ⇒ 5,6 %; säkra
+  430 ⇒ 435, grovt fel 0,7 % som förut; TMA i konvoj-kort 1,7× fortare. Plottet räknar om var 30:e s (`PLOT_INTERVAL`)
+  och brytpunktstestet går med omräkningen (~9 % av TMA efter varmstarten): glesare gav för lite för att vara värt det.
+  Mätskripten: `kalibrering/tma_kvalitet.py` (`GAP_S`, `SURE_MIN_SPAN_S`, `TMA_Q`, `PINGER_Q` ur miljön), `kalibrering/skott_saker.py`.
+- Radion: rapporten 6 s + 4 s per femsiffergrupp (kort ~22 s); fiendens pejlnät pejlar aldrig under
+  10 s, alltid över 25 s, σ = 1,5 nm · √(30 s / längd), 0,7–3 nm (`DF_*` i `enemy.py`). Radion väntar på
+  djupet för ett hot inom 5 nm (`RADIO_SAFE_NM`; spaningens rapport 3 nm, `SCOUT_SAFE_NM`, där det närmaste avståndet gäller i 5 min, `SCOUT_NEAR_S`, och starka pingar räknas, `PING_RANGE_DB`; jagare och ubåtar också på dålig lösning, avståndet − 1σ, högst
+  30 %, `POOR_NEAR_F`) eller en jagare/ubåt tappad de senaste 15 min (`LOST_RECENT_S`), och säger 5 min före
+  stängning om rapporten ordern kräver inte är sänd (`CLOSING_WARN_S`, `radio.closing`).
+- Back i maskin: broms 0,15 kn/s mot farten, backfart 8 kn (turbin) / 3 kn (smygmotor), gir ⅓ och
+  djuproder 30 % akterut, omkastning 120 + 2,5·fart dB från ≥ 2 kn, kavitation akterut vid halva farten.
+- Sjögången (Beaufort, `docs/system/hav.md`): havsbrus +2,5 dB per steg från 3, jagarens ping −3 dB per
+  steg från 5, mastradar ×0,5 vid 4 och ×0,25 vid 6, sikt ×0,6 vid 6; sjön suger från 4 (2,4 m per meter
+  våghöjd i ≤ 2 kn), tornet bryter ytan med kölen grundare än 13 m. Kuba 3, konvoj 5, övning/sundet 2.
+- Provdjup 300 m, krossdjup 450 m, periskopdjup ≤ 18 m, antenndjup ≤ 30 m, torpedavfyring ≤ 100 m, ≤ 12 kn och ≤ 7° lutning
+  (en skottorder i lutning väntar tills båten är rak, högst 2 min, `LEVEL_WAIT_S`). Målsökande torped: varning för
+  kontakter utan lösning inom 10° från kursen eller vars bäring drar in över den under gångtiden (`_bearing_crosses`).
+- Stampvinkeln (`docs/system/besattning.md`, Lutningen): rodrens del av djupändringen mot farten, ~13° i 12 kn;
+  brant vinkel (jagade, torped i vattnet) 1,4× fortare djupbyte, ~19°; över 15° slammer 135 dB som en lyssnande
+  jagare kan pejla, men i praktiken nästan aldrig gör: jagaren som har oss anfaller i full fart och är döv av sitt
+  eget brus (handprovet 2026-12-20: 1 av 233 slammer med en lyssnande jagare hördes, median −20 dB på 1,4 nm;
+  skrovknaket 0 av 1134; +10 dB hade gett 19 av 233, alla av jagare som redan anföll). Stämning, inte en risk;
+  nivåerna är oförändrade.
+- Egna torpeder (`weapons.py`): gyrofel σ 0,4°, 5 % blindgångare, 2 % förtidsdetonationer (inte övning eller
+  kärnladdning); träff när banan går genom skrovets ellips (`HULL_M`, halva längden och bredden + 10 m). Tester
+  av geometri och rapporter stänger av felen med fixturen `perfect_torpedoes`. Träff bara inom 20 m i djup
+  (`DEPTH_HIT_M`: den raka går på 5 m över en ubåt på djupet, målsökarna styr i djup); alla torpeder går på grund
+  mot botten > 1 m grundare än de själva (`GROUND_MARGIN_M`), armerade detonerar där. Detonation mer än 30 s och
+  en fjärdedel av gångtiden före beräknad tid: torpedrummet säger `torp.run.early`, inte träff.
+  Provskjutningen: `ytskott.py` (ytläge, stilla mål), `skott_saker.py` (säkra lösningar i scenarierna).
+  Långvåg med flytkabeln ≤ 50 m och ≤ 5 kn, 5 min; hel med två av mörker, ≤ 3 kn och ≤ 40 m.
+- Vaken (`docs/system/hav.md`, Is): `vak` i fart (> 1,8 kn) saktar till 1,5 kn över råken (`VAK_MEASURE_KN`), back 2 kn
+  till mitten när isekolodet ser slutet (`VAK_BACK_KN`, omkastningen under 2 kn); > 250 m stopp där vi är; nyis kortare
+  än båten (120 m) inte värd att backa till; kaptenens back under mätningen behåller vaken.
+- Clyde: Polarisbåten 130 + 2·fart dB i ytläge; bandet 10 min med SE ≥ 8 dB (`stations/recording.py`; sonar skär
+  av målet med förhåll ur plottets lösning i 5 kn eller strax under kavitationsfarten, `_intercept`; plottet föreslår
+  inga ben på bandets mål; clyde-in ja-boten 9 ⇒ 12 av 16);
+  fyrfix σ 0,1 (två) / 0,2 (en); moln ≥ 0,6 stänger stjärnfixen. Firth-bottnen i ett rutnät 0,05 nm.
+- Omladdning: två slammer à 145 dB (torpeden in, bakluckan stängs); på smygmotorn eller jagade laddar
+  minören försiktigt, 8 min i stället för 5 och −12 dB. Jagaren hör slammret ~1,5 nm över skiktet i 5 kn.
+- Jakten (`docs/system/besattning.md`): maskins sprint 220 m, godtar beordrat 180–290 m; smygmotor tidigast
+  10 min efter senaste jakttecknet; sonars undanmanöver uppåt bara till skiktet + 60 m; undervattenstelefonen
+  och "mycket starka" 2, 4, 8 … högst 30 min emellan; skenmål högst var 20:e min; nära pingare (≥ 142 dB)
+  1,5°/s, högst 60°, okända 0,4°/s plus pingarens egen skattade drift (`rate`, framräknad högst 30 s), två pingare i grinden skiljs på styrkan; ingen botten föreslås när de har oss (`_settle_proposal`, 2026-12-22), utom vid ett vrak: inte där när skarpa laddningar fallit nära de senaste 5 min, och inte igen under jakten på 30 min efter att de bombat oss på botten (`SETTLE_AFTER_BOMBED_S`). Radarvarnaren
+  upprepar en fartygsradar efter 30 min (eller ny styrka, > 15° i bäring). Ytläge sedda i krig: kanoner från 4,5 nm, de första 90 s
+  missar (`GUN_*` i `enemy.py`).
+- Tystnad i båten: jagade och på smygmotorn eller ≤ 6 kn (`OfficerStation._hush_watch`, hävs efter 60 s).
+  Skrovknak 132 dB var 25:e m vid djupändring > 1 m/s under 80 m (rodren i ≳ 6 kn); maskin säger det under jakt.
+- Trådstyrd 53-62T (försök): 35 kn, 7 nm, tråd 5,5 nm; styrs var 20:e s, målsökaren släpps 0,6 nm från
+  målet; tråden av efter 15 s över 12 kn, gir > 90° från kursen vid skottet, ~1 %/min av sig själv. Medan tråden
+  lever säger torpedrummet nej till förslag om gir > 90°, fart > 12 kn och anfall (inte jagade eller torpedlarm).
+- Torpedrummets frågor (`docs/system/besattning.md`, 2026-11-23): fredstid (ordern säger inte krig, inte angripna
+  skarpt) ⇒ en fråga före skarpt skott, och första sänkta fienden avslutar (`PeaceBroken`); rak torped med gångtid
+  > 5 min (`LONG_RUN_S`) ⇒ en fråga och förslag om `anfall S-x` (inte under jakt); träffpunkt innanför
+  armeringssträckan ⇒ en fråga, också salva. Omladdning föreslås 60 s efter skottet (inte under jakt) och genast
+  när ett skott nekas; minören föreslår en 53-62T när ingen tub har en. Framme i skjutläget djupare än 100 m ⇒
+  navigatören föreslår `fart 3, djup 90`.
+- Döda sektorn (alla scenarier sedan 2026-11-23, `OwnShip.baffle_deg` 30°): 12 dB + 1,5 dB/kn över 4 kn, högst 25; sonar
+  föreslår `kurs ±60°, fart 4` efter 10 min rakt i ≥ 6 kn (20, 40 efter tomma lyssningar; inte när navigatören styr, vid "kurs mot …" eller mot kortets land), och en gir
+  som lägger en nyss tappad kontakt tvärs när den ligger akterut (`sonar.suggest.astern_lost`, en gång per tappning). Skuggaren 1,6–1,9 nm akterut, märker vår fart med 90 s
+  eftersläpning, anfaller 12–16 min efter överlämnandet.
+- Fiendens torped Mk 37: 26 kn, 5 nm, 145 dB, söker passivt i 40° och aktivt inom 0,4 nm och ±50 m i höjd;
+  skenmålet 135 dB och bubbelekot starkare än skrovet; en träff är förlusten. Vi går 28 kn på turbinen.
+  Tappad i döda sektorn gäller torpedlarmet 12 min från första bäringen (`TORPEDO_RUN_S`); tystnad där vi hör
+  också, om det var före 75 % av den tiden (`RUNNING_FRACTION`, duell-kort ja-boten förlorade 5 ⇒ 3).
+- Skadekontrollen (`sim/damage.py`, `docs/system/besattning.md`): läcka k·√(1 + djup/10) t/min (packbox 0,08, rör 0,18,
+  svetsfog 0,30, spricka 0,50 och 30 % kvar), tätas på 120–600 s · (1 + djup/400); avdelning 25–40 t, utrymd halvfull;
+  länspumpar 1 t/min vid ytan, linjärt mot 0 vid 500 m (minst 25 %), 124 dB, står i tystnad till 8 t; reparation
+  1200 s, slag var 40:e s 130 dB, tyst halva takten; provdjup 300·min(1, 0,5 + 0,5·skrov); fastnat roder < 0,35, 90 s;
+  lager 20/30 min i ≥ 24 kn, kavitation 15/30 min, packbox 10/20 min under 95 % av provdjupet.
+- Trim (`sim/trim.py`): kompression 1 t/100 m, skiktet bär 3 t, smältvatten 1 t, torped netto 0,6 t förut,
+  rodren 0,8·v² t (högst 10), drift 0,03 m/s per ton, styrningen borta vid 2 t, pumpar 1 t/min och 121 dB.
+  Ny djuporder i ≤ 2 kn och uppstigning till ytan görs med barlasten (trimmen spelar ingen roll).
+- Scenariernas och systemens siffror (botar, frön, utfall) står i `kalibrering/README.md` under
+  Siffrorna. `uv run python kalibrering/kontroll.py` jämför passiva boten och ja-boten med
+  `kalibrering/baslinje.json` (8 frön, 16 i Clyde, Clyde-in, konvoj, konvoj-kort och krig-kort; utfall per frö
+  och baslinjens commit, `--spara` efter en medveten ändring); `kalibrering/fingeravtryck.py` visar att en
+  omstrukturering inte ändrar spelet (samma frö ⇒ samma rapporter).
 ## Siffrorna
 
 **Felen till utläggning 8 (2026-12-24).** De fem felen, `direktiv håll undan` och råden som krockade (`docs/uppdrag/kanda-fel.md`), före
