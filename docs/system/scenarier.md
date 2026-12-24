@@ -319,7 +319,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   lyssningsfarten påminner sonar en gång om farten efter 10 min (`_back_again`), inte efter ett nej. Sonar ber om en gir i taget (`ONE_TURN_S`, 2 min).
   Sonar ber inte om giren medan ett annat råd om kursen står eller är på väg (`_course_asked`).
   Navigatören väntar med vägen ut medan sonar lyssnar akterut, och en minut efter att den bett om den gamla kursen (`listening_astern`, `BACK_HOLD_S`; inte under jakt).
-  Hemkallade (`Game.recalled`) föreslår sonar varken `fart 4` för att höra bättre eller en gir mot en tappad kontakt, vakthavande vill inte upp för en titt på stora fartyg, och vägen ut går i 8 knop men aldrig så fort att propellern kaviterar på djupet (`exit_order`). **Tappad akterut**
+  Hemkallade (`Game.recalled`) föreslår sonar varken `fart 4` för att höra bättre eller en gir mot en tappad kontakt, vakthavande vill inte upp för en titt på stora fartyg, och vägen ut går i 8 knop men aldrig så fort att propellern kaviterar på djupet (`exit_order`; på 18 meter 6, också den som går i 5 får rådet). **Tappad akterut**
   (`_astern_lost_watch`): en kontakt sonar tappat de senaste 30 min som enligt plottet (annars sista bäringen) ligger
   i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd.
   Plottets nästa ben får lägga kontakten akterut: att hålla skuggaren utanför döda sektorn (prövat 2026-11-26) gav
@@ -711,7 +711,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Besättningens råd i ett pass är aldrig fortare än 10 knop (`stations/passage.PASS_RUN_KN`: sprinten under jakt och starpoms fart på `direktiv snabb`), så att den som
   följer dem aldrig tas för en snabb båt. Går vi redan fortare när jakten börjar föreslår de att vi saktar. Har vi gått minst 12 knop den senaste kvarten säger starpom en gång att det troligen
   var farten de hörde (`_speed_heard`), och det står i lägesrapporten efter passet. Har vi redan saktat säger han "håll farten nere", och under en kvart från det vi senast gick så fort
-  (`was_loud`) föreslår vakthavande bara djupet, inte turbin och fart 10 igen. Faller laddningarna nära gäller rådet om fart ändå.
+  (`was_loud`) föreslår vakthavande bara djupet, eller en kurs bort från pingaren när vi redan är djupt nog, inte turbin och fart 10 igen, också när rådet redan låg i kön. Faller laddningarna nära gäller rådet om fart ändå.
   **Besättningens råd i passet:** ingen föreslår en fix (`FIXES`; kaptenen får beordra en). Plottets ben är en plan: tio minuter, inget från sonar emot, sedan
   "Tillbaka på vår väg" från navigatören, och nästa ben tidigast 35 min efter det förra (`on_leg`, `leg_gap`). Inom 3 nm från hydrofonlinjen, eller där kortet är för grunt för djupet, föreslår ingen en gir (`at_line`, `_shoal_near`), och sonar följer samma plan (`hold_course`). Ryggen i Färö-Islandspassagen
   tas i ett steg ur kortet 6 nm framåt, och djupet föreslås igen när den är passerad (`_ridge`).
