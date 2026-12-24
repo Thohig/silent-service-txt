@@ -73,7 +73,14 @@ RESUME_S = 20 * 60          # ordern är så ny: ta upp genomgången, inget nytt
 MASTS_S = 10 * 60           # masterna uppe längre än så: värt att säga
 SLOW_MIN = 40
 # larm som hör till uppdraget: telegrammet, kontakten vi väntar på, isen som driver in medan vi letar råk, och sjön på periskopdjup
-NO_DANGER = ("radio.message", "sonar.new_contact", "nav.suggest.ice_closing", "trim.heave")
+NO_DANGER = ("radio.message", "sonar.new_contact", "nav.suggest.ice_closing", "trim.heave",
+             # … och grundet framför oss: navigatörens djup eller gir är svaret. Så länge det väntar tiger starpom (`_warned`)
+             "nav.suggest.shoal", "nav.suggest.shoal_turn")
+COLLISION = "sonar.collision_course"    # från fartyget vi går mot: ned under det, och sedan vidare
+PASSES_S = 240              # … så länge väntar vi nere medan det går förbi
+PLOT_WAIT_S = 150           # så länge väntar starpom på plottets första lösning innan han visar kontakten
+ICE_IDLE_S = 30 * 60        # under isen: ingen på väg till råken på så lång tid
+RETURN_S = 15               # kaptenen har tagit tillbaka befälet: så länge innan starpom påminner om uppdraget
 
 
 @dataclass(frozen=True)
@@ -119,6 +126,11 @@ class FirstMissionOfficer(Station):
         self.found = False                      # de kom efter rapporten
         self.leg_quality: Quality | None = None
         self.masts_s = 0
+        self.clear_t: int | None = None         # fartyget var på väg rakt över oss: vi gick undan
+        self.idle_t = 0                         # under isen: då vi senast var på väg mot råken
+        self.solved = False                     # det korta slutordet är sagt, medan de jagade oss
+        self.away = False                       # genomgången stannade när starpom fick befälet
+        self.back_t: int | None = None          # … och då kaptenen kom tillbaka
         self.alarm_t = -10**9                   # senaste larmet som är en fara, eller när kriget eller avtalet kom
 
     def attach(self, bus) -> None:
@@ -132,7 +144,10 @@ class FirstMissionOfficer(Station):
             self.reply_t = e.t
 
     def _on_report(self, e: ReportDelivered) -> None:
-        if e.report.alarm and e.report.type not in NO_DANGER or e.report.type in TURNED:
+        if e.report.type == COLLISION and self.target is not None and e.report.data.get("designation") == self.target \
+                and (self.step is not None or self.sent_t is not None):
+            self.clear_t = e.t
+        elif e.report.alarm and e.report.type not in NO_DANGER or e.report.type in TURNED:
             self.alarm_t = e.t
 
     def _on_photo(self, e: PhotoTaken) -> None:
@@ -183,7 +198,10 @@ class FirstMissionOfficer(Station):
         return any(r.t >= since and (r.ice if self.ice else r.contacts) for r in self.game.station(RadioStation).sent)
 
     def vetoes(self, order: str) -> bool:
-        """En sak i taget: tuberna laddas efter genomgången."""
+        """En sak i taget: tuberna laddas efter genomgången. Och frågan om uppdraget ställs, och står, bara när `ja` också ger det."""
+        if order == ORDER:
+            k = self.game.knowledge
+            return self.active or self.wanted or self._refusal() is not None or bool(k.order_tasks & TASKS) and self._ours() is None
         return self.step is not None and order.startswith("ladda ")
 
     # --- order ------------------------------------------------------------------
@@ -218,6 +236,7 @@ class FirstMissionOfficer(Station):
             elif why := self._refusal():
                 self.say("first.refused", {"why": why})
             else:
+                self.away, self.back_t = False, None
                 if self._trials().active:
                     self._trials()._stop("trial.ended")
                 if self._resumes():
@@ -235,19 +254,27 @@ class FirstMissionOfficer(Station):
             return why
         if self.game.station(FirstOfficer).in_command:
             return "command"
-        if self._trials().trouble(self.now - CALM_S, but=self._find() if self._ours() == FIRST else None, alarm_t=self.alarm_t, sure=True):
+        if self._warned() or self._trials().trouble(self.now - CALM_S, but=self._find() if self._ours() == FIRST else None,
+                                                    alarm_t=self.alarm_t, sure=True):
             return "trouble"
         if self.own.surfaced:
             return "surface"
         return None
 
+    def _warned(self) -> bool:
+        """Väntar ett larm på kaptenens svar just nu?"""
+        return self.game.active_suggestion() is not None and self.game.suggestion_alarm
+
     def offer(self) -> bool | None:
-        """Kan starpom fråga kaptenen nu (`HarborOfficer`)? None: inte alls, frågan stryks (en annan order gäller redan)."""
+        """Kan starpom fråga kaptenen nu (`HarborOfficer`)? None: inte alls, frågan stryks (en annan order gäller redan, eller staben
+        har inget lugnt uppdrag här nu: då får vi den vanliga ordern)."""
         from .passage import PassageStation
         if self.active or self.wanted or self.game.station(PassageStation).first_refusal() is not None \
                 or self.game.knowledge.order_tasks & TASKS:
             return None
-        return self._refusal() is None
+        if self._refusal() is not None:
+            return False
+        return self.game.station(PassageStation).first_ready() or None
 
     def _resumes(self) -> bool:
         """Gäller uppdraget redan, och är fartyget kvar? Då tar vi upp genomgången där vi är."""
@@ -262,21 +289,23 @@ class FirstMissionOfficer(Station):
         self.order, self.part, self.skipped, self.asked_t = None, "", (), -10**9
         self.target, self.wrong, self.leg_t, self.looks = None, (), None, 0
         self.sent_t = self.reply_t = self.photo = self.leg_quality = None
-        self.fast = self.loud = self.found = False
-        self.masts_s = 0
+        self.fast = self.loud = self.found = self.solved = self.away = False
+        self.clear_t = self.back_t = None
+        self.masts_s, self.idle_t = 0, self.now
         self.say("first.start", {"n": len(self.steps), "ice": self.ice})
 
     def _go(self, i: int) -> None:
         self.step, self.step_t = i, self.now
         self.order, self.part, self.skipped, self.asked_t = None, "", (), -10**9
 
-    def _stop(self, type: str, data: dict | None = None) -> None:
-        """Slut före slutet: en rad, och förslaget som stod gäller inte längre. Uppdraget gäller ännu."""
+    def _stop(self, type: str | None, data: dict | None = None) -> None:
+        """Slut före slutet: en rad (None: tyst), och förslaget som stod gäller inte längre. Uppdraget gäller ännu."""
         sug = self.game.active_suggestion()
         if sug is not None and self.order is not None and sug[0] == self.order:
             self.game.suggestion = None
         self.step, self.order, self.sent_t = None, None, None
-        self.say(type, data or {})
+        if type is not None:
+            self.say(type, data or {})
 
     def refused(self, why: str) -> None:
         """Staben kan inte ge uppdraget (`passage.py`)."""
@@ -289,16 +318,25 @@ class FirstMissionOfficer(Station):
             late = self.now - self.sent_t > AFTER_S
             if self.now % CHECK_S == 0 and not self._danger(self.now - (PAUSE_S if late else CALM_S)):
                 self._answered()
+            elif self.now % CHECK_S == 0 and not self.solved and not self._starpom_leads() and self._replied() is not None:
+                self.solved = True                  # de jagar oss, kanske länge: att det är löst får han veta nu
+                got = self._replied()
+                self.say("first.solved", {"good": self._good(got), "reply": got, "hunted": self.game.knowledge.hunted(self.now)})
             elif late and self.now - self.sent_t > 2 * AFTER_S:
                 self.sent_t = None
             return
         if self.step is None:
+            if self.away:
+                self._remind()
             if self.wanted and self._ours() is not None and START_S <= self.now - self.game.knowledge.order_tasks_t < 60:
                 self._begin()
             return
         if self._danger(self.begun_t):
             if self._sent():                        # uppdraget är gjort: undan först, och slutet sedan
                 self.sent_t, self.step, self.order, self.found = self.sent_t or self.now, None, None, True
+            elif self._starpom_leads() and not self._trouble(self.begun_t):
+                self._stop(None)                    # kaptenen är borta: påminn honom när han är tillbaka
+                self.away, self.back_t = True, None
             else:
                 self._stop("first.another_time")
             return
@@ -317,6 +355,8 @@ class FirstMissionOfficer(Station):
             self._stop("first.another_time")        # staben har gett en annan order
         elif self.now - self.begun_t > ALL_S and not self.ice or self.ice and self._nav().lead_late():
             self._stop("first.lost")
+        elif self.ice and self._idle():
+            self._stop("first.another_time")        # kaptenen vill inte dit nu
         elif self.now - self.step_t >= PAUSE_S:
             name = self.steps[self.step]
             if self.step + 1 < len(self.steps) and self._done(name, self.now - self.step_t):
@@ -326,7 +366,34 @@ class FirstMissionOfficer(Station):
 
     def _danger(self, since: int) -> bool:
         """Något som går före genomgången sedan `since`, eller starpom i befälet."""
-        return self._trials().trouble(since, but=self.target, alarm_t=self.alarm_t, sure=True) or self.game.station(FirstOfficer).in_command
+        return self._trouble(since) or self._starpom_leads()
+
+    def _trouble(self, since: int) -> bool:
+        return self._trials().trouble(since, but=self.target, alarm_t=self.alarm_t, sure=True)
+
+    def _starpom_leads(self) -> bool:
+        return self.game.station(FirstOfficer).in_command
+
+    def _idle(self) -> bool:
+        """Under isen: ingen är på väg till råken, för att kaptenen sagt nej till den, eller sedan länge."""
+        nav, name = self._nav(), self.steps[self.step]
+        if isinstance(nav.steer, Lead) or nav.vak is not None or self.own.surfaced and name != "israpport":
+            self.idle_t = self.now
+            return False
+        return self.now - self.idle_t >= ICE_IDLE_S or name == "väg" and "väg" in self.skipped and self.now - self.asked_t >= REMIND_S
+
+    def _remind(self) -> None:
+        """Kaptenen har varit borta (`starpom har befälet`, eller utloggad): är han tillbaka och uppdraget gäller säger starpom det, en gång."""
+        if self._starpom_leads():
+            self.back_t = None
+            return
+        if self.back_t is None:
+            self.back_t = self.now
+        if self._ours() is None or self._sent() or self.active or self.wanted:
+            self.away, self.back_t = False, None
+        elif self.now % CHECK_S == 0 and self.now - self.back_t >= RETURN_S and self.game.active_suggestion() is None and \
+                self.suggest(f"first_still{self.back_t}", "first.still", order=ORDER, cooldown=0, level=Level.LESSON):
+            self.away, self.back_t = False, None
 
     def _remember(self) -> None:
         s, name = self.own.state, self.steps[self.step]
@@ -345,21 +412,28 @@ class FirstMissionOfficer(Station):
             self.target, self.sent_t, self.reply_t, self.leg_t, self.photo = None, None, None, None, None
             self._go(1)
             return
-        got = self.reply_t is not None and (self.ice or FIRST not in k.order_tasks)
-        if got and self.now - self.reply_t >= PAUSE_S or self.now - self.sent_t >= REPLY_S:
+        if (got := self._replied()) is not None:
             minutes = max(1, round((self.now - self.begun_t) / 60))
             better = self._better(minutes)
             self.step = self.sent_t = None
-            self.say("first.done", {"good": self._good(), "better": better, "minutes": minutes, "reply": got, "ice": self.ice})
+            self.say("first.done", {"good": self._good(got), **({"solved": True} if self.solved else {}), "better": better, "minutes": minutes, "reply": got, "ice": self.ice})
 
-    def _good(self) -> str:
+    def _replied(self) -> bool | None:
+        """Har staben svarat på rapporten? None: inte än (eller den söker ett annat fartyg), och vi väntar."""
+        k = self.game.knowledge
+        if not self.ice and FIRST in k.order_tasks and k.order_tasks_t > self.sent_t:
+            return None
+        got = self.reply_t is not None and (self.ice or FIRST not in k.order_tasks)
+        return got if got and self.now - self.reply_t >= PAUSE_S or self.now - self.sent_t >= REPLY_S else None
+
+    def _good(self, replied: bool) -> str:
         if self.ice:
             return "is"
         if self.photo is not None and self.photo >= Quality.GOD:
             return "bild"
         if self.leg_t is not None and self.leg_quality is not None and self.leg_quality >= Quality.GOD:
             return "ben"
-        return "rapport" if self.fast or self.loud or self.found else "tyst"
+        return "tyst" if not (self.fast or self.loud or self.found) else "rapport" if replied else "sänt"
 
     def _better(self, minutes: int) -> str:
         if self.found:
@@ -368,6 +442,8 @@ class FirstMissionOfficer(Station):
             return "kavitation"
         if self.ice:
             return "själv"
+        if self.clear_t is not None:
+            return "undan"
         if self.fast:
             return "fart"
         if self.leg_t is None:
@@ -376,6 +452,11 @@ class FirstMissionOfficer(Station):
             pic = self.game.knowledge.periscope
             return "bild" if pic is None or pic.day else "natt"
         return "master" if self.masts_s > MASTS_S else "tid" if minutes > SLOW_MIN else "själv"
+
+    def put_back(self, advice: dict) -> None:
+        super().put_back(advice)
+        if advice["key"].startswith("first_still"):         # påminnelsen nådde aldrig fram
+            self.away = True
 
     # --- det vi vet om fartyget --------------------------------------------------------
     def _place_bearing(self) -> float | None:
@@ -500,7 +581,11 @@ class FirstMissionOfficer(Station):
     def _contact(self, t: int, d: dict) -> tuple[str, str | None, dict] | None:
         k, b = self.game.knowledge, self._place_bearing()
         if self.target is not None:
-            return "fråga", self.target, {**d, "bearing": k.tracks[self.target].last_bearing}
+            tr = k.tracks[self.target]
+            if tr.solution is None and self.now - max(tr.first_t, self.step_t) < PLOT_WAIT_S:
+                return None                     # `S-1` skulle bara ge "för få bäringar"
+            few = tr.solution is None
+            return "fråga", None if few else self.target, {**d, "bearing": tr.last_bearing, **({"few": True} if few else {})}
         if t >= GONE_S or b is None:
             self._stop("first.lost")
         elif t >= UNHEARD_S and self._nav().course_safe(c := round(b) % 360) and abs(angle_diff(c, self.own.state.ordered_course)) > COURSE_DEG:
@@ -538,6 +623,8 @@ class FirstMissionOfficer(Station):
         from .officer import OfficerStation
         from .periscope import PeriscopeWatch
         s, scope = self.own.state, self.game.station(PeriscopeWatch)
+        if self.clear_t is not None and self.now - self.clear_t < PASSES_S:
+            return "undan", None, d
         if s.ordered_depth > PERISCOPE_DEPTH:
             risk = self.game.mast_risk()
             if risk is not None and risk.why != "ship" and self.now - risk.t < SIGN_NEEDED_S:
@@ -600,7 +687,8 @@ PART_PHRASES = {
     "vänta": lambda d: f"Sonar lyssnar åt {fmt_course(d['bearing'])}, dit staben pekade. Det kan ta några minuter.",
     "vänd": lambda d: f"Vi hör den inte än. Akterut är vi nästan döva, så vi vänder fören mot platsen, {fmt_course(d['bearing'])}.",
     "fråga": lambda d: f"Där är den: {_about(d)}, bäring {fmt_course(d['bearing'])}. Bäringen säger riktningen, inte avståndet. "
-    f"Skriv {_about(d)} så säger plottet vad vi vet.",
+    + ("Plottet behöver höra den längre för att räkna ut det." if d.get("few") else f"Skriv {_about(d)} så säger plottet vad vi vet."),
+    "undan": lambda d: f"{_about(d)} går rakt över oss. Först ned under kölen på den; vi fortsätter när den gått förbi.",
     "ben": lambda d: "Nu girar vi och lyssnar från ett nytt håll. När bäringen ändras kan plottet räkna ut avståndet.",
     "kurs": lambda d: (f"{_about(d)} är cirka {nm(d['range'])} sjömil bort. " + (
         "Vi rättar kursen så att vi möts." if d.get("again") else "Nu vet vi nog för att gå och möta den. Vi siktar framför den, inte på den.")),
@@ -620,11 +708,13 @@ GOOD_PHRASES = {
     "ben": "Det gick bra: ni tog ett ben till, och därför visste vi var fartyget var innan vi gick upp.",
     "tyst": "Det gick bra: vi gick sakta hela vägen, och ingen verkar ha hört oss.",
     "rapport": "Det gick bra: staben fick svaret den ville ha.",
+    "sänt": "Det gick bra: ni fann fartyget, och rapporten är på väg till staben.",
     "is": "Det gick bra: upp genom isen är det svåraste vi gör.",
 }
 BETTER_PHRASES = {
     "kavitation": "Till nästa gång: propellern kaviterade ett tag, och det hörs långt. Saktare, eller djupare.",
     "sändning": "Till nästa gång: gå ned och lämna platsen så snart staben svarat. De kan pejla sändaren, och då kommer de hit.",
+    "undan": "Till nästa gång: håll en sjömil till fartyget, så går det förbi oss och inte över oss.",
     "fart": "Till nästa gång: gå saktare medan sonar lyssnar, fart 4 räcker.",
     "ben": "Till nästa gång: ta ett ben till innan vi går närmare, så vet plottet avståndet.",
     "bild": "Till nästa gång: två sjömil eller närmare ger en bättre bild.",
@@ -644,16 +734,19 @@ WHY_PHRASES = {
     "none": "staben har inget lugnt uppdrag här just nu. Vi tar den vanliga ordern så länge, och ni kan fråga igen senare",
 }
 PHRASES = {
-    "first.offer": lambda d: "Kapten, starpom. Staben har ett lugnt första uppdrag, och jag går igenom det med er, ett steg i taget. "
-    "Det tar ungefär en halvtimme. Svara ja eller nej; `första uppdraget` startar det senare också.",
+    "first.offer": lambda d: "Kapten, starpom. Jag kan be staben om ett lugnt första uppdrag, och jag går igenom det med er, ett steg i taget. "
+    f"Det tar {'en timme eller mer, för vi ska gå under isen' if d.get('ice') else 'ungefär en halvtimme'}. Svara ja eller nej; `första uppdraget` startar det senare också.",
     "first.ack": lambda d: "Bra, kapten. Jag ber staben om det. Ordern kommer på radion.",
     "first.start": lambda d: ("Då börjar vi. Staben vill veta hur isen är: vi ska dit, upp genom en råk, och rapportera." if d["ice"] else
                               "Då börjar vi. Staben vill veta vad det är för ett fartyg: vi ska höra det, hitta det, se det och rapportera.")
     + f" {d['n']} steg. Jag säger varför och föreslår ordern: svara ja, eller skriv den själv.",
     "first.step": lambda d: ("Jag säger det igen. " if d.get("again") and d["part"] not in ("kurs", "titt") else "")
     + PART_PHRASES["upp_is" if d["part"] == "upp" and d["of"] == len(ICE_STEPS) else d["part"]](d) + f" (Första uppdraget, {d['n']} av {d['of']}.)",
-    "first.done": lambda d: ("" if d["reply"] else "Rapporten är sänd. Staben svarar vid nästa sambandstillfälle. ")
+    "first.done": lambda d: f"Nu är det lugnt igen, kapten. {BETTER_PHRASES[d['better']]}" if d.get("solved") else ("" if d["reply"] else "Rapporten är sänd. Staben svarar vid nästa sambandstillfälle. ")
     + f"Det var ert första uppdrag, kapten. {GOOD_PHRASES[d['good']]} {BETTER_PHRASES[d['better']]}",
+    "first.solved": lambda d: ("Uppdraget är löst, kapten. " if d["reply"] else "Rapporten är sänd, kapten; staben svarar senare. ") + f"{GOOD_PHRASES[d['good']]} "
+    + ("De har nog pejlat sändaren, så nu ska vi bort härifrån. " if d["hunted"] else "") + "Resten tar vi när det är lugnt.",
+    "first.still": lambda d: "Kapten, starpom. Det första uppdraget gäller ännu. Svara ja, eller skriv `första uppdraget`, så fortsätter vi.",
     "first.ended": lambda d: "Uppfattat, jag tiger. Uppdraget gäller ännu. Skriv `första uppdraget` så hjälper jag till igen.",
     "first.another_time": lambda d: "Vi tar genomgången en annan gång, kapten. Skriv `första uppdraget` när det är lugnt.",
     "first.lost": lambda d: "Den här gången kom vi inte ända fram, kapten. Det händer alla. Skriv `första uppdraget` så försöker vi igen.",
@@ -664,6 +757,7 @@ phrases.register(PHRASES)
 
 RU_PARTS = {
     "fart": "Сначала слушаем. Нужен малый ход.", "vänta": "Акустик слушает.", "vänd": "Цели не слышно. Повернём на неё.",
+    "undan": "Цель идёт прямо на нас. Уходим под неё.",
     "fråga": "Есть контакт. Пеленг известен, дистанция пока нет.", "ben": "Ложимся на новый курс, чтобы определить дистанцию.",
     "kurs": "Идём на сближение.", "upp": "Предлагаю всплыть под перископ.", "titt": "Предлагаю взгляд в перископ.",
     "foto": "Предлагаю сделать снимок.", "sänd": "Предлагаю передать донесение.", "väg": "Идём подо льдом к заданному месту.",
@@ -675,6 +769,8 @@ RU_PHRASES = {
     "first.start": lambda d: "Начинаем первое задание.",
     "first.step": lambda d: RU_PARTS["upp_is" if d["part"] == "upp" and d["of"] == len(ICE_STEPS) else d["part"]],
     "first.done": lambda d: f"{R.CAPTAIN}, первое задание выполнено. Хорошая работа.",
+    "first.solved": lambda d: f"{R.CAPTAIN}, задание выполнено. Остальное потом.",
+    "first.still": lambda d: f"{R.CAPTAIN}, старпом. Первое задание остаётся в силе. Продолжим?",
     "first.ended": lambda d: "Есть. Задание остаётся в силе.",
     "first.another_time": lambda d: "Продолжим в другой раз, товарищ командир.",
     "first.lost": lambda d: f"{R.CAPTAIN}, на этот раз не получилось. Попробуем ещё раз.",
