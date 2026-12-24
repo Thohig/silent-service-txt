@@ -1,0 +1,25 @@
+| hav, skede | | båttimmar | rapporter | lägesbilder | hörda av kaptenerna | bevis (lugnande) | krig | högsta beredskap (median) | slut |
+| nord3, fred | utan | 32 | 14 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 1.21 | {'pågår': 4} |
+| nord3, fred | med | 32 | 14 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 1.21 | {'pågår': 4} |
+| nord3, kris | utan | 32 | 14 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 2.18 | {'pågår': 4} |
+| nord3, kris | med | 32 | 14 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 2.18 | {'pågår': 4} |
+| nord3, krig | utan | 32 | 13 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 4 av 4 | 2.67 | {'pågår': 4} |
+| nord3, krig | med | 32 | 13 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 4 av 4 | 2.67 | {'pågår': 4} |
+| norska, fred | utan | 32 | 21 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 2.02 | {'pågår': 4} |
+| norska, fred | med | 32 | 21 | 2 | 1 (av 1 av 4 båtar) | 0 (0) | 0 av 4 | 2.02 | {'pågår': 4} |
+| norska, kris | utan | 32 | 24 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 3.72 | {'pågår': 4} |
+| norska, kris | med | 32 | 24 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 3.72 | {'pågår': 4} |
+| norska, krig | utan | 32 | 25 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 4 av 4 | 3.63 | {'pågår': 4} |
+| norska, krig | med | 32 | 25 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 4 av 4 | 3.63 | {'pågår': 4} |
+| clyde, fred | utan | 32 | 24 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 1.76 | {'pågår': 4} |
+| clyde, fred | med | 32 | 24 | 0 | 0 (av 0 av 4 båtar) | 4 (0) | 0 av 4 | 1.76 | {'pågår': 4} |
+| clyde, kris | utan | 32 | 27 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 2.49 | {'pågår': 4} |
+| clyde, kris | med | 32 | 27 | 0 | 0 (av 0 av 4 båtar) | 4 (0) | 0 av 4 | 2.49 | {'pågår': 4} |
+| clyde, krig | utan | 32 | 25 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 4 av 4 | 2.98 | {'pågår': 4} |
+| clyde, krig | med | 32 | 25 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 4 av 4 | 2.98 | {'pågår': 4} |
+| karibien, fred | utan | 32 | 25 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 2.36 | {'pågår': 4} |
+| karibien, fred | med | 32 | 25 | 1 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 2.36 | {'pågår': 4} |
+| karibien, kris | utan | 32 | 21 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 2.88 | {'pågår': 4} |
+| karibien, kris | med | 32 | 21 | 1 | 0 (av 0 av 4 båtar) | 0 (0) | 0 av 4 | 2.88 | {'pågår': 4} |
+| karibien, krig | utan | 32 | 23 | 0 | 0 (av 0 av 4 båtar) | 0 (0) | 4 av 4 | 2.88 | {'pågår': 4} |
+| karibien, krig | med | 32 | 23 | 1 | 0 (av 0 av 4 båtar) | 0 (0) | 4 av 4 | 2.88 | {'pågår': 4} |
