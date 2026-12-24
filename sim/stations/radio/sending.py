@@ -508,12 +508,19 @@ class SendingMixin:
                          {"now": True, "designation": best[0], "seconds": full.duration_s,
                           "risk": risk, **kind, **word}, order="sänd rapport", cooldown=REPORT_SUGGEST_S, quality=q,
                          level=Level.MISSION)
-        else:
+        elif not self._iced_over():
             self.suggest("task_report_up", "radio.suggest.task_report",
                          {"now": False, "designation": best[0], **kind, **word}, order="periskopdjup",
                          cooldown=REPORT_SUGGEST_S, quality=best[1], level=Level.MISSION, needed=True,
                          about="" if kept or self.scouting() and self.game.driven_lately() else best[0],
                          follows=EVASIONS)       # jakten är över och tyst: undanmanövern är klar
+
+    def _iced_over(self) -> bool:
+        """Är det is vi inte kan bryta ovanför, enligt navigatörens isekolod? Då kommer masterna inte upp: vägen är `vak`
+        (`radio.prewarn_ice`). Radion bad om periskopdjup två minuter efter att vi stött i isen, och igen."""
+        nav = self._nav()
+        ice = nav.icemap.latest(self.now) if nav is not None else None
+        return ice is not None and not ice.usable
 
     def _lights_sent(self) -> bool:
         """Har vi sedan ordern sänt en rapport som staben godtar: fyrarna, och läget vid platsen (rapportens, som staben räknar)?"""
@@ -616,7 +623,7 @@ class SendingMixin:
                                  **({"position": True} if position_only else {})},
                                 order="sänd kort rapport" if use_short else "sänd rapport",
                                 cooldown=REPORT_SUGGEST_S, quality=q)
-        elif st.depth > ANTENNA_DEPTH + 0.5 and k.air_close_t is not None and k.air_close_t >= w0 \
+        elif st.depth > ANTENNA_DEPTH + 0.5 and not self._iced_over() and k.air_close_t is not None and k.air_close_t >= w0 \
                 and not air_recent \
                 and w0 + self.window_len - self.now >= AIR_LEFT_S:
             # flyget drev ned oss under fönstret: gå upp och se om det gått
@@ -624,7 +631,7 @@ class SendingMixin:
                             {"minutes": round((self.now - k.air_close_t) / 60),
                              "close": self.game.clock_str(w0 + self.window_len)[:5]},
                             order="periskopdjup", cooldown=REPORT_SUGGEST_S)
-        elif st.depth <= VLF_DEPTH + 0.5 and not air_recent and any(
+        elif st.depth <= VLF_DEPTH + 0.5 and not air_recent and not self._iced_over() and any(
                 i in self._handled for i, w in enumerate(self.windows) if w == w0):
             self._advise(i, "report_depth", "radio.suggest.report", {"now": False},
                             order="periskopdjup", cooldown=REPORT_SUGGEST_S)

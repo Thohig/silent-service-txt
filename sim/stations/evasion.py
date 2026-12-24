@@ -29,6 +29,7 @@ class EvasionMixin:
     _call_seen: int = -10**9            # sonars senaste signal som vakthavande gett ett råd för
     _shake_depth: tuple[int, float | None] = (-10**9, None)     # det senaste rådets djup, och när det gavs
 
+    _shake_order: str = ""              # det senaste rådets order
     _shake_ran: bool = True             # sade det senaste rådet något om farten?
     _shake_decoy: bool = False          # tog det senaste rådet med skenmålet?
 
@@ -56,10 +57,12 @@ class EvasionMixin:
         if decoy := self._decoy():
             order, data = f"{order}, skenmål", {**data, "decoy": True}
         charges = fresh and cause == "charges"
+        if not charges and not slow and order == self._shake_order and now - last < RUN_COOLDOWN_S:
+            return              # samma råd, och kaptenen valde något annat: igen först när laddningarna faller, eller efter en stund
         if self.suggest("shake_run" if run_now else "shake_slow" if slow else "shake_charges" if charges else "shake_ping" if fresh else "shake", "off.suggest.shake", data,
                         order=order, alarm=fresh or run_now or slow, level=Level.ESCAPE,
                         cooldown=CHARGES_COOLDOWN_S if charges else SLOW_COOLDOWN_S if slow else PING_COOLDOWN_S if fresh else RUN_COOLDOWN_S):
-            self._call_seen = t
+            self._call_seen, self._shake_order = t, order
             self._shake_depth = (now, data["depth"])
             self._shake_ran = "speed" in data
             self._shake_decoy = decoy

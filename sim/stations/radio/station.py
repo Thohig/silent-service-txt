@@ -339,6 +339,12 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         except KeyError:
             return None
 
+    def _measuring_lead(self, end: int) -> bool:
+        """Mäter navigatören en öppning just nu? Han säger om masterna får plats: radions "periskopdjup" kom, och 38 sekunder senare hans
+        "för smal, djup 60". Hinner det inte längre vänta (tiden stänger) säger radion till ändå."""
+        nav = self._nav()
+        return nav is not None and nav.vak is not None and end - self.now > CLOSING_WARN_S
+
     def _ice_route(self) -> tuple[bool, dict]:
         """Är det is ovanför (enligt navigatörens isekolod), och finns en öppning att gå till?"""
         nav = self._nav()
@@ -729,7 +735,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 self.hq.window_closed(reported=self._reported_t >= w0)
             if i in self._handled:
                 continue
-            if now >= w0 - PREWARN_S and i not in self._prewarned:
+            if now >= w0 - PREWARN_S and i not in self._prewarned and not self._measuring_lead(w0 + self.window_len):
                 self._prewarned.add(i)
                 d = {"clock": self.game.clock_str(w0)[:5]}
                 ice, opening = self._ice_route()

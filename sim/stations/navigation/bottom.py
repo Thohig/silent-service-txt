@@ -55,6 +55,8 @@ GUARD_SIGMA_NM = 0.25       # och bestickets osäkerhet, men inte mer: annars st
 WRECK_FIX_NM = 0.8          # ett vrak på kortet så nära besticket: det är det vi lodade
 WRECK_FIX_SIGMA_NM = 0.05
 WRECK_SUGGEST_NM = 2.0      # jagade: ett vrak på kortet så nära föreslås att gömma sig vid
+WRECK_ON_WAY_DEG = 20.0      # beordrad kurs så nära den mot vraket: vi går redan dit
+ONE_TURN_S = 120             # två varningar om samma grund så tätt: samma gir
 WRECK_AT_NM = 0.1           # framme vid vraket: botten
 
 
@@ -112,6 +114,7 @@ class BottomMixin:
     _lay: bool = False                          # låg vi på botten förra sekunden
     _lifted_t: int = -1                         # när vi lättade från botten utan fart (`_lifted_watch`)
     _halted_t: int = -1                         # … eller när båten annars blev utan fart utan att kaptenen bett om det
+    _shoal_turned: tuple[int, float] = (-10**9, 0.0)     # senaste giren för ett grund: (när, kursen) (`_land_watch`)
     _off_bottom_t: int = -10**9                 # när vi senast lättade från botten (`_unstick_watch`)
     _stay_down_course: float | None = None      # kursen då: girar kaptenen gäller de vanliga varningarna
 
@@ -447,6 +450,9 @@ class BottomMixin:
                      if wp.source == "kortet" and (wp.x, wp.y) == (w.x, w.y)), None)
         if name is None or not self.path_clear(w.x, w.y):
             return None
+        if self.heading_for is not None and self.heading_for[0] == name and self.ship.ordered_speed > 0 and \
+                abs(angle_diff(self.ship.ordered_course, bearing_to(self.est_x, self.est_y, w.x, w.y))) < WRECK_ON_WAY_DEG:
+            return None                 # vi är redan på väg dit
         return Proposal(2, "wreck", "nav.suggest.wreck", f"kurs mot {name}",
                         {"range": r, "course": bearing_to(self.est_x, self.est_y, w.x, w.y), "depth": depth},
                         quality=self._shoal_quality(), cooldown=1200, level=Level.ESCAPE)
@@ -537,10 +543,11 @@ class BottomMixin:
         if turn is not None:
             # hellre en gir än upp på periskopdjup för en bank (clyde-in frö 11: "djup 18" för 40 m
             # framåt, fartygsradarn "mycket stark" och ned igen en minut senare)
-            self.suggest("shoal_turn", "nav.suggest.shoal_turn",
-                         {"shoal": round(shoal, -1), "dist": dist, "depth": limit, "course": turn},
-                         order=f"kurs {fmt_course(turn)}", cooldown=300, quality=self._shoal_quality(),
-                         alarm=dist * 60 / max(s.speed, 0.5) < 3, level=Level.SAVE)
+            if self.suggest("shoal_turn", "nav.suggest.shoal_turn",
+                            {"shoal": round(shoal, -1), "dist": dist, "depth": limit, "course": turn},
+                            order=f"kurs {fmt_course(turn)}", cooldown=300, quality=self._shoal_quality(),
+                            alarm=dist * 60 / max(s.speed, 0.5) < 3, level=Level.SAVE):
+                self._shoal_turned = (self.now, turn)
             return
         minutes = dist * 60 / max(s.speed, 0.5)
         self.suggest("shoal", "nav.suggest.shoal",
@@ -628,6 +635,9 @@ class BottomMixin:
         if not options:
             return True
         best = max(options, key=lambda o: o[1])
+        t, turn = self._shoal_turned
+        if self.now - t <= ONE_TURN_S and (way := self.chart_ahead(turn)) is not None and way[0] >= LAND_CLEAR_M:
+            best = (turn, way[0])           # giren vi nyss föreslog går klar också här: inte åt andra hållet en minut senare
         if best[1] < ahead[0] + 10:
             return True                     # ingen kurs är bättre: säg inget nytt
         minutes = ahead[1] * 60 / max(s.speed, 0.5)

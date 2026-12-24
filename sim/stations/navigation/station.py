@@ -284,6 +284,10 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                       "speed": TASK_TRANSIT_KN if transit else None, **({"slow": STILL_KN} if still else {})},
                      order=order, cooldown=cooldown, level=Level.MISSION, follows="nav.suggest.task")
 
+    def _freight_course_due(self) -> bool:
+        from ..officer import OfficerStation
+        return self.game.station(OfficerStation).freight_course_due()
+
     def _task_dive_watch(self) -> None:
         """Under kölarna på väg till uppgiften: nu kursen och farten."""
         k, name = self.game.knowledge, self._task_dive
@@ -848,7 +852,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 out.append(Proposal(4, "idle_fix_vak", "nav.suggest.fix_vak", "vak",
                                     {"sigma": sigma, **self.opening_data(o)},
                                     quality=o.quality(self.now), level=Level.LEARN))
-        elif not held and sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else self._idle_fix_sigma()) \
+        elif not held and sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else self._idle_fix_sigma()) and not self._record_near() \
                 and "fix" not in self.tasks and self.lights_expected() is not False:
             if s.depth <= PERISCOPE_DEPTH and s.speed <= 7:
                 out.append(Proposal(4, "idle_fix_now", "nav.suggest.fix_now", "fix",
@@ -859,7 +863,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                                     {"sigma": sigma}, cooldown=1800, level=Level.LEARN))
         if self.game.escape_nm is None and not self.crossing() and self._quiet_contact_picture() \
                 and self.now - self.course_set_t >= SEARCH_LEG_S \
-                and self.vak is None and self.goal is None and s.ordered_speed > 0:
+                and self.vak is None and self.goal is None and s.ordered_speed > 0 and not self._freight_course_due():
             # gir 90° åt den sida som pekar mest mot kvadratens mitt
             size = self.area_nm
             to_mid = bearing_to(self.est_x, self.est_y, size / 2, size / 2)
@@ -1058,7 +1062,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                          cooldown=1800, level=Level.LEARN)
         elif sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else 1.0) and s.depth > PERISCOPE_DEPTH:
             must = self.fix_must()
-            if self.suggest("fix", "nav.suggest.fix", {"sigma": sigma, **({"must": must} if must else {})}, order="periskopdjup",
+            if (must or not self._record_near()) and self.suggest("fix", "nav.suggest.fix", {"sigma": sigma, **({"must": must} if must else {})}, order="periskopdjup",
                             cooldown=1800, level=Level.LEARN, needed=must is not None):
                 self._must_fix_t = self.now if must else None
         size = self.area_nm

@@ -852,6 +852,15 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
                              follows="nav.suggest.fix" if self._nav().fix_taken() else "")
         self.game.bus.publish(AirRadarHeard(self.now, strongest))
 
+    def _radar_depth(self) -> int:
+        """Ned för radarn: 60 meter, men 40 när sonar har målet staben vill ha inspelat. Där syns inget av oss, och under skiktet
+        hörs det för svagt för bandet (Clyde: ned till 60, och åtta sekunder senare upp till 40)."""
+        from .recording import LISTEN_DEPTH_M, RECORD_CLASS
+        k = self.game.knowledge
+        wanted = "inspelning" in k.order_tasks and not k.hunted(self.now) and any(
+            t.held and RECORD_CLASS in t.classification and t.designation not in k.recorded for t in k.tracks.values())
+        return LISTEN_DEPTH_M if wanted else 60
+
     def _surface_ships(self):
         return [v for v in above_water(self.world, self.own) if v.side != "own" and v.is_ship and not v.sunk]
 
@@ -948,7 +957,7 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
                     masts = self.own.masts_up(self.now) or st.depth < PERISCOPE_DEPTH - 4
                     self.say("off.esm", {"bearing": b, "strength": strength, "masts": masts}, kind="contact",
                              alarm=strength == "mycket stark")
-                if strength == "mycket stark" and (d := self.down_depth(60)) is not None and \
+                if strength == "mycket stark" and (d := self.down_depth(self._radar_depth())) is not None and \
                         self._suggested.get("down_air", -10**9) < self.now - 5 and \
                         not self._nav().fix_first() and not (self.own.surfaced and self.game.knowledge.followed(self.now)):
                     # (följer de oss i ytläge utan att skjuta är radarn ingen nyhet)
