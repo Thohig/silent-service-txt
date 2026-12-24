@@ -86,13 +86,13 @@ export async function fejk(page, ta, lage = laget()) {
 export const vanta = (ms) => new Promise((r) => setTimeout(r, ms));
 export const loggen = (page) => page.locator("section.logg .remsa > .rad").allTextContents();
 
-/** En ledning till en riktig server som kan klippas (bryt, laga) eller frysas (tyst utan att stängas); nya går fram. */
-export async function ledning(till) {
+/** fran: den egna adressen (127.0.0.n), för servern räknar anslutningar per adress. En ledning till en riktig server som kan klippas (bryt, laga) eller frysas (tyst utan att stängas); nya går fram. */
+export async function ledning(till, fran = undefined) {
   const par = new Set();
   let bruten = false, frusen = false;
   const srv = net.createServer((a) => {
     if (bruten) return a.destroy();
-    const b = net.connect(till, "127.0.0.1"), p = { a, b };
+    const b = net.connect({ port: till, host: "127.0.0.1", localAddress: fran }), p = { a, b };
     par.add(p);
     a.pipe(b); b.pipe(a);
     for (const [x, y] of [[a, b], [b, a]]) { x.on("error", () => {}); x.on("close", () => { y.destroy(); par.delete(p); }); }

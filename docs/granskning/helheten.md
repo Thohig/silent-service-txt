@@ -60,3 +60,56 @@ arbetsträd med koden som ska prövas: `cd <trädet>; K114_KOD=$PWD .venv/bin/py
 - **Orsak:** `\d` i orderna tar alla skrifters siffror, `desig` (`sim/orders.py:121`) bara 0–9, och `int("")` kastar.
 - **Rättelse:** `[0-9]` i `desig`s motsvarighet i orderna, eller `NFKC` och samma teckenklass på båda ställena.
 - **Utläggning 8:** nej.
+
+### S5. På botten före vilan, svävande efteråt (stort)
+- **Spelaren märker:** han lägger båten på botten och loggar ut. Tillbaka säger starpom "Jag har flyttat båten 1,0 sjömil i kurs 045,
+  undan från andra fartyg", fast det närmaste var 14 sjömil bort. Båten räknas som på botten men hänger på 169 m över 199 m vatten,
+  och behåller skyddet mot aktiv sonar.
+- **Återskapa:** `delar_vila.py fall=botten vila=1200 hav=karibien fro=3 skede=fred` (och `fro=1` i krig): ordern `botten`, 20 min vila.
+- **Orsak:** `Sea._clear` (`sim/sea.py:251`) kräver vatten under kölen, så en båt på botten flyttas vid varje väckning; `wake`
+  (`sim/sea.py:163`) nollställer inte `on_bottom`, och `sim/seabed.py:775` prövar då inte botten igen. Skälet i
+  `stations/starpom.py:299` sägs också när bara djupet var orsaken.
+- **Rättelse:** inget djupkrav när `on_bottom` är sant; måste båten flyttas för ett fartyg, nollställ `on_bottom`, `bottom_contact` och `settle`.
+- **Utläggning 8:** ja.
+
+### S6. "Bara fara" i hytten: kriget ringer inte (stort)
+- **Spelaren märker:** med `direktiv ring fara` och tiden på 60× bryter kriget ut, och det blir en lampa och en lapp. Tiden går vidare
+  i 60×. Efter avtalet avslår starpom kursen hem gång på gång om ett mål är valt i `tid till målet`.
+- **Återskapa:** `delar_vandning.py lage=fara hav=karibien fro=1` (och `hav=norska fro=2`): takten är 60 efter 1 884 s i spelet, telefonen
+  `lamp`. Avtalet: `delar_vandning.py till=avtal lage=målfara s=1500 fro=1` (och 2). I passen: `delar_passkrig.py`.
+- **Orsak:** `ALWAYS_RINGS` (`sim/stations/directives.py:89`) har bara `time` och `window`; avslaget kommer ur `_steers_against`.
+- **Rättelse:** vändpunkten (`WorldTheatre.urgent`) och hemkallelsen ringer alltid, och hemkallelsen avslutar `tid till målet`.
+- **Utläggning 8:** ja.
+
+### L3. Uppdraget räknas som löst när en annan båt sänkte målet (litet, nära stort)
+- **Spelaren märker:** han har inte skjutit, men slutrapporten säger "konvoj 1: sänkt" (4 fartyg, 52 000 ton) bredvid "sänkt: 0", och de
+  andra haven får veta att hans båt "löste ett uppdrag".
+- **Återskapa:** `delar_kredit.py fro=1` (och 2), karibien i krig: B-130 sänker konvojen 12 sjömil från B-59.
+- **Orsak:** `_judge_for` och `_resolve_for` (`sim/campaign.py:1247`, `:1295`) läser `v.sunk`, inte `mission["sunk_by"]`.
+- **Rättelse:** "sänkt" bara med minst en egen träff, annars ett neutralt utfall utan nyhet; räkna bara egna ton. Utläggning 9.
+
+### L4. "Oupptäckta" fast facit säger att vi hittades (litet)
+- **Återskapa:** `delar_slutet.py fall=hem_funnen hav=norska fro=3 skede=kris` (och karibien frö 2 i fred): "…i undervattensläge
+  oupptäckta", och raden under "En jagare fick eko på B-98 med sin sonar, på 1,2 sjömil".
+- **Orsak:** texten i `sim/scenario/varld.py:254`; `PatrolGoal` (`sim/goals.py:374`) kräver bara att ingen har oss just då.
+- **Rättelse:** stryk ordet; facit säger "Fienden fann er aldrig" när det är sant. En textändring, gärna i utläggning 8.
+
+### L5. En kollision kallas "rammad", och tiden ute kallas "går hem" (litet)
+- **Återskapa:** `delar_slutet.py fall=krock hav=clyde fro=1` (en trålare: orsaken "rammad", raden "kolliderade med en fiskebåt") och
+  `fall=tid hav=clyde fro=1` ("Staben stryker båten ur sina planer" under rubriken "B-2 går hem").
+- **Orsak:** `sim/ownship.py:656` och `STRUCK["kollision"]`, respektive `HEAD["patrol_end"]`, i `sim/facit.py`.
+- **Rättelse:** "kollision" när ingen fiende rammade; rubriken "Patrulltiden är ute". Utläggning 9.
+
+### L6. Rundturen går vidare när kriget bryter ut (litet)
+- **Återskapa:** `delar_vandning.py hav=nord3 fro=3 lage=rundtur,manöverprov s=420 allt=1 n=60`: "Det är krig …", och 97 s senare "Ska vi gå
+  vidare till sjökortet, kapten?".
+- **Orsak:** `trouble` (`sim/stations/maneuver_trial.py:135`) känner inte till vändpunkten. **Rättelse:** räkna den dit. Utläggning 9.
+
+### L7. Skottet före angreppet räknas som självförsvar (litet)
+- **Återskapa:** `delar_tippning.py` (karibien frö 1) och `hav=norska fro=2`, raden "skottet FÖRE angreppet".
+- **Orsak:** `_defence` (`sim/epok.py`) prövar `launch_t - hit <= DEFENCE_S`, som är sant också när skillnaden är negativ.
+- **Rättelse:** `0 <= …`. Sällsynt: skott och angrepp inom samma steg (10 s). Utläggning 9.
+
+### L8. Uppdragets tidsgräns löper under vilan (litet, kan vara meningen)
+- **Återskapa:** `delar_kredit.py slag=foto skede=fred vila=22000 fro=2` (och 3): "missad" 30 s efter väckningen.
+- **Orsak:** `sim/campaign.py:1291` räknar från `told_t`. **Rättelse:** skjut fram `told_t` med vilan, eller låt starpom säga det.
