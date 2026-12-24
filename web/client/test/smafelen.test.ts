@@ -2,7 +2,7 @@
 // Klientens småfel ur granskningen av helheten (L9, docs/uppdrag/smafelen.md): ett prov per rättelse.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Report, StatusSnapshot } from "../src/kontrakt";
 import { Mobilskarm } from "../src/mobil/skarm";
 import { Spelskarm } from "../src/skarm";
@@ -52,5 +52,22 @@ describe("talet i en ny värld", () => {
     expect(tal.onskad(r, s(7 * 86400 + 60))).toBe(false);
     skarm.hello(spel);
     expect(tal.onskad(r, s(60))).toBe(true);
+  });
+});
+
+describe("skärmen som tas bort", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it.each([["datorn", Spelskarm], ["mobilen", Mobilskarm]] as const)("lämnar inga lyssnare hos webbläsaren: %s", (_, Skarm) => {
+    const kvar = new Set<unknown>();
+    const mal = (egna: object) => ({ ...egna,
+      addEventListener: (_t: string, l: unknown) => { kvar.add(l); }, removeEventListener: (_t: string, l: unknown) => { kvar.delete(l); } });
+    vi.stubGlobal("matchMedia", () => mal({ matches: true }));
+    vi.stubGlobal("visualViewport", mal({ scale: 1, height: 800, offsetTop: 0 }));
+    const { skarm } = spela(Skarm);
+    skarm.oppna("sonar");
+    expect(kvar.size).toBeGreaterThan(0);
+    skarm.stoppa();
+    expect(kvar.size).toBe(0);
   });
 });

@@ -41,7 +41,7 @@ export type Fliknamn = Flikknapp | keyof typeof UNDER;
 const VYFLIK: Record<string, Fliknamn> = { "översikt": "laget", central: "centralen", logg: "laget", instrument: "styr",
   "sjökort": "karta", avdelningarna: "rummen", hytt: "hytten", utsikt: "utsikt", sonar: "sonar", "ubåt": "ubat", [VARLDSKARTAN]: "varldskarta" };
 
-interface Flik { el: HTMLElement; visa(spel: Spel): void; lamna(): void }
+interface Flik { el: HTMLElement; visa(spel: Spel): void; lamna(): void; slut?(): void }
 
 export class Mobilskarm extends Spelskarm {
   readonly topp = el("header", "topp");
@@ -113,9 +113,12 @@ export class Mobilskarm extends Spelskarm {
     this.el.replaceChildren(this.topp, this.yta, this.sistaRad, this.fraga.el, this.flikrad, this.fjarrknapp);
     this.byt("laget");
     // sidan mäts först när den står på plats
-    const folj = foljYtan(this.el);
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(folj);
+    const ytan = foljYtan(this.el);
+    this.slutaFolja = ytan.sluta;
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(ytan.stall);
   }
+
+  private slutaFolja: () => void;
 
   private itornet = false;
   /** Fliken världskartan öppnades från. */
@@ -162,6 +165,9 @@ export class Mobilskarm extends Spelskarm {
 
   override stoppa(): void {
     this.flikar[this.flik].lamna();
+    this.slutaFolja();
+    for (const f of Object.values(this.flikar)) f.slut?.();
+    this.slappMinnet();
   }
 
   override lamnaKnapp(knapp: HTMLElement): void {

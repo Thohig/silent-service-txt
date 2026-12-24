@@ -66,8 +66,10 @@ export class Sonar implements Vy {
       this.observator = new ResizeObserver(() => this.rita());
       this.observator.observe(this.skarm);
     }
-    vidUpplosning(() => { if (this.el.isConnected) this.rita(); });
+    this.slut = vidUpplosning(() => { if (this.el.isConnected) this.rita(); });
   }
+
+  readonly slut: () => void;
 
   get fonsterS(): number { return FONSTER_S[this.fonster]!; }
   get vridning(): number { return this.vrid; }

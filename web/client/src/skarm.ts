@@ -221,6 +221,13 @@ export class Spelskarm {
   stoppa(): void {
     this.vy?.lamna?.();
     this.fjarr?.stopp();
+    this.slappMinnet();
+  }
+
+  /** Det webbläsaren håller i åt skärmen släpps: annars ligger varje spelskärm kvar i minnet så länge sidan är öppen. */
+  protected slappMinnet(): void {
+    this.oversikt.sonar.slut();
+    for (const v of this.vyer.values()) v.slut?.();
   }
 
   /** Vyn världskartan öppnades från (null: översikten), och tillbaka dit; true om kartan stod framme (V3). */

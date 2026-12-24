@@ -41,12 +41,16 @@ export function dpr(): number {
   return typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1;
 }
 
-/** Kör `rita` när upplösningen byts (fönstret flyttas till en annan skärm, sidan zoomas). */
-export function vidUpplosning(rita: () => void): void {
-  if (typeof matchMedia !== "function") return;
+/** Kör `rita` när upplösningen byts (fönstret flyttas till en annan skärm, sidan zoomas). Returnerar det som slutar lyssna:
+ *  webbläsaren håller annars kvar det som ritas så länge sidan är öppen. */
+export function vidUpplosning(rita: () => void): () => void {
+  if (typeof matchMedia !== "function") return () => {};
+  let m: MediaQueryList;
+  const bytt = () => { rita(); lyssna(); };
   const lyssna = () => {
-    const m = matchMedia(`(resolution: ${dpr()}dppx)`);
-    m.addEventListener?.("change", () => { rita(); lyssna(); }, { once: true });
+    m = matchMedia(`(resolution: ${dpr()}dppx)`);
+    m.addEventListener?.("change", bytt, { once: true });
   };
   lyssna();
+  return () => m.removeEventListener?.("change", bytt);
 }
