@@ -1008,14 +1008,16 @@ reglerna ställdes in (2026-12-24, åtta frön per ruta: små skillnader säger 
 | | ja och ja | ja och medbåt | ja och en som loggar ut | ensam, vanligt uppdrag |
 |---|---|---|---|---|
 | vakten (fred, ja-boten) | 8 | 8 | 8 | – |
-| avledningen (krig, ja-boten) | 1 (3 utan mål) | 2 (3 utan mål) | 1 (3 utan mål) | 2 |
+| avledningen (krig, ja-boten) | 2 | 3 | 2 | 2 |
+| avledningen i Norska havet (krig, ja-boten) | 5 | 4 | 7 | 3 (2 utan mål, 1 förlust) |
 | konvojen (krig, verktygsboten) | 1 | 0 | 0 | 0 |
 
 - **Vakten** fungerar: med två båtar klarades båda posterna i alla spel, och den som blir ensam klarar sin.
-- **Avledningen** syns inte hjälpa: 4 av 12 avgjorda är lösta med någon form av sällskap mot 2 av 7 ensam. Avledaren hann sända i 2 av de 8 avgjorda
-  där den var kvar, i de andra var målets del redan slut och avledningen ställdes in.
+- **Avledningen** mättes om 2026-12-24 efter granskningen: två ja ger nu alltid ett uppdrag, men det kan bli vakten i stället (ett av åtta spel
+  i Karibien, fyra av åtta i Norska havet, alla lösta). Där det blev en avledning löstes 2 av 11 (två spelare), 2 av 11 (medbåt) och 4 av 11 (den ena
+  loggar ut), mot 5 av 14 ensam: den hjälper inte ja-boten. Huvudbåten blir ofta klar, eller missar, innan avledaren hunnit sända.
 - **Konvojen** är svår för botarna, också ensamma. Spanaren rapporterade den i 3 av 8 (två spelare) och 2 av 8 (medbåt), men skottet kom en gång.
-- Inga förluster i någon ruta. Kaptener som väntar in varandra kan göra det bättre än botarna, som inte känner till varandra; det är inte mätt.
+- Inga förluster i de gemensamma uppdragen. Kaptener som väntar in varandra kan göra det bättre än botarna, som inte känner till varandra; det är inte mätt.
 
 `tillsammans.py`, två och tre ja-botar i samma hav, 4 h, frön 101–106, före (2b14a90) ⇒ efter:
 
