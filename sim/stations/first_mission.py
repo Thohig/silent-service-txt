@@ -74,7 +74,7 @@ RESUME_S = 20 * 60          # ordern är så ny: ta upp genomgången, inget nytt
 MASTS_S = 10 * 60           # masterna uppe längre än så: värt att säga
 SLOW_MIN = 40
 # larm som hör till uppdraget: telegrammet, kontakten vi väntar på, isen som driver in medan vi letar råk, och sjön på periskopdjup
-NO_DANGER = ("radio.message", "sonar.new_contact", "nav.suggest.ice_closing", "trim.heave",
+NO_DANGER = ("radio.message", "sonar.new_contact", "nav.suggest.ice_closing", "ice.bump", "trim.heave",
              # … och grundet framför oss: navigatörens djup eller gir är svaret. Så länge det väntar tiger starpom (`_warned`)
              "nav.suggest.shoal", "nav.suggest.shoal_turn")
 COLLISION = "sonar.collision_course"    # från fartyget vi går mot: ned under det, och sedan vidare

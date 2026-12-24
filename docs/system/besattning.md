@@ -754,7 +754,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ur egna instrument och plottet, hoppas över med `nej`, och kaptenen kan ge ordern själv. Botten föreslås inte (`_settle_proposal`). Under isen avslutar ett nej
   till `sök råk` genomgången efter 2,5 min, och en halvtimme utan väg mot råken också (`_idle`). Samma råd kommer igen efter 2,5 min, högst tre gånger.
   *En sak i taget:* de andras `LEARN` och `ROUTINE` väntar (`concerns`), och tuberna laddas efteråt (`vetoes`).
-  *Fara:* ett larm (utom telegrammet, nya kontakter, isen som driver in, sjöns sug och navigatörens grundråd: `NO_DANGER`), jakten, en torped, ett klassat örlogsfartyg inom 4 nm (`trouble(but=, sure=)`),
+  *Fara:* ett larm (utom telegrammet, nya kontakter, isen som driver in (också när vi stöter i den), sjöns sug och navigatörens grundråd: `NO_DANGER`), jakten, en torped, ett klassat örlogsfartyg inom 4 nm (`trouble(but=, sure=)`),
   eller vapen avslutar genast (`first.another_time`). Uppdraget gäller ändå. Kommer faran efter rapporten är uppdraget gjort:
   slutet väntar tills det varit lugnt i 5 min, men att uppdraget är löst sägs så snart staben svarat, också under jakten (`first.solved`).
   Går *fartyget självt* rakt över oss (`sonar.collision_course`) är det ingen fara i den meningen: ned under det, 4 min, och vidare.
