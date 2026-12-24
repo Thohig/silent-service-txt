@@ -287,12 +287,13 @@ describe("spelarens båt i menyn (H2)", () => {
     expect(senasteBat(f, "ws://annan/k114")).toBeNull();
     f.setItem(BAT_NYCKEL, "[1");
     expect(senasteBat(f, S)).toBeNull();
-    expect(kvarAttErbjuda(f, S)).toEqual(["rundtur", "manöverprov"]);
+    expect(kvarAttErbjuda(f, S)).toEqual(["rundtur", "manöverprov", "första uppdraget"]);
     harErbjudits(f, S, "manöverprov");
-    expect(kvarAttErbjuda(f, S)).toEqual(["rundtur"]);
+    expect(kvarAttErbjuda(f, S)).toEqual(["rundtur", "första uppdraget"]);
+    harErbjudits(f, S, "första uppdraget");
     harErbjudits(f, S, "rundtur");
     expect(kvarAttErbjuda(f, S)).toEqual([]);
-    expect(kvarAttErbjuda(f, "ws://annan/k114").length).toBe(2);
+    expect(kvarAttErbjuda(f, "ws://annan/k114").length).toBe(3);
   });
 
   it("hamnens rad bara i utvecklingsläget mot en server som har den öppen", async () => {
@@ -415,7 +416,7 @@ describe("epoken och läget", () => {
     const nej = JSON.stringify({ error: "ni har redan en båt i Firth of Clyde: B-59", har: { omrade: "clyde", bat: "B-59", pavag: false, epok: 7 } });
     k.varlden("karibien");
     sockets[0]!.onopen?.();
-    expect(sockets[0]!.skickat[0]).toMatchObject({ area: "karibien", erbjud: ["rundtur", "manöverprov"] });
+    expect(sockets[0]!.skickat[0]).toMatchObject({ area: "karibien", erbjud: ["rundtur", "manöverprov", "första uppdraget"] });
     sockets[0]!.onmessage?.({ data: nej });
     const sida = k.menyn!.sida!;
     expect(sida.el.textContent).toContain("Lämna B-59?");

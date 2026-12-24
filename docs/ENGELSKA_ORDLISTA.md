@@ -356,6 +356,7 @@ fair", "Quality good".
 | packisen | the pack ice | |
 | 22 oktober | 22 October | |
 | provtur / manöverprov | sea trial / handling trials | |
+| det första uppdraget | first mission | ordet är `first mission` |
 | lägesrapport till staben / starpoms läge | position report / status report | |
 | (jagaren) har er | holds contact on you | |
 | marinens huvudstab | Naval Main Staff; the staff i löptext | |

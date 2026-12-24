@@ -149,7 +149,7 @@ def test_only_what_the_client_asks_for_is_offered(tmp_path):
             if s and s[0] not in seen:
                 seen.append(s[0])
         assert [s for s in seen if s in OFFERS] == list(offers or [])[:1], (offers, seen)
-        assert g.station(HarborOfficer).offers == (() if len(offers or []) < 2 else ("manöverprov",))
+        assert g.station(HarborOfficer).offers == (() if len(offers or []) < 2 else tuple(offers[1:]))
 
 
 # ---------------------------------------------------------------------- genom lobbyn

@@ -18,7 +18,7 @@ from .common import (
     RISK_MID_S, RISK_NEAR_NM, UP_RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_UP_DEPTH, WAIT_SOON_S,
 )
 
-NOT_THE_FORCE = frozenset({"följ", "bevakning", "frakt", "linjen", "fyrar", "råken", "avledning"}) | DUELS     # `rapport` om något annat än styrkan
+NOT_THE_FORCE = frozenset({"följ", "bevakning", "frakt", "linjen", "fyrar", "råken", "avledning", "första"}) | DUELS     # `rapport` om något annat än styrkan
 
 
 FORCE_RADIUS_NM = 3.0       # styrkan i spaningen: så långt från dess mitt går fartygen och eskorten …
@@ -385,6 +385,9 @@ class SendingMixin:
             return self._wanted_ship() if self.tx_done_t is None else None
         if k.order_tasks & DUELS:
             return self._quarry() if self.tx_done_t is None else None
+        if "första" in k.order_tasks:
+            from ..first_mission import FirstMissionOfficer
+            return self.game.station(FirstMissionOfficer).to_report() if self.tx_done_t is None else None
         if self.report_required or "rapport" not in k.order_tasks or self.tx_done_t is not None \
                 or ("bevakning" not in k.order_tasks and self._task_reported_t >= k.order_tasks_t):
             return None
@@ -498,7 +501,7 @@ class SendingMixin:
             return
         word = {"age": max(1, round((self.now - kept[0].t) / 60))} if kept else {}
         word |= self.escort_word()
-        kind = next(({"task": t} for t in ("följ", "bevakning", "frakt", "linjen", *DUELS) if t in k.order_tasks), {})
+        kind = next(({"task": t} for t in ("följ", "bevakning", "frakt", "linjen", "första", *DUELS) if t in k.order_tasks), {})
         i = next((i for i, w0 in enumerate(self.windows) if w0 <= self.now < w0 + self.window_len
                   and self._report_due(i)), None) if self._report_pending() else None
         st = self.own.state

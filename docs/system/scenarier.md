@@ -760,13 +760,22 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull.
     En rapport som sänts på väg till posten räknas varken ombord eller hos staben (`_post_reported`).
   - *Den som kommer in* får sin order 90 s efter inträdet, när den hemliga ordern är läst (`passage.ORDERS_S`; `_entry_task`, genom `standing_orders`): spaning, foto, följ eller bevakning, aldrig
-    ett anfall, också strax före ett sambandstillfälle (`_staff` väljer inget så länge `Assignment.entry` gäller). En ny kapten som får båten visad (rundturen, manöverprovet) får den när det är klart, senast efter 20 min
+    ett anfall, också strax före ett sambandstillfälle (`_staff` väljer inget så länge `Assignment.entry` gäller). En ny kapten som får båten visad (rundturen, manöverprovet, frågan om det första uppdraget) får den när det är klart, senast efter 25 min
     (`PassageStation._shown_around`), och styrkan läggs ut först då: annars avbröt dess pingar manöverprovet. Platsen väljs också långt från de andras uppdrag (`busy_places`).
   - *Begäran* (`begär uppdrag [spaning|foto|anfall|bevakning]`): se Radion i `besattning.md`.
   - *Takten* (`_pace`): en båt utan kontakt och uppdrag i 20 min får ett handelsfartyg mot sig, som börjar 8–10 nm bort och hörs
     inom ungefär 30 (längs en led om en går inom 5 nm, annars förbi på 1–3 nm); under isen ubåten på väg till drivstationen, högst
     en per 4 h. Bevakningen räknas inte som uppdrag här: på posten ska något komma. Sonar skriver när båten hör något
     (`mission["contact_t"]`), och staben i spelet får aldrig veta det. På väg hem lämnas båten ifred.
+- **Det första uppdraget** (FU1–FU2, 2026-12-24; `sim/forsta.py`, `FirstTaskMixin`; ombord `stations/first_mission.py`, se
+  Besättningen): ett ensamt handelsfartyg 6–8 nm bort (5–9 i trånga vatten) i 13–15 kn, helst föröver, på väg förbi båten: "ta reda på
+  vad det är och rapportera läge, kurs och fart, anfall får inte ske". Under packisen är det `råken` (9.5). Staben ger det bara när kaptenen
+  bett om det (`first_orders`, `Assignment.first`), i stället för den första uppgiften eller den båten har; aldrig åt den som är hemkallad, på väg
+  till ett annat hav eller har ett uppdrag ihop med en annan kapten (`no_first`). Inget örlogsfartyg inom 6 nm från båten den närmaste halvtimmen, som
+  de går nu, inget inom 10 (6) nm från fartyget, och 5 nm till de andras uppdrag (`busy_places`). Går det inte får båten sin vanliga order. Klart när en rapport bär
+  fartyget (`rapporterad`, ett annat handelsfartyg inom 3 nm duger: ombord går de inte att skilja åt); fel fartyg ⇒ staben säger det och
+  uppgiften gäller; missat efter 2,5 h. Staben svarar på samma frekvens. Medbåtarna får det aldrig. Mät med
+  `kalibrering/forsta_uppdraget.py`.
 - **Uppdraget och vilan** (L8, 2026-12-24; `sim/vilan.py`, `RestTaskMixin` i `TaskingMixin`; bara med `World.epoch`): förut löpte fristen medan båten
   vilade (`Sea.rest`), och ett foto kunde bli "missad" 30 s efter väckningen.
   - *Bara den egna båten* (`foto`, `spaning`, `råken`, `bevakning`, `fyrar`): fristen flyttas lika långt som båten vilar, högst till havets slut

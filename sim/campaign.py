@@ -88,7 +88,7 @@ from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
-from .uppdrag import FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, RECORD, TaskingMixin, TaskReply
+from .uppdrag import FIRST, FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, RECORD, TaskingMixin, TaskReply
 from .weapons import Torpedo
 
 if TYPE_CHECKING:
@@ -149,7 +149,7 @@ def _peaceful(text: str) -> str:
 NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris",
         "jagare": "jagarna", "jaktubåt": "jaktubåten", "följ": "målet", "bevakning": "posten",
         "frakt": "fraktfartyget", "linjen": "linjejagaren", "jagad": "förföljarna",
-        "inspelning": "passagen", "fyrar": "fyrplatsen", "råken": "råkplatsen",
+        "inspelning": "passagen", "första": "fartyget", "fyrar": "fyrplatsen", "råken": "råkplatsen",
         "spanaren": "konvojen", "avledning": "avledningsplatsen", "svansen": "skuggaren", "duell": "jaktrutan", "övningsduell": "mötesplatsen"}
 UNTOLD = ("jagare", "jaktubåt")     # uppläggens jägare (9.1): staben säger inget om dem förrän de blir uppdrag (9.3–9.6)
 PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
@@ -409,6 +409,7 @@ class Assignment:
     deeds_t: list[int] = field(default_factory=list)
     hurry: bool = False             # kön sänds genast på långvåg (KM2: ordern efter frågan)
     ice_told_t: int = -10**9        # då platsen i ordern om råken senast prövades mot båtens läge (9.5)
+    first: bool = False             # uppgiften är det första uppdraget (FU1, `forsta.py`): staben svarar på rapporten
 
 
 @dataclass
@@ -1235,7 +1236,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             self._world_ends(a)
             a.stands = True
         if world.epoch is not None:         # den första uppgiften läggs ut när den ges (`standing_orders`), inte under rundturen
-            a.task, a.told_t, a.entry, a.deeds_n = None, None, True, len(self.deeds)
+            a.task, a.told_t, a.entry, a.deeds_n, a.first = None, None, True, len(self.deeds), False
 
     def order_may_wait(self, boat) -> bool:
         """Är det som väntar vid inträdet den första uppgiften (9.2)? Den kan vänta på starpoms rundtur och manöverprov; en
@@ -1260,7 +1261,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         task, now, o = a.task, world.time, boat.state
         sunk = [v for v in task.targets if v.sunk]
         alive = [v for v in task.targets if not v.sunk]
-        if task.kind in (FREIGHT, RECORD) and sunk:
+        if task.kind in (FREIGHT, RECORD, FIRST) and sunk:
             self._resolve_for(world, a, "missad")       # ett eget fartyg sänkt, eller målet före bandet: inget löst uppdrag
             return
         if task.kind in COOP_KINDS and a.told_t is not None:
@@ -1329,7 +1330,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             a.queue.remove(task)
         if task.kind in OWN_KINDS:          # bara den här båtens
             task.result = result
-        a.task, a.told_t = None, None
+        a.task, a.told_t, a.first = None, None, False
         a.free = result != "inställd"       # säg "fortsätt patrullera" om inget nytt finns vid nästa
 
     @staticmethod
@@ -1358,7 +1359,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             a.given.remove(a.task.n)
         if a.task.kind in OWN_KINDS:
             a.task.result = "inställd"
-        a.task, a.n = None, a.n - 1
+        a.task, a.n, a.first = None, a.n - 1, False
 
     def _staff(self, world: World) -> None:
         now = world.time

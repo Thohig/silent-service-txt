@@ -11,6 +11,7 @@ for _en, _sv in SIGNAL.items():
 ORD: dict[str, str] = {
     "ja": "yes", "nej": "no", "förslag": "recommendations", "annat förslag": "other recommendation", "tid {n}": "time {}",
     "avbryt uppdraget": "abort mission", "avbryt uppdraget bekräftat": "abort mission confirmed", "hjälp": "help",
+    "första uppdraget": "first mission", "första uppdraget slut": "end first mission",
     "manöverprov": "handling trials", "manöverprov slut": "end handling trials", "överfart": "passage",
     "överfart djupt": "passage deep", "överfart fort": "passage fast", "djupt": "deep", "fort": "fast", "djupt och långsamt": "deep and slow",
     "rundtur": "tour", "rundtur slut": "end tour", "vidare": "go on",
@@ -66,6 +67,7 @@ ORD: dict[str, str] = {
     "sjökort ljust": "chart light", "sjökort mörkt": "chart dark",
     # hjälpens förklaringar bredvid orderna (CommandSpec.help)
     "nej (j och n räcker)": "no (y and n will do)", "tid 1|2|5|10|30|60": "time 1|2|5|10|30|60",
+    "första uppdraget (ett lugnt uppdrag, ett steg i taget)": "first mission (a quiet mission, one step at a time)",
     "manöverprov (prova båten, ett moment i taget)": "handling trials (try the boat, one step at a time)",
     "överfart (vid kanten, när staben skickar oss till nästa område)": "passage (at the edge, when the staff sends us to the next area)",
     "rundtur (båten och besättningen)": "tour (the boat and the crew)",

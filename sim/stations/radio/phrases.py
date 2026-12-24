@@ -19,9 +19,11 @@ KIND_RU = {"full": "донесение", "short": "короткое донесе
 # det staben vill ha i uppdraget (`radio.suggest.task_report`, 9.2); utan nyckeln styrkans kurs och fart
 TASK_SV = {"följ": "kurs och fart på fartyget vi följer", "bevakning": "fartygen vid vår post",
            "frakt": "rapporten om fraktfartyget vi fotograferat", "linjen": "läget på jagarna vid linjen",
+           "första": "vad fartyget är och vart det går",
            "duell": "läget på den amerikanska ubåten", "övningsduell": "läget på båten vi övar mot"}
 TASK_RU = {"följ": "курс и скорость цели, за которой следим", "bevakning": "донесение с нашего поста",
            "frakt": "донесение о транспорте, который мы сняли", "linjen": "донесение об эсминцах на линии",
+           "första": "донесение об обнаруженном судне",
            "duell": "место американской лодки", "övningsduell": "место лодки, с которой идёт учение"}
 RISK_RU = {"liten": "малый", "måttlig": "умеренный", "stor": "большой"}
 

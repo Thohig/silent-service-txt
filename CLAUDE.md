@@ -178,8 +178,8 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 - **Haven öppnas direkt** (H2): en ny båt börjar i det hav spelaren väljer (`server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
   norska), en båt per spelare i hela världen (`app.Server._elsewhere`, `lamna`). Hamnen (`kola`, 7.6) och provturen är verkstad:
   kola öppnas bara med `K114_HAMNEN=1` på en lokal server (aldrig på den riktiga), menyn visar den bara med `?utveckling=1` mot en
-  sådan. Ingen övning och inget ensamspel i menyn. Rundturen (`stations/harbor_officer.py`) och manöverprovet
-  (`stations/maneuver_trial.py`) erbjuds av starpom ombord, en gång per spelare (klienten minns, `erbjud`).
+  sådan. Ingen övning och inget ensamspel i menyn. Rundturen (`stations/harbor_officer.py`), manöverprovet
+  (`stations/maneuver_trial.py`) och det första uppdraget erbjuds av starpom ombord, en gång per spelare (klienten minns, `erbjud`).
 - **Spelarnas text** (SP1, `docs/SERVER.md` § 3): journalen har orderna bara så långt bak som den äldsta kopian (`Area._forget_text`), arkivet
   har ingen text (`sparande.without_text`), händelseloggen gallras efter 30 dygn. Inget nytt som en kapten skriver sparas utan att det står där.
 - **Staben väljer havet** (IN1, `server/intradet.py`: alla regler och konstanter): menyns "Gå in i världen". Menyn visar, `Server._staff_sends`
@@ -206,6 +206,8 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   Barents eget (9.5): `råken` (`sim/isuppdrag.py`); ombord `stations/navigation/ice_task.py` (`sök råk`), mät med `kalibrering/barents_uppdrag.py`.
   Norska havets egna (9.6, `sim/norska.py`): `svansen`, `duell`, `övningsduell` (två kaptener, `Task.rival`, övningstorpeder: `torpedo_room/drill.py`); ombord `stations/tail.py`,
   `stations/duel.py`; rätt ubåt avgörs ombord och hos staben av samma funktion (`sim/duellen.py`), mät med `kalibrering/norska_uppdrag.py`.
+- **Det första uppdraget** (FU1, `sim/forsta.py`; ombord `stations/first_mission.py`): ett ensamt fartyg (under isen råken) åt en ny kapten, med
+  starpom som säger varför i varje steg. Bara på kaptenens ja eller ordet `första uppdraget`. Mät med `kalibrering/forsta_uppdraget.py`.
 - **Medbåtarna** (M10.2, `sim/medbatar.py`, `server/medbatar.py`): datorstyrda båtar (`sim/botkapten/`) när kaptenerna är få. `World.mission["staff_boats"]`
   säger vilka (`is_staff`, `players`): kod som räknar eller väljer bland spelarnas båtar tar `players(world)`, aldrig `world.boats`. De är aldrig
   kaptener i menyn, hälsan eller statistiken, och har egna platser efter kaptenernas `BOATS` (`omrade.staff_place`, `Area.captains_seats`: det som väljer plats åt en kapten går bara där). `K114_MEDBATAR=0` stänger av dem. Mät med

@@ -6,7 +6,8 @@ spelar. Bara den tiden räknas: medan starpom för båten går den som vanligt, 
 - **Uppdrag som bara gäller den egna båten** (`PAUSED`): för varje steg båten vilar flyttas fristen lika långt (`_rest_task`:
   `Assignment.rested_s`, och `Task.t_done`), högst till havets slut. `told_t` rörs inte: det båten sänt och fotograferat före vilan
   räknas ur den, och slutrapporten säger när ordern gavs. En vila till, eller en omstart av servern mitt i, lägger bara till.
-- **Mål som rör sig** väntar inte. Inspelningen hör dit: fristen är Polarisbåtens passage. Gemensamma uppdrag och övningsduellen
+- **Mål som rör sig** väntar inte. Inspelningen hör dit: fristen är Polarisbåtens passage. Det första uppdragets fartyg
+  (`forsta.py`) också: det går förbi, och kaptenen kan be om uppdraget igen (`första uppdraget`). Gemensamma uppdrag och övningsduellen
   också: där får kamraten inte vänta på en vilande båt.
 - **Väckningen** (`woken`, ur `Sea.wake`): är målet borta, eller tiden slut, är uppdraget `BROKEN` (aldrig "missad"), och staben ger
   ett nytt så snart starpom lämnat över (`Assignment.entry`, `PassageStation.back`). Annars säger starpom fristen som gäller nu.
@@ -52,6 +53,7 @@ class RestTaskMixin:
 
     def _due(self, a: Assignment) -> int | None:
         """När fristen går ut (simtid), så som uppdraget avgörs (`_judge_for`, `_judge_own`, `norska.py`, `samarbete.py`)."""
+        from .forsta import FIRST, FIRST_MAX_S
         from .norska import DUEL_MAX_S, TAIL_MAX_S
         from .samarbete import DECOY, DECOY_MAX_S, SPOT, SPOT_MAX_S
         from .uppdrag import (
@@ -75,7 +77,7 @@ class RestTaskMixin:
             return t.t_done - ICE_GRACE_S
         span = {"foto": FOTO_MAX_S, "spaning": TASK_MAX_S, "anfall": TASK_MAX_S, FOLLOW: FOLLOW_MAX_S, LINE: LINE_MAX_S,
                 FREIGHT: FREIGHT_MAX_S, HUNTED: HUNT_MAX_S, POST: POST_MAX_S, TAIL: TAIL_MAX_S, DUEL: DUEL_MAX_S,
-                SPOT: SPOT_MAX_S, DECOY: DECOY_MAX_S}.get(t.kind)
+                SPOT: SPOT_MAX_S, DECOY: DECOY_MAX_S, FIRST: FIRST_MAX_S}.get(t.kind)
         if span is None:
             return None
         due = a.told_t + a.rested_s + span

@@ -9,6 +9,7 @@ ORD: dict[str, str] = {
     "konvoj": "convoy", "konvoj {n}": "convoy {}", "styrkan": "the force", "styrkan {n}": "force {}",
     "ankarplatsen": "the anchorage", "ankarplatsen {n}": "anchorage {}", "målet": "the target", "målet {n}": "target {}",
     "posten": "the post", "posten {n}": "post {}", "fraktfartyget": "the freighter", "fraktfartyget {n}": "freighter {}",
+    "fartyget {n}": "ship {}",
     "linjejagaren": "the picket", "linjejagaren {n}": "picket {}", "förföljarna": "the pursuers",
     "förföljarna {n}": "pursuers {}", "jagarna": "the destroyers", "jagarna {n}": "destroyers {}",
     "jaktubåten": "the hunter submarine", "jaktubåten {n}": "hunter submarine {}", "polaris": "Polaris",

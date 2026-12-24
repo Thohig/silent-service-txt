@@ -71,7 +71,7 @@ test("webbläsaren nekar sidan sitt minne: menyn säger det, och havet går att 
   expect(fel).toEqual([]);
 });
 
-test("direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och ett annat hav frågar om båten", async ({ page }) => {
+test("direkt in i ett hav: rundturen, manöverprovet och det första uppdraget erbjuds en gång, och ett annat hav frågar om båten", async ({ page }) => {
   test.setTimeout(300_000);
   const fel: string[] = [];
   page.on("pageerror", (e) => fel.push(e.message));
@@ -111,8 +111,11 @@ test("direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och et
   await expect(logg).toContainText("Manöverprov, 8 moment", { timeout: 20_000 });
   await expect(logg).toContainText("(Manöverprov, 1 av 8.)", { timeout: 30_000 });
   await svara("manöverprov slut");
+  await erbjuds("första uppdraget");
+  await svara("nej");
+  await expect(logg).toContainText("Staben har ett lugnt första uppdrag", { timeout: 20_000 });
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem("k114.erbjudet")) ?? "{}"))
-    .toEqual({ [`ws://127.0.0.1:${SERVER_PORT}/k114`]: ["rundtur", "manöverprov"] });
+    .toEqual({ [`ws://127.0.0.1:${SERVER_PORT}/k114`]: ["rundtur", "manöverprov", "första uppdraget"] });
   await page.getByRole("button", { name: "Till menyn" }).click();
   await expect(page.getByRole("option", { name: "Fortsätt i Barents hav" })).toBeVisible();
   await expect(page.locator(".beskrivning")).toContainText(/Lägesrapport: B-\d+ är i Barents hav/);   // markerad från början

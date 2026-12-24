@@ -146,6 +146,8 @@ FREIGHTER = {
     "off.photo.ship": lambda d: f"Photographs taken of {d['designation']}, Captain, at about {nm(d['range'])} miles. "
     + ("Soviet freighter" if d["soviet"] else "No Soviet flag") + (f", {d['ship']} on the bow" if d.get("ship") else "")
     + f". Picture quality is {tr(d['quality'])}. Down periscope.",
+    "off.photo.first": lambda d: f"Photographs taken of {d['designation']}, Captain, at about {nm(d['range'])} miles. It's a merchant ship. "
+    f"Picture quality is {tr(d['quality'])}. Down periscope.",
     "off.photo.ship_nothing": lambda d: "Captain, the pictures show no ship that can be recognized. "
     + ("We have to get closer." if d["day"] else "In the dark we have to be close."),
     "off.suggest.freight_course": lambda d: f"{OOW} The freighter "

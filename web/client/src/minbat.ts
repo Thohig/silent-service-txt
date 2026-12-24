@@ -7,7 +7,7 @@ import type { Omplacerad } from "./spel";
 export const BAT_NYCKEL = "k114.hamn";
 export const ERBJUDET_NYCKEL = "k114.erbjudet";
 /** Det starpom erbjuder en gång per spelare, i ordning (sim/stations/harbor_officer.py OFFERS). */
-export const ERBJUDANDEN = ["rundtur", "manöverprov"];
+export const ERBJUDANDEN = ["rundtur", "manöverprov", "första uppdraget"];
 
 export interface Senast { omrade: string; bat: string; nar: string; slut: string | null;   // slut: slutrapportens text
   pavag?: boolean;                                                     // på väg till området (7.7)

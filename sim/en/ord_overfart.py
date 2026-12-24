@@ -1,4 +1,4 @@
-"""Överfarten, fraktfartygen, övningen och manöverprovet: kanterna, passen, raderna i hytten, momenten och skälen."""
+"""Överfarten, fraktfartygen, övningen, manöverprovet och det första uppdraget: kanterna, passen, raderna i hytten, momenten och skälen."""
 ORD: dict[str, str] = {
     # vägen mellan områdena
     "Björnöpassagen": "the Bear Island passage",
@@ -30,6 +30,9 @@ ORD: dict[str, str] = {
     "dykning": "diving", "periskopsvep": "periscope sweep", "fix i periskopet": "fix through the periscope",
     "framme i övningsområdet": "arrival in the exercise area", "smygmotorn": "the creep motor", "lyssning": "listening",
     "uppstigning": "surfacing",
+    # det första uppdraget (stations/first_mission.py): stegens namn i översikten
+    "Första uppdraget": "First mission", "första kontakten": "first contact", "ett ben till": "one more leg", "närma oss": "close in",
+    "bilden": "the picture", "vägen dit": "the way there", "leta råk": "look for a lead", "upp genom isen": "up through the ice",
     # manöverprovet: momentens namn i översikten, orden om varje moment, och varför det får vänta
     "farten": "speed", "gir": "turn", "back i maskin": "engine astern", "nytt djup": "new depth",
     "tyst gång": "quiet running", "isekolodet": "the ice sounder", "tillbaka": "back to where we were",

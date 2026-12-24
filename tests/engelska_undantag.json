@@ -438,6 +438,20 @@
   "cirka 7 sjömil, lösningen är osäker",
   "kanske 7 sjömil, lösningen är dålig och den kan vara närmare"
  ],
+ "sim/stations/first_mission.py": [
+  "dem",
+  "fråga",
+  "närma",
+  "råk",
+  "råken",
+  "själv",
+  "sänd",
+  "sändning",
+  "väg",
+  "vänd",
+  "vänta",
+  "7fart 7"
+ ],
  "sim/stations/freighter.py": [
   "7fart 7"
  ],
@@ -511,7 +525,8 @@
   "navigatören"
  ],
  "sim/stations/navigation/station.py": [
-  "enligt kortet"
+  "enligt kortet",
+  "råken"
  ],
  "sim/stations/navigation/steering.py": [
   "navigatören",
@@ -548,7 +563,8 @@
   "läget på den amerikanska ubåten",
   "läget på jagarna vid linjen",
   "rapport om kontakten",
-  "rapporten om fraktfartyget vi fotograferat"
+  "rapporten om fraktfartyget vi fotograferat",
+  "vad fartyget är och vart det går"
  ],
  "sim/stations/radio/reception.py": [
   "och"

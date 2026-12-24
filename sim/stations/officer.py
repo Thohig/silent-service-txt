@@ -371,7 +371,7 @@ phrases.register_ru(RU_PHRASES)
 TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfalla", "foto": "fotografera",
              "ut": "ta oss ut", "station": "nå målet", "övning": "övning", "inspelning": "spela in ljudet",
              "överfart": "gå till ett annat område", "följ": "följa målet", "bevakning": "bevaka posten",
-             "frakt": "fotografera fraktfartyget", "linjen": "bevaka linjen", "jagad": "undkomma jagarna",
+             "frakt": "fotografera fraktfartyget", "första": "ta reda på vad fartyget är", "linjen": "bevaka linjen", "jagad": "undkomma jagarna",
              "fyrar": "ta fix på fyrarna", "avledning": "dra fienden till oss", "råken": "gå upp genom isen", "svansen": "skaka av skuggaren",
              "duell": "söka upp ubåten", "övningsduell": "övningsduell"}
 
@@ -759,6 +759,9 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
             return
         if "frakt" in self.game.knowledge.order_tasks:
             self._freighter_photo()
+            return
+        if "första" in self.game.knowledge.order_tasks:
+            self._first_photo()
             return
         targets = self._photo_targets()
         if not targets:

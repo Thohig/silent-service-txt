@@ -22,7 +22,7 @@ UPPAT = ("periskopdjup", "antenndjup", "ytläge", "sänd", "periskop", "foto", "
 SAND_NM = 12.0                  # ingen lägesrapport med ett hot på väg mot oss så här nära
 # skötsel som drar båten från sin väg (uppdragen med en plats svarar själva på dem, `Uppdrag.svar`)
 AVVIKER = ("nav.suggest.search", "nav.suggest.fix", "sonar.suggest.slow", "eng.suggest.creep")
-INTE_FOR_OSS = ("tour.", "trial.", "train.")     # rundturen, manöverprovet och övningen är till för spelaren
+INTE_FOR_OSS = ("tour.", "trial.", "first.", "train.")     # rundturen, manöverprovet, det första uppdraget och övningen är till för spelaren
 
 
 def tillaten(order: str) -> bool:

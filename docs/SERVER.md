@@ -100,7 +100,7 @@ havet fullt har han alltså båten kvar. Platsen får genast en ny ledig båt, o
 båten är på väg från frågas han också; bara en återanslutning (`"igen": true`, efter ett avbrott) följer med till båtens mål.
 Svarar ett hav inte får spelaren ett nej ("servern hann inte svara"), aldrig två båtar.
 
-**Erbjudandena:** `"erbjud": ["rundtur", "manöverprov"]` i `enter` är det starpom inte erbjudit spelaren förut. Klienten
+**Erbjudandena:** `"erbjud": ["rundtur", "manöverprov", "första uppdraget"]` i `enter` är det starpom inte erbjudit spelaren förut. Klienten
 minns det (`k114.erbjudet`); utan fältet (en äldre sida, en bot) erbjuds inget.
 
 **Hamnen är verkstad** (H2): `kola` går bara att öppna när `K114_HAMNEN=1` är satt, på den egna datorn:

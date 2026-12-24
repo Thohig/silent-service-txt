@@ -30,6 +30,14 @@ av  of|by|from|off
 avgång  depart|sail
 avledning  diver
 avlösning  relie|relay|shift
+arbete  work
+bra  good
+okän  unknown
+reda  find|out
+men  but
+vad  what
+räcker  enough
+söker  look|seek|search
 avslå  den|refus|turn down
 avvisar  reject|refus
 axel  shaft
@@ -102,7 +110,7 @@ eller  or
 en  a|an|one|another
 endast  only
 enligt  according|by|as|per
-ensam  alone
+ensam  alone|lone
 er  you
 era  your
 ert  your

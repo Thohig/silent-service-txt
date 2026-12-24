@@ -109,7 +109,10 @@ to another sea and its captain has to wait an hour before returning.
 
 **The first time aboard** the starpom briefs you and offers a tour of the views and the stations, and then a set of
 handling trials: speed, a turn, stop and astern, a new depth, silent running, periscope depth and a fix, one step at a
-time in about ten minutes while the patrol goes on. He breaks off if anything happens.
+time in about ten minutes while the patrol goes on. Last comes a quiet **first mission**: a lone, unknown ship a few miles off
+(under the ice: a lead to surface through). It is a real mission, and at each step the starpom says why and recommends the order:
+listen, first contact, one more leg, close in, the picture, the report to the staff. It takes about half an hour. He breaks off
+if anything happens; `first mission` starts it again.
 
 The first time, the game opens with a short introduction to October 1962. A boat at sea stands at the top of the start menu.
 
