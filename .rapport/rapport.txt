@@ -1,0 +1,6 @@
+pass   håll läge bot        n förlorad  kvar grund   hörd  jagad anfall lucka  minuter (tid 10) sjömil första min
+bjorno in   krig rusa      40        3     2     0   100%   100%     40     0      13 (6–38)     22  0.2, 0.2
+bjorno ut   krig rusa      40        4     3     0   100%   100%     40     0      13 (6–32)     23  0.2, 0.2
+förlorade: in/krig/rusa frö 334, ut/krig/rusa frö 337, in/krig/rusa frö 339, in/krig/rusa frö 342, ut/krig/rusa frö 346, ut/krig/rusa frö 348, ut/krig/rusa frö 349
+annat: ut/krig/rusa frö 341: kvar, ut/krig/rusa frö 355: kvar, in/krig/rusa frö 355: kvar, ut/krig/rusa frö 364: kvar, in/krig/rusa frö 367: kvar
+(* skadad båt; första min: första kontakten, pingen eller förslaget i tid 10, median och högst)
