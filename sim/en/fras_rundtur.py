@@ -107,6 +107,7 @@ def _patrol(d: dict[str, Any]) -> str:
     to = d.get("onward")
     what = ("The patrol is over: the staff has called us home." if to == "hem" else
             f"The patrol here is over: the staff is sending us on to {tr(overfart.AREA_NAMES[to])}." if to else
+            "The staff is trying to reach us on the radio: new orders are coming shortly." if d.get("orders") else
             f"We patrol {tr(d['area'])} until the staff calls us home.")
     return (f"Captain, starpom. Briefing{'' if to else ' before the patrol'}, {_dated(d['day'])}. {_facts(d)} {war} "
             f"{'Nuclear weapons may not be used. ' if d['no_nuclear'] else ''}{what}")
