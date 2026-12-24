@@ -65,7 +65,7 @@ ORD: dict[str, str] = med_punkt({
     "Starpom har befälet och ringer när vi är framme": "The starpom has the conn and will call when we get there",
     "Han ringer när båten är framme": "He calls when the boat gets there",
     "båten förlorad": "boat lost", "isen runt om cirka {n} meter": "the ice around it about {} meters", "Projekt 627": "Project 627",
-    "skuggaren": "the shadow", "fyrplatsen": "the lighthouse position", "passagen": "the passage", "jaktrutan": "the search square",
+    "skuggaren": "the shadow", "fyrplatsen": "the lighthouse position", "fyrplatsen {n}": "lighthouse position {}", "mötesplatsen {n}": "rendezvous {}", "skuggaren {n}": "shadow {}", "passagen {n}": "passage {}", "jaktrutan {n}": "search square {}", "passagen": "the passage", "jaktrutan": "the search square",
     # ------------------------------------------------------------------ centralen, telefonen och orden i vyerna
     "Fraserna står i besättningens rapporter i loggen": "The phrases are in the crew's reports in the log",
     "De läses inte upp: besättningen talar svenska": "They are not read aloud: the crew speaks English",

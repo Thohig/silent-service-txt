@@ -144,3 +144,10 @@ def test_the_combat_readiness_in_the_menu():
     from ui.menutext import READINESS, READINESS_SV
     for r in READINESS:
         _hel(r.sv, f"{READINESS_SV}: {r.sv}")
+
+
+def test_the_staffs_tasks_with_their_numbers():
+    """Uppdragens namn i översikten och på kortet: "passagen 2 ±0,2 nm"."""
+    from sim.theatre import TASK_NAME
+    from sim.campaign import NAME
+    _hel(*(t for n in {*NAME.values(), *TASK_NAME.values()} for t in (n, f"{n} 2", f"{n} 12 ±0,2 nm")))

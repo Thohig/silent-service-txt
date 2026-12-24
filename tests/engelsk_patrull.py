@@ -33,7 +33,9 @@ FRAGOR = ("situation", "overview", "position", "engine room", "damage report", "
           "all stop", "speed 5", "bottom", "depth 60", "load tube 7 with SET-53", "pump the bilges", "repair rudder first", "turn in",
           "wardroom", "end patrol", "no")
 # det i vyerna som bara är nycklar (klienten väljer färg, bild eller ord efter dem), och svensk text som klienten får ur sin egen tabell
-NYCKLAR = frozenset()
+NYCKELFALT = frozenset({"visible", "phase", "area", "to", "kind"})
+# slutrapportens uppgifter: klienten visar namnet utan numret (web/client/src/vyer/remsor.ts)
+UTAN_NUMMER = "slutet.war.tasks.name"
 OK = re.compile(r"\bone meter\b|Ö\d+")                # engelska, och vakens beteckning på kortet
 FALT = frozenset({"_typ", "speech"})
 
@@ -103,7 +105,11 @@ class Lasare:
             if (vag, t) in self.sett or not re.search(r"[A-Za-zåäöÅÄÖ]{2}", t):
                 continue
             self.sett.add((vag, t))
-            if svensk(ut := en.tr(t)) and t not in NYCKLAR:
+            if vag.rsplit(".", 1)[-1] in NYCKELFALT and t.replace("_", "").isalnum() and t == t.lower():
+                continue
+            if f"{namn}{vag}" == UTAN_NUMMER:
+                t = t.rsplit(" ", 1)[0]
+            if svensk(ut := en.tr(t)):
                 self._fel(f"{namn}{vag}", f"{t}  =>  {ut}" if ut != t else t)
 
 
@@ -153,6 +159,7 @@ def spela(vad: str, fas: str = "scenario", timmar: float = 3.0, fro: int = 1, va
             g.command(fragor.pop())
         if t % 30 == 0:
             lasare.handelser()
+        if t % var == 1:                     # efter ordern: rummet och vyerna som den ändrat
             lasare.vyerna()
     lasare.handelser()
     if not g.over:

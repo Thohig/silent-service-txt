@@ -17,7 +17,7 @@ export function klippta(page: Page): Promise<string[]> {
         const s = getComputedStyle(a), b = a.getBoundingClientRect();
         if (a !== svg && !/hidden|clip/.test(s.overflowX)) { if (/auto|scroll/.test(s.overflowX)) break; continue; }
         if (b.width > 0 && (t.right > b.right + 1.5 || t.left < b.left - 1.5) && t.bottom > b.top && t.top < b.bottom) {
-          ut.add(`${a.className instanceof SVGAnimatedString ? a.className.baseVal : a.className || a.tagName}: ${n.textContent!.trim().slice(0, 80)}`);
+          ut.add(`${a.getAttribute("class") || a.tagName}: ${n.textContent!.trim().slice(0, 80)}`);
           break;
         }
       }

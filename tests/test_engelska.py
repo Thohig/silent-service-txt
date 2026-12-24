@@ -339,6 +339,10 @@ def test_a_quoted_report_is_worded_in_english():
     assert Tolk(SimpleNamespace(citerbara=[r]))._citat(r.text) == "Understood, we'll wait."
     assert Tolk(SimpleNamespace(citerbara=[]))._citat("Kaptenen, något som aldrig sagts.") is None
     assert r.text != "Understood, we'll wait."                          # spelets egen rapport är orörd
+    # ett citat i ett citat: slutrapportens rad om att starpom ropade, med larmet som skäl
+    ring = _rapport("xo.danger", reasons=[{"kind": "alarm", "text": r.text}])
+    en_rad = Tolk(SimpleNamespace(citerbara=[r, ring]))._citat(ring.text)
+    assert "Understood, we'll wait" in en_rad and r.text not in en_rad
 
 
 def test_the_room_numbers_are_not_words():

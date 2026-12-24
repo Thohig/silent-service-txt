@@ -150,9 +150,16 @@ class Tolk:
         r = next((r for r in reversed(getattr(self.vard, "citerbara", ())) if som(r.text) == text), None)
         if r is None:
             return None if saknas(text) else tr(text)
-        en = dataclasses.replace(r)
+        en = dataclasses.replace(r, data=self._skalen(r.data))
         formulera(en)
         return som(en.text)
+
+    def _skalen(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Starpoms skäl (`reasons`): ett larm där är en citerad rapport, också när rapporten själv citeras i slutrapporten."""
+        if not (skal := data.get("reasons")):
+            return data
+        return {**data, "reasons": [
+            {**d, "text": self._citat(d["text"]) or "see the log."} if d.get("kind") == "alarm" else d for d in skal]}
 
     def event(self, e: Any) -> Any:
         from .. import phrases
@@ -162,12 +169,10 @@ class Tolk:
         if not isinstance(e, ReportDelivered):
             return e
         r = dataclasses.replace(e.report)
-        text, skal = r.data.get("text"), r.data.get("reasons")
+        text = r.data.get("text")
         if isinstance(text, str) and "░" in text and self.vard is not None:
             r.data = {**r.data, "text": _stympat(text, self.vard.game)}
-        if skal:
-            r.data = {**r.data, "reasons": [
-                {**d, "text": self._citat(d["text"]) or "see the log."} if d.get("kind") == "alarm" else d for d in skal]}
+        r.data = self._skalen(r.data)
         phrases.render(r, None, lang="en")
         return dataclasses.replace(e, report=r)
 
