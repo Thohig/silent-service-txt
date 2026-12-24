@@ -21,6 +21,7 @@ from sim.stations.freighter import COURSE_EVERY_S
 from sim.stations.navigation import NavigationStation
 from sim.stations.navigation.staff_tasks import RECORD_FIX_S, RECORD_READY_S
 from sim.stations.officer import OfficerStation
+from sim.stations.plot import LAND_FIRST_S, PlotTeam
 from sim.stations.radio import RadioStation
 from sim.stations.radio.common import CLOSING_WARN_S
 from sim.stations.recording import RECORD_CLASS
@@ -69,6 +70,19 @@ def test_the_speed_back_never_cavitates_and_gives_way_to_newer_advice():
     assert CLEAR_KN < fast < cavitation_speed(30.0)     # maskin bad om 7 knop en halv minut efter "fart 18"
     g.followed = (*g.followed, Followed("speed", 5.0, g.now - 60, Level.MISSION, "off.suggest.duel_go"),)
     assert sonar._back_speed(6) is None
+
+
+def test_the_plot_waits_with_its_leg_while_the_navigator_wants_us_off_the_land():
+    """"Bara 20 meter vatten framåt, kurs 330", och 21 s senare plottets "kurs 210" (provköraren, Clyde frö 1)."""
+    g = _task_game()
+    plot, nav = g.station(PlotTeam), g.station(NavigationStation)
+    for key in ("land", "shoal_turn", "chart_land"):
+        nav._suggested = {}
+        assert not plot._land_ahead()
+        nav._suggested[key] = g.now - 20
+        assert plot._land_ahead()
+        nav._suggested[key] = g.now - LAND_FIRST_S
+        assert not plot._land_ahead()
 
 
 # --- Polarisbåten -------------------------------------------------------------------------------
