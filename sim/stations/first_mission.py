@@ -12,8 +12,9 @@ starpom säger varför. Medan det pågår väntar de andras råd om att veta mer
 
 **Slutet**: staben svarar, och starpom säger en sak som gick bra och en att göra bättre, ur det som hände (`_good`, `_better`).
 
-**Fara går före**: ett larm, jakten, en torped, ett annat hot nära, vapen eller starpom i befälet avslutar genomgången genast.
-Uppdraget gäller då ändå, och ordet tar upp den igen. Aldrig vapen."""
+**Fara går före**: ett larm, jakten, en torped, ett annat hot nära eller vapen avslutar genomgången genast. Uppdraget gäller då ändå,
+och ordet tar upp den igen. Tar starpom befälet stannar den tyst, och han frågar när kaptenen är tillbaka (`_remind`). Har rapporten
+gått säger han att uppdraget är löst också medan de jagar oss (`first.solved`), och resten när det är lugnt. Aldrig vapen."""
 from __future__ import annotations
 
 from dataclasses import dataclass
