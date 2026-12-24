@@ -91,7 +91,7 @@ class ReceptionMixin:
                     self.say("radio.cable.out", {"minutes": VLF_RECEIVE_S // 60})
             if st.speed > VLF_SPEED + 0.1:
                 if i not in self._cable_fast and self.suggest(
-                        f"cable_fast{i}", "radio.cable.fast", {}, order=f"fart {VLF_SLOW_KN}", cooldown=120,
+                        f"cable_fast{i}", "radio.cable.fast", {"news": "window"}, order=f"fart {VLF_SLOW_KN}", cooldown=120,
                         level=Level.MISSION, follows="radio.", deadline=self.windows[i] + self.window_len):
                     self._cable_fast.add(i)
                 return

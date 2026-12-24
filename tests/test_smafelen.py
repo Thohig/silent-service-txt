@@ -297,3 +297,25 @@ def test_sonar_never_asks_for_more_speed_than_the_motor_gives():
     for _ in range(5):
         g.tick()
     assert max(p[1] for b in range(0, 360, 30) if (p := son._intercept(b, 90.0, 8.0))) > 5
+
+
+def test_the_radio_says_why_it_takes_back_the_speed_sonar_asked_for():
+    """Clyde i kris, borta: fart 8 efter lyssnandet akterut, och sex minuter senare fart 3 för långvågen, utan skälet."""
+    from sim.advice import Level
+    from sim.stations.radio import RadioStation
+    g = _game()
+    g.boat.state.depth = g.boat.state.ordered_depth = 40.0
+    said = []
+    g.bus.subscribe(ReportDelivered, lambda e: said.append(e.report))
+    g.follow("fart 8", {"level": int(Level.LEARN), "mark": "sonar.baffles.clear"})
+    g.command("fart 8", by="starpom")
+    radio = g.station(RadioStation)
+    g.boat.state.speed = 8.0
+    i = 0
+    radio.windows[0] = g.now
+    radio._receive(i)
+    for _ in range(20):
+        g.tick()
+    r = next(r for r in said if r.type == "radio.cable.fast")
+    assert r.data["change"]["why"] == "window"
+    assert r.text.startswith("Kapten, radio. Sambandstiden är öppen. Flytkabeln") and "lyssnandet" not in r.text
