@@ -571,6 +571,18 @@ def test_a_speed_the_captain_chose_himself_is_left_alone(own_order):
     assert not any(r.type == "eng.suggest.speed_back" for r in reports)
 
 
+def test_lying_still_on_the_captains_order_is_left_alone():
+    """`ligg still` efter skadan: "fart 5" hade brutit ordern."""
+    g, reports = _game()
+    own = _cut_down(g)
+    own.sys.trim.hover = True
+    own.sys.reactor, own.sys.health["propulsion"] = "online", 1.0
+    for _ in range(60):
+        g.tick()
+    assert own.sys.trim.hover
+    assert not any(r.type == "eng.suggest.speed_back" for r in reports)
+
+
 def test_the_speed_cut_by_damage_survives_a_save():
     import json
     g, _ = _game()
