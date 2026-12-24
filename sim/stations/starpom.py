@@ -556,7 +556,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         self.asking = None
         self.lamp = False
         self.spool = None
-        self.notes = ()
+        self.notes = self.note_data = ()
         self._mark_seen()
 
     def keeps_time_scale(self, report) -> bool:
@@ -622,10 +622,11 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         if report.alarm or self.game.knowledge.hunted(self.now):
             return None
         for part in split_orders(order):
-            for slot in order_slots(self.game.registry.parse(part)):
+            wanted = self.game.registry.parse(part)
+            for slot in order_slots(wanted):
                 if slot in self.phone_orders:
                     t, text = self.phone_orders[slot]
-                    if self.now - t <= PHONE_ORDER_S and text != _canon(part):
+                    if self.now - t <= PHONE_ORDER_S and self.game.registry.parse(text) != wanted:
                         return {"ordered": text, "clock": self.game.clock_str(t)[:5]}
         return None
 
@@ -702,7 +703,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
                 self._asked[key] = self.now
         self.pending.append(reason)
         self.game.log(f"STARPOM väcker ({level}): {reason}")
-        self._note(reason_text(reason))
+        self._note(reason_text(reason), reason)
         if level == "info":
             self.lamp = True
             if self.captain_at != "cabin":  # i de andra rummen

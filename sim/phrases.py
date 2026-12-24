@@ -301,8 +301,13 @@ def _changed(text: str, change: dict, ru: bool) -> str:
     return f"{text[:head.end()]}{line} {text[head.end():]}" if head else f"{text} {line}"
 
 
-def render(report: Report, clock: Callable[[int], str]) -> Report:
-    """Fyll i text (och tabell) från rapportens typ och data."""
+def render(report: Report, clock: Callable[[int], str], lang: str = "sv") -> Report:
+    """Fyll i text (och tabell) från rapportens typ och data. `lang="en"`: en redan levererad rapport på engelska
+    (`sim/en/`, för en plats som valt det, `net.Seat`); spelet självt formulerar alltid på svenska."""
+    if lang == "en":
+        from .en import formulera
+        formulera(report)
+        return report
     phrase = PHRASES.get(report.type)
     report.text = phrase(report.data) if phrase else f"[{report.type}] {report.data}"
     ru_phrase = RU_PHRASES.get(report.type)

@@ -117,6 +117,7 @@ class CabinMixin(GoalMixin):
     """Hytten i `FirstOfficer`. Fälten är klassens standardvärden, så att äldre sparfiler läses utan migrering."""
     spool: Spool | None = None
     notes: tuple[tuple[int, str], ...] = ()     # lapparna: (när, texten), den nyaste sist
+    note_data: tuple[tuple[str, dict], ...] = ()    # skälet bakom lapparna: engelskan formulerar om dem ur det (`en.Tolk.vyer`)
     _settle: bool = False                       # läst ur en äldre sparfil där kaptenen var i mässen eller vid kojerna
 
     def load_state(self, state: dict) -> None:
@@ -235,9 +236,11 @@ class CabinMixin(GoalMixin):
             self.spool = replace(self.spool, paused=True)
 
     # --- lapparna -----------------------------------------------------------------
-    def _note(self, text: str) -> None:
+    def _note(self, text: str, reason: dict | None = None) -> None:
         if text and (not self.notes or self.notes[-1][1] != text):
             self.notes = (*self.notes, (self.now, text))[-NOTES_MAX:]
+            left = {t for _, t in self.notes}
+            self.note_data = tuple((t, d) for t, d in self.note_data if t in left and t != text) + (((text, reason),) if reason else ())
 
     def _cabin_fields(self) -> dict:
         """Skrivbordet i statusen, som rena värden: en sida laddad före H1 känner inga nya klasser."""

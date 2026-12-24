@@ -1,0 +1,33 @@
+"""Rummens texter (sim/rooms.py, stations/engine_room.py, stations/tower.py): det kaptenen ser och märker i båten."""
+ORD: dict[str, str] = {
+    "Durken lutar förut": "The deck tilts down forward", "Durken lutar akterut": "The deck tilts down aft",
+    "Man håller i sig": "You hold on", "Skrovet knakar": "The hull creaks", "Turbinens muller känns genom skotten": "The rumble of the turbine comes through the bulkheads",
+    "Turbinen hörs svagt akterifrån": "The turbine is faint, from aft", "Tyst": "Quiet", "Bara smygmotorns sus akterifrån": "Only the hum of the creep motor from aft",
+    "Nödbelysningen är tänd, resten är mörkt": "The emergency lights are on, the rest is dark", "Dämpad belysning, vi går på batteriet": "Lights dimmed, we're on the battery",
+    "Båten rullar i sjön": "The boat rolls in the sea", "Sjön suger i båten, durken lever": "The sea sucks at the boat, the deck is alive", "Tystnad i båten": "Silence in the boat",
+    "Alla viskar": "Everyone whispers", "Pingarna hörs genom skrovet": "The pings come through the hull", "Sjunkbomber": "Depth charges", "Hela båten skakar": "The whole boat shakes",
+    "Dova detonationer utanför skrovet": "Dull detonations outside the hull", "Propellrar hörs genom skrovet": "Propellers can be heard through the hull", "En stöt genom båten: vårt eget skott": "A jolt through the boat: our own shot",
+    # maskinrummet
+    "Turbinen går på tomgång": "The turbine is idling", "Ångan väser svagt i rören": "Steam hisses faintly in the pipes", "Turbinen går lugnt": "The turbine runs easily", "Man kan tala i vanlig ton": "You can talk in a normal voice",
+    "Turbinen dånar": "The turbine roars", "Man får ropa för att höras": "You have to shout to be heard", "Turbinen tjuter på fullt varv och durken skakar": "The turbine screams at full revolutions and the deck shakes",
+    "Order ges med handtecken": "Orders are given by hand signal", "Turbinen står": "The turbine is stopped", "Smygmotorn susar, och man hör sina egna steg": "The creep motor hums, and you can hear your own footsteps",
+    "Allt står stilla": "Everything is still", "Man hör vattnet utanför skrovet": "You can hear the water outside the hull", "Bakom skottet brummar reaktorns pumpar": "Behind the bulkhead the reactor pumps hum", "De går alltid": "They always run",
+    "Pumparna har tystnat": "The pumps have gone silent", "Ångtrycket faller och rören tickar när de svalnar": "Steam pressure is falling and the pipes tick as they cool", "Ångan är på väg tillbaka": "Steam is coming back",
+    "Rören knäpper när de blir varma": "The pipes click as they warm", "Reaktorn är avställd": "The reactor is shut down", "Turbinen står kall": "The turbine is cold", "Hettan står mellan maskinerna": "The heat stands between the machinery",
+    "Det luktar varm olja": "It smells of hot oil", "Fläktarna står och värmen sjunker undan": "The fans are stopped and the heat is draining away", "Verktygen ligger på trasor": "The tools lie on rags", "Ingen går i klackar": "Nobody wears hard heels",
+    "Ånga sprutar ur en fläns": "Steam is spraying from a flange", "Det brinner": "There's a fire", "Slangen är framme": "The hose is out", "Röken står tät": "The smoke is thick", "Man känner sig fram": "You feel your way",
+    "Axellagren är heta": "The shaft bearings are hot", "Det luktar bränd olja": "It smells of burnt oil", "Propellern smattrar, det går genom hela axeln": "The propeller is crackling, you can feel it through the whole shaft",
+    "Packboxarna gråter": "The packing glands are weeping", "Vattnet rinner längs axeln": "Water runs along the shaft", 
+    "Vattnet står över durken": "Water is over the deck plates",
+    "En avdelning här är utrymd och stängd": "A compartment here is evacuated and shut", "Vattnet slår mot skottet": "Water beats against the bulkhead", "Länspumpen går tungt": "The bilge pump is laboring",
+    "Länspumpen står för tystnadens skull": "The bilge pump is stopped for the sake of silence", "Länspumpen står på er order": "The bilge pump is stopped on your order", "Länspumpen står utan kraft": "The bilge pump has no power", "Vattnet stiger": "The water is rising",
+    "Slag från reparationen hörs genom skotten": "Blows from the repair can be heard through the bulkheads",
+    # tornet
+    "Dagsljuset faller ned längs lejdaren": "Daylight falls down along the ladder", "Ett grått ljus står i öppningen": "A gray light stands in the opening", "Bara en blek strimma himmel i öppningen": "Only a pale strip of sky in the opening", "Öppningen är lika svart som tornet": "The opening is as black as the sail",
+    "Ur periskopet faller en rund fläck dagsljus": "A round spot of daylight falls from the periscope", "I periskopet är det nästan natt": "In the periscope it is nearly night", "I periskopet är det svart": "The periscope is black",
+    "Mörkt så när som på en röd lampa": "Dark except for one red lamp", "Ingen har något att göra här på djupet": "Nobody has any business here at depth", "Kondensen rinner längs plåten och droppar från luckan": "Condensation runs down the plating and drips from the hatch", "Stålet är iskallt": "The steel is ice-cold",
+    "Sjön slår mot tornet": "The sea beats against the sail", "Vattnet kluckar mot tornet": "Water laps against the sail", "Det regnar på glaset": "Rain on the glass", "Det är dimma därute": "Fog out there", "Tornet bryter ytan": "The sail breaks the surface", "Vattnet forsar längs plåten": "Water rushes along the plating",
+    "Vattnet rinner av däck och tornet": "Water runs off the deck and the sail", "Luckan droppar": "The hatch is dripping", "Ratten i luckan vrids": "The hatch wheel turns", "Trycket släpper med en suck": "The pressure lets go with a sigh", "Regnet droppar ned för lejdaren": "Rain drips down the ladder",
+    "Dimman ligger rå i öppningen": "Raw fog lies in the opening", "Luften är frisk och luktar salt": "The air is fresh and smells of salt", "Sjön slår över bryggan och ned genom luckan": "The sea breaks over the bridge and down the hatch",
+    "Alla ned": "All below", "Stövlar på lejdaren, och luckan slår igen över den siste": "Boots on the ladder, and the hatch slams over the last man",
+}

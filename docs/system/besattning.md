@@ -87,8 +87,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   pejlrisk. Är vi djupare föreslår radion periskopdjup (`radio.move.up`); aldrig medan de har oss eller ett hot är nära, då
   väntar den till nästa sambandstid. Stabens fråga om en annan båt är ett telegram som ringer i hytten, och raden Staben
   frågar står i översikten tills den är besvarad eller tiden är ute. Svaret är egna ord, `staben ja` och `staben nej`, så
-  att ett `ja` till ett förslag aldrig blir en röst; det sänds inte på kortvåg. Den som omplaceras får bara ordern
+  att ett `ja` till ett förslag aldrig blir en röst. Väntar också ett gemensamt uppdrag på svar namnger svaret frågan (`staben ja om
+  uppdraget`, `staben ja om omplaceringen`; så i radions förslag och på knapparna), och utan namn frågar radion vilken. Svaret sänds inte på kortvåg. Den som omplaceras får bara ordern
   (`PassageStation.move_out`): starpom tar befälet och båten lämnar området efter 30 s, utan ett ord om vem som begärt det.
+- **De färdiga signalerna** (KM3, 2026-12-24; `sim/signaler.py`, ombord `stations/radio/signals.py`; bara i världen): `signal B-59 jagad`,
+  behöver hjälp, kommer till er, konvoj i sikte, jag anfaller, håll undan, klart, tack. Aldrig fri text. Signalen är en vanlig kort
+  sändning till staben (`SentReport.signal`, en grupp längre, samma pejlrisk), och staben för den vidare till mottagarens nästa
+  sambandstid med vem, när, vad och var båten var då (dess eget bestick, som ett läge på kortet). Högst en var tionde minut till samma
+  båt; åt andra hållet räknas för sig, så att ett svar går. Bara till båtar staben nämnt eller lampan gett namnet på. En medbåt går under
+  stabens befäl och svarar inte: då säger staben det. `signal B-59 av` stänger av signalerna från en båt och `signal B-59 på` slår på dem
+  igen; det bor ombord, och avsändaren får inget veta. En signal som inte nått fram på sex timmar sänds inte vidare.
+  Har bryggan lampan mot båten går samma order med den (Signallampan i `docs/system/utkik.md`).
+- **En av våra båtar** (`Knowledge.maybe_comrade`, KM3): ligger stabens läge för en av våra båtar, med dess osäkerhet, inom 10 nm från
+  en ubåt i plottet säger plottet det en gång per kontakt ("S-3 kan vara B-59", osäkert), och torpedrummet frågar en gång före skottet.
 - **Huvudstaben** (`sim/headquarters.py`, R3; ägs av radion, läser aldrig världen): vet bara vad vi
   sänt (`ReportTransmitted`, avbrutna räknas inte). Svarar vid nästa sambandstillfälle, före
   scenariots och krigsskådeplatsens telegram (som staben läser först, `read_order`: krig, ny uppgift,

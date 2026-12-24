@@ -1,0 +1,399 @@
+"""De gemensamma uppdragen (KM2, `sim/samarbete.py`, `sim/stations/radio/coop.py`)."""
+import json
+
+import pytest
+from test_uppdrag import _sea, _telegrams
+
+from sim import medbatar, phrases, samarbete
+from sim.epok import CRISIS, PEACE, WAR
+from sim.events import ReportDelivered
+from sim.game import Game
+from sim.geo import distance
+from sim.ownship import boat_name
+from sim.samarbete import ANSWER_S, APART_NM, AWAY_S, CONVOY, DECOY, DIVERT, EVERY_S, GUARD, SPOT, CoopAsk
+from sim.stations.radio import RadioStation
+from sim.theatre import STEP_S
+from sim.uppdrag import POST
+
+PHASES = [PEACE, CRISIS, WAR]
+
+
+def _pair_sea(key="karibien", phase=PEACE, staff=False, seed=1, nm=14.0):
+    """Två båtar inne `nm` isär på djupt vatten, utan uppdrag och redo för en fråga."""
+    sea, games, th = _sea(key, seed=seed, boats=3, phase=phase, awake=2)
+    g, o = games[:2]
+    if staff:
+        medbatar.mark(sea.world, o.boat.id)
+    a = g.boat.state
+    spot = next((x, y) for r in range(0, 30) for x, y in [(a.x + nm - r * 0.2, a.y + r), (a.x - nm + r * 0.2, a.y - r), (a.x + r, a.y + nm),
+                                                           (a.x - r, a.y - nm)]
+                if th._inside(x, y, -3.0) and th._deep(sea.world, x, y, 120.0))
+    o.boat.state.x, o.boat.state.y = spot
+    for x in (g, o):
+        b = th.assignment(x.boat)
+        b.task, b.told_t, b.entry, b.stands, b.queue, b.n, b.next_at = None, None, False, False, [], 1, 10**9
+        b.known = (x.boat.state.x, x.boat.state.y, 0.3, sea.world.time)
+    th.tasks.clear()
+    th.setup_t.clear()
+    return sea, games, th
+
+
+def _ask(kind=GUARD, **kw):
+    for s in range(1, 13):
+        sea, games, th = _pair_sea(seed=s, **kw)
+        w, (g, o) = sea.world, games[:2]
+        if not th._coop_possible(w, kind, g.boat, th.assignment(g.boat), o.boat, th.assignment(o.boat)):
+            continue
+        p = samarbete.Pair(1, kind, [g.boat.id, o.boat.id], w.time)
+        th.pairs.append(p)
+        for x in (g, o):
+            if medbatar.is_staff(w, x.boat.id):
+                p.said[x.boat.id] = True
+            else:
+                th.assignment(x.boat).queue.append(CoopAsk(1))
+                for m in th.deliver(w, x.boat):
+                    x.station(RadioStation).relayed(m)
+        return sea, games, th, p
+    raise AssertionError(f"ingen {kind} på tolv frön")
+
+
+def _run(games, s):
+    for _ in range(s):
+        for g in games:
+            if g.sea.games.index(g) not in g.sea.resting and not g.over:
+                g.tick()
+
+
+def _on(kind=GUARD, **kw):
+    """Uppdraget i gång: båda har svarat ja, och ordern har kommit på långvåg."""
+    for s in range(3):
+        sea, games, th, p = _ask(kind, **kw)
+        live = [g for g in games[:2]]
+        for g in live:
+            if not medbatar.is_staff(sea.world, g.boat.id):
+                g.command("staben ja")
+        _run(live, 25)
+        if p.state == "pågår":
+            return sea, live, th, p
+        kw["nm"] = 12.0 - s
+    raise AssertionError(p)
+
+
+# ------------------------------------------------------------------ frågan
+@pytest.mark.parametrize("phase", PHASES)
+def test_the_staff_asks_both_and_nobody_gets_a_task_meanwhile(phase):
+    sea, games, th = _pair_sea(phase=phase)
+    w, (g, o) = sea.world, games[:2]
+    a, b = th.assignment(g.boat), th.assignment(o.boat)
+    assert th._coop_offer(w, g.boat, a)
+    p = th.pairs[0]
+    assert a.queue == b.queue == [CoopAsk(p.n)] and a.task is None and b.task is None
+    assert p.kind != CONVOY or phase == WAR
+    for x in (g, o):
+        text = th._text(w, x.boat, th.assignment(x.boat), CoopAsk(p.n)).text
+        assert "TILLSAMMANS MED" in text and "STABEN JA ELLER STABEN NEJ" in text and x.boat.id not in text
+    # samma båtar frågas inte om igen på en stund, vad de än svarar
+    p.state = "slut"
+    a.queue, b.queue = [], []
+    assert not th._coop_offer(w, g.boat, a)
+    w.time += EVERY_S
+    th.pairs[0].asked_at -= 1
+    assert th._coop_offer(w, g.boat, a) or not th._coop_possible(w, GUARD, g.boat, a, o.boat, b)
+
+
+def test_never_the_first_order_and_never_without_anyone_else():
+    sea, games, th = _pair_sea()
+    w, g = sea.world, games[0]
+    a = th.assignment(g.boat)
+    a.n = 0
+    assert not th._coop_offer(w, g.boat, a)
+    a.n = 1
+    sea.rest(1)
+    assert not th._coop_offer(w, g.boat, a) and not th.pairs
+
+
+def test_not_with_a_boat_too_far_away():
+    sea, games, th = _pair_sea()
+    a, b = th.assignment(games[0].boat), th.assignment(games[1].boat)
+    b.known = (a.known[0] + APART_NM + 5, a.known[1], 0.3, 0)
+    assert not th._coop_offer(sea.world, games[0].boat, a)
+
+
+def test_both_say_yes_and_the_orders_come_at_once():
+    sea, games, th, p = _ask(GUARD)
+    heard = [_telegrams(g) for g in games[:2]]
+    for g in games[:2]:
+        g.command("staben ja")
+    _run(games[:2], 25)
+    assert p.state == "pågår"
+    at = []
+    for g, h, o in zip(games, heard, (games[1], games[0])):
+        a = th.assignment(g.boat)
+        assert a.task.kind == POST and a.told_t is not None and g.knowledge.order_tasks == {"rapport", POST}
+        assert any("BEVAKAR DEN ANDRA DELEN AV SPÄRREN" in t and boat_name(o.boat.id) in t for t in h)
+        at.append(a.task.at)
+    assert 5.0 <= distance(*at[0], *at[1]) <= 10.0
+
+
+@pytest.mark.parametrize("answer", ["staben nej", None])
+def test_a_no_or_silence_gives_both_an_ordinary_task(answer):
+    sea, games, th, p = _ask(GUARD)
+    live = games[:2]
+    live[0].command("staben ja")
+    if answer:
+        live[1].command(answer)
+    _run(live, 25 if answer else ANSWER_S + 40)
+    assert p.state == "slut" and sea.world.mission["coop"][-1]["result"] == ("nej" if answer else "inget svar")
+    for g in live:
+        a = th.assignment(g.boat)
+        assert a.task is None or a.told_t is not None and not th._coop_words(sea.world, g.boat, a.task)
+        assert g.station(RadioStation)._coop is None
+    texts = [e.text for e in live[0].knowledge.telegrams]
+    assert any("INGET GEMENSAMT UPPDRAG" in t for t in texts)
+
+
+def test_yes_to_the_radio_operator_is_the_answer_and_so_is_no():
+    for word, yes in (("ja", True), ("nej", False)):
+        sea, games, th, p = _ask(GUARD)
+        live = games[:2]
+        for _ in range(60):
+            _run(live, 1)
+            if (s := live[0].active_suggestion()) and s[0] == "staben ja om uppdraget":
+                live[0].command(word)
+                break
+        else:
+            raise AssertionError("inget förslag")
+        _run(live, 12)
+        assert p.said.get(live[0].boat.id) is yes
+
+
+# ------------------------------------------------------------------ konvojen
+def test_the_convoy_gives_one_the_attack_and_the_other_the_scouting():
+    sea, live, th, p = _on(CONVOY, phase=WAR)
+    lead, spot = (next(g for g in live if g.boat.id == b) for b in p.boats)
+    a, s = th.assignment(lead.boat), th.assignment(spot.boat)
+    assert a.task.kind == "anfall" and lead.knowledge.order_tasks == {"anfall"}
+    assert s.task.kind == SPOT and spot.knowledge.order_tasks == {"rapport"}
+    assert s.task.targets == a.task.targets and th.mates(lead.boat.id, spot.boat.id)
+    # ingen tredje får samma konvoj
+    third = th.assignment(sea.games[2].boat)
+    assert th._taken(sea.world, a.task, sea.games[2].boat) and third.task is None
+
+
+def _report(w, th, g, ids, what="KONVOJ", kind="full", pos=None):
+    from sim.dispatch import SentReport
+    s = g.boat.state
+    r = SentReport(w.time, kind, pos or (s.x, s.y, 0.3))
+    w.mission.setdefault("reports", []).append(r)
+    w.mission.setdefault("report_truth", []).append({"t": w.time, "boat": g.boat.id, "pos": list(r.position), "contacts": [{"id": i} for i in ids]})
+    return r
+
+
+def test_the_scouts_report_reaches_the_attacker_at_once_on_his_own_convoy():
+    from sim.campaign import FriendReport
+    sea, live, th, p = _on(CONVOY, phase=WAR)
+    w = sea.world
+    lead, spot = (next(g for g in live if g.boat.id == b) for b in p.boats)
+    a = th.assignment(lead.boat)
+    got = _telegrams(lead)
+    v = a.task.targets[0].state
+    a.queue.append(FriendReport(spot.boat.id, w.time, "KONVOJ", v.x, v.y, 210.0, 12.0))
+    _run(live, 12)
+    assert any(boat_name(spot.boat.id) in t and "RAPPORTERAR" in t for t in got) and not a.queue
+    wp = lead.knowledge.waypoints[a.task.name]
+    assert distance(wp.x, wp.y, v.x, v.y) < 0.5 and wp.motion == (210.0, 12.0)
+    # och spanarens del är gjord när rapporten bär ett av fartygen
+    _report(w, th, spot, [a.task.targets[0].id])
+    _run(live, 12)
+    assert th._coop_result(p, spot.boat.id) == "rapporterad" and p.state == "pågår"
+
+
+def test_the_target_is_gone_before_the_scout_found_it():
+    sea, live, th, p = _on(CONVOY, phase=WAR)
+    spot = next(g for g in live if g.boat.id == p.boats[1])
+    for v in th.assignment(spot.boat).task.targets:
+        v.sunk = True
+    _run(live, 700)
+    assert th._coop_result(p, spot.boat.id) == "genomförd" and p.state == "slut"
+    assert sea.world.mission["coop"][-1]["result"] == "löst"
+
+
+def test_a_staff_boat_scouts_and_never_attacks():
+    sea, live, th, p = _on(CONVOY, phase=WAR, staff=True)
+    w, (g, o) = sea.world, live
+    assert p.boats == [g.boat.id, o.boat.id]
+    assert th.assignment(g.boat).task.kind == "anfall" and th.assignment(o.boat).task.kind == SPOT
+    assert not medbatar.weapons_free(th, w, o.boat.id)
+    assert any("UNDER STABENS BEFÄL SPANAR" in t.text for t in g.knowledge.telegrams)
+    # spelarens uppgift tar inte tillbaka hennes: undantaget från "aldrig samma mål åt två"
+    medbatar.give_way(th, w, th.assignment(g.boat))
+    assert th.assignment(o.boat).task is not None
+
+
+# ------------------------------------------------------------------ avledningen
+def test_the_diversion_reports_from_its_place_and_is_done():
+    sea, live, th, p = _on(DIVERT, phase=WAR)
+    w = sea.world
+    lead, decoy = (next(g for g in live if g.boat.id == b) for b in p.boats)
+    a, d = th.assignment(lead.boat), th.assignment(decoy.boat)
+    assert a.task.kind in ("spaning", "foto") and d.task.kind == DECOY and decoy.knowledge.order_tasks == {"rapport", DECOY}
+    assert distance(*d.task.at, *th._plan(a.task)[:2]) >= 8.0
+    _report(w, th, decoy, [], kind="short", pos=(*d.task.at, 0.3))
+    _run(live, 12)
+    assert th._coop_result(p, decoy.boat.id) is None            # den korta räcker inte
+    _report(w, th, decoy, [], pos=(*d.task.at, 0.3))
+    _run(live, 12)
+    assert th._coop_result(p, decoy.boat.id) == "genomförd"
+
+
+def test_no_diversion_for_nobody():
+    """Den som skulle dra nytta av den lämnar: avledaren får veta det och har inget kvar att göra."""
+    sea, live, th, p = _on(DIVERT, phase=WAR)
+    lead, decoy = (next(g for g in live if g.boat.id == b) for b in p.boats)
+    th._resolve_for(sea.world, th.assignment(lead.boat), "inställd")
+    _run(live, 25)
+    assert th._coop_result(p, decoy.boat.id) == "inställd" and p.state == "slut"
+    assert decoy.knowledge.order_tasks == {"patrull"}
+    assert any("AVLEDNINGEN BEHÖVS INTE" in t.text for t in decoy.knowledge.telegrams)
+
+
+# ------------------------------------------------------------------ den ena går bort
+@pytest.mark.parametrize("kind", [GUARD, CONVOY])
+@pytest.mark.parametrize("how", ["loggar ut", "hemkallad", "sänkt"])
+def test_the_one_who_stays_is_told_and_can_finish_alone(kind, how):
+    sea, live, th, p = _on(kind, phase=WAR)
+    w = sea.world
+    stay, gone = live
+    n = sea.games.index(gone)
+    a = th.assignment(stay.boat)
+    task = a.task
+    if how == "loggar ut":
+        sea.rest(n)
+    elif how == "hemkallad":
+        th._recalled(w, gone.boat, th.assignment(gone.boat))
+    else:
+        gone.boat.sunk = True
+    _run(live, AWAY_S + 40 if how == "loggar ut" else 25)
+    told = [t.text for t in stay.knowledge.telegrams if "INTE LÄNGRE MED" in t.text]
+    assert len(told) == 1 and "NI HAR DEN ENSAM" in told[0] and boat_name(gone.boat.id) in told[0]
+    assert a.task is task and a.told_t is not None and p.told_alone == [stay.boat.id]
+    # han kan klara det själv
+    if a.task.kind == "anfall":
+        a.task.targets[0].sunk = True
+        w.mission["last_sink_t"] = w.time - 3600
+    else:
+        _report(w, th, stay, [task.targets[0].id if task.targets else "X"], pos=(*(task.at or stay.boat.state and (stay.boat.state.x, stay.boat.state.y)), 0.3))
+    th._judge_for(w, stay.boat, a)
+    assert th._coop_result(p, stay.boat.id) in ("sänkt", "rapporterad")
+    _run(live, 12)
+    assert w.mission["coop"][-1]["result"] == "löst" or p.boats[0] != stay.boat.id
+
+
+def test_back_within_a_quarter_nothing_is_said():
+    sea, live, th, p = _on(GUARD)
+    stay, gone = live
+    n = sea.games.index(gone)
+    sea.rest(n)
+    _run([stay], AWAY_S - 120)
+    sea.wake(n)
+    _run(live, 600)
+    assert not p.told_alone and p.state == "pågår"
+
+
+def test_a_new_player_on_the_seat_is_not_in_the_mission():
+    """Platsen får en ny båt (`Sea.renew`): den hör inte till uppdraget, och den som är kvar får veta att han är ensam."""
+    sea, live, th, p = _on(GUARD)
+    stay, gone = live
+    a = th.assignment(gone.boat)
+    th._resolve_for(sea.world, a, "inställd")
+    a.recalled = True
+    _run(live, 25)
+    assert p.told_alone == [stay.boat.id]
+
+
+def test_saved_in_the_middle_it_goes_on_the_same():
+    sea, live, th, p = _on(CONVOY, phase=WAR)
+    state = json.loads(json.dumps(live[0].to_state()))
+    again = Game.from_state(state)
+    th2 = again.station(RadioStation).theatre
+    assert th2.pairs[0] == p
+    a, b = th.assignment(sea.games[0].boat).task, th2.assignment(again.sea.games[0].boat).task
+    assert (a.kind, a.n) == (b.kind, b.n)
+    spot = th2.assignment(next(g.boat for g in again.sea.games if g.boat.id == p.boats[1]))
+    lead = th2.assignment(next(g.boat for g in again.sea.games if g.boat.id == p.boats[0]))
+    assert spot.task.targets[0] is lead.task.targets[0]             # samma fartyg, inga kopior
+
+
+# ------------------------------------------------------------------ orden
+@pytest.mark.parametrize("typ,d", [
+    ("radio.suggest.coop", {"mate": "B-59", "task": "vakten", "clock": "14:11"}),
+    ("radio.coop.answer", {"mate": "B-59", "yes": True}), ("radio.coop.answer", {"mate": "B-59", "yes": False}),
+    ("radio.coop.late", {"mate": "B-59"}), ("radio.suggest.decoy", {"now": True, "seconds": 34}),
+    ("radio.suggest.decoy", {"now": False, "seconds": 34}), ("radio.task_done", {"task": "avledning", "clock": "14:11"})])
+def test_the_phrases(typ, d):
+    assert phrases.PHRASES[typ](d)
+    ru = phrases.RU_PHRASES[typ](d)
+    assert ru and not any(ch.isascii() and ch.isalpha() for ch in ru)
+
+
+@pytest.mark.parametrize("word,yes", [("ja", True), ("nej", False)])
+def test_two_questions_at_once_never_mix(word, yes):
+    """Granskningens fynd 2: ett svar på förslaget om uppdraget blev en röst om en annan kaptens båt."""
+    from sim.stations.radio import RadioStation
+    sea, games, th, p = _ask(GUARD)
+    g = games[0]
+    radio, heard = g.station(RadioStation), []
+    g.bus.subscribe(ReportDelivered, lambda e: heard.append(e.report))
+    for _ in range(60):
+        _run(games[:2], 1)
+        if g.active_suggestion() is not None:
+            break
+    radio.staff_asks("B-75")
+    _run(games[:2], 20)
+    g.command("staben ja")                                      # vilken? Ingen av dem är besvarad
+    _run(games[:2], 5)
+    assert radio._staff_ask == "B-75" and radio._vote is None and radio._coop is not None
+    assert any(r.type == "radio.refused" and "två svar" in r.text and "B-75" in r.text for r in heard)
+    g.command("staben nej om omplaceringen")
+    assert radio._vote is False and radio._staff_ask is None and radio._coop is not None
+    radio.staff_asks("B-75")
+    assert g.active_suggestion()[0] == "staben ja om uppdraget"             # rösten avgjorde inte förslaget
+    g.command(word)
+    _run(games[:2], 10)
+    assert p.said[g.boat.id] is yes and radio._coop is None
+    assert radio._staff_ask == "B-75" and radio._vote is None               # ingen röst
+
+
+def test_the_one_who_is_voted_on_hears_nothing():
+    """Den omröstningen gäller frågas inte, och får samma svar som när staben inte frågar om något."""
+    from sim.stations.radio import RadioStation
+    sea, games, th, p = _ask(GUARD)
+    g, o = games[:2]
+    g.station(RadioStation)._coop = o.station(RadioStation)._coop = None
+    g.station(RadioStation).staff_asks("B-59")
+    heard = {x: [] for x in (g, o)}
+    for x in (g, o):
+        x.bus.subscribe(ReportDelivered, lambda e, x=x: heard[x].append(e.report))
+    for text in ("staben ja om omplaceringen", "staben ja om uppdraget", "staben nej"):
+        o.command(text)
+    _run((g, o), 25)
+    said = [r.text for r in heard[o] if r.type == "radio.refused"]
+    assert len(said) == 3 and len(set(said)) == 1 and "omplacer" not in said[0]
+
+
+@pytest.mark.parametrize("seed", [31, 34, 35])
+def test_a_yes_to_the_decoy_in_the_norwegian_sea_gives_a_task_together(seed):
+    """Granskningens fynd 3: styrkan låg bortom avledarens räckvidd eller gick inte att lägga ut, och två ja gav ett avslag."""
+    sea, games, th = _pair_sea("norska", seed=seed)
+    w, live = sea.world, games[:2]
+    p = samarbete.Pair(1, DIVERT, [x.boat.id for x in live], w.time)
+    th.pairs.append(p)
+    for x in live:
+        th.assignment(x.boat).queue.append(CoopAsk(1))
+        p.said[x.boat.id] = True
+    assert th._coop_begin(w, p, *(x.boat for x in live)) and p.state == "pågår"
+    kinds = {th.assignment(x.boat).task.kind for x in live}
+    assert DECOY in kinds or kinds == {POST} and p.kind == GUARD and p.instead_of == DIVERT
+    if p.kind == GUARD:
+        text = th._text(w, live[0].boat, th.assignment(live[0].boat), th.assignment(live[0].boat).task).text
+        assert "AVLEDNINGEN GÅR INTE NU." in text and "BEVAKAR DEN ANDRA DELEN" in text

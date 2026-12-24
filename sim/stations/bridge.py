@@ -32,10 +32,12 @@ from ..periscope import (above_water, MAST_KINDS, EVENT_S, sea_sigma_f, wave_hei
                          PeriscopePicture, SightedObject, angle_on_bow, aob_quality, lights,
                          detectable, range_quality, visible_part)
 from ..reports import Quality
+from ..signaler import SendSignal
 from ..systems import INFO, OK, WARN, Gauge
 from ..tma import BearingObs
 from . import tower
 from .base import Station
+from .lamp import LampMixin
 from .lookout import masts_show, plot_type, ship_type, visible_events
 from .officer import PHOTO_TARGET_KIND, SIGHTED, OfficerStation, _view_object
 from .sonar_room import SonarRoom
@@ -173,7 +175,7 @@ RU_PHRASES = {
 phrases.register_ru(RU_PHRASES)
 
 
-class BridgeWatch(Station):
+class BridgeWatch(LampMixin, Station):
     """Utkiken på bryggan i ytläge. Vakthavande har bryggan, därför samma roll."""
     REACHES_WORLD = True        # utkiken på bryggan (sensor)
     role = Role.OFFICER
@@ -200,6 +202,10 @@ class BridgeWatch(Station):
         self._sweep_calls = SweepCalls(self, "bridge")   # en titt med många fartyg: en rad och en tabell
 
 
+    def on_order(self, order) -> None:
+        if isinstance(order, SendSignal):
+            self._signal_order(order)
+
     def update(self) -> None:
         if self.own.surfaced and not self._was_up:
             self.surfaced_t = self.now
@@ -207,6 +213,7 @@ class BridgeWatch(Station):
         if self.own.broached(self.now):
             self.broach_t = self.broach_t if self.now - self.broach_t <= BROACH_S else self.now
         self._watch_hatch()
+        self._lamp_watch()
         if self.own.sys.bridge != "manned":
             self._events.clear()
             return
@@ -452,6 +459,7 @@ class BridgeWatch(Station):
                                   kind="contact", quality=range_quality(r_meas, r_sig))
             if v.kind == "merchant" and sil:
                 self.game.station(OfficerStation).see_flag(v, desig, bearing, r)
+        self._lamp_sighted(desig, kind, bearing, r_meas)          # det utkiken ser, aldrig `v.kind`
         warship = kind in ("destroyer", "patrol")
         if warship and sil and abs(aob) <= CLOSING_AOB and speed >= CLOSING_KN:
             if self._call_out(f"closing{v.id}"):

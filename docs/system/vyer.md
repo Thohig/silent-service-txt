@@ -268,6 +268,10 @@ först och klienten under "I klienten".
   befälet, som de skrivna orderna, men aldrig efter slutet eller under en överfart. De delar minnet av de senaste klicken med
   instrumenten (`Klickorder.med`). Skälen: periskop- och antenndjupet, radion under 30 %, torr båt, inget att laga, inga skenmål
   eller torpeder kvar.
+  **Signalerna och svaret till staben** (KM2 och KM3, 2026-12-24; `vyer/signalknappar.ts`, bara i världen): i radiohytten står Ja och Nej
+  till uppdraget, och till omplaceringen, medan den frågan väntar (översiktens rad "Staben frågar"; också på skrivbordet), sedan våra båtar i samma hav
+  (världskartans, alltså det staben sagt) att välja mellan, och för den valda de åtta signalerna. På en kontakt som är en sovjetisk ubåt i
+  ytläge, eller på okända lanternor som utkiken ser i mörker, står Anropa, och signalerna när lampan gett namnet, bara medan vi själva har bemannad brygga. Samma knappar på telefonen.
   Ordern `under skiktet` (`sim/stations/sonar_room.py`, `BelowLayer`): sonar väljer djupet ur skiktet, bottnen och skrovet
   (`_layer_order`, samma djup som sonars eget förslag, `_below_layer`) och `resolve` gör den till en vanlig djuporder, så att navigatören svarar och frågar som för `djup 120` (nekar han, som under nödblåsningen, är sonar tyst). Utan skikt, med
   för grund botten eller när vi redan ligger under svarar sonar i stället.

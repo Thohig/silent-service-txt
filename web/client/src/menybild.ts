@@ -3,6 +3,7 @@
 // tredjedel från fören, snö i vinden. Samma räkning som i Python, så att varje ruta blir densamma (provas mot
 // test/fixturer/meny.json); rutornas stil skrivs som rich skriver den, och menyn gör den till CSS (stilCss).
 import { MENY, pmod } from "./menytext";
+import { T } from "./sprak";
 
 const C = MENY.bild.farger;
 const BG = MENY.farger.bg;
@@ -148,7 +149,7 @@ export function bild(kol: number, rader: number, t: number): Ruta[][] {
   // lampan på kajen och tornets röda lanterna, ett tecken var
   satt(Math.trunc((deck - 10) / 4), Math.floor(lampX / 2), Math.trunc(t * 3) % 7 ? "✦" : "·", `bold ${C.lamp}`);
   satt(Math.trunc(mastTop / 4), Math.floor(Math.trunc(sailC) / 2), Math.trunc(t / 0.8) % 2 ? "•" : "·", `bold ${ROD}`);
-  const text = MENY.bild.text;
+  const text = T(MENY.bild.text);
   for (let i = 0; i < text.length; i++) satt(rader - 1, kol - text.length - 1 + i, text[i]!, `italic ${DIM}`);
   return rutor;
 }

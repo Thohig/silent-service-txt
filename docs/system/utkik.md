@@ -34,6 +34,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`EVENT_KINDS`: `splash` i dagsljus, `column` = sjunkbomb, `hit` = torpedens explosion, natt bara
   blixt/eld inom 12 nm; synliga 6/10/60 s) och spår efter ångtorpeder (inte SET-53) inom 1,5 nm i
   dagsljus. Ropar ut land (en gång per 5 min), vattenpelare (övning eller skarpt) och träffar.
+- **Signallampan** (KM3b, 2026-12-24; `stations/lamp.py`, `LampMixin` i `BridgeWatch`; bara i världen): ser utkiken en sovjetisk atomubåt i
+  ytläge föreslår vakthavande `signalera S-3`; ser den bara lanternor föreslår han det när stabens läge för en av våra ligger inom 4 nm
+  (`_near_ours`) och säger att det kan vara hon, aldrig typen. Ordern går också mot okända lanternor utan råd. En gång per möte (nivå 4; aldrig i övningsduellen eller under jakt). Båda ska ligga i
+  ytläge med bemannad brygga inom lampans räckvidd (`signaler.lamp_nm`): 0,3 av sikten på dagen (~3 nm), 2,4 av den på natten (~6 nm),
+  i dimma dimmans sikt, på natten hälften till. Ett anrop, ett svar eller en signal tar 5 s. Den andras utkik svarar själv, och båda får
+  namnet: plottet heter sedan "S-3, B-59", också när båten dykt (`ClassificationChanged.name`, `ContactTrack.comrade`). Därefter går de
+  färdiga signalerna (`signal B-59 tack` eller `signalera S-3 tack`) utan radio och pejlrisk; en signal i anropet sänds när svaret
+  kommit. Inget svar på 30 s: utkiken säger det. Dyker en av dem, eller kommer de för långt isär, är det slut. På natten i klart väder ser
+  en jagare inom 8 nm med fri sikt blinket och går dit (`Emission("lamp")`, `DestroyerAI._emissions`; facit säger det).
 - **Periskopet** (`stations/periscope.py`, `PeriscopeWatch`, roll vakthavande) är en sensor i realtid:
   medan masten är uppe läser det varje sekund World inom okularet (±16° kring `train`) och publicerar
   `PeriscopeSighted(live=True)` varannan sekund; svep (`periskop`, runt från förut på 15 s) och titt

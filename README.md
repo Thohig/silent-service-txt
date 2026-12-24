@@ -9,8 +9,9 @@ Svenska: [README.sv.md](README.sv.md)
 
 ![The overview: instruments, sonar waterfall, chart, contacts with the plot's solutions, depth profile and the log](docs/bilder/oversikt.png)
 
-> **Language:** the game is in Swedish today, with the crew's fixed phrases in Russian. English is
-> planned and designed (steps E1–E6 in [docs/ENGELSKA.md](docs/ENGELSKA.md)) but not built yet.
+> **Language:** the game is in English, or in Swedish if your browser is set to Swedish, Norwegian or Danish; the menu row
+> *Language / Språk* switches. The crew's fixed phrases are in Russian. The order line understands both languages:
+> type `course 090` or `kurs 090`. The player's guide in English is [docs/PLAYING.md](docs/PLAYING.md).
 
 ## What it is
 
@@ -35,14 +36,14 @@ position.
   fix.
 - **Real time, with time compression** (up to 10×, dropping back to 1× on an alarm). The executive officer (the
   *starpom*) can take the watch while you rest in your cabin, and calls you when something needs the captain.
-- **Voices:** the crew speaks Swedish through the browser's speech synthesis. Their fixed Russian phrases stay in the
+- **Voices:** the crew speaks English (or Swedish) through the browser's speech synthesis. Their fixed Russian phrases stay in the
   log, with the meaning beside them, and Radio Moscow still broadcasts in Russian. Music, ambience and the sounds of the boat are pre-rendered.
 
 ## What there is to play
 
-Everything is played on the game's server. Choose **Gå in i världen** ("Enter the world") in the menu and you are aboard a new boat at
+Everything is played on the game's server. Choose **Enter the world** in the menu and you are aboard a new boat at
 once. The staff picks the sea: preferably one where a few captains already are, and the Caribbean the first time. The menu says which
-and why. **Välj hav själv** ("Choose a sea yourself") shows all four and the world map:
+and why. **Choose a sea yourself** shows all four and the world map:
 
 - **The Caribbean:** north of Cuba. The US Navy, the quarantine, then the blockade, convoys and the hunt.
 - **The Firth of Clyde:** Scotland's west coast. Polaris boats go out; you listen and report.
@@ -73,18 +74,32 @@ counts them separately. They never take your place, your task or your target. Do
 
 You have **one boat at a time**. Choose another sea and the menu asks once whether you leave the boat you have. To bring
 it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
-your cabin. If you asked for the trip yourself (`begär clyde`) you take the boat through the guarded passes on the way, the Bear Island passage
+your cabin. If you asked for the trip yourself (`request clyde`) you take the boat through the guarded passes on the way, the Bear Island passage
 and the Faroe–Iceland passage: about 21 nautical miles, usually 25–30 minutes at 10× speed, past hydrophones, patrol ships and aircraft. When the
 staff sends you on, the starpom takes her through and only asks: deep and slow, or fast. If you were heard the enemy is ready for you.
 
-**The world map** (`världskartan`, on the desk in your cabin, or in the menu) shows the four seas, the routes and where our other
+**The world map** (`world map`, on the desk in your cabin, or in the menu) shows the four seas, the routes and where our other
 boats are. On board it knows only what the staff has told you in orders and signals, and says when.
 
 **Tasks:** you get an order as you go in, and the staff sends a new one when it is done: reconnoitre, photograph, follow a ship or
-watch a post, and in war also attack. Alone in a sea you can ask for one yourself (`begär uppdrag`, or `begär uppdrag spaning`).
+watch a post, and in war also attack. Alone in a sea you can ask for one yourself (`request mission`, or `request mission reconnaissance`).
+
+**Together:** when two of you are in a sea the staff may ask whether you will take a task together. The convoy (in war): one scouts,
+the other lies in its way. The diversion: one transmits and draws the enemy off while the other closes the target. The watch: two
+halves of a barrier. Answer `staff yes` or `staff no` within ten minutes (when the staff has two questions at once: `staff yes on the mission`); a no gives each of you an ordinary task. When players are
+missing one of the staff's boats takes the other part, and if the other captain leaves you are told and can finish alone. In the
+Norwegian Sea you can also train against each other: the torpedo room loads practice torpedoes, and one that passes under the
+other's hull decides the exercise without harm.
+
+**Signals:** you reach another captain in the same sea with ready-made signals, never free text: `signal B-59 need help`
+(also hunted, coming to you, convoy in sight, attacking, keep clear, done, thanks). By radio it is an ordinary transmission the enemy can
+take a bearing on, passed on by the staff at the other's next radio window, at most one every ten minutes to the same boat. If you meet on
+the surface there is the signal lamp: `signal S-3` gives you each other's names, and signals then arrive in seconds. At night an enemy
+may see the blinking. `signal B-59 off` turns off the signals from a boat. The buttons are in the radio room and on the contact. If a target
+may be one of ours the plot says so, and the torpedo room asks before the shot.
 
 If someone spoils a sea for the others and at least three captains are there, one of you can radio the staff
-(`begär omplacering B-130`). The staff asks the others (`staben ja`, `staben nej`), and with enough support that boat is sent
+(`request relocation of B-130`). The staff asks the others (`staff yes`, `staff no`), and with enough support that boat is sent
 to another sea and its captain has to wait an hour before returning.
 
 **The first time aboard** the starpom briefs you and offers a tour of the views and the stations, and then a set of
@@ -107,7 +122,7 @@ the code to the other.
 ## Playing
 
 Open **https://thohig.github.io/silent-service-txt/** on a computer (Chrome, Edge, Safari or
-Firefox) or on a phone. The menu page is under 1 MB; the world runs on the game's server. A mission
+Firefox) or on a phone. The menu page is about 1 MB; the world runs on the game's server. A mission
 downloads about 9 MB more (Python and numpy, which it runs in the browser), and after that it is cached.
 
 - `Tab` enlarges the next panel, `Esc` goes back to the control room, `PageUp` scrolls the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.
@@ -121,20 +136,20 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
   cabin, control room, radio room, engine room), `↑` up the tower and `↓` back to the control room. Each room has its own life in text and sound: tubes being
   reloaded, the turbine, Morse and Radio Moscow, the hatch and the weather. The boat at the top shows
   where you are and where something is happening.
-- In your cabin (`gå hytten`) the executive officer has the watch and you lead the patrol from your desk. Let time run, up to 60×, to the next
-  radio window, the destination, a new contact or a time (`tid till samband`, `tid till 04:30`), and give him standing directives: go to the
+- In your cabin (`go cabin`) the executive officer has the watch and you lead the patrol from your desk. Let time run, up to 60×, to the next
+  radio window, the destination, a new contact or a time (`time to radio schedule`, `time to 04:30`), and give him standing directives: go to the
   post, patrol here, follow a contact, keep clear; quiet, normal or fast; and when to ring you. He slows down in time, rings when he
   needs a decision and calls you to the control room at once in danger.
 - Click the gyro, the depth gauge, the speed gauge or the telegraph to order a course, depth or speed (a dashed needle
   shows the order first), and use the eight buttons below them for the most common orders. The overview has the gauges in
-  a window from about 1400 pixels wide and the buttons from 900; otherwise open the large view with `instrument` (a very
+  a window from about 1400 pixels wide and the buttons from 900; otherwise open the large view with `instruments` (a very
   small window shows only figures there). Click a contact's row in the overview for four buttons on that contact: its
   solution, the periscope, follow it, and move into firing position (nothing is fired). Each compartment has buttons
   for what you can do there: load a tube, listen to Radio Moscow, switch to the quiet motor. A click is the same as typing the order; weapons are always typed.
 - Being on the surface never ends a patrol, but in wartime a destroyer that sees you opens fire. The first salvos miss: dive
   when the bridge warns you. In peace and in the crisis it follows you and signals without shooting.
-- Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the common orders and the groups with
-  the rest (`hjälp vapen` for weapons), and the main menu has the full
+- Answer recommendations with `yes` (`y`) or `no` (`n`); `help` lists the common orders and the groups with
+  the rest (`help weapons` for weapons), and the main menu has the full
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.
 
@@ -144,20 +159,20 @@ most 30 days in a sea somebody plays in. Text that is not an order is not kept. 
 characters are kept until the world ends, so write nothing private there. A log of who came aboard and who fired, with fingerprints
 instead of both names and network addresses, is deleted after 30 days. When a world is over the sea is archived, but not what you typed.
 
-A few orders to start with (the Swedish word, then what it does):
+A few orders to start with, in English or Swedish (more in [docs/PLAYING.md](docs/PLAYING.md)):
 
-| Order | Meaning |
-|---|---|
-| `kurs 090` · `fart 5` · `djup 100` | course, speed (knots), depth (metres) |
-| `under skiktet` | go below the thermocline; sonar picks the depth |
-| `periskopdjup` · `periskop` | periscope depth · a sweep with the periscope |
-| `S-1` | the plot's solution for contact S-1 |
-| `fix` · `position` | take a fix · where are we? |
-| `smygmotor` · `turbin` | creep motor (quiet) · main turbine |
-| `anfall S-1` · `eld S-1` | close to a firing position · fire at S-1 |
-| `starpom har befälet` | hand the watch to the executive officer and go to your cabin |
-| `tid till samband` · `direktiv tyst` | in the cabin: run time to the next radio window · tell him to go quietly |
-| `tid 5` | time compression 5× |
+| English | Swedish | Meaning |
+|---|---|---|
+| `course 090` · `speed 5` · `depth 100` | `kurs 090` · `fart 5` · `djup 100` | course, speed (knots), depth (meters) |
+| `below the layer` | `under skiktet` | go below the thermocline; sonar picks the depth |
+| `periscope depth` · `periscope` | `periskopdjup` · `periskop` | periscope depth · a sweep with the periscope |
+| `S-1` | `S-1` | the plot's solution for contact S-1 |
+| `fix` · `position` | `fix` · `position` | take a fix · where are we? |
+| `creep motor` · `turbine` | `smygmotor` · `turbin` | quiet creep motor · main turbine |
+| `attack S-1` · `fire at S-1` | `anfall S-1` · `eld S-1` | close to a firing position · fire at S-1 |
+| `starpom has the conn` | `starpom har befälet` | hand the watch to the executive officer and go to your cabin |
+| `time to radio schedule` · `directive silent` | `tid till samband` · `direktiv tyst` | in the cabin: run time to the next radio window · tell him to go quietly |
+| `time 5` | `tid 5` | time compression 5× |
 
 ## How it is built
 

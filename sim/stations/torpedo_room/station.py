@@ -22,6 +22,7 @@ from .common import (
     RELOAD_URGENT_COOLDOWN_S, RUN_REPORT_AFTER, Running, TRACK_FADE_S,
     TRACK_KEEP_S, TorpedoReport, TorpedoStatus, Tube, TubeStatus, load_order,
 )
+from .drill import DRILL, DrillMixin
 from .firing import FiringMixin
 from .wire import WireMixin, dr_position, path
 
@@ -29,7 +30,7 @@ from .wire import WireMixin, dr_position, path
 
 TUBE_BATCH_S = 2          # rader om torpederna i en salva inom så här kort tid blir en rad
 
-class TorpedoRoom(FiringMixin, WireMixin, Station):
+class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
     REACHES_WORLD = True        # torpeder och skenmål i vattnet, uppdragets flaggor
     _decoy_ask: int = -10**9       # senaste jakttecknet som gör ett skenmål aktuellt (klassvärden för äldre sparfiler)
     _decoy_before: int = -10**9    # föregående skenmålsråd, om vakthavandes råd med det dras tillbaka
@@ -223,6 +224,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         if any(self.now - r.end_t >= TRACK_KEEP_S for r in self.finished):
             self.finished = [r for r in self.finished if self.now - r.end_t < TRACK_KEEP_S]
         self._decoy_watch()
+        self._drill_watch()
         self._level_watch()
         self._flush_tubes()
         for t in self.tubes:
@@ -257,7 +259,8 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         for tr in self.game.knowledge.tracks.values():
             sol = tr.solution
             # eget fartyg bara under torpedövningen (övningsledaren säger när)
-            own_target = tr.friendly and tr.held and self.game.knowledge.torpedo_exercise
+            rival = self._rival(tr)
+            own_target = tr.friendly and tr.held and (self.game.knowledge.torpedo_exercise or rival)
             if not (tr.threat or own_target) or sol is None \
                     or sol.quality < Quality.GOD:
                 continue
@@ -267,7 +270,9 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
                 continue
             for tube in self.tubes:
                 # mot vårt eget fartyg bara med övningstorped
-                if tr.friendly and not (tube.load and TORPEDO_TYPES[tube.load].exercise):
+                if (tr.friendly or rival) and not (tube.load and TORPEDO_TYPES[tube.load].exercise):
+                    continue
+                if tube.load and self._wrong_head(tr, tube.load):
                     continue
                 if tube.load and not self._blocked(tube.load) and \
                         (aim := self._aim(sol, tube.load)) is not None:
@@ -283,6 +288,9 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         """Första tomma tuben och vad minören laddar: en trådstyrd 53-62T om ingen tub har en (en
         åt gången står redo, eldledningen styr en i taget), annars det vi har mest av (en rak för
         salvan); kärnladdningen laddas bara på uttrycklig order."""
+        if self._drill() and self.inventory.get(DRILL, 0) > 0 and not any(DRILL in (t.load, t.loading) for t in self.tubes):
+            n = next((t.n for t in self.tubes if t.load is None and t.loading is None and (tubes is None or t.n in tubes)), None)
+            return None if n is None else (n, DRILL)
         wire_ready = any("53-62T" in (t.load, t.loading) for t in self.tubes)
         if not straight and not wire_ready and self.inventory.get("53-62T", 0) > 0:
             stock = ["53-62T"]

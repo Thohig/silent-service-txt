@@ -54,6 +54,7 @@ FOUND = {
     "buller": "hörde buller från {boat}",
     "torpedbana": "såg {boat}s torped och sökte sig till platsen den kom från",
     "ytläge": "såg {boat} i ytläge",
+    "signallampa": "såg {boat}s signallampa blinka i mörkret",
     "torn": "såg {boat}s torn bryta ytan",
     "mast": "fann {boat}s mast på ytan",
     "radar": "pejlade {boat}s radar",

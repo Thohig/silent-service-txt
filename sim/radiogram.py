@@ -29,6 +29,8 @@ class RadioMessage:
     friend: tuple[str, bool] | None = None
     # medbåtarna i området (M10.2), flera i ett telegram: (namn, i området, läget som i `waypoint` eller None)
     staff: tuple[tuple[str, bool, tuple[float, float, float, int] | None], ...] = ()
+    ask: tuple[int, str, str, int] | None = None    # stabens fråga om ett gemensamt uppdrag (KM2): (numret, båten, slaget, senast)
+    signal: tuple[str, str] | None = None           # en färdig signal från en annan båt (KM3): (namnet, orden)
     world: FleetWord | None = None      # världens läge och båtarna i andra hav (V3): till världskartan
 
 

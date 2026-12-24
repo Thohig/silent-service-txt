@@ -17,6 +17,7 @@
   syns; klart när en rapport därifrån säger vilka som lyser.
 - **Barents uppdrag** (9.5, `isuppdrag.py`): upp genom isen vid platsen i ordern, och en kort rapport därifrån.
 - **Norska havets uppdrag** (9.6): Svansen, Duellen och övningsduellen mellan två kaptener, i `norska.py`.
+- **Gemensamma uppdrag** för två båtar (KM2): `samarbete.py`, före det vanliga valet.
 - **Den som kommer in** (`_entry_task`) får sin order genast (`WorldTheatre.standing_orders`), aldrig ett anfall. Platsen
   (`busy_places`) ligger långt från de andras pågående uppdrag.
 - **Begäran** (`begär uppdrag`): en kapten som är ensam i havet får välja slag, och staben svarar inom någon minut om
@@ -45,6 +46,8 @@ from .isuppdrag import ICE, ICE_LEFT_S, IceTaskMixin
 from .medbatar import POST_FAR_NM, WAYS as STAFF_WAYS, far_off, give_way, is_staff, players, post_beside, ranks
 from .norska import NORSKA_KINDS, NorskaMixin
 from .radiogram import RadioMessage, second_place
+from .samarbete import COOP_KINDS, CoopMixin
+from .signaler import SignalsMixin
 from .seabed import light_visible
 from .ship import ShipState
 from .theatre import STEP_S, Task, _compass
@@ -58,7 +61,7 @@ if TYPE_CHECKING:
 FOLLOW, POST = "följ", "bevakning"
 FREIGHT, LINE, HUNTED = "frakt", "linjen", "jagad"      # Karibiens (9.3)
 RECORD, LIGHTS = "inspelning", "fyrar"                   # Clydes (9.4)
-OWN_KINDS = (FOLLOW, POST, FREIGHT, LINE, HUNTED, RECORD, LIGHTS, ICE, *NORSKA_KINDS)     # ICE: Barents (9.5), Norska havets (9.6): `norska.py`
+OWN_KINDS = (FOLLOW, POST, FREIGHT, LINE, HUNTED, RECORD, LIGHTS, ICE, *NORSKA_KINDS, *COOP_KINDS)     # ICE: Barents (9.5), Norska havets (9.6): `norska.py`
 RECORD_FROM_NM = 15.0           # Polarisbåten spelas in tidigast så långt från Holy Loch (söder om hydrofonerna och båtvakten) …
 RECORD_EDGE_NM = 3.5            # … och inte närmare områdets kant än så
 RECORD_DEPTH_M = 60.0
@@ -129,9 +132,10 @@ class TaskReply:
     """Stabens nej på kaptenens begäran om ett uppdrag: bara text. Eller svaret på en rapport (9.6), med ordern som gäller sedan."""
     text: str
     tasks: tuple[str, ...] = ()
+    urgent: bool = False            # genast på långvåg (`WorldTheatre.urgent`): båten ska inte skjuta vidare i en övning som är slut
 
 
-class TaskingMixin(IceTaskMixin, NorskaMixin):
+class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin, SignalsMixin):
     """Uppdragen, som `campaign.WorldTheatre` ärver."""
 
     # ------------------------------------------------------------------ fördelningen
@@ -595,6 +599,8 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
         """Telegrammet om ett följande eller en bevakning, räknat från stabens bild av båtens läge."""
         if t.kind in NORSKA_KINDS:
             return self._norska_message(world, boat, a, t)
+        if t.kind in COOP_KINDS:
+            return self._coop_message(world, boat, a, t)
         plan = self._plan(t)
         if t.result is not None or plan is None:
             return None

@@ -12,10 +12,10 @@ from .common import VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEP
 
 KIND_SV = {"full": "rapporten", "short": "kort rapport", "contact": "rapport om kontakten",
            "area": "begäran om ett nytt område", "move": "begäran om omplacering",
-           "task": "begäran om ett uppdrag"}
+           "task": "begäran om ett uppdrag", "signal": "signalen"}
 KIND_RU = {"full": "донесение", "short": "короткое донесение", "contact": "донесение о цели",
            "area": "запрос о новом районе", "move": "запрос о переводе лодки",
-           "task": "запрос о задании"}
+           "task": "запрос о задании", "signal": "сигнал"}
 # det staben vill ha i uppdraget (`radio.suggest.task_report`, 9.2); utan nyckeln styrkans kurs och fart
 TASK_SV = {"följ": "kurs och fart på fartyget vi följer", "bevakning": "fartygen vid vår post",
            "frakt": "rapporten om fraktfartyget vi fotograferat", "linjen": "läget på jagarna vid linjen",
@@ -173,6 +173,14 @@ PHRASES = {
     "radio.move.up": lambda d: f"Kapten, radio. Sambandstiden är öppen och begäran om {d['boat']} är inte sänd. "
     "Föreslår periskopdjup.",
     "radio.vote": lambda d: f"Uppfattat, kapten. Jag svarar staben {'ja' if d['yes'] else 'nej'} om {d['boat']}.",
+    "radio.suggest.coop": lambda d: f"Kapten, radio. Staben frågar om vi tar {d['task']} tillsammans med {d['mate']}. "
+    f"Föreslår att vi svarar ja. Svaret ska vara framme före kl {d['clock']}.",
+    "radio.coop.answer": lambda d: f"Uppfattat, kapten. Jag svarar staben {'ja' if d['yes'] else 'nej'} om uppdraget med {d['mate']}."
+    + (" Ordern kommer på långvåg." if d["yes"] else ""),
+    "radio.signal.mute": lambda d: f"Uppfattat, kapten. Signalerna från {d['boat']} " + ("lämnas inte vidare till er." if d["off"] else "lämnas till er igen."),
+    "radio.coop.late": lambda d: f"Kapten, radio. Tiden för svaret om uppdraget med {d['mate']} är ute. Staben ger oss ett eget.",
+    "radio.suggest.decoy": lambda d: "Kapten, radio. Vi är på platsen, och staben vill att fienden pejlar oss här. Föreslår "
+    + (f"den fulla rapporten nu, {d['seconds']} sekunder. Sedan djupt och bort." if d["now"] else "periskopdjup för att sända den fulla rapporten."),
     "radio.nothing": lambda d: "Sambandstillfälle: inga nya meddelanden till oss.",
     "radio.missed": lambda d: "Kapten, vi missade sambandstillfället. " + (
         f"Staben sänder om radiogrammen vid nästa, kl {d['next']}." if d.get("next") else
@@ -187,6 +195,7 @@ PHRASES = {
         "Bandet med Polarisbåten är det staben ville ha." if d["task"] == "inspelning" else
         "Staben har fått vårt läge och vet vilka fyrar som lyser." if d["task"] == "fyrar" else
         "Staben har fått rapporten om isen." if d["task"] == "råken" else
+        "Rapporten är sänd från platsen, och fienden har något att leta efter. Nu bort härifrån." if d["task"] == "avledning" else
         "Staben har fått rapporten om jagarna vid linjen.") + " Uppgiften är löst."
     + (f" Nästa order väntas vid sambandstillfället kl {d['clock']}." if d.get("clock") else ""),
     "radio.suggest.lights": lambda d: f"Kapten, radio. Navigatören har {d['n']} fyrar, och staben väntar på rapporten. Föreslår "
@@ -313,6 +322,7 @@ RU_PHRASES = {
         "Запись ракетоносца готова." if d["task"] == "inspelning" else
         "Штаб получил донесение о маяках." if d["task"] == "fyrar" else
         "Штаб получил донесение о льде." if d["task"] == "råken" else
+        "Донесение передано с заданного места, противник пойдёт сюда." if d["task"] == "avledning" else
         "Штаб получил донесение об эсминцах на линии.") + " Задание выполнено.",
     "radio.suggest.lights": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт донесение о маяках. Предлагаю "
     + ("передать короткое донесение." if d["now"] else "всплыть под перископ для передачи."),
@@ -363,6 +373,13 @@ RU_PHRASES = {
     "radio.move.up": lambda d: f"{R.CAPTAIN}, радист. Идёт сеанс связи, запрос о переводе лодки не передан. "
     "Предлагаю перископную глубину.",
     "radio.vote": lambda d: f"Есть. Отвечаем штабу: {'согласны' if d['yes'] else 'не согласны'}.",
+    "radio.suggest.coop": lambda d: f"{R.CAPTAIN}, радист. Штаб спрашивает, берём ли мы задание вместе с другой нашей лодкой. Предлагаю "
+    "ответить согласием.",
+    "radio.coop.answer": lambda d: f"Есть. Отвечаем штабу: {'согласны' if d['yes'] else 'не согласны'}.",
+    "radio.signal.mute": lambda d: "Есть. " + ("Сигналы от этой лодки не докладывать." if d["off"] else "Сигналы от этой лодки снова докладывать."),
+    "radio.coop.late": lambda d: f"{R.CAPTAIN}, радист. Время ответа штабу истекло. Получим своё задание.",
+    "radio.suggest.decoy": lambda d: f"{R.CAPTAIN}, радист. Мы на заданном месте, противник должен нас запеленговать. Предлагаю "
+    + ("передать полное донесение." if d["now"] else "всплыть под перископ для передачи."),
     "radio.nothing": lambda d: "Сеанс связи: новых радиограмм для нас нет.",
     "radio.missed": lambda d: f"{R.CAPTAIN}, мы пропустили сеанс связи. " + (
         f"Штаб повторит радиограммы в {d['next']}." if d.get("next") else

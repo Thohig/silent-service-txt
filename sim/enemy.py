@@ -49,6 +49,7 @@ from .entities import Emission, Transient, Vessel
 from .environment import MOON_SIL_DEG, MOON_SIL_LIGHT, radar_clutter_f, sea_ping_loss_db
 from .geo import angle_diff, bearing_to, distance, norm360
 from .seabed import bottom_clutter, shallow_reverb
+from .signaler import LAMP_SEEN_NM
 from .weapons import Decoy, Torpedo, drop_charges, fire_guns
 from .weather import RAIN_RADAR_F
 
@@ -381,7 +382,7 @@ class DestroyerAI:
         for tr in world.transients:
             if tr.source_id in friendly or tr.kind in ("splash", "uwt", "breakup"):
                 continue
-            hostile = tr.kind == "launch" or (tr.kind == "explosion" and tr.source_id.startswith("T"))
+            hostile = tr.kind == "launch" and not tr.practice or (tr.kind == "explosion" and tr.source_id.startswith("T"))
             if tr.kind == "explosion" and not hostile:
                 continue
             se = tr.level - self._tl(world, tr.x, tr.y, tr.depth) - noise - DT_PASSIVE
@@ -441,6 +442,10 @@ class DestroyerAI:
             if em.kind == "radar" and r < 25:
                 self._datum_from_bearing(world, em.x, em.y, 0.3, depth_guess=15.0)
                 self._noted(world, em.source_id, "radar")
+            elif em.kind == "lamp" and r < LAMP_SEEN_NM and not world.env.light(world.time).daylight and world.env.fog_vis() is None \
+                    and not world.land_between(s.x, s.y, em.x, em.y):       # vår signallampa på natten (KM3b): blinket syns långt
+                self._datum_from_bearing(world, em.x, em.y, 0.3, depth_guess=5.0)
+                self._noted(world, em.source_id, "signallampa")
             elif em.kind == "hf" and r < 200:
                 # pejlnätet: en kort sändning hinner de inte pejla, en lång pejlas skarpare
                 if self.rng.random() >= df_probability(em.duration):
@@ -459,7 +464,8 @@ class DestroyerAI:
                                                         t.depth) - noise - DT_PASSIVE
             if se <= 0:
                 continue
-            self.roe = "lethal"
+            if not t.spec.exercise:         # en övningstorped gör ingen jagare skarp (ÖT), men den går undan för den
+                self.roe = "lethal"
             self.evade_until = world.time + 180
             s.order_course(bearing_to(t.state.x, t.state.y, s.x, s.y))
             s.order_speed(self.SPEED_EVADE)

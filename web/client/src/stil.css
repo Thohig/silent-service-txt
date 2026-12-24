@@ -444,7 +444,11 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 .kontakter.fallbar tbody tr:not(.utfalld) { cursor: pointer; }
 .kontakter.fallbar tbody tr:not(.utfalld):hover td.namn { text-decoration: underline; text-underline-offset: 3px; }
 .kontakter tr.utfalld td { background: var(--c-vagg); padding: 4px 8px; text-align: left; box-shadow: inset 3px 0 0 var(--c-order); }
-.kontakter .knappar.smal { margin-block: 0; }
+.kontakter .knappar.smal { margin-block: 0; flex-wrap: wrap; row-gap: 4px; }
+.kontakter .knappar.smal .knapppar { flex-wrap: wrap; }
+/* tabellen kan vara bredare än rutan: knapparna radbryts efter rutan */
+.kontaktruta { container-type: inline-size; }
+.kontakter tr.utfalld .knappar.smal { max-width: calc(100cqi - 19px); }
 .kontakter .knapppar { flex-wrap: wrap; }
 .kontakter .knappar.smal .orderknapp { padding: 4px 10px; }
 .tom { color: var(--dim); margin: 0; }
@@ -1191,6 +1195,12 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .avdelningar.med-knappar .rumsrader { flex: 0 1 auto; }
 .avdelningar.med-knappar .rumsknappar { flex: none; margin-bottom: auto; }
 .avdelningar .knappar.smal { margin-block: 0; }
+/* signalerna (KM3, signalknappar.ts): båten att välja, och under den signalerna */
+.avdelningar .signaler { margin-top: 14px; }
+.avdelningar .signaler .knappar.smal { flex-direction: column; gap: 10px; }
+.signalval { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.signalval .etikett { color: var(--h-dim); }
+.signalval[hidden], .knappgrupp[hidden], .signaler[hidden] { display: none; }
 .avdelningar .knapppar { flex-wrap: wrap; gap: var(--mellan); }
 .avdelningar .knappar.smal .orderknapp { flex: none; padding: 8px 14px; background: var(--h-golv); color: var(--h-text); border-color: var(--h-dim); }
 .avdelningar .knappar.smal .orderknapp.galler { color: var(--h-lampa-pa); border-color: var(--h-lampa-pa); }
@@ -1549,6 +1559,8 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .avdelningar .knappar.smal .knapppar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .mobilspel .avdelningar .knappar.smal .orderknapp { padding: 4px 1px; font-size: 13px; }
 .mobilspel .avdelningar .rumsknappar .knappar.smal .knapppar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mobilspel .signalval:not([hidden]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mobilspel .signalval .etikett { grid-column: 1 / -1; }
 .mobilspel .avdelningar .rumsfot, .mobilspel .avdelningar .massing { white-space: normal; }
 .mobilspel .avdelningar .skrivbord { display: flex; flex-direction: column; align-items: stretch; flex: none; overflow: visible; }
 .mobilspel .avdelningar .lapp { position: static; transform: none; max-width: none; }
@@ -1594,3 +1606,12 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .slutrapport .slutknappar { display: flex; gap: 10px; padding: 8px 0 0 2ch; }
 .slutrapport .slutknappar button { min-height: 36px; }
 .mobilspel .slutrapport .slutknappar { display: none; }      /* knapparna står i frågans plats */
+/* Engelskan (sprak.ts, <html lang="en">): bara det som längre ord kräver; svenskan ser ut som förut */
+:lang(en) .startmeny .installningar .val .namn { width: 18ch; }
+:lang(en) .startmeny .val .etikett::first-letter, :lang(en) .startmeny .beskrivning > :first-child::first-letter,
+:lang(en) .startmeny .beskrivning p::first-letter { text-transform: uppercase; }
+:lang(en) .startmeny .val .etikett, :lang(en) .startmeny .beskrivning > b:first-child { display: inline-block; }   /* ::first-letter gäller inte inline */
+:lang(en) .startmeny:not(.telefon) .val.fet .etikett { width: auto; flex: 1; }   /* "Introduction: October 1962" fyller kolumnen */
+:lang(en) .tavla .instr { grid-template-columns: 1.4em 11em auto minmax(0, 1fr); }
+:lang(en) .profil text { letter-spacing: -.06em; }
+:lang(en) .slutblad .besked > div::first-letter { text-transform: uppercase; }        /* "the Norwegian Sea, …" */

@@ -8,8 +8,13 @@ skylten (kortare, för GitHub); håll båda i takt när något för spelaren än
 
 ## Språk
 - Svara användaren på svenska.
-- Allt spelaren ser är svenska: fraser, order, rapporter. Kod, identifierare och
-  kommentarer får vara svenska eller engelska, men följ omgivande fil.
+- Allt spelaren ser finns på svenska och engelska: fraser, order, rapporter, menyn och klientens texter. Svenskan skrivs i
+  spelet som förut; engelskan i egna filer (`sim/en/`, `docs/ENGELSKA.md`): en ny fras ⇒ `sim/en/fras_*.py`, en ny order ⇒
+  `sim/en/order.py` och `ord_order.py`, annan text ⇒ `sim/en/ord_*.py` (sedan `web/exportera.py`), med orden ur
+  `docs/ENGELSKA_ORDLISTA.md`. `tests/test_engelska.py` faller på det som saknas. Engelskan är avstängd för spelarna
+  (`?sprak=en`; `ENGELSKAN_FOR_ALLA` i `web/client/src/sprak.ts`). `tests/test_engelsk_patrull.py` spelar en patrull på engelska och faller på svenska ord. Verkstaden (`ui/`) är bara svensk.
+- Spelet räknar och minns på svenska; engelskan görs vid gränsen mot spelaren (`net.Seat`, klientens `T()`), så inget i
+  `sim/` får bero på språket. Kod, identifierare och kommentarer får vara svenska eller engelska, men följ omgivande fil.
 - Decimaltal i spelet med komma (`fmt.nm`, `fmt.kn`), kurser tresiffriga (`fmt_course`).
 - Spelarens dokumentation (README.md på engelska, README.sv.md, Spela) leder bara till klienten på GitHub Pages (sedan bytet M8, `docs/BYTET.md`).
   Att ladda ner och köra med `uv` står under "Utveckling" och är ingen reserv för spelare: Textual-versionen är
@@ -193,12 +198,16 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   Karibiens egna (9.3): `frakt`, `linjen`, `jagad`; ombord `stations/freighter.py`, mät med `kalibrering/karibiens_uppdrag.py`.
   Clydes egna (9.4): `inspelning`, `fyrar`; ombord `stations/navigation/staff_tasks.py` (väntläget), mät med `kalibrering/clydes_uppdrag.py`.
   Barents eget (9.5): `råken` (`sim/isuppdrag.py`); ombord `stations/navigation/ice_task.py` (`sök råk`), mät med `kalibrering/barents_uppdrag.py`.
-  Norska havets egna (9.6, `sim/norska.py`): `svansen`, `duell`, `övningsduell` (två kaptener, `Task.rival`); ombord `stations/tail.py`,
+  Norska havets egna (9.6, `sim/norska.py`): `svansen`, `duell`, `övningsduell` (två kaptener, `Task.rival`, övningstorpeder: `torpedo_room/drill.py`); ombord `stations/tail.py`,
   `stations/duel.py`; rätt ubåt avgörs ombord och hos staben av samma funktion (`sim/duellen.py`), mät med `kalibrering/norska_uppdrag.py`.
 - **Medbåtarna** (M10.2, `sim/medbatar.py`, `server/medbatar.py`): datorstyrda båtar (`sim/botkapten/`) när kaptenerna är få. `World.mission["staff_boats"]`
   säger vilka (`is_staff`, `players`): kod som räknar eller väljer bland spelarnas båtar tar `players(world)`, aldrig `world.boats`. De är aldrig
   kaptener i menyn, hälsan eller statistiken, och har egna platser efter kaptenernas `BOATS` (`omrade.staff_place`, `Area.captains_seats`: det som väljer plats åt en kapten går bara där). `K114_MEDBATAR=0` stänger av dem. Mät med
   `varld.py takt … medbatar=0,3` (`kalibrering/medbatar.py`).
+- **Gemensamma uppdrag** (KM2, `sim/samarbete.py`, `CoopMixin`; ombord `stations/radio/coop.py`): staben frågar två båtar (`staben ja|nej`), rollerna,
+  och vad som händer när en går bort. Bara här får två båtar ha samma mål (`mates`). Mät med `kalibrering/samarbete.py`.
+- **Signalerna** (KM3, `sim/signaler.py`: orden, staben `SignalsMixin`, lampans räckvidd; ombord `stations/radio/signals.py` och bryggans lampa
+  `stations/lamp.py`): färdiga ord, aldrig fri text mellan spelare. Lampans namn ligger i `ContactTrack.comrade`. Knapparna: `vyer/signalknappar.ts`.
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
   `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena
   JSON-värden) i `scenario/inpassering.py`, och båtarna på väg i `server/overfarter.py`. Bara i `World.separate`. Nytt som ska

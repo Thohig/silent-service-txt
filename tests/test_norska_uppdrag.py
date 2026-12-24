@@ -330,7 +330,7 @@ def test_both_captains_get_the_exercise_at_once(phase):
     for g, o, t in zip(games, reversed(games), tasks):
         assert t.rival == o.boat.id and g.knowledge.order_tasks == {"rapport", EXERCISE}
         m = th._text(w, g.boat, th.assignment(g.boat), t)
-        assert boat_name(o.boat.id) in m.text and "INGA VAPEN" in m.text
+        assert boat_name(o.boat.id) in m.text and "INGA SKARPA VAPEN" in m.text and "ÖVNINGSTORPED" in m.text
 
 
 def test_no_exercise_in_war():

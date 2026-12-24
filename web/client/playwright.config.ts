@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { sedd } from "./e2e/sedd";
 
 /** Proven som går i alla tre webbläsarna: allt som bara behöver klienten och workern. */
-const ALLA_TRE = /(uppdrag|start|ensam|flytt)\.spec\.ts$/;
+const ALLA_TRE = /(uppdrag|start|ensam|engelska)\.spec\.ts$/;
 
 export const SERVER_PORT = 8812;
 export const KLIENT_PORT = 8813;
@@ -23,6 +23,7 @@ export default defineConfig({
   // Pyodide i en worker per prov: i Actions tre åt gången (fyra kärnor), lokalt halva kärnorna
   workers: process.env.CI ? 3 : undefined,
   use: { baseURL: `http://localhost:${KLIENT_PORT}`, trace: "retain-on-failure",
+    locale: "sv-SE",                          // proven läser svenska; engelskan för de andra: engelska.spec.ts
     storageState: sedd(KLIENT_PORT) },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: MOBIL },

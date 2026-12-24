@@ -1,0 +1,864 @@
+{
+ "server/app.py": [
+  "(UTC)",
+  "Inte här.",
+  "Origin",
+  "den 7 7 kl",
+  "gick förlorad",
+  "medan ni var borta",
+  "är hemkallad"
+ ],
+ "server/granser.py": [
+  "båtar i världen"
+ ],
+ "server/intradet.py": [
+  "En",
+  "Fem",
+  "Fyra",
+  "Sex",
+  "Sju",
+  "Tre",
+  "Två",
+  "staben skickar er till 7 i stället.",
+  "Åtta",
+  "är där"
+ ],
+ "server/lobby.py": [
+  "ACDEFHJKLMNPRTUVWXY"
+ ],
+ "server/omrade.py": [
+  ",\"sea\":",
+  "att börja i: ni har ingen båt i 7",
+  "sparfilen har fel form"
+ ],
+ "server/sparande.py": [
+  "7-epok*.tmp",
+  "7-ombyggd-*"
+ ],
+ "sim/advice.py": [
+  "Intercept",
+  "Photograph"
+ ],
+ "sim/air.py": [
+  "MAD",
+  "aktiv boj",
+  "passiv boj"
+ ],
+ "sim/arctic.py": [
+  "hörde"
+ ],
+ "sim/area.py": [
+  "Floridaleden norrut",
+  "Floridaleden söderut",
+  "Islandsleden västerut",
+  "Islandsleden österut",
+  "annat hav",
+  "fartygen vänder",
+  "färjan",
+  "jaktubåten i norr",
+  "jaktubåten i söder",
+  "kanalen västgående",
+  "kanalen östgående",
+  "leden mot nordost",
+  "leden mot sydväst",
+  "leden västerut",
+  "leden österut",
+  "linjen flyttas",
+  "mot Kuba",
+  "norrgående",
+  "norska fisket",
+  "sovjetiska mot Kuba",
+  "sydgående",
+  "sydväst",
+  "söder",
+  "vänd",
+  "väster",
+  "västgående",
+  "västra banken",
+  "öster",
+  "östgående"
+ ],
+ "sim/buoys.py": [
+  "bojfält"
+ ],
+ "sim/campaign.py": [
+  "CIRKA 7 SJÖMIL 7",
+  "CIRKA 7 SJÖMIL 7 7",
+  "GÅ TILL 77",
+  "KL 7 CIRKA 7 SJÖMIL 7 7",
+  "LÄMNA 7 VID 7 I UNDERVATTENSLÄGE",
+  "OCH",
+  "OCH VIDARE MOT 7",
+  "OM ER",
+  "OM ERT LÄGE KL 7",
+  "RAPPORTERA INTE FÖRRÄN NI ÄR FRAMME.",
+  "RAPPORTERAR KL 7",
+  "TRANSPORTFARTYG",
+  "UNDER STABENS BEFÄL",
+  "jaktubåt",
+  "sändning",
+  "vänd"
+ ],
+ "sim/collision.py": [
+  "rör"
+ ],
+ "sim/convoy.py": [
+  "EscortAI | None"
+ ],
+ "sim/damage.py": [
+  "rör"
+ ],
+ "sim/dispatch.py": [
+  "FÖR 7 MINUTER SEDAN",
+  "I 7 Ö 7 N7, KURS 7, 7 KNOP (7)."
+ ],
+ "sim/environment.py": [
+  "Almanac | None",
+  "Environment"
+ ],
+ "sim/epok.py": [
+  "7KRIG MED USA OCH NATO",
+  "7USA HAR UTLYST KARANTÄN MOT KUBA",
+  "karantänlinjen"
+ ],
+ "sim/facit.py": [
+  "(under stabens befäl)",
+  "77ra delen",
+  "Båten gick 7.",
+  "Båten gick S-7.",
+  "En torped från 7 träffade 7 på 7 meter.",
+  "en",
+  "en annan",
+  "ett",
+  "ett annat",
+  "fann 7s mast på ytan",
+  "fick eko på 7 med doppsonaren",
+  "fick eko på 7 med en aktiv sonarboj",
+  "fick eko på 7 med sin sonar",
+  "fick larm om 7",
+  "fällde sjunkbomber över",
+  "gick på grund i 7 knop, på 7 meter.",
+  "gick under provdjupet, S-7 meter, i S-7 knop.",
+  "hörde 7",
+  "hörde 7 med en sonarboj",
+  "hörde 7 med sin sonar",
+  "hörde 7 skjuta",
+  "hörde 7s aktiva sonar",
+  "hörde buller från 7",
+  "kolliderade med 7 på 7 meter.",
+  "kände 7s skrov på magnetdetektorn",
+  "med en mast uppe",
+  "och propellern kaviterade",
+  "och som närmast 7",
+  "pejlade 7s radar",
+  "pejlade 7s sändning",
+  "på 7",
+  "på 7 sekunder",
+  "på 7.",
+  "rammade 7 på 7 meter.",
+  "sant 7.",
+  "sköt en torped mot",
+  "stötte ihop med 7",
+  "såg 7 i ytläge",
+  "såg 7s signallampa blinka i mörkret",
+  "såg 7s torn bryta ytan",
+  "såg 7s torped och sökte sig till platsen den kom från",
+  "väst",
+  "öppnade eld med kanonerna mot",
+  "öst"
+ ],
+ "sim/fmt.py": [
+  "två",
+  "åtta"
+ ],
+ "sim/headquarters.py": [
+  "DET 7.",
+  "FRÅN ER",
+  "GÅR VIDARE MOT KUBA",
+  "HAR VÄNT",
+  "INGEN LÄGESRAPPORT",
+  "LIGGER STILLA",
+  "SEDAN KL 7"
+ ],
+ "sim/helo.py": [
+  "Mk 44 (målsökande, från helikopter)"
+ ],
+ "sim/ice.py": [
+  "ICE",
+  "rör"
+ ],
+ "sim/isuppdrag.py": [
+  "råken"
+ ],
+ "sim/kamrater.py": [
+  "HAR LÖST 7 UPPDRAG I 7.",
+  "SINA",
+  "SITT",
+  "och",
+  "två",
+  "åtta"
+ ],
+ "sim/knowledge.py": [
+  "mycket stark"
+ ],
+ "sim/logbook.py": [
+  "[ja:",
+  "givna, 7 godkända",
+  "sända, 7 mottagna",
+  "träff",
+  "träffar"
+ ],
+ "sim/norska.py": [
+  "CIRKA 7 SJÖMIL 7 7",
+  "UPPGIFT 7 ÄR LÖST.7 NY ORDER VID NÄSTA SAMBANDSTILLFÄLLE."
+ ],
+ "sim/orders.py": [
+  "[a-zåäö]{3,}",
+  "båten",
+  "finns om",
+  "och 7",
+  "åäö"
+ ],
+ "sim/overfart.py": [
+  "NE"
+ ],
+ "sim/ownship.py": [
+  "OWN",
+  "rör"
+ ],
+ "sim/patrol_report.py": [
+  "avbröt kaptenen patrullen",
+  "bland dem",
+  "började 7 patrullen i 7",
+  "den 7 november klockan 7",
+  "den 7 oktober klockan 7",
+  "det var den längsta av 7",
+  "fick fienden kontakt med oss och jagade oss i 7",
+  "främmande ubåt",
+  "främmande ubåtar",
+  "fällning",
+  "fällningar",
+  "hade vi avfyrat kärnladdningen, och patrullen var slut",
+  "i ytläge",
+  "jagare eller patrullbåt",
+  "jagare eller patrullbåtar",
+  "kallade staben hem oss",
+  "lämnade vi 7 på stabens order",
+  "lämnade vi 7 på väg till nästa område",
+  "låg vi i ytläge med fienden omkring oss, och patrullen var slut",
+  "med 7",
+  "med skarpa sjunkbomber",
+  "med övningsladdningar",
+  "och",
+  "och 7",
+  "och vi höll ut",
+  "på 7 meters djup",
+  "sköt vi 7",
+  "sköt vi den första av 7",
+  "slutar loggboken",
+  "sände vi den senaste av 7 till staben",
+  "sände vi en rapport till staben",
+  "tog zampoliten upp frågan om kärnladdningen",
+  "torpedrummet räknade till 7",
+  "träff",
+  "träffar",
+  "var patrullen slut",
+  "var uppgiften löst",
+  "vi gick upp",
+  "vi sköt"
+ ],
+ "sim/periscope.py": [
+  "överbyggnad"
+ ],
+ "sim/phrases.py": [
+  "(?:Капитан|Товарищ командир|Командир|Kapten)[^.!?]{0,40}[.!]",
+  "De har fått ekot igen.",
+  "De jagade oss",
+  "De jagar oss nu.",
+  "Flyg nära.",
+  "Flyget var nära",
+  "Laddningarna faller igen.",
+  "Ny radar",
+  "Någon pingade nära",
+  "Plottet har ett örlogsfartyg nära: en kort titt.",
+  "Radarn var mycket stark",
+  "Staben har gett en ny uppgift.",
+  "Vi avbryter 7.",
+  "Vi byter motor.",
+  "Vi har nya skador.",
+  "Vi lämnar djupet vi höll.",
+  "Vi lämnar kursen vi höll.",
+  "Vi ändrar farten vi höll.",
+  "[ja",
+  "dykningen undan radarn",
+  "för 7 minut7 sedan: en kort titt.",
+  "lyssnandet akterut",
+  "plottets ben",
+  "stjärnfixen",
+  "titten mot fraktfartyget",
+  "titten mot konvojen",
+  "undanmanövern",
+  "vägen mot uppgiften",
+  "vägen mot vraket",
+  "vägen ned",
+  "vägen upp",
+  "vägen ut",
+  "väntan i smyg",
+  "överfarten"
+ ],
+ "sim/russian.py": [
+  "SET"
+ ],
+ "sim/samarbete.py": [
+  "CIRKA 7 SJÖMIL 7",
+  "CIRKA 7 SJÖMIL 7 7",
+  "UNDER STABENS BEFÄL",
+  "frågar",
+  "inget mål",
+  "inget svar",
+  "löst"
+ ],
+ "sim/scenario/clyde.py": [
+  "SSBN"
+ ],
+ "sim/scenario/duell_ovning.py": [
+  "OWN"
+ ],
+ "sim/scenario/hamnen.py": [
+  "OWN"
+ ],
+ "sim/scenario/svansen.py": [
+  "PAT"
+ ],
+ "sim/scenario/varld.py": [
+  "Kriget har pågått i en vecka",
+  "OCH",
+  "OWN",
+  "Staben kallar hem alla båtar i alla hav, 7 i 7 med dem",
+  "Världen börjar om den 7, i 7.",
+  "norr om Kuba",
+  "är förlorad 7 med hela besättningen."
+ ],
+ "sim/scenario/varldsupplagg.py": [
+  "båten",
+  "jaktubåt",
+  "karantän",
+  "område"
+ ],
+ "sim/seabed.py": [
+  "rör"
+ ],
+ "sim/signaler.py": [
+  "CIRKA 7 SJÖMIL 7 7",
+  "GÅR UNDER STABENS BEFÄL OCH SVARAR INTE PÅ SIGNALER",
+  "NÅS INTE AV STABEN"
+ ],
+ "sim/stations/__init__.py": [
+  "Station"
+ ],
+ "sim/stations/alert.py": [
+  "örlog"
+ ],
+ "sim/stations/base.py": [
+  "båten"
+ ],
+ "sim/stations/bridge.py": [
+  "bara mastopparna syns",
+  "grön sidolanterna",
+  "röd sidolanterna",
+  "skrovet under horisonten"
+ ],
+ "sim/stations/cabin.py": [
+  "Det väljer ni i hytten (gå hytten).",
+  "Inte nu",
+  "Målet går ifrån oss i den fart vi har",
+  "Navigatören har inget mål att gå mot.",
+  "Ni har inte valt något att låta tiden gå till.",
+  "Ordern har inga fler sambandstider.",
+  "Telefonen ringer (svara).",
+  "Vi har fienden över oss.",
+  "Vi hinner inte dit.",
+  "Vi ligger stilla, så vi kommer inte fram till målet."
+ ],
+ "sim/stations/council.py": [
+  "Batteriet är lågt",
+  "De fäller övningsladdningar",
+  "Det kan vara krig.",
+  "Det är ingen attack, och vi har ingen order från Moskva.",
+  "Kriget kan ha börjat, och då finns det ingen som kan ge oss ordern.",
+  "Luften är full av rök",
+  "Moskva har gett tillstånd (7).",
+  "Moskva ska fråga, inte vi gissa.",
+  "Moskva tiger och de släpper oss inte",
+  "Ordern förbjuder kärnladdningen (7).",
+  "Partiet kräver att vi försvarar oss.",
+  "Reaktorn står",
+  "Skrovet är skadat",
+  "Stabens villkor är inte uppfyllt",
+  "Stabens villkor är uppfyllt",
+  "Stabens villkor är uppfyllt, och det är säkert",
+  "Utan order från Moskva skjuter vi inte",
+  "Vi angrips skarpt och kan inte nå staben, men skrovet håller",
+  "Vi angrips skarpt, det är säkert, skrovet är skadat och vi kan inte nå staben.",
+  "Vi angrips skarpt, men vi kan nå staben",
+  "Vi har ingen order från Moskva,",
+  "Vi har ingen order, men 7",
+  "Vi har ingen order, och vi vet inte säkert att det är skarpt",
+  "Vi har vatten i båten",
+  "Vi kan fortfarande gå undan.",
+  "Villkoret kräver skarpa sjunkbomber, och det vet vi inte säkert",
+  "det vi hört nära oss är signalladdningar (bedömningen 7)",
+  "inga sjunkbomber nära oss",
+  "och",
+  "vi angrips med skarpa sjunkbomber (bedömningen 7)"
+ ],
+ "sim/stations/damage_control.py": [
+  "framdrivning|framdrivningen|maskin|maskinen|axel|axeln|propeller|propellern",
+  "periskop|periskopet",
+  "radio|radion|antenn|antennen",
+  "roder|rodren|rodret|djuproder|djuprodren|djuprodret",
+  "sonar|sonaren|hydrofon|hydrofonerna",
+  "tuber|tuberna|torpedtuber|torpedtuberna"
+ ],
+ "sim/stations/daylight.py": [
+  "det lyser på sjön åt det hållet."
+ ],
+ "sim/stations/directives.py": [
+  "Direktiven gäller när jag har befälet (gå hytten).",
+  "Ordern har ingen post att gå till.",
+  "med 7."
+ ],
+ "sim/stations/escort_words.py": [
+  "Obs, 7 på 7: de kan höra och pejla oss.",
+  "Obs, plottet tappade 7 för 7 sedan, och vi vet inte var den är.",
+  "cirka 7 sjömil, lösningen är osäker",
+  "kanske 7 sjömil, lösningen är dålig och den kan vara närmare"
+ ],
+ "sim/stations/freighter.py": [
+  "7fart 7"
+ ],
+ "sim/stations/harbor_officer.py": [
+  "Er hytt",
+  "Här ligger isen över oss: periskopet använder vi bara i en öppning.",
+  "Här är centralen",
+  "Jag håller båten på djupet ni beordrar.",
+  "Jag håller ihop vakten och säger till om fara",
+  "Jag hör dem innan vi ser dem, men bara bäringen",
+  "Jag styr efter `kurs`, `fart` och `djup` och räknar vår plats",
+  "PageUp och PageDown bläddrar.",
+  "Pröva att begära läget.",
+  "Pröva att fråga maskin.",
+  "Pröva att fråga plottet.",
+  "Pröva att fråga radion.",
+  "Pröva att fråga trimmaren.",
+  "Pröva att fråga var vi är.",
+  "Pröva en djuporder",
+  "Pröva en fix; från bryggan tar navigatören den på landmärkena.",
+  "Pröva periskopet.",
+  "På patrull säger `radio` när staben sänder nästa gång; under provturen är det tyst.",
+  "På periskopdjup ger `periskop` ett varv runt horisonten.",
+  "Reaktorn, turbinen och den tysta smygmotorn är mina",
+  "Stabens telegram hamnar här",
+  "Säg `starpom har befälet` när ni vill vila; jag ringer om något händer",
+  "Tab går till nästa panel.",
+  "Trimmaren",
+  "Tyst båt hör bäst.",
+  "Ur bäringarna räknar vi avstånd",
+  "Utkiken lyder under mig",
+  "Vakthavande 7",
+  "Vattenfallet visar bäringarna vi hör över tiden.",
+  "Vi har bara övningstorpeder under provturen",
+  "Vid kajen förbereds den bara.",
+  "Vår plats är besticket, det navigatören räknat fram; ringen omkring är hur osäker den är.",
+  "`fix` på periskopdjup rättar den.",
+  "`fix` rättar den mot landmärkena.",
+  "`isekolod` säger hur tjock isen är ovanför oss.",
+  "`jag har befälet` tar er tillbaka.",
+  "`läget` ger er allt i korthet.",
+  "`maskin` ger er maskinläget.",
+  "`periskop` ger ett varv runt horisonten.",
+  "`plott` visar kontakterna, `S-1` en av dem.",
+  "`radio` säger när staben sänder nästa gång.",
+  "`torped` säger vad som ligger i tuberna; elden är alltid er order.",
+  "allt som sagts och varje telegram",
+  "bryggan när vi är uppe, periskopbilden när vi är nere.",
+  "djupprofilen.",
+  "tankarna",
+  "Överst instrumenten, i mitten kontakterna och läget, underst loggen med allt vi säger"
+ ],
+ "sim/stations/lamp.py": [
+  "Bryggan utryms",
+  "Vi har 7",
+  "har dykt",
+  "jag behöver signalen",
+  "är för långt bort för lampan"
+ ],
+ "sim/stations/maneuver_trial.py": [
+  "åter"
+ ],
+ "sim/stations/navigation/ice_task.py": [
+  "råken"
+ ],
+ "sim/stations/navigation/phrases.py": [
+  "Vi har gått länge utan fix.",
+  "Vi närmar oss grunt vatten och måste veta var vi är."
+ ],
+ "sim/stations/navigation/staff_tasks.py": [
+  "navigatören"
+ ],
+ "sim/stations/navigation/station.py": [
+  "enligt kortet"
+ ],
+ "sim/stations/navigation/steering.py": [
+  "navigatören",
+  "och",
+  "råken"
+ ],
+ "sim/stations/officer.py": [
+  "mycket stark"
+ ],
+ "sim/stations/plot.py": [
+  "(7 min)",
+  "BP",
+  "PP"
+ ],
+ "sim/stations/radio/moves.py": [
+  "Säg staben 7 om uppdraget, det med 7, eller staben 7 om omplaceringen, den av 7",
+  "staben väntar på två svar"
+ ],
+ "sim/stations/radio/phrases.py": [
+  "Sambandet får vänta, de gör klart att skjuta.",
+  "Sambandet får vänta, de jagar oss.",
+  "Sambandet får vänta, det finns flyg nära.",
+  "Sambandet får vänta, en radar är mycket nära.",
+  "Sambandet får vänta, vi har en torped i vattnet.",
+  "Sambandet får vänta, vi står fast vid djupet vi nyss tog.",
+  "begäran om ett nytt område",
+  "begäran om ett uppdrag",
+  "begäran om omplacering",
+  "djupare än 7 meter",
+  "fart på fartyget vi följer",
+  "farten över 7 knop",
+  "fartygen vid vår post",
+  "läget på båten vi övar mot",
+  "läget på den amerikanska ubåten",
+  "läget på jagarna vid linjen",
+  "rapport om kontakten",
+  "rapporten om fraktfartyget vi fotograferat"
+ ],
+ "sim/stations/radio/reception.py": [
+  "och"
+ ],
+ "sim/stations/radio/sending.py": [
+  "måttlig",
+  "råken"
+ ],
+ "sim/stations/radio/signals.py": [
+  "Vi har 7",
+  "jag behöver signalen",
+  "och"
+ ],
+ "sim/stations/radio/station.py": [
+  "Staben har 7",
+  "begäran",
+  "och",
+  "råken",
+  "öppet nu,"
+ ],
+ "sim/stations/sonar_room.py": [
+  "hot",
+  "okänd7"
+ ],
+ "sim/stations/starpom.py": [
+  "Avfyringen är ert beslut.",
+  "Det beslutet är ert.",
+  "Det är 7 kvar enligt ordern.",
+  "Han säger",
+  "Inom skjutavstånd snart; avfyringen är ert beslut.",
+  "Ni beordrade 7 klockan 7",
+  "Ny kontakt 7",
+  "Ordern kräver rapporten.",
+  "Plottet har en konvoj.",
+  "Sambandstillfälle klockan 7",
+  "Sonar hör att fienden troligen har kontakt med oss.",
+  "Sonar hör ett stort fartyg",
+  "cirka 7 sjömil",
+  "cirka 7 sjömil (7)",
+  "i plottet.",
+  "mottagning nummer 7.",
+  "skjutläge mot 7 om cirka 7"
+ ],
+ "sim/stations/sweep.py": [
+  "Närmast {}{}, bäring {}, cirka {} sjömil.",
+  "i sikte.",
+  "örlogs"
+ ],
+ "sim/stations/torpedo_room/drill.py": [
+  "ingen övningstorped når",
+  "övningstorpederna laddas, klara om 7 minut7"
+ ],
+ "sim/stations/torpedo_room/firing.py": [
+  "ingen laddad tub når"
+ ],
+ "sim/stations/torpedo_room/station.py": [
+  "(tråd)",
+  "mot 7"
+ ],
+ "sim/stations/torpedo_room/wire.py": [
+  "längd"
+ ],
+ "sim/subpatrol.py": [
+  "PAT"
+ ],
+ "sim/theatre.py": [
+  "FIENTLIGA FARTYG TILL ANKARS 7, BEVAKADE AV 7",
+  "KL 7 CIRKA 7 SJÖMIL 7 7",
+  "KONVOJ MED TRUPPTRANSPORTER OCH TANKER UNDER ESKORT 7",
+  "LANDSTIGNINGSSTYRKA UNDER ESKORT 7",
+  "OM ER"
+ ],
+ "sim/uppdrag.py": [
+  "AMERIKANSKA JAGARE BEVAKAR 7",
+  "CIRKA 7 SJÖMIL 7 7",
+  "ETT AV DEM 7",
+  "KL 7 7",
+  "KL 7: EN 7, OCH EN 7",
+  "OM DE GÅR FRAM",
+  "STABEN VILL VETA OM DE SOVJETISKA FRAKTFARTYGEN MOT KUBA",
+  "VILKA SOM PASSERAT 7 OCH VILKA SOM VÄNT",
+  "karantän",
+  "upplägg"
+ ],
+ "sim/world_map.py": [
+  "GÅR GENOM 7",
+  "HAR GÅTT TILL 7",
+  "PATRULLERAR 7",
+  "ÄR FRAMME I 7",
+  "ÄR PÅ VÄG FRÅN 7 TILL 7"
+ ],
+ "web/client/src/adress.ts": [
+  "ws://7:88027",
+  "wss://77"
+ ],
+ "web/client/src/anslutning.ts": [
+  "Omplacerad från",
+  "er förra båt slutade nyss",
+  "inget hav har plats",
+  "ni har redan en båt i"
+ ],
+ "web/client/src/kortfil.ts": [
+  "Mark",
+  "Track",
+  "filen är inte hel",
+  "okänt slag 7"
+ ],
+ "web/client/src/ljud/avdelning.ts": [
+  "är inget lager"
+ ],
+ "web/client/src/ljud/egna.ts": [
+  "larmet till rapporten (sonar.doors) är ljudet; inget eget är beslutat",
+  "omkastningen hörs som maskinen och kavitationen i bakgrunden; rummens ljud passar inte",
+  "slagen hörs redan i bakgrunden medan reparationen pågår (mal.ts)",
+  "sonar säger det inte",
+  "sonar säger det; inget ljud är beslutat",
+  "torpedrummet säger det om våra egna; sonar säger inget om andras"
+ ],
+ "web/client/src/ljud/rum.ts": [
+  "ljudbordets detonation, i sin takt (`Ljudbord.hort`),",
+  "rumsljudet 7 finns inte i klienten",
+  "slammer när båten lutar brant (egna.ts), odämpat i avdelning 2"
+ ],
+ "web/client/src/meny.ts": [
+  "&amp;",
+  "&lt;",
+  "<span style=\"7\">7</span>",
+  "Alla 7 platser är tagna: 7 väntar på kaptener som är borta",
+  "Alla hav",
+  "En kapten läser",
+  "English",
+  "English or Swedish: the crew's reports, the orders and the menus",
+  "Enter",
+  "Epok 7 slutade7",
+  "Haven där en ny kapten börjar",
+  "Havet börjar om77 när nästa kapten går in.",
+  "Havet börjar7.",
+  "Home",
+  "The page reloads.",
+  "Två kaptener7",
+  "av 7",
+  "en kapten är",
+  "i 7",
+  "ingen kapten är inne just nu, och båtarna",
+  "inne just nu, och de andra båtarna",
+  "kaptener läser",
+  "kaptener är",
+  "när ni går in",
+  "slutrapporten:",
+  "världen börjar om inom en kvart.",
+  "världen börjar om senast kl 7.",
+  "är 7 7",
+  "är fulla just nu."
+ ],
+ "web/client/src/menykarta.ts": [
+  "Enter",
+  "Escape"
+ ],
+ "web/client/src/mobil/kontakter.ts": [
+  "kontakt slag-777"
+ ],
+ "web/client/src/mobil/skarm.ts": [
+  "TABLE"
+ ],
+ "web/client/src/ord.json": [
+  "bold #b8281c",
+  "bold #e03a26",
+  "bold #f4e6c4 on #b8281c",
+  "bold dim",
+  "båten",
+  "ctrl+l",
+  "dim italic",
+  "italic #8a7a5c",
+  "ljud bakgrund",
+  "ljud hydrofon",
+  "ljud larm",
+  "ljud pa",
+  "ljud ping"
+ ],
+ "web/client/src/orderrad.ts": [
+  "Enter",
+  "Escape"
+ ],
+ "web/client/src/ryska.ts": [
+  "två",
+  "åtta"
+ ],
+ "web/client/src/sidor.ts": [
+  "End",
+  "English",
+  "Enter",
+  "Escape",
+  "Home"
+ ],
+ "web/client/src/skarm.ts": [
+  "(för 7 min sedan)",
+  "(för 7 s sedan)",
+  "Enter",
+  "Försöker igen 7 …"
+ ],
+ "web/client/src/sparas.ts": [
+  "Escape"
+ ],
+ "web/client/src/spel.ts": [
+  "Havets tid är slut: världen har börjat om7, och er förra båt är hemkallad.",
+  "Kriget har pågått i en vecka och epoken är slut: världen har börjat om7, och ni har en ny båt.",
+  "Krisen löstes den 28 oktober, och epoken är slut: världen har börjat om7, och ni har en ny båt.",
+  "Staben har kallat hem alla båtar: världen har börjat om7 efter en ändring som inte gick att föra över.",
+  "världen har börjat om7, och ni har en ny båt."
+ ],
+ "web/client/src/tabeller.ts": [
+  "block 7 saknas",
+  "del 7 saknas"
+ ],
+ "web/client/src/tal.ts": [
+  "Alva",
+  "Milena"
+ ],
+ "web/client/src/tryck.ts": [
+  ".kontakt .knappar, .kontakter tr.utfalld",
+  ".kontakt > button, .kontakter tbody tr:not(.utfalld)"
+ ],
+ "web/client/src/varldskarta.ts": [
+  "[data-hav]",
+  "och till"
+ ],
+ "web/client/src/vyer/avdelningar.ts": [
+  "(Esc)",
+  "Enter"
+ ],
+ "web/client/src/vyer/batremsa.ts": [
+  "har",
+  "url(#batremsa-skrov)"
+ ],
+ "web/client/src/vyer/knappar.ts": [
+  "Level"
+ ],
+ "web/client/src/vyer/kortritning.ts": [
+  "Note",
+  "Ray",
+  "Ring",
+  "Track"
+ ],
+ "web/client/src/vyer/logg.ts": [
+  "rad kapten"
+ ],
+ "web/client/src/vyer/oversikt.ts": [
+  "Line"
+ ],
+ "web/client/src/vyer/profilritning.ts": [
+  "Cable",
+  "Level",
+  "botten band",
+  "p-own nu"
+ ],
+ "web/client/src/vyer/remsor.ts": [
+  "och",
+  "sänkta",
+  "sänkta fartyg",
+  "utlöst av 7 (skarpa skott",
+  "zampoliten 7, starpom 7 (7 av 3 nycklar)"
+ ],
+ "web/client/src/vyer/signalknappar.ts": [
+  "Line",
+  "staben 7 om 7"
+ ],
+ "web/client/src/vyer/sjokort.ts": [
+  "Note",
+  "N↑77"
+ ],
+ "web/client/src/vyer/skrivbord.ts": [
+  "ring örlog"
+ ],
+ "web/client/src/vyer/skrovritning.ts": [
+  "Compartment",
+  "Flooding"
+ ],
+ "web/client/src/vyer/slutet.ts": [
+  "Enter",
+  "Escape"
+ ],
+ "web/client/src/vyer/sonar.ts": [
+  "mellanslag 7 i mitten"
+ ],
+ "web/client/src/vyer/systemtavla.ts": [
+  "Compartment",
+  "Gauge"
+ ],
+ "web/client/src/vyer/takt.ts": [
+  "är 7"
+ ],
+ "web/client/src/vyer/ubat.ts": [
+  "bilden 7 min, 7 s per steg7"
+ ],
+ "web/client/src/vyer/utkik.ts": [
+  "måne 7 % 7"
+ ],
+ "web/client/src/vyer/utsikt.ts": [
+  "Enter",
+  "Inget i sikte mitt i blicken.7"
+ ],
+ "web/client/src/vyer/utsiktritning.ts": [
+  "url(#7)",
+  "överbyggnad"
+ ],
+ "web/client/src/vyer/vyord.ts": [
+  "mätarna",
+  "mätartavlan"
+ ],
+ "web/client/src/wire.ts": [
+  "okänd klass på tråden",
+  "väntade 7"
+ ],
+ "web/client/src/worker.ts": [
+  "import sys; sys.path.insert(0, '/home/pyodide/k114')"
+ ]
+}

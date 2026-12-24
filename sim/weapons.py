@@ -240,7 +240,7 @@ def launch_torpedo(world: World, spec: TorpedoSpec, course: float,
         if rng.random() < PREMATURE_P:
             t.premature_nm = rng.uniform(ARM_DISTANCE_NM, spec.range_nm)
     world.contacts.append(t)
-    world.emit(Transient("launch", o.x, o.y, o.depth, acoustics.LAUNCH_LEVEL, boat.id, world.time))
+    world.emit(Transient("launch", o.x, o.y, o.depth, acoustics.LAUNCH_LEVEL, boat.id, world.time, practice=spec.exercise))
     return t
 
 

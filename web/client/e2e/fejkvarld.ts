@@ -28,11 +28,11 @@ export const FACIT = { rubrik: "K-8 är förlorad", plats: "Norska havet, sydvä
   sista: [{ s: 0.5, djup: 180, text: "Sjunde: vattnet är över durken. Vi stänger luckan.", ljud: "knak" }, { s: 2, djup: 320, text: "Femte svarar inte.", ljud: "knak" },
     { s: 3.5, djup: 510, text: "", ljud: "" }] };
 
-export interface Fejk { order: string[]; resa(kvar: number): void; sluta(facit?: unknown): void }
+export interface Fejk { order: string[]; oppningar: Record<string, unknown>[]; resa(kvar: number): void; sluta(facit?: unknown): void }
 
 /** mer: ändrar sändningens vyer innan den går (ett annat läge ombord). nyBat false: kaptenen kommer tillbaka. */
 export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => void = () => {}, nyBat = true): Promise<Fejk> {
-  const order: string[] = [];
+  const order: string[] = [], oppningar: Record<string, unknown>[] = [];
   let skicka: (t: string) => void = () => {};
   await page.route(/\/k114\/omraden/, (r) => r.fulfill({ json: LAGET, headers: { "access-control-allow-origin": "*" } }));
   await page.routeWebSocket(/k114/, (ws) => {
@@ -41,6 +41,7 @@ export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => 
       const op = JSON.parse(String(m)) as { op: string; a?: string[] };
       if (op.op === "command") order.push(op.a?.[0] ?? "");
       if (op.op !== "enter") return;
+      oppningar.push(op);
       const h = JSON.parse(f.hello) as { hello: Record<string, unknown> };
       ws.send(JSON.stringify({ hello: { ...h.hello, name: "K-8", code: "", token: "", area: "norska", new_boat: nyBat, epoch: 1 } }));
       const p = JSON.parse(f.pushes[0]!) as { push: { views: Record<string, unknown> } };
@@ -57,7 +58,7 @@ export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => 
     p.push["s"] = { ...p.push["s"], over: true };
     skicka(JSON.stringify(p));
   };
-  return { order, sluta, resa: (kvar) => skicka(JSON.stringify({ overfart: { fran: "norska", till: "clyde", bat: "K-8", resa_s: 60, kvar_s: kvar,
+  return { order, oppningar, sluta, resa: (kvar) => skicka(JSON.stringify({ overfart: { fran: "norska", till: "clyde", bat: "K-8", resa_s: 60, kvar_s: kvar,
     vantar: false, rader: ["K-8 går från Norska havet till Firth of Clyde.", "Starpom har befälet och ringer när vi är framme."] } })) };
 }
 

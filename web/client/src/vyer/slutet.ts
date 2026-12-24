@@ -2,6 +2,7 @@
 // dit ur facit, bredvid vad besättningen trodde. Därefter slutrapporten i loggen som förut. Text och ljud, inga bilder. Enter
 // eller ett tryck går vidare; tangenterna först efter `LAS_S` på varje blad, för den som mitt i en order. Bladet hindrar bara den här kaptenen: havet går vidare för de andra.
 import { el, medNamn } from "../dom";
+import { T } from "../sprak";
 import type { AvdelningsljudNamn } from "../ljud/avdelning";
 
 export interface Slutrad { kl: string; text: string; trodde: string }
@@ -105,7 +106,7 @@ export class Slutblad {
     rader.setAttribute("aria-live", "polite");
     const steg = this.f.sista;
     const satt = (r: Slutsekund) => {
-      djup.textContent = `${r.djup} meter`;
+      djup.textContent = T(`${r.djup} meter`);
       if (r.text) rader.append(el("div", "", r.text));
       const namn = LJUD[r.ljud];
       if (namn) this.ljud?.(namn);
@@ -114,7 +115,7 @@ export class Slutblad {
       for (const r of steg) satt({ ...r, ljud: "" });
       return el("div", "blad sista", djup, rader, this.knapp("Vidare"));
     }
-    djup.textContent = `${steg[0]!.djup} meter`;
+    djup.textContent = T(`${steg[0]!.djup} meter`);
     for (const r of steg) this.timrar.push(setTimeout(() => satt(r), r.s * 1000));
     this.timrar.push(setTimeout(() => this.vidare(), (steg[steg.length - 1]!.s + 2.5) * 1000));
     return el("div", "blad sista", djup, rader, this.knapp("Hoppa över"));

@@ -12,6 +12,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, ClassVar, Iterable
 
+from .en.order import ordforrad, svensk_order
+
 TIME_SCALES = (1, 2, 5, 10, 30, 60)
 REST_SCALE = 10             # snabbare än så bara när starpom har befälet
 
@@ -125,8 +127,9 @@ def desig(s: str | None) -> str | None:
 
 
 # Flera order på en rad: "kurs 090, fart 5; djup 100" eller "kurs 090 och fart 5".
+# "and" som "och": båda språken gäller alltid (sim/en/order.py).
 # Komma följt av en siffra är decimalkomma ("fart 5,5") och delar inte.
-_ORDER_SEP = re.compile(r"\s*;\s*|\s*,(?!\d)\s*|\s+och\s+", re.IGNORECASE)
+_ORDER_SEP = re.compile(r"\s*;\s*|\s*,(?!\d)\s*|\s+(?:och|and)\s+", re.IGNORECASE)
 
 
 # det journalen har i stället för text som inte är en order (`CommandRegistry.readable`): går själv inte att tolka
@@ -158,6 +161,7 @@ class CommandRegistry:
         self._specs: list[CommandSpec] = []
         self._helps: list[tuple[str, str]] = []         # (gruppen i hjälpen, ordern som den skrivs)
         self._vocab: list[str] | None = None
+        self.engelska = False           # kaptenen spelar på engelska (`net.Seat.speak`): felstavade engelska ord gissas
         self.register(*specs)
 
     def register(self, *specs: CommandSpec, group: str = "") -> None:
@@ -175,6 +179,9 @@ class CommandRegistry:
                 if isinstance(order, Unknown) and not order.text:
                     order = Unknown(text, order.reason)
                 return order
+        if (sv := svensk_order(t)) is not None and sv != t:     # en engelsk order (sim/en/order.py): blir den svenska
+            order = self.parse(sv)
+            return Unknown(text, order.reason) if isinstance(order, Unknown) else order
         return Unknown(text)
 
     def guess(self, text: str) -> str | None:
@@ -186,17 +193,24 @@ class CommandRegistry:
             return None
         if self._vocab is None:
             self._vocab = self._words(s for s in self._specs if s.now is None)
+        if (cand := self._guess(words, self._vocab)) is not None:
+            return cand
+        if self.engelska and (cand := self._guess(words, ordforrad())) is not None:   # ett engelskt ord felskrivet: den svenska
+            return svensk_order(cand) or cand       # ordern. En svensk spelare får aldrig en gissning på engelska
         old = [s for s in self._specs if s.now]
-        for ws in self._near(words, self._vocab):
+        return next((s.now for ws in self._near(words, self._words(old)) for s in old if s.regex.fullmatch(" ".join(ws))), None)
+
+    def _guess(self, words: list[str], vocab: list[str]) -> str | None:
+        for ws in self._near(words, vocab):
             cand = " ".join(ws)
             if any(s.now is not None and s.regex.fullmatch(cand) for s in self._specs):
-                continue                    # ett äldre ord föreslås aldrig, bara det som finns i stället (nedan)
+                continue                    # ett äldre ord föreslås aldrig, bara det som finns i stället (`guess`)
             order = self.parse(cand)
             # ja/nej/vad föreslås gissas aldrig: frågan "Menade ni …?" skulle ersätta förslaget den gällde
             if not isinstance(order, (Unknown, Quit, AcceptSuggestion, DeclineSuggestion, AskSuggestion)) \
-                    and not order.WEAPON and cand != normalize(text):
+                    and not order.WEAPON and ws != words:
                 return cand
-        return next((s.now for ws in self._near(words, self._words(old)) for s in old if s.regex.fullmatch(" ".join(ws))), None)
+        return None
 
     @staticmethod
     def _words(specs: Iterable[CommandSpec]) -> list[str]:
@@ -247,7 +261,10 @@ class CommandRegistry:
         t = normalize(text)
         found = next(((s, m) for s in self._specs if (m := s.regex.fullmatch(t))), None)
         if found is None:
-            return text
+            # en engelsk order: den svenska den blir, om det finns fria ord att ta bort (sim/en/order.py)
+            if (sv := svensk_order(t)) is None or sv == t:
+                return text
+            return text if (kept := self._without_words(sv)) == sv else kept
         spec, m = found
         for i in range(1, spec.regex.groups + 1):
             if m[i] and m[i] != UNREADABLE:
