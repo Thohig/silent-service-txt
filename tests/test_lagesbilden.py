@@ -3,12 +3,12 @@ import json
 import math
 
 from sim import foljder
-from sim.campaign import FriendReport
+from sim.campaign import FRIEND_REPORT_WORDS, FriendReport
 from sim.chart import Mark, Ring
 from sim.dispatch import ReportedContact, SentReport
 from sim.en import tr
 from sim.lagesbilden import AGAIN_S, FOLLOW_UP, TOGETHER_S, PictureNews
-from sim.lagesomrade import FADE_S, STYLES
+from sim.lagesomrade import FADE_S, ORDER, STYLES, SituationArea, label
 from sim.ownship import boat_name
 from sim.reports import Quality
 from sim.sea import Sea
@@ -212,6 +212,10 @@ def test_the_area_is_on_the_chart_and_fades():
         assert {i.style for i in items()} == {style}
     w.time = sent + FADE_S[2]
     assert not items()
+    # tre slag eller fler: de två viktigaste, så att klockslaget får plats på en telefon
+    many = SituationArea(1, 0.0, 0.0, 2.0, ("konvoj", "jagare", "en ubåt"), 2, 0)
+    assert label(many, 14 * 3600) == "konvoj, jagare m.m., kl. 14.00" and tr(label(many, 14 * 3600)) == "convoy, destroyer etc., 14.00"
+    assert {w.lower() for _, w in FRIEND_REPORT_WORDS} | {"konvoj"} == {w.removeprefix("en ") for w in ORDER}
     # plottet har de senaste rapporterna som när de förs vidare för sig
     assert f"jagare ({boat_name(b.id)})" in g.knowledge.waypoints
 

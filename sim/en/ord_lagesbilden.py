@@ -12,7 +12,7 @@ ORD: dict[str, str] = med_punkt({
     "{} BÅTAR HAR RAPPORTERAT {} I SAMMA OMRÅDE, SENAST KL {n}": "{} BOATS HAVE REPORTED {} IN THE SAME AREA, LAST AT {}",
     "{} BÅTAR HAR RAPPORTERAT {} OCH {} I SAMMA OMRÅDE, SENAST KL {n}": "{} BOATS HAVE REPORTED {} AND {} IN THE SAME AREA, LAST AT {}",
     "OMRÅDET LIGGER {}": "THE AREA IS {}", "RADIEN ÄR {n} SJÖMIL": "THE RADIUS IS {} MILES",
-    "{}, kl. {n}": "{}, {}", "transportfartyg": "transports",
+    "{}, kl. {n}": "{}, {}", "{} m.m., kl. {n}": "{} etc., {}", "transportfartyg": "transports",
     "stabens lägesbild, bleknar med tiden": "the staff's situation picture, fades with time",
     "ERA BILDER ÄR SÄNDA VIDARE TILL MOSKVA": f"YOUR PICTURES {_SENDA}",
     "ERT BAND ÄR SÄNT VIDARE TILL MOSKVA": "YOUR TAPE IS BEING FORWARDED TO MOSCOW",

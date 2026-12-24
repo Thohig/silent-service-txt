@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import foljder
 from .geo import bearing_to, distance
-from .lagesomrade import FADE_S, SituationArea
+from .lagesomrade import FADE_S, ORDER, SituationArea
 from .medbatar import is_staff
 from .ownship import boat_name
 from .radiogram import RadioMessage
@@ -137,7 +137,7 @@ class PictureMixin:
         x, y = ((min(q[i] for q in points) + max(q[i] for q in points)) / 2 for i in (0, 1))
         radius = min(RADIUS_NM[1], max(RADIUS_NM[0], *(distance(x, y, px, py) + s for px, py, s in points)))
         members = [*(o for o, _ in others), *reversed(mine)]
-        what = tuple(sorted({NAMED.get(w := o.what.lower(), w) for o in members}))
+        what = tuple(sorted({NAMED.get(w := o.what.lower(), w) for o in members}, key=ORDER.index))
         boats = 1 + len(latest)
         # samma område som förut: det bygger på samma rapporter (en konvoj har gått vidare), annars det närmaste
         old = min((s for s in p.areas if distance(s.area.x, s.area.y, x, y) <= near or any(o in s.reports for o, _ in others)),

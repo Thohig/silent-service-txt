@@ -4501,6 +4501,7 @@
 "{} kände {b}s skrov på magnetdetektorn, på {}": "{} detected {}'s hull on its magnetic detector, at {}",
 "{} kände {b}s skrov på magnetdetektorn, på {} och som närmast {}": "{} detected {}'s hull on its magnetic detector, at {} and {} at the closest",
 "{} kände {b}s skrov på magnetdetektorn, på {} och som närmast {}. Båten gick {}": "{} detected {}'s hull on its magnetic detector, at {} and {} at the closest. The boat was {}",
+"{} m.m., kl. {n}": "{} etc., {}",
 "{} med skarpa sjunkbomber": "{} of live depth charges",
 "{} med {}? staben ja eller staben nej, senast {}": "{} with {}? staff yes or staff no, by {}",
 "{} med övningsladdningar": "{} of signal charges",
