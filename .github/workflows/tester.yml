@@ -3,7 +3,12 @@
 # testerna för en push till main gått igenom (pages.yml, workflow_run): namnet "tester" används där.
 # Proven per uppdrag i workern (@uppdrag, web/client/e2e/uppdrag.spec.ts, ~11 min per webbläsare) går i alla tre
 # webbläsarna vid push till main, på natten och när de begärs (tests/ci.py alla=1); annars bara i Chromium.
+# Jobbet `plan` säger vad som körs (tests/urval.py): vid push till main, på pull requests, på natten och i utläggningens
+# slutprov (alla=1) alltid allt; när tests/ci.py eller tests/ko.py startat körningen på en test/-gren bara det som ändrats
+# sedan det var grönt. Jobbet `bevis` prövar att varje test körts eller hoppats över med rätta, och blir annars rött.
 name: tester
+# "slutprov" i namnet: utläggningens körning, som de andra väntar på (tests/ci.py, `utlaggningar`)
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('{0} {1}', inputs.alla && 'slutprov' || 'prov', github.ref_name) || '' }}
 
 on:
   push:
@@ -27,6 +32,14 @@ on:
         description: "Bildjämförelsen av klienten (web/client/bilder/, mot referenserna för Linux)"
         type: boolean
         default: false
+      hela:
+        description: "Kör allt, hoppa inte över det som är oförändrat sedan det var grönt (tests/ci.py hela=1)"
+        type: boolean
+        default: false
+      fallna:
+        description: "Bara det som inte var grönt i den här körningen (numret, tests/ci.py fallna=…)"
+        type: string
+        default: ""
 
 # per händelse: nattens körning på main får aldrig avbryta en push till main (pages.yml väntar på den)
 concurrency:
@@ -34,17 +47,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # --slow i sex delar, delade efter testernas uppmätta tid (tests/tider.json, --shard i tests/conftest.py; förnyas med
-  # tests/tider.py ur artefakterna tider-*), i varje del de längsta först, ett i taget till arbetarna (--maxschedchunk 1).
-  # Löparna är olika snabba (samma del 5–11 min): sex delar och inget test över ~4 min håller också en långsam under
-  # 10 min. Fler delar: bara listan `del` (tests/test_tider.py ser att varje test körs en gång).
+  # Vad som körs och delningen, en gång för hela körningen: delarna måste räkna med samma tider och samma lista.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read                      # de senaste körningarnas bevis (artefakten bevis)
+    outputs:
+      delar: ${{ steps.plan.outputs.delar }}
+      jobb: ${{ steps.plan.outputs.jobb }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Planen (tests/urval.py)
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALLA: ${{ inputs.alla }}
+          BILDER: ${{ inputs.bilder }}
+          HELA: ${{ inputs.hela }}
+          FALLNA: ${{ inputs.fallna }}
+        run: python3 tests/urval.py plan plan
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plan
+          path: plan/plan.json
+          retention-days: 14             # `rerun-failed-jobs` kör delarna igen med samma plan
+
+  # --slow i sex delar (`urval.DELAR`, färre när lite är kvar), delade efter testernas uppmätta tid (planen, --shard i
+  # tests/conftest.py), i varje del de längsta först, ett i taget till arbetarna (--maxschedchunk 1).
+  # Löparna är olika snabba (samma del 5–11 min), och det rår delningen inte på.
   pytest:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        del: [1, 2, 3, 4, 5, 6]
+        del: ${{ fromJSON(needs.plan.outputs.delar) }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
@@ -56,21 +97,28 @@ jobs:
         run: |
           uv python install 3.12
           uv sync --locked
+      - uses: actions/download-artifact@v7
+        with:
+          name: plan
+          path: plan
       - name: Alla tester (även --slow), del ${{ matrix.del }} av ${{ strategy.job-total }}
         run: |
           grep -m1 "model name" /proc/cpuinfo
           uv run pytest -q --slow --shard ${{ matrix.del }}/${{ strategy.job-total }} --maxschedchunk 1 \
-            --durations 15 --tider tider-${{ matrix.del }}.json
-      - name: Testernas tider (tests/tider.py)
+            --durations 15 --plan plan/plan.json --resultat resultat-${{ matrix.del }}.json
+      - name: Testernas utfall, tider och beroenden (tests/urval.py)
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: tider-${{ matrix.del }}
-          path: tider-${{ matrix.del }}.json
+          name: resultat-${{ matrix.del }}
+          path: resultat-${{ matrix.del }}.json
+          overwrite: true
           retention-days: 14
 
   # Läser koden sparfilerna från den version som ligger ute (steg U1)? Samma prov kräver pages.yml före utläggningen.
   sparprov:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobb), 'sparprov')
     uses: ./.github/workflows/sparprov.yml
     permissions:
       contents: read
@@ -78,6 +126,8 @@ jobs:
 
   # Webbklienten (web/client/, TypeScript): typkontroll och vitest.
   klient:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobb), 'klient')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -103,17 +153,16 @@ jobs:
     # Chromium i två jobb (2026-12-21, väggtiden ~12 ⇒ ~7 min): del 1 första halvan av @uppdrag (Playwrights --shard,
     # proven i uppdrag.spec.ts delas ett och ett; det längsta, ~6 min, står först och hamnar här), del 2 andra halvan
     # och allt utom @uppdrag.
+    # Vilka som går står i planen (`urval.E2E`): alla fyra, utom när allt e2e kan bero på är oförändrat.
+    needs: plan
+    if: needs.plan.outputs.e2e != '[]'
     name: e2e (${{ matrix.webblasare }}${{ matrix.webblasare == 'chromium' && format(' {0}/2', matrix.del) || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { webblasare: chromium, del: 1 }
-          - { webblasare: chromium, del: 2 }
-          - { webblasare: firefox, del: 1 }
-          - { webblasare: webkit, del: 1 }
+        include: ${{ fromJSON(needs.plan.outputs.e2e) }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
@@ -164,6 +213,14 @@ jobs:
           if [ "${{ matrix.webblasare }}" = webkit ]; then
             npm run e2e -- --project=telefon-webkit --project=telefon-webkit-liggande
           fi
+      - name: Klart (jobbet bevis räknar filerna)
+        run: touch "$RUNNER_TEMP/e2e-${{ matrix.webblasare }}-${{ matrix.del }}.klar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ matrix.webblasare }}-${{ matrix.del }}.klar
+          path: ${{ runner.temp }}/e2e-${{ matrix.webblasare }}-${{ matrix.del }}.klar
+          overwrite: true
+          retention-days: 14
       - name: Spåren när det gick fel
         if: failure()
         uses: actions/upload-artifact@v7
@@ -176,7 +233,8 @@ jobs:
   # ritas olika på macOS och Linux, så referenserna står per plattform; de som saknas för Linux skrivs (missing) och
   # följer med rapporten, så att de kan läggas i repot (web/README.md).
   bilder:
-    if: github.event_name == 'workflow_dispatch' && inputs.bilder
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobb), 'bilder')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -213,10 +271,37 @@ jobs:
             web/client/bilder/referens/linux/
           retention-days: 7
 
+  # Varje test kört eller överhoppat med rätta, varje jobb grönt eller inte begärt; annars röd, och då publicerar pages.yml
+  # inget. Beviset läses av senare körningar: vad som var grönt med vilket innehåll, och tiderna att dela efter.
+  bevis:
+    needs: [plan, pytest, sparprov, klient, e2e, bilder]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: "{plan,resultat-*,e2e-*.klar}"
+          path: bevis
+          merge-multiple: true
+      - name: Beviset (tests/urval.py)
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          ALLA: ${{ inputs.alla }}
+        run: python3 tests/urval.py bevis bevis
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bevis
+          path: bevis/ut/
+          overwrite: true
+          retention-days: 14
+
   # De fallna testerna kort, i loggen och som en commit på grenen (`kalibrering/ci_rapport.py`): bara när grenen är test/…,
   # som tests/ci.py gör. En molnsession når varken artefakterna eller sammanfattningen, men den når git.
   rapport:
-    needs: [pytest, sparprov, klient, e2e, bilder]
+    needs: [bevis]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/test/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -229,5 +314,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 kalibrering/ci_rapport.py fallna rapport/fallna.txt
+      - uses: actions/download-artifact@v7
+        continue-on-error: true          # beviset föll före filerna: de fallna jobben står ändå i fallna.txt
+        with:
+          name: bevis
+          path: bevis
+      - name: Vad som kördes och hoppades över (tests/urval.py)
+        run: for f in urval.txt resultat.json tider.json; do if [ -f "bevis/$f" ]; then cp "bevis/$f" rapport/; fi; done
       - name: Rapporten till grenen
         run: python3 kalibrering/ci_rapport.py commit rapport

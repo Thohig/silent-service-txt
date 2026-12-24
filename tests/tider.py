@@ -1,12 +1,12 @@
 """Testernas tider i Actions och fördelningen på delarna (`--shard I/N`, `tests/conftest.py`).
 
-    uv run python tests/tider.py [körning …]   # förnya tests/tider.json ur Actions (utan nummer: senaste gröna)
+    uv run python tests/tider.py [körning …]   # förnya reserven tests/tider.json ur Actions (utan nummer: senaste hela gröna)
 
-`tests/tider.json` har sekunderna per test som de mättes på löparna: alla långsamma tester och de snabba som tar
-minst en halv sekund. Varje pytest-jobb i `tester.yml` skriver sina tider (`--tider FIL`) som en artefakt
-(`tider-<del>`); kommandot hämtar dem, räknar bort löparnas olika fart (0,7–1,7 gånger), tar medelvärdet om flera
-körningar anges (bättre) och skriver filen. Den behöver inte vara färsk för att allt ska köras: ett test som saknas räknas med ett standardvärde, och ett som tagits bort gör inget.
-Förnya den när delarna drar isär, eller när långa tester kommit till.
+Tiderna förnyas av sig själva (TK1): varje körning lämnar sina i artefakten `bevis`, och nästa körnings plan (`tests/urval.py`)
+räknar medelvärdet över de senaste, nattens på main alltid med, och räknar bort löparnas olika fart (0,7–1,7 gånger). `tests/tider.json` är
+reserven när inga bevis går att läsa: sekunderna per test, alla långsamma tester och de snabba som tar minst en halv sekund. Den
+behöver inte vara färsk för att allt ska köras: ett test som saknas räknas med ett standardvärde, och ett som tagits bort gör inget.
+En molnsession når inte artefakterna: där står en hel svits tider som `.rapport/tider.json` på grenen `test/…` (`tests/ci.py behåll=1`).
 """
 from __future__ import annotations
 
@@ -62,9 +62,9 @@ def write(path: Path, times: dict[str, float]) -> None:
                     encoding="utf-8")
 
 
-def merge(runs: list[list[dict[str, float]]]) -> dict[str, float]:
+def merge(runs: list[list[dict[str, float]]], alla: bool = False) -> dict[str, float]:
     """Medelvärdet per test över körningarna (var och en en lista med delarnas tider) där det fanns med; testerna är den
-    sista körningens (borttagna faller bort). Varje del delas först med sin löpares fart: medianen av dess tider mot
+    sista körningens (borttagna faller bort), eller med `alla` alla som mätts. Varje del delas först med sin löpares fart: medianen av dess tider mot
     medelvärdena, några varv tills det satt sig. Utan det ser testerna på en långsam löpare långa ut."""
     parts = [p for run in runs for p in run]
     speed = [1.0] * len(parts)
@@ -79,20 +79,21 @@ def merge(runs: list[list[dict[str, float]]]) -> dict[str, float]:
                  for p in parts]
         scale = statistics.fmean(speed)
         speed = [v / scale for v in speed]
-    return {k: mean[k] for p in runs[-1] for k in p}
+    return mean if alla else {k: mean[k] for p in runs[-1] for k in p}
 
 
 def fetch(run_id: str) -> list[dict[str, float]]:
-    """En körnings tider, del för del (artefakterna `tider-*`)."""
+    """En hel körnings tider, del för del (artefakten `bevis`)."""
     import matning_ci as m
-    jobs = json.loads(m.gh("run", "view", run_id, "--json", "jobs").stdout)["jobs"]
-    n = sum(j["name"].startswith("pytest") for j in jobs)
     with tempfile.TemporaryDirectory(prefix="k114-tider-") as d:
-        r = m.gh("run", "download", run_id, "-p", "tider-*", "-D", d, check=False)
-        files = sorted(Path(d).rglob("*.json"))
-        if r.returncode or len(files) != n:
-            raise SystemExit(f"körningen {run_id}: {len(files)} av {n} delars tider {r.stderr.strip()}")
-        return [{str(k): float(v) for k, v in json.loads(f.read_text(encoding="utf-8")).items()} for f in files]
+        r = m.gh("run", "download", run_id, "-n", "bevis", "-D", d, check=False)
+        f = Path(d) / "bevis.json"
+        if r.returncode or not f.exists():
+            raise SystemExit(f"körningen {run_id}: inget bevis {r.stderr.strip()}")
+        bevis = json.loads(f.read_text(encoding="utf-8"))
+        if not bevis["hela"]:
+            raise SystemExit(f"körningen {run_id} var ingen hel svit")
+        return bevis["tider"]
 
 
 def main(argv: list[str]) -> int:

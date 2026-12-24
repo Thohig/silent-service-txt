@@ -66,11 +66,9 @@ def _collected(*args: str) -> list[str]:
 
 @pytest.mark.slow
 def test_the_real_suite_is_split_with_every_test_once():
-    """Hela sviten genom conftest, med samma antal delar som `tester.yml`."""
-    import re
-    yml = (ROOT / ".github" / "workflows" / "tester.yml").read_text(encoding="utf-8")
-    parts = [int(x) for x in re.search(r"pytest:.*?del: \[([\d, ]+)\]", yml, re.S).group(1).split(",")]
-    assert parts == list(range(1, len(parts) + 1))
+    """Hela sviten genom conftest, med lika många delar som en hel svit (`urval.DELAR`)."""
+    import urval
+    parts = list(range(1, urval.DELAR + 1))
     every = _collected()
     assert len(every) == len(set(every)) > 2000
     split = [x for i in parts for x in _collected("--shard", f"{i}/{len(parts)}")]

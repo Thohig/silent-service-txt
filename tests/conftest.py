@@ -4,9 +4,12 @@ gränssnitt) körs bara med `--slow`. Ett långsamt test som rör gränssnittet 
 (`-m "slow and ui"`, `-m "slow and not ui"`)."""
 import ast
 import inspect
+import json
 import re
+import time
 from pathlib import Path
 
+import beroenden
 import pytest
 import tider
 
@@ -51,8 +54,10 @@ def pytest_addoption(parser):
     parser.addoption("--slow", action="store_true", help="kör även de långsamma testerna")
     parser.addoption("--shard", default=None, metavar="I/N",
                      help="kör bara del I av N (1 ≤ I ≤ N), delade efter uppmätt tid (tests/tider.json); CI delar --slow på flera jobb")
-    parser.addoption("--tider", default=None, metavar="FIL",
-                     help="skriv testernas tider till FIL (CI: underlaget till tests/tider.json, tests/tider.py)")
+    parser.addoption("--plan", default=None, metavar="FIL",
+                     help="körningens plan (tests/urval.py): tiderna att dela efter, och testerna som hoppas över")
+    parser.addoption("--resultat", default=None, metavar="FIL",
+                     help="skriv varje tests utfall, tid och vad det läste till FIL (CI: beviset, tests/urval.py)")
 
 
 def _shard(config) -> tuple[int, int] | None:
@@ -70,13 +75,18 @@ def _shard(config) -> tuple[int, int] | None:
 
 def _deselect_other_shards(config, items) -> None:
     """`--shard I/N`: testerna delas efter uppmätt tid (`tider.split`, samma i varje jobb), och delens långa tester går
-    först; delarna tillsammans är alla testerna, var och ett en gång (tests/test_tider.py)."""
+    först; delarna tillsammans är alla testerna, var och ett en gång (tests/test_tider.py). Med `--plan` räknas tiderna ur
+    planen, och de som planen hoppar över är borta innan resten delas."""
     shard = _shard(config)
-    if shard is None:
+    config._k114_insamlade = [item.nodeid for item in items]
+    fil = config.getoption("--plan")
+    plan = json.loads(Path(fil).read_text(encoding="utf-8")) if fil else {"hoppa": {}, "tider": tider.load()}
+    if shard is None and not plan["hoppa"]:
         return
-    i, n = shard
-    times = tider.load()
-    tests = [(item.nodeid, tider.seconds(item.nodeid, "slow" in item.keywords, times)) for item in items]
+    i, n = shard or (1, 1)
+    times = plan["tider"]
+    tests = [(item.nodeid, tider.seconds(item.nodeid, "slow" in item.keywords, times)) for item in items
+             if item.nodeid not in plan["hoppa"]]
     mine = tider.split(tests, n)[i - 1]
     drop = [item for item in items if item.nodeid not in mine]
     if drop:
@@ -144,25 +154,79 @@ def _silence() -> None:
     os.environ["K114_TYST_PATH"] = d
 
 
-class _Times:
-    """`--tider FIL`: sekunderna per test (med fixturerna) till filen, de som `tests/tider.json` ska ha."""
+class _Lyssna:
+    """`--resultat` i den process som kör testerna: vad varje test läste (`beroenden.Lyssnare`), fäst vid dess sista rapport."""
 
-    def __init__(self, path: str):
-        self.path, self.times, self.slow = Path(path), {}, set()
+    def __init__(self):
+        self.lyssnare = beroenden.Lyssnare()
+        self.lyssnare.starta()
+
+    @pytest.hookimpl(wrapper=True, tryfirst=True)
+    def pytest_runtest_protocol(self, item, nextitem):
+        self.lyssnare.borja(item.nodeid)
+        return (yield)
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_runtest_makereport(self, item, call):
+        report = yield
+        if call.when == "teardown":
+            report.k114 = json.dumps(self.lyssnare.sluta())
+        return report
+
+    @pytest.hookimpl(tryfirst=True)
+    def pytest_sessionfinish(self, session):
+        self.lyssnare.stang()
+        if hasattr(session.config, "workeroutput"):
+            session.config.workeroutput["k114_insamlade"] = getattr(session.config, "_k114_insamlade", [])
+
+
+class _Resultat:
+    """`--resultat FIL` i huvudprocessen: utfallet per test. Grönt är bara det som gick igenom i alla tre stegen."""
+
+    def __init__(self, config, path: str):
+        self.config, self.path, self.t0 = config, Path(path), time.monotonic()
+        self.tester: dict[str, dict] = {}
+        self.lasare: dict[str, set[str]] = {}
+        self.insamlade: list[str] = []
 
     def pytest_runtest_logreport(self, report):
-        self.times[report.nodeid] = self.times.get(report.nodeid, 0.0) + report.duration
-        if "slow" in report.keywords:
-            self.slow.add(report.nodeid)
+        r = self.tester.setdefault(report.nodeid, {"utfall": "", "s": 0.0, "slow": False, "egna": [], "oklart": True, "steg": set()})
+        r["s"] = round(r["s"] + report.duration, 2)
+        r["slow"] = r["slow"] or "slow" in report.keywords
+        r["steg"].add(report.when)
+        if report.outcome != "passed" and r["utfall"] != "failed":
+            r["utfall"] = report.outcome
+        if extra := getattr(report, "k114", None):
+            x = json.loads(extra)
+            r["egna"], r["oklart"] = x["o"], x["p"]
+            for fil, vad in x["m"]:
+                self.lasare.setdefault(fil, set()).add(vad)
 
-    def pytest_sessionfinish(self):
-        tider.write(self.path, {k: s for k, s in self.times.items() if k in self.slow or s >= tider.MIN_S})
+    @pytest.hookimpl(optionalhook=True)
+    def pytest_testnodedown(self, node, error):
+        self.insamlade = getattr(node, "workeroutput", {}).get("k114_insamlade") or self.insamlade
+
+    @pytest.hookimpl(trylast=True)
+    def pytest_sessionfinish(self, exitstatus):
+        shard = _shard(self.config) or (1, 1)
+        for r in self.tester.values():
+            if r.pop("steg") != {"setup", "call", "teardown"} and not r["utfall"]:
+                r["utfall"] = "failed"                  # arbetaren dog mitt i
+            r["utfall"] = r["utfall"] or "passed"
+        self.path.write_text(json.dumps({
+            "del": shard[0], "av": shard[1], "kod": int(exitstatus), "s": round(time.monotonic() - self.t0, 1),
+            "insamlade": sorted(self.insamlade or getattr(self.config, "_k114_insamlade", [])), "tester": self.tester,
+            "lasare": {f: sorted(v) for f, v in sorted(self.lasare.items())}}, ensure_ascii=False), encoding="utf-8")
 
 
 def pytest_configure(config):
     _silence()
-    if config.getoption("--tider") and not hasattr(config, "workerinput"):    # arbetarnas rapporter når huvudprocessen
-        config.pluginmanager.register(_Times(config.getoption("--tider")))
+    if config.getoption("--resultat"):
+        controller = not hasattr(config, "workerinput")
+        if controller:                                  # arbetarnas rapporter når huvudprocessen
+            config.pluginmanager.register(_Resultat(config, config.getoption("--resultat")))
+        if not controller or not config.getoption("numprocesses", None):
+            config.pluginmanager.register(_Lyssna())
 
 
 @pytest.fixture(autouse=True)

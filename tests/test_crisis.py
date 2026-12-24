@@ -160,9 +160,9 @@ def test_moscow_speaks_again_from_the_29th():
     assert all(not any("a" <= c.lower() <= "z" for c in b.ru) for b in BROADCASTS)
 
 
-# i två delar (tests/tider.py): tillsammans vänder fartyg i minst tre av fyra spel
+# i tre delar (tests/tider.py): fartyg vänder i spel 1, i spel 2 och i minst ett av 3 och 4, alltså i minst tre av fyra
 @pytest.mark.slow
-@pytest.mark.parametrize("seeds, least", (((1, 2), 2), ((3, 4), 1)), ids=("1-2", "3-4"))
+@pytest.mark.parametrize("seeds, least", (((1,), 1), ((2,), 1), ((3, 4), 1)), ids=("1", "2", "3-4"))
 def test_the_crisis_shows_on_the_sea_over_seeds(seeds, least):
     """Över flera frön (8 h, passiv): linjen och vändningen sker, jagarna når linjen, och fraktfartygen mot Kuba vänder
     (stoppade av linjen eller på Moskvas order) i de flesta spelen."""
