@@ -376,11 +376,14 @@ class Store:
         return self.dir / f"{self.key}.fall.json"
 
     def read_fall(self) -> dict | None:
-        """{hav: spelsekunden då klockan föll, i_rad: hur många gånger i rad, fore: bara kopior från före den verkliga tiden duger}."""
+        """{hav: spelsekunden då klockan föll, i_rad: hur många gånger i rad, fore: bara kopior från före den verkliga tiden duger,
+        inlasning: havet hängde medan det lästes in, provar: kopian (när den togs) som läses in just nu, eller None}."""
         try:
             f = json.loads(self.fall_path.read_text())
-            return {"hav": int(f["hav"]), "i_rad": int(f["i_rad"]), "fore": float(f["fore"])}
-        except (*READ_ERRORS, TypeError, KeyError):
+            trying = f.get("provar")
+            return {"hav": int(f["hav"]), "i_rad": int(f["i_rad"]), "fore": float(f["fore"]),
+                    "inlasning": bool(f.get("inlasning")), "provar": None if trying is None else float(trying)}
+        except (*READ_ERRORS, TypeError, KeyError, AttributeError):
             return None
 
     def write_fall(self, fall: dict | None) -> None:

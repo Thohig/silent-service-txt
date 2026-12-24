@@ -299,7 +299,14 @@ slutade. Haven talar aldrig med varandra:
   före det första fallet, och faller den också den före (`Area._go_back`). Båtarna är filens, som lobbyn känner dem: en som finns i kopian
   ligger där den låg då, en som kommit in sedan dess får en plats med sitt skick, och en som gått vidare finns inte kvar. Kaptenerna
   förlorar högst tiden sedan kopian (kopiorna tas en gång i timmen). Filen som faller ligger i `omraden/arkiv/<nyckel>-fallen-<tid>`; de tas
-  aldrig bort av sig själva. Raden `aterstalld` i händelseloggen, och servern skriver "klockan har fallit" i sin logg: felsök den.
+  aldrig bort av sig själva. Raden `aterstalld` i händelseloggen, och servern skriver "klockan har fallit eller hängt" i sin logg: felsök den.
+  **Ett fel som hänger klockan räknas likadant:** lobbyn skriver minnet när den dödar processen (`AreaProcess._note_hang`), med havets tid som
+  processen sade den senast (ramen `g`, var 30:e spelsekund). Hänger havet medan det läses in (`LOAD_HUNG_S`) två gånger i rad läses filen
+  inte igen: båtarna tas ur platserna i den och ur `lage.json`, och den som kommit in efter kopian får en ny båt. Hänger också en kopia tas
+  en äldre nästa gång (`provar` i minnet). Gick havet att läsa in efter ett enda sådant glöms det. Det som inte är ett fel i havet räknas
+  inte: tog lobbyns egna varv mer än 1,5 gånger så lång tid under tystnaden (`SLOW_LAP`: en långsam dator, eller ett viloläge) dödas processen, men
+  filen gäller ("datorn var långsam" i loggen), och två fall mer än två spelminuter isär, när havet hunnit gå lika långt sedan det öppnades,
+  är två olika. En process som dödas för att hela lobbyn stänger räknas aldrig. Finns ingen äldre kopia öppnas filen som den är.
 - **Sändkön** (S1, `server/utskick.py`): varje anslutning har sin egen kö, så en klient som inte tar emot håller inte upp havet för de andra.
   Den bryts när 8 MB väntar eller en sändning väntat i 20 s, och klienten går in igen av sig själv.
 - **Datumet** (V2): när ett hav öppnas som ligger minst 12 h efter världens datum, och ingen kapten varit där på 8 h verklig tid

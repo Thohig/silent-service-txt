@@ -20,14 +20,14 @@ Delarna:
   och sedan texten, sorterna `o` (skicka till anslutningen), `e` (fel: stäng anslutningen), `f` och `k` (en båt har lämnat området, eller kommit in,
   `server/overfarter.py`), `t` (en frånvarande kaptens plats har gått till en annan, `server/overgivna.py`), `b` (kaptenen på
   anslutningen har förlorat sin plats och inte fått veta det: ingen ny båt, lobbyn säger det), `w` (området är
-  fullt: båten väntar vid kanten), `l` (området är laddat: lobbyn startar nästa), `p` (pulsen, var `BEAT_S`: processen går, med
+  fullt: båten väntar vid kanten), `l` (området är laddat, med havets tid: lobbyn startar nästa), `g` (havets tid, var `SAY_SEA_S`), `p` (pulsen, var `BEAT_S`: processen går, med
   dess last och antalet medbåtar, `server/medbatar.py`), `q` och `s` (en order är
   verkställd, eller låg för länge i röret och gavs inte, `server/forbindelse.py`), `m` (kaptenerna har röstat för att en båt omplaceras, `server/omplacering.py`) och `x` (sparat, stänger).
   Allt annat som skrivs till stdout går till stderr. Tar stdin slut (lobbyn borta) eller kommer SIGTERM/SIGINT:
   spara och sluta. Området sparas också när en kapten går och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
   process som dödas (minnet, systemd) bara förlorar det senaste. En rad som inte går att läsa hoppas över; faller
   klockan sparas området och processen slutar. Faller den igen, inom två spelminuter, öppnas havet nästa gång ur kopian från
-  före det första fallet (`Area._go_back`).
+  före det första fallet (`Area._go_back`). Hänger den dödar lobbyn processen, och det räknas som ett fall (`AreaProcess._note_hang`).
 - `AreaProcess` och `Areas`: lobbyns sida, en process per område.
 
 Felsökningen (planens V3): rummet för en journal (`Room.journal`: order, kaptenen in och ut, starpom, vilan, nya båtar,
@@ -100,6 +100,8 @@ ALIVE_S = 8.0                  # hörs den inte så länge hänger den: inget li
 HUNG_S = 60.0
 LOAD_HUNG_S = 180.0            # … medan den läser in havet: då säger den inget förrän det är klart
 WATCH_S = 1.0                  # så ofta ser lobbyn efter
+SLOW_LAP = 1.5                 # tog lobbyns egna varv så många gånger längre under tystnaden var datorn långsam: inget fel i havet
+SAY_SEA_S = 30                 # så många spelsekunder går havet innan processen säger var det är (ramen `g`)
 SAVE_EVERY_GAME_S = 300.0       # området sparas under spelet var 5:e spelminut (en process kan dö utan att hinna spara)
 SAVE_MIN_REAL_S = 30.0          # … men högst var 30:e verklig sekund (i hög tidskomprimering)
 SAVES_GAP_S = 600.0             # så glest antecknas sparningarna i filen (`Area._forget_text`)
@@ -198,6 +200,19 @@ IDLE_LEFT = f"ingen order och ingen tangent på {int(IDLE_LEAVE_S // 60)} minute
 # havet öppnas ur en äldre kopia när klockan fallit så många gånger i rad (S2) …
 FALLS_BACK = 2
 FALL_NEAR_S = 120                       # … inom så många spelsekunder från förra gången, eller från att det öppnades
+
+
+def next_fall(old: dict | None, t: float, opened: float | None, now: float) -> dict:
+    """Minnet efter ett fall till: klockan föll, eller lobbyn dödade processen för att den hängde (`AreaProcess._note_hang`).
+    t: havets tid; opened: havets tid när det öppnades, None: det hängde medan det lästes in. Långt från det förra börjar räkningen om."""
+    if opened is None and old is not None and old["provar"] is not None:        # kopian hängde också: nästa äldre
+        return {**old, "fore": old["provar"], "provar": None}
+    again = old is not None and (abs(t - old["hav"]) <= FALL_NEAR_S or opened is not None and t - opened <= FALL_NEAR_S
+                                 or opened is None and old["inlasning"])
+    return {"hav": int(t), "i_rad": old["i_rad"] + 1 if again else 1, "fore": old["fore"] if again else now,
+            "inlasning": opened is None, "provar": None}
+
+
 # till den som inte går in igen genast (V2): när staben flyttar båten (`Area._behind`)
 IDLE_LEFT += (f". Är alla borta i {int(REBUILD_AWAY_S // 3600)} timmar kan staben flytta den till världens dag")
 
@@ -387,7 +402,7 @@ class Area:
         self._up_t, self._up_w, self._up_boats, self._unsaved = -1e9, -1, {}, False
         # när området sparades och journalens löpnummer då (glest, `_forget_text`): hur långt bak orderna behövs
         self.saves: list[list] = []
-        self.went_back: Path | None = None          # havet öppnades ur en äldre kopia: filen fäller klockan (S2, `_go_back`)
+        self.went_back: Path | None = None          # havet öppnades ur en äldre kopia: filen fäller eller hänger klockan (S2, `_go_back`)
         self._fall: dict | None = None              # när klockan föll senast (`fell`), tills havet gått vidare
         self.rebuilt = False                        # havet byggdes om på världens dag när det öppnades (V2, `_rebuild`)
         # ägarna (SHA-256) i tidigare epoker som inte fått veta att deras värld slutat, med skälet ("havet",
@@ -463,6 +478,9 @@ class Area:
         self._fall = self.store.read_fall()
         # dog processen medan kaptenen läste slutet får han beskedet innan någon går in, annars fick han en ny båt utan ett ord
         self._lost_away()
+        if self._fall is not None and self._fall["inlasning"]:      # det gick att läsa in: filen är hel, datorn var långsam
+            self._fall = None
+            self.store.write_fall(None)
 
     def addr_of(self, n: int) -> str | None:
         """Adressen (hashen) till kaptenen som är inne på båt n, eller None."""
@@ -526,9 +544,7 @@ class Area:
     def fell(self) -> None:
         """Klockan föll: minns det, så att nästa öppning vet om felet består (`_go_back`). Läget sparas som förut efteråt."""
         t, old = self.room.games[0].now, self._fall
-        again = old is not None and min(abs(t - old["hav"]), t - self._opened_t) <= FALL_NEAR_S
-        self._fall = {"hav": t, "i_rad": old["i_rad"] + 1, "fore": old["fore"]} if again else \
-            {"hav": t, "i_rad": 1, "fore": self.store.now()}
+        self._fall = next_fall(old, t, self._opened_t, self.store.now())
         self.store.write_fall(self._fall)
 
     def _go_back(self) -> Room | None:
@@ -541,18 +557,26 @@ class Area:
             return None
         older = store.backups_before(fall["fore"])
         if not older:
-            print(f"{self.key}: klockan har fallit {fall['i_rad']} gånger i rad, och ingen kopia är äldre", file=sys.stderr)
+            print(f"{self.key}: klockan har fallit eller hängt {fall['i_rad']} gånger i rad, och ingen kopia är äldre", file=sys.stderr)
             return None
         try:
             bad = migrate(sparande.read(main[0]))
-            sea = Sea.from_state(bad["sea"])
+            # hängde det medan det lästes in läses det inte igen: båtarna ur platserna och läget bredvid filen
+            sea = None if fall["inlasning"] else Sea.from_state(bad["sea"])
+            summary = store.read_summary() or {}
         except Exception as e:                      # går inte att läsa: kopiorna, som vanligt
             print(f"{main[0]}: {type(e).__name__}: {e}", file=sys.stderr)
             return None
         if self.world is not None and bad["epoch"] < self.world["nummer"] or bad["code_epoch"] < EPOCH or \
-                sea.world.outcome is not None or self._behind(sea, bad):
+                (summary.get("over") if sea is None else sea.world.outcome is not None or self._behind(sea, bad)):
             return None
-        boats, unread = self._live_boats(sea, bad), self._ends_unread(sea, bad)
+        if sea is None:
+            names, gone = summary.get("owners"), {p["owner"] for p in bad["posts"]}
+            boats = {s["owner"]: ((names or {}).get(s["owner"]), s["seen"], None) for s in bad["seats"]
+                     if s["owner"] is not None and s["owner"] not in gone and (names is None or s["owner"] in names)}
+            unread = {}
+        else:
+            boats, unread = self._live_boats(sea, bad), self._ends_unread(sea, bad)
         sea = bad["sea"] = None                     # det ena havet ur minnet innan det andra läses
         gc.collect()
         for path in older:
@@ -560,6 +584,7 @@ class Area:
                 state = migrate(sparande.read(path))
                 if state["epoch"] != bad["epoch"] or state["code_epoch"] < EPOCH:
                     continue
+                store.write_fall({**fall, "provar": store.taken_at(path)})      # hänger den också tar nästa öppning en äldre
                 sea = Sea.from_state(state["sea"])
             except Exception as e:
                 print(f"{path}: {type(e).__name__}: {e}", file=sys.stderr)
@@ -573,9 +598,10 @@ class Area:
             self.went_back, self._fall = path, fall
             now = room.games[0].now
             self.events.write("aterstalld", omrade=self.key, epok=self.epoch, kopia=path.name, hav=int(now), fallen=fall["hav"])
-            print(f"{self.key}: klockan har fallit {fall['i_rad']} gånger i rad (hav {fall['hav']}): öppnat ur {path.name} (hav {now})",
+            print(f"{self.key}: klockan har fallit eller hängt {fall['i_rad']} gånger i rad (hav {fall['hav']}): öppnat ur {path.name} (hav {now})",
                   file=sys.stderr)
             return room
+        store.write_fall(fall)                      # ingen kopia gick att läsa
         return None
 
     @staticmethod
@@ -610,7 +636,7 @@ class Area:
         for n, (o, g) in enumerate(zip(list(self.owners), list(room.games))):
             if o is None:
                 continue
-            if not g.over and o in left and left[o][0] == g.scenario.boat_name:
+            if not g.over and o in left and left[o][0] in (None, g.scenario.boat_name):
                 self.seen[n] = left.pop(o)[1]
                 continue
             if not g.over:
@@ -1924,11 +1950,12 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
         finally:
             stop.set()                              # stäng, eller lobbyn är borta: alltid sparat
 
-    emit([(-1, "l", ""), *area.unread()])                           # laddat: lobbyn får starta nästa
+    emit([(-1, "l", str(int(area.room.games[0].now))), *area.unread()])                           # laddat: lobbyn får starta nästa
 
     async def clock() -> None:
         beat = last = time.monotonic()
         meter = Meter()
+        said = area.room.games[0].now
         try:
             while True:
                 await asyncio.sleep(0.05)
@@ -1939,6 +1966,9 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                     beat = now
                     emit([(-1, "p", json.dumps({**meter.read(), "medbatar": len(area.crew.live())}))])
                 emit(area.frame())
+                if abs((t := area.room.games[0].now) - said) >= SAY_SEA_S:
+                    said = t
+                    emit([(-1, "g", str(int(t)))])
                 if area.save_due():
                     save()
         except asyncio.CancelledError:
@@ -2011,6 +2041,7 @@ class AreaProcess:
         self.captains: dict[int, str] = {}          # anslutningen → spelaren (nyckelns SHA-256)
         self.proc: asyncio.subprocess.Process | None = None
         self.heard_t = time.monotonic()             # när processen senast hördes av (vilken ram som helst)
+        self.sea_t = self.opened_t = 0              # havets tid som processen sade den senast, och när det öppnades
         self.closing = False
         self.asking = 0                             # lobbyns frågor som väntar på svar: området stängs inte under dem
         self.entering: dict[int, str] = {}          # som `captains`, de som processen inte svarat ännu (`Areas._known`)
@@ -2060,12 +2091,15 @@ class AreaProcess:
     async def _watch(self) -> None:
         """Se efter att processen hörs: frågorna till en som hänger får inget svar (`Areas._ask`), och är den tyst för länge dödas
         den. `done` kommer först när den är borta, och ingen ny startas dessförinnan (`Areas._opened`): aldrig två på en fil."""
-        seen, quiet, last = self.heard_t, 0.0, time.monotonic()
+        seen, quiet, last, real, laps, clock = self.heard_t, 0.0, time.monotonic(), 0.0, 0, time.time()
         while not self.done.is_set():
             await asyncio.sleep(WATCH_S)
-            now = time.monotonic()
-            quiet = self._quiet(quiet, now - last) if self.heard_t == seen else 0.0
-            seen, last = self.heard_t, now
+            now, wall = time.monotonic(), time.time()
+            if self.heard_t == seen:                # väggklockan går också i viloläge, den andra gör det inte alltid
+                quiet, real, laps = self._quiet(quiet, now - last), real + max(now - last, wall - clock), laps + 1
+            else:
+                quiet, real, laps = 0.0, 0.0, 0
+            seen, last, clock = self.heard_t, now, wall
             if self.hangs:
                 self._no_answers()
             if quiet >= (HUNG_S if self.loaded.is_set() else LOAD_HUNG_S) and self.proc is not None \
@@ -2074,7 +2108,29 @@ class AreaProcess:
                       file=sys.stderr, flush=True)
                 self.closing = True
                 self.proc.kill()
+                if self._slow(real, laps):
+                    print(f"{self.key}: datorn var långsam: det räknas inte som ett fel i havet", file=sys.stderr, flush=True)
+                else:
+                    self._note_hang()
                 return
+
+    @staticmethod
+    def _slow(real: float, laps: int) -> bool:
+        """Var datorn långsam under tystnaden? Då tog också lobbyns egna varv lång tid (eller så vilade datorn)."""
+        return real > SLOW_LAP * laps * WATCH_S
+
+    def _note_hang(self) -> None:
+        """Processen dödades för att den hängde: minns det som när klockan faller (`Area.fell`), så att ett fel som sitter i filen ger
+        en äldre kopia (`Area._go_back`). Innan `done`: ingen ny process har startat än."""
+        store = sparande.Store(self.path, self.key)
+        try:
+            if self.loaded.is_set():
+                t, opened = self.sea_t, self.opened_t
+            else:
+                t, opened = int((store.read_summary() or {}).get("sea_s") or 0), None
+            store.write_fall(next_fall(store.read_fall(), t, opened, store.now()))
+        except Exception as e:
+            print(f"{self.key}: kunde inte minnas att havet hängde: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
 
     @staticmethod
     def _quiet(quiet: float, dt: float) -> float:
@@ -2104,7 +2160,10 @@ class AreaProcess:
                     if fut is not None and not fut.done():
                         fut.set_result(json.loads(text))
                 elif kind == "l":
+                    self.sea_t = self.opened_t = int(text)
                     self.loaded.set()
+                elif kind == "g":
+                    self.sea_t = int(text)
                 elif kind == "p" and text:
                     row = json.loads(text)
                     self.staff = int(row.get("medbatar", 0))

@@ -195,6 +195,24 @@ def test_only_a_process_silent_for_long_is_killed(tmp_path, monkeypatch, loaded,
     asyncio.run(go())
 
 
+@pytest.mark.parametrize("loaded", [True, False])
+@pytest.mark.parametrize("slow", [True, False])
+def test_the_process_that_is_killed_leaves_a_fall_unless_the_computer_was_slow(tmp_path, monkeypatch, loaded, slow):
+    monkeypatch.setattr(omrade, "WATCH_S", 0.05)
+    monkeypatch.setattr(omrade, "SLOW_LAP", 0.1 if slow else 20.0)
+    monkeypatch.setattr(omrade, "HUNG_S" if loaded else "LOAD_HUNG_S", 0.2)
+
+    async def go():
+        p = _open(Areas(tmp_path, _deliver), "nord3", silent=False, loaded=loaded)
+        p.sea_t = 700
+        async with asyncio.timeout(5):
+            await p._watch()
+        assert p.proc.killed == 1
+        fall = omrade.sparande.Store(p.path, "nord3").read_fall()
+        assert fall is None if slow else (fall["i_rad"], fall["hav"], fall["inlasning"]) == (1, 700 if loaded else 0, not loaded)
+    asyncio.run(go())
+
+
 def test_time_when_the_lobby_itself_stood_still_is_not_the_process_silence():
     """Datorn i viloläge i en timme, eller en lobby som varit upptagen: ett varv, inte en timmes tystnad."""
     assert AreaProcess._quiet(0.0, 3600.0) <= 2 * omrade.WATCH_S < omrade.HUNG_S / 10

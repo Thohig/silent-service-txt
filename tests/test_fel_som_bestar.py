@@ -5,7 +5,7 @@ import time
 import pytest
 
 from server import omrade, sparande
-from server.omrade import FALL_NEAR_S, Area, area_path
+from server.omrade import FALL_NEAR_S, LOAD_HUNG_S, Area, AreaProcess, area_path
 from server.spelare import new_key, owner
 
 HOUR = 3600.0
@@ -173,3 +173,115 @@ def test_the_fall_file_may_be_broken(hav):
     a.store.fall_path.write_text("[1")
     assert hav.open().went_back is None
     assert omrade.FALLS_BACK == 2
+
+
+# ---------------------------------------------------------------------- havet hänger, och lobbyn dödar processen
+def _hang(hav, t=None, opened=None, key="nord3"):
+    """Lobbyn dödade havets process: t och opened som den sade dem, None: medan havet lästes in. En minut senare går någon in igen."""
+    async def deliver(*_):
+        pass
+    p = AreaProcess(key, area_path(hav.root, key), 1, deliver)
+    if t is not None:
+        p.sea_t, p.opened_t = t, opened
+        p.loaded.set()
+    p._note_hang()
+    hav.t += 60
+    return p
+
+
+def _played(hav, *seconds):
+    """Ett hav med en kapten och en kopia i timmen; (nyckeln, havets tid i varje kopia)."""
+    a, k, times = hav.open(), hav.enter(1), []
+    for s in seconds:
+        hav.play(s)
+        hav.save(1.1)
+        times.append(a.room.games[0].now)
+    return k, times
+
+
+def _now(a):
+    return a.room.games[0].now
+
+
+def test_a_fault_that_hangs_the_clock_goes_back_too(hav):
+    k, (good, bad) = _played(hav, 30, 30)
+    _hang(hav, bad + 12, 0)
+    a = hav.open()
+    assert a.went_back is None and _now(a) == bad               # en gång: det nyaste
+    _hang(hav, bad + 12, bad)
+    a = hav.open()                                              # två gånger på samma ställe: kopiorna från före det första
+    assert a.went_back is not None and _now(a) == bad           # den nyaste kopian är samma hav
+    _hang(hav, bad + 12, bad)
+    a = hav.open()
+    assert a.went_back is not None and _now(a) == good and _seat(a, k) >= 0
+    hav.enter(1, k)
+    hav.play(bad + 12 - good + FALL_NEAR_S + 10)
+    hav.save()
+    assert a.store.read_fall() is None
+
+
+def test_two_hangs_far_apart_are_not_the_same_fault(hav):
+    """Havet gick vidare förbi stället, och långt senare hängde det igen."""
+    _, (t,) = _played(hav, 30)
+    _hang(hav, t, 0)
+    _hang(hav, t + 5 * FALL_NEAR_S, t)
+    assert hav.open().store.read_fall()["i_rad"] == 1 and hav.area.went_back is None
+
+
+def test_a_sea_that_hangs_while_it_is_read_is_opened_from_a_copy_without_being_read(hav, monkeypatch):
+    k, (good,) = _played(hav, 30)
+    late = hav.enter(2)
+    name = hav.area.room.games[_seat(hav.area, k)].scenario.boat_name
+    hav.area.leave(2)
+    hav.play(30)
+    hav.save()
+    bad = _now(hav.area)
+    _hang(hav), _hang(hav)
+    real = omrade.Sea.from_state
+
+    def read(state):
+        sea = real(state)
+        assert sea.world.time != bad, "filen som hänger lästes igen"
+        return sea
+    monkeypatch.setattr(omrade.Sea, "from_state", read)
+    a = hav.open()
+    assert a.went_back is not None and _now(a) == good
+    assert a.room.games[_seat(a, k)].scenario.boat_name == name
+    assert sorted(o for o in a.owners if o) == sorted((owner(k), owner(late)))      # hon kom in efter kopian: en ny båt
+    hav.enter(1, k), hav.enter(2, late)
+    hav.play(5)
+
+
+def test_a_copy_that_hangs_too_gives_the_one_before(hav, monkeypatch):
+    _, (first, second, _) = _played(hav, 10, 10, 10)
+    copies = [a for a in reversed(hav.area.store.backups())]
+    _hang(hav), _hang(hav)
+
+    class Killed(BaseException):
+        pass
+
+    def hangs(state):
+        raise Killed
+    with monkeypatch.context() as m:
+        m.setattr(omrade.Sea, "from_state", hangs)
+        for _ in range(2):                                      # den nyaste kopian, och nästa
+            with pytest.raises(Killed):
+                hav.open()
+            _hang(hav)
+    a = hav.open()
+    assert a.went_back == copies[0] and _now(a) == first < second
+
+
+def test_a_sea_that_could_be_read_after_all_has_no_fault(hav):
+    """Datorn var långsam en gång, och en gång till en annan dag."""
+    _played(hav, 30)
+    for _ in range(3):
+        _hang(hav)
+        a = hav.open()
+        assert a.went_back is None and a.store.read_fall() is None
+
+
+def test_a_slow_computer_is_not_a_fault_in_the_sea():
+    assert not AreaProcess._slow(omrade.HUNG_S * 1.1, int(omrade.HUNG_S / omrade.WATCH_S))
+    assert AreaProcess._slow(3600.0 + omrade.HUNG_S, int(omrade.HUNG_S))        # en timmes viloläge
+    assert AreaProcess._slow(LOAD_HUNG_S * 2, int(LOAD_HUNG_S))                 # lobbyns egna varv tog dubbelt så lång tid
