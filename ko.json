@@ -4,10 +4,6 @@
    "sha": "16682c82bee14443e10c7fa185135bf651da2969",
    "tid": 1798111742.7240899
   },
-  "test/prov-b": {
-   "sha": "9b8a3a52129c4a44cc2ce3bb146ef9567c412288",
-   "tid": 1798111742.7240934
-  },
   "test/prov-c": {
    "sha": "8127418d92c6298d4c766af1c96f6f5764dde87d",
    "tid": 1798111742.7240944
@@ -19,27 +15,29 @@
    "krock": "test/prov-a (tests/test_koprov_a.py)"
   }
  },
- "svar": {},
+ "svar": {
+  "test/prov-b": {
+   "sha": "9b8a3a52129c4a44cc2ce3bb146ef9567c412288",
+   "tid": 1798112810.1189406,
+   "ihop": "ef2ff17e59344b3d8acebdf9a51a734271fd8b03",
+   "med": [
+    "test/prov-a",
+    "test/prov-c"
+   ],
+   "korning": "https://github.com/Thohig/silent-service-txt/actions/runs/51575577618",
+   "krock": null,
+   "gron": false,
+   "fallna": [
+    "tests/test_koprov_b.py::test_b"
+   ],
+   "bas": [],
+   "ihop_med": [],
+   "ostadiga": []
+  }
+ },
  "ledare": {
   "vem": "49017049",
   "slag": 9
  },
- "pagar": {
-  "grupp": [
-   [
-    "test/prov-a",
-    "16682c82bee14443e10c7fa185135bf651da2969"
-   ],
-   [
-    "test/prov-b",
-    "9b8a3a52129c4a44cc2ce3bb146ef9567c412288"
-   ],
-   [
-    "test/prov-c",
-    "8127418d92c6298d4c766af1c96f6f5764dde87d"
-   ]
-  ],
-  "sha": "ef2ff17e59344b3d8acebdf9a51a734271fd8b03",
-  "korning": 51575577618
- }
+ "pagar": null
 }
