@@ -45,7 +45,7 @@ export class Kontaktknappar {
     ] };
     const lampan: Grupp = { namn: "Signallampan", knappar: lampknappar(() => this.rad, () => this.uppe, () => this.lanternor) };
     this.knappar = new Knappar(vag, true, lampa ? [grupp, lampan] : [grupp]);
-    if (lampa) this.knappar.el.querySelector('[aria-label="Signallampan"]')!.prepend(this.till);
+    if (lampa) this.knappar.el.querySelectorAll(".knappgrupp")[1]!.prepend(this.till);     // aldrig på ordet: det översätts
     if (kolumner === null) {
       this.el = this.knappar.el;
       return;

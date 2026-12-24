@@ -64,7 +64,7 @@ ORD: dict[str, str] = {
     "kabeln: ≤ {n} m och ≤ {n} kn": "wire: ≤ {} m and ≤ {} kn",
     "Nästa samband": "Next schedule",
     "inget planerat": "none planned",
-    "Mottaget": "Received",
+    "Mottaget": "Received", "{n} st": "{}",
     "{n} meddelanden": "{} signals",
     "flytkabel": "floating wire",
 
