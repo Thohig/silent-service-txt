@@ -14,6 +14,7 @@ befälet en stund (`sim/net.py`, `REST_AFTER_S`). Båten tas då ur havet (`Worl
 går inte att sänka och väntar ingen på; dess spel står still. `wake` lägger tillbaka den där den låg, eller på
 närmaste säkra plats om ett fientligt fartyg eller en annan båt är inom `RETURN_CLEAR_NM`. Flytten är starpoms gång
 dit: båtens spel får `Relocated`, och navigatörens bestick följer med (osäkrare), starpom säger det i lägesrapporten.
+En båt på botten ligger kvar där; måste den undan för ett fartyg har den lättat och går fri från botten på den nya platsen.
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ from typing import TYPE_CHECKING, Callable
 
 from .entry import RETURN_CLEAR_NM
 from .geo import distance
+from .ice import ceiling
 
 if TYPE_CHECKING:
     from .game import Game
@@ -34,6 +36,8 @@ if TYPE_CHECKING:
 RETURN_SEARCH_NM = 20       # … annars närmaste säkra plats inom så här långt, i ringar om en sjömil
 RETURN_BEARINGS = 16
 RETURN_KEEL_M = 20.0        # … där vattnet är så här mycket djupare än båten går
+RETURN_LIFTED_M = 30.0      # en båt som lättat från botten: minst så djupt på den nya platsen (eller så djupt den låg)
+RETURN_ICE_M = 10.0         # … och så långt under isen
 
 
 class Sea:
@@ -163,10 +167,17 @@ class Sea:
             place = self.safe_place(boat)
         if place is not None:
             from .events import Relocated
-            dx, dy = place[0] - boat.state.x, place[1] - boat.state.y
-            boat.state.x, boat.state.y = place[:2]
+            st, sys = boat.state, boat.sys
+            why = "ships" if fresh or not self._alone(boat, st.x, st.y) else "shoal"
+            lifted, depth = sys.on_bottom, self._depth(boat, *place[:2])
+            dx, dy = place[0] - st.x, place[1] - st.y
+            st.x, st.y = place[:2]
+            if lifted or sys.settle:            # botten han låg på, eller var på väg till, är inte den här
+                sys.on_bottom = sys.bottom_contact = sys.settle = False
+                if depth is not None:
+                    st.depth, st.ordered_depth = depth, math.floor(depth)
             game = self.games[n]
-            game.bus.publish(Relocated(game.now, dx, dy))     # starpom förde den dit: besticket följer med
+            game.bus.publish(Relocated(game.now, dx, dy, why, lifted))     # starpom förde den dit: besticket följer med
         # båtarnas ordning i världen är spelens
         at = sum(1 for k in range(n) if k not in self.resting)
         self.world.boats.insert(at, boat)
@@ -240,26 +251,40 @@ class Sea:
     def renewing(self) -> bool:
         return self._renew is not None
 
-    def _clear(self, boat, x: float, y: float) -> bool:
+    def _alone(self, boat, x: float, y: float) -> bool:
+        """Inget fientligt fartyg och ingen annan båt nära."""
         w = self.world
         if any(distance(x, y, v.state.x, v.state.y) < RETURN_CLEAR_NM for v in w.enemy_ships if not v.sunk):
             return False
         if any(b is not boat and not b.sunk and not b.sys.moored and distance(x, y, b.state.x, b.state.y) < RETURN_CLEAR_NM
                for b in w.boats):
             return False
-        sb = w.env.seabed
-        return sb is None or sb.depth_at(x, y) >= boat.state.depth + RETURN_KEEL_M
+        return True
+
+    def _depth(self, boat, x: float, y: float) -> float | None:
+        """Djupet båten har på platsen, fri från botten, eller None: det går inte. Djupet är det den har; ligger den på
+        botten (eller är på väg dit) lättar den, och får gå grundare där vattnet är det."""
+        st, sb, ice = boat.state, self.world.env.seabed, self.world.env.ice
+        lying = boat.sys.on_bottom or boat.sys.settle
+        depth, room = st.depth, math.inf if sb is None else sb.depth_at(x, y) - RETURN_KEEL_M
+        if lying:
+            depth = min(depth, room)
+            least = min(st.depth, RETURN_LIFTED_M)
+            if ice is not None:
+                least = max(least, ceiling(ice, x, y, st.course) + RETURN_ICE_M)
+            return depth if depth >= least else None
+        return depth if depth <= room else None
 
     def safe_place(self, boat) -> tuple[float, float] | None:
         """Den närmaste säkra platsen (None: där båten ligger går bra, eller ingen finns inom sökningen)."""
         x0, y0 = boat.state.x, boat.state.y
-        if self._clear(boat, x0, y0):
-            return None
+        if self._alone(boat, x0, y0) and (boat.sys.on_bottom or boat.sys.settle or self._depth(boat, x0, y0) is not None):
+            return None                 # på botten, eller på väg dit: där ligger den bra
         for r in range(1, RETURN_SEARCH_NM + 1):
             for i in range(RETURN_BEARINGS):
                 a = math.radians(i * 360 / RETURN_BEARINGS)
                 x, y = x0 + r * math.sin(a), y0 + r * math.cos(a)
-                if self._clear(boat, x, y):
+                if self._alone(boat, x, y) and self._depth(boat, x, y) is not None:
                     return x, y
         return None
 

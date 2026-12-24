@@ -203,6 +203,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self.est_y += e.dy
         self.dr_track.append([(self.est_x, self.est_y)])
         self.fix_sigma += DR_GROWTH_NM_PER_H * moved / RELOCATE_KN
+        if e.lifted:                                    # vi låg på botten, och nu utan fart: navigatören ber om den
+            self._lifted_t = e.t
 
     def _on_task_position(self, e: PositionReported) -> None:
         """Staben ger en ny uppgift med en position (krigspatrullen): föreslå kurs dit."""

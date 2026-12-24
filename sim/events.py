@@ -59,9 +59,12 @@ class Handover(Event):
 @dataclass(frozen=True)
 class Relocated(Event):
     """Båten kom tillbaka ur vilan på en annan plats (`Sea.wake`): starpom har fört den `dx`, `dy` sjömil undan
-    medan kaptenen var borta. Egna instrument (logg och gyro) vet det: besticket följer med, osäkrare."""
+    medan kaptenen var borta. Egna instrument (logg och gyro) vet det: besticket följer med, osäkrare. `why`: undan från
+    andra fartyg ("ships") eller till djupare vatten ("shoal"). `lifted`: båten låg på botten, och har lättat."""
     dx: float
     dy: float
+    why: str = "ships"
+    lifted: bool = False
 
 
 @dataclass(frozen=True)

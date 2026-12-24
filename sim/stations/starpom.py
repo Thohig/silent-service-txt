@@ -295,8 +295,9 @@ def _report(d: dict) -> str:
 def _handback(d: dict) -> str:
     out = [f"Kapten, starpom. {ru('Komandovanie sdal')}, ni har befälet. Vi går {_standing(d)}."]
     if d.get("moved_nm"):
-        out.append(f"Jag har flyttat båten {nm(d['moved_nm'])} sjömil i kurs {fmt_course(d['moved_course'])}, "
-                   "undan från andra fartyg; besticket är fört dit.")
+        out.append(f"Jag har {'lättat från botten och ' if d.get('moved_lifted') else ''}flyttat båten {nm(d['moved_nm'])} sjömil "
+                   f"i kurs {fmt_course(d['moved_course'])}, "
+                   f"{'till djupare vatten' if d.get('moved_why') == 'shoal' else 'undan från andra fartyg'}; besticket är fört dit.")
     if d.get("reasons"):
         out.append(_reasons(d))
     out += situation(d) + _friends(d)
@@ -350,6 +351,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
     # båten kom tillbaka ur vilan på en annan plats (sjömil, kurs dit), till lägesrapporten; klassens värde:
     # en sparfil från före flytten
     moved: tuple[float, float] | None = None
+    moved_why: tuple[str, bool] = ("ships", False)      # … varför, och om vi lättade från botten (`Relocated`)
     # vem som gav den senaste ordern (OrderIssued.by): rummet lämnar över tyst när kaptenen loggat ut
     _issued_by: str = "captain"
     HELP_GROUP = "hytten"
@@ -409,6 +411,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
     def _on_relocated(self, e: Relocated) -> None:
         """Båten kom tillbaka ur vilan på en annan plats (`Sea.wake`): starpom säger det i lägesrapporten."""
         self.moved = (math.hypot(e.dx, e.dy), bearing_to(0.0, 0.0, e.dx, e.dy))
+        self.moved_why = (e.why, e.lifted)
 
     def _on_boarded(self, e: Boarded) -> None:
         """En ny båt går in i området (M5.4): den flyttades till sin plats av staben, inte av starpom."""
@@ -809,6 +812,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         d["reasons"] = ([first] if first else []) + list(self.pending)
         if self.moved is not None:
             d["moved_nm"], d["moved_course"] = self.moved
+            d["moved_why"], d["moved_lifted"] = self.moved_why
             self.moved = None
         self.in_command = False
         self.entered = None
