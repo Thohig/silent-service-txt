@@ -393,6 +393,7 @@ export class Spelskarm {
     const forst = this.spel === null;
     this.spel = spel;
     const h = spel.hello!;
+    this.taktrad.omigen();
     if (forst) {
       if (h.code) this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
       const slut = nyBat ?? epokSlut(h);

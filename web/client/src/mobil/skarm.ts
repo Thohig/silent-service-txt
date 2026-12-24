@@ -299,6 +299,7 @@ export class Mobilskarm extends Spelskarm {
   private tillbaka(): void {
     this.utan = false;
     this.fraga.satt("nere", null, () => this.fraga.el);
+    this.fraga.satt("tid", null, () => this.fraga.el);      // svaret kan ha gått förlorat: nästa läge ställer frågan igen
   }
 
   protected override visaSlutet(): void {

@@ -41,6 +41,11 @@ export class Taktrad {
     this.el.setAttribute("role", "status");
   }
 
+  /** Förbindelsen är tillbaka: en order som gavs medan den var bruten gick aldrig fram, så knapparna ritas om och går att trycka på. */
+  omigen(): void {
+    this.nyckel = "";
+  }
+
   visa(l: Pick<Lage, "takt" | "room_scale" | "over">): void {
     const t = l.over ? undefined : l.takt;
     const nyckel = JSON.stringify([t ?? null, l.room_scale]);
