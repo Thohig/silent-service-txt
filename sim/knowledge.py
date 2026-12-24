@@ -266,7 +266,8 @@ OBS_KEEP_LAST = 15             # de senaste bäringarna gallras aldrig (plottets
 OBS_KEEP_SONAR = 6             # inte heller de senaste sonarbäringarna (sonar_room.SMOOTH_OBS, utan tidsgräns)
 # Ett tappat spår får ingen ny bäring att gallras vid, så det behöll sin sista timme för alltid (S10: 18 av 30 MB i ett hav på dygn 4,5, och
 # havet står still medan det sparas). Plottet gallrar dem (`Knowledge.prune_lost`), när också den sista bäringen är äldre än timmen: då når
-# inget fönster dem längre, och de senaste (OBS_KEEP_LAST) räcker till tabellen.
+# inget fönster dem längre, och de senaste (OBS_KEEP_LAST) räcker till tabellen. Bara kaptenens fråga om en så gammal kontakt (`S-5`,
+# `resolve`) räknar på mindre än förut: kvaliteten är dålig i båda fallen.
 LOST_PRUNE_S = 600
 OWN_TURN_DEG = 20.0            # egen gir som tma.own_maneuvered räknar
 

@@ -571,15 +571,27 @@ def test_a_speed_the_captain_chose_himself_is_left_alone(own_order):
     assert not any(r.type == "eng.suggest.speed_back" for r in reports)
 
 
-def test_lying_still_on_the_captains_order_is_left_alone():
-    """`ligg still` efter skadan: "fart 5" hade brutit ordern."""
+@pytest.mark.parametrize("what", ["ligg still", "väntläget"])
+def test_a_slow_order_other_than_a_speed_is_left_alone(what):
+    """`ligg still` och `väntläget` sänker farten utan en fartorder: maskins råd hade brutit dem, också med starpom i befälet."""
+    from sim.stations.navigation import NavigationStation
+    from sim.stations.navigation.tasks import Wait
     g, reports = _game()
     own = _cut_down(g)
-    own.sys.trim.hover = True
+    nav = g.station(NavigationStation)
+    if what == "väntläget":
+        nav.steer = Wait.__new__(Wait)
+    else:
+        own.sys.trim.hover = True
+    eng = next(s for s in g.stations if hasattr(s, "_note_cut"))
+    assert eng._cut_kn == 9.0
+    eng._note_cut()
+    assert eng._cut_kn is None                              # också efteråt: farten var kaptenens
+    if what == "väntläget":
+        return
     own.sys.reactor, own.sys.health["propulsion"] = "online", 1.0
     for _ in range(60):
         g.tick()
-    assert own.sys.trim.hover
     assert not any(r.type == "eng.suggest.speed_back" for r in reports)
 
 

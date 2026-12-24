@@ -517,8 +517,14 @@ class EngineeringStation(Station):
     _cut_kn: float | None = None            # farten före skadan eller snabbstoppet som sänkte den, tills kaptenen beordrar en ny
 
     def _note_cut(self) -> None:
-        """Skadorna sänker den beordrade farten till den högsta vi orkar (`OwnShip.update`), och den höjs aldrig av sig själv."""
+        """Skadorna sänker den beordrade farten till den högsta vi orkar (`OwnShip.update`), och den höjs aldrig av sig själv.
+        Ligger vi still, väntar i väntläget eller går mot en råk på kaptenens order är den låga farten hans, inte skadans."""
+        from .navigation import NavigationStation
+        from .navigation.tasks import Lead, Wait
         own, kn_ = self.own, self.own.state.ordered_speed
+        if own.sys.trim.hover or isinstance(self.game.station(NavigationStation).steer, (Lead, Wait)):
+            self._cut_kn, self._was_kn = None, kn_
+            return
         weak = not own.power or own.turbine_fire or own.sys.health["propulsion"] < 1
         if weak and self._was_kn is not None and kn_ < self._was_kn and abs(kn_ - own.max_speed()) < 0.05:
             self._cut_kn = max(self._cut_kn or 0.0, self._was_kn)
@@ -528,11 +534,10 @@ class EngineeringStation(Station):
 
     def _speed_back(self) -> tuple[str, dict] | None:
         """Farten igen när framdrivningen orkar, om skadan sänkte den och inte kaptenen: båten låg annars kvar i 1,5 knop i timmar. Med ett
-        hot i plottet det elmotorn ger, annars turbinen, aldrig så att propellern kaviterar.
-        Ligger vi still på kaptenens order (`ligg still`) är farten hans."""
+        hot i plottet det elmotorn ger, annars turbinen, aldrig så att propellern kaviterar."""
         own, st, k = self.own, self.own.state, self.game.knowledge
         if self._cut_kn is None or st.ordered_speed >= STUCK_KN or st.ordered_astern or own.sys.on_bottom or own.sys.settle or \
-                own.sys.trim.hover or k.hunted(self.now) or not self._hunt_quiet():
+                k.hunted(self.now) or not self._hunt_quiet():
             return None
         from .navigation import NavigationStation
         if self.game.station(NavigationStation).vak is not None:

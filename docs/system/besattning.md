@@ -492,7 +492,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     bort från den starkaste pingaren (`_away_course`, `SonarRoom.pinger_bearing`), om kortet är djupt nog åt det hållet. Samma order igen utan nya laddningar väntar i 10 min (`_shake_order`).
     **Farten efter skador:** skadorna och snabbstoppet sänker den beordrade farten till den högsta båten orkar, och den höjs aldrig av sig själv. Orkar
     framdrivningen igen, och vi går under 4 knop (`STUCK_KN`) utan jakt sedan 10 min, föreslår maskin den gamla farten på turbinen, eller det elmotorn ger när ett hot
-    är i plottet (`EngineeringStation._note_cut`, `_speed_back`). En fart, ett stopp eller smygmotorn på kaptenens order gäller.
+    är i plottet (`EngineeringStation._note_cut`, `_speed_back`). En fart, ett stopp eller smygmotorn på kaptenens order gäller, liksom `ligg still`,
+    `väntläget` och vägen till en råk: då är den låga farten hans.
   - *(c) Stå fast:* `Game.followed` minns det följda rådet per axel (`Followed`, också starpoms beslut). Ett råd på samma eller lägre
     nivå som ändrar det mer än 30 m, 3 kn eller 45° väntar i 10 min (`HOLD_S`), om inget viktigt hänt sedan dess (en ny fara, skada,
     laddningar; för uppdraget stabens nya order) och ingen frist stänger (`deadline`, sambandstiden, målet tvärs i skjutläget). För ett

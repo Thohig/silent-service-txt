@@ -60,6 +60,14 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   Raden "Språk / Language" i menyn och inställningarna byter, och valet minns.
 - **Var:** `ENGELSKAN_FOR_ALLA` i `web/client/src/sprak.ts`. Proven av båda vägarna: `web/client/e2e/engelska.spec.ts`. En egen commit: `git revert` stänger av den igen.
 
+<!-- 2026-12-24-engelskan-utan-ordbok.md -->
+## 2026-12-24 – Går engelskan inte att hämta säger menyn det
+
+- **För spelaren:** kom ordboken inte fram fick en engelsk spelare hela spelet på svenska utan ett ord. Nu försöker sidan tre gånger, och går
+  det inte (eller tar det mer än 12 s) kommer menyn på svenska med raden "English could not be loaded. Reload the page.". Raden Språk
+  väljer då engelskan igen; förut valde den svenska.
+- **Var:** `hamtaOrdboken` i `web/client/src/main.ts`, `UTAN_ENGELSKA` i `meny.ts`. Test: `web/client/e2e/engelska.spec.ts`.
+
 <!-- 2026-12-24-engelskan-utlaggning-8.md -->
 ## 2026-12-24 – Engelskan, E1–E5 (avstängd för spelarna)
 
@@ -84,6 +92,17 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **De gemensamma uppdragen och signalerna (KM2, KM3):** stabens fråga och order, avledningen, signalerna med radio och lampa, övningstorpederna och
   knapparna har engelska. Orderraden förstår `signal B-59 hunted`, `signal S-3 thanks`, `signal B-59 off`; orden står i `sim/en/order.py` (`SIGNAL`).
 
+<!-- 2026-12-24-fel-som-hanger-havet.md -->
+## 2026-12-24 – Ett fel som hänger havet ger också en äldre kopia
+
+- **I spel:** ett fel i havets fil som fick klockan att stanna, i stället för att falla, gjorde havet ospelbart: det öppnades ur samma fil och
+  hängde igen, varje gång. Nu öppnas det efter andra gången ur kopian från före felet, som när klockan faller. Kaptenerna förlorar
+  högst tiden sedan kopian (en i timmen).
+- **Var:** `server/omrade.py`: `AreaProcess._note_hang`, `next_fall`, `Area._go_back` (en fil som hänger vid inläsningen läses inte igen). En långsam
+  dator eller ett viloläge räknas inte (`_slow`), och en enda långsam inläsning läggs aldrig ihop med ett fall i klockan (`hangt` räknas för sig). `docs/SERVER.md` § 3. Test: `tests/test_fel_som_bestar.py`, `tests/test_hangt_hav.py`.
+- **Mätt** (planterad slinga i en riktig server, nord3): förut hängde havet vid samma sekund varje gång; nu två gånger, och sedan går det ur
+  kopian.
+
 <!-- 2026-12-24-felstavad-order-i-hytten.md -->
 ## 2026-12-24 – En felstavad order i hytten stoppar inte längre havet
 
@@ -93,6 +112,18 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 <!-- 2026-12-24-full-fart-genom-passen.md -->
 ## 2026-12-24 – Full fart genom passen är farligt i krig (kaptenens beslut)
+
+<!-- 2026-12-24-full-fart-nivan.md -->
+## 2026-12-24 – Full fart genom passen: nivån tillbaka på 17 %, och granskningens sex fynd
+
+- **I spel:** 28 knop hela vägen genom ett pass i krig kostar båten i ungefär vart sjätte pass. Med rättelserna i utläggning 8 hade det sjunkit till vart
+  elfte. Mattan mot en snabb båt är nu fyra gånger så lång (`CARPET_F`). Den som saktar när jakten märks, följer råden eller smyger klarar sig som förut.
+- **Rättelserna som redan är ute (utläggning 8):** besättningens råd i ett pass är aldrig fortare än 10 knop, så den som följer dem tas inte för en snabb
+  båt; en uppmätt fart gäller i fem minuter från att den mättes; två täta ekon ger ingen fart; regeln gäller bara i krig; linjens fel växer med
+  avståndet och krymper medan båten hörs; och starpom säger en gång att det troligen var farten de hörde.
+- **Var:** `sim/passteatern.py`, `sim/stations/passage.py` (`PASS_RUN_KN`, `_speed_heard`). **Tester:** `tests/test_passet.py`.
+- **Mätt:** 65 av 384 förlorade på frön som inte valt nivån; `kalibrering/README.md`, "Full fart".
+- **Mätverktyget:** `matning_ci.py passet` tar också botarna `rusa` och `ångra`.
 
 <!-- 2026-12-24-gemensamma-uppdrag.md -->
 ## 2026-12-24 – KM2: gemensamma uppdrag för två kaptener
@@ -105,6 +136,13 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `sim/samarbete.py` (staben), `sim/stations/radio/coop.py` (frågan, svaret, avledarens rapport), `Avledning` i `sim/botkapten/uppdrag.py`,
   `medbatar.give_way` (undantaget). Testerna i `tests/test_samarbete.py`.
 - **Mätt:** `kalibrering/samarbete.py`, siffrorna i `kalibrering/README.md` (Gemensamma uppdrag).
+
+<!-- 2026-12-24-github-sidan.md -->
+## 2026-12-24 – Första sidan på GitHub: engelska skärmbilder och order
+
+- **För den som hittar repot:** översikten, sonarn och det nya sjökortet på engelska, med båtremsan och knapparna; orderna i texten är engelska; README.sv.md säger att
+  telefonen fungerar. Repots korta beskrivning nämner den delade världen och båda språken.
+- **Var:** `README.md`, `README.sv.md`, `docs/bilder/` (`konvoj-kort` frö 4 och `clyde` frö 4, `?sprak=en&stilla`, 1600 × 1000).
 
 <!-- 2026-12-24-granskningen-av-rattelserna.md -->
 ## 2026-12-24 – Granskningen av de fyra rättelserna: läckvatten på botten, kamraternas telegram och bomberna som sjunker
@@ -176,6 +214,15 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   fel stängde havet vid varje försök; nu går det vidare vid det tredje.
 - **Prov:** `tests/test_utskick.py`, `tests/test_fel_som_bestar.py`.
 - Kursförslaget i passen ber om en fart motorn gör (på smygmotorn nekades `fart 8` och båten låg kvar), och radion ber inte om en rapport med is på masterna.
+
+<!-- 2026-12-24-isoppningarna-pa-engelska.md -->
+## 2026-12-24 – Isens öppningar heter O1 och O2 på det engelska kortet
+
+- **För spelaren:** det engelska kortet och teckenförklaringen visade "Ö2" medan navigatören sade "opening 2". Nu står det O2, och
+  `opening 2`, `O2` och `go to O2` är order. Finns numret inte på kortet säger navigatören det. Kortet på svenska är som förut (Ö2), och
+  `vak 2` (eller `ö2`) går till öppning 2, också när den är för liten; `vak` utan nummer väljer navigatören som förut.
+- **Var:** `sim/en/ord_navigation.py`, `sim/en/order.py`, `GoToOpening.no`, `IceMixin._go_to_opening`. Test: `tests/test_icemap.py`,
+  `tests/test_engelska.py`.
 
 <!-- 2026-12-24-lugnare-tal.md -->
 ## 2026-12-24 – Besättningen talar mindre: `tal lugnt` är standard
@@ -256,6 +303,30 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `baffles.py`, `plot.py` (`_land_ahead`), `freighter.py`, `evasion.py`, `officer.py` (`_radar_depth`), `navigation/`, `radio/`, `kalibrering/skytt.py` (`Typist`, `KNOWN`).
 - **Prov:** `tests/test_rad_krockar.py`, `tests/test_orakel.py`. Siffrorna: `kalibrering/README.md`, Felen till utläggning 8.
 
+<!-- 2026-12-24-raden-i-passen-och-hem.md -->
+## 2026-12-24 – Råd som inte tar ut varandra: passen, vägen hem, bombad i 6 knop och övningsduellen
+
+- **I spel:**
+  - **I passen i krig** sade starpom "sakta, det var troligen farten de hörde", och vakthavande strax därefter "turbin, fart 10", också till den som redan
+    saktat. Nu säger starpom "håll farten nere" till den som saktat, och vakthavandes råd gäller bara djupet i en kvart från att vi senast gick fort.
+    Det gäller också rådet som redan låg i kön när kaptenen saktade. Är vi redan djupt nog föreslår han en kurs bort från den som pingar, i stället för ingenting.
+    Faller laddningarna nära gäller farten bort från platsen ändå, i ett pass högst 10 knop också där det är för grunt att gå djupare.
+  - **Vägen hem:** sonar fick ja till att lyssna akterut, och navigatören avbröt efter några sekunder med turbin och 8 knop. Nu väntar han tills det är tomt
+    och kaptenen haft en minut på sig att svara på vägen tillbaka. Hemkallade ber sonar inte heller om 4 knop eller en gir mot en tappad kontakt, och vägen
+    ut går aldrig så fort att propellern kaviterar på djupet (28 meter: 7 knop, 18 meter: 6). Kom rådet om vägen ut och sonars gir samma sekund ville sonar efteråt
+    tillbaka till den gamla kursen, bort från vägen ut: nu väntar sonar medan ett råd om kursen står. Vakthavande vill inte upp för en titt på fartyg.
+  - **Sjunkbomber nära i 6 knop** gav inget råd om det förra var färskt: gränsen var 5 knop, och språnget räknas först över 6.
+  - **Övningsduellen** ges inte åt en båt som har stabens fråga om ett gemensamt uppdrag. Den andra kaptenen hade sagt ja och blev utan.
+  - **Efter svåra skador** låg båten kvar i 1,5 knop i timmar fast reaktorn och framdrivningen var lagade, för farten som skadan sänkte höjdes aldrig igen och
+    ingen sade något. Nu föreslår maskin den gamla farten när den går, om kaptenen inte själv valt en annan.
+- **Var:** `EvasionMixin._slowed_down`, `_slow_holds`, `_away_course`, `EngineeringStation._note_cut` och `_speed_back`, `SLOW_KN`, `PassageStation.was_loud`, `EngineeringStation.slip_away`, `BafflesMixin.listening_astern` och `_course_asked`,
+  `ExitMixin._listening_astern`, `NorskaMixin._may_exercise`.
+- **Mätverktyget:** `skytt.py haven skede=hem` löser krisen efter en kvart och kallar hem, så att vägen ut provkörs; med i snabbt och fullt läge. Oraklet räknar inte
+  samma kurs sagd igen som ett råd åt andra hållet, och inte radions kabel på väg hem (sambandstiden).
+- **Mätt:** `skede=hem`, alla hav, ja, nej och slump, frön 2–4 (36 spel): 15 nya larm på main, 0 nu.
+- **Tester:** `tests/test_passet.py`, `tests/test_baffles_everywhere.py`, `tests/test_damage.py`, `tests/test_spaning.py`, `tests/test_norska_uppdrag.py`, `tests/test_orakel.py`,
+  `tests/test_convoy_look_after_aircraft.py`.
+
 <!-- 2026-12-24-radio-moskva-i-krisen.md -->
 ## 2026-12-24 – Radio Moskva inspelad i radiohytten, också i krisen
 
@@ -321,6 +392,98 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   mellan, och signalerna till den valda. På en av våra båtar i ytläge står Anropa och sedan signalerna. Samma knappar på telefonen.
 - **Var:** `web/client/src/vyer/signalknappar.ts`, använd i `rumsknappar.ts`, `kontaktknappar.ts` och `skrivbord.ts`. En grupp utan
   synliga knappar tar ingen plats (`knappar.ts`). Testerna i `test/signalknappar.test.ts`, `e2e/signaler.spec.ts` och `e2e/signaler.mobil.spec.ts`.
+
+<!-- 2026-12-24-sk1-omgivningen.md -->
+## 2026-12-24 – Sjökortet: kusterna runt havet (SK1)
+
+- **I spelet:** utanför havets ram visar sjökortet kuster, öar, grova djup, namn, handelsleder och vägarna till grannhaven, 300 sjömil åt varje håll och
+  blekare än havet. Längst ut övergår kortet i världskartan. Havet man får gå i är lika stort som förut, och det är det ramen visar.
+- **Var:** `web/omgivning.py` (Natural Earth, allmän egendom), `web/omgivning/`, `web/kortnamn.json`, `web/sjokortsfiler.py`; klienten `sjokortsdata.ts`,
+  `vyer/kortgrund.ts`, `fastlager.ts`, `projektion.ts`. Servern och kortfilerna är orörda. `tests/test_sjokortsfiler.py`.
+
+<!-- 2026-12-24-sk2-detaljerna.md -->
+## 2026-12-24 – Sjökortet: djupsiffror, namn och kanter (SK2)
+
+- **I spelet:** djupsiffror mellan kurvorna, svaga toner efter djup, bottens slag, namn på bankar, öar och orter, latitud och longitud i kanten, skalstock,
+  kompassros med missvisningen 1962 och korta noter. Mer syns ju närmare man går.
+- **Var djupen kommer ifrån:** sjökortet, aldrig den riktiga botten. Saknas ett berg på kortet saknas det i siffrorna också.
+- **Var:** `details` i `web/sjokortsfiler.py`, `vyer/kortgrund.ts` (`siffror`, `botten`), `vyer/kortkant.ts`.
+
+<!-- 2026-12-24-sk3-telefonen-och-farten.md -->
+## 2026-12-24 – Sjökortet: telefonen och farten (SK3)
+
+- **I spelet:** samma kort på telefonen, med nyp och drag hela vägen ut till världskartan. Kortet ritas fortare än förut.
+- **Mätt** (`web/client/mat_kortet.mjs`, en ritning, medianen av åtta): Clyde på datorn i 12 px per sjömil 42 ⇒ 4 ms, på en telefon med fyra gånger långsammare
+  processor 118 ⇒ 15 ms, och längst ut 165 ⇒ 17 ms. Karibien på telefonen längst ut 78 ⇒ 7 ms.
+- **Var:** land, kust och kurvor görs en gång (`vyer/fastlager.ts`) och flyttas sedan bara; `mobil/karta.ts` (nypet).
+
+<!-- 2026-12-24-sk4-granskningen.md -->
+## 2026-12-24 – Sjökortet granskat och putsat: ej sjömätt vatten, hela namn, djup utanför ramen (SK4)
+
+- **I spelet:**
+  - **Clyde:** sunden runt Arran och Bute, Loch Fyne och Kilbrannan Sound syns nu som streckat land, "ej sjömätt", med noten "Båten går på grund där".
+    Spelets kust är orörd, och kortet visar aldrig vatten där båten går på grund. Kolafjorden har samma streck.
+  - **Namnen är hela:** inget namn går över ramen, bladets kant eller bilden, och gradtalen viker för namn, kontakter och kompassros.
+  - **Grova djupsiffror utanför ramen**, i hundratal meter, "över 5000" där källan inte vet mer. Inget på grundare vatten än 200 meter.
+  - **Kompassrosen och skalstocken ligger under kontakterna**, så att de aldrig gömmer en.
+  - **Ett nätfel släcker inte omgivningen för hela passet:** kortet frågar igen efter 30 s, sedan allt glesare, högst var tionde minut.
+  - **Uppdragens kvadrater** har inte längre världens banker och vägar på fel ställe.
+  - **På engelska** är hela kortet översatt: namnen, lederna, noterna och graderna.
+- **Var:** `web/omgivning.py` (`unsurveyed`, `soundings`, `--tillagg`), `web/kortnamn.json`, klientens `sjokortsdata.ts`, `vyer/kortgrund.ts` (`namnen`,
+  `lodningar`), `vyer/kortkant.ts` (`plats`, `ledigt`), `vyer/sjokort.ts`. Engelskan: `sim/en/ord_sjokortet.py`.
+  Resten av `sim/`, `server/` och `ui/` är orörda.
+- **Mätt** (`mat_kortet.mjs`, en ritning, medianen av nio): datorn 2–4 ms och telefonen 7–19 ms, som förut. Med 5 000 punkters historia är Clyde på nära håll
+  en tiondel långsammare: 6 ⇒ 7 ms på datorn, 24 ⇒ 26 på telefonen (medel av två omgångar om 15). Havets fil är 17–27 kB packad (förut 12–24).
+- **Tester:** `tests/test_sjokortsfiler.py`, `web/client/test/sjokortsgrund.test.ts`. Fynden: `docs/uppdrag/granska-sjokortet-fynd.md`.
+
+<!-- 2026-12-24-smafelen.md -->
+## 2026-12-24 – Småfelen till utläggning 9 (SF2)
+
+- **Servern tål mer:** ett fel i ett privat rum stänger bara det rummet, och kaptenerna får veta det; förut stannade klockan för alla rum. En full disk
+  hindrar inte världen från att börja om.
+- **Inget sant tal når kaptenen:** bäringen på ett nytt eko, avståndet i rådet om fotot och fraktfartygets bild är det besättningen mätt.
+  Slutrapportens data bär inte längre båtens id.
+- **Rätt i slutrapporten:** ett mål som en annan båt sänkte ger ingen sänkning och inget löst uppdrag ("målet sänkt av en annan båt"). Kollision med ett
+  handelsfartyg heter kollision, inte rammad. En patrulltid som gått ut heter "Patrulltiden är ute för K-114".
+- **Kriget eller krisen vänder under rundturen eller manöverprovet:** starpom avbryter det genast.
+- **En förlorad kamrat** visas som borta tills staben saknar båten, också bland platserna i havet.
+- **Klienten:** Ja, Nej och "Be om fortare tid" går att trycka på igen efter ett avbrott. Talet tiger inte i en ny värld. Vända till menyn och tillbaka
+  läcker inget minne (15 vändor: 21 750 ⇒ 2 895 noder). Är båten tagen i en annan flik skrivs en rad i loggen, inte en per försök, och försöken
+  glesas ut till ett i minuten. Kan sidan inte läsa det servern skickar ber den kaptenen ladda om efter fyra försök.
+- **En lång orimlig order** söks inte längre igenom efter "Menade ni …?" (över 9 ord, 80 tecken eller 8 delar).
+- **Provkörarens fem larm på frö 2:** navigatören vänder inte sin egen gir undan land mitt i svängen; sonar ber inte om mer fart än motorn ger;
+  radion säger att sambandstiden är öppen när den vill ha ned farten; "djup 60" för radarn och för flyget glesas ut som ett råd. Det femte var
+  provkörarens: starpoms order enligt direktivet räknades som ett råd kaptenen följt.
+- **Havet står still kortare tid när det sparas** (S10): tappade spår behöll sin sista timme av bäringar för alltid, så sparfilen växte för varje
+  dygn. Nu gallras de när de varit tappade i en timme. Efter 1,5 dygn, två kaptener och en medbåt: karibien 19 848 ⇒ 4 610 bäringar och 0,99 ⇒ 0,57 s att spara, clyde 23 766 ⇒ 996 och 0,84 ⇒ 0,21 s. Inget scenario ändras (fingeravtrycket, 30 och 300 min). Att dela upp själva
+  sparandet står i `docs/TODO.md`.
+- **Städat:** död kod och tre namn i dokumentationen som inte fanns. Uppdragets tidsgräns under vilan (L8) är oförändrad, med ett förslag i `docs/TODO.md`.
+- **Var:** `Clock`, `Lobby.guarded`, `Seat.looks`, `Area._restart`, `WorldTheatre._ours`, `facit.lost_cause`, `Taktrad.omigen`, `Tal.nyHalsning`,
+  `Vy.slut`, `Anslutning`, `CommandRegistry.guess`, `OfficerStation._down_said`, `Knowledge.prune_lost`. Tester: `tests/test_smafelen.py`, `web/client/test/smafelen.test.ts`.
+
+<!-- 2026-12-24-snabbare-testkorning.md -->
+## 2026-12-24 – Snabbare testkörning i Actions (TK1–TK3)
+
+- **I spel:** ingenting. Det är verktygen som provar spelet.
+- **Jämnare delar (TK1):** testernas tider tas av sig själva ur de senaste körningarnas bevis (en artefakt, nattens på main alltid med), utan
+  någon push; `tests/tider.json` är reserven och är förnyad (470 ⇒ 959 tester). De tre längsta testerna saknades i den och räknades som 10 s.
+  `test_only_yes_…` (överfarterna) är delat per väg och frö, och krisens frön 1 och 2 är skilda åt: samma frön och samma krav.
+- **Gemensam testkö (TK2):** `tests/ko.py <gren> …` slår ihop grenarna som väntar och kör en svit för alla. Faller den delas gruppen och bara
+  det som föll körs om, tills den skyldiga grenen är funnen. Krockar sägs, och samma gren igen avbryter den gamla. Dör sessionen som leder tar en annan över.
+- **Bara det som behövs (TK3):** `tests/ci.py` hoppar över tester vars kod, data och beroenden är oförändrade sedan de var gröna, och skriver vilka
+  och mot vilken commit. `fallna=<körning>` kör bara det som föll. Push till main, pull requests, natten och slutprovet (`alla=1`) kör alltid
+  allt: regeln står på ett ställe (`urval.far_valja`), och jobbet `bevis` prövar den en gång till och blir rött om något saknas.
+- **Var:** `tests/urval.py`, `tests/beroenden.py`, `tests/ko.py`, `tests/ci.py`, `tests/tider.py`, `tests/conftest.py`, `tester.yml`.
+- **Tester:** `tests/test_urval.py`, `tests/test_ko.py`, `tests/test_tider.py`.
+- **Mätt i Actions:** längsta pytest-jobbet låg i snitt 57 % över medel före (sex körningar, 714–1037 s) och 34 % efter (fem körningar, 624–746 s).
+  Målet, 15 %, nås inte: löparna är 0,7–2 gånger olika snabba, och ett enda test (ett hav i 24 h) tar 5–11 min och går inte att dela utan att
+  kravet blir svagare. En hel svit tar 14–17 min (förut omkring 26, men då var kön längre). Oförändrad kod: 235 av 4 464 tester, 6 min. En
+  ändring i `sim/` kör i stort sett allt. Det som föll: 2 min.
+- **Provat med planterade fel:** ett test, en gren av fyra i kön, och ett fel i `kalibrering/orakel.py`: rött och rätt utpekat varje gång.
+- **Rättat efter granskningen:** tester som faller genast kan inte längre stoppa planen (tider räknas bara ur gröna tester, och går de inte att räkna
+  på används reserven); beviset kräver alla delar och jobb där allt ska köras, också om planen tappat dem tyst; avbryts kön medan den söker den
+  skyldiga stoppas körningarna; `ko` och `ko-…` går inte att använda som namn; en svit viker först när utläggningens jobb står kvar i kö i två
+  varv; och två arbetsträd på samma gren avbryter inte varandra.
 
 <!-- 2026-12-24-spaningen-loses.md -->
 ## 2026-12-24 – Spaningen löses igen, och båten blir inte liggande efter botten

@@ -1,7 +1,7 @@
 # Kön: det som återstår
 
-Läget 2026-12-23 kl. 22.20: utläggning 1–6 är gjorda (den senaste `967438b6`: världskartan, resten av mobilvyn, passen, 9.5, 9.6,
-rådens ordning, svenskt tal; tjänstens minne 1,5 GB). Uppdragen till den som bygger står i `docs/uppdrag/`. Varje steg byggs, granskas på
+Läget 2026-12-24 kl. 16: utläggning 1–8 är gjorda (den senaste `8ccd67bb`), och utläggning 9 är hopslagen och slutgranskad: sjökortet (SK1–SK3),
+småfelen, hängda hav, råden i passen och på vägen hem, 28 knop i passen (17 % förlorade i krig) och snabbare testkörning (TK1–TK3). Uppdragen till den som bygger står i `docs/uppdrag/`. Varje steg byggs, granskas på
 nya frön, rättas och provas med hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. Tiderna är
 uppskattningar.
 
@@ -9,25 +9,13 @@ Main pushas bara på kaptenens ord, ett ja per utläggning. Villkor: hela sviten
 `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, säkerhetskopia av sparfilerna, och ingen sparad värld börjar om (annars
 frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 % och ändras inte.
 
-## Efter utläggning 6
+## Efter utläggning 9
 
 | Ordning | Steg | Uppdrag | Tid |
 |---|---|---|---|
-| 1 | **VK1–VK3** provköraren för haven, mätrapporter på grenen, ändringsloggen i småfiler | `uppdrag/verktyg.md` | 2–3 h |
-| 2 | **SL1** beredskap och stridslarm; **H1–H4** kaptenens hytt (ersätter kojen, sömnen, mässen och kortspelet) | `uppdrag/stridslarm.md`, `uppdrag/hytten.md` | 3–5 h |
-| 2 | Radio Moskvas tolv sändningar inspelade i radiohytten: inspelningen på en Mac (`web/spela_in_radio.py`, rösten finns bara där), resten med hytten | | 1 h |
-| 2 | **IN1** "Gå in i världen": ett enda val på startmenyn, staben väljer havet; efter SP1 och SP3 | `uppdrag/intradet.md` | 1–2 h |
-| 3 | **E3** krisen dag för dag, **KM1** nyheter om kamraterna, **KM4** tiden, **SF1** slutet ur facit | `uppdrag/kamraterna.md`, `uppdrag/slutet.md` | 5–7 h |
-| 4 | **M10.2–M10.3** medbåtarna i haven, samtidigt med 3 | nedan | 4–6 h |
-| 4 | **SP1, SP3** spelarnas text gallras, fullt hav syns i menyn (SP2, båten till en annan webbläsare, ströks 2026-12-24) | `uppdrag/spelarna.md` | 2–3 h |
-| 5 | **KM2** gemensamma uppdrag, **KM3** färdiga signaler och signallampan | `uppdrag/kamraterna.md` | 5–6 h |
-| 5 | **ÖT** övningstorpeder i övningsduellen i Norska havet (kaptenen 2026-12-23), som i rummet `duell-ovning`: en träff avgör, ingen skada, aldrig skarpt mot en kamrat; att först rapportera den andra räknas fortfarande | | 1–2 h |
-| 6 | **E6** engelskan: grenen slås ihop, de sista texterna | nedan | 2–3 h |
-| 6 | Kända fel och krockande råd, och stabens första radiogram 1–2 min efter inträdet (utläggning 8) | `uppdrag/kanda-fel.md` | 3–4 h |
-| 7 | **SK1–SK3** sjökortet visar mer av världen, med fler detaljer (utläggning 9, kaptenen 2026-12-24) | `uppdrag/sjokortet.md` | 6–9 h |
-| 8 | **FU1–FU2** "Första kontakten": ett första uppdrag för nya kaptener, starpom leder i sex steg (lokalt, efter utläggning 9) | `uppdrag/forsta-uppdraget.md` | 5–8 h |
-| 9 | **RA1–RA5** vad rapporterna leder till: en annan båt skickas, följdfrågan, lägesbilden, krisen, fienden (lokalt, efter FU) | `uppdrag/rapporterna.md` | 10–15 h |
-| för sig | Farligare full fart genom passen (28 knop i krig: 15–30 % förlorade, den som smyger märker inget) | egen gren i molnet | |
+| 1 | **GR1** en tydligare översikt (lokalt, byggs) | `uppdrag/oversikten.md` | 3–5 h |
+| 2 | **FU1–FU2** "Första kontakten": ett första uppdrag för nya kaptener, starpom leder i sex steg (lokalt, efter utläggning 9) | `uppdrag/forsta-uppdraget.md` | 5–8 h |
+| 3 | **RA1–RA5** vad rapporterna leder till: en annan båt skickas, följdfrågan, lägesbilden, krisen, fienden (lokalt, efter FU) | `uppdrag/rapporterna.md` | 10–15 h |
 | för sig | `CLAUDE.md` kortas: kalibreringshistoriken till `kalibrering/README.md`, lärdomarna av arbetssättet in | | 1 h |
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
