@@ -1,0 +1,79 @@
+13 jobb klara, 1 fallna
+  success    klient
+  success    e2e (firefox)
+  success    pytest (4)
+  failure    pytest (2)
+  success    sparprov / sparprov
+  success    e2e (chromium 1/2)
+  success    e2e (webkit)
+  success    pytest (1)
+  success    pytest (3)
+  success    e2e (chromium 2/2)
+  success    pytest (5)
+  success    pytest (6)
+  skipped    bilder
+
+== pytest (2): failure, 1 fallna tester
+  FAILED tests/test_admin.py::test_the_tool_bans_in_the_file_when_the_server_is_down - SystemExit: 2
+  -- slutet av loggen
+      args, argv = self.parse_known_args(args, namespace)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/argparse.py:1914: in parse_known_args
+      return self._parse_known_args2(args, namespace, intermixed=False)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/argparse.py:1943: in _parse_known_args2
+      namespace, args = self._parse_known_args(args, namespace, intermixed)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/argparse.py:2165: in _parse_known_args
+      positionals_end_index = consume_positionals(start_index)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/argparse.py:2141: in consume_positionals
+      take_action(action, args)
+  ../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/argparse.py:2018: in take_action
+      action(self, namespace, argument_values, option_string)
+  ../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/argparse.py:1272: in __call__
+      subnamespace, arg_strings = parser.parse_known_args(arg_strings, None)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/argparse.py:1914: in parse_known_args
+      return self._parse_known_args2(args, namespace, intermixed=False)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/argparse.py:1945: in _parse_known_args2
+      self.error(str(err))
+  ../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/argparse.py:2650: in error
+      self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+  _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  
+  self = ArgumentParser(prog='k114-admin sparra', usage=None, description=None, formatter_class=<class 'argparse.HelpFormatter'>, conflict_handler='error', add_help=True)
+  status = 2
+  message = 'k114-admin sparra: error: the following arguments are required: tid\n'
+  
+      def exit(self, status=0, message=None):
+          if message:
+              self._print_message(message, _sys.stderr)
+  >       _sys.exit(status)
+  E       SystemExit: 2
+  
+  ../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/argparse.py:2637: SystemExit
+  ----------------------------- Captured stderr call -----------------------------
+  usage: k114-admin sparra [-h] [--skal SKAL] {spelare,adress} vem tid
+  k114-admin sparra: error: the following arguments are required: tid
+  ============================= slowest 15 durations =============================
+  195.15s call     tests/test_varldsdatum.py::test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed[norska]
+  110.73s call     tests/test_crisis.py::test_the_crisis_shows_on_the_sea_over_seeds[1-2]
+  106.19s call     tests/test_clyde_varld.py::test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat[3]
+  102.43s call     tests/test_overfart.py::test_only_yes_takes_the_boat_out_of_every_area[1]
+  91.84s call     tests/test_epoken.py::test_a_day_in_the_epoch_runs_in_the_peace
+  90.83s call     tests/test_campaign.py::test_what_has_left_the_area_is_taken_out_of_the_world
+  67.48s call     tests/test_state.py::test_a_long_world_patrol_saved_after_six_hours_goes_on_the_same
+  42.64s call     tests/test_icemap.py::test_crew_guides_boat_to_open_water_and_station_over_seeds
+  41.52s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[konvoj-1]
+  33.21s call     tests/test_webbworker.py::test_the_cabin_in_every_scenario_ends_in_a_call_a_handback_or_60x[provtur]
+  28.25s call     tests/test_world_sea.py::test_the_fleet_does_not_grow_while_a_boat_lies_off_the_fishing_port[1]
+  24.23s call     tests/test_net.py::test_the_chart_table_of_a_long_world_patrol_stays_the_size_of_the_view
+  23.80s call     tests/test_webbljud.py::test_no_loop_clicks_and_nothing_clips
+  21.01s setup    tests/test_webbljud.py::test_no_loop_clicks_and_nothing_clips
+  20.70s call     tests/test_state.py::test_every_scenario_saved_at_three_times_goes_on_the_same[clyde-in]
+  =========================== short test summary info ============================
+  FAILED tests/test_admin.py::test_the_tool_bans_in_the_file_when_the_server_is_down - SystemExit: 2
+  1 failed, 678 passed in 405.47s (0:06:45)
+  ##[error]Process completed with exit code 1.
