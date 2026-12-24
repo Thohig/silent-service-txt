@@ -331,6 +331,26 @@ def test_self_defence_is_allowed_and_does_not_count():
     assert a.id in ep.peace_shots and ep.phase == CRISIS
 
 
+def test_a_shot_before_the_attack_is_not_self_defence():
+    """L7 (granskningen av utläggning 7): skott, angrepp och räkningen inom samma tio sekunder."""
+    sea, games, th = _sea("clyde")
+    w, ep, a, b = sea.world, sea.world.epoch, games[0].boat, games[1].boat
+    _shoot(w, a, 1000)
+    w.time = 1003
+    ep.hit(a.id, 1003)                                      # de svarade
+    assert ep.broke_peace(w, a.id)
+    ep.hit(b.id, 1001)
+    _shoot(w, b, 1003)                                      # angripen, skjuter, och angrips igen före räkningen
+    ep.hit(b.id, 1005)
+    _step(w, th, 1010)
+    assert set(ep.peace_shots) == {a.id} and [i.boat for i in ep.incidents] == [a.id] and set(ep.defended) == {b.id}
+    del ep.attacked_from[b.id]                              # en äldre sparfil: angripen, men inte sedan när
+    _shoot(w, b, 1100)
+    ep.hit(b.id, 1105)
+    _step(w, th, 1110)
+    assert b.id not in ep.peace_shots
+
+
 def test_the_rule_the_lobby_and_the_sea_share():
     from collections import namedtuple
     E = namedtuple("E", "t who weight")
