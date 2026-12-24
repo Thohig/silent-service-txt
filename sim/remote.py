@@ -42,10 +42,6 @@ if TYPE_CHECKING:
 
 Transport = Callable[[str], str]
 
-# frågor som byggs en gång per läge (vyernas version) och därför kan hållas i klienten
-CACHED = frozenset({"status", "chart", "profile", "sonar", "systems", "overview", "rooms", "pictures", "heard",
-                    "world_map", "clock"})
-
 
 class GameHost:
     """Serversidan: ett `Game` och de frågor som får ställas till det."""

@@ -241,3 +241,15 @@ def test_a_misspelled_order_is_still_guessed():
     g = _game()
     assert g.registry.guess("krus 090") == "kurs 090"
     assert g.registry.readable("krus 090; fart 5") == "krus 090; fart 5"
+
+
+# ------------------------------------------------------------------ L15: dokumentationen nämner bara filer som finns
+def test_the_documentation_only_names_files_that_exist():
+    import re
+    from pathlib import Path
+    root = Path(__file__).parent.parent
+    docs = [root / "CLAUDE.md", root / "kalibrering" / "README.md", *sorted((root / "docs" / "system").glob("*.md"))]
+    missing = {f"{d.name}: {p}" for d in docs
+               for p in re.findall(r"`((?:sim|ui|tests|server|kalibrering|web)/[\w/.-]+\.(?:py|ts|json))`", d.read_text(encoding="utf-8"))
+               if not (root / p).exists()}
+    assert not missing

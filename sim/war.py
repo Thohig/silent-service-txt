@@ -36,7 +36,6 @@ THREAT_NEAR_NM = 3.0           # en hotkontakt med lösning så nära: vi kan in
 class WarAssessment:
     order: str                  # forbidden, order_only, conditional, authorized
     order_source: str           # "ordern", "telegram 2"
-    order_age_s: int
     war: bool                   # Moskva har sagt att det är krig
     attacked: bool              # vi angrips med skarpa sjunkbomber
     attacked_q: Quality         # hur säkert det är (åt endera hållet)
@@ -89,7 +88,7 @@ def assess(k: Knowledge, now: int, cut_off: bool = False) -> WarAssessment:
                  and t.solution.range_nm < THREAT_NEAR_NM for t in k.tracks.values())
     why = "hunted" if k.hunted(now) else "attacked" if recent else "threat" if threat else ""
     damaged = any(c.damage for c in real)
-    return WarAssessment(order, source, now - order_t, war, attacked, q,
+    return WarAssessment(order, source, war, attacked, q,
                          bool(near) and not real, len(near), not why, why, damaged, cut_off)
 
 

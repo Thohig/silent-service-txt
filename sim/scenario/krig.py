@@ -23,7 +23,6 @@ from .common import Scenario, Warmup, _crew
 from .konvoj import _convoy_watch_pilot
 
 AREA = KARIBIEN_KRIG                # kvadrat 14, nordost om Kuba (havet: `sim/area.py`)
-WAR_PLACE = AREA.place
 WAR_AREA = AREA.name
 WAR_SIZE = AREA.size_nm
 WAR_START = AREA.start_clock        # 06:30, strax efter gryningen

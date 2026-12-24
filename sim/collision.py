@@ -27,7 +27,6 @@ if TYPE_CHECKING:
     from .world import World
 
 NM = 1852.0
-KN_MPS = 0.5144
 OWN_HALF_LEN_M = damage.HULL_LEN_M / 2
 OWN_HALF_BEAM_M = 4.0
 HULL_TOP_M = 8.0            # skrovets överkant över kölen

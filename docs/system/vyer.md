@@ -44,7 +44,7 @@ först och klienten under "I klienten".
   aktiva sonarn samlar utropen i ett svep; fyra eller fler blir en rad (hur många, närmast, örlogsfartygen) och
   en tabell (kontakt, vad, bäring, avstånd, kurs och fart), färre sägs var för sig som förut. Sonars "hörs igen"
   samlas som de tappade (`sonar.regained.many`).
-- **Översikten** (`översikt`, `lägesbild`; `sim/overview.py`, `ui/overview_render.py`, `ui/overview.py`,
+- **Översikten** (`översikt`, `lägesbild`; `sim/overview.py`, `ui/overview_render.py`,
   2026-11-24): allt kaptenen vet på en skärm; huvudskärmen (i alla fönster sedan 2026-11-25). Vänster spalt (55 %, från
   `TWO_COL_W` 90 kolumner, så att huvudskärmen i 100 kolumner har två): sjökortet kring vårt beräknade läge i den minsta skala som rymmer plottets lösningar
   på de hållna kontakterna (minst 3 nm åt varje håll, `chart_scale`), vattenfallet 10 min och djupprofilen, ritade av
