@@ -287,7 +287,9 @@ class CommandRegistry:
             return UNREADABLE
         if order.remembered() == order:
             return self._without_words(text)
-        m = next(m for s in self._specs if (m := s.regex.fullmatch(t)))
+        if (m := next((m for s in self._specs if (m := s.regex.fullmatch(t))), None)) is None:
+            # en engelsk order ("course for cuba"): spelet minns den svenska den blir (sim/en/order.py)
+            return self._own_words(sv, place) if (sv := svensk_order(t)) is not None and sv != t else UNREADABLE
         name = place(m[1])
         return text if name == m[1] else t[:m.start(1)] + name + t[m.end(1):]
 

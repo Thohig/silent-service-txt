@@ -490,7 +490,12 @@ async function hamtaOrdboken(): Promise<void> {
 function bytSprak(till: Klientsprak): void {
   try {
     window.localStorage.setItem(SPRAK_NYCKEL, till);
-  } catch { /* privat läge: valet går inte att spara */ }
+  } catch {                                        // nekad lagring: valet följer med i adressen (`valtSprak`)
+    const u = new URL(window.location.href);
+    u.searchParams.set("sprak", till);
+    window.location.replace(u.href);
+    return;
+  }
   window.location.reload();
 }
 

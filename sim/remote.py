@@ -53,7 +53,7 @@ class GameHost:
     def __init__(self, game) -> None:
         self.game = game
         self._events: list = []
-        # rapporterna som slutrapporten eller starpom kan citera som text: engelskan formulerar om dem (`en.Tolk`)
+        # rapporterna som slutrapporten, starpom eller `förslag` kan citera som text: engelskan formulerar om dem (`en.Tolk`)
         self.citerbara: deque = deque(maxlen=2000)
         self._warmup: Iterator[int] | None = None
         for name in UI_EVENTS:
@@ -61,7 +61,7 @@ class GameHost:
 
     def _collect(self, event) -> None:
         self._events.append(event)
-        if isinstance(event, ev_mod.ReportDelivered) and citerbar(event.report):
+        if isinstance(event, ev_mod.ReportDelivered) and (citerbar(event.report) or event.report.kind == "suggest"):
             self.citerbara.append(event.report)
 
     def drain(self) -> list:

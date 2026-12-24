@@ -102,6 +102,7 @@ def _patrol(seed=3):
     (f"kurs 090, {WORD}",),                                                     # citatet i rapporten som väntar
     ("starpom har befälet", f"kurs mot {WORD}"),                                # per telefon till starpom
     ("starpom har befälet", f"kurs mot {WORD}, fart 5"),
+    *(("starpom has the conn", f"{order} {WORD}{rest}") for order in ("course for", "steer to", "make for", "go to") for rest in ("", ", speed 5")),
 ])
 def test_a_captains_word_is_in_no_saved_sea(orders):
     g = _patrol()

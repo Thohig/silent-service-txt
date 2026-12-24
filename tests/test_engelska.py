@@ -485,11 +485,8 @@ def test_the_sentences_the_final_review_found_half_in_swedish():
 
 
 def test_the_repeated_recommendation_is_said_again_in_english():
-    from types import SimpleNamespace
-
-    from sim.en import Tolk
-    from sim.events import ReportDelivered
-    r = _rapport("order.declined")
-    igen = _rapport("order.suggestion_repeat", text=r.text)
-    ut = Tolk(SimpleNamespace(citerbara=[r])).event(ReportDelivered(0, igen))
-    assert ut.report.text == "Latest recommendation: Understood, we'll wait."
+    """`recommendations` genom ett riktigt spel: förslaget som väntar, på engelska (`GameHost.citerbara`)."""
+    room, ut = _spela(("en", None), order=("kurs mott 090", "förslag"))
+    for sant, start in zip(ut, ("Latest recommendation: Captain", "Senaste förslaget: Kapten")):
+        sagt = [r["text"] for r in _rapporter(sant) if r["type"] == "order.suggestion_repeat"]
+        assert len(sagt) == 1 and sagt[0].startswith(start), sagt
