@@ -147,6 +147,10 @@ describe("ett område med flera båtar (M5.4)", () => {
     skicka({ seats: [["K-114", "kapten"], ["K-119", "kapten"], ["K-120", "slut"], ledig, ledig, ledig, ledig, ledig] });
     const rad = [...skarm.el.querySelectorAll(".platser .plats")].map((x) => x.textContent);
     expect(rad).toEqual(["K-114: kapten", "K-119: kapten", "K-120: patrullen slut"]);
+    // en ny kapten har fått den förlorade båtens namn: namnet står en gång
+    skicka({ seats: [["K-114", "kapten"], ["K-119", "kapten"], ["K-120", "slut"], ["K-120", "vila"], ledig, ledig, ledig, ledig] });
+    expect([...skarm.el.querySelectorAll(".platser .plats")].map((x) => x.textContent))
+      .toEqual(["K-114: kapten", "K-119: kapten", "K-120: kaptenen borta, båten vilar"]);
   });
 
   it("huvudraden visar havets takt och kaptenens önskan när de skiljer sig", () => {

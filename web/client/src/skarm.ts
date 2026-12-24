@@ -566,7 +566,9 @@ export class Spelskarm {
     // i ett område (M5.4) står de lediga båtarna inte på raden: bara de som någon haft. Inte medbåtarna heller (M10.2):
     // raden är kaptenerna, och att en medbåt gått in eller sänkts säger staben
     const visas = l.seats.map((s, i) => [s, i] as const)
-      .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" && plats !== "staben" || i === egen);
+      .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" && plats !== "staben" || i === egen)
+      // en förlorad båt vars namn en ny kapten fått: bara den som är ute
+      .filter(([[namn, plats], i]) => plats !== "slut" || i === egen || !l.seats.some(([n, p]) => n === namn && p !== "slut" && p !== "ledig"));
     this.visaTakt(l);
     if (visas.length < 2 && !l.tak) {                      // ensam (workern, eller ensam i området): ingen annan båt att visa
       if (this.platser.dataset["n"]) this.platser.replaceChildren();

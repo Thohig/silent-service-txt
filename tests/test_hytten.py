@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -845,3 +846,19 @@ def test_valet_mot_malet_sparas(g, monkeypatch):
     to_post(g, monkeypatch)
     g2 = Game.from_state(json.loads(json.dumps(g.to_state())))
     assert xo(g2).spool == xo(g).spool and xo(g2).spool.name == "Posten"
+
+
+def test_direktiv_normal_andrar_farten_en_gang_under_en_dykning():
+    """Kavitationsfarten växer för varje meter på väg ned: starpom höjde farten ett steg i taget. Nu en gång, när båten är nere."""
+    game = Game(build_scenario("kuba", random.Random(951)), seed=951)
+    x, st = xo(game), game.boat.state
+    st.depth, st.ordered_depth = 30.0, 150.0
+    st.speed = st.ordered_speed = 4.0
+    x.directives = replace(x.directives, care="normal")
+    for depth in (30.0, 60.0, 100.0, 140.0):
+        st.depth = depth
+        assert "fart" not in (x._care_order() or "")
+    st.depth = 148.0
+    assert "fart" in x._care_order()
+    st.depth, st.ordered_speed = 60.0, 14.0             # för fort där vi är: ned med farten genast
+    assert "fart" in x._care_order()

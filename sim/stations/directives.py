@@ -82,6 +82,7 @@ COMMANDS = [
     _spec(r"ring (?:bara )?(?:vid )?fara", "ring", "danger"),
 ]
 
+DIVING_M = 5                    # så långt kvar till det beordrade djupet: vi är på väg ned (`_care_order`)
 TASK_WORDS = {"post": "till posten", "area": "patrullera här", "evade": "håll undan", None: "håll kursen"}
 CARE_WORDS = {"quiet": "tyst", "normal": "normal", "fast": "snabb"}
 RING_WORDS = {"contacts": "varje kontakt", "warships": "örlogsfartyg", "danger": "bara fara"}
@@ -384,7 +385,9 @@ class DirectiveMixin:
             parts.append("smygmotor")
         elif d.care != "quiet" and own.sys.propulsion != "turbine" and own.sys.reactor == "online":
             parts.append("turbin")
-        if abs(st.ordered_speed - want) >= 1:
+        # på väg ned tål propellern mer för varje meter: högre fart en gång, när vi är nere, inte ett steg i taget
+        diving = st.ordered_speed >= 2 and want > st.ordered_speed and st.ordered_depth - st.depth > DIVING_M
+        if abs(st.ordered_speed - want) >= 1 and not diving:
             parts.append(f"fart {want}")
         return ", ".join(parts) or None
 
