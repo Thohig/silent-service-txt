@@ -277,7 +277,7 @@ def test_a_target_another_boat_sank_is_told_and_a_new_order_comes(kind, phase):
         v.sunk = True
         w.mission.setdefault("sunk_by", {})[v.id] = games[1].boat.id
     w.mission["last_sink_t"] = w.time
-    _run(games[1:], sea, 60)
+    _run(games, sea, 60)
     sea.wake(0)
     word = _word(g)
     assert word["gone"] == "target" and word["new"] and a.entry
