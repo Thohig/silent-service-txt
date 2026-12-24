@@ -96,6 +96,13 @@ describe("rummen", () => {
     s.lage({ depth: 10 }, tavla({ mer: [g("SKADOR", "Radio", "trasig", { level: 0.1, state: "fara" })] }));
     for (const id of ["rapport", "avlyssna", "moskva"]) expect(skal(s.knapp(id))).toBe("radion är skadad");
     expect(s.order).toEqual(["avlyssna", "radio moskva"]);
+    s.spel.vyer.rooms = { ...s.spel.vyer.rooms!, lines: [{ _typ: "RoomLine", key: "radio.kennedy.tape", text: "Bandet.", tone: "dim" }] } as never;
+    s.lage({ depth: 100, hunted: true }, tavla());                  // bandet (KT1): en knapp när det finns, också på djupet
+    expect(s.ord()).toEqual(["Sänd rapport", "Avlyssna", "Radio Moskva", "Kennedys tal"]);
+    expect(skal(s.knapp("kennedy"))).toContain("högtalaren är av");
+    s.lage({ hunted: false });
+    s.knapp("kennedy").click();
+    expect(s.order.at(-1)).toBe("kennedys tal");
   });
 
   it("maskinrummet: driften växlar, länsa och reparera bara när det finns något", () => {

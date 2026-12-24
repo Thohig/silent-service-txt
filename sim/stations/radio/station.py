@@ -27,13 +27,14 @@ from ..base import Proposal, Station
 from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    ANSWER_S, ANSWERS, CoopAnswer, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
+    ANSWER_S, ANSWERS, CoopAnswer, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, PlaySpeech, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, TELEGRAM_GLOW_S,
 )
 from . import cabin
 from .reception import ReceptionMixin
 from .moves import MovesMixin
 from .confirm import ConfirmMixin
+from .president import PresidentMixin
 from .coop import CoopMixin
 from .signals import RadioSignalsMixin
 from .sending import SendingMixin
@@ -45,7 +46,7 @@ def _task_word(text: str | None) -> str | None:
     return word if word == "" or word in TASK_WORDS else None
 
 
-class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, ConfirmMixin, RadioSignalsMixin, Station):
+class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, ConfirmMixin, RadioSignalsMixin, PresidentMixin, Station):
     REACHES_WORLD = True        # sändningar (pejlbara emissioner), stabens meddelanden och krigsskådeplatsen
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
@@ -84,6 +85,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, ConfirmM
                     lambda m: Intercept(), "avlyssna"),
         CommandSpec(r"lyssna(?: på)? (?:radio|moskva|radio moskva)|radio moskva|moskva",
                     lambda m: ListenBroadcast(), "radio moskva"),
+        CommandSpec(r"(?:spela |lyssna på )?(?:kennedys? tal|kennedy)|spela (?:talet|bandet)",
+                    lambda m: PlaySpeech(), "kennedys tal (bandet, i krisen)"),
     ]
 
     def __init__(self, game):
@@ -160,6 +163,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, ConfirmM
         rapport som saknas). Ordern kan ha skrivits om efter läget i världens epok (7.8, `Sea.wake`): staben och
         besättningen läser den nya."""
         self.moscow_t = e.t
+        self._speech_boarded()
         war = bool(getattr(self.game.scenario, "at_war", False))
         if war != self.hq.at_war:
             self.hq.at_war, self._orders_read = war, False
@@ -224,6 +228,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, ConfirmM
                 elif self._listen_until is None:
                     self._listen_until = self.now + LISTEN_S
                     self.say("radio.listen", kind="ack")
+            case PlaySpeech():
+                self._ask_speech()
             case Intercept():
                 st, sys = self.own.state, self.own.sys
                 if st.depth > ANTENNA_DEPTH:
@@ -658,6 +664,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, ConfirmM
             self.game.bus.publish(NuclearOrderRead(self.now, getattr(sc, "nuclear_order", "order_only"),
                                                    getattr(sc, "at_war", False), "ordern"))
         st = self.own.state
+        self._speech_watch()
         if self.now % 10 == 0:
             self._moscow_news()
         if self._listen_until is not None:

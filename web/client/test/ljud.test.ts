@@ -108,7 +108,7 @@ describe("ljudbordet (SoundBoard)", () => {
   const ALLT = {
     "larm/general": { langd: 4 }, "larm/attention": { langd: 1 }, "larm/suggest": { langd: 0.5 },
     "larm/bells3": { langd: 2 }, "hydrofon/ping": {}, "hydrofon/nuclear": {}, "hydrofon/explosion": {},
-    "hydrofon/own_ping": {}, "ombord/reactor": { slinga: true }, "larm/phone": { langd: 2 }, "larm/knock": { langd: 1 },
+    "hydrofon/own_ping": {}, "radio/kennedy": { langd: 60 }, "ombord/reactor": { slinga: true }, "larm/phone": { langd: 2 }, "larm/knock": { langd: 1 },
   };
   async function bord() {
     const f = fejkljud(ALLT);
@@ -129,6 +129,26 @@ describe("ljudbordet (SoundBoard)", () => {
     expect(vantat[1]).toBeCloseTo(0.5);
     expect(larmFor(rapport({ kind: "suggest", data: { order: "djup 80" } }))).toBe("suggest");
     expect(larmFor(rapport())).toBeNull();
+  });
+
+  it("bandet med Kennedys tal stannar vid larm, jakt och när ljudet stängs av, och börjar inte om av sig självt (KT1)", async () => {
+    const talet = rapport({ type: "radio.kennedy", role: "radio", data: { clip: "kennedy" } });
+    for (const stanna of ["larm", "jakt", "ljudet av"]) {
+      const { b, ctx, ljud } = await bord();
+      b.lage(status());
+      expect(b.inspelad(talet)).toBe(true);
+      expect(b.bandetGar).toBe(true);
+      if (stanna === "larm") b.rapport(rapport({ type: "x", alarm: true }));
+      else if (stanna === "jakt") b.lage(status({ hunted: true }));
+      else {
+        ljud.pa = false;
+        b.lage(status());
+        ljud.pa = true;
+      }
+      b.lage(status());
+      expect(b.bandetGar, stanna).toBe(false);
+      expect(ctx.spelar("radio/kennedy").filter((k) => k.stoppad === null), stanna).toHaveLength(0);
+    }
   });
 
   it("i hytten hörs centralen inte, starpom och larmen gör det", () => {

@@ -57,7 +57,7 @@ LAGEN = (*PHASES, AGREEMENT)            # i den ordning de kan komma; efter krig
 # världens start: den 21 oktober 1962 klockan 19.00 UTC, i fred (kaptenens beslut 2026-12-22). W räknas därifrån
 WORLD_DAY = 21
 WORLD_UTC_S = 19 * 3600
-CRISIS_W = 86400                        # karantänen, 22 oktober 19.00 UTC
+CRISIS_W = krisdagar.utc(22, 23)        # karantänen, som Kennedy utlyste i sitt tal: 22 oktober 23.00 UTC (förut 19.00)
 AGREEMENT_W = krisdagar.utc(28, 14)     # överenskommelsen, som Radio Moskva sände den, 28 oktober 14.00 UTC
 WAR_W = 559800                          # kriget i spelets historia (scenarierna), 28 oktober 06.30 UTC
 WAR_DAY, CRISIS_DAY = 28, 22            # dagarna som lägenas egna kalendrar räknar från

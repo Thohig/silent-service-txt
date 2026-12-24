@@ -118,6 +118,9 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   inspelade. Radiohyttens (`krisdagar.SPOKEN`, också krisens dagar, alla inspelade 2026-12-24) spelas ur sin inspelning när den finns (`ljud/moskva.ts`, `Moskva`; `ord.json` `ljud.moskva.inslag` säger vilka):
   ur högtalaren när kaptenen sitter där, och när radiomannen fått in dem (`radio.moscow`). Annars står de som text, och rapporten läses av webbläsarens
   ryska röst eller i översättning. Nya filer: `web/spela_in_radio.py` på en Mac, sedan `web/exportera.py`.
+  *Bandet med Kennedys tal* (KT1; `data.clip` i rapporten, `radio/kennedy`): hans egen röst, i verklig tid hur fort havet än går. Det hörs på talnivåerna `allt`,
+  `viktigt` och `lugnt` när radiomannen lägger på det, på `larm` bara när kaptenen begär bandet och aldrig på `av`. Medan det går läses bara larm, förslag
+  och svaret på nästa order upp. Larm, jakt, `tal av` och ljudet av stannar det; det börjar inte om av sig självt. Är filen inte hämtad börjar det när den kommit, inom 20 s; föll hämtningen görs den om nästa gång.
 - **Ljudet i webbklienten** (`web/client/src/ljud/`, M6.2): samma ljud förrenderade (`web/ljud.py`, MP3 i
   `ljud/` bredvid sidan) och samma regler i TypeScript: `mal.ts` (`ambient_targets`, provad mot `ljudmal.json`),
   `mixer.ts` (`Ambience` med Web Audio: slingorna loopar exakt slingan inne i det vikta, glidningen med

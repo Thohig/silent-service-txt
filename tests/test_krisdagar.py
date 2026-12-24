@@ -217,7 +217,8 @@ def test_moscow_follows_the_world_and_not_only_the_almanac():
     day = lambda n: ep.at((n, 18 * 3600))
     assert "skörden" in moscow(ep, day(25))[0].sv                       # fred, vilken dag det än är
     ep.phase, ep.phase_t = CRISIS, ep.at_phase(CRISIS)
-    assert "blockad" in moscow(ep, day(22))[0].sv and "spaningsplan" in moscow(ep, day(27))[0].sv
+    assert "skörden" in moscow(ep, ep.at_phase(CRISIS))[0].sv           # medan Kennedy talar: Moskva svarar dagen därpå (KT1)
+    assert "blockad" in moscow(ep, ep.at_phase(CRISIS) + 3600)[0].sv and "spaningsplan" in moscow(ep, day(27))[0].sv
     for n, rows in CRISIS_BROADCASTS.items():
         assert moscow(ep, day(n)) == list(rows)
     ep.phase, ep.phase_t = WAR, day(25)
@@ -257,7 +258,7 @@ def test_the_days_promise_nothing_the_sea_does_not_have(key):
 def test_the_radio_hears_the_news_by_itself_once_when_the_antenna_is_up():
     sea, games, th = _sea("norska", seed=6)
     g, w = games[0], sea.world
-    w.epoch.phase, w.epoch.phase_t, w.epoch.days_w = CRISIS, 0, DAYS[2].w
+    w.epoch.phase, w.epoch.phase_t, w.epoch.days_w = CRISIS, -2 * 86400, DAYS[2].w
     w.epoch.start = "25 OKTOBER 1962"
     out = _hear(games)
     for i in range(200):

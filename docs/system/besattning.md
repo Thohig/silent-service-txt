@@ -299,6 +299,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`crisis_story.FACTS`) till den dag vi senast hörde något, och kriget när ordern eller ett telegram sagt det
   (`Knowledge.at_war`), aldrig epokens läge ur världen. En inspelad
   sändning hörs i klienten (`ljud/moskva.ts`, `docs/system/granssnitt.md`). Tester: `tests/test_radiohytten.py`.
+  *Kennedys tal* (KT1, `sim/kennedy.py`, `stations/radio/president.py`; bara i världens hav, `World.epoch`): när krisen kommer i havet
+  (`Epoch.phase_t`, 22 oktober 23.00 UTC) talar han i 18 min. Med antennen uppe i 20 s (`SPEECH_UP_S`) säger radiomannen till
+  (`radio.kennedy`, `clip`), klippet går i högtalaren och hela översättningen står i loggen på en gång (remsan `washington`; på engelska
+  originalets ord). Den som får upp antennen senare, inom ett dygn, får en kort sammanfattning (`radio.kennedy.short`), och därefter är det ingen nyhet. En gång
+  av sig självt per båt (`RadioStation.speech`). Han väntar vid jakt, torpedlarm, ett hot nära (`_threat_near`), medan vi sänder,
+  lyssnar eller avlyssnar, och medan kaptenen är i hytten eller borta med starpom i befälet (`_captain_away`), också en båt som vilar; ett sambandstillfälle hindrar inte, så talet kommer före stabens telegram om karantänen (mottagningen tar 60 s). Den
+  som går in i havet efter talet har läst det i ordern. `kennedys tal` spelar bandet igen, också på djupet, men inte jagade. Rapporterna är inga
+  larm, så havets takt ändras inte. Moskva säger inget om karantänen den första timmen (`MOSCOW_ANSWERS_S`): svaret kommer dagen därpå, och efter talet.
+  Tavlan visar karantänen först när staben eller talet sagt den. Tester: `tests/test_kennedy.py`.
   *Tornet* (R5, `stations/tower.py`): på djupet mörkt, kondens och under 120 m iskall plåt; på periskopdjup sjön mot tornet
   och ljuset ur periskopet när det är uppe; i ytläge vattnet som rinner av (30 s), luckan (`OwnSystems.bridge`), ljuset
   efter dygnet, regnet, dimman, och stänk från Beaufort 5; `broach` när sjön drar upp oss. Klienten skriver raderna överst i

@@ -289,6 +289,12 @@ PHRASES = {
     "radio.listen.lost": lambda d: "Tappade Moskva, antennen kom under ytan.",
     "radio.moscow": lambda d: f"Kapten, radio. Radio Moskva hörs, remsa nummer {d['telegram']}.",
     "radio.moscow.silent": lambda d: "Kapten, radio. Moskva tiger, bara bärvågen.",
+    "radio.kennedy": lambda d: "Kapten, radio. USA:s president Kennedy talar till nationen, på alla deras stationer. Jag lägger honom i "
+    "högtalaren. Översättningen står i loggen.",
+    "radio.kennedy.short": lambda d: f"Kapten, radio. USA:s president Kennedy har talat till nationen, kl {d['clock']}. "
+    "Robotarna på Kuba är upptäckta, USA inför karantän mot ön, och en kärnvapenrobot därifrån räknas som ett sovjetiskt angrepp. "
+    "Vi har talet på band i radiohytten.",
+    "radio.kennedy.again": lambda d: "Bandet med Kennedys tal, i högtalaren.",
     "radio.status": lambda d: (
         f"Sambandstillfället pågår, från {d['open']} till {d['until']}. " if d.get("open")
         else f"Nästa sambandstillfälle kl {d['next']}. " if d.get("next")
@@ -398,6 +404,10 @@ RU_PHRASES = {
     "radio.listen": lambda d: "Есть, слушаем Москву на коротких волнах.",
     "radio.listen.lost": lambda d: "Москву потеряли, антенна ушла под воду.",
     "radio.moscow": lambda d: d["ru"],
+    "radio.kennedy": lambda d: f"{R.CAPTAIN}, радист. Президент США Кеннеди обращается к нации. Включаю громкоговоритель.",
+    "radio.kennedy.short": lambda d: f"{R.CAPTAIN}, радист. Президент США Кеннеди выступил по радио и объявил карантин Кубы. Запись есть в "
+    "радиорубке.",
+    "radio.kennedy.again": lambda d: "Есть, запись речи Кеннеди.",
     "radio.moscow.silent": lambda d: f"{R.CAPTAIN}, радист. Только несущая. Москва молчит.",
     "radio.sending": lambda d: f"Есть, передаём {KIND_RU[d['kind']]} на коротких волнах, "
     f"{R.count(d['groups'], ('группа', 'группы', 'групп'))}, около {R.count(d['seconds'], R.SECOND, "gen")}. "

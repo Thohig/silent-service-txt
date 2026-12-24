@@ -109,6 +109,7 @@ första engelska formen är den som står i handboken och i "Menade ni …?"; re
 | `radio`, `meddelanden` | `radio`, `radio traffic` | Inte `messages`: förväxlas med telegrammen (gränssnittets ord) |
 | `avlyssna`, `radiospaning`, `lyssna på trafiken` | `monitor traffic`, `listen to traffic`, `radio intercept` | Inte `intercept` ensamt: låter som att navigera mot ett mål |
 | `radio moskva`, `lyssna på moskva` | `radio moscow`, `listen to moscow` | – |
+| `kennedys tal`, `spela bandet` | `kennedy's speech`, `play the tape` | Talets text är originalets ord, aldrig en återöversättning |
 
 ### Plottet (`sim/stations/plot.py`)
 

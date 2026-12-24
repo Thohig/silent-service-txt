@@ -1631,7 +1631,8 @@
      "begär norska havet (nytt område, i världen)",
      "radio",
      "avlyssna",
-     "radio moskva"
+     "radio moskva",
+     "kennedys tal (bandet, i krisen)"
     ]
    ],
    [
@@ -1854,7 +1855,9 @@
    "xo.orderly": "knock",
    "xo.danger": "attention",
    "radio.moscow": "shortwave",
-   "radio.moscow.silent": "shortwave"
+   "radio.moscow.silent": "shortwave",
+   "radio.kennedy": "shortwave",
+   "radio.kennedy.again": "shortwave"
   },
   "langa_larm": [
    "general",

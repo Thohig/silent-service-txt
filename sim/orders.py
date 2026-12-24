@@ -141,7 +141,8 @@ def split_orders(text: str) -> list[str]:
 
 
 def normalize(text: str) -> str:
-    return " ".join(text.strip().lower().split())
+    """Gemener och enkla blanksteg; telefonens krumma apostrof (kennedy’s) blir den raka."""
+    return " ".join(text.replace("\u2019", "'").strip().lower().split())
 
 
 @dataclass(frozen=True)

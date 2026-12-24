@@ -429,6 +429,37 @@ def test_a_restored_copy_gets_the_world_as_it_is(tmp_path):
     assert w.open("clyde").room.games[0].world.epoch.phase == CRISIS
 
 
+@pytest.mark.parametrize("file", ["hel", "borta", "gammal"])
+def test_a_crisis_that_began_at_nineteen_goes_on_and_is_told_once(tmp_path, monkeypatch, file):
+    """Krisen kom 19.00 UTC före 2026-12-24 och kommer 23.00 nu (KT1): en värld som redan är i kris när servern uppdateras går
+    aldrig tillbaka till fred, och telegrammet kommer inte en gång till 23.00. Också när lobbyns fil är borta eller efter."""
+    old = 86400
+    with monkeypatch.context() as m:
+        m.setattr("sim.epok.CRISIS_W", old), m.setattr("server.varldslaget.CRISIS_W", old)
+        w = World(tmp_path, "clyde", "norska")
+        keys = {k: w.enter(k, 1)[1] for k in ("clyde", "norska")}
+        w.step("clyde", old + 7200), w.sync()
+        assert w.ws.phase == CRISIS and w.ws.w < CRISIS_W
+        for k in keys:
+            w.close(k)
+        w.ws.save()
+    path = tmp_path / FILE
+    if file == "borta":
+        path.unlink()
+    elif file == "gammal":                          # sparningen då krisen kom gick förlorad
+        raw = json.loads(path.read_text())
+        path.write_text(json.dumps({**raw, "lage": PEACE, "steg": [], "w": old - 60}))
+    w = World(tmp_path, "clyde", "norska")
+    assert w.ws.phase == CRISIS and set(_phases(w).values()) == {CRISIS} and [s["w"] for s in w.ws.steps] == [old]
+    for k, key in keys.items():
+        w.enter(k, 1, key)
+    for at in (CRISIS_W - 60, CRISIS_W + 60):
+        for k in keys:
+            w.step(k, at), w.sync()
+            assert sum("HAR UTLYST KARANTÄN" in t for t in _texts(w, k)) == 1
+    assert w.ws.phase == CRISIS and len(w.ws.steps) == 1
+
+
 # ---------------------------------------------------------------------- filen, uppspelningen och processen
 def test_an_area_file_from_before_and_one_with_a_wrong_form(tmp_path):
     state = json.loads(json.dumps(World(tmp_path, "clyde").seas["clyde"].to_state()))

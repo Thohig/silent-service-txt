@@ -86,6 +86,8 @@ CUE_BY_TYPE = {
     # radiomannen vrider in Moskva på kortvåg
     "radio.moscow": "shortwave",
     "radio.moscow.silent": "shortwave",
+    "radio.kennedy": "shortwave",
+    "radio.kennedy.again": "shortwave",
 }
 
 # Hydrofonljud: SoundHeard.kind -> (ljud, signalöverskott i dB som ger full volym).

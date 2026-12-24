@@ -14,6 +14,7 @@ from ... import rooms
 from ...broadcasts import broadcasts_for, day_now, first_day, order_day
 from ...crisis_story import FACTS, facts_for
 from ...dispatch import BASE_S, GROUP_S
+from ...epok import PEACE
 from ...krisdagar import moscow
 from ...ownship import ANTENNA_DEPTH
 from .common import LISTEN_S, RECEIVE_S, TELEGRAM_GLOW_S, VLF_RECEIVE_S
@@ -45,6 +46,8 @@ rooms.register({
     "radio.dial": lambda d: "Ratten vrids genom bruset, efter Moskva.",
     "radio.intercept": lambda d: "Amerikanska röster i bruset. Det som går att uppfatta skrivs ned.",
     "radio.moscow": lambda d: f"Ur högtalaren: »{d['text']}«",
+    "radio.kennedy": lambda d: "Ur högtalaren Kennedys röst, genom bruset. Radiomannen skriver med.",
+    "radio.kennedy.tape": lambda d: "Bandet med Kennedys tal ligger bredvid mottagaren.",
     "radio.moscow.silent": lambda d: "Ur högtalaren bara bärvågen. Moskva sänder ingenting.",
     "radio.deaf": lambda d: "Så här djupt når inga stationer. Bara brus.",
     "radio.ice": lambda d: "Antennen kommer inte upp genom isen. Bara brus.",
@@ -132,6 +135,9 @@ def _board(st: RadioStation) -> list:
     heard = max([st.air_t or 0, *(t.t for t in k.telegrams)])
     # den som gick in senare i ett världshav har en order med dagens datum, långt efter havets första dag
     day = max(day_now(first, st.game.start_clock, heard), order_day(st.game.scenario.secret_order or "") or first)
+    # världens hav (E3): karantänen står på tavlan först när staben eller talet sagt den, vilken dag det än är
+    if k.fleet.phase == PEACE and st.speech is None:
+        day = min(day, 21)
     facts = [FACTS[i].sv for i in facts_for(day)]
     out = [rooms.line("radio.war", tone="warn")] if k.at_war()[0] else []
     return out + ([rooms.line("radio.board", {"facts": facts}, "dim")] if facts else [])
@@ -151,10 +157,14 @@ def items(st: RadioStation) -> list:
         out += [rooms.line("radio.dial"), rooms.Cue("ratten", 1.0, st._listen_until - LISTEN_S)]
     elif st._intercept_until is not None:
         out += [rooms.line("radio.intercept", tone="warn"), rooms.Cue("kortvagsbrus", 0.8)]
+    elif st.speech_playing():
+        out += [rooms.line("radio.kennedy", tone="warn"), rooms.Cue("kortvagsbrus", 0.4)]
     else:
         out += _set(st)
     if any(t.kind == "telegram" and st.now - t.t <= TELEGRAM_GLOW_S for t in st.game.knowledge.telegrams[-3:]):
         out.append(rooms.line("radio.fresh", tone="warn"))
+    if st.speech is not None:                   # klientens knapp följer raden
+        out.append(rooms.line("radio.kennedy.tape", tone="dim"))
     nxt = next((w for w in st.windows if w > st.now), None)
     if nxt is not None and receiving is None:
         out.append(rooms.line("radio.next", {"clock": st.game.clock_str(nxt)[:5]}))

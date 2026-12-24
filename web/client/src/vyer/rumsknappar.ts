@@ -40,6 +40,8 @@ export class Rumsknappar {
   readonly el = el("div", "rumsknappar");
   private rum: Record<string, Knappar>;
   private sv: SystemsView | null = null;
+  /** Bandet med Kennedys tal finns ombord (raden i radiohytten, KT1). */
+  private bandet = false;
   /** I radiohytten, i världen: svaret till staben och signalerna (KM2, KM3). */
   private signaler: Signalknappar;
 
@@ -57,7 +59,9 @@ export class Rumsknappar {
       ["torpedrum", "I torpedrummet", [...tuber, skenmal]],
       ["radiohytt", "I radiohytten", [{ ...RAPPORT, skal: radion(RAPPORT.skal!) },
         fast("avlyssna", "Avlyssna", "avlyssna", { skal: radion(antenn) }),
-        fast("moskva", "Radio Moskva", "radio moskva", { skal: radion(antenn) })]],
+        fast("moskva", "Radio Moskva", "radio moskva", { skal: radion(antenn) }),
+        fast("kennedy", "Kennedys tal", "kennedys tal", { visas: () => this.bandet,
+          skal: radion((s) => (s.hunted ? "fienden har oss, högtalaren är av" : null)) })]],
       ["maskinrum", "I maskinrummet", [DRIFT,
         fast("lansa", "Länsa", "länsa", {
           skal: (s) => (s.flooding <= G.torr_t && s.leak_rate <= 0 ? "båten är torr, inget att länsa" : null),
@@ -94,6 +98,7 @@ export class Rumsknappar {
   visa(spel: Spel): boolean {
     const s = spel.vyer.status;
     this.sv = spel.vyer.systems ?? null;
+    this.bandet = spel.vyer.rooms?.lines.some((l) => l.key === "radio.kennedy.tape") ?? false;
     const har = s && !s.over && !spel.lage?.over && !spel.overfart && this.sv && s.captain_at !== "central"
       ? this.rum[rumFor(s.captain_at)] ?? null : null;
     this.el.hidden = har === null;

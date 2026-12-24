@@ -262,6 +262,11 @@ class WorldState:
             self.boats[key] = {str(h): [str(name), seen.get(h) if isinstance(seen.get(h), (int, float)) else 0.0]
                                for h, name in owners.items()}
         self.quiet[key] = _strings(summary.get("tysta"))
+        if LAGEN.index(world["lage"]) > LAGEN.index(self.phase):
+            # havet har fått ett läge som inte står i filen (en sparning som misslyckades): världen går aldrig tillbaka. Kalendern
+            # ger det inte alltid igen: krisen kom 19.00 före 2026-12-24 och kommer 23.00 nu
+            self.phase, self.steps, self.events = world["lage"], world["steg"], []
+            self.rev = max(self.rev, world["rev"]) + 1
         if world["w"] != self.seas.get(key):
             self._reached(key, world["w"])
             self._advance()
