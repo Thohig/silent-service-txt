@@ -296,3 +296,13 @@ def test_one_lesson_at_a_time():
     g.command("rundtur")
     _run(g, 5)
     assert not _xo(g).active and "first.ended" in _types(out)
+
+
+def test_it_is_offered_soon_after_the_trial_is_ended():
+    g, out = _sea(seed=3)
+    g.station(HarborOfficer).welcome(["manöverprov", "första uppdraget"])
+    _run(g, 600, lambda k: "ja" if k == "manöverprov" else None, until=lambda: "trial.step" in _types(out))
+    g.command("manöverprov slut")
+    t = g.now
+    _run(g, 120, until=lambda: "first.offer" in _types(out))
+    assert "first.offer" in _types(out) and g.now - t <= 60
