@@ -59,6 +59,7 @@ export class Moskva {
       this.tyst();
       this.urHogtalaren = false;
       this.band = { fil: `radio/${klipp}`, t: nu };
+      this.mixer.bank.forsokIgen(this.band.fil);
       this.spelaBandet(nu);
       return true;
     }

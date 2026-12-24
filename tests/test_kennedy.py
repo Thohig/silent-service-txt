@@ -107,6 +107,44 @@ def test_it_waits_while_the_enemy_is_near_and_is_told_afterwards(monkeypatch):
     assert [r.type for r in _said(up)] == ["radio.kennedy"]
 
 
+@pytest.mark.parametrize("after, told", [(60, "radio.kennedy"), (kennedy.SPEECH_S, "radio.kennedy.short")])
+def test_nobody_is_spoken_to_while_the_captain_is_away(after, told):
+    """Starpom har befälet och kaptenen är i hytten eller utloggad (`Seat.hand_over`): talet hölls för ett tomt rum, och den som
+    kom tillbaka fick aldrig veta det."""
+    sea, games, th, (up, _) = _world([UP, DEEP])
+    games[0].command("starpom har befälet")
+    _run(games, 60)
+    assert games[0].station(FirstOfficer).in_command and not _said(up)
+    sea.world.time += after
+    games[0].command("jag tar befälet")
+    _run(games, 40)
+    assert [r.type for r in _said(up)] == [told]
+
+
+def test_a_boat_that_rested_over_the_speech_is_told_when_the_captain_returns():
+    sea, games, th, (up, _) = _world([UP, DEEP])
+    sea.rest(0)
+    _run(games[1:], 60)
+    sea.world.time += kennedy.SPEECH_S
+    sea.wake(0)
+    _depth(games[0], UP)
+    _run(games, 40)
+    assert [r.type for r in _said(up)] == ["radio.kennedy.short"]
+
+
+def test_after_a_day_it_is_no_news_and_moscow_does_not_wait_for_it(monkeypatch):
+    """Fienden nära hela dygnet, eller aldrig på antenndjup: Moskvas nyheter väntade på talet så länge hotet stod kvar."""
+    sea, games, th, (up, deep) = _world([UP, DEEP])
+    monkeypatch.setattr(games[0].station(RadioStation), "_threat_near", lambda *a, **k: ("S-1", 2.0))
+    _run(games, 60)
+    sea.world.time += kennedy.NEWS_S
+    _run(games, 90)
+    assert not _said(up) and not _said(deep) and _said(up, "radio.moscow")
+    games[1].command("kennedys tal")                # men bandet finns
+    _run(games, 5)
+    assert [r.type for r in _said(deep)] == ["radio.kennedy.again"]
+
+
 def test_the_tape_is_silent_while_we_are_hunted(monkeypatch):
     sea, games, th, (up, _) = _world([UP, DEEP])
     monkeypatch.setattr(type(games[0].knowledge), "hunted", lambda self, now: True)
@@ -208,6 +246,15 @@ def test_in_english_it_is_the_words_he_said():
 
 @pytest.mark.parametrize("text", ["kennedys tal", "kennedy", "spela bandet", "spela kennedys tal"])
 def test_the_order(text):
+    _plays(text)
+
+
+@pytest.mark.parametrize("text", ["kennedy's speech", "kennedy\u2019s speech", "Kennedy\u2019s speech", "play the tape"])
+def test_the_order_in_english_also_with_the_phones_curly_apostrophe(text):
+    _plays(text)
+
+
+def _plays(text):
     from sim.stations.radio.common import PlaySpeech
     sea, games, *_ = _sea("clyde", boats=2)
     assert isinstance(games[0].registry.parse(text), PlaySpeech)

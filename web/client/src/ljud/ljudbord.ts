@@ -114,7 +114,7 @@ export class Ljudbord {
     this.status = s;
     this.rum = rummet(rum);
     this.pingar.jakt(!!s && !s.over && s.hunted, this.nu());
-    if (!s || s.over || s.hunted) this.radion.stoppaBandet();
+    if (!this.pa || !s || s.over || s.hunted) this.radion.stoppaBandet();
     if (this.pa && !this.forladdat) {
       this.forladdat = true;
       for (const x of FORLADDA) void this.mixer.bank.ladda(x);

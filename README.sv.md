@@ -50,7 +50,8 @@ bli fullt får du det näst bästa och får veta det. **Välj hav själv** visar
 - **Norska havet**: NATO:s styrkor mot Nordnorge, konvojer när kriget kommer, och jaktubåtar akterut.
 
 Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22, och sedan
-följer krisen de verkliga dagarna. Den börjar med Kennedys tal den 22, i hans egen röst om antennen är uppe. Sedan: varje dag har ett telegram från staben och en nyhet på Radio Moskva, och den 27 söker fienden med allt.
+följer krisen de verkliga dagarna. Den börjar med Kennedys tal, i hans egen röst om antennen är uppe. Varje dag därefter har ett
+telegram från staben och en nyhet på Radio Moskva, och den 27 söker fienden med allt.
 Den 28 är krisen löst och alla kallas hem, om kaptenerna inte har skjutit världen in i krig före dess. Det räcker aldrig med ett enda
 skott, men det spelar ingen roll i vilket hav de faller. Den som skjuter i fred utan att vara angripen, eller avfyrar en kärnladdning, kallas
 hem och får vänta på en ny båt. Ett krig pågår i en vecka. När världen är slut börjar en ny, och menyn säger hur den förra slutade.

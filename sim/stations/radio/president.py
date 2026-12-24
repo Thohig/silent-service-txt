@@ -2,7 +2,7 @@
 
 Med antennen uppe säger radiomannen till och talet går i högtalaren; översättningen står i loggen, hel på en gång, så att det går att
 förstå också när tiden går fort. Låg vi djupt berättar han i korthet när antennen kommer upp. Är fienden nära eller jagar oss
-väntar han. Bandet ligger sedan i radiohytten (`kennedys tal`). Rapporterna är inga larm: de rör aldrig havets takt."""
+väntar han, och också medan kaptenen är i hytten eller borta med starpom i befälet: där hörs varken högtalaren eller han. Bandet ligger sedan i radiohytten (`kennedys tal`). Rapporterna är inga larm: de rör aldrig havets takt."""
 from __future__ import annotations
 
 from ... import kennedy
@@ -37,6 +37,9 @@ class PresidentMixin:
     def _speech_watch(self) -> None:
         if self.speech is not None or self.world.epoch is None:
             return
+        if self._speech_waits() and self.now - self.world.epoch.phase_t >= kennedy.NEWS_S:
+            self.speech = "known"               # ingen nyhet mer, också om vi legat djupt eller haft fienden nära hela dygnet
+            return
         if not self._antenna_up():
             self.speech_up_t = None
             return
@@ -47,16 +50,21 @@ class PresidentMixin:
         age = self.now - self.world.epoch.phase_t
         # den som redan hade antennen uppe när talet började hör det från början
         if age < 0 or self.now - self.speech_up_t < SPEECH_UP_S or self._speech_not_now() is not None \
-                or self._threat_near() is not None or self._listen_until is not None or self._intercept_until is not None:
+                or self._threat_near() is not None or self._listen_until is not None or self._intercept_until is not None \
+                or self._captain_away():
             return
-        if age >= kennedy.NEWS_S:
-            self.speech = "known"
-        elif age < kennedy.SPEECH_S:
+        if age < kennedy.SPEECH_S:
             self.speech = "live"
             self._play_speech("radio.kennedy")
         else:
             self.speech = "brief"
             self.say("radio.kennedy.short", {"clock": self.game.clock_str(self.world.epoch.phase_t)[:5]}, kind="info")
+
+    def _captain_away(self) -> bool:
+        """Har starpom befälet medan kaptenen är i hytten eller utloggad (`Seat.hand_over`)? Då hör han inte centralens rapporter."""
+        from ..starpom import FirstOfficer
+        xo = self.game.station(FirstOfficer)
+        return xo.in_command and xo.captain_at == "cabin"
 
     def _speech_not_now(self) -> str | None:
         """Varför högtalaren måste vara tyst just nu."""

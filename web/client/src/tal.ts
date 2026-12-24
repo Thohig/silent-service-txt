@@ -124,14 +124,20 @@ export class Tal {
   }
 
   /** Bandet (KT1) är något att lyssna på, inte en replik: det hörs på alla nivåer utom `larm` och `av`, på `larm` bara när
-   *  kaptenen begär det. Det går i verklig tid, så havets takt spelar ingen roll. */
+   *  kaptenen begärt just det (`kennedys tal`), inte när han nyss gett någon annan order. Det går i verklig tid, så havets takt spelar ingen roll. */
   private vill(r: Report): boolean {
-    return r.spoken && this.pa && this.niva !== "av" && (this.niva !== "larm" || this.nu() <= this.svarTill);
+    return r.spoken && this.pa && this.niva !== "av" && (this.niva !== "larm" || r.type === "radio.kennedy.again");
   }
 
   rapport(r: Report, s: StatusSnapshot | undefined): void {
     if (franCentralen(r, s)) return;
-    if (klippet(r) && (!this.vill(r) || this.inspelad?.(r))) return;
+    if (klippet(r)) {
+      if (!this.vill(r)) return;
+      if (this.inspelad?.(r)) {
+        this.svarTill = -1;                    // bandet är svaret på ordern: det som sägs i samma stund är inget svar till
+        return;
+      }
+    }
     const bradskande = r.alarm || r.kind === "suggest";
     if (!bradskande && this.nu() > this.svarTill && this.bandet?.()) return;
     if (!this.onskad(r, s) || !klippet(r) && this.inspelad?.(r) || !this.talare) return;

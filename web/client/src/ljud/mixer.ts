@@ -62,6 +62,7 @@ export class Ljudbank {
   fel: string | null = null;
   private buffertar = new Map<string, AudioBuffer>();
   private hamtas = new Map<string, Promise<AudioBuffer | null>>();
+  private misslyckade = new Set<string>();
   private lyssnare = new Set<() => void>();
   private klar: Promise<Manifest | null>;
 
@@ -93,10 +94,15 @@ export class Ljudbank {
         this.buffertar.set(namn, buf);
         this.meddela();
         return buf;
-      }).catch(() => null);
+      }).catch(() => { this.misslyckade.add(namn); return null; });
       this.hamtas.set(namn, p);
     }
     return p;
+  }
+
+  /** En hämtning som föll (ett avbrott i nätet) görs annars aldrig om: nu får den försöka igen. */
+  forsokIgen(namn: string): void {
+    if (this.misslyckade.delete(namn)) this.hamtas.delete(namn);
   }
 
   /** Ljudet om det redan är hämtat; annars börjar hämtningen och null. */

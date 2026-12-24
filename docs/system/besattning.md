@@ -293,8 +293,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`Epoch.phase_t`, 22 oktober 23.00 UTC) talar han i 18 min. Med antennen uppe i 20 s (`SPEECH_UP_S`) säger radiomannen till
   (`radio.kennedy`, `clip`), klippet går i högtalaren och hela översättningen står i loggen på en gång (remsan `washington`; på engelska
   originalets ord). Den som får upp antennen senare, inom ett dygn, får en kort sammanfattning (`radio.kennedy.short`), och därefter är det ingen nyhet. En gång
-  av sig självt per båt (`RadioStation.speech`). Han väntar vid jakt, torpedlarm, ett hot nära (`_threat_near`) och medan vi sänder,
-  lyssnar eller avlyssnar; ett sambandstillfälle hindrar inte, så talet kommer före stabens telegram om karantänen (mottagningen tar 60 s). Den
+  av sig självt per båt (`RadioStation.speech`). Han väntar vid jakt, torpedlarm, ett hot nära (`_threat_near`), medan vi sänder,
+  lyssnar eller avlyssnar, och medan kaptenen är i hytten eller borta med starpom i befälet (`_captain_away`), också en båt som vilar; ett sambandstillfälle hindrar inte, så talet kommer före stabens telegram om karantänen (mottagningen tar 60 s). Den
   som går in i havet efter talet har läst det i ordern. `kennedys tal` spelar bandet igen, också på djupet, men inte jagade. Rapporterna är inga
   larm, så havets takt ändras inte. Moskva säger inget om karantänen den första timmen (`MOSCOW_ANSWERS_S`): svaret kommer dagen därpå, och efter talet.
   Tavlan visar karantänen först när staben eller talet sagt den. Tester: `tests/test_kennedy.py`.

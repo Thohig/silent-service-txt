@@ -113,4 +113,20 @@ describe("bandet med Kennedys tal (KT1)", () => {
     mixer.pa = false;
     expect(m.rapport(talet(), 100)).toBe(false);
   });
+
+  it("hämtas igen när kaptenen ber om det, om nätet var borta första gången", async () => {
+    const f = fejkljud({ "radio/kennedy": { slinga: false, langd: 60 } });
+    const bank = f.ljud.bank as unknown as { hamta: (url: string) => Promise<ArrayBuffer> };
+    const hamta = bank.hamta;
+    await vanta();
+    bank.hamta = () => Promise.reject(new Error("nätet är borta"));
+    const m = new Moskva(f.ljud.mixer(), 1, []);
+    m.rapport(talet(), 0);
+    await vanta();
+    bank.hamta = hamta;
+    m.rapport(talet(), 30);
+    await vanta();
+    m.hogtalaren(rum("central"), 31);
+    expect(m.talar(32)).toBe(true);
+  });
 });
