@@ -773,6 +773,35 @@ def test_hemkallelsen_avslutar_valet_och_kursen_hem_far_ja(g, monkeypatch, direc
     assert xo(g).spool is not None
 
 
+def test_hemkallelsen_sager_varfor_direktivet_slutar(g):
+    for order in ("gå hytten", "direktiv patrullera"):
+        g.command(order)
+    run(g, 5)
+    g.scenario.escape_task = "ut"
+    telegram(g, tasks=("ut",))
+    run(g, 2)
+    notes = [t for _, t in xo(g).notes]
+    assert xo(g).directives.task is None and "Staben har kallat hem oss. Direktivet är avslutat, vi håller kursen." in notes
+    assert not any("ingen post" in t for t in notes)
+
+
+def test_en_aldre_sparfil_efter_hemkallelsen_behaller_direktivet(g):
+    """Fältet `_recall_seen` fanns inte: ett direktiv som gavs efter hemkallelsen ströks första sekunden."""
+    from sim.game import Game
+    from sim.state import load, save
+    g.scenario.escape_task = "ut"
+    telegram(g, tasks=("ut",))
+    for order in ("gå hytten", "direktiv patrullera"):
+        g.command(order)
+    run(g, 5)
+    assert g.recalled() and xo(g).directives.task == "area"
+    del xo(g)._recall_seen
+    old = load(save(g))
+    assert isinstance(old, Game) and "_recall_seen" not in vars(xo(old))
+    run(old, 5)
+    assert xo(old).directives.task == "area" and not any("kallat hem" in t for _, t in xo(old).notes)
+
+
 def test_kaptenens_egen_kurs_avslutar_valet(g, monkeypatch):
     to_post(g, monkeypatch)
     run(g, 5)

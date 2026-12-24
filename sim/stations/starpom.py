@@ -354,7 +354,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
     # en sparfil från före flytten
     moved: tuple[float, float] | None = None
     moved_why: tuple[str, bool] = ("ships", False)      # … varför, och om vi lättade från botten (`Relocated`)
-    _recall_seen = False        # hemkallelsen är sagd (klassens värde: en äldre sparfil)
+    _recall_seen: bool | None = None    # hemkallelsen är sagd (klassens värde: en äldre sparfil, som inte vet det)
     # vem som gav den senaste ordern (OrderIssued.by): rummet lämnar över tyst när kaptenen loggat ut
     _issued_by: str = "captain"
     HELP_GROUP = "hytten"
@@ -782,13 +782,15 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
     def _recall_watch(self) -> None:
         """Staben kallar hem oss, varje sekund: `tid till målet` är slut innan navigatören hinner föreslå kursen hem, annars
         avslog starpom den gång på gång."""
+        if self._recall_seen is None:       # äldre sparfil: är vi redan hemkallade vet kaptenen det, och hans direktiv gäller
+            self._recall_seen = self.game.recalled()
         if self._recall_seen or not self.game.recalled():
             return
         self._recall_seen = True
         if self.spool is not None and self.spool.what == "goal":
             self._reached({"what": "goal_recalled", "name": self.spool.name})
         if self.directives.task in ("post", "area"):        # … och direktivet förde oss tillbaka till posten
-            self._end_task("Ordern har ingen post längre, vi håller kursen.")
+            self._end_task("Staben har kallat hem oss. Direktivet är avslutat, vi håller kursen.")
         self._telegram_watch(recalled=True)
 
     def _target_watch(self) -> None:
