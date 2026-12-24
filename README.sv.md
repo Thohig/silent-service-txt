@@ -109,7 +109,7 @@ en post, och i krig också anfall. Är du ensam i havet kan du be om en själv: 
 
 **Tillsammans:** är ni två i havet kan staben fråga om ni tar ett uppdrag ihop. Konvojen (i krig): den ena spanar och den andra
 ligger i dess väg. Avledningen: den ena sänder och drar fienden till sig medan den andra närmar sig målet. Vakten: två delar av en
-spärr. Svara `staben ja` eller `staben nej` inom tio minuter; ett nej ger var och en ett vanligt uppdrag. Saknas spelare tar en
+spärr. Svara `staben ja` eller `staben nej` inom tio minuter (frågar staben om två saker på en gång: `staben ja om uppdraget`); ett nej ger var och en ett vanligt uppdrag. Saknas spelare tar en
 medbåt den andra rollen, och går den andra kaptenen får du veta det och kan göra klart ensam. I Norska havet kan ni också öva mot
 varandra: torpedrummet laddar övningstorpeder, och en som går under den andras skrov avgör övningen utan att skada.
 

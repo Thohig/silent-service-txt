@@ -8,11 +8,14 @@ Bryggan är en sensor och läser världen: `World.mission["lamp"]` är det som b
 beteckningen och namnet som lampan gett, aldrig sanningens id."""
 from __future__ import annotations
 
+import math
+
 from ..advice import Level
 from ..entities import Emission
 from ..events import ClassificationChanged
 from ..geo import distance
 from ..norska import EXERCISE
+from ..periscope import UNKNOWN_SHIP
 from ..ownship import boat_name
 from ..reports import Quality
 from ..signaler import LAMP_EVERY_S, SIGNALS, UNKNOWN, WORDS_SV, OFF, ON, SendSignal, lamp_nm
@@ -24,6 +27,7 @@ CALL, ANSWER = "anrop", "svar"
 LAMP_S = 5                      # så lång tid tar ett anrop, ett svar eller en signal
 WAIT_S = 30                     # inget svar på så länge: de ser oss inte, eller så är det ingen av våra
 SEEN_S = 10                     # utkiken ska ha kontakten i sikte nu
+NEAR_NM = 4.0                   # lanternor så nära stabens läge för en av våra (och lägets σ) kan vara hon
 MEETING_S = 30 * 60             # ur sikte så länge: nästa gång är ett nytt möte
 NAMED = "ubåt, sovjetisk (Projekt 627), {name}"
 BRIDGE_WORDS = {"dived": "har dykt", "far": "är för långt bort för lampan", "own": "Bryggan utryms"}
@@ -38,8 +42,9 @@ phrases.register({
     "bridge.lamp.over": lambda d: f"Bryggan: {d['name']} {BRIDGE_WORDS[d['why']]}. Lampan är släckt." if d["why"] != "own"
     else f"Lampan mot {d['name']} är släckt.",
     "bridge.lamp.refused": lambda d: f"Kan inte signalera med lampan, kapten: {d['reason']}.",
-    "bridge.suggest.lamp": lambda d: f"Kapten, vakthavande. {d['designation']} är en sovjetisk atomubåt i ytläge, som vi. "
-    "Föreslår att vi anropar henne med signallampan.",
+    "bridge.suggest.lamp": lambda d: f"Kapten, vakthavande. {d['designation']} "
+    + (f"visar bara lanternor men kan vara {d['name']}: stabens läge för henne ligger nära. " if d.get("name")
+       else "är en sovjetisk atomubåt i ytläge, som vi. ") + "Föreslår att vi anropar henne med signallampan.",
 })
 _RU = {"jagad": "нас преследуют", "behöver hjälp": "нужна помощь", "kommer till er": "иду к вам", "konvoj i sikte": "вижу конвой",
        "jag anfaller": "атакую", "håll undan": "держитесь в стороне", "klart": "готово", "tack": "благодарю"}
@@ -52,8 +57,8 @@ phrases.register_ru({
     "bridge.lamp.signal": lambda d: f"Мостик: наша лодка передаёт: {_RU[d['what']]}.",
     "bridge.lamp.over": lambda d: "Мостик: связь прожектором окончена.",
     "bridge.lamp.refused": lambda d: "Прожектором передать не могу.",
-    "bridge.suggest.lamp": lambda d: f"{R.CAPTAIN}, вахтенный офицер. {R.contact(d['designation'])}, наша лодка в надводном положении. "
-    "Предлагаю вызвать её прожектором.",
+    "bridge.suggest.lamp": lambda d: f"{R.CAPTAIN}, вахтенный офицер. {R.contact(d['designation'])}, "
+    + ("возможно, наша лодка. " if d.get("name") else "наша лодка в надводном положении. ") + "Предлагаю вызвать её прожектором.",
 })
 
 
@@ -63,7 +68,7 @@ class LampMixin:
     _talks: tuple = ()                  # de vi har lampan mot: (sanningens id, beteckningen, namnet)
     _call: tuple | None = None          # anropet som väntar på svar: (beteckningen, id eller None, när, signalen efteråt)
     _lamp_t: int = -10**9               # senaste signalen vi sänt
-    _sights: tuple = ()                 # ubåtarna i sikte: (beteckningen, när, om anropet är föreslaget eller gjort)
+    _sights: tuple = ()                 # ubåtarna, och de okända lanternorna, i sikte: (beteckningen, när, om anropet är föreslaget eller gjort)
 
     # --- det andra stationer frågar --------------------------------------------------
     def lamp_open(self, name: str) -> bool:
@@ -100,7 +105,7 @@ class LampMixin:
         tr = self.game.knowledge.track(o.contact)
         if tr is None:
             return f"vi har ingen {o.contact}"
-        if "ubåt" not in tr.classification or not self._in_sight(o.contact):
+        if not self._in_sight(o.contact):               # i mörker räcker lanternorna: svarar de är det en av våra
             return f"utkiken har ingen ubåt i ytläge i {o.contact}" if "ubåt" not in tr.classification else f"utkiken ser inte {o.contact}"
         return None
 
@@ -171,17 +176,26 @@ class LampMixin:
         self.game.bus.publish(ClassificationChanged(self.now, designation, NAMED.format(name=name), Quality.SAKER, name=name))
 
     # --- rådet ---------------------------------------------------------------------------
-    def _lamp_sighted(self, designation: str, kind: str, range_nm: float) -> None:
-        """Utkiken har en ubåt i sikte: minns när, och föreslå anropet en gång per möte om det är en atomubåt som vår."""
-        if self.world.epoch is None or kind not in ("sub627", "foxtrot"):
+    def _lamp_sighted(self, designation: str, kind: str, bearing: float, range_nm: float) -> None:
+        """Utkiken har en ubåt, eller bara lanternorna av ett okänt fartyg, i sikte: minns när, och föreslå anropet en gång per möte
+        om utkiken ser en atomubåt som vår, eller om stabens läge för en av våra ligger vid lanternorna. `kind`: det utkiken ser."""
+        if self.world.epoch is None or kind not in ("sub627", "foxtrot", UNKNOWN_SHIP[0]):
             return
         old = next((x for x in self._sights if x[0] == designation), None)
         asked = old is not None and self.now - old[1] <= MEETING_S and old[2]
-        env, k = self.world.env, self.game.knowledge
+        env, k, name = self.world.env, self.game.knowledge, None
         if any(t[1] == designation for t in self._talks) or self._call is not None and self._call[0] == designation:
             asked = True
-        elif not asked and kind == "sub627" and not k.order_tasks & {EXERCISE} and not k.hunted(self.now) \
-                and range_nm <= lamp_nm(env.light(self.now), env.fog_vis()):
-            asked = self.suggest(f"lamp{designation}", "bridge.suggest.lamp", {"designation": designation},
+        elif not asked and (kind == "sub627" or (name := self._near_ours(kind, bearing, range_nm)) is not None) \
+                and not k.order_tasks & {EXERCISE} and not k.hunted(self.now) and range_nm <= lamp_nm(env.light(self.now), env.fog_vis()):
+            asked = self.suggest(f"lamp{designation}", "bridge.suggest.lamp", {"designation": designation, "name": name},
                                  order=f"signalera {designation}", cooldown=MEETING_S, level=Level.LEARN)
         self._sights = tuple(x for x in self._sights if x[0] != designation) + ((designation, self.now, asked),)
+
+    def _near_ours(self, kind: str, bearing: float, range_nm: float) -> str | None:
+        """Den av våra som stabens läge lägger vid lanternorna, ur utkikens bäring och avstånd. Annars None."""
+        if kind != UNKNOWN_SHIP[0]:
+            return None
+        x, y = self.game.own_position_estimate()
+        b = math.radians(bearing)
+        return self.game.knowledge.friendly_boat_near(self.now, NEAR_NM, point=(x + range_nm * math.sin(b), y + range_nm * math.cos(b)))

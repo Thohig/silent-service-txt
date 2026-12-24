@@ -12,7 +12,7 @@ for (const [namn, viewport] of [["stort", { width: 1600, height: 1000 }], ["lite
     const fel = felPaSidan(page), v = await fejkvarld(page, radiohytten, false);
     await page.goto(`/?server=${encodeURIComponent(FEJK)}&omrade=norska`);
     const s = page.locator(".signaler"), knapp = (n: string) => s.getByRole("button", { name: n, exact: true });
-    await expect(s.getByRole("button")).toHaveText(["Ja till staben", "Nej till staben", "B-4", "B-36", "B-59", "B-130", "B-75"]);
+    await expect(s.getByRole("button")).toHaveText(["Ja till uppdraget", "Nej till uppdraget", "B-4", "B-36", "B-59", "B-130", "B-75"]);
     await stilla(page);
     await knapp("B-59").click();
     await expect(s.getByRole("button")).toHaveCount(15);
@@ -21,8 +21,8 @@ for (const [namn, viewport] of [["stort", { width: 1600, height: 1000 }], ["lite
     if (BILD) await page.screenshot({ path: `${BILD}/radiohytten-${namn}.png` });
     await knapp("Behöver hjälp").click();
     await stilla(page);
-    await knapp("Ja till staben").click();
-    await expect.poll(() => v.order).toEqual(expect.arrayContaining(["signal B-59 behöver hjälp", "staben ja"]));
+    await knapp("Ja till uppdraget").click();
+    await expect.poll(() => v.order).toEqual(expect.arrayContaining(["signal B-59 behöver hjälp", "staben ja om uppdraget"]));
     expect(fel).toEqual([]);
   });
 

@@ -10,9 +10,10 @@ import dataclasses
 
 from ...advice import Level
 from ...overfart import PASS_AREAS
+from ...orders import Order
 from ...overview import Line
 from ...ownship import PERISCOPE_DEPTH
-from .common import RECEIVE_S, REPORT_SUGGEST_S
+from .common import RECEIVE_S, REPORT_SUGGEST_S, CoopAnswer, MoveAnswer, StaffAnswer
 
 # varför servern säger nej (`server.omplacering.Moves.reason`), som radiomannen säger det
 REFUSED = {
@@ -82,15 +83,24 @@ class MovesMixin:
             self._telegram(f"FRÅN HUVUDSTABEN. STABEN HAR FÅTT BEGÄRAN OM ATT OMPLACERA {boat}. INSTÄMMER NI? "
                            "SVARA STABEN JA ELLER STABEN NEJ.", ask=boat)
 
-    def _answer_staff(self, yes: bool) -> None:
-        if self._staff_ask is None and self._coop is not None:      # ett gemensamt uppdrag (KM2)
+    def resolve(self, order: Order) -> Order:
+        """Ett svar utan namn på frågan gäller den enda som väntar."""
+        if type(order) is StaffAnswer and (self._staff_ask is None) != (self._coop is None):
+            return (CoopAnswer if self._staff_ask is None else MoveAnswer)(order.yes)
+        return order
+
+    def _answer_staff(self, order: StaffAnswer) -> None:
+        yes, word = order.yes, "ja" if order.yes else "nej"
+        if isinstance(order, CoopAnswer) and self._coop is not None:        # ett gemensamt uppdrag (KM2)
             self._coop_answer(yes)
-            return
-        if self._staff_ask is None:
+        elif isinstance(order, MoveAnswer) and self._staff_ask is not None:
+            boat, self._staff_ask, self._vote = self._staff_ask, None, yes
+            self.say("radio.vote", {"boat": boat, "yes": yes}, kind="ack")
+        elif type(order) is StaffAnswer and self._staff_ask is not None and self._coop is not None:
+            self.say("radio.refused", {"reason": f"staben väntar på två svar. Säg staben {word} om uppdraget, det med {self._coop[1]}, "
+                                                 f"eller staben {word} om omplaceringen, den av {self._staff_ask}"})
+        else:                                   # samma ord för alla: den omröstningen gäller får aldrig veta om den
             self.say("radio.refused", {"reason": "staben väntar inte på något svar från oss"})
-            return
-        boat, self._staff_ask, self._vote = self._staff_ask, None, yes
-        self.say("radio.vote", {"boat": boat, "yes": yes}, kind="ack")
 
     def staff_inbox(self) -> tuple[str | None, bool | None]:
         """Det staben fått av oss sedan sist, en gång: (båten i begäran, svaret på frågan)."""

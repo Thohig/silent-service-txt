@@ -49,7 +49,7 @@ DECOY_MAX_S = 3 * 3600
 LAY_OUT_NM = 18.0               # … och en konvoj eller styrka läggs bara ut för två som är så nära varandra
 DECOY_FROM_NM = (8.0, 16.0)     # avledarens plats så långt från målet …
 DECOY_MATE_NM = 6.0             # … och minst så långt från den andra båten
-DECOY_REACH_NM = 10.0           # … och högst så långt dit
+DECOY_REACH_NM = (10.0, 15.0)   # … och högst så långt dit, helst det första: styrkan ligger ofta 13–15 nm bortom den andra båten
 DECOY_SIGMA_NM = 0.5
 GUARD_REACH_NM = (2.0, 10.0)    # posten så långt från båten som ska dit
 GUARD_NM = (0.4, 0.65)          # avståndet mellan posterna, i delar av områdets `apart_nm`
@@ -74,6 +74,7 @@ class Pair:
     tasks: dict[str, int] = field(default_factory=dict)     # båten → uppgiftens nummer (`Task.n`)
     away: dict[str, int] = field(default_factory=dict)      # båten → så länge har den varit borta
     told_alone: list[str] = field(default_factory=list)     # de som fått veta att de är ensamma
+    instead_of: str | None = None                   # det de sade ja till, när det inte gick och vakten kom i stället
 
     def mate(self, boat_id: str) -> str:
         return self.boats[1 - self.boats.index(boat_id)]
@@ -218,6 +219,8 @@ class CoopMixin:
         if (a.task is not None) or (o.task is not None and old is None):
             return False
         made = {CONVOY: self._convoy_pair, DIVERT: self._divert_pair, GUARD: self._guard_pair}[p.kind](world, p, boat, a, other, o)
+        if made is None and p.kind != GUARD and (made := self._guard_pair(world, p, boat, a, other, o)) is not None:
+            p.instead_of, p.kind = p.kind, GUARD        # det de sade ja till går inte: vakten i stället för ett avslag
         if made is None:
             return False
         boat, other = made[0][0], made[1][0]
@@ -277,8 +280,8 @@ class CoopMixin:
         rng = random.Random(f"avledning:{t.n}:{other.id}:{world.time}")
         ox, oy, _ = self._staff_picture(world, other, o)
         bx, by, _ = self._staff_picture(world, boat, a)
-        for _ in range(TRIES):
-            r, b = rng.uniform(1.0, DECOY_REACH_NM), math.radians(rng.uniform(0.0, 360.0))
+        for i in range(2 * TRIES):
+            r, b = rng.uniform(1.0, DECOY_REACH_NM[i // TRIES]), math.radians(rng.uniform(0.0, 360.0))
             x, y = ox + r * math.sin(b), oy + r * math.cos(b)
             if DECOY_FROM_NM[0] <= distance(x, y, plan[0], plan[1]) <= DECOY_FROM_NM[1] and distance(x, y, bx, by) >= DECOY_MATE_NM \
                     and self._inside(x, y, -1.0) and self._deep(world, x, y, 60.0):
@@ -400,7 +403,7 @@ class CoopMixin:
         mine = t.at or (self._plan(t) or (0.0, 0.0))[:2]
         where = f"CIRKA {round(distance(*mine, *theirs.at))} SJÖMIL {_compass(bearing_to(*mine, *theirs.at))}"
         if p.kind == GUARD:
-            return f" {mate} BEVAKAR DEN ANDRA DELEN AV SPÄRREN, {where} OM ER POST."
+            return (f" {p.instead_of.upper()} GÅR INTE NU." if p.instead_of else "") + f" {mate} BEVAKAR DEN ANDRA DELEN AV SPÄRREN, {where} OM ER POST."
         return f" {mate} DRAR FIENDEN TILL SIG {where} OM MÅLET OCH SÄNDER DÄRIFRÅN."
 
     def _coop_message(self, world: World, boat: OwnShip, a: Assignment, t: Task) -> RadioMessage | None:

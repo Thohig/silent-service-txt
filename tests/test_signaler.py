@@ -300,3 +300,34 @@ def test_the_phrases(typ):
     assert phrases.PHRASES[typ](d)
     ru = phrases.RU_PHRASES[typ](d)
     assert ru and not any(ch.isascii() and ch.isalpha() for ch in ru)
+
+
+def test_at_night_the_advice_says_only_what_the_lookout_sees():
+    """Granskningens fynd 1: utkiken ser bara lanternor. Inget råd ur sanningen, men anropet går, och svaret ger namnet."""
+    sea, (g, o), th, (mine, theirs) = _surfaced(clock=MIDNIGHT)
+    d = _desig(g, o)
+    _run((g, o), 60)
+    assert g.knowledge.track(d).classification == "ytfartyg"
+    assert not any(r.type == "bridge.suggest.lamp" for r in mine) and not any("atomubåt" in r.text for r in mine)
+    g.command(f"signalera {d}")
+    _run((g, o), 25)
+    assert any(r.type == "bridge.lamp.answer" for r in mine) and g.knowledge.track(d).comrade == boat_name(o.boat.id)
+
+
+def test_at_night_the_staffs_position_gives_the_advice_and_yes_works():
+    sea, (g, o), th, (mine, theirs) = _surfaced(clock=MIDNIGHT)
+    from sim.events import PositionReported
+    d, name, s = _desig(g, o), boat_name(o.boat.id), o.boat.state
+    g.knowledge.friendly_boats.append(name)
+    g.bus.publish(PositionReported(g.now, name, s.x + 1.0, s.y, 1.0, g.now, "order"))
+    for _ in range(60):
+        _run((g, o), 1)
+        if (a := g.active_suggestion()) is not None and a[0] == f"signalera {d}":
+            break
+    else:
+        raise AssertionError([r.text for r in mine])
+    said = next(r.text for r in mine if r.type == "bridge.suggest.lamp")
+    assert f"kan vara {name}" in said and "atomubåt" not in said
+    g.command("ja")
+    _run((g, o), 25)
+    assert any(r.type == "bridge.lamp.answer" for r in mine)

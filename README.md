@@ -85,7 +85,7 @@ watch a post, and in war also attack. Alone in a sea you can ask for one yoursel
 
 **Together:** when two of you are in a sea the staff may ask whether you will take a task together. The convoy (in war): one scouts,
 the other lies in its way. The diversion: one transmits and draws the enemy off while the other closes the target. The watch: two
-halves of a barrier. Answer `staben ja` or `staben nej` within ten minutes; a no gives each of you an ordinary task. When players are
+halves of a barrier. Answer `staben ja` or `staben nej` within ten minutes (when the staff has two questions at once: `staben ja om uppdraget`); a no gives each of you an ordinary task. When players are
 missing one of the staff's boats takes the other part, and if the other captain leaves you are told and can finish alone. In the
 Norwegian Sea you can also train against each other: the torpedo room loads practice torpedoes, and one that passes under the
 other's hull decides the exercise without harm.

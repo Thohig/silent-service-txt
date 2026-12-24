@@ -8,7 +8,7 @@ import { el } from "../dom";
 import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import type { Klickorder } from "./instrumentorder";
-import { fragan, svarsknappar } from "./signalknappar";
+import { type Fragor, fragan, svarsknappar } from "./signalknappar";
 import { fast, type Grupp, Knappar, RAPPORT } from "./knappar";
 import { lagesrader } from "./oversikt";
 import { iVarlden, VARLDSKARTAN } from "./varldskarta";
@@ -56,7 +56,7 @@ export class Skrivbord {
   private sjokort: HTMLButtonElement;
   private folj: string | null = null;
   private varlden = false;
-  private fraga = false;
+  private fraga: Fragor = { uppdraget: false, omplaceringen: false };
   private har: string | undefined;             // havet vi är i
   private nyckel = "";
 

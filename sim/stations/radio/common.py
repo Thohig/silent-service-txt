@@ -83,8 +83,22 @@ class RequestMove(Order):
 
 @dataclass(frozen=True)
 class StaffAnswer(Order):
-    """Svaret på stabens fråga om en omplacering (A4). Egna ord, så att ett `ja` till besättningen aldrig blir en röst."""
+    """Svaret på stabens fråga (A4, KM2). Egna ord, så att ett `ja` till besättningen aldrig blir en röst. Utan namn på frågan gäller det den
+    enda som väntar (`MovesMixin.resolve`); väntar båda frågar radion vilken."""
     yes: bool
+
+
+@dataclass(frozen=True)
+class CoopAnswer(StaffAnswer):
+    """Svaret om det gemensamma uppdraget. En egen order: en röst avgör aldrig förslaget om uppdraget (`Game.suggestion_redundant`)."""
+
+
+@dataclass(frozen=True)
+class MoveAnswer(StaffAnswer):
+    """Rösten om en omplacering."""
+
+
+ANSWERS = {None: StaffAnswer, "uppdraget": CoopAnswer, "omplaceringen": MoveAnswer}      # stabens frågor, som svaret namnger dem
 
 
 @dataclass(frozen=True)

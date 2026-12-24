@@ -459,7 +459,7 @@ class BridgeWatch(LampMixin, Station):
                                   kind="contact", quality=range_quality(r_meas, r_sig))
             if v.kind == "merchant" and sil:
                 self.game.station(OfficerStation).see_flag(v, desig, bearing, r)
-        self._lamp_sighted(desig, v.kind, r_meas)
+        self._lamp_sighted(desig, kind, bearing, r_meas)          # det utkiken ser, aldrig `v.kind`
         warship = kind in ("destroyer", "patrol")
         if warship and sil and abs(aob) <= CLOSING_AOB and speed >= CLOSING_KN:
             if self._call_out(f"closing{v.id}"):
