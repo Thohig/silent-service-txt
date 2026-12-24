@@ -1141,10 +1141,22 @@ gång på omkring sex timmar. Först krävdes 8 nm och 2 timmar och bara rapport
 **En ensam kapten med tre medbåtar** (granskningen, `krislaget timmar=8 kaptener=1 medbatar=3 frön=9-12` och `13-16`, 768 timmar hav per rad): 10 lägesbilder, varav
 kaptenen hann höra 4: Norska havet 6 (4 hörda), Karibien 4 (ingen hörd), ingen i Barents och Clyde. Inget krig ur fred eller kris och 1 ⇒ 1 förlorad båt.
 
-**Gränserna är inte det som håller igen.** `krislaget.py` sparar lägena i alla rapporter (`reported`), och med dem räknas bilderna om med andra gränser (frön 13–16,
-48 spel): 15 nm och 4 h som nu ger bilder i 5 spel, 20 nm och 6 h i alla hav 5, 30 nm och 8 h 6. Bara 30 av 270 rapporter hade med något som kan vara
-fiendens, 0 av 40 i Barents och 2 av 76 i Clyde. Vidare gränser slår alltså mest ihop det som inte hör ihop, och de står kvar. En kapten som rapporterar det han
-har i plottet ger fler bilder än ja-boten; hur många är inte mätt.
+**Sex kaptener efter granskningen** (`krislaget timmar=8 frön=9-12`, 384 timmar hav per rad): 4 lägesbilder (Norska havet 1, Karibien 3), hörda 16 gånger ombord.
+Inget krig ur fred eller kris och 8 ⇒ 8 förlorade båtar, alla i Clyde i krig. Bevis: 31 lugnande i Karibien, 4 skärpande i Clyde, inga i Norska havet och Barents.
+
+**Mest är det rapporterna som håller igen, inte gränserna.** `krislaget.py` sparar lägena i alla rapporter (`reported`), och med dem räknas bilderna om med andra
+gränser. Spel av 48 med minst en bild:
+
+| gränser | en kapten och tre medbåtar (frön 13–16) | sex kaptener (frön 9–12) |
+|---|---|---|
+| 15 nm, 4 h (gäller) | 5 | 4 |
+| 20 nm, 6 h, också i de små haven | 5 | 7 |
+| 25 nm, 6 h, också i de små haven | 6 | 9 |
+| 30 nm, 8 h, också i de små haven | 6 | 9 |
+
+Bara 30 av 270 rapporter med en kapten och 43 av 358 med sex hade med något som kan vara fiendens; i Barents 1 av 138 och i Clyde 5 av 156. Ingen av gränserna ger en
+bild där. Med 25 nm och 6 h är ett område nästan hela havet och bygger på upp till sex timmar gamla rapporter, så de står kvar. En kapten som rapporterar det han har i plottet ger fler bilder än
+ja-boten; hur många är inte mätt.
 
 ## Siffrorna
 

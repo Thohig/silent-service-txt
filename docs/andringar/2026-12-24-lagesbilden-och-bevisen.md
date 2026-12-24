@@ -14,5 +14,5 @@
   fred kunde ge ett tidigare krig: nu stryker de skott bara i krisen, aldrig ett som pågår, och växer ett struket räknas det igen. Kortet har högst tre områden,
   och klockslaget får plats på telefonen.
 - **Mätt:** `kalibrering/krislaget.py`. Kriget kommer inte oftare eller tidigare i någon av raderna (200 världar var, också frö mot frö), och förlusterna är
-  oförändrade inom slumpen. Lägesbilden är sällsynt med botar: 11 på 768 timmar hav med sex kaptener och 10 med en kapten och tre medbåtar, ingen i Barents och
-  Clyde. Det beror på att få rapporter har en fiende med, inte på gränserna. Scenarierna är oförändrade (fingeravtrycket).
+  oförändrade inom slumpen. Lägesbilden är sällsynt med botar: 15 på 1 152 timmar hav med sex kaptener och 10 på 768 med en kapten och tre medbåtar,
+  ingen i Barents och Clyde. Det beror mest på att få rapporter har en fiende med. Scenarierna är oförändrade (fingeravtrycket).
