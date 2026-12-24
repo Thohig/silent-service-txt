@@ -8,6 +8,7 @@ import { el } from "../dom";
 import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import type { Klickorder } from "./instrumentorder";
+import { fragan, svarsknappar } from "./signalknappar";
 import { fast, type Grupp, Knappar, RAPPORT } from "./knappar";
 import { lagesrader } from "./oversikt";
 import { iVarlden, VARLDSKARTAN } from "./varldskarta";
@@ -55,6 +56,7 @@ export class Skrivbord {
   private sjokort: HTMLButtonElement;
   private folj: string | null = null;
   private varlden = false;
+  private fraga = false;
   private har: string | undefined;             // havet vi är i
   private nyckel = "";
 
@@ -78,7 +80,7 @@ export class Skrivbord {
         d(2, "ring-alltid", B.ring_alltid, "ring alltid", "varje kontakt"), d(2, "ring-orlog", B.ring_orlog, "ring örlog", "örlogsfartyg"),
         d(2, "ring-fara", B.ring_fara, "ring fara", "bara fara")] },
       { namn: B.grupper.staben, knappar: [
-        RAPPORT, fast("uppdrag", B.uppdrag, "begär uppdrag", { skal: RAPPORT.skal!, visas: () => this.varlden }),
+        ...svarsknappar(() => this.fraga), RAPPORT, fast("uppdrag", B.uppdrag, "begär uppdrag", { skal: RAPPORT.skal!, visas: () => this.varlden }),
         ...B.haven.map(([nyckel, ord, order]) => fast(`hav-${nyckel}`, ord!, `begär ${order}`,
           { skal: RAPPORT.skal!, visas: () => this.varlden && this.har !== nyckel }))] },
     ];
@@ -107,6 +109,7 @@ export class Skrivbord {
     this.s = s;
     this.folj = foljbar(spel);
     this.varlden = iVarlden(spel);
+    this.fraga = fragan(spel);
     this.har = spel.vyer.world_map?.area;
     this.kartan.hidden = !this.varlden;
     this.sjokort.hidden = spel.overfart !== null;           // havet han lämnade syns inte mer

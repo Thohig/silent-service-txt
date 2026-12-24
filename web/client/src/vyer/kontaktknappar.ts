@@ -7,6 +7,7 @@ import { el } from "../dom";
 import type { Spel } from "../spel";
 import type { Klickorder } from "./instrumentorder";
 import { fast, type Grupp, type Knapp, Knappar, periskopet } from "./knappar";
+import { lampknappar } from "./signalknappar";
 
 /** Varför navigatören inte kan ta oss till skjutläge, när klienten vet det säkert. Ett fartyg i en konvoj går att anfalla
  *  utan egen lösning (konvojens baskurs), och klienten vet inte vilka som hör till en: med flera kontakter i plottet
@@ -22,6 +23,7 @@ export class Kontaktknappar {
   private knappar: Knappar;
   private rad: ContactRow | null = null;
   private alla: readonly ContactRow[] = [];
+  private uppe = false;
 
   constructor(vag: Klickorder, kolumner: number | null) {
     const s = () => this.rad?.designation ?? "";
@@ -37,7 +39,8 @@ export class Kontaktknappar {
       om("folj", "Följ", "följ ", (_, r) => (r.held ? null : `vi har tappat ${r.designation} och har ingen bäring att följa`)),
       om("skjutlage", "Skjutläge", "anfall ", (_, r) => utanSkjutlage(r, this.alla)),
     ] };
-    this.knappar = new Knappar(vag, true, [grupp]);
+    const lampan: Grupp = { namn: "Signallampan", knappar: lampknappar(() => this.rad, () => this.uppe) };
+    this.knappar = new Knappar(vag, true, [grupp, lampan]);
     if (kolumner === null) {
       this.el = this.knappar.el;
       return;
@@ -61,6 +64,7 @@ export class Kontaktknappar {
     if (rad?.designation !== this.rad?.designation) this.knappar.lamna();
     this.rad = rad;
     this.alla = alla;
+    this.uppe = spel?.vyer.status?.bridge === "manned";
     if (rad && spel) this.knappar.visa(spel);
   }
 }

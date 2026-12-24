@@ -110,7 +110,7 @@ describe("orderna", () => {
     const s = spela([k("S-3")]);
     s.skarm.orderrad.input.value = "fart";
     s.rad("S-3").click();
-    expect([...s.ute()!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Lösning", "Periskop", "Följ", "Skjutläge"]);
+    expect([...s.ute()!.querySelectorAll("button")].filter((b) => !b.closest("[hidden]")).map((b) => b.textContent)).toEqual(["Lösning", "Periskop", "Följ", "Skjutläge"]);
     for (const id of ["losning", "se", "folj", "skjutlage"]) s.knapp(id).click();
     expect(s.order).toEqual(["S-3", "periskop S-3", "följ S-3", "anfall S-3"]);
     expect(s.skarm.logg.rader.filter((r) => r.includes("Kapten:"))).toHaveLength(4);

@@ -11,6 +11,7 @@ import type { Spel } from "../spel";
 import { rumFor } from "./batremsa";
 import type { Klickorder } from "./instrumentorder";
 import { DRIFT, fast, type Knapp, Knappar, RAPPORT } from "./knappar";
+import { Signalknappar } from "./signalknappar";
 import { matare, rorstall } from "./systemtavla";
 
 const G = ORD.central.order;
@@ -39,6 +40,8 @@ export class Rumsknappar {
   readonly el = el("div", "rumsknappar");
   private rum: Record<string, Knappar>;
   private sv: SystemsView | null = null;
+  /** I radiohytten, i världen: svaret till staben och signalerna (KM2, KM3). */
+  private signaler: Signalknappar;
 
   constructor(vag: Klickorder) {
     const radion = (skal: (s: StatusSnapshot) => string | null) => (s: StatusSnapshot) => (this.radionTrasig ? "radion är skadad" : skal(s));
@@ -64,6 +67,9 @@ export class Rumsknappar {
     ];
     this.rum = Object.fromEntries(rum.map(([k, namn, knappar]) => [k, new Knappar(vag, true, [{ namn, knappar }])]));
     for (const k of Object.values(this.rum)) this.el.append(k.el);
+    this.signaler = new Signalknappar(vag);
+    this.signaler.el.hidden = true;
+    this.el.append(this.signaler.el);
     this.el.hidden = true;
   }
 
@@ -96,10 +102,16 @@ export class Rumsknappar {
       k.el.hidden = k !== har;
     }
     har?.visa(spel);
+    if (har !== null && har === this.rum["radiohytt"]) this.signaler.visa(spel);
+    else {
+      this.signaler.lamna();
+      this.signaler.el.hidden = true;
+    }
     return har !== null;
   }
 
   lamna(): void {
     for (const k of Object.values(this.rum)) k.lamna();
+    this.signaler.lamna();
   }
 }
