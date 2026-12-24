@@ -228,7 +228,7 @@ class AnswerMixin:
     def _nobody(self, world: World, boat: OwnShip, report: int, s: Sighting) -> None:
         """Ingen båt går till målet. Beskedet väntar till nästa steg: bevisen (`bevis.py`) läser rapporten efter det här, och går före."""
         a = self.assignment(boat)
-        if self._sent_kind(s) is None or a.recalled or a.quiet_t == world.time or self._told_quiet(a) or self._just_sent(world, boat):
+        if self._sent_kind(s) is None or a.recalled or a.recall_queued or a.quiet_t == world.time or self._told_quiet(a) or self._just_sent(world, boat):
             return
         if any(f.boat == boat.id and f.result in ("", NOBODY) and f.state in ("ingen", "slut") and (
                 world.time - f.t < SEND_EVERY_S or world.time - f.t < SENT_MAX_S and (same(f.seen, s) or s.designation and f.seen.designation == s.designation))
@@ -247,7 +247,7 @@ class AnswerMixin:
             self.followups.remove(f)            # inget sades: som om det aldrig varit på väg
             return
         self._close(world, f, NOBODY)
-        if self._at_sea(world, f.boat) and not a.recalled:
+        if self._at_sea(world, f.boat) and not a.recalled and not a.recall_queued:
             note(world, f.boat, f.report, NOBODY)
             a.queue.append(FollowWord(f"FRÅN HUVUDSTABEN. ER RAPPORT NR {f.report} OM {THE[f.seen.what]} ÄR LÄST. "
                                       "INGEN ANNAN BÅT I NÄRHETEN KAN GÅ DIT."))

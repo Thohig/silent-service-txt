@@ -274,6 +274,15 @@ def test_nobody_goes_and_the_reporter_is_told_once():
     assert sum(v == svaret.NOBODY for v in w.mission["foljder"][g.boat.id].values()) == 1
 
 
+def test_a_boat_called_home_hears_nothing_about_who_could_go():
+    """Hemkallelsen ligger i kön: beskedet om rapporten kom annars efter den."""
+    sea, games, th, at, r = _staffed()
+    w, g = sea.world, games[0]
+    th.assignment(g.boat).recall_queued = True
+    _step(th, w)
+    assert not any("INGEN ANNAN BÅT" in getattr(i, "text", "") for i in th.assignment(g.boat).queue)
+
+
 def test_the_word_that_nobody_goes_comes_last():
     """Har rapporten fått en annan följd i samma steg (bevisen, `bevis.py`) sägs inget om båtarna."""
     sea, games, th, at, r = _staffed()
