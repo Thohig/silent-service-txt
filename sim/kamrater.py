@@ -3,7 +3,8 @@ Medbåtarna (`medbatar.py`) är ingens kamrater: de är aldrig en nyhet och stå
 
 Tre sorters bragder (`Deed`): ett sänkt fiendefartyg, ett löst uppdrag, och en båt som inte hörs av. Staben vet bara det den kan veta:
 en sänkning och ett löst uppdrag när båten själv har rapporterat efteråt, och en förlorad båt först när den varit tyst i
-`SILENT_S`. Lobbyn för bragderna vidare till de andra haven (`server/varldslaget.py`, händelsen `kamrat`), där de bara är namnet,
+`SILENT_S`. Ett undantag, med avsikt: signalerar man till en sänkt båt (`signaler.py`), eller har ett gemensamt uppdrag med den
+(`samarbete.py`), säger staben genast att den inte nås, så att kaptenen inte väntar på ett svar som aldrig kommer. Lobbyn för bragderna vidare till de andra haven (`server/varldslaget.py`, händelsen `kamrat`), där de bara är namnet,
 havet och vad det gällde: aldrig ett läge, aldrig vem kaptenen är. Telegrammet samlar allt nytt, högst ett per tillfälle
 (`GAP_S`) och `PER_DAY` per dygn. I slutrapporten för epoken står vad varje båt bidrog med (`contributions`).
 """
