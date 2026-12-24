@@ -254,6 +254,10 @@ class BafflesMixin:
             return True
         return any(r.kind == "suggest" and r.data.get("order") == order for r in g.queue.queued())
 
+    def turn_pending(self) -> bool:
+        """Har sonar nyss bett om lyssningsgiren, och har kaptenen inte svarat? Då väntar plottet med sitt ben."""
+        return self._clear_pending() and self.now - self._clear_asked_t < ONE_TURN_S
+
     def _navigator(self):
         from .navigation import NavigationStation
         try:

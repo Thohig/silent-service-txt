@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 
-from orakel import HavsOrakel, Orakel, truth_ids  # noqa: E402
+from orakel import SLOW_S, HavsOrakel, Orakel, truth_ids  # noqa: E402
 from sim.events import ReportDelivered
 from sim.game import Game  # noqa: E402
 from sim.reports import Quality, Report  # noqa: E402
@@ -84,6 +84,22 @@ def test_text_checks():
     _deliver(g, "system.text", {"text": "Avstånd 2.5 nm, kurs 45 och None"})
     kinds = [a[2] for a in o.larm if a[0] == "text"]
     assert any("None" in k for k in kinds) and any("punktdecimal" in k for k in kinds)
+
+
+def test_only_a_low_speed_the_crew_asked_for_is_flagged():
+    """Kaptenens egen "fart 3", 30 s före sonars råd om fart 4 (karibien stavfel frö 1), är hans; följer han rådet är farten besättningens."""
+    for own, order, flagged in ((3, None, False), (4, None, False), (None, 3, False), (None, 4, True)):
+        g, o = _game()
+        st = g.boat.state
+        st.depth = st.ordered_depth = 60.0
+        st.order_speed(own or 10)
+        _deliver(g, "sonar.suggest.clear_baffles", {"minutes": 11, "course": 65, "speed": 4, "order": "kurs 065, fart 4"}, kind="suggest", role="sonar")
+        if order:
+            st.order_speed(order)
+        for _ in range(SLOW_S // 60 + 3):
+            g.world.time += 60 - g.now % 60
+            o.tick()
+        assert ("låg_fart_kvar" in [a[0] for a in o.larm]) is flagged, (own, order)
 
 
 # ---------------------------------------------------------------------- haven (VK1)

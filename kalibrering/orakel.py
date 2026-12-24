@@ -85,7 +85,7 @@ class Orakel:
         self.said: dict[tuple[str, str], list[int]] = {}
         self.slow_since: int | None = None              # när perioden av låg fart började (larmets nyckel)
         self.slow_rest = 0                              # tiden i vila under perioden (`varldsorakel.py`), räknas inte
-        self.slow_suggested_t = -10**9
+        self.slow_suggested = (-10**9, 0, 0.0)          # rådet om en tillfällig låg fart: (när, farten, den beordrade farten då)
         self.neutral_warn_t = -10**9
         self.sunk_seen: set[str] = set()
         self.grounded = False
@@ -142,7 +142,7 @@ class Orakel:
         if r.kind == "suggest" and r.data.get("order") and r.type not in NAG_OK:
             m = re.search(r"\bfart (\d+)", r.data["order"])
             if m and int(m.group(1)) <= SLOW_KN and r.type in TEMP_SLOW:
-                self.slow_suggested_t = g.now
+                self.slow_suggested = (g.now, int(m.group(1)), g.boat.state.ordered_speed)
             ts = [t for t in self.suggested.get(r.data["order"], []) if g.now - t <= NAG_S] + [g.now]
             self.suggested[r.data["order"]] = ts
             if len(ts) >= NAG_N and not self._may_nag(r.type, r.data["order"]):
@@ -217,8 +217,8 @@ class Orakel:
         busy = g.knowledge.hunted(g.now) or nav.steer is not None or nav.vak is not None or \
             g.boat.sys.propulsion == "electric" or o.depth < 1
         if 0 < o.ordered_speed <= SLOW_KN and not busy and \
-                (self.slow_since is not None or g.now - self.slow_suggested_t <= 180):
-            # bara en låg fart som besättningen föreslog (i Kuba går vi 3 kn från start)
+                (self.slow_since is not None or self._slowed_by_advice(o)):
+            # bara en låg fart som besättningen föreslog (i Kuba går vi 3 kn från start), inte kaptenens egen
             self.slow_since = self.slow_since if self.slow_since is not None else g.now
             slow = g.now - self.slow_since - self.slow_rest
             if slow >= SLOW_S:
@@ -227,6 +227,11 @@ class Orakel:
                           once_key=str(self.slow_since))
         else:
             self.slow_since, self.slow_rest = None, 0
+
+    def _slowed_by_advice(self, o) -> bool:
+        """Kommer den låga farten av rådet? Kaptenens egen "fart 3", 30 s före sonars råd om fart 4, är hans (karibien stavfel frö 1)."""
+        t, kn, before = self.slow_suggested
+        return self.g.now - t <= 180 and before > SLOW_KN and round(o.ordered_speed) == kn
 
 
 # ---------------------------------------------------------------------- haven (VK1)
