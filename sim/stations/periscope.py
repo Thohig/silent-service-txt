@@ -686,7 +686,7 @@ class PeriscopeWatch(Station):
                                        "power": opt.key},
                                       kind="contact", quality=Quality.GOD)
             if v.kind == PHOTO_TARGET_KIND:
-                self.game.station(OfficerStation)._suggest_photo()
+                self.game.station(OfficerStation)._suggest_photo(r_meas)
             elif v.kind == "merchant" and sil:
                 self.game.station(OfficerStation).see_flag(v, desig_, bearing, r)
         if kind == "destroyer" and r_meas < CLOSE_NM and (d := self.down_depth(100)) is not None:

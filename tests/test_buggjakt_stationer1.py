@@ -108,7 +108,7 @@ def test_photo_without_fog_still_good_and_no_suggestion_in_fog():
     done = [x for x in said if x.type == "off.photo.done"]
     assert done and done[0].quality == Quality.GOD
     g, said = _strait(fog=0.3)
-    g.station(OfficerStation)._suggest_photo()
+    g.station(OfficerStation)._suggest_photo(0.8)
     for _ in range(5):
         g.tick()
     assert not any(x.type == "off.suggest.photo" for x in said)

@@ -801,8 +801,9 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
                 self.now - self._periscope().last_look_t >= PHOTO_LOOK_S:
             self.suggest("photo_look", "off.suggest.photo_look", d, order="periskop", cooldown=300, level=Level.MISSION)
 
-    def _suggest_photo(self) -> None:
-        """Efter ett periskopsvep: ankarplatsen nära nog för en bättre bild än vi har."""
+    def _suggest_photo(self, seen_nm: float) -> None:
+        """Efter ett periskopsvep: ankarplatsen nära nog för en bättre bild än vi har. seen_nm: avståndet periskopet mätte,
+        det enda kaptenen får höra (vad kameran ser avgörs av det sanna)."""
         world = self.world
         targets = self._photo_targets()
         if not targets:
@@ -815,7 +816,7 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
             best = None                 # en ny uppgift i världen vill ha sina egna bilder (9.3)
         if q is None or (best is not None and q <= best):
             return
-        self.suggest("photo", "off.suggest.photo", {"range": r, "quality": q.label},
+        self.suggest("photo", "off.suggest.photo", {"range": seen_nm, "quality": q.label},
                      order="foto", cooldown=300, quality=q, level=Level.MISSION)
 
     def _esm_air(self) -> None:

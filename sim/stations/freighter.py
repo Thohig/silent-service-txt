@@ -160,7 +160,10 @@ class FreighterMixin:
         d = sonar.designate(v.id)
         ship = soviet_name(soviet_ai(world, v)) if q >= Quality.SAKER and not other else ""
         if not other:
-            plot_type(self, d, norm360(world.true_bearing(v, boat=self.own)), SOVIET, True, True)
+            b = world.true_bearing(v, boat=self.own)
+            if self.game.knowledge.track(d) is None:        # fotot utan en titt före: bäringen genom okularet, inte den sanna
+                b += self.rng.gauss(0, 1.0)
+            plot_type(self, d, norm360(b), SOVIET, True, True)
             world.mission.setdefault("ship_photos", []).append({"t": self.now, "q": int(q), "boat": self.own.id, "id": v.id})
             self.game.bus.publish(PhotoTaken(self.now, q, d, ship))
         elif d not in self._other_flags:

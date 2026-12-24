@@ -477,11 +477,11 @@ def test_a_new_photo_task_wants_new_pictures():
     off._photo_quality = lambda r: Quality.GOD
     off.suggest = lambda key, *a, **kw: asked.append(key)
     g.bus.publish(PhotoTaken(g.now, Quality.SAKER, "ankarplatsen"))
-    off._suggest_photo()
+    off._suggest_photo(0.8)
     assert not asked
     g.world.time += 10
     g.bus.publish(TasksOrdered(g.now, ("foto",), "test"))
-    off._suggest_photo()
+    off._suggest_photo(0.8)
     assert asked == ["photo"]
 
 

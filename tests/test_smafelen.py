@@ -1,0 +1,82 @@
+"""Småfelen till utläggning 9 (SF2, `docs/uppdrag/smafelen.md`): ett prov per rättelse ur granskningen av helheten."""
+import math
+import random
+
+import pytest
+
+from sim.entities import Vessel
+from sim.events import BearingObserved, ContactDetected, ReportDelivered
+from sim.game import Game
+from sim.scenario import build_scenario
+from sim.ship import ShipState
+
+
+def _game(key="kuba", seed=1):
+    """Ett spel där scenariots egna fartyg ligger långt borta och stilla (inga fiender kvar vore slutet)."""
+    g = Game(build_scenario(key, random.Random(seed)), seed=seed, warm_up=False)
+    for n, v in enumerate(g.world.contacts):
+        v.state.x, v.state.y, v.state.speed, v.state.ordered_speed = 400.0 + n, 400.0, 0.0, 0.0
+    g.world.ais[:] = []
+    g.world.spawners[:] = []
+    return g
+
+
+def _ship(g, kind, bearing, nm, id_="FZ1", speed=0.0):
+    o = g.boat.state
+    x, y = o.x + nm * math.sin(math.radians(bearing)), o.y + nm * math.cos(math.radians(bearing))
+    v = Vessel(id_, kind, ShipState(x=x, y=y, course=100, speed=speed, ordered_speed=speed, ordered_course=100))
+    g.world.contacts.append(v)
+    return v
+
+
+def _listen(g, cls):
+    out = []
+    g.bus.subscribe(cls, out.append)
+    return out
+
+
+# ------------------------------------------------------------------ L11: inget sant tal når kaptenen
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_a_new_echo_gives_the_plot_the_measured_bearing(seed):
+    g = _game(seed=seed)
+    g.boat.state.depth = g.boat.state.ordered_depth = 40
+    v = _ship(g, "destroyer", 37.0, 1.4)
+    found, seen = _listen(g, ContactDetected), _listen(g, BearingObserved)
+    true = g.world.true_bearing(v, boat=g.boat)
+    g.command("aktiv")
+    echo = next(e.obs for e in seen if e.obs.source == "aktiv")
+    assert [e.bearing for e in found if e.designation == echo.designation] == [echo.bearing]
+    assert echo.bearing != true
+
+
+def test_the_suggested_photo_says_the_distance_the_periscope_measured():
+    g = _game()
+    o = g.boat.state
+    o.depth = o.ordered_depth = 14
+    o.speed = o.ordered_speed = 0
+    g.world.env.clock_start = 12 * 3600
+    v = _ship(g, "moored", o.course, 0.8)
+    said = _listen(g, ReportDelivered)
+    true = g.world.true_range(v, boat=g.boat)
+    g.command("periskop")
+    for _ in range(90):
+        g.tick()
+    looked = [e.report.data["range"] for e in said if e.report.type == "off.periscope.contact"]
+    asked = [e.report.data["range"] for e in said if e.report.type == "off.suggest.photo"]
+    assert looked and asked[:1] == looked[:1]
+    assert abs(asked[0] - true) > 1e-3
+
+
+def test_a_photo_without_a_look_first_never_plots_the_true_bearing(monkeypatch):
+    from sim.stations.officer import OfficerStation
+    g = _game()
+    o = g.boat.state
+    o.depth = o.ordered_depth = 14
+    g.world.env.clock_start = 12 * 3600
+    v = _ship(g, "merchant", 20.0, 0.6)
+    monkeypatch.setattr("sim.stations.freighter.soviet_ai", lambda world, x: x)
+    monkeypatch.setattr("sim.stations.freighter.soviet_name", lambda ai: "Provet")
+    found = _listen(g, ContactDetected)
+    g.station(OfficerStation)._freighter_photo()
+    assert len(found) == 1 and found[0].bearing != g.world.true_bearing(v, boat=g.boat)
+    assert abs(found[0].bearing - 20.0) < 6

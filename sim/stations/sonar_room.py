@@ -712,13 +712,12 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                 continue
             r = world.true_range(v, boat=self.own)
             desig = self.sensor.designate(v.id)
-            if self.game.knowledge.tracks.get(desig) is None:
-                self.game.bus.publish(ContactDetected(self.now, desig, world.true_bearing(v, boat=self.own),
-                                                      "eko, okänd typ", Quality.DALIG))
             r_meas = max(0.05, r + rng.gauss(0, 0.02 * r + 0.02))
             obs = BearingObs(self.now, norm360(world.true_bearing(v, boat=self.own) + rng.gauss(0, 1.0)), 1.0,
                              own_xy[0], own_xy[1], o.course, se=se, designation=desig,
                              range_nm=r_meas, range_sigma=0.02 * r + 0.02, source="aktiv")
+            if self.game.knowledge.tracks.get(desig) is None:       # den mätta bäringen: plottet får aldrig den sanna
+                self.game.bus.publish(ContactDetected(self.now, desig, obs.bearing, "eko, okänd typ", Quality.DALIG))
             self.game.bus.publish(BearingObserved(self.now, obs))
             echoes.append({"designation": desig, "bearing": obs.bearing, "range": r_meas})
         if not echoes:
