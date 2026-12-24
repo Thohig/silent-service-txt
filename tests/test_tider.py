@@ -58,6 +58,14 @@ def test_a_slow_runner_does_not_make_its_tests_look_long():
     assert max(ratio) / min(ratio) < 1.05
 
 
+def test_a_part_that_fell_at_once_does_not_stop_the_plan():
+    """Minst hälften av en dels långsamma tester på 0,0 s (en trasig import): farten blev 0, och varje plan föll, också på main."""
+    bra = {f"t{k}": 10.0 for k in range(6)}
+    trasig = {f"t{k}": 0.0 if k < 4 else 10.0 for k in range(6)}
+    got = tider.merge([[bra], [bra], [trasig]])
+    assert set(got) == set(bra) and all(0 < s < 100 for s in got.values())
+
+
 def _collected(*args: str) -> list[str]:
     r = subprocess.run([sys.executable, "-m", "pytest", "-n0", "--slow", "--collect-only", "-q", *args],
                        cwd=ROOT, capture_output=True, text=True, check=True)
@@ -66,11 +74,9 @@ def _collected(*args: str) -> list[str]:
 
 @pytest.mark.slow
 def test_the_real_suite_is_split_with_every_test_once():
-    """Hela sviten genom conftest, med samma antal delar som `tester.yml`."""
-    import re
-    yml = (ROOT / ".github" / "workflows" / "tester.yml").read_text(encoding="utf-8")
-    parts = [int(x) for x in re.search(r"pytest:.*?del: \[([\d, ]+)\]", yml, re.S).group(1).split(",")]
-    assert parts == list(range(1, len(parts) + 1))
+    """Hela sviten genom conftest, med lika många delar som en hel svit (`urval.DELAR`)."""
+    import urval
+    parts = list(range(1, urval.DELAR + 1))
     every = _collected()
     assert len(every) == len(set(every)) > 2000
     split = [x for i in parts for x in _collected("--shard", f"{i}/{len(parts)}")]

@@ -442,18 +442,18 @@ def test_every_phrase_is_spoken_in_russian_without_latin():
 
 @pytest.mark.slow
 @pytest.mark.parametrize("seed", range(3))
-def test_only_yes_takes_the_boat_out_of_every_area(seed):
+@pytest.mark.parametrize("frm, to", tuple(O.LEGS), ids=[f"{a}-{b}" for a, b in O.LEGS])       # en väg var: 2–4 min i ett (tests/tider.py)
+def test_only_yes_takes_the_boat_out_of_every_area(frm, to, seed):
     """Med bara `ja` går båten till kanten och vidare, från alla områden (navigatörens och starpoms förslag räcker)."""
-    for (frm, to) in O.LEGS:
-        g, out = _ordered(AREAS[frm], to, seed + 1)
-        g.scenario.theatre.calendar.events.clear()
-        for _ in range(14 * 3600):
-            g.tick()
-            if g.over:
-                break
-            sug = g.active_suggestion()
-            if sug is not None and g.now - sug[2] >= 10:
-                g.command("ja")
-        o = g.world.boat_outcome(g.boat.id)
-        assert o is not None and o["outcome"] in ("transferred", "lost"), (frm, to, seed, _types(out)[-10:])
-        assert o["outcome"] == "transferred" or seed != 0, (frm, to)
+    g, out = _ordered(AREAS[frm], to, seed + 1)
+    g.scenario.theatre.calendar.events.clear()
+    for _ in range(14 * 3600):
+        g.tick()
+        if g.over:
+            break
+        sug = g.active_suggestion()
+        if sug is not None and g.now - sug[2] >= 10:
+            g.command("ja")
+    o = g.world.boat_outcome(g.boat.id)
+    assert o is not None and o["outcome"] in ("transferred", "lost"), (frm, to, seed, _types(out)[-10:])
+    assert o["outcome"] == "transferred" or seed != 0, (frm, to)

@@ -32,6 +32,8 @@ uv run python kalibrering/matning_ci.py haven [läge=snabbt]   # provköraren: b
 uv run python kalibrering/matning_ci.py [riktmärke] [timmar] [botar] [frön]  # varld.py i GitHub Actions, ett frö per jobb
 python3 docs/andringar/bygg.py                          # ändringsloggen ur småfilerna, efter en hopslagning (inte på en gren)
 uv run python tests/valj.py   # före varje commit: testerna ändringen behöver, valda ur git diff (--visa, --mot REF)
+uv run python tests/ci.py [fallna=<körning>|alla=1]   # testerna i Actions: det som ändrats, det som föll, eller utläggningens slutprov
+uv run python tests/ko.py [gren …]   # gemensam testkö: flera grenar i en svit, den skyldiga utpekad (visa: kön och svaren)
 uv run pytest -q              # snabba tester, parallellt (~18 s på 4 kärnor)
 uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 4 kärnor); större steg
 ```
@@ -482,8 +484,8 @@ vaktar, en pull request mot main ska ha dem inbyggda). De äldre posterna står 
   gång per commit i `.fingeravtryck/`) och de långsamma spelen bara om det skiljer sig, nätets tester, de ändrade
   testfilerna, och allt vid ändrade beroenden; bara dokumentation kör inget. `--slow` före större steg (nya
   system, kalibrering). Webben publiceras först när CI:s tester gått igenom (`pages.yml` efter `tester.yml`). GitHub Actions (`.github/workflows/tester.yml`) kör alla
-  testerna (`--slow`, i sex jobb med `--shard I/6`: delade efter uppmätt tid i `tests/tider.json`, de längsta först;
-  förnya den med `uv run python tests/tider.py [körning …]` när långa tester kommit till eller jobben drar isär, och dela
+  testerna (`--slow`, i sex jobb delade efter uppmätt tid; tiderna förnyas av sig själva ur de senaste körningarnas bevis, nattens
+  alltid med, och `tests/tider.json` är reserven; dela
   tester över ~2 min per frö om kraven går att dela) vid push till main, pull request, varje natt (03.00 UTC, main) och manuellt (`workflow_dispatch`); uv:s cache och
   Python cachas (`setup-uv`: `cache-dependency-glob: uv.lock`, `cache-python`); ändringar som
   bara rör `.md` och `docs/` kör inget. `.github/workflows/kalibrering.yml` kör `kontroll.py` mot baslinjen varje
@@ -501,15 +503,25 @@ vaktar, en pull request mot main ska ha dem inbyggda). De äldre posterna står 
   inbäddade repon (`matning_ci.split_untracked`). Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
   `matning.yml` kör bara mätningarna (testerna har sitt eget flöde, fingeravtrycket körs lokalt):
   Linux och Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
-- **Testerna i Actions så mycket som möjligt** (beslutat 2026-12-19): `uv run python tests/ci.py [namn=…] [alla=1]` gör en
-  commit av arbetsträdet på samma sätt, pushar den till `test/<namn>`, startar `tester.yml` på grenen
-  (`workflow_dispatch`: alla tester med `--slow`, klienten och e2e; proven per uppdrag i workern, `@uppdrag`, bara i
-  Chromium, där de delas på två jobb med `--shard`, i alla tre webbläsarna med `alla=1` som vid push till main, på
-  natten och inför en utläggning), väntar, skriver de jobb och tester som föll (samma väg som mätrapporten, jobbet `rapport`) och tar bort
-  grenen (`behåll=1`: den ligger kvar). `test/*` får pushas för det; Pages publicerar bara efter main. Lokalt körs bara det som måste köras på
+- **Testerna i Actions så mycket som möjligt** (beslutat 2026-12-19): `uv run python tests/ci.py` gör en
+  commit av arbetsträdet på samma sätt, pushar den till `test/<din gren>-<arbetsträdets fyra tecken>` (eller `namn=`), startar `tester.yml`, väntar, skriver vad som
+  hoppades över och de jobb och tester som föll (samma väg som mätrapporten, jobbet `rapport`) och tar bort
+  grenen (`behåll=1`: den ligger kvar). Samma arbetsträd och gren igen avbryter den gamla körningen. `test/*` får pushas för det; Pages publicerar bara
+  efter main. Lokalt körs bara det som måste köras på
   Macen: fingeravtrycket (`kalibrering/fingeravtryck.py` eller `tests/valj.py`, som också kör de snabba testerna)
   och `kontroll.py`; de långsamma testerna och klientens tester går i Actions. Före commit: fingeravtrycket lokalt och
   `tests/ci.py` gröna.
+  - **Bara det som behövs** (TK3, `tests/urval.py`): ett test hoppas över när ett bevis från de tre senaste dygnen har det grönt med samma kod,
+    data och beroenden (`tests/beroenden.py`: importerna ur källan, filerna det läste när det kördes). Startar det en process är beroendet
+    oklart, och då körs det alltid. `hela=1` kör allt. `fallna=<körning>` kör bara det som inte var grönt där och är **ingen hel svit**: kör
+    `tests/ci.py` utan den före commiten.
+  - **Allt körs alltid** vid push till main, på pull requests, på natten och i utläggningens slutprov (`alla=1`, uppdragen i alla tre
+    webbläsarna). `urval.far_valja` är enda platsen för regeln, och jobbet `bevis` prövar den en gång till: rött om något hoppats över där,
+    om ett test varken körts eller hoppats över med rätta, eller om en del saknas. Ändra den aldrig utan `tests/test_urval.py`.
+  - **Flera grenar** (TK2, `tests/ko.py`): kön på grenen `test/ko` slår ihop grenarna som väntar och kör en svit; faller den delas gruppen och
+    bara det som föll körs om, tills den skyldiga är funnen. Vad som händer när en session dör står i filen.
+  - **Utläggningen går först:** `ci.py` och `ko.py` väntar på en push till main och ett slutprov, och viker om dess jobb står kvar i kö. Kontot har
+    högst 20 jobb samtidigt (GitHubs Free, mätt 2026-12-24), och en hel svit är 14.
 - Bildjämförelsen av klienten (`web/client/bilder/`, `web/README.md`): `npm run bilder` i `web/client` (också `tests/valj.py`
   när klientens utseende ändrats) jämför menyn och varje vy med referensbilderna och skriver en rapport med före, efter
   och skillnad; efter en medveten ändring `npm run bilder:uppdatera` och referenserna med i commiten.
