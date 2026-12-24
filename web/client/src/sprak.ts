@@ -9,7 +9,7 @@ export type Klientsprak = "sv" | "en";
 /** Engelskan för alla: den enda brytaren. Falskt: engelskan syns bara med `?sprak=en` i adressen, och utan flaggan är allt
  *  svenskt och menyn har ingen rad för språket. Sant: engelska för alla utom den vars webbläsare är på svenska, norska eller
  *  danska, och raden i menyn för alla. */
-export const ENGELSKAN_FOR_ALLA = false;
+export const ENGELSKAN_FOR_ALLA = true;
 
 /** Spelarens eget val, i localStorage. */
 export const SPRAK_NYCKEL = "k114.sprak";
