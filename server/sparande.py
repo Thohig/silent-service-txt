@@ -377,12 +377,14 @@ class Store:
 
     def read_fall(self) -> dict | None:
         """{hav: spelsekunden då klockan föll, i_rad: hur många gånger i rad, fore: bara kopior från före den verkliga tiden duger,
-        inlasning: havet hängde medan det lästes in, provar: kopian (när den togs) som läses in just nu, eller None}."""
+        hangt, hangt_fore: detsamma för gångerna havet hängde medan det lästes in, provar: kopian (när den togs) som läses in just nu,
+        eller None}."""
         try:
             f = json.loads(self.fall_path.read_text())
             trying = f.get("provar")
             return {"hav": int(f["hav"]), "i_rad": int(f["i_rad"]), "fore": float(f["fore"]),
-                    "inlasning": bool(f.get("inlasning")), "provar": None if trying is None else float(trying)}
+                    "hangt": int(f.get("hangt") or 0), "hangt_fore": float(f.get("hangt_fore") or f["fore"]),
+                    "provar": None if trying is None else float(trying)}
         except (*READ_ERRORS, TypeError, KeyError, AttributeError):
             return None
 

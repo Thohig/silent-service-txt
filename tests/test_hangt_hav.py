@@ -209,7 +209,7 @@ def test_the_process_that_is_killed_leaves_a_fall_unless_the_computer_was_slow(t
             await p._watch()
         assert p.proc.killed == 1
         fall = omrade.sparande.Store(p.path, "nord3").read_fall()
-        assert fall is None if slow else (fall["i_rad"], fall["hav"], fall["inlasning"]) == (1, 700 if loaded else 0, not loaded)
+        assert fall is None if slow else (fall["i_rad"], fall["hangt"], fall["hav"]) == ((1, 0, 700) if loaded else (0, 1, 0))
     asyncio.run(go())
 
 

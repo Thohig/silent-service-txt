@@ -303,7 +303,9 @@ slutade. Haven talar aldrig med varandra:
   **Ett fel som hänger klockan räknas likadant:** lobbyn skriver minnet när den dödar processen (`AreaProcess._note_hang`), med havets tid som
   processen sade den senast (ramen `g`, var 30:e spelsekund). Hänger havet medan det läses in (`LOAD_HUNG_S`) två gånger i rad läses filen
   inte igen: båtarna tas ur platserna i den och ur `lage.json`, och den som kommit in efter kopian får en ny båt. Hänger också en kopia tas
-  en äldre nästa gång (`provar` i minnet). Gick havet att läsa in efter ett enda sådant glöms det. Det som inte är ett fel i havet räknas
+  en äldre nästa gång (`provar` i minnet). Inläsningen räknas för sig (`hangt`): en enda långsam läggs aldrig ihop med att klockan föll,
+  hur nära i havets tid det än är (den står still medan havet ligger stängt), och går havet sedan att läsa in glöms den, men inte klockans
+  fall. Är havets tid slut (utan den gemensamma världen) börjar den nya epoken direkt i stället. Det som inte är ett fel i havet räknas
   inte: tog lobbyns egna varv mer än 1,5 gånger så lång tid under tystnaden (`SLOW_LAP`: en långsam dator, eller ett viloläge) dödas processen, men
   filen gäller ("datorn var långsam" i loggen), och två fall mer än två spelminuter isär, när havet hunnit gå lika långt sedan det öppnades,
   är två olika. En process som dödas för att hela lobbyn stänger räknas aldrig. Finns ingen äldre kopia öppnas filen som den är.

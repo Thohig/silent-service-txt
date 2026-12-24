@@ -281,6 +281,51 @@ def test_a_sea_that_could_be_read_after_all_has_no_fault(hav):
         assert a.went_back is None and a.store.read_fall() is None
 
 
+@pytest.mark.parametrize("hung", [True, False])
+def test_a_fall_and_one_slow_read_long_after_are_not_the_same_fault(hav, hung):
+    """Havets tid står still medan det ligger stängt: samma sekund en vecka senare säger inget om felet."""
+    _, (t,) = _played(hav, 30)
+    hav.play(30)
+    hav.save()
+    if hung:
+        _hang(hav, t + 30, 0)
+    else:
+        hav.fall()
+    before = hav.area.store.read_fall()
+    hav.t += 7 * 24 * HOUR
+    _hang(hav)
+    a = hav.open()
+    assert a.went_back is None and _now(a) == t + 30
+    left = a.store.read_fall()                                  # klockans fall räknas som förut
+    assert (left["hav"], left["i_rad"], left["fore"], left["hangt"]) == (before["hav"], 1, before["fore"], 0)
+    _hang(hav, t + 32, t + 30)
+    assert hav.open().went_back is not None
+
+
+def test_one_slow_read_after_a_copy_does_not_take_an_older_one(hav):
+    k, (_, _, good) = _played(hav, 30, 30, 30)
+    _hang(hav, good + 5, 0), _hang(hav, good + 5, good)
+    a = hav.open()
+    assert a.went_back is not None and _now(a) == good
+    hav.enter(1, k)
+    hav.play(20)
+    hav.save()
+    hav.t += 7 * 24 * HOUR
+    _hang(hav)
+    a = hav.open()
+    assert a.went_back is None and _now(a) == good + 20
+
+
+def test_a_sea_that_is_over_and_hangs_while_it_is_read_gives_the_new_epoch(hav, monkeypatch):
+    k, _ = _played(hav, 30)
+    store, epoch = hav.area.store, hav.area.epoch
+    store.write_summary({**store.read_summary(), "over": True, "forra": {"epok": epoch, "skal": "krigsslut", "datum": None}})
+    _hang(hav), _hang(hav)
+    monkeypatch.setattr(omrade.Sea, "from_state", lambda state: pytest.fail("filen som hänger lästes igen"))
+    a = hav.open()
+    assert a.epoch == epoch + 1 and a.why == "krigsslut" and owner(k) in a.former and a.store.read_fall() is None
+
+
 def test_a_slow_computer_is_not_a_fault_in_the_sea():
     assert not AreaProcess._slow(omrade.HUNG_S * 1.1, int(omrade.HUNG_S / omrade.WATCH_S))
     assert AreaProcess._slow(3600.0 + omrade.HUNG_S, int(omrade.HUNG_S))        # en timmes viloläge

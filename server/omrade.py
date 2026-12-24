@@ -204,13 +204,16 @@ FALL_NEAR_S = 120                       # … inom så många spelsekunder från
 
 def next_fall(old: dict | None, t: float, opened: float | None, now: float) -> dict:
     """Minnet efter ett fall till: klockan föll, eller lobbyn dödade processen för att den hängde (`AreaProcess._note_hang`).
-    t: havets tid; opened: havets tid när det öppnades, None: det hängde medan det lästes in. Långt från det förra börjar räkningen om."""
-    if opened is None and old is not None and old["provar"] is not None:        # kopian hängde också: nästa äldre
-        return {**old, "fore": old["provar"], "provar": None}
-    again = old is not None and (abs(t - old["hav"]) <= FALL_NEAR_S or opened is not None and t - opened <= FALL_NEAR_S
-                                 or opened is None and old["inlasning"])
+    t: havets tid; opened: havets tid när det öppnades, None: det hängde medan det lästes in. Långt från det förra börjar räkningen om.
+    Inläsningen räknas för sig (`hangt`): en enda långsam är aldrig samma fel som att klockan föll, och rör inte det minnet."""
+    old = old or {"hav": int(t), "i_rad": 0, "fore": now, "hangt": 0, "hangt_fore": now, "provar": None}
+    if opened is None:
+        if (trying := old["provar"]) is not None:       # kopian hängde också: nästa äldre
+            return {**old, "fore": trying, "hangt_fore": trying, "provar": None}
+        return {**old, "hangt": old["hangt"] + 1, "hangt_fore": old["hangt_fore"] if old["hangt"] else now}
+    again = old["i_rad"] > 0 and (abs(t - old["hav"]) <= FALL_NEAR_S or t - opened <= FALL_NEAR_S)
     return {"hav": int(t), "i_rad": old["i_rad"] + 1 if again else 1, "fore": old["fore"] if again else now,
-            "inlasning": opened is None, "provar": None}
+            "hangt": 0, "hangt_fore": now, "provar": None}
 
 
 # till den som inte går in igen genast (V2): när staben flyttar båten (`Area._behind`)
@@ -465,11 +468,12 @@ class Area:
             except OSError as e:                    # den gamla filen gäller än: nästa sparning, eller nästa öppning
                 print(f"{key}: kunde inte spara det ombyggda havet: {e}", file=sys.stderr)
         if self.went_back is not None:              # … och likadant här
-            hav = self._fall["hav"]
+            fall, taken = self._fall, self.store.taken_at(self.went_back)
             try:
                 self.store.keep_fallen()
                 self.save()
-                self.store.write_fall({"hav": hav, "i_rad": 1, "fore": self.store.taken_at(self.went_back)})
+                self.store.write_fall({**fall, "i_rad": min(fall["i_rad"], 1), "fore": min(fall["fore"], taken), "hangt": 0,
+                                       "provar": None} if fall["i_rad"] else None)
             except OSError as e:
                 print(f"{key}: kunde inte spara havet ur kopian: {e}", file=sys.stderr)
         elif self.rebuilt:
@@ -478,9 +482,9 @@ class Area:
         self._fall = self.store.read_fall()
         # dog processen medan kaptenen läste slutet får han beskedet innan någon går in, annars fick han en ny båt utan ett ord
         self._lost_away()
-        if self._fall is not None and self._fall["inlasning"]:      # det gick att läsa in: filen är hel, datorn var långsam
-            self._fall = None
-            self.store.write_fall(None)
+        if self._fall is not None and self._fall["hangt"]:      # det gick att läsa in: filen är hel, datorn var långsam
+            self._fall = {**self._fall, "hangt": 0} if self._fall["i_rad"] else None
+            self.store.write_fall(self._fall)
 
     def addr_of(self, n: int) -> str | None:
         """Adressen (hashen) till kaptenen som är inne på båt n, eller None."""
@@ -491,7 +495,7 @@ class Area:
         (`_new_epoch`): havets tid är slut, epoken i filen är äldre än kodens (`sim.state.EPOCH`), eller ingen fil
         går att läsa eller migrera efter en driftsättning."""
         store = self.store
-        if (room := self._go_back()) is not None:
+        if (room := self._go_back(seed)) is not None:
             return room
         first: dict | None = None                   # huvudfilens område, också om havet inte gick att läsa
         tried = False
@@ -547,29 +551,34 @@ class Area:
         self._fall = next_fall(old, t, self._opened_t, self.store.now())
         self.store.write_fall(self._fall)
 
-    def _go_back(self) -> Room | None:
+    def _go_back(self, seed: int) -> Room | None:
         """Har klockan fallit `FALLS_BACK` gånger i rad består felet i filen, och ingen kapten kom in i havet mer: då öppnas den
         nyaste kopian från före det första fallet. Faller den också tas nästa äldre. Ingen båt försvinner (`_reconcile`), och
-        filen som faller ligger kvar i arkivet. None: öppna som vanligt (inget har fallit, ingen kopia finns, eller havet ska
+        filen som faller ligger kvar i arkivet. Hänger filen medan den läses in och havets tid är slut börjar den nya epoken. None: öppna som vanligt (inget har fallit, ingen kopia finns, eller havet ska
         ändå byggas om eller börja om)."""
         store, fall = self.store, self.store.read_fall()
-        if fall is None or fall["i_rad"] < FALLS_BACK or not (main := store.files()):
+        if fall is None or max(fall["i_rad"], fall["hangt"]) < FALLS_BACK or not (main := store.files()):
             return None
-        older = store.backups_before(fall["fore"])
-        if not older:
-            print(f"{self.key}: klockan har fallit eller hängt {fall['i_rad']} gånger i rad, och ingen kopia är äldre", file=sys.stderr)
+        hung, times = fall["hangt"] >= FALLS_BACK, max(fall["i_rad"], fall["hangt"])
+        summary = store.read_summary() or {}
+        over = hung and self.world is None and summary.get("over")      # filen läses inte, och ingen kopia behövs
+        older = store.backups_before(min(t for n, t in ((fall["i_rad"], fall["fore"]), (fall["hangt"], fall["hangt_fore"]))
+                                         if n >= FALLS_BACK))
+        if not older and not over:
+            print(f"{self.key}: klockan har fallit eller hängt {times} gånger i rad, och ingen kopia är äldre", file=sys.stderr)
             return None
         try:
             bad = migrate(sparande.read(main[0]))
             # hängde det medan det lästes in läses det inte igen: båtarna ur platserna och läget bredvid filen
-            sea = None if fall["inlasning"] else Sea.from_state(bad["sea"])
-            summary = store.read_summary() or {}
+            sea = None if hung else Sea.from_state(bad["sea"])
         except Exception as e:                      # går inte att läsa: kopiorna, som vanligt
             print(f"{main[0]}: {type(e).__name__}: {e}", file=sys.stderr)
             return None
         if self.world is not None and bad["epoch"] < self.world["nummer"] or bad["code_epoch"] < EPOCH or \
-                (summary.get("over") if sea is None else sea.world.outcome is not None or self._behind(sea, bad)):
+                (summary.get("over") and not over if sea is None else sea.world.outcome is not None or self._behind(sea, bad)):
             return None
+        if over:
+            return self._new_epoch(seed, bad, (summary.get("forra") or {}).get("skal") or "havet")
         if sea is None:
             names, gone = summary.get("owners"), {p["owner"] for p in bad["posts"]}
             boats = {s["owner"]: ((names or {}).get(s["owner"]), s["seen"], None) for s in bad["seats"]
@@ -598,7 +607,7 @@ class Area:
             self.went_back, self._fall = path, fall
             now = room.games[0].now
             self.events.write("aterstalld", omrade=self.key, epok=self.epoch, kopia=path.name, hav=int(now), fallen=fall["hav"])
-            print(f"{self.key}: klockan har fallit eller hängt {fall['i_rad']} gånger i rad (hav {fall['hav']}): öppnat ur {path.name} (hav {now})",
+            print(f"{self.key}: klockan har fallit eller hängt {times} gånger i rad (hav {fall['hav']}): öppnat ur {path.name} (hav {now})",
                   file=sys.stderr)
             return room
         store.write_fall(fall)                      # ingen kopia gick att läsa
