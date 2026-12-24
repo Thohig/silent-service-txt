@@ -242,7 +242,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `norska_uppdrag.py` | världens Norska hav (9.6), två båtar | ja; ett bestämt uppdrag av staben: `svansen`, `duell`, `övningsduell` |
 | `clydes_uppdrag.py` | världens Clyde (9.4) | ja; ett bestämt uppdrag av staben: inspelningen, fyrarna |
 | `barents_uppdrag.py` | världens Barents (9.5) | ja (`bot=botkapten`: medbåtarnas kapten); upp genom isen vid platsen i ordern och rapporten därifrån |
-| `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst; det första uppdraget: hur ofta det ges, klaras, och tiden |
+| `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst, nej; det första uppdraget: hur ofta det ges, klaras, och tiden |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
 | `kuba_jakt.py` | kuba | ja över 12 frön: upptäckt, sjunkbomber |
@@ -634,6 +634,11 @@ och staben fick rapporten i 185. "Genomgången klar" är att starpom kom till sl
   order tar oss över skiktet: kontakten kom inom några minuter.
 - Råken är inte 20–25 min: vägen dit är 4–5 nm i smygfart, och råken ska hittas.
 - Botarna visar att uppdraget går att klara. Om en människa förstår det visar de inte.
+- Tabellen är från före granskningen. *Efter den* (samma dag, `omtag=0`: bara första försöket): Clyde med tre båtar, ja-boten, 16 frön: staben fick rapporten och
+  kaptenen hörde att uppdraget var löst i 16/16/13 (fred/kris/krig; i krig hade staben inget uppdrag att ge i tre), genomgången gick till
+  slutet i 13/11/12, och botten föreslogs aldrig (före: i alla). De andra haven, 8 frön: slutord i 7/7/8 i Karibien, 7/7/7 i Norska havet och 8 av 8
+  under isen (fred; genomgången tar inte längre slut när båten stöter i is som drivit in). Boten `själv` i Clyde: slutord i 5/5/7 av 8, lika med före inom slumpen.
+- Boten `nej` (nej till allt utom uppdraget): genomgången tar slut i alla hav, under isen efter ungefär fem minuter.
 
 **Norska havets uppdrag** (9.6, 2026-12-23; lokalt i molnets container, Linux). Takten i Norska havet (12 h; median, p95, längsta i minuter
 väggtid i tid 10; målet är median ≤ 5 och p95 ≤ 15):

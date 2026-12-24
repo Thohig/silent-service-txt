@@ -743,18 +743,23 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   aldrig samtidigt: `manöverprov` avslutar rundturen, `rundtur` får nej under provet. Inget mål och inget i utfallet. Bot som svarar efter 5 s, 5 frön per hav: 7–12 min i tid 1.
 - **Det första uppdraget** (FU1–FU2, 2026-12-24; `stations/first_mission.py`, sanningen i `sim/forsta.py`, se Scenarierna): det
   tredje erbjudandet (`first.offer`, `HarborOfficer.OFFERS`), 15 s efter manöverprovet eller nejet, bara om staben inte redan gett
-  en vanlig uppgift. `ja`, eller `första uppdraget` när som helst, sätter `wanted`, och `PassageStation._first_mission` hämtar ordern.
+  en vanlig uppgift och har ett lugnt uppdrag här nu (`PassageStation.first_ready`; annars den vanliga ordern genast, och frågan nästa gång).
+  Stabens första uppgift väntar så länge frågan står obesvarad (`HarborOfficer._answered`, högst 5 min), och frågan dras tillbaka när ett ja skulle ge
+  nej (`vetoes`, till exempel ett larm) och ställs igen när det är lugnt (`put_back`). `ja`, eller `första uppdraget` när som helst, sätter `wanted`, och `PassageStation._first_mission` hämtar ordern.
   Genomgången börjar 10 s efter telegrammet.
   *Stegen* (`STEPS`): lyssna (sakta, och upp över språngskiktet: under det hörs ett handelsfartyg först på ~2 nm), kontakten (den
-  som ligger åt stabens håll; "bäringen säger riktningen, inte avståndet", och frågan `S-1`), benet (fartyget 55° från fören på
+  som ligger åt stabens håll; "bäringen säger riktningen, inte avståndet", och frågan `S-1`, när plottet har en lösning), benet (fartyget 55° från fören på
   andra bogen; klart när lösningen är god, eller osäker efter 6 min, högst 10), närma (möta det till 2,9 nm, aldrig
   över kavitationsfarten), bilden (upp, titt, foto; i mörker räcker titten) och rapporten. Under isen (`ICE_STEPS`) föreslår navigatören
   och radion orderna som alltid, och starpom säger varför. Varje steg är en mening och ett förslag (`Level.LEARN`, `follows=ANY`), bockas av
-  ur egna instrument och plottet, hoppas över med `nej`, och kaptenen kan ge ordern själv. Samma råd kommer igen efter 2,5 min, högst tre gånger.
+  ur egna instrument och plottet, hoppas över med `nej`, och kaptenen kan ge ordern själv. Botten föreslås inte (`_settle_proposal`). Under isen avslutar ett nej
+  till `sök råk` genomgången efter 2,5 min, och en halvtimme utan väg mot råken också (`_idle`). Samma råd kommer igen efter 2,5 min, högst tre gånger.
   *En sak i taget:* de andras `LEARN` och `ROUTINE` väntar (`concerns`), och tuberna laddas efteråt (`vetoes`).
-  *Fara:* ett larm (utom telegrammet, nya kontakter, isen som driver in och sjöns sug: `NO_DANGER`), jakten, en torped, ett klassat örlogsfartyg inom 4 nm (`trouble(but=, sure=)`),
-  vapen eller starpom i befälet avslutar genast (`first.another_time`). Uppdraget gäller ändå. Kommer faran efter rapporten är uppdraget gjort:
-  slutet väntar tills det varit lugnt i 5 min.
+  *Fara:* ett larm (utom telegrammet, nya kontakter, isen som driver in (också när vi stöter i den), sjöns sug och navigatörens grundråd: `NO_DANGER`), jakten, en torped, ett klassat örlogsfartyg inom 4 nm (`trouble(but=, sure=)`),
+  eller vapen avslutar genast (`first.another_time`). Uppdraget gäller ändå. Kommer faran efter rapporten är uppdraget gjort:
+  slutet väntar tills det varit lugnt i 5 min, men att uppdraget är löst sägs så snart staben svarat, också under jakten (`first.solved`).
+  Går *fartyget självt* rakt över oss (`sonar.collision_course`) är det ingen fara i den meningen: ned under det, 4 min, och vidare.
+  Tar *starpom befälet* (hytten, utloggad) stannar genomgången tyst, och när kaptenen är tillbaka frågar starpom en gång om vi ska fortsätta (`first.still`).
   *Slutet* (`first.done`): stabens svar, och en sak som gick bra och en att göra bättre ur det som hände (`_good`, `_better`).
 - **Starpom vid kajen** (7.6, verkstad sedan H2): stationen gör det här när båten är förtöjd
   (`OwnSystems.moored`), och genomgången också när en ny patrull börjar i världen (`Boarded`). **Rundturen** (`STOPS`: vyn, vilka som

@@ -480,6 +480,14 @@ class PassageStation(Station):
             return "mission"
         return ask(self.world, self.own)
 
+    def first_ready(self) -> bool:
+        """Har staben ett lugnt första uppdrag åt oss just nu? Starpom hör efter innan han frågar kaptenen."""
+        return self.first_refusal() is None and self.game.scenario.theatre.first_ready(self.world, self.own, *self._nav().position_estimate())
+
+    def first_ice(self) -> bool:
+        """Är det första uppdraget här en råk i isen (`sim/isuppdrag.py`)?"""
+        return bool(getattr(getattr(self.game.scenario, "theatre", None), "under_ice", False))
+
     def _first_mission(self) -> bool:
         """Vill kaptenen ha det första uppdraget ger staben det i stället för en vanlig uppgift. Sant om ordern är given."""
         from .first_mission import FirstMissionOfficer

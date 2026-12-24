@@ -394,8 +394,8 @@ class BottomMixin:
         if sys.settle or sys.on_bottom or not k.threat_held() \
                 or self.own.surfaced or self._dive_forbidden_here():
             return None
-        if "inspelning" in k.order_tasks and not k.hunted(self.now):
-            return None                 # vi ska höra målet, inte gömma oss för det
+        if {"inspelning", "första"}.intersection(k.order_tasks) and not k.hunted(self.now):
+            return None                 # vi ska höra målet, inte gömma oss för det (FU1: starpom går igenom hur)
         if not k.hunted(self.now) and ("fyrar" in k.order_tasks and not self.lights_done() or self._mast_errand()):
             return None                 # staben väntar på fyrarna, eller vi gick just upp för en fix eller titt: inte till botten nu
         if (self.game.recalled() or self.crossing()) and not k.hunted(self.now):

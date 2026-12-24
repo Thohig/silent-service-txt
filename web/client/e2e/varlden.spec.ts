@@ -113,7 +113,7 @@ test("direkt in i ett hav: rundturen, manöverprovet och det första uppdraget e
   await svara("manöverprov slut");
   await erbjuds("första uppdraget");
   await svara("nej");
-  await expect(logg).toContainText("Staben har ett lugnt första uppdrag", { timeout: 20_000 });
+  await expect(logg).toContainText("be staben om ett lugnt första uppdrag", { timeout: 20_000 });
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem("k114.erbjudet")) ?? "{}"))
     .toEqual({ [`ws://127.0.0.1:${SERVER_PORT}/k114`]: ["rundtur", "manöverprov", "första uppdraget"] });
   await page.getByRole("button", { name: "Till menyn" }).click();
