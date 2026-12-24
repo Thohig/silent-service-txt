@@ -308,3 +308,24 @@ def test_a_sea_that_hangs_never_gives_a_second_boat(lobby, monkeypatch, dead):  
         loop = next(iter(srv.areas.open.values())).proc._transport._loop
         boats = asyncio.run_coroutine_threadsafe(srv._elsewhere(owner(key), ""), loop).result(60)
         assert [b.has["omrade"] for b in boats] == [h["area"]]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("key", ["karibien", "clyde", "nord3", "norska"])
+def test_the_staff_waits_until_the_order_is_read(tmp_path, key):
+    """Kaptenen 2026-12-24: radiogrammen kom innan den hemliga ordern var utskriven."""
+    from server.omrade import Area
+    from server.spelare import new_key
+    from sim.events import ReportDelivered
+    a = Area(key, tmp_path / f"{key}.json", seed=3, now=0.0)
+    a.enter(1, new_key())
+    g = a.room.games[next(iter(a.seats.values())).n]
+    t0, got = g.now, []
+
+    def heard(e):
+        if e.report.type == "radio.message":
+            got.append(g.now - t0)
+    g.bus.subscribe(ReportDelivered, heard)
+    for _ in range(180):
+        a.room.advance(1.0)
+    assert got and 60 <= got[0] <= 120
