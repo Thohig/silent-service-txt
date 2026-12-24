@@ -1,0 +1,141 @@
+12 jobb klara, 2 fallna
+  success    plan
+  success    klient
+  success    pytest (3)
+  success    pytest (2)
+  success    pytest (4)
+  success    pytest (6)
+  success    pytest (1)
+  success    pytest (5)
+  failure    sparprov / sparprov
+  skipped    e2e (${{ matrix.webblasare }}${{ (((matrix.webblasare == 'chromium') && format(' {0}/2', matrix.del)) || '') }})
+  skipped    bilder
+  failure    bevis
+
+== sparprov / sparprov: failure, 0 fallna tester
+  -- slutet av loggen
+   + iniconfig==2.3.1
+   + linkify-it-py==2.2.0
+   + markdown-it-py==4.3.0
+   + mdit-py-plugins==0.7.0
+   + mdurl==0.1.2
+   + numpy==2.5.4
+   + packaging==26.3
+   + platformdirs==4.14.5
+   + pluggy==1.7.0
+   + pycparser==3.12
+   + pygments==2.21.0
+   + pytest==9.2.0
+   + pytest-xdist==3.8.0
+   + rich==15.0.0
+   + sounddevice==0.5.6
+   + soundfile==0.14.0
+   + textual==8.2.8
+   + typing-extensions==4.16.0
+   + websockets==17.4
+  ##[group]Run uv run python kalibrering/sparprov.py --timmar 3
+  uv run python kalibrering/sparprov.py --timmar 3
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+    GH_TOKEN: ***
+    GH_REPO: Thohig/silent-service-txt
+  ##[endgroup]
+  sparfilerna från 8ccd67bbf (bjorno, clyde, giuk, karibien, nord3, norska), byggda på 24 s, läses med koden i /home/runner/work/silent-service-txt/silent-service-txt
+  FEL bjorno       0.1 s
+        fel: världen började om, epok 1 ⇒ 1, utan att sim.state.EPOCH höjts (platserna 4 ⇒ 8: ett hav för färre båtar öppnas inte): kaptenerna förlorar sina båtar
+        fel: serverns logg: /tmp/k114-82s029cb/prov-bjorno/omraden/bjorno.json.gz: StateError: sim.passteatern:PassPatrol finns inte (behövs en migrering?)
+        fel: serverns logg: /tmp/k114-82s029cb/prov-bjorno/omraden/kopior/bjorno-20261224-121234-533.json.gz: StateError: sim.passteatern:PassPatrol finns inte (behövs en migrering?)
+  ok  clyde      112.2 s  epok 1, 4 båtar kvar, spelat 3.0 h
+        varning: oraklet per båt: fiende_vid_inträdet 2, först OWN13 20:33:10: destroyer på 6.0 nm 3 min efter inträdet
+  FEL giuk         0.1 s
+        fel: världen började om, epok 1 ⇒ 1, utan att sim.state.EPOCH höjts (platserna 4 ⇒ 8: ett hav för färre båtar öppnas inte): kaptenerna förlorar sina båtar
+        fel: serverns logg: /tmp/k114-82s029cb/prov-giuk/omraden/giuk.json.gz: StateError: sim.passteatern:PassPatrol finns inte (behövs en migrering?)
+        fel: serverns logg: /tmp/k114-82s029cb/prov-giuk/omraden/kopior/giuk-20261224-121237-696.json.gz: StateError: sim.passteatern:PassPatrol finns inte (behövs en migrering?)
+  ok  karibien    73.1 s  epok 1, 4 båtar kvar, spelat 3.0 h
+        varning: oraklet per båt: råd_mot_varandra 1, först OWN2 15:08:32: sonar.suggest.clear_baffles 'kurs 140, fart 4' och 7 s senare off.suggest.freight_course 'kurs 008, fart 5'
+        varning: oraklet per båt: råd_vänds 1, först OWN4 14:49:03: sonar.suggest.layer (djup 17 ⇒ 120), 2 min senare off.suggest.freight_up 'periskopdjup'
+  ok  nord3       21.3 s  epok 1, 4 båtar kvar, spelat 3.0 h
+        varning: oraklet per båt: råd_vänds 2, först OWN31 20:36:02: nav.suggest.up (djup 60 ⇒ 17), 0 min senare nav.suggest.task_dive 'djup 60'
+        varning: oraklet per båt: råd_mot_varandra 1, först OWN31 20:36:02: nav.suggest.up 'periskopdjup' och 35 s senare nav.suggest.task_dive 'djup 60'
+  ok  norska      61.3 s  epok 1, 4 båtar kvar, spelat 3.0 h
+        varning: oraklet per båt: fiende_vid_inträdet 8, först OWN37 19:37:40: destroyer på 1.9 nm 0 min efter inträdet
+        varning: oraklet per båt: råd_vänds 1, först OWN38 22:15:34: sonar.suggest.slow (fart 13 ⇒ 4), 0 min senare off.suggest.duel_go 'kurs mot mötesplatsen 12, turbin, fart 8'
+        varning: oraklet per båt: råd_mot_varandra 1, först OWN38 22:15:34: sonar.suggest.slow 'fart 4' och 31 s senare off.suggest.duel_go 'kurs mot mötesplatsen 12, turbin, fart 8'
+  FEL lobbyn      54.8 s  26 kaptener inne, 10 båtar på väg
+        fel: bjorno: B-34 (ombord) kom inte in: det finns inget sådant område att börja i: ni har ingen båt i Björnöpassagen. Välj ett hav i menyn
+        fel: bjorno: B-101 (ombord) kom inte in: det finns inget sådant område att börja i: ni har ingen båt i Björnöpassagen. Välj ett hav i menyn
+        fel: giuk: B-98 (ombord) kom inte in: det finns inget sådant område att börja i: ni har ingen båt i Färö-Islandspassagen. Välj ett hav i menyn
+        fel: giuk: B-6 (ombord) kom inte in: det finns inget sådant område att börja i: ni har ingen båt i Färö-Islandspassagen. Välj ett hav i menyn
+        fel: 1 okvitterade båtar på väg kom aldrig till lobbyn
+        fel: serverns logg: /tmp/k114-82s029cb/prov-lobbyn/omraden/bjorno.json.gz: StateError: sim.passteatern:PassPatrol finns inte (behövs en migrering?)
+        fel: serverns logg: /tmp/k114-82s029cb/prov-lobbyn/omraden/kopior/bjorno-20261224-121234-533.json.gz: StateError: sim.passteatern:PassPatrol finns inte (behövs en migrering?)
+        fel: serverns logg: /tmp/k114-82s029cb/prov-lobbyn/omraden/giuk.json.gz: StateError: sim.passteatern:PassPatrol finns inte (behövs en migrering?)
+        fel: serverns logg: /tmp/k114-82s029cb/prov-lobbyn/omraden/kopior/giuk-20261224-121237-696.json.gz: StateError: sim.passteatern:PassPatrol finns inte (behövs en migrering?)
+  PROVET FÖLL: bjorno, giuk, lobbyn. Lägg inte ut. (136 s)
+  ##[error]Process completed with exit code 1.
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+        16 tests/test_sea_effects.py
+        31 tests/test_seabed.py
+         6 tests/test_ship.py
+         5 tests/test_showers.py
+        10 tests/test_silhouettes.py
+        23 tests/test_simple_orders.py
+        16 tests/test_sky.py
+         4 tests/test_sonar.py
+         3 tests/test_sonar_pacing.py
+        19 tests/test_spaning.py
+        18 tests/test_spelarbatar.py
+         2 tests/test_sprint_damaged.py
+        11 tests/test_stations.py
+        19 tests/test_strait.py
+        54 tests/test_stridslarm.py
+         3 tests/test_strips.py
+        21 tests/test_suggestion_sense.py
+         3 tests/test_suggestion_withdrawn.py
+        20 tests/test_suggestions.py
+         6 tests/test_tail.py
+        14 tests/test_taktfragan.py
+         6 tests/test_temperament.py
+        28 tests/test_tma.py
+         5 tests/test_tma_settled.py
+        12 tests/test_tornet.py
+         4 tests/test_torpedo_countdown.py
+        10 tests/test_torpedo_faults.py
+        10 tests/test_torpedo_tracking.py
+         7 tests/test_torpedrummet.py
+        15 tests/test_traffic.py
+        27 tests/test_training.py
+        32 tests/test_tre_fel.py
+        10 tests/test_trim.py
+        12 tests/test_trim_station.py
+        43 tests/test_uppdrag.py
+         3 tests/test_us_attack.py
+        88 tests/test_utkik_typ.py
+         1 tests/test_varld_last.py
+        56 tests/test_varldsupplagg.py
+         3 tests/test_views.py
+        19 tests/test_war_council.py
+        20 tests/test_war_patrol.py
+         9 tests/test_warmup.py
+         6 tests/test_weapons.py
+         8 tests/test_weather.py
+         9 tests/test_wire_torpedo.py
+        13 tests/test_world_sea.py
+         7 tests/test_wrecks.py
+        34 tests/test_ytlage.py
+        23 tests/test_zigzag.py
+    mot commit d43b5e31488d6eace82f7658644865f506c281d6 (körningen 51572720634): 4
+         1 jobbet e2e-chromium-1
+         1 jobbet e2e-chromium-2
+         1 jobbet e2e-firefox-1
+         1 jobbet e2e-webkit-1
+  182 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 23, epoken 1, flera_batar 1, forbindelse 2, granser 2, intradet 7, klientkontrakt 3, ko 16, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 3, overfarter 1, overgivna 4, passen_pa_servern 3, somnar 6, t
+    startade också av: tests/ci.py, tests/ko.py
+  FEL: jobbet sparprov: failure
+  
+  ##[error]Process completed with exit code 1.
