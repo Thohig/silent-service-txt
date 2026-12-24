@@ -1073,25 +1073,28 @@ medelfelet för skillnaden mellan paren:
 
 | | förlorade av 192 | tydliga platser | grupper sända | ankomster inom 5 nm | jagarminuter inom 5 nm |
 |---|---|---|---|---|---|
-| sällan | 4 ⇒ 3 | 0,2 | 1,27 ⇒ 1,26 | 2,42 ⇒ 2,41 | 322 ⇒ 328 (+5 ± 5) |
-| ofta | 26 ⇒ 26 | 0,9 | 1,72 ⇒ 1,81 | 2,36 ⇒ 2,41 | 575 ⇒ 577 (+2 ± 7) |
-| platsen | 27 ⇒ 25 | 3,5 | 1,61 ⇒ 2,10 (+0,49 ± 0,05) | 2,50 ⇒ 2,50 | 451 ⇒ 506 (+55 ± 14) |
+| sällan | 3 ⇒ 3 | under 0,1 | 1,27 ⇒ 1,27 | 2,42 ⇒ 2,43 | 322 ⇒ 322 (+0 ± 4) |
+| ofta | 26 ⇒ 26 | 0,9 | 1,71 ⇒ 1,82 | 2,39 ⇒ 2,40 | 570 ⇒ 582 (+13 ± 7) |
+| platsen | 27 ⇒ 25 | 3,5 | 1,61 ⇒ 2,09 (+0,48 ± 0,05) | 2,49 ⇒ 2,48 | 449 ⇒ 492 (+43 ± 12) |
 
 Delat på haven, `platsen`:
 
 | | grupper sända | jagarminuter inom 5 nm | minuter någon söker |
 |---|---|---|---|
-| de tre öppna haven | 1,82 ⇒ 2,28 | 479 ⇒ 493 (+14 ± 15) | 359 ⇒ 367 (+8 ± 4) |
-| under isen (Barents) | 1,00 ⇒ 1,58 | 367 ⇒ 545 (+178 ± 24) | 396 ⇒ 405 (+9 ± 3) |
+| de tre öppna haven | 1,82 ⇒ 2,26 | 476 ⇒ 490 (+14 ± 15) | 360 ⇒ 368 (+8 ± 4) |
+| under isen (Barents) | 1,00 ⇒ 1,58 | 367 ⇒ 499 (+132 ± 19) | 396 ⇒ 405 (+9 ± 3) |
 
 Förlusterna, av 24 per ruta (de andra rutorna 0 ⇒ 0):
 
 | | sällan | ofta | platsen |
 |---|---|---|---|
-| Clyde, krig | 4 ⇒ 3 | 24 ⇒ 24 | 23 ⇒ 24 |
+| Clyde, krig | 3 ⇒ 3 | 24 ⇒ 24 | 23 ⇒ 24 |
 | Karibien, krig | 0 ⇒ 0 | 1 ⇒ 1 | 4 ⇒ 1 |
 | Norska havet, krig | 0 ⇒ 0 | 1 ⇒ 1 | 0 ⇒ 0 |
 
+- **Mätt om efter granskningen** (samma frön). Under isen kom den andra ubåten förut redan 60 s efter den första, och ubåtsminuterna steg
+  367 ⇒ 545; nu väntar den 20 minuter. Den vanliga kaptenen fick 0,2 tydliga platser per spel av besättningens egna långa rapporter; nu
+  föreslår radion bara kontakten uppgiften gäller.
 - **Den vanliga kaptenen märker inget**, och förlusterna steg inte för någon: ingen dämpning behövdes.
 - **I de öppna haven är följden fler grupper, inte mer tid med jagare intill.** Ökningen där går inte att skilja från slumpen, och de kommer
   inte oftare. Skälet: redan före söker de i 6 av 8 timmar när någon sänder så, och den första gruppen hittar oftast båten.
