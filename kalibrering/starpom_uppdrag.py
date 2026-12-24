@@ -43,6 +43,7 @@ from sim.stations.first_mission import FirstMissionOfficer  # noqa: E402
 from sim.stations.navigation import NavigationStation  # noqa: E402
 from sim.stations.officer import OfficerStation  # noqa: E402
 from sim.stations.radio import RadioStation  # noqa: E402
+from sim.stations.sonar_room import SonarRoom  # noqa: E402
 from sim.stations.starpom import FirstOfficer  # noqa: E402
 
 FORE_S, WAIT_S, JA_S, CALM_S = 600, 3 * 3600, 20, 600
@@ -87,6 +88,8 @@ def offer(games, kind) -> bool:
     elif how == "_record_task":
         t = th._record_task(w, g.boat, a, now=True)
     else:
+        if kind == "linjen" and th.line is None:      # linjen dras först senare i krisen
+            th._draw_line(w, (24.0, 46.0, 60.0, 46.0), 1.0, in_place=True)
         t = getattr(th, how)(w, g.boat, a)
     if t is None:
         return False
@@ -125,6 +128,12 @@ class Needs:
         if xo.step is not None:
             self.up = self.up or ("första" if xo.steps[xo.step] in ("bild", "rapport") else "")
             self.target.add(xo._find())
+
+
+def real_target(g) -> set:
+    """Fartyget ordern gäller, som sonar kallar det (ur sanningen, bara för mätningen): plottets ben om det är uppdraget."""
+    t = g.scenario.theatre.assignment(g.boat).task
+    return {d for v in (t.targets if t is not None else ()) if (d := g.station(SonarRoom).heard_as(v.id)) is not None}
 
 
 def danger(g, by) -> bool:
@@ -188,7 +197,7 @@ def run(job):
             if (what := breaks(g, order, by)):
                 d = by["mark"].partition(":")[2]
                 rows.append({"vad": what, "order": order, "råd": by["mark"].split(":")[0], "nivå": int(by["level"]), "t": g.now,
-                             "klocka": g.clock_str(), "fara": danger(g, by), "eget": bool(d) and d in Needs(g).target,
+                             "klocka": g.clock_str(), "fara": danger(g, by), "eget": bool(d) and d in Needs(g).target | real_target(g),
                              "upp": Needs(g).up, "xo": xo.in_command})
                 if show:
                     print("   BROTT", rows[-1])
@@ -300,7 +309,7 @@ def main() -> None:
                 with saved.open("a") as out:
                     print(json.dumps(r, ensure_ascii=False), file=out)
     order = {kind: i for i, kind in enumerate(KINDS)}
-    report(sorted((r for j in jobs if (r := done.get(j[:4]))), key=lambda r: (order[r["jobb"][0]], r["jobb"][1:])))
+    report(sorted((r for j in jobs if (r := done.get(j[:4]))), key=lambda r: (order[r["jobb"][0]], *r["jobb"][1:])))
 
 
 if __name__ == "__main__":

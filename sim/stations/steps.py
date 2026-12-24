@@ -20,8 +20,11 @@ from ..geo import angle_diff, bearing_to, distance
 from ..reports import Quality
 
 WAY_KN = 5.0                    # så fort går vi minst på väg till uppgiften
+PHOTO_NM = 2.0                  # längre bort än så går vi närmare ankarplatsen
+SAME_NM = 8.0                   # en kontakt längre från stabens läge är inte den ordern gäller
 FREIGHT_UP_NM = 5.0             # fraktfartyget så nära: masterna behövs nu eller strax (`freighter.LOOK_NM`)
 PLACED = frozenset({"foto", "linjen", "följ", "bevakning", "fyrar", "råken", "inspelning", "avledning", "rapport"}) | DUELS
+LISTEN = ("sonar.suggest.clear_baffles",)               # att lyssna akterut i tre minuter: sonar tar oss tillbaka till kursen
 HEARS = ("linjen", "följ", "bevakning", "rapport")      # här är plottets ben om ett örlogsfartyg själva uppdraget
 
 
@@ -45,8 +48,8 @@ class StepMixin:
         return self.game.station(NavigationStation)
 
     def _serves(self, *designations: str | None) -> tuple[str, ...]:
-        """Råden som hjälper steget: plottets ben och sonars gir om fartyget det gäller, och att lyssna akterut (sonar tar oss tillbaka)."""
-        return ("sonar.suggest.clear_baffles", *(f"{t}:{d}" for d in designations if d is not None for t in ("plot.suggest", "sonar.suggest.astern_lost")))
+        """Råden som hjälper steget: plottets ben och sonars gir om fartyget det gäller."""
+        return tuple(f"{t}:{d}" for d in designations if d is not None for t in ("plot.suggest", "sonar.suggest.astern_lost"))
 
     def _under_way(self, b: float) -> bool:
         st = self.own.state
@@ -73,7 +76,8 @@ class StepMixin:
         way = self._freight_way(place, again=True)
         b = float(way[0]) if way is not None else bearing_to(ex, ey, x, y)
         up, going = r <= FREIGHT_UP_NM and not self._too_thick(r), self._under_way(b)
-        return Step("fraktfartyget", up=up, way=b if going else None, speed=WAY_KN if going else 0.0, serves=self._serves(d)) if up or going else None
+        return Step("fraktfartyget", up=up, way=b if going else None, speed=WAY_KN if going else 0.0,
+                    serves=self._serves(d) + (() if up else LISTEN)) if up or going else None
 
     def _place_step(self) -> Step | None:
         """Vägen till platsen i ordern, och det som görs där."""
@@ -84,20 +88,32 @@ class StepMixin:
             return None
         ex, ey = self.game.own_position_estimate()
         r, b = distance(ex, ey, *wp.at(self.now)), bearing_to(ex, ey, *wp.at(self.now))
-        ships = [t.designation for t in k.tracks.values() if t.threat] if k.order_tasks & set(HEARS) else \
+        ships = [t.designation for t in k.tracks.values() if t.threat and self._near_place(t, wp)] if k.order_tasks & set(HEARS) else \
             [t.designation for t in k.tracks.values() if "ubåt" in t.classification] if k.order_tasks & DUELS else []
-        serves = self._serves(*ships)
+        serves = self._serves(*ships) + LISTEN
         if nav.goal in ("wait", "lead", "circle") and k.order_tasks & {"inspelning", "råken"}:
             return Step("väntläget" if "inspelning" in k.order_tasks else "råken", stay=True, serves=serves)
         if "foto" in k.order_tasks and not self._task_photo_done() and r <= FREIGHT_UP_NM:
-            return Step("fotograferingen", up=True, serves=serves)
+            going = r > PHOTO_NM and self._under_way(b)
+            return Step("fotograferingen", up=True, way=b if going else None, speed=min(WAY_KN, self.own.state.ordered_speed) if going else 0.0,
+                        serves=serves)
         if "fyrar" in k.order_tasks and r <= POST_NEAR_NM and self._radio() is not None and not self._radio()._lights_sent():
             return Step("fyrarna", up=True, serves=serves)
         if "bevakning" in k.order_tasks and r <= POST_NEAR_NM:
             return Step("posten", afloat=True, serves=serves)
-        if wp.motion is not None or r <= POST_NEAR_NM or nav.steer is not None or not self._under_way(b):
-            return None         # ett mål som går kommer själv
+        # ett mål som går kommer oftast själv; det vi ska följa får vi gå till
+        if wp.motion is not None and "följ" not in k.order_tasks or r <= POST_NEAR_NM or nav.steer is not None or not self._under_way(b):
+            return None
         return Step("vägen till uppgiften", way=b, speed=min(WAY_KN, self.own.state.ordered_speed), serves=serves)
+
+    def _near_place(self, tr, wp) -> bool:
+        """Kan kontakten vara den ordern gäller: nära stabens läge enligt plottet, eller åt det hållet när plottet inte vet var den är?"""
+        sol, at = tr.solution, wp.at(self.now)
+        if sol is not None and sol.quality >= Quality.OSAKER:
+            return distance(sol.x, sol.y, *at) <= SAME_NM + wp.sigma(self.now)
+        ex, ey = self.game.own_position_estimate()
+        return distance(ex, ey, *at) <= SAME_NM or tr.last_bearing is not None and \
+            abs(angle_diff(bearing_to(ex, ey, *at), tr.last_bearing)) <= WAY_OFF_DEG
 
     def _task_photo_done(self) -> bool:
         k = self.game.knowledge

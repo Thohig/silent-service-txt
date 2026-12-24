@@ -181,7 +181,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   aktiv sonar, radar, foto) plus det ordern lägger till (`ORDER_MANDATE` efter `Knowledge.order_tasks`, ur
   `Scenario.tasks`: patrull, rapport, anfall, foto, ut, station, övning; testat mot målen): anfall ⇒ `anfall S-x`.
   Han väger förslag mot ordern (`_objection`, fasta regler, inte vid larm eller jakt): nej (`xo.decline`) till
-  styrorder från andra än navigatören medan navigatören anfaller eller följer, och djupare än radion behöver
+  styrorder från andra än navigatören medan navigatören anfaller eller följer, råd som bryter uppdragets pågående steg
+  ("Uppdraget går före: fraktfartyget.", rådens ordning f), och djupare än radion behöver
   (`RadioStation.up_depth`: antenndjup eller flytkabelns 50 m) när ordern kräver rapport. Telefonorder (`phone_orders`, `_on_issued`: kaptenens order medan starpom har befälet, per sak
   `SLOTS` djup/kurs/fart/framdrivning) ändrar han inte själv på förslag de första 10 minuterna (`PHONE_ORDER_S`):
   telefonen ringer i stället (`phone_order`: "Sonar föreslår djup 150. Ni beordrade djup 50 klockan …"); larm och jakt går före.
@@ -223,6 +224,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   när starpom ber om hans beslut): kuba-kort rapporten i 5 (ja-boten 4; förut 0, ingen sände), med `salva`
   (kaptenen skjuter bara i centralen) konvoj 3 sänkt och 1 neutral (vaken salvakapten 3), konvoj-kort 1 (1);
   utan starpoms rop före skjutläget och vid stort fartyg < 3,5 nm var konvoj 0. Nej i 5 av 40 körningar (1–4 st).
+  *När faran tar oss från uppdraget* säger han varför ("Verkställ. Vi lämnar fraktfartyget så länge, de jagar oss.", `data["leaves"]`, `left`), och när
+  den varit borta en minut och rådet han följde inte längre står fast (`_resume_watch`) "Faran är över. Vi tar upp fraktfartyget igen.":
+  uppdragets råd kommer då genast, utan att vänta på sin spärr (`Game.resumed_t`). Botten utan en fara medan ett steg pågår är kaptenens beslut: han ringer,
+  och är kaptenen utloggad blir det en lapp och uppdraget går vidare. Fotot och sändningen är kaptenens också då (mandatet).
 - **Kaptenens hytt** (H1–H4, 2026-12-23; avdelning 2, `captain_at` = `cabin`): här leder kaptenen patrullen, i centralen manövrerar han
   båten. `gå hytten` (`gå 2`, `starpom har befälet`): starpom har alltid befälet. `gå centralen` (`jag har befälet`): kaptenen har det.
   *Tiden* (`stations/cabin.py`, `CabinMixin`, `Spool`): `tid till samband`, `målet`, `kontakt` eller `04:30`. 60× (`SPOOL_SCALE`), 10× de sista
@@ -517,6 +522,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     30 när vi drivits ned. Rapporten om ett fartyg (`about`, `radio.suggest.task_report`) väntar 3 min efter jakt, radar och flyg och inte alls på
     pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. Har vi drivits ned härifrån de
     senaste tre timmarna (`Game.driven_lately`) väntar spaningens titt och rapport som det nödvändiga. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
+  - *(f) Uppdragets pågående steg* (`Step`, `stations/steps.py`, 2026-12-24): vakthavande säger vilket steg i ordern som pågår och vad det
+    behöver: masterna (`up`: fraktfartyget inom 5 nm, fotot, fyrarna, rapporten som går att sända), kursen dit (`way`, högst 60° ifrån,
+    `WAY_OFF_DEG`) och farten (`speed`, 5 kn), läget navigatören håller (`stay`: väntläget, råken) eller posten (`afloat`: inte till botten).
+    Råden på nivå 4–5 tar det inte ifrån oss så länge steget pågår, också nästa steg i en plan; (c) räckte bara tio minuter. Råd som
+    hjälper steget får fram (`serves`: plottets ben och sonars gir om fartyget det gäller, lyssnandet akterut). Ett steg pågår bara när vi gör det:
+    går kaptenen själv en annan väg finns inget. Nivå 1–2 går före som förut, och är vi jagade finns inget steg.
+    *Försiktighet* (`Station.precaution`): skiktet, botten, vraket, smygmotorn och kavitationen är nivå 2 när plottet har ett hot, men pågår ett steg
+    och ingen verklig fara (`Game.danger_now`: jakt, flyg, stark radar, skador, eller ett örlogsfartyg inom 5 nm) är de nivå 4 och väntar.
+    Gäller lika för en kapten med befälet: felet låg i rådet.
   - *Spaningen* (`RadioStation.scouting`: `rapport` i ordern och inget sänt): eskorten pingar hela tiden, så titten mot styrkan (`convoy_up`)
     väntar som rapporten om den, inte på pingarna i sig, men bara när vi inte har ett örlogsfartyg inom 5 nm (`warship_near`; inte heller
     plottets eget "nära", 6 nm). Rapporten går med eskorten ned till 3 nm (`SCOUT_SAFE_NM`); transporterna själva räknas inte som hot.
