@@ -40,7 +40,7 @@ from ..geo import bearing_to
 from ..ownship import ANTENNA_DEPTH
 from ..orders import (REST_SCALE, AcceptSuggestion, CommandSpec, DeclineSuggestion, Order,
                       SetTimeScale, split_orders)
-from ..reports import Quality
+from ..reports import Quality, without_phone_order
 from ..russian import ru
 from .base import Station
 from . import cabin, directives
@@ -406,6 +406,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         for p in self.pending:
             if "ordered" in p:
                 p["ordered"] = _canon(self.game.own_words(p["ordered"]))
+        if self.notes:
+            self.notes = tuple((t, without_phone_order(text, self.game.own_words)) for t, text in self.notes)
 
     def attach(self, bus) -> None:
         super().attach(bus)

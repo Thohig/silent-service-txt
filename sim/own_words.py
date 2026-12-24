@@ -3,7 +3,7 @@ läsa in havet, för arkivet och de gamla kopiorna (`server/sparande.py`).
 
 Ett hav som sparas nu har inga: spelet minns en order utan dem (`Game.own_words`), och en rapport som väntar på leverans sparas
 utan citatet (`reports.without_quote`). Filer från före det har dem i det besättningen minns: förslagen som getts, frågan som
-väntar på svar, telefonordern till starpom, den senaste `kurs mot` och rapporterna i kön.
+väntar på svar, telefonordern till starpom och hans lapp om den, den senaste `kurs mot` och rapporterna i kön.
 """
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ from functools import lru_cache
 from typing import Any, Callable
 
 from .orders import UNREADABLE, CommandRegistry, Unknown, split_orders
-from .reports import text_without_orders, without_quote
+from .reports import text_without_orders, without_phone_order, without_quote
 
 # Ett citationstecken efter ett omvänt snedstreck står inne i en sträng: aldrig ett fält
-_FIELD = re.compile(r'(?<!\\)"(suggested_at|phone_orders|question|suggestion|ordered)":'
+_FIELD = re.compile(r'(?<!\\)"(suggested_at|phone_orders|question|suggestion|ordered|notes)":'
                     r'|\{"c":"sim\.(?:reports:Report|stations\.navigation\.common:SteerTo)",')
 _PLACES = re.compile(r'(?<!\\)"waypoints":(?=\{)')
 _read = json.JSONDecoder().raw_decode
@@ -65,6 +65,8 @@ def _field(key: str, v: Any, clean: Callable[[str], str]) -> Any:
     if not isinstance(v, dict):
         return v
     row = v.get("$t")
+    if key == "notes":                          # lapparna på skrivbordet: (tiden, texten)
+        return {"$t": [{"$t": [x["$t"][0], without_phone_order(x["$t"][1], clean)]} for x in row]} if row else v
     if key == "suggested_at":
         new: dict[str, Any] = {}
         for order, t in v.items():

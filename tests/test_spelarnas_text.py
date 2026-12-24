@@ -287,6 +287,29 @@ def test_an_older_sea_with_the_question_waiting_behind_an_alarm_loses_the_words(
     assert "order.did_you_mean" in [t for _, t, _ in _run(h, 60)] and f"kurs mot {UNREADABLE}" in h.suggested_at
 
 
+def test_an_older_sea_loses_the_words_in_the_first_officers_note(monkeypatch):
+    """Starpom ringer om ett förslag mot telefonordern: samtalet, svaret och lappen på skrivbordet säger den."""
+    from sim.stations.starpom import FirstOfficer
+    g = _patrol()
+    place = next(iter(g.knowledge.waypoints))
+    with monkeypatch.context() as m:
+        _before(m)
+        g.command("starpom har befälet")
+        _run(g, 60)
+        g.command(f"kurs mot {place[:5]} {WORD}")
+        xo = g.station(FirstOfficer)
+        _, ordered = xo.phone_orders["course"]
+        assert WORD in ordered
+        xo._wake("question", {"kind": "phone_order", "who": "Sonar", "proposed": "kurs 090", "why": None, "ordered": ordered, "clock": "19.01"})
+        ringing = json.loads(json.dumps(g.sea.to_state()))
+        g.command("svara")
+        _run(g, 60)
+        assert any(WORD in text.lower() for _, text in xo.notes)
+        later = json.loads(json.dumps(g.sea.to_state()))
+    for state in (ringing, later):
+        _forgotten(state)
+
+
 def test_the_journal_forgets_the_orders_older_than_the_oldest_copy(tmp_path, real):
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=3, now=0.0)
