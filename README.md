@@ -104,6 +104,9 @@ other's hull decides the exercise without harm.
 captain or one of the staff's own. You are told which one, and later how it went. If the solution is uncertain the staff may ask you to confirm it within an
 hour: report the contact again. If it holds, the target may become your next task.
 
+**Transmitting:** a short report and then away costs little. Transmit again from the same spot, or for long, and the enemy searches there
+closer and longer. The radioman warns you first, and says afterwards if that is probably why they came.
+
 **Signals:** you reach another captain in the same sea with ready-made signals, never free text: `signal B-59 need help`
 (also hunted, coming to you, convoy in sight, attacking, keep clear, done, thanks). By radio it is an ordinary transmission the enemy can
 take a bearing on, passed on by the staff at the other's next radio window, at most one every ten minutes to the same boat. If you meet on

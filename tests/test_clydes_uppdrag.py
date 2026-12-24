@@ -354,6 +354,7 @@ def test_a_fix_far_from_the_place_solves_it_neither_aboard_nor_for_the_staff():
         _run(games, sea, 150)
         assert nav.lights_done()
         g.command("sänd kort rapport")
+        g.command("ja")                         # andra sändningen härifrån: radion frågar först (RA5)
         _run(games, sea, 90)
         assert k.order_tasks == frozenset({"patrull"}) and a.done[-1]["result"] == "rapporterad"
         assert sum(r.type == "radio.task_done" for r in said) == 1

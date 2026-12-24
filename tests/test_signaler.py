@@ -94,6 +94,9 @@ def test_at_most_one_in_ten_minutes_to_the_same_boat():
     _run((g, o), signaler.EVERY_S)
     g.boat.state.depth = 15.0
     g.command(f"signal {name} tack")
+    _run((g, o), 5)
+    assert _types(heard).count("radio.spot_confirm") == 1       # andra sändningen från samma plats: radion varnar först (RA5)
+    g.command("ja")
     _run((g, o), 60)
     assert len(sea.world.mission["signals"]) == 3
 

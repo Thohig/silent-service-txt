@@ -36,6 +36,40 @@ def _age_ru(d: dict) -> str:
     return f", давность {R.count(d['age'], R.MINUTE)}" if d.get("age") else ""
 
 
+def _sent_here_sv(s: dict) -> str:
+    """Hur ofta och när vi sänt härifrån (RA5, `spot.py`)."""
+    return f"Vi sände härifrån för {minutes(s['min'])} sedan" if s["n"] == 1 else \
+        f"Vi har sänt härifrån {s['n']} gånger, senast för {minutes(s['min'])} sedan"
+
+
+def spot_sv(d: dict) -> str:
+    """Varningen i radions sändningsförslag när platsen blir tydlig för dem."""
+    if not (s := d.get("spot")):
+        return ""
+    return f" {_sent_here_sv(s)}: sänder vi igen från samma plats söker de här länge." if s["n"] else \
+        " Så lång sändning pejlar de säkert, och då söker de här länge."
+
+
+def _next_time_sv(d: dict) -> str:
+    """Vad vi gör annorlunda nästa gång: det som gick att göra annorlunda."""
+    move = f"går vi minst {d['move']} sjömil innan vi sänder igen" if d["move"] else ""
+    if d.get("short", True):
+        return " Nästa gång sänder vi kort" + (f", och {move.replace('går vi', 'går')}" if move else "") + "."
+    return f" Nästa gång {move}." if move else ""
+
+
+def whole_sv(d: dict) -> str:
+    """Bara en kontakt i rapporten (RA5), och varför."""
+    return f"Föreslår att vi sänder rapporten om {d['designation']} nu, utan de andra: den tar cirka {d['seconds']} sekunder, hela tar " \
+        f"{d['whole']} och pejlas säkert. Risken att de pejlar oss är {d['risk']}."
+
+
+def spot_ru(d: dict) -> str:
+    if not (s := d.get("spot")):
+        return ""
+    return " Отсюда уже передавали, искать здесь будут долго." if s["n"] else " Передача длинная, искать здесь будут долго."
+
+
 def _groups(n: int) -> str:
     return f"{n} grupp" if n == 1 else f"{n} grupper"
 
@@ -206,9 +240,21 @@ PHRASES = {
     + (f" Nästa order väntas vid sambandstillfället kl {d['clock']}." if d.get("clock") else ""),
     "radio.suggest.lights": lambda d: f"Kapten, radio. Navigatören har {d['n']} fyrar, och staben väntar på rapporten. Föreslår "
     + (f"kort rapport nu, {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}." if d["now"]
-       else "periskopdjup för att sända den."),
+       else "periskopdjup för att sända den.") + spot_sv(d),
     "radio.suggest.ice": lambda d: "Kapten, radio. Vi är uppe genom isen vid platsen i ordern, och staben väntar på rapporten. "
-    f"Föreslår kort rapport nu, {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
+    f"Föreslår kort rapport nu, {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}." + spot_sv(d),
+    "radio.spot_confirm": lambda d: "Kapten, radio. " + (
+        f"{_sent_here_sv(d['spot'])}. Sänder vi igen från samma plats lägger de ihop pejlingarna och söker här länge. "
+        + (f"Vi borde gå minst {d['spot']['move']} sjömil först." if d["spot"]["move"] else "Platsen står i ordern, så vi får sända så kort vi kan.") if d["spot"]["n"] else
+        f"Rapporten tar cirka {d['seconds']} sekunder. Så lång sändning pejlar de säkert, och då söker de här länge. En kort "
+        "rapport är säkrare.") + " Svara ja om vi ska sända ändå.",
+    "radio.spot_came": lambda d: "Kapten, radio. " + (
+        f"De fick tag i oss {minutes(d['minutes'])} efter " if d["why"] != "heard" else
+        f"{d['designation']} hördes första gången {minutes(d['minutes'])} efter ")
+    + (f"att vi sänt {d['n']} gånger från samma plats. " if d["n"] > 1 else f"vår långa sändning, {d['seconds']} sekunder. ")
+    + ("Troligen pejlade de oss då, och sökte där." if d["why"] == "hunted" else
+       "Kanske pejlade de oss då, men ett fartyg vi redan hade kan också ha hittat oss." if d["why"] == "hunted_maybe" else
+       "Kanske pejlade de oss då, och söker där.") + _next_time_sv(d),
     "radio.sending": lambda d: f"Sänder {KIND_SV[d['kind']]} på kortvåg, {_groups(d['groups'])}, "
     f"cirka {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
     "radio.sent": lambda d: ("Rapport" if d["reply"] == "rapport" else "Begäran")
@@ -243,7 +289,7 @@ PHRASES = {
              if d.get("short") else
              f"Föreslår att vi sänder nu. Det tar cirka {d['seconds']} sekunder, och risken att de "
              f"pejlar oss är {d['risk']}.") if d["now"] else
-            "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup.")),
+            "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup.")) + spot_sv(d),
     "radio.suggest.look": lambda d: "Kapten, radio. Vi är på periskopdjup för lägesrapporten. Föreslår en "
     "rundblick i periskopet innan vi sänder: flyg eller fartyg nära ser vi först.",
     "radio.suggest.leave": lambda d: "Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna "
@@ -258,10 +304,11 @@ PHRASES = {
        f"här först. Föreslår att vi lämnar platsen så djupt vi kan här: djup {d['depth']}, fart {d['speed']}."),
     "radio.suggest.task_report": lambda d: f"Kapten, radio. Staben vill ha "
     f"{TASK_SV.get(d.get('task'), 'kurs och fart på styrkan')}, och plottet har en lösning på {d['designation']}{_age_sv(d)}. " + (
+        whole_sv(d) if d.get("whole") else
         f"Föreslår att vi sänder rapporten nu. Det tar cirka {d['seconds']} sekunder, och risken "
         f"att de pejlar oss är {d['risk']}." if d["now"] else
         "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup.")
-    + escort_sv(d),
+    + escort_sv(d) + spot_sv(d),
     "radio.closing": lambda d: f"Kapten, radio. Sambandstillfället stänger kl {d['clock']}, om "
     f"{minutes(d['minutes'])}, och rapporten är inte sänd. " + _closing_why(d),
     "radio.wait": lambda d: f"Kapten, radio. Sambandstillfälle kl {d['clock']}, men plottet har "
@@ -439,10 +486,10 @@ RU_PHRASES = {
     + _ru_leave(d),
     "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт "
     f"{TASK_RU.get(d.get('task'), 'курс и скорость отряда')}. Есть решение: {R.contact(d['designation'])}{_age_ru(d)}. " + (
-        f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
+        f"Предлагаю передать {'только о ней' if d.get('whole') else 'сейчас'}, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d["now"] else
         "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ.")
-    + escort_ru(d),
+    + escort_ru(d) + spot_ru(d),
     "radio.suggest.report": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи идёт, штаб ждёт донесения. " + (
         f"Предлагаю короткое донесение о месте, около {R.count(d['short_s'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d.get("position") and d["now"] else
@@ -451,6 +498,16 @@ RU_PHRASES = {
          f"{R.count(d['short_s'], R.SECOND, "gen")}." if d.get("short") else
          f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
          f"{RISK_RU[d['risk']]}.") if d["now"] else
-        "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ."),
+        "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ.") + spot_ru(d),
+    "radio.spot_confirm": lambda d: f"{R.CAPTAIN}, радист. " + (
+        "Отсюда уже передавали. Если передать снова, искать здесь будут долго. " + ("Лучше сначала отойти." if d["spot"]["move"] else "Место указано в приказе, передавать надо коротко.") if d["spot"]["n"] else
+        "Донесение длинное, нас запеленгуют, искать здесь будут долго. Короткое донесение безопаснее.")
+    + " Ответьте да, если всё-таки передаём.",
+    "radio.spot_came": lambda d: f"{R.CAPTAIN}, радист. " + (
+        "Нас обнаружили" if d["why"] != "heard" else f"{R.contact(d['designation']).capitalize()} впервые услышали")
+    + f" через {R.count(d['minutes'], R.MINUTE_ACC)} после наших передач. "
+    + ("Вероятно, нас тогда запеленговали." if d["why"] == "hunted" else "Возможно, нас тогда запеленговали.")
+    + (" Впредь передаём коротко и меняем место." if d.get("short", True) and d["move"] else
+       " Впредь передаём коротко." if d.get("short", True) else " Впредь меняем место." if d["move"] else ""),
 }
 phrases.register_ru(RU_PHRASES)

@@ -397,6 +397,8 @@ class HavsOrakel(Orakel):
             a = self._staff()
             if a is not None and a.task is not None and a.told_t is not None:
                 self.crew_done = (a.n, g.now)
+        if r.type == "reactor.scram":           # en ny tryckvåg stoppade den igen: omstarten är ett nytt råd, inte samma
+            self.same = {k: ts for k, ts in self.same.items() if k[0] != "eng.suggest.restart"}
         order = r.data.get("order") if r.kind == "suggest" else None
         if order and r.type != "order.did_you_mean":
             self._advice(r, order)

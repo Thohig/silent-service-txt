@@ -20,6 +20,8 @@ Användning (från repots rot), samma argument som `varld.py`:
   uv run python kalibrering/matning_ci.py passet [pass=bjorno|giuk|hela] [håll=ut,in] [skede=fred,kris,krig] [botar=…] [frön=1-16] \
       [skadad=1] [namn=…]                                    # passen mellan haven (V4), `kalibrering/passet.py`
   uv run python kalibrering/matning_ci.py krislaget [hav=…] [skede=…] [timmar=8] [kaptener=6] [medbatar=0] [frön=1-8] [namn=…]   # RA3 och RA4 med och utan
+  uv run python kalibrering/matning_ci.py sändningar [hav=…] [skede=kris,krig] [kapten=sällan,ofta,platsen] [fiende=före,efter] \
+      [frön=1-24] [timmar=8] [namn=…]                       # vad sändningarna kostar (RA5), `kalibrering/sandningar.py`
   uv run python kalibrering/matning_ci.py kontroll [scenarier=kuba,…] [frön=N] [namn=…]    # `kontroll.py` mot baslinjen, ett jobb
   uv run python kalibrering/matning_ci.py hämta <namn>      # rapporten från en gren som ligger kvar
   Alla lägen: behåll=1 (grenen får ligga kvar)
@@ -97,9 +99,29 @@ def pass_plan(config: dict) -> dict[str, str]:
             "seeds_csv": ",".join(map(str, seeds)), "timeout": "60"}
 
 
+SENDING_ARGS = {"hav": ("karibien", "clyde", "nord3", "norska"), "skede": EPOCH_PHASES,      # `kalibrering/sandningar.py` (RA5)
+                "kapten": ("sällan", "ofta", "platsen"), "fiende": ("före", "efter")}
+
+
+def sending_plan(config: dict) -> dict[str, str]:
+    """`plan` för sändningarna och jagarna (RA5)."""
+    args = []
+    for k, allowed in SENDING_ARGS.items():
+        v = config.get(k, ["kris", "krig"] if k == "skede" else list(allowed))
+        if not v or any(x not in allowed for x in v):
+            raise SystemExit(f"{k} {v!r}: bland {', '.join(allowed)}")
+        args.append(f"{k}={','.join(v)}")
+    hours = config.get("timmar", 8)
+    if not isinstance(hours, (int, float)) or not 0 < hours <= 24:
+        raise SystemExit(f"timmar {hours!r}: 0–24")
+    seeds = seeds_of(config)
+    return {"script": "sandningar", "mode": "", "args": " ".join([*args, f"timmar={hours:g}"]), "seeds": json.dumps(seeds),
+            "seeds_csv": ",".join(map(str, seeds)), "timeout": "180"}
+
+
 # `kalibrering/skytt.py haven` (VK1): spelen delas på lika många jobb som `delar`, och numret i matrisen är delen
 SEA_ARGS = {"läge": ("snabbt", "fullt"), "hav": ("nord3", "norska", "clyde", "karibien", "bjorno", "giuk"), "skede": (*EPOCH_PHASES, "hem"),
-            "bot": ("ja", "nej", "passiv", "slump", "stavfel", "borta"),
+            "bot": ("ja", "nej", "passiv", "slump", "stavfel", "borta", "sänder"),
             "uppdrag": ("svansen", "duell", "inspelning", "fyrar", "frakt", "linjen", "jagad", "råken")}
 SEA_NUMBERS = {"frön": r"\d{1,6}([-,]\d{1,6})*", "timmar": r"\d{1,2}(\.\d)?", "mot": r"[0-9a-f]{40}"}
 SEA_PARTS = {"snabbt": 3, "fullt": 16}
@@ -164,6 +186,8 @@ def plan(config: dict) -> dict[str, str]:
         return check_plan(config)
     if mode == "passet":
         return pass_plan(config)
+    if mode == "sändningar":
+        return sending_plan(config)
     if mode == "haven":
         return sea_plan(config)
     if mode == "krislaget":
@@ -370,6 +394,12 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
             raise SystemExit(f"passet: {', '.join(PASS_ARGS)}, frön och namn=")
         return {"läge": "passet", **{k: o[k].split(",") for k in PASS_ARGS if k in o},
                 "frön": parse_seeds(o.get("frön", "1-16"))}, name
+    if rest[:1] == ["sändningar"]:
+        o = dict(x.split("=", 1) for x in rest[1:])
+        if set(o) - {*SENDING_ARGS, "frön", "timmar"}:
+            raise SystemExit(f"sändningar: {', '.join(SENDING_ARGS)}, frön, timmar och namn=")
+        return {"läge": "sändningar", **{k: o[k].split(",") for k in SENDING_ARGS if k in o},
+                "timmar": float(o.get("timmar", 8)), "frön": parse_seeds(o.get("frön", "1-24"))}, name
     if rest[:1] == ["haven"]:
         o = dict(x.split("=", 1) for x in rest[1:] if "=" in x)
         parts = o.pop("delar", None)

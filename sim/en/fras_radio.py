@@ -32,6 +32,47 @@ def _contacts(n: int) -> str:
     return "one contact" if n == 1 else f"{n} contacts"
 
 
+def _sent_here(s: dict) -> str:
+    return f"We transmitted from here {minutes(s['min'])} ago" if s["n"] == 1 else \
+        f"We have transmitted from here {s['n']} times, last {minutes(s['min'])} ago"
+
+
+def _spot(d: dict) -> str:
+    """Pejlplatsen (RA5)."""
+    if not (s := d.get("spot")):
+        return ""
+    return f" {_sent_here(s)}: if we transmit again from the same spot, they'll search here for a long time." if s["n"] else \
+        " They're sure to DF a transmission that long, and then they'll search here for a long time."
+
+
+def _spot_confirm(d: dict) -> str:
+    s = d["spot"]
+    return "Captain, radio. " + (
+        f"{_sent_here(s)}. If we transmit again from the same spot, they put the DF bearings together and search here "
+        "for a long time. " + (f"We should move at least {s['move']} miles first." if s["move"] else "The order ties us to this spot, so we should transmit as briefly as we can.") if s["n"] else
+        f"The report takes about {d['seconds']} seconds. They're sure to DF a transmission that long, and then they'll search here "
+        "for a long time. A short report is safer.") + " Answer yes if we are to transmit anyway."
+
+
+def _spot_came(d: dict) -> str:
+    hunted = d["why"] != "heard"
+    move = f"move at least {d['move']} miles before we transmit again" if d["move"] else ""
+    then = [*(["transmit briefly"] if d.get("short", True) else []), *([move] if move else [])]
+    return ("Captain, radio. " + (f"They found us {minutes(d['minutes'])} after " if hunted else
+                                  f"{d['designation']} was first heard {minutes(d['minutes'])} after ")
+            + (f"we had transmitted {d['n']} times from the same spot. " if d["n"] > 1 else
+               f"our long transmission, {d['seconds']} seconds. ")
+            + ("They probably got a DF on us then, and searched there." if d["why"] == "hunted" else
+               "They may have got a DF on us then, but a ship we already had may also have found us." if hunted else
+               "They may have got a DF on us then, and be searching there.")
+            + (f" Next time we {', and '.join(then)}." if then else ""))
+
+
+def _whole(d: dict) -> str:
+    return f"Recommend we send only the report on {d['designation']} now: it takes about {d['seconds']} seconds, the whole one takes " \
+        f"{d['whole']} and they're sure to DF it. The risk that they DF us is {_risk(d)}."
+
+
 def _intercept(d: dict) -> str:
     parts = []
     if d["air"]:
@@ -195,7 +236,7 @@ PHRASES = {
         "The staff has the report on the destroyers at the line.") + " That task is done." + _next_order(d),
     "radio.suggest.lights": lambda d: f"Captain, radio. The navigator has {plural(d['n'], 'light')}, and the staff is waiting for the "
     "report. Recommend " + (f"a short report now, {d['seconds']} seconds. The risk that they DF us is {_risk(d)}." if d["now"]
-                            else "periscope depth to send it."),
+                            else "periscope depth to send it.") + _spot(d),
     "radio.sending": lambda d: f"Sending {KIND[d['kind']]} on HF, {plural(d['groups'], 'group')}, about {d['seconds']} "
     f"seconds. The risk that they DF us is {_risk(d)}.",
     "radio.sent": lambda d: ("Report" if d["reply"] == "rapport" else "Request")
@@ -218,18 +259,20 @@ PHRASES = {
     "a minute; then we know if aircraft and destroyers are nearby.",
     "radio.ice": lambda d: "Captain, radio. The antenna and the floating wire can't get up through the ice, we have no "
     "reception. We need open water overhead.",
-    "radio.suggest.report": _report,
+    "radio.suggest.report": lambda d: _report(d) + _spot(d),
     "radio.suggest.look": lambda d: "Captain, radio. We're at periscope depth for the position report. Recommend a look "
     "all around through the periscope before we transmit: that way we see any aircraft or ship close by first.",
     "radio.suggest.leave": _leave,
     "radio.suggest.task_report": lambda d: "Captain, radio. The staff wants "
     f"{TASK.get(d.get('task'), 'course and speed on the force')}, and plot has a solution on {d['designation']}"
     + (f", {minutes(d['age'])} old. " if d.get("age") else ". ") + (
-        f"Recommend we send the report now. It takes about {d['seconds']} seconds, and the risk that they DF us is "
+        _whole(d) if d.get("whole") else f"Recommend we send the report now. It takes about {d['seconds']} seconds, and the risk that they DF us is "
         f"{_risk(d)}." if d["now"] else "We have to be at periscope depth to transmit. Recommend periscope depth.")
-    + escort(d),
+    + escort(d) + _spot(d),
+    "radio.spot_confirm": _spot_confirm,
+    "radio.spot_came": _spot_came,
     "radio.suggest.ice": lambda d: "Captain, radio. We're up through the ice at the position in the order, and the staff is waiting "
-    f"for the report. Recommend a short report now, {d['seconds']} seconds. The risk that they DF us is {_risk(d)}.",
+    f"for the report. Recommend a short report now, {d['seconds']} seconds. The risk that they DF us is {_risk(d)}." + _spot(d),
     "radio.wait_advice": lambda d: f"Captain, radio. {WAIT_WHY.get(d['why'], WAIT_WHY['steady'])} It closes at {d['close']}, and "
     "I'll tell you when we can go up.",
     "radio.wait_over": lambda d: "Captain, radio. The radio schedule closed before we could go up." + (

@@ -125,6 +125,8 @@ class HunterGroup:
     ais: list[DestroyerAI]
     until: int
     leaving: bool = False
+    boat: str | None = None             # båten vars sändning gruppen söker efter (RA5) …
+    longer: int = 0                     # … och så mycket av `until` som hennes tydliga plats gav
 
 
 @dataclass

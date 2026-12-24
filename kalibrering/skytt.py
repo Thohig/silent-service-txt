@@ -21,12 +21,13 @@ Sammanfattningen: larmen per typ (med det första exemplets sammanhang), skotten
 
 Provköraren för haven (VK1, 2026-12-23):
     PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven [läge=snabbt|fullt] [hav=nord3,norska,clyde,karibien,bjorno,giuk]
-        [skede=fred,kris,krig,hem] [bot=ja,nej,passiv,slump,stavfel,borta] [frön=1-4] [timmar=3] [ut=fil.json] [mot=<commit>]
+        [skede=fred,kris,krig,hem] [bot=ja,nej,passiv,slump,stavfel,borta,sänder] [frön=1-4] [timmar=3] [ut=fil.json] [mot=<commit>]
     … haven uppdrag=duell,svansen,… [skede=krig] [bot=ja] [frön=1-24] [timmar=4]
     … haven ihop fil.json … [ut=alla.json]
 Världens hav och passen som servern öppnar dem, med epoken i `skede`; larmen är `orakel.HavsOrakel`. Botarna: ja, nej, passiv,
 slump (kaptenens egna order ur `slump`, ja på vartannat råd), stavfel (som slump, men varannan rad är felstavad, också ur hytten med
-starpom i befälet) och borta (två båtar i rummet där kaptenerna loggar ut och in,
+starpom i befälet), sänder (som ja, men går också upp och sänder på egen hand, var 25:e minut: ingen annan bot sände i passen, och en
+pejlad sändning där fällde havet) och borta (två båtar i rummet där kaptenerna loggar ut och in,
 starpom har befälet, `varldsorakel.py`). läge=snabbt är varje hav och pass med varje bot (skedet växlar), fullt varje hav,
 skede och bot med fler frön och uppdragen mot utan uppdrag. `skede=hem` (bara haven, inte passen): krisen löses efter en kvart och
 staben kallar hem alla, så att vägen ut spelas; snabbt läge har ett sådant spel per hav med ja-boten. `uppdrag=`: samma sparade läge spelas med uppdraget och utan, och
@@ -224,7 +225,7 @@ SEAS = ("nord3", "norska", "clyde", "karibien")
 PASSES = ("bjorno", "giuk")
 PHASES = ("fred", "kris", "krig")
 HOME, HOME_S = "hem", 15 * 60               # kris, och så långt in överenskommelsen och hemkallelsen
-SEA_BOTS = ("ja", "nej", "passiv", "slump", "stavfel", "borta")
+SEA_BOTS = ("ja", "nej", "passiv", "slump", "stavfel", "borta", "sänder")
 FORE_S, OFFER_S = 20 * 60, 3 * 3600         # uppdraget mot utan: så länge patrull före, och så länge försöker staben
 # uppdragen per hav (`uppdrag.py`, `norska.py`, `isuppdrag.py`): metoden i skådeplatsen som lägger ut det, och skedet det prövas i när
 # inget annat sägs: krig, eller det farligaste där staben kan ge det
@@ -375,7 +376,36 @@ class Answer:
                 g.command(self.bot)
 
 
+class Transmitter(Answer):
+    """Ja-boten som också går upp och sänder på egen hand, var `EVERY_S`: hela rapporten, den korta och begäran om uppdrag i tur
+    och ordning, också från samma plats, och ja på radiomannens fråga."""
+    EVERY_S, ORDERS = 25 * 60, ("sänd rapport", "sänd kort rapport", "begär uppdrag")
+
+    def __init__(self):
+        super().__init__("ja")
+        self.next, self.n = 0, 0
+
+    def begin(self, g):
+        self.next = g.now + 10 * 60
+
+    def step(self, g):
+        if g.active_question() is not None:
+            g.command("ja")
+            return
+        super().step(g)
+        if g.now < self.next or g.now % 30 or g.knowledge.hunted(g.now):
+            return
+        if g.boat.state.depth > 17.5:
+            if g.now % 300 == 0:
+                g.command("fart 4, periskopdjup")
+            return
+        g.command(self.ORDERS[self.n % len(self.ORDERS)])
+        self.n, self.next = self.n + 1, g.now + self.EVERY_S
+
+
 def sea_bot(bot: str, seed: int):
+    if bot == "sänder":
+        return Transmitter()
     return Whims(seed) if bot == "slump" else Typist(seed) if bot == "stavfel" else Answer(bot)
 
 
