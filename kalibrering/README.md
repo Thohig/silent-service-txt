@@ -864,6 +864,22 @@ Efter granskningens rättelser (2026-12-24, frön 201–212): Norska havet i kri
 förbi eller för fort (förut detsamma). Posten på frön 213–236: jagad 68 och 64 min per båt (förut 69 och 67), framme 4 av 48 (3): styrkorna går
 ifrån oss. Clyde i krig, frön 1–24: posten 3 förlorade (frö 3, 5, 6; samma tre före rättelserna), utan direktiv 2 (6, 11); posten framme 10 av 12.
 
+**Håll undan med fart** (2026-12-24): direktivet gav bara en kurs, och en båt som låg nästan stilla blev kvar. Nu också fart, 8 kn (5 på
+smygmotorn) eller försiktighetens. Frön 1201–1216, 4 h, före ⇒ efter:
+
+| | fart, median (medel) | närmaste fiende, median (medel) | jagad, min per båt | till centralen | förlorade av 16 |
+|---|---|---|---|---|---|
+| Clyde, kris | 4,0 (2,9) ⇒ 4,0 (2,8) | 3,6 (3,3) nm ⇒ 3,6 (3,5) nm | 21 ⇒ 16 | 26 ⇒ 34 | 0 ⇒ 0 |
+| Clyde, krig | 4,0 (3,1) ⇒ 4,0 (3,3) | 3,1 (3,3) nm ⇒ 3,4 (3,6) nm | 13 ⇒ 22 | 31 ⇒ 29 | 0 ⇒ 1 |
+| Norska havet, kris | 5,0 (4,9) ⇒ 5,0 (5,0) | 4,5 (4,5) nm ⇒ 4,5 (4,4) nm | 84 ⇒ 83 | 115 ⇒ 116 | 0 ⇒ 0 |
+| Norska havet, krig | 5,0 (4,8) ⇒ 5,0 (4,9) | 4,4 (4,4) nm ⇒ 4,5 (4,5) nm | 71 ⇒ 67 | 140 ⇒ 128 | 0 ⇒ 0 |
+
+Skillnaderna i avstånd och jakt ryms i spridningen mellan fröna. Den förlorade båten (Clyde i krig, frö 1215) jagades efter en rapport på
+periskopdjup, och ja-boten hade då befälet i centralen. Medianfarten räknar hela tiden i hytten, och därför syns rättelsen dåligt i den: i Clyde går det mesta av tiden
+utan någon nära, och av resten ligger båten oftast i väntläget (1 kn) eller på botten, där den ska ligga kvar. Den tid direktivet får styra (Clyde i
+kris, frön 1203–1208) är farten 4,8–5,0 kn, före rättelsen 1,5–4,9 (medel 4,1). **Prövat och bortvalt:** att lätta från botten när ingen jagar oss (samma frön): båten tog i
+botten i alla sex och fick backa loss (i det spel som lästes gick den sedan 2 kn akterut i en kvart), och jakten blev inte kortare (Clyde 28 min i kris och 23 i krig).
+
 **Tiden till målet** (`mål=8`: en fast plats så många sjömil bort, `posten=1` med direktivet; `mål=stabens`: orderns egna mål):
 
 ```bash

@@ -404,10 +404,6 @@ def test_ett_stopp_som_besattningen_foreslagit_ar_inte_kaptenens(g, monkeypatch)
     assert xo(g).stopped_t is not None
     g.command("fart 3")
     assert xo(g).stopped_t is None
-    g.command("botten")
-    assert xo(g).stopped_t is not None
-    g.command("botten", by="starpom")
-    assert xo(g).stopped_t is None
 
 
 @pytest.mark.parametrize("level", [Level.SAVE, Level.ESCAPE])
@@ -422,39 +418,20 @@ def test_radda_baten_och_undkomma_gar_fore_hall_undan(g, monkeypatch, level):
     assert (g.boat.state.ordered_course, g.boat.state.ordered_speed) == (10, 1)
 
 
-def test_i_vantlaget_ligger_vi_kvar(g, monkeypatch):
+@pytest.mark.parametrize("where", ["wait", "bottom", "settle"])
+@pytest.mark.parametrize("hunted", [False, True])
+def test_i_vantlaget_och_pa_botten_ligger_vi_kvar(g, monkeypatch, where, hunted):
     st = undan(g, monkeypatch, "kurs 010, fart 1, djup 100", near=False)
     fiende(g, monkeypatch)
-    monkeypatch.setattr(type(g.station(NavigationStation)), "goal", "wait")
-    xo(g)._direct()
-    assert (st.ordered_course, st.ordered_speed) == (10, 1)
-
-
-@pytest.mark.parametrize("hunted,own,stays", [(True, False, True), (False, True, True), (False, False, False)])
-def test_pa_botten_ligger_vi_kvar_nar_de_har_oss_eller_kaptenen_lagt_oss_dar(g, monkeypatch, hunted, own, stays):
-    st = undan(g, monkeypatch, "kurs 010, fart 0, djup 100", near=False)
-    xo(g).stopped_t = g.now if own else None
-    g.boat.sys.on_bottom = True
     monkeypatch.setattr(xo(g), "_in_danger", FirstOfficer._in_danger.__get__(xo(g)))
     if hunted:
         g.knowledge.hunt_t = g.now
-    fiende(g, monkeypatch)
+    if where == "wait":
+        monkeypatch.setattr(type(g.station(NavigationStation)), "goal", "wait")
+    else:
+        setattr(g.boat.sys, {"bottom": "on_bottom", "settle": "settle"}[where], True)
     xo(g)._direct()
-    assert g.boat.sys.on_bottom == stays == (st.ordered_speed == 0) == (st.ordered_course == 10)
-
-
-def test_radet_om_botten_star_sin_tid(g, monkeypatch):
-    """Besättningens råd att gömma oss på botten (nivå 2) vänds inte av direktivet innan det stått i tio minuter."""
-    from sim.advice import HOLD_S
-    undan(g, monkeypatch, "kurs 010, fart 1, djup 100", near=False)
-    fiende(g, monkeypatch)
-    g.follow("botten", {"level": int(Level.ESCAPE), "why": "nav.suggest.settle", "follows": "", "deadline": None})
-    g.boat.sys.settle = True
-    xo(g)._direct()
-    assert g.boat.sys.settle
-    g.world.time += HOLD_S + STEP_S
-    xo(g)._direct()
-    assert not g.boat.sys.settle and g.boat.state.ordered_speed > 1
+    assert (st.ordered_course, st.ordered_speed) == (10, 1)
 
 
 @pytest.mark.parametrize("ring,kind,level,rings", [
