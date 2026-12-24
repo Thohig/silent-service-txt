@@ -460,7 +460,8 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   gick till en annan, `borta_h`), `omplacering` (A4) och `epok`. Skotten, sänkningarna, hemkallelserna
   och krisen läser områdets process ur sanningen efter varje steg (`Watch`): det ändrar inte spelet (ingen dragning,
   ingen prenumeration, inget som sparas). I lobbyn: `sparr`, `sparr_hav`, `nekad` (en spärrad försökte komma in, högst
-  en rad per spärr och timme), `sparkad` och `starta_om`. Personerna står som `spelare` (spelarnyckelns SHA-256) och
+  en rad per spärr och timme), `sparkad`, `starta_om` och `rum_fel` (ett privat rum kastade: bara det stängs, kaptenerna får
+  "rummet stängdes: ett fel i spelet", och de andra rummen går vidare; S3). Personerna står som `spelare` (spelarnyckelns SHA-256) och
   `adress` (adressens saltade hash), de 16 första tecknen: aldrig nyckeln eller adressen själv.
 - **Spärrlistan** (`server/sparrar.py`) i `$STATE_DIRECTORY/sparrar.json` (0600), som överlever en omstart: en spelare
   (nyckelns hash) eller en adress (den saltade hashen, IPv4-adressen eller IPv6-nätet /64), som hashens början (minst 12

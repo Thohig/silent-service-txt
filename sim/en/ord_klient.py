@@ -133,6 +133,7 @@ ORD: dict[str, str] = {
     "{} är hemkallad": "{} has been recalled", "på väg dit": "on her way there", "den {n} oktober kl {n} (UTC)": "{} October at {} (UTC)", "den {n} november kl {n} (UTC)": "{} November at {} (UTC)", "den {n} oktober": "on {} October", "den {n} november": "on {} November", "den {n}": "on {}",
     "hemkallad till Poljarnyj för skott mot stabens order: en ny båt i världen tidigast {}": "recalled to Polyarny for firing against the staff's orders: a new boat in the world {} at the earliest",
     "Två gånger på ett dygn spärrar er från servern ett dygn": "Twice in a day bars you from the server for a day", "okänd begäran": "unknown request", "okänd begäran {}": "unknown request {}", "rummet är stängt": "the room is closed",
+    "rummet stängdes: ett fel i spelet": "the room was closed: an error in the game",
     "hamnen är stängd": "the harbor is closed", "Ladda om sidan och välj ett hav i menyn": "Reload the page and choose a sea in the menu",
     "servern tog er ur spelet: ni har lämnat båten för ett annat hav": "the server took you out of the game: you have left the boat for another sea",
     "servern hann inte svara, försök igen om en stund": "the server did not answer in time, try again in a while", "båten är på väg till ett annat hav, försök igen om en stund": "the boat is on her way to another sea, try again in a while",

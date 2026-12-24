@@ -673,20 +673,31 @@ class Clock:
     """Rummens klocka: verklig tid till steg och sändningar. Servern (`server/app.py`) och TCP-servern (`serve`) kör
     den i asyncio var `FRAME_S`, webbläsarens worker (`web/worker.py`) på `setTimeout`.
 
-    `step(dt, now)` stegar rummen (tillsyn och `Room.advance`), `seats()` är platserna som har en anslutning."""
+    `step(dt, now)` stegar rummen (tillsyn och `Room.advance`), `seats()` är platserna som har en anslutning.
+    `broken(seat, fel)`: platsens sändning kastade; utan den faller klockan, med den går de andra vidare (lobbyn har flera rum
+    i en klocka)."""
 
     def __init__(self, step: Callable[[float, float], None], seats: Callable[[], Iterable[Seat]],
-                 now: float | None = None) -> None:
-        self.step, self.seats = step, seats
+                 now: float | None = None, broken: Callable[[Seat, Exception], None] | None = None) -> None:
+        self.step, self.seats, self.broken = step, seats, broken
         self.last = time.monotonic() if now is None else now
 
     def frame(self, now: float | None = None) -> list[tuple[Seat, str]]:
         """En titt: stega med tiden sedan förra, och ge det som ska sändas till varje plats (vyerna högst var
         `VIEW_GAP_S`)."""
         now = time.monotonic() if now is None else now
-        self.step(now - self.last, now)
-        self.last = now
-        return [(seat, out) for seat in list(self.seats()) if (out := seat.push(VIEW_GAP_S))]
+        dt, self.last = now - self.last, now        # före steget: kastar det, räknas tiden ändå inte två gånger
+        self.step(dt, now)
+        return [(seat, out) for seat in list(self.seats()) if (out := self._push(seat))]
+
+    def _push(self, seat: Seat) -> str | None:
+        try:
+            return seat.push(VIEW_GAP_S)
+        except Exception as e:
+            if self.broken is None:
+                raise
+            self.broken(seat, e)
+            return None
 
     async def run(self, send) -> None:
         """Gå tills uppgiften avbryts; `send(seat, text)` är en korutin."""

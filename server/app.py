@@ -93,6 +93,8 @@ ADMIN_SOCKET = "admin.sock"    # `k114-admin` (server/admin.py) talar med lobbyn
 ADMIN_MAX = 1 << 16
 MOVED_REASON = "omplacerad genom omröstning"
 KICKED = "servern tog er ur spelet: starpom har befälet"     # `k114-admin sparka` (klienten försöker inte igen)
+ROOM_BROKE = "rummet stängdes: ett fel i spelet"               # ett privat rum som kastat; klienten försöker inte igen
+OOPS_EVERY_S = 60.0            # samma fel i lobbyns klockor skrivs högst så här ofta
 SAILED = "båten har lämnat området"                          # en överfart (7.7): klienten går in i nästa område
 PRUNE_LOGS_S = 3600.0          # så ofta ser lobbyn efter gamla rader i händelseloggen (`handelser.prune`)
 NOTED_EVERY_S = 3600.0         # en rad `nekad` i händelseloggen per spärr och timme
@@ -267,6 +269,7 @@ class Server:
         self.who: dict[ServerConnection, dict] = {}  # anslutningarna: adressens hash, och i världen ägaren och området
         self._kicked: set[int] = set()              # anslutningarna i områdena som `k114-admin sparka` tog ut
         self._noted: dict[tuple[str, str], float] = {}
+        self._oopsed: dict[tuple[str, str], float] = {}
         self._status: tuple[float, tuple, str] | None = None
         self._pruned = -math.inf
         self.lock = None                            # låset i datamappen (`hold_lobby_lock`), medan `run` går
@@ -377,10 +380,24 @@ class Server:
                 asyncio.ensure_future(self._life(ws, link))
 
     async def life_clock(self) -> None:
+        """Livstecknet och gallringen, tills uppgiften avbryts: ett fel i den ena stannar inte den andra eller nästa varv."""
         while True:
-            self.prune_logs()
+            self._safe("gallringen", self.prune_logs)
             await asyncio.sleep(LIFE_CHECK_S)
-            self.life()
+            self._safe("livstecknet", self.life)
+
+    def _safe(self, what: str, step) -> None:
+        try:
+            step()
+        except Exception as e:
+            self._oops(what, e)
+
+    def _oops(self, what: str, e: Exception) -> None:
+        """Ett fel i lobbyns egna uppgifter: i loggen, högst en gång per minut och sort. Uppgiften går vidare."""
+        k, now = (what, type(e).__name__), time.monotonic()
+        if now - self._oopsed.get(k, -math.inf) >= OOPS_EVERY_S:
+            self._oopsed[k] = now
+            print(f"{what}: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
 
     def prune_logs(self) -> None:
         """Händelseloggens gamla rader (SP1), högst en gång i timmen: lobbyns egen, och de områdens vars process är borta (en
@@ -1197,8 +1214,24 @@ class Server:
             for seat, ws in list(self.conns.items()):
                 if seat.room.code in closed:
                     self._spawn(self._error(ws, "rummet är stängt"))
-        for e in self.lobby.rooms.values():
-            e.room.advance(dt)
+        for code, e in list(self.lobby.rooms.items()):
+            self.lobby.guarded(code, e.room.advance, dt)
+        self._close_broken()
+
+    def _close_broken(self) -> None:
+        """Rummen som kastat är redan ute ur lobbyn (`Lobby.fail`): säg det till deras kaptener och skriv det i loggen."""
+        while self.lobby.broken:
+            code, e = self.lobby.broken.popitem()
+            print(f"rummet {code}: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
+            self.events.write("rum_fel", rum=code, fel=type(e).__name__)
+            for seat, ws in list(self.conns.items()):
+                if seat.room.code == code:
+                    del self.conns[seat]                # inget mer ur det rummet
+                    self._spawn(self._error(ws, ROOM_BROKE))
+
+    def _seat_broke(self, seat: Seat, e: Exception) -> None:
+        self.lobby.fail(seat.room.code, e)
+        self._close_broken()
 
     async def clock(self) -> None:
         """Klockan (`sim.net.Clock`, delad med workern i webbläsaren) för alla rum, och sändningarna."""
@@ -1206,7 +1239,12 @@ class Server:
             ws = self.conns.get(seat)
             if ws is not None:
                 self._post(ws, out)
-        await Clock(self.step, self.conns.keys).run(send)
+        clock = Clock(self.step, self.conns.keys, broken=self._seat_broke)
+        while True:
+            try:
+                await clock.run(send)
+            except Exception as e:                      # inget rums fel (de fångas var för sig): lobbyns eget
+                self._oops("klockan", e)
 
 
 # Komprimeringen med hela fönstret (15 bitar, 32 kB). websockets standard är 12 bitar och memLevel 5, för att spara

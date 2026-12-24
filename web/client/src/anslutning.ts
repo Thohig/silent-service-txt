@@ -29,7 +29,7 @@ const RESA_MARGINAL_S = 60;              // så länge efter att en överfart sk
 const VAKNA_S = 3;                       // så länge får en förbindelse vara tyst efter att sidan vaknat
 
 /** Felen från servern (server/app.py, server/lobby.py). Rummet finns inte: platsen dit är värdelös. */
-const RUMMET_BORTA = ["inget rum med den koden", "det finns inget sådant rum"];
+const RUMMET_BORTA = ["inget rum med den koden", "rummet stängdes: ett fel i spelet", "det finns inget sådant rum"];
 // I världen glöms spelarens nyckel aldrig av ett fel: båten hör till den.
 /** Ingen idé att försöka igen, men platsen kan gälla (rummet fullt för en ny, servern full …). */
 const SLUTGILTIGA = [

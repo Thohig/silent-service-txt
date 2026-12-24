@@ -57,6 +57,7 @@ class Lobby:
     clock: object = time.monotonic
     rng: random.Random = field(default_factory=lambda: random.Random(secrets.randbits(64)))
     rooms: dict[str, Entry] = field(default_factory=dict)
+    broken: dict[str, Exception] = field(default_factory=dict)      # rummen som kastat och stängts, tills lobbyn sagt det
     _conns: dict[str, int] = field(default_factory=dict)
     _created: dict[str, deque] = field(default_factory=dict)
 
@@ -111,7 +112,8 @@ class Lobby:
         now = self.clock() if now is None else now
         closed = []
         for code, e in list(self.rooms.items()):
-            e.room.tend(now)
+            if not self.guarded(code, e.room.tend, now):
+                continue
             if e.room.connected:
                 e.empty_since = None
             elif e.empty_since is None:
@@ -122,6 +124,20 @@ class Lobby:
         for k in [k for k, d in self._created.items() if not d or now - d[-1] > 3600]:
             del self._created[k]
         return closed
+
+    def guarded(self, code: str, step, *args) -> bool:
+        """Kör ett rums steg. Kastar det stängs bara det rummet (`broken`), och de andra går vidare; sant om det gick."""
+        try:
+            step(*args)
+        except Exception as e:
+            self.fail(code, e)
+            return False
+        return True
+
+    def fail(self, code: str, error: Exception) -> None:
+        """Rummet är trasigt: ut ur lobbyn, och lobbyn säger det till kaptenerna (`Server.step`)."""
+        if self.rooms.pop(code, None) is not None:
+            self.broken[code] = error
 
     def health(self) -> dict:
         """Hälsan: rum med någon kapten ansluten, och kaptenerna (starpom räknas inte)."""

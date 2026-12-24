@@ -118,14 +118,14 @@ describe("anslutningen", () => {
     expect(JSON.parse(sockets[1]!.sent[0]!)).toEqual({ op: "join", code: "TEST", token: "fixturens-nyckel" });
   });
 
-  it("ger upp och glömmer platsen när rummet är borta", () => {
+  it.each(["inget rum med den koden", "rummet stängdes: ett fel i spelet"])("ger upp och glömmer platsen när rummet är borta: %s", (skal) => {
     const { a, sockets, minne, logg } = upp({ op: "join", code: "TEST", token: "t" });
     minne.setItem("k114.plats", JSON.stringify({ code: "TEST", token: "t", room: "duell-ovning", boat: 0, server: "ws://x/k114" }));
     a.oppna();
     sockets[0]!.oppnas();
-    sockets[0]!.tar(JSON.stringify({ error: "inget rum med den koden" }));
-    sockets[0]!.close(1008, "inget rum med den koden");
-    expect(logg.at(-1)).toBe("nere inget rum med den koden null");
+    sockets[0]!.tar(JSON.stringify({ error: skal }));
+    sockets[0]!.close(1008, skal);
+    expect(logg.at(-1)).toBe(`nere ${skal} null`);
     expect(sparadPlats(minne, "ws://x/k114")).toBeNull();
     vi.advanceTimersByTime(60_000);
     expect(sockets.length).toBe(1);
