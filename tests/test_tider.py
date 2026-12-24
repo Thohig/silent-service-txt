@@ -58,6 +58,14 @@ def test_a_slow_runner_does_not_make_its_tests_look_long():
     assert max(ratio) / min(ratio) < 1.05
 
 
+def test_a_part_that_fell_at_once_does_not_stop_the_plan():
+    """Minst hälften av en dels långsamma tester på 0,0 s (en trasig import): farten blev 0, och varje plan föll, också på main."""
+    bra = {f"t{k}": 10.0 for k in range(6)}
+    trasig = {f"t{k}": 0.0 if k < 4 else 10.0 for k in range(6)}
+    got = tider.merge([[bra], [bra], [trasig]])
+    assert set(got) == set(bra) and all(0 < s < 100 for s in got.values())
+
+
 def _collected(*args: str) -> list[str]:
     r = subprocess.run([sys.executable, "-m", "pytest", "-n0", "--slow", "--collect-only", "-q", *args],
                        cwd=ROOT, capture_output=True, text=True, check=True)

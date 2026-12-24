@@ -492,9 +492,9 @@ vaktar, en pull request mot main ska ha dem inbyggda). De äldre posterna står 
   `matning.yml` kör bara mätningarna (testerna har sitt eget flöde, fingeravtrycket körs lokalt):
   Linux och Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
 - **Testerna i Actions så mycket som möjligt** (beslutat 2026-12-19): `uv run python tests/ci.py` gör en
-  commit av arbetsträdet på samma sätt, pushar den till `test/<din gren>` (eller `namn=`), startar `tester.yml`, väntar, skriver vad som
+  commit av arbetsträdet på samma sätt, pushar den till `test/<din gren>-<arbetsträdets fyra tecken>` (eller `namn=`), startar `tester.yml`, väntar, skriver vad som
   hoppades över och de jobb och tester som föll (samma väg som mätrapporten, jobbet `rapport`) och tar bort
-  grenen (`behåll=1`: den ligger kvar). Samma gren igen avbryter den gamla körningen. `test/*` får pushas för det; Pages publicerar bara
+  grenen (`behåll=1`: den ligger kvar). Samma arbetsträd och gren igen avbryter den gamla körningen. `test/*` får pushas för det; Pages publicerar bara
   efter main. Lokalt körs bara det som måste köras på
   Macen: fingeravtrycket (`kalibrering/fingeravtryck.py` eller `tests/valj.py`, som också kör de snabba testerna)
   och `kontroll.py`; de långsamma testerna och klientens tester går i Actions. Före commit: fingeravtrycket lokalt och
@@ -508,7 +508,7 @@ vaktar, en pull request mot main ska ha dem inbyggda). De äldre posterna står 
     om ett test varken körts eller hoppats över med rätta, eller om en del saknas. Ändra den aldrig utan `tests/test_urval.py`.
   - **Flera grenar** (TK2, `tests/ko.py`): kön på grenen `test/ko` slår ihop grenarna som väntar och kör en svit; faller den delas gruppen och
     bara det som föll körs om, tills den skyldiga är funnen. Vad som händer när en session dör står i filen.
-  - **Utläggningen går först:** `ci.py` och `ko.py` väntar på en push till main och ett slutprov, och viker om dess jobb står i kö. Kontot har
+  - **Utläggningen går först:** `ci.py` och `ko.py` väntar på en push till main och ett slutprov, och viker om dess jobb står kvar i kö. Kontot har
     högst 20 jobb samtidigt (GitHubs Free, mätt 2026-12-24), och en hel svit är 14.
 - Bildjämförelsen av klienten (`web/client/bilder/`, `web/README.md`): `npm run bilder` i `web/client` (också `tests/valj.py`
   när klientens utseende ändrats) jämför menyn och varje vy med referensbilderna och skriver en rapport med före, efter

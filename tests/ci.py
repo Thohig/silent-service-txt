@@ -15,10 +15,11 @@ en `test/*`-gren når aldrig webben. Ctrl-C, SIGTERM och SIGHUP stoppar körning
 tidigare körning hoppas över, och listan över vad och mot vilken commit skrivs alltid ut. `hela=1` kör allt. Med `alla=1`, vid
 push till main och på natten hoppas aldrig något över. `fallna=` är ingen hel svit, och det står i utfallet.
 
-**Samma gren igen avbryter den gamla körningen:** utan `namn=` heter `test/`-grenen som din gren.
+**Samma gren igen avbryter den gamla körningen:** utan `namn=` heter `test/`-grenen som din gren och fyra tecken som är arbetsträdets egna
+(`arbetstradet`), så att två sessioner på samma gren inte avbryter varandra.
 
 **Utläggningen går först:** pågår en push till main eller ett slutprov (`alla=1`) väntar den här med att starta, och har den redan
-startat medan utläggningens jobb står i kö avbryts den och börjar om efteråt.
+startat medan utläggningens jobb står kvar i kö (samma jobb i två varv) avbryts den och börjar om efteråt.
 
 Proven per uppdrag i workern (@uppdrag, web/client/e2e/uppdrag.spec.ts) går här bara i Chromium; Firefox och WebKit
 kör resten av e2e. `alla=1`: uppdragen i alla tre webbläsarna, som vid push till main och på natten.
@@ -35,6 +36,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import signal
 import subprocess
 import sys
@@ -108,9 +110,10 @@ def utlaggningar() -> list[dict]:
     return list(ut.values())
 
 
-def star_i_ko(k: dict) -> bool:
+def koade_jobb(k: dict) -> set:
+    """Körningens jobb som står i kö, eller körningen själv om den inte har några än."""
     jobb = (api(f"actions/runs/{k['id']}/jobs?per_page=100") or {}).get("jobs", [])
-    return k["status"] == "queued" or any(j["status"] == "queued" for j in jobb)
+    return {j["id"] for j in jobb if j["status"] == "queued"} or ({f"körningen {k['id']}"} if k["status"] == "queued" else set())
 
 
 def vanta_pa_utlaggningen(slag=lambda: None) -> None:
@@ -125,8 +128,8 @@ def vanta_pa_utlaggningen(slag=lambda: None) -> None:
 
 def starta(sha: str, branch: str, flaggor: dict[str, str]) -> int:
     """Pusha `sha` till `branch` (också över en äldre körning av samma gren, som Actions då avbryter) och starta sviten."""
-    if not branch.startswith("test/"):
-        raise SystemExit(f"{branch}: bara test/-grenar")
+    if not branch.startswith("test/") or branch == "test/ko":
+        raise SystemExit(f"{branch}: bara test/-grenar, och aldrig köns egen")
     forra = {k["id"] for k in (api(f"actions/workflows/{WORKFLOW}/runs?head_sha={sha}&per_page=100") or {}).get("workflow_runs", [])}
     m.git("push", "--quiet", "--force", "origin", f"{sha}:refs/heads/{branch}")
     r = m.gh("workflow", "run", WORKFLOW, "--ref", branch, *(x for k, v in flaggor.items() for x in ("-f", f"{k}={v}")), check=False)
@@ -163,9 +166,13 @@ class Vik(Exception):
     """Utläggningen står i kö: den här körningen lämnar platsen."""
 
 
-def vik_vid_ko() -> None:
-    if any(star_i_ko(k) for k in utlaggningar()):
+def vik_vid_ko(forra: set) -> None:
+    """Viker när samma jobb står i kö också i nästa varv (`POLL_S`): några sekunder i kö har varje jobb. `forra`: de som stod där förra varvet."""
+    nu = set().union(*(koade_jobb(k) for k in utlaggningar()))
+    if nu & forra:
         raise Vik
+    forra.clear()
+    forra.update(nu)
 
 
 def kor(sha: str, branch: str, flaggor: dict[str, str], *, startad=lambda korning: None, slag=lambda: None, korning: int | None = None,
@@ -177,11 +184,12 @@ def kor(sha: str, branch: str, flaggor: dict[str, str], *, startad=lambda kornin
                 vanta_pa_utlaggningen(slag)
             korning = starta(sha, branch, flaggor)
         startad(korning)
+        i_ko: set = set()
 
         def varv() -> None:
             slag()
             if not forst:
-                vik_vid_ko()
+                vik_vid_ko(i_ko)
         try:
             return korning, utfall(korning, varv)
         except Vik:
@@ -218,10 +226,25 @@ def ta_bort(branch: str, sha: str) -> None:
         m.say(f"  grenen {branch} kunde inte tas bort och ligger kvar: {' '.join(fel)[:160]}")
 
 
+KONS = re.compile(r"ko(-.*)?$", re.I)           # `test/ko` är kön (tests/ko.py) och `test/ko-…` dess sviter
+
+
+def arbetstradet() -> str:
+    """Fyra tecken som är arbetsträdets egna, sparade i dess git-katalog: två sessioner på samma gren avbryter inte varandra."""
+    r = subprocess.run(["git", "rev-parse", "--git-path", "k114-testgren"], cwd=ROOT, capture_output=True, text=True, check=True)
+    fil = ROOT / r.stdout.strip()
+    if not fil.exists():
+        fil.write_text(secrets.token_hex(2), encoding="utf-8")
+    return fil.read_text(encoding="utf-8").strip()
+
+
 def grennamn() -> str | None:
-    """Din gren som namn på `test/`-grenen, None utan gren."""
+    """Din gren och arbetsträdets tecken som namn på `test/`-grenen, None utan gren."""
     r = subprocess.run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True)
-    return re.sub(r"[^A-Za-z0-9._-]+", "-", r.stdout.strip()).strip("-.")[-60:] or None
+    namn = re.sub(r"[^A-Za-z0-9._-]+", "-", r.stdout.strip()).strip("-.")[-50:]
+    if not namn:
+        return None
+    return f"{'gren-' if KONS.match(namn) else ''}{namn}-{arbetstradet()}"
 
 
 def slutord(res: dict | None) -> str:
@@ -255,6 +278,8 @@ def run(argv: list[str]) -> int:
         raise SystemExit("fallna= kör bara en del: det går inte ihop med alla=1 eller hela=1")
     if name is not None and not m.NAME.match(name):
         raise SystemExit(f"namn {name!r}: bokstäver, siffror, . _ -")
+    if name is not None and KONS.match(name):
+        raise SystemExit(f"namn {name!r}: ko och ko-… är den gemensamma köns grenar (tests/ko.py), välj ett annat")
     m.check_gh(WORKFLOW)
     sha = m.snapshot(None, "tester: arbetsträdet", workflow=WORKFLOW_FILE)
     name = name or grennamn() or f"{time.strftime('%Y%m%d-%H%M%S')}-{sha[:7]}"

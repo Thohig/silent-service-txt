@@ -92,7 +92,11 @@ def gor_plan(filer: dict[str, str], bevis: list[dict], nu: float, *, handelse: s
                         and 0 <= nu - p["fran"][2] < GILTIGT_S:
                     klara[j] = p
     matt = [b["tider"] for b in reversed(bevis) if b.get("tider")]
-    tid = {**reserv, **(tider.merge(matt, alla=True) if matt else {})}
+    try:
+        tid = {**reserv, **(tider.merge(matt, alla=True) if matt else {})}
+    except Exception as e:                              # tiderna styr bara fördelningen: de får aldrig stoppa en körning
+        print(f"::warning::tiderna i bevisen går inte att räkna på, reserven tests/tider.json används: {e!r}")
+        matt, tid = [], dict(reserv)
     kvar = sum(s for t, s in tid.items() if t not in hoppa)
     n = DELAR if not hoppa else min(DELAR, max(1, math.ceil(kvar / DEL_S)))
     return {"handelse": handelse, "ref": ref, "alla": alla, "hela": not hoppa and not klara, "fallna": fallna and fallna["korning"],
@@ -178,8 +182,13 @@ def prova(plan: dict, delar: list[dict], jobb: dict[str, str], e2e_klara: set[st
     """Allt som är fel, tom lista när allt är grönt. Räknar om från början: litar inte på att planen hade rätt."""
     fel: list[str] = []
     hoppa = set(plan["hoppa"])
-    if (hoppa or plan["klara"] or plan["fallna"]) and not far_valja(handelse, ref, alla):
-        fel.append(f"{len(hoppa)} tester och {len(plan['klara'])} jobb hoppades över i en körning som ska köra allt ({handelse}, {ref})")
+    if not far_valja(handelse, ref, alla):
+        if hoppa or plan["klara"] or plan["fallna"]:
+            fel.append(f"{len(hoppa)} tester och {len(plan['klara'])} jobb hoppades över i en körning som ska köra allt ({handelse}, {ref})")
+        borta = [*(e2e_namn(x) for x in E2E if x not in plan["e2e"]), *(j for j in JOBB if j not in plan["jobb"]),
+                 *([f"{DELAR} delar (planen har {plan['delar']})"] if plan["delar"] != DELAR else [])]
+        if borta:                                       # planen tappade något utan att säga det
+            fel.append(f"planen saknar {', '.join(borta)} i en körning som ska köra allt ({handelse}, {ref})")
     if sorted(d["del"] for d in delar) != list(range(1, plan["delar"] + 1)):
         fel.append(f"resultat från delarna {sorted(d['del'] for d in delar)}, väntade 1–{plan['delar']}")
     samlat = {tuple(d["insamlade"]) for d in delar}
@@ -250,7 +259,9 @@ def gor_bevis(plan: dict, delar: list[dict], jobb: dict[str, str], e2e_klara: se
             "tester": tester, "dep": [[vag[v] for v in sorted(k)] for k in dep], "vag": list(vag),
             "jobb": {**plan["klara"], **{j: {"ok": int(ok), "fa": e2e if j.startswith("e2e-") else None, "fran": fran}
                                          for j, ok in gjorda.items()}},
-            "tider": [{t: p["s"] for t, p in d["tester"].items() if p["slow"] or p["s"] >= tider.MIN_S} for d in delar]}
+            # bara gröna tester: ett som föll slutade för tidigt eller gick till sin tidsgräns
+            "tider": [{t: p["s"] for t, p in d["tester"].items() if p["utfall"] == "passed" and (p["slow"] or p["s"] >= tider.MIN_S)}
+                      for d in delar]}
 
 
 def sammanfattning(plan: dict, delar: list[dict], fel: list[str], bevis: dict) -> tuple[str, dict]:

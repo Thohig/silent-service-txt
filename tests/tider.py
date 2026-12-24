@@ -21,6 +21,7 @@ FILE = Path(__file__).with_name("tider.json")
 MIN_S = 0.5                 # snabba tester under det står inte i filen
 DEFAULT_SLOW_S = 10.0       # ett långsamt test som inte är mätt än
 DEFAULT_FAST_S = 0.1
+MIN_SPEED = 0.2             # farten en löpare får ha som lägst: tester som slutade genast gör den inte 0 (`merge`)
 FIRST_S = 2.0               # tester från den längden går först i delen, längst först (`order`)
 
 
@@ -75,10 +76,10 @@ def merge(runs: list[list[dict[str, float]]], alla: bool = False) -> dict[str, f
             for k, s in p.items():
                 seen[k].append(s / v)
         mean = {k: statistics.fmean(x) for k, x in seen.items()}
-        speed = [statistics.median([s / mean[k] for k, s in p.items() if mean[k] >= FIRST_S] or [1.0])
+        speed = [max(MIN_SPEED, statistics.median([s / mean[k] for k, s in p.items() if mean[k] >= FIRST_S] or [1.0]))
                  for p in parts]
         scale = statistics.fmean(speed)
-        speed = [v / scale for v in speed]
+        speed = [max(MIN_SPEED, v / scale) for v in speed]
     return mean if alla else {k: mean[k] for p in runs[-1] for k in p}
 
 

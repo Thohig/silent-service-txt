@@ -250,3 +250,35 @@ def test_old_posts_are_dropped_and_the_queue_only_moves_forward(tmp_path):
     assert ko.bli_ledare(k, {}) and k.las()[1]["poster"] == {}
     assert git(tmp_path / "s", "merge-base", "--is-ancestor", topp, k.las()[0], ok=False) == ""
     assert git(tmp_path / "hub.git", "rev-list", "--count", ko.KO) == "2"
+
+
+@pytest.mark.parametrize("fel", [KeyboardInterrupt, ko.Avsatt, ko.Omgjord])
+def test_the_runs_of_the_halves_are_stopped_when_the_leader_is_interrupted(tmp_path, monkeypatch, fel):
+    """Avbryts sökandet efter den skyldiga stoppas halvornas körningar, trådarna slutar, och ingen ny svit startas."""
+    v = Varld(tmp_path, lambda filer, n: set())
+    sa, sb = v.gren("a"), v.gren("b")
+    k, led = v.session("s")
+    led.ihop.hamta([sa, sb])
+    igang, startade = threading.Barrier(3), []
+
+    def kor(sha, gren, flaggor, *, startad, slag, korning=None):
+        startade.append(gren)
+        nr = 100 + len(startade)
+        startad(nr)
+        igang.wait(10)
+        slut = time.monotonic() + 15
+        while time.monotonic() < slut:                  # en svit som aldrig blir klar av sig själv
+            if nr in v.stoppade:
+                return nr, "cancelled"
+            slag()
+            time.sleep(0.02)
+        return nr, "success"
+    led._kor = kor
+
+    def slag():
+        igang.wait(10)
+        raise fel("a")
+    t0 = time.monotonic()
+    with pytest.raises(fel):
+        led._prova([[("a", sa)], [("b", sb)]], 7, slag)
+    assert time.monotonic() - t0 < 8 and sorted(v.stoppade) == [101, 102] and len(startade) == 2

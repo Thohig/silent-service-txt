@@ -16,3 +16,7 @@
   kravet blir svagare. En hel svit tar 14–17 min (förut omkring 26, men då var kön längre). Oförändrad kod: 235 av 4 464 tester, 6 min. En
   ändring i `sim/` kör i stort sett allt. Det som föll: 2 min.
 - **Provat med planterade fel:** ett test, en gren av fyra i kön, och ett fel i `kalibrering/orakel.py`: rött och rätt utpekat varje gång.
+- **Rättat efter granskningen:** tester som faller genast kan inte längre stoppa planen (tider räknas bara ur gröna tester, och går de inte att räkna
+  på används reserven); beviset kräver alla delar och jobb där allt ska köras, också om planen tappat dem tyst; avbryts kön medan den söker den
+  skyldiga stoppas körningarna; `ko` och `ko-…` går inte att använda som namn; en svit viker först när utläggningens jobb står kvar i kö i två
+  varv; och två arbetsträd på samma gren avbryter inte varandra.

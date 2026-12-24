@@ -34,6 +34,7 @@ import secrets
 import signal
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -56,6 +57,10 @@ GREN = re.compile(r"^(?!-)[A-Za-z0-9._/-]{1,120}$")
 
 class Omgjord(Exception):
     """En gren i gruppen har bytts ut eller tagits bort: sviten provar fel sak."""
+
+
+class Avbruten(Exception):
+    """Ledaren avbröts medan den provade halvorna: tråden ska sluta."""
 
 
 class Avsatt(Exception):
@@ -243,6 +248,7 @@ class Ledare:
         """En körning av en sammanslagen grupp: de fallna, tom mängd bara när Actions sagt grönt."""
         gren = f"test/ko-{sha[:12]}" + (f"-{flaggor['fallna']}" if "fallna" in flaggor else "")
         for forsok in (1, 2):
+            slag()
             korning, utfall = self._kor(sha, gren, flaggor, startad=startad, slag=slag, korning=korning)
             fallna = set() if utfall == "success" else self._resultat(gren, sha, korning)
             if utfall == "success" or fallna or forsok == 2:
@@ -318,14 +324,34 @@ class Ledare:
     def _prova(self, grupper: list, ur: int, slag) -> list[tuple[int, set[str]]]:
         """Bara det som inte var grönt i `ur`, för varje grupp samtidigt. Slagen går i den här tråden."""
         shas = [self.ihop.alla([s for _, s in g]) for g in grupper]
+        avbrott, igang = threading.Event(), set()
+
+        def kolla():
+            if avbrott.is_set():
+                raise Avbruten
+
+        def startad(k):
+            igang.add(k)                        # före kollen: antingen ser avbrottet körningen, eller så ser den avbrottet
+            if avbrott.is_set():
+                self._stoppa(k)
+                raise Avbruten
         for g in grupper:
             m.say(f"  provar det som föll på {', '.join(x for x, _ in g)}")
         with ThreadPoolExecutor(len(grupper)) as ex:
-            jobb = [ex.submit(self._svit, g, s, {"fallna": str(ur)}, slag=lambda: None) for g, s in zip(grupper, shas)]
-            while not all(j.done() for j in jobb):
-                slag()
-                time.sleep(min(1.0, VANTA_S))
-            return [j.result() for j in jobb]
+            jobb = [ex.submit(self._svit, g, s, {"fallna": str(ur)}, slag=kolla, startad=startad) for g, s in zip(grupper, shas)]
+            try:
+                while not all(j.done() for j in jobb):
+                    for j in jobb:
+                        if j.done():
+                            j.result()          # gick den ena inte att köra är den andra ingen nytta
+                    slag()
+                    time.sleep(min(1.0, VANTA_S))
+                return [j.result() for j in jobb]
+            except BaseException:               # Ctrl-C, en utbytt gren, en annan ledare: ingen läser svaren, så lämna platserna
+                avbrott.set()
+                for k in sorted(igang):
+                    self._stoppa(k)
+                raise
 
     def _bas(self, gren: tuple[str, str], ur: int, slag) -> set[str]:
         """Det som faller redan där grenen började: den senaste commiten den delar med main eller en `bygg/`-gren."""

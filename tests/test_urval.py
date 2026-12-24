@@ -222,6 +222,36 @@ def test_the_times_come_from_the_runs(forsta):
     assert p["tider"] == {A: 100.0, C: 50.0, "x::y": 7.0}
 
 
+def test_only_green_tests_give_times():
+    p = plan()
+    p["delar"] = 1
+    d = del_({A: {"s": 40.0}, C: {"utfall": "failed", "s": 0.0}, TUNG: {"utfall": "skipped", "s": 0.0}}, kod=1)
+    assert bevis_av(p, [d])["tider"] == [{A: 40.0}]
+
+
+@pytest.mark.parametrize("miljo", [TESTGREN, *ALLT])
+def test_the_plan_falls_back_on_the_reserve(forsta, monkeypatch, capsys, miljo):
+    """Ett bevis vars tider inte går att räkna på får aldrig stoppa planen: varken på en gren, vid push till main eller på natten."""
+    f = json.loads(json.dumps(forsta))
+    f["tider"] = [{A: None}]
+    p = urval.gor_plan(filer(), [f], NU, **miljo, bilder=False, hela=False, fallna=None, reserv={A: 3.0})
+    assert p["tider"] == {A: 3.0} and p["matt"] == 0 and "reserven" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("miljo", ALLT)
+@pytest.mark.parametrize("hal", [{"e2e": []}, {"e2e": urval.E2E[:3]}, {"jobb": ["klient"]}, {"delar": 1}])
+def test_a_plan_with_a_hole_is_never_a_green_proof_where_everything_must_run(miljo, hal):
+    """Tappar planen ett jobb utan att säga det blir körningen röd: beviset vet själv vad allt är."""
+    p = plan(miljo=miljo)
+    assert urval.prova(p, _alla_delar(p), jobben(p), klara(p), **miljo) == []
+    p = {**p, **hal}
+    assert any("ska köra allt" in f for f in urval.prova(p, _alla_delar(p), jobben(p), klara(p), **miljo))
+
+
+def _alla_delar(p: dict) -> list[dict]:
+    return [del_({A: {}, C: {}} if n == 1 else {}, n, [A, C]) for n in range(1, p["delar"] + 1)]
+
+
 # --- vad ett test rör ---
 
 def test_the_code_is_followed_in_every_step():
@@ -381,7 +411,7 @@ def test_a_run_gives_way_and_starts_again(monkeypatch):
     monkeypatch.setattr(ci.time, "sleep", lambda s: None)
     monkeypatch.setattr(ci, "starta", lambda *a: handelser.append("start") or len(handelser))
     monkeypatch.setattr(ci, "stoppa", lambda k: handelser.append("stopp"))
-    monkeypatch.setattr(ci, "star_i_ko", lambda k: True)
+    monkeypatch.setattr(ci, "koade_jobb", lambda k: {7})
 
     def utl():
         if handelser[-1:] == ["stopp"]:
@@ -432,3 +462,47 @@ def test_only_test_branches_are_pushed():
     for gren in ("main", "bygg/varlden", "claude/x"):
         with pytest.raises(SystemExit):
             ci.starta("a" * 40, gren, {})
+
+
+@pytest.mark.parametrize("namn", ["ko", "ko-in-x", "ko-0123456789ab"])
+def test_the_names_of_the_queue_are_refused(namn, monkeypatch):
+    """`test/ko` är köns egen gren: en svit under det namnet skrev över den med --force."""
+    monkeypatch.setattr(ci.m, "check_gh", lambda *a: pytest.fail("kom för långt"))
+    with pytest.raises(SystemExit, match="kön"):
+        ci.run([f"namn={namn}"])
+    monkeypatch.setattr(ci.m, "git", lambda *a: pytest.fail("pushade"))
+    monkeypatch.setattr(ci, "api", lambda *a: {})
+    with pytest.raises(SystemExit):
+        ci.starta("a" * 40, "test/ko", {})
+
+
+def test_it_does_not_yield_for_a_job_that_was_queued_for_a_moment(monkeypatch):
+    """Varje push till main har jobb i kö några sekunder: först samma jobb i kö i två varv betyder att platserna är slut."""
+    koade: list[list[int]] = [[1, 2], [3], [], [3], [4, 5], [5]]
+    laget = {"varv": -1}
+
+    def api(vag, *a):
+        assert "/jobs" in vag
+        return {"jobs": [{"id": i, "status": "queued"} for i in koade[laget["varv"]]] + [{"id": 9, "status": "in_progress"}]}
+    monkeypatch.setattr(ci, "api", api)
+    monkeypatch.setattr(ci, "utlaggningar", lambda: [{**_korning(), "status": "in_progress"}])
+    forra: set = set()
+    for laget["varv"] in range(5):
+        ci.vik_vid_ko(forra)
+    laget["varv"] = 5
+    with pytest.raises(ci.Vik):
+        ci.vik_vid_ko(forra)
+
+
+def test_two_worktrees_on_the_same_branch_have_their_own_test_branch(tmp_path, monkeypatch):
+    """Två sessioner på samma gren avbröt varandra. Samma arbetsträd får samma namn varje gång: där avbryter det nya det gamla."""
+    git(tmp_path, "init", "-q", "--bare", "hub.git")
+    namn = []
+    for d in ("ett", "tva", "ett"):
+        if not (tmp_path / d).exists():
+            git(tmp_path, "clone", "-q", "hub.git", d)
+            git(tmp_path / d, "checkout", "-q", "-B", "ko")
+        monkeypatch.setattr(ci, "ROOT", tmp_path / d)
+        namn.append(ci.grennamn())
+    assert namn[0] == namn[2] != namn[1] and all(ci.m.NAME.match(n) and not ci.KONS.match(n) for n in namn)
+    assert git(tmp_path / "ett", "status", "--porcelain") == ""
