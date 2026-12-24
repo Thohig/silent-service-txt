@@ -87,8 +87,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   pejlrisk. Är vi djupare föreslår radion periskopdjup (`radio.move.up`); aldrig medan de har oss eller ett hot är nära, då
   väntar den till nästa sambandstid. Stabens fråga om en annan båt är ett telegram som ringer i hytten, och raden Staben
   frågar står i översikten tills den är besvarad eller tiden är ute. Svaret är egna ord, `staben ja` och `staben nej`, så
-  att ett `ja` till ett förslag aldrig blir en röst; det sänds inte på kortvåg. Den som omplaceras får bara ordern
+  att ett `ja` till ett förslag aldrig blir en röst. Väntar också ett gemensamt uppdrag på svar namnger svaret frågan (`staben ja om
+  uppdraget`, `staben ja om omplaceringen`; så i radions förslag och på knapparna), och utan namn frågar radion vilken. Svaret sänds inte på kortvåg. Den som omplaceras får bara ordern
   (`PassageStation.move_out`): starpom tar befälet och båten lämnar området efter 30 s, utan ett ord om vem som begärt det.
+- **De färdiga signalerna** (KM3, 2026-12-24; `sim/signaler.py`, ombord `stations/radio/signals.py`; bara i världen): `signal B-59 jagad`,
+  behöver hjälp, kommer till er, konvoj i sikte, jag anfaller, håll undan, klart, tack. Aldrig fri text. Signalen är en vanlig kort
+  sändning till staben (`SentReport.signal`, en grupp längre, samma pejlrisk), och staben för den vidare till mottagarens nästa
+  sambandstid med vem, när, vad och var båten var då (dess eget bestick, som ett läge på kortet). Högst en var tionde minut till samma
+  båt; åt andra hållet räknas för sig, så att ett svar går. Bara till båtar staben nämnt eller lampan gett namnet på. En medbåt går under
+  stabens befäl och svarar inte: då säger staben det. `signal B-59 av` stänger av signalerna från en båt och `signal B-59 på` slår på dem
+  igen; det bor ombord, och avsändaren får inget veta. En signal som inte nått fram på sex timmar sänds inte vidare.
+  Har bryggan lampan mot båten går samma order med den (Signallampan i `docs/system/utkik.md`).
+- **En av våra båtar** (`Knowledge.maybe_comrade`, KM3): ligger stabens läge för en av våra båtar, med dess osäkerhet, inom 10 nm från
+  en ubåt i plottet säger plottet det en gång per kontakt ("S-3 kan vara B-59", osäkert), och torpedrummet frågar en gång före skottet.
 - **Huvudstaben** (`sim/headquarters.py`, R3; ägs av radion, läser aldrig världen): vet bara vad vi
   sänt (`ReportTransmitted`, avbrutna räknas inte). Svarar vid nästa sambandstillfälle, före
   scenariots och krigsskådeplatsens telegram (som staben läser först, `read_order`: krig, ny uppgift,
@@ -233,9 +244,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   består. Framme vid posten patrullerar vi där.
   `håll undan` ger kurs, djup och fart (`_away`, `_away_speed`): 8 kn (`EVADE_KN`, 5 på smygmotorn) eller den fart försiktigheten säger, aldrig
   över kavitationsfarten där vi är, och bara när plottet har någon att hålla undan från. Under uppdraget svansen väntar farten i direktiven (`_shaking_tail`). Har kaptenen själv beordrat stopp (`fart 0`, `ligg still`;
-  `stopped_t`) ligger vi kvar tills han ger en fart eller en försiktighet, och en lapp säger det. I väntläget och på botten ligger vi också kvar:
-  besättningens råd tar oss därifrån.
-  `ring fara` ringer ändå för tidsgränsen och sambandet (`ALWAYS_RINGS`).
+  `stopped_t`) ligger vi kvar tills han ger en fart eller en försiktighet, och en lapp säger det. Rådet om väntläget säger starpom nej till, och
+  varför ("Vi håller undan, enligt ert direktiv."); låg vi redan där när direktivet gavs, eller på botten, ligger vi kvar tills besättningens
+  råd tar oss därifrån. På väg ned höjer `normal` och `snabb` farten en gång, när vi är nere (`DIVING_M`), inte ett steg per meter.
+  `ring fara` ringer ändå för tidsgränsen, sambandet, och telegrammen om kriget, överenskommelsen och hemkallelsen (`ALWAYS_RINGS`,
+  `_telegram_watch`): tiden går då i 1×. Hemkallelsen avslutar också `tid till målet` och direktiven `posten` och `patrullera` (`_recall_watch`), så att kursen hem får ja.
   *Skrivbordet* (`web/client/src/vyer/skrivbord.ts`, också mobilens flik Hytten): ordern, direktiven, tiden, lapparna, telefonen, och knappar för
   rapporten, uppdrag, byta hav, telegrammen, loggboken, sjökortet och världskartan. Varje knapp är en skriven order. Inte eld, periskop, radar
   eller mätarna; en skriven order rings till starpom och han behåller befälet.
@@ -290,10 +303,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (låstakten räknar den inte, `Room.scale` inte heller); platsen heter då `vila`. Kaptenen som kommer tillbaka
   (`Seat.connect`) läggs in där båten låg (`Sea.wake`), eller på närmaste säkra plats om ett fientligt fartyg eller
   en annan båt är närmare än 4 nm (`RETURN_CLEAR_NM`; ringar om en sjömil ut till 20, 16 bäringar, vatten 20 m djupare
-  än båten går), och starpom lämnar över med lägesrapporten (`xo.handback`). Flytten är starpoms gång dit: båtens spel
+  än båten går; en båt på botten ligger kvar, och måste den undan för ett fartyg har den lättat, `Sea._depth`, men med läckvatten ombord ligger den kvar också då, `_waterlogged`), och starpom lämnar över med lägesrapporten (`xo.handback`). Flytten är starpoms gång dit: båtens spel
   får `Relocated` (dx, dy), navigatörens bestick följer med (felet som förut) och blir osäkrare som för gången i 5 kn
-  (`RELOCATE_KN`: σ + 0,1 nm per flyttad sjömil, nytt spår på kortet), och lägesrapporten säger hur långt och i vilken
-  kurs. Rummets överlämning när kaptenen loggat ut ges med `by=BY_ROOM`: tyst (ingen `xo.took` som ligger kvar till
+  (`RELOCATE_KN`: σ + 0,1 nm per flyttad sjömil, nytt spår på kortet), och lägesrapporten säger hur långt, i vilken
+  kurs och varför (`Relocated.why`, `lifted`). Rummets överlämning när kaptenen loggat ut ges med `by=BY_ROOM`: tyst (ingen `xo.took` som ligger kvar till
   återkomsten) och ingen inmatning (`last_command_t`). Målen och staben räknar båtarna med de vilande
   (`World.all_boats`): världspatrullen slutar inte medan en båt som inte kallats hem vilar, duellens utfall gäller båda,
   och stabens telegram och beredskapens meddelanden väntar på den som vilar (inga uppgifter avgörs eller ges medan den
@@ -472,6 +485,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     Snabbstoppar reaktorn medan rådet står kommer det igen utan turbin. Faller laddningar, eller får de ekot, medan en torped kan
     gå tyst akterut (ohörd i 60 s, `TORPEDO_SILENT_S`) ges ett djup, aldrig en fart. Gavs rådet innan de hade oss (helikoptern
     doppade, en boj pingade) gällde det bara djupet: börjar jakten sedan kommer turbinen genast (`shake_run`, `_shake_ran`).
+    Faller laddningar nära i ≤ 5 kn, eller ligger vi kvar i fart 0 efter maskins stopp, kommer rådet om fart genast, också där det är för
+    grunt att gå djupare (`_bombed_slow`, `EngineeringStation.slip_away`). Samma order igen utan nya laddningar väntar i 10 min (`_shake_order`).
   - *(c) Stå fast:* `Game.followed` minns det följda rådet per axel (`Followed`, också starpoms beslut). Ett råd på samma eller lägre
     nivå som ändrar det mer än 30 m, 3 kn eller 45° väntar i 10 min (`HOLD_S`), om inget viktigt hänt sedan dess (en ny fara, skada,
     laddningar; för uppdraget stabens nya order) och ingen frist stänger (`deadline`, sambandstiden, målet tvärs i skjutläget). För ett
@@ -665,7 +680,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   pingar, långt bort", och ofta "De jagar något långt bort" (två eskorter i samma bäring, var och en var 15–30:e s, gav
   korta mellanrum som såg ut som en jagare i anfall).
   - *Lyssnandet:* efter inträdet (en ny båt, en båt från ett annat område, kaptenen tillbaka ur vilan:
-    `mission["woke_t"]`) lyssnar sonar `ENTRY_LISTEN_S` (60 s) och säger sedan de avlägsna pingarna på en rad
+    `mission["woke_t"]`) lyssnar sonar 110 s efter inträdet (`BOARD_LISTEN_S`, tills stabens första order kommit), 60 s efter vilan (`ENTRY_LISTEN_S`), och säger sedan de avlägsna pingarna på en rad
     (`sonar.ping.summary`): bäringarna (samlade inom `FAR_SAME_DEG`, 20°), att de är svaga och långt bort (kvaliteten ur
     styrkans marginal, som `_ping_near`), och "de söker, troligen inte efter oss". Inga beteckningar och inget om vad de
     är. Raden kommer efter starpoms genomgång (5 s efter inträdet). Hörs inga pingar sägs inget.

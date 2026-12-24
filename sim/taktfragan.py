@@ -13,6 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from .en.order import svensk_order
+
 if TYPE_CHECKING:
     from .net import Room
 
@@ -25,8 +27,9 @@ HUNTED, CHOSEN, SHARED, LEADS = "jagad", "vald", "delat", "framst"
 
 
 def tempo_text(order: str) -> str | None:
-    """`be om tid`, `tid ja` eller `tid nej`, eller None: en vanlig order."""
+    """`be om tid`, `tid ja` eller `tid nej` (också på engelska, `en/order.py`), eller None: en vanlig order."""
     t = " ".join(order.lower().split())
+    t = t if t in (ASK, YES, NO) else svensk_order(t) or t
     return t if t in (ASK, YES, NO) else None
 
 

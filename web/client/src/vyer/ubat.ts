@@ -4,6 +4,7 @@
 // (beslut 9). Allt är kunskap (ProfileView, SystemsView); skalorna är vyns egna och når aldrig servern.
 import type { ProfileView, SystemsView } from "../kontrakt";
 import { el, svg, text } from "../dom";
+import { T } from "../sprak";
 import { knDir, kurs, pyRound } from "../format";
 import type { Spel } from "../spel";
 import {
@@ -152,7 +153,7 @@ export class Ubat implements Vy {
     delar.push(" · ", el("span", `varst t-${v}`, VARST[v] ?? ""));
     const l = lamporna ? lampor(sv) : null;
     if (l) delar.push(" · ", l);
-    this.rubrik.replaceChildren(...delar);
+    this.rubrik.replaceChildren(...delar.map((d) => (typeof d === "string" ? T(d) : d)));
   }
 }
 

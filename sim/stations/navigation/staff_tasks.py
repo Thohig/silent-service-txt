@@ -24,6 +24,7 @@ RECORD_ALONG_NM = (0.0, -0.5, 0.5, -1.0, 1.0, -2.0, 2.0)    # går det inte tvä
 RECORD_MIN_DEPTH_M = 60.0       # kortets djup i väntläget
 RECORD_DEPTH_M = 50             # över skiktet
 RECORD_READY_S = 25 * 60        # så långt före ska djupet och driften vara rätta
+RECORD_FIX_S = 600          # så lång tid tar en fix, upp och ned igen
 RECORD_DEPTH_OFF_M = 5          # så nära `RECORD_DEPTH_M` duger
 RECORD_EARLY_S = 600            # framme så långt före
 RECORD_QUIET_KN = 5.0           # hinner vi i den farten går vi på smygmotorn
@@ -82,6 +83,12 @@ class StaffTaskMixin:
         """Ligger vi i (eller går vi till) väntläget och målet är på väg hit? Då låter sonar det komma till oss."""
         wp = self._record_place()
         return wp is not None and isinstance(self.steer, Wait) and self.now < wp.t
+
+    def _record_near(self) -> bool:
+        """Kommer Polarisbåten snart, eller hör vi den redan? Då är det bandet som gäller: inte upp på periskopdjup för en fix som
+        en minut senare avbryts av djupet där sonar hör den (`_record_ready`)."""
+        wp = self._record_place()
+        return wp is not None and (wp.t - self.now <= RECORD_READY_S + RECORD_FIX_S or self._polaris_held())
 
     def _record_watch(self, new: bool = False) -> None:
         """Föreslå väntläget medan Polarisbåten är på väg; när den borde ha gått förbi gäller patrullen igen."""

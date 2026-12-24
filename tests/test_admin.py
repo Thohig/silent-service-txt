@@ -288,6 +288,41 @@ def test_the_tool_bans_in_the_file_when_the_server_is_down(tmp_path, capsys):
     assert _admin(tmp_path, "sparka", ADDR, capsys=capsys)[0] == 1
 
 
+@pytest.mark.parametrize("key", ["-kQ3vXz81LmNo_pR5tUwYa", "--skalXz81LmNo_pR5tUwY", "-n5vXz81LmNo-pR5tUwYa7"])
+def test_a_key_that_begins_with_a_dash_is_no_flag(tmp_path, capsys, monkeypatch, key):
+    """Var 64:e nyckel börjar med "-": argparse läste den som en flagga ("required: tid")."""
+    assert len(key) == 22
+    seen = []
+
+    def run_tool(*argv):
+        code, out, err = _admin(tmp_path, *argv, capsys=capsys)
+        seen.append(out + err)
+        return code, out
+    code, out = run_tool("sparra", "spelare", key, "2d", "--skal", "test")
+    assert code == 0 and owner(key) in out and "(test)" in out
+    assert run_tool("sparra", "--skal=före", "spelare", key, "3d")[0] == 0           # flaggan före nyckeln
+    assert Bans(tmp_path).match("spelare", owner(key)).skal == "före"
+    for vem in (("--vem", key), (f"--vem={key}",)):
+        code, out = run_tool("logg", "-n", "5", *vem)
+        assert code == 0 and out.count(" sparr ") == 2
+    code, out = run_tool("hav", key)
+    assert code == 0 and "Hävd" in out and Bans(tmp_path).match("spelare", owner(key)) is None
+    asked = []
+    monkeypatch.setattr(admin, "ask", lambda sock, req, **_: asked.append(req) or {"ok": True, "sparkade": 1})
+    assert run_tool("sparka", key)[0] == 0 and asked == [{"op": "sparka", "vem": owner(key)}]
+    assert not any(key in text for text in seen)
+    files = [p for p in tmp_path.rglob("*") if p.is_file()]
+    assert files and not any(key.encode() in p.read_bytes() for p in files)
+
+
+def test_every_flag_of_the_tool_is_shorter_than_a_key():
+    """`admin.dash_keys` skiljer en nyckel från en flagga på längden: en flagga på 16 tecken skulle bli en hash."""
+    top = admin.parser()
+    subs = next(a for a in top._actions if a.dest == "cmd").choices.values()
+    flags = [f for p in (top, *subs) for a in p._actions for f in a.option_strings]
+    assert "--skal" in flags and admin.dash_keys(flags) == flags
+
+
 def test_the_tool_changes_no_files_under_a_lobby_without_a_socket(tmp_path, monkeypatch, capsys):
     """Granskningen av A2: utan socket trodde verktyget att servern inte gick och ändrade filerna under en lobby som går
     (utan `--data`, eller när socketen inte gick att öppna); lobbyn skrev sedan över spärren med sin lista."""

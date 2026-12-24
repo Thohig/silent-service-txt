@@ -7,7 +7,7 @@ import type { ContactRow, StatusSnapshot } from "../src/kontrakt";
 import { Spelskarm } from "../src/skarm";
 import { Spel } from "../src/spel";
 import { Tal } from "../src/tal";
-import { utanSkjutlage } from "../src/vyer/kontaktknappar";
+import { Kontaktknappar, utanSkjutlage } from "../src/vyer/kontaktknappar";
 
 const k = (designation: string, o: Partial<ContactRow> = {}): ContactRow => ({ _typ: "ContactRow", designation, kind: "threat",
   classification: "jagare", class_quality: 2, held: true, bearing: 45, bearing_age_s: 0, range_nm: null,
@@ -110,7 +110,7 @@ describe("orderna", () => {
     const s = spela([k("S-3")]);
     s.skarm.orderrad.input.value = "fart";
     s.rad("S-3").click();
-    expect([...s.ute()!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Lösning", "Periskop", "Följ", "Skjutläge"]);
+    expect([...s.ute()!.querySelectorAll("button")].filter((b) => !b.closest("[hidden]")).map((b) => b.textContent)).toEqual(["Lösning", "Periskop", "Följ", "Skjutläge"]);
     for (const id of ["losning", "se", "folj", "skjutlage"]) s.knapp(id).click();
     expect(s.order).toEqual(["S-3", "periskop S-3", "följ S-3", "anfall S-3"]);
     expect(s.skarm.logg.rader.filter((r) => r.includes("Kapten:"))).toHaveLength(4);
@@ -165,4 +165,10 @@ describe("orderna", () => {
     s.knapp("losning").click();
     expect(s.order).toEqual([]);
   });
+});
+
+it("telefonens sonar får kontaktens knappar utan lampan: platsen är reserverad och vattenfallet flyttar sig aldrig", () => {
+  const vag = { ge: () => true } as unknown as ConstructorParameters<typeof Kontaktknappar>[0];
+  expect(new Kontaktknappar(vag, null, false).el.querySelectorAll(".orderknapp")).toHaveLength(4);
+  expect(new Kontaktknappar(vag, null).el.querySelectorAll(".orderknapp").length).toBeGreaterThan(4);
 });

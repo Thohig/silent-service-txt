@@ -216,7 +216,7 @@ class SubmarineAI:
                 continue
             if tr.level - self._tl(world, tr.x, tr.y, tr.depth) - noise > 0:
                 heard = True
-                if tr.kind == "launch" and self.roe != "attack":
+                if tr.kind == "launch" and not tr.practice and self.roe != "attack":
                     self.roe = "evade"
                 if self.state == "shadow" and tr.kind in SHADOW_ALERT_SOUNDS:
                     self.state = "trail"             # vi har den: anfall

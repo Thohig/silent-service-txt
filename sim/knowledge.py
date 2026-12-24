@@ -58,6 +58,8 @@ TYPE_KINDS = (("jagare", "destroyer"), ("handelsfartyg", "merchant"), ("bevaknin
               ("ubåt", "ship"))
 BIG_KINDS = ("transport", "tanker")     # slagen som sonar hör som "ytfartyg, stort" innan typen är klar
 
+OWN_BOAT_NM = 10.0      # staben har en av våra båtar så nära kontakten: plottet säger det, och torpedrummet frågar före skottet (7.0)
+
 
 def classified_type(classification: str) -> tuple[str, str] | None:
     """Typen i en klassning: (slag i bilden, ord), eller None när den bara säger att det är ett fartyg."""
@@ -105,6 +107,12 @@ class ContactTrack:
     photo_t: int | None = None         # när vi fotograferade fartyget (9.3), bästa bildens kvalitet …
     photo_quality: Quality | None = None
     ship_name: str = ""                # … och namnet i fören, om det gick att läsa
+    comrade: str = ""                  # en av våra båtar som gett sitt namn med signallampan (KM3b)
+
+    @property
+    def tag(self) -> str:
+        """Beteckningen som den står på kortet: "S-3", eller "S-3, B-59" när signallampan gett namnet."""
+        return f"{self.designation}, {self.comrade}" if self.comrade else self.designation
 
     def known_type(self) -> tuple[str, str] | None:
         """Typen vi känner när bara lanternorna syns: (slag i bilden, ord). Det utkiken sett tidigare, annars sonars
@@ -521,6 +529,20 @@ class Knowledge:
                 self.friendly_boats.remove(e.name)
             self.waypoints.pop(e.name, None)
 
+    def maybe_comrade(self, tr: ContactTrack, now: int, own: tuple[float, float], radius_nm: float = OWN_BOAT_NM) -> str | None:
+        """Kan kontakten vara en av våra båtar som staben meddelat? Bara det som kan vara en ubåt, och bara ur lösningen (eller
+        bäringen) mot stabens läge med dess osäkerhet. Båtens namn, eller None."""
+        c = tr.classification
+        if tr.friendly or not self.friendly_boats or not ("ubåt" in c or "undervattens" in c or tr.class_quality < Quality.OSAKER):
+            return None
+        sol = tr.solution
+        if sol is not None and sol.quality >= Quality.OSAKER:
+            dt = (now - sol.t) / 3600.0
+            return self.friendly_boat_near(now, radius_nm, point=(sol.x + sol.state[2] * dt, sol.y + sol.state[3] * dt))
+        if tr.last_bearing is not None:
+            return self.friendly_boat_near(now, radius_nm, ray=(*own, tr.last_bearing))
+        return None
+
     def friendly_boat_near(self, now: int, radius_nm: float, point: tuple[float, float] | None = None,
                            ray: tuple[float, float, float] | None = None) -> str | None:
         """En av våra båtar som staben meddelat (7.0, torpedrummets fråga) med sitt meddelade läge inom `radius_nm`
@@ -637,8 +659,8 @@ class Knowledge:
             (e.classification, e.quality)
 
     def _on_classified(self, e: ClassificationChanged) -> None:
-        if tr := self.tracks.get(e.designation):
-            tr.classification, tr.class_quality = e.classification, e.quality
+        if (tr := self.tracks.get(e.designation)) and (e.name or not tr.comrade):       # lampans namn står kvar
+            tr.classification, tr.class_quality, tr.comrade = e.classification, e.quality, e.name
 
     def _on_position(self, e: PositionReported) -> None:
         old = self.waypoints.get(e.name)

@@ -1,3 +1,8 @@
+import json
+import random
+import unicodedata
+
+from sim.events import ReportDelivered
 from sim.game import build_registry
 from sim.orders import COMMON_ORDERS, HELP_GROUPS, Help, SetTimeScale, Unknown
 from sim.stations import (DEFAULT_STATIONS, QuerySolution, SetCourse, SetDepth,
@@ -111,3 +116,49 @@ def test_ja_inside_a_line():
     g.command("ja, kurs 270")
     s = g.world.own.state
     assert (s.ordered_course, s.ordered_speed) == (270, 6)
+
+
+# en order för varje mönster som tar ett tal
+WITH_NUMBERS = (
+    "tid 5", "kurs 090", "kurs 4,5", "styrbord 30", "fart 5", "fart 5,5 knop", "back 2", "kurs -5", "djup 60 m", "anfall s-1", "anfallsläge s-1", "följ s1",
+    "periskop s-1", "periskop 90", "vrid periskop s 1", "vrid periskop 90", "sänd rapport om s-1", "rapportera s-1", "begär omplacering b-130", "s-1", "läge s-1",
+    "plott s-1", "eld s-1", "eld tub 1 mot s-1", "eld tub 1 kurs 90", "ladda tub 7 set-53", "skjutlösning s-1", "eld tub 1-2 mot s-1", "salva s-1",
+    "kapa tråden tub 1", "tid till 19.30", "direktiv följ s-1", "väck mig 7", "lägg 12", "slå 3", "signalera s-1", "signalera b-130")
+
+
+def test_digits_of_other_alphabets_are_an_order_the_crew_does_not_understand():
+    """`eld s-٣` kastade ett undantag (`int("")`), och servern kopplade bort kaptenen."""
+    from sim.game import Game
+    from sim.orders import UNREADABLE, Unknown
+    from sim.scenario import build_scenario
+    g = Game(build_scenario("ovning-kort", random.Random(3)), seed=3, warm_up=False)
+    reg = g.registry
+    missed = [s.pattern for s in reg._specs if r"\d" in s.pattern and not any(s.regex.fullmatch(t) for t in WITH_NUMBERS)]
+    assert not missed, missed                                                   # ett nytt mönster med tal: en order till i listan
+    zeros = [c for c in map(chr, range(0x110000)) if c.isdecimal() and unicodedata.digit(c) == 0 and c != "0"]
+    assert len(zeros) > 50
+    for zero in [*zeros, None]:
+        for text in WITH_NUMBERS:
+            other = text.translate({ord("0") + n: chr(ord(zero) + n) if zero else "⁰¹²³⁴⁵⁶⁷⁸⁹"[n] for n in range(10)})
+            order = reg.parse(other)
+            fine = isinstance(order, Unknown) or text.startswith("begär")       # "begär <område>": svaret säger vilka som finns
+            assert fine, (other, order)
+            reg.readable(other)
+    for text in ("eld s-٣", "kurs ٠٩٠", "djup ６０", "s-٣", "fart 5,٣", "eld tub ١ mot s-1"):
+        said = []
+        g.bus.subscribe(ReportDelivered, lambda e: said.append(e.report))
+        before = (g.boat.state.ordered_course, g.boat.state.ordered_speed, g.boat.state.ordered_depth)
+        g.command(text)
+        for _ in range(8):
+            g.tick()
+        assert any(r.type == "order.unknown" for r in said), text
+        assert (g.boat.state.ordered_course, g.boat.state.ordered_speed, g.boat.state.ordered_depth) == before, text
+        assert reg.readable(text) == UNREADABLE
+
+
+def test_the_captain_keeps_his_seat_after_a_digit_of_another_alphabet():
+    from sim.net import Room
+    room = Room.scenario("ovning-kort", 3)
+    seat = room.take()
+    for text in ("eld s-٣", "följ s-٣", "salva s٣"):
+        seat.handle(json.dumps({"op": "command", "a": [text]}))

@@ -73,7 +73,7 @@ EPOCH_PHASES = ("fred", "kris", "krig")           # `sim.epok.PHASES`; planen ha
 
 
 PASS_ARGS = {"pass": ("bjorno", "giuk", "hela"), "håll": ("ut", "in"), "skede": EPOCH_PHASES,      # `kalibrering/passet.py`
-             "botar": ("passiv", "ja", "smyg", "fort", "verktyg"), "skadad": ("0", "1")}
+             "botar": ("passiv", "ja", "smyg", "fort", "rusa", "ångra", "verktyg"), "skadad": ("0", "1")}
 
 
 def seeds_of(config: dict) -> list[int]:
@@ -98,7 +98,7 @@ def pass_plan(config: dict) -> dict[str, str]:
 
 # `kalibrering/skytt.py haven` (VK1): spelen delas på lika många jobb som `delar`, och numret i matrisen är delen
 SEA_ARGS = {"läge": ("snabbt", "fullt"), "hav": ("nord3", "norska", "clyde", "karibien", "bjorno", "giuk"), "skede": EPOCH_PHASES,
-            "bot": ("ja", "nej", "passiv", "slump", "borta"),
+            "bot": ("ja", "nej", "passiv", "slump", "stavfel", "borta"),
             "uppdrag": ("svansen", "duell", "inspelning", "fyrar", "frakt", "linjen", "jagad", "råken")}
 SEA_NUMBERS = {"frön": r"\d{1,6}([-,]\d{1,6})*", "timmar": r"\d{1,2}(\.\d)?", "mot": r"[0-9a-f]{40}"}
 SEA_PARTS = {"snabbt": 3, "fullt": 16}

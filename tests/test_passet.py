@@ -1,5 +1,8 @@
 """Ett spelat pass mellan haven (V4, `sim/passteatern.py`, `sim/scenario/passen.py`)."""
+import math
 import random
+import re
+import statistics
 import sys
 from pathlib import Path
 
@@ -10,10 +13,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 from passet import WAYS, pass_game  # noqa: E402
 
 from sim.area import AREAS  # noqa: E402
-from sim.events import ReportDelivered  # noqa: E402
+from sim.enemy import DestroyerAI  # noqa: E402
+from sim.events import HuntSigns, ReportDelivered  # noqa: E402
+from sim.harbor import PatrolBoatAI  # noqa: E402
 from sim.overfart import AREA_WORDS, LEGS, ONWARD, PASS_AREAS, PASS_LEGS, leg, next_step  # noqa: E402
-from sim.passteatern import LINES, REACT_S, PassTheatre  # noqa: E402
+from sim.passteatern import ECHO_ERR_NM, FAST_KN, KEEP_TRACK_S, LINES, REACT_S, Heard, PassTheatre  # noqa: E402
 from sim.sea import Sea  # noqa: E402
+from sim.stations.engineering import EngineeringStation  # noqa: E402
+from sim.stations.passage import LOUD_KN, PASS_RUN_KN, PassageStation  # noqa: E402
 
 KEYS = [(k, w) for k in WAYS for w in WAYS[k]]
 
@@ -89,7 +96,8 @@ def test_war_breaks_out_and_the_captain_is_told_without_the_mast():
                              "slut_nara": False, "namn": []}) if g.world.epoch.led else \
         g.world.epoch._begin(g.world, th, "krig", [])
     assert all(ai.roe == "lethal" for p in th.pickets for ai in p.ais) and len(th.pickets) == 2
-    for _ in range(40):
+    assert not any(r.type == "radio.message" for r in said)
+    for _ in range(100):                    # kaptenen läser först sin order (`passage.ORDERS_S`)
         g.tick()
     assert g.boat.state.depth > 30
     told = next(r for r in said if r.type == "radio.message")
@@ -288,3 +296,243 @@ def test_no_fix_is_suggested_in_a_pass_but_the_captain_may_order_one():
     assert all(p.vetoes(o) for o in FIXES) and not p.vetoes("djup 120") and p.leg_gap() == LEG_EVERY_S
     g.boat.sys.smoke = 0.9                      # röken måste ut
     assert not p.vetoes("periskopdjup")
+
+
+# ---------------------------------------------------------------------- full fart (kaptenens beslut 2026-12-23)
+def _tracked(speed, seed=1, phase="krig"):
+    """Linjen hör en båt i `speed` knop på väg rakt mot ett bevakningsfartyg: bevakningsfartygens datum, båten."""
+    g = pass_game("bjorno", seed, phase=phase)
+    th, st = g.scenario.theatre, g.boat.state
+    for k in range(30):
+        g.world.time += 10
+        st.x -= speed * 10 / 3600
+        th.alarm(g.world, st.x, st.y, 100.0, 1.0, "hydrofon", boat=g.boat)
+        th._pass_on(g.world)
+    return g, th
+
+
+def test_a_fast_boat_is_met_further_on_and_a_slow_one_is_sought_where_it_was():
+    g, th = _tracked(28.0)
+    ais = [ai for p in th.pickets for ai in p.ais]
+    assert all(ai._fast() for ai in ais)
+    for ai in ais:
+        assert ai.datum.vx < -20 and abs(ai.datum.vy) < 12
+        x, _ = ai._aim(g.world.time)
+        assert x < ai.datum.predict(g.world.time)[0] - 0.1            # framför båten
+    g, th = _tracked(8.0)
+    for ai in (ai for p in th.pickets for ai in p.ais):
+        assert not ai._fast() and not (ai.datum.vx or ai.datum.vy) and ai._aim(g.world.time) == (ai.datum.x, ai.datum.y)
+    assert 8 < FAST_KN < 16
+
+
+def test_the_boat_that_slows_down_is_no_longer_met():
+    g, th = _tracked(28.0)
+    st = g.boat.state
+    for k in range(60):
+        g.world.time += 10
+        st.x -= 5 * 10 / 3600
+        th.alarm(g.world, st.x, st.y, 200.0, 1.0, "hydrofon", boat=g.boat)
+        th._pass_on(g.world)
+    assert not th.heard[g.boat.id].fast
+    assert not any(ai._fast() for p in th.pickets for ai in p.ais)
+
+
+def test_starpom_says_what_speed_costs():
+    g = pass_game("bjorno", 1)
+    said = heard(g)
+    for _ in range(60):
+        g.tick()
+    text = next(r.text for r in said if r.type == "passage.pass_in")
+    assert "Går vi fort hörs vi på flera sjömil" in text and "lägga sig framför oss" in text
+
+
+# ---------------------------------------------------------------------- granskningens sex fynd (PR 18)
+def _guard(phase="krig", seed=1):
+    g = pass_game("bjorno", seed, phase=phase)
+    ai = g.scenario.theatre.pickets[0].ais[0]
+    ai.fixes = []
+    return g, ai
+
+
+def _echo(g, ai, dt, kn, noise=0.0):
+    """Ett eko `dt` sekunder senare på en båt som gått `kn` knop söderut."""
+    g.world.time += dt
+    x, y = (ai.fixes[-1][1:] if ai.fixes else (ai.vessel.state.x, ai.vessel.state.y - 1))
+    ai._set_datum(g.world, x, y - kn * dt / 3600 - noise, 100.0, 0.1, fix=True)
+
+
+@pytest.mark.parametrize("key", list(WAYS))
+@pytest.mark.parametrize("before", ["smygmotor, fart 5, djup 200", "turbin, fart 28, djup 100", "turbin, fart 16, djup 60"])
+def test_no_advice_in_a_pass_is_faster_than_the_rule_allows(key, before):
+    """Fynd 1: maskin föreslog fart 13 under jakt, över gränsen. Nu högst 10, och den som går fortare får rådet att sakta."""
+    g = pass_game(key, 1, phase="krig")
+    g.command(before)
+    for _ in range(240):
+        g.tick()
+    eng = g.station(EngineeringStation)
+    speeds = [d["speed"] for depth in (None, 120, 200, 280) if (d := eng.sprint(depth=depth)) is not None]
+    assert speeds and max(speeds) <= PASS_RUN_KN < LOUD_KN <= FAST_KN
+    said = heard(g)
+    for k in range(600):
+        if k % 60 == 0:
+            g.bus.publish(HuntSigns(g.now, "ping"))
+        g.tick()
+    orders = [r.data["order"] for r in said if r.kind == "suggest" and r.data.get("order")]
+    assert any("turbin" in o for o in orders)
+    assert all(int(m) < FAST_KN for o in orders for m in re.findall(r"fart (\d+)", o))
+
+
+def test_a_directive_for_speed_is_quiet_in_a_pass():
+    g = pass_game("bjorno", 1, phase="krig")
+    for order in ("starpom har befälet", "direktiv snabb"):
+        g.command(order)
+    top = 0
+    for _ in range(900):
+        g.tick()
+        top = max(top, g.boat.state.ordered_speed)
+    assert 5 < top <= PASS_RUN_KN
+
+
+def test_outside_the_passes_the_sprint_is_as_before():
+    from sim.scenario import build_scenario
+    from sim.game import Game
+    g = Game(build_scenario("jagad", random.Random(1)), seed=1)
+    assert g.station(EngineeringStation).sprint(depth=220)["speed"] == 13
+
+
+def test_the_speed_holds_only_so_long_after_it_was_measured():
+    """Fynd 2: varje ny kontakt utan fart förlängde den gamla farten, i nästan en timme."""
+    g, ai = _guard()
+    ai._set_datum(g.world, 12.0, 8.0, 100.0, 1.0)
+    ai.track(g.world.time, 0.0, -26.0)
+    t0, last = g.world.time, 0
+    for _ in range(40):
+        g.world.time += 125
+        ai._set_datum(g.world, 12.0, 8.0, 100.0, 1.0)
+        if ai._fast():
+            last = g.world.time - t0
+    assert 0 < last <= KEEP_TRACK_S and ai.measured_t is None
+
+
+def test_two_echoes_close_together_are_no_speed():
+    """Fynd 3: 5 knop sågs som 16 ur två ekon med 30 sekunder emellan."""
+    g, ai = _guard()
+    _echo(g, ai, 1, 0.0)
+    _echo(g, ai, 30, 5.0, noise=ECHO_ERR_NM)
+    assert math.hypot(ai.datum.vx, ai.datum.vy) > FAST_KN and not ai._fast()
+    for _ in range(3):
+        _echo(g, ai, 30, 5.0)
+    assert not ai._fast()
+    g, ai = _guard()
+    _echo(g, ai, 1, 0.0)
+    for _ in range(4):
+        _echo(g, ai, 30, 28.0)
+    assert ai._fast()                               # den som går fort följs, också på egna ekon
+    for _ in range(8):
+        _echo(g, ai, 30, 5.0)
+    assert not ai._fast()                           # och tappas när den saktat
+
+
+@pytest.mark.parametrize("phase", ["fred", "kris"])
+def test_the_rule_is_only_for_war(phase):
+    """Fynd 4."""
+    g, th = _tracked(28.0, phase=phase)
+    assert not th.heard[g.boat.id].fast
+    ais = [ai for p in th.pickets for ai in p.ais]
+    for ai in ais:
+        ai.fixes = []
+        for _ in range(6):
+            _echo(g, ai, 30, 28.0)
+        assert not ai._fast() and ai.CHARGES == type(ai).__mro__[2].CHARGES
+
+
+def test_the_guards_learn_that_the_war_has_come():
+    g = pass_game("bjorno", 1, phase="fred")
+    th = g.scenario.theatre
+    assert not any(ai.war for p in th.pickets for ai in p.ais)
+    th.at_war = True
+    for _ in range(20):
+        g.tick()
+    assert all(ai.war for p in th.pickets for ai in p.ais)
+
+
+def _guess(kn, sigma, n, seeds=400):
+    """Linjens skattade fart (0: inte snabb) för en båt i `kn` knop som hörts `n` gånger tio sekunder."""
+    g = pass_game("bjorno", 1, phase="krig")
+    th, out = g.scenario.theatre, []
+    for s in range(seeds):
+        th.rng = random.Random(s)
+        h = Heard(0, 0, 12.0, 12.0, 100.0, sigma, track=[(k * 10, 12.0, 12.0 - kn * k * 10 / 3600) for k in range(n)])
+        out.append(math.hypot(*th._velocity(h)))
+    return out
+
+
+def test_the_line_is_surer_near_and_after_a_while():
+    """Fynd 5: felet var detsamma på alla avstånd, och gränsen prövades mot den sanna farten."""
+    near, far, soon = (statistics.pstdev(v for v in _guess(28.0, s, n) if v) for s, n in ((1.0, 30), (2.5, 30), (1.0, 8)))
+    assert near * 1.3 < far and near * 1.3 < soon
+    assert all(_guess(28.0, 1.0, 30))
+    some = _guess(14.0, 1.0, 30)                    # nära gränsen avgör deras skattning, inte sanningen
+    assert 0 < sum(v > 0 for v in some) < len(some)
+
+
+def test_the_boat_that_follows_the_advice_is_never_taken_for_fast():
+    for sigma in (0.4, 1.0, 2.5):
+        for n in (8, 15, 30):
+            fast = sum(v > 0 for v in _guess(float(PASS_RUN_KN), sigma, n))
+            assert fast <= 4, (sigma, n, fast)      # högst 1 %
+    assert not any(_guess(5.0, 1.0, 30))
+
+
+def test_starpom_says_once_that_it_was_the_speed():
+    """Fynd 6: bara ur vår egen fart och jakttecknen, en gång, och i rapporten efter passet."""
+    def play(order):
+        g = pass_game("bjorno", 1, phase="fred")
+        said = heard(g)
+        g.command(order)
+        for _ in range(300):
+            g.tick()
+        for _ in range(3):
+            g.bus.publish(HuntSigns(g.now, "ping"))
+            for _ in range(700):
+                g.tick()
+        return g, [r.text for r in said if r.type == "passage.speed_heard"]
+    g, told = play("turbin, djup 100, fart 20")
+    assert len(told) == 1 and "farten de hörde" in told[0] and "20 knop" in told[0]
+    assert g.station(PassageStation).loud_told
+    assert play("smygmotor, djup 200, fart 5")[1] == []
+    from sim import phrases
+    d = {"gate": "bjorno", "from": "nord3", "to": "norska", "heard": True, "boat": "B-59", "renamed": None, "bound": None,
+         "waited": False}
+    text = {loud: phrases.PHRASES["passage.passed"]({**d, "loud": loud}) for loud in (True, False)}
+    assert "hörde farten" in text[True] and "hörde farten" not in text[False]
+
+
+def test_a_save_in_the_middle_of_the_chase():
+    """Sparat mitt i jakten: samma datum, samma väg och samma rapporter framåt."""
+    g, th = _tracked(28.0)
+    for _ in range(30):
+        g.tick()
+    back = Sea.from_state(g.sea.to_state()).games[0]
+    a, b = heard(g), heard(back)
+    for _ in range(900):
+        g.tick()
+        back.tick()
+    assert [(r.type, r.text) for r in a] == [(r.type, r.text) for r in b]
+    for p, q in zip(th.pickets, back.scenario.theatre.pickets):
+        for ai, bi in zip(p.ais, q.ais):
+            assert (ai.measured_t, ai.datum, ai.free, ai.vessel.state.x) == (bi.measured_t, bi.datum, bi.free, bi.vessel.state.x)
+
+
+def test_a_pass_saved_before_the_rule_goes_on():
+    """Fartygen är då av de gamla klasserna, och linjens spår saknas: de jagar som förut."""
+    g = pass_game("bjorno", 1, phase="krig")
+    th = g.scenario.theatre
+    for p in th.pickets:
+        for ai in p.ais:
+            ai.__class__ = PatrolBoatAI if isinstance(ai, PatrolBoatAI) else DestroyerAI
+    g.command("turbin, djup 100, fart 28")
+    th.heard[g.boat.id] = Heard(g.now - REACT_S, g.now, 12.0, 12.0, 100.0, 1.0)
+    for _ in range(1200):
+        g.tick()
+    assert th.heard[g.boat.id].told_t is not None

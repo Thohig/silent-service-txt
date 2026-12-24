@@ -15,6 +15,8 @@ också `eld`. Lobbyn (`server/app.py`) avgör det med sin egen klocka och litar 
   igen efter varje omladdning av sidan.
 - Den som inte hört något på `LIFE_S` får ett livstecken: en sändning med bara `nr`. I världen betyder det att havet
   lever, inte bara lobbyn: det skickas inte när områdets process varit tyst (`Link.alive`, `omrade.AreaProcess.alive`).
+- På väg till ett annat hav har klienten inte gått in än, och inget är numrerat: då är livstecknet `VOYAGE_LIFE` (`Link.voyage`),
+  också medan havet öppnas. `liv` i beskedet om resan säger klienten att det kommer.
 - En order kan också bli liggande i röret till ett områdes process som hänger. Lobbyn skickar med när den tog emot
   ordern, och området kastar den efter `LATE_S` på samma sätt (`omrade.Area.message`, ramen `s`, `Links.drop`).
 
@@ -32,6 +34,7 @@ from collections.abc import Callable
 
 LATE_S = 10.0                  # så länge efter den äldsta sändning klienten inte sett gäller en order
 LIFE_S = 10.0                  # så länge är servern högst tyst (klientens LIV_S)
+VOYAGE_LIFE = '{"liv": true}'  # livstecknet under en överfart; en klient som inte känner det gör inget av det
 LIFE_CHECK_S = 0.5             # så ofta ser lobbyn efter (kvittenser utan sändning går då också)
 DROPPED_KEPT = 10              # kastade order som väntar på att en kapten ska få veta det
 DROPPED_KEPT_S = 600.0         # … och så länge
@@ -84,6 +87,7 @@ class Link:
         self.id = secrets.token_hex(8)
         self.replaced = False
         self.alive: Callable[[], bool] = lambda: True      # går havet? (världen: hörs områdets process?)
+        self.voyage = False                     # båten är på väg till ett annat hav (7.7), och klienten har inte gått in
         self.busy = False                       # ett livstecken är på väg ut
         self.nr = 0
         self.last_t = links.clock()             # när något senast gick ut
@@ -138,7 +142,9 @@ class Link:
     @property
     def due(self) -> bool:
         """Något ska sägas nu utan att vänta på havet: en kvittens, en kastad order eller livstecknet."""
-        return self.nr > 0 and not self.busy and bool(
+        if self.nr == 0:
+            return self.voyage and not self.busy and self.links.clock() - self.last_t >= LIFE_S
+        return not self.busy and bool(
             self._done or self._news() or (self.links.clock() - self.last_t >= LIFE_S and self.alive()))
 
 

@@ -24,7 +24,7 @@ områdena läser det direkt ur datamappen.
 
 HASH är början av en hash som i loggen (minst 12 tecken): en spelare (spelarnyckelns SHA-256) eller en adress (den
 saltade hashen). En spelarnyckel som någon själv lämnat (22 tecken, `k114.spelare` i webbläsaren) går också för en
-spelare: verktyget gör om den till hashen och skriver den aldrig.
+spelare, också när den börjar med "-": verktyget gör om den till hashen och skriver den aldrig.
 Går servern inte (ingen socket) gör `sparra`, `hav` och `starta-om` ändringen i filerna, och `batar` läser bara filerna;
 men aldrig medan en lobby håller sitt lås i datamappen (`sparande.lobby_running`: den går utan socket), då säger det nej.
 """
@@ -91,6 +91,12 @@ def who_hash(text: str) -> str:
         if (key := valid_key(t)) is not None:
             return owner(key)
         raise
+
+
+def dash_keys(argv: list[str]) -> list[str]:
+    """Kommandoraden med spelarnycklar som börjar med "-" gjorda om till sina hashar (`who_hash`) före argparse, som annars
+    läser dem som flaggor (var 64:e nyckel gör det). Verktygets egna flaggor är kortare än en nyckel (16 tecken)."""
+    return [owner(a.strip()) if a.startswith("-") and valid_key(a.strip()) else a for a in argv]
 
 
 def _out(rows: list[str]) -> None:
@@ -360,7 +366,7 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = parser().parse_args(argv)
+    args = parser().parse_args(dash_keys(sys.argv[1:] if argv is None else argv))
     args.data = Path(args.data) if args.data is not None else data_dir()
     args.socket = Path(args.socket) if args.socket is not None else args.data / "admin.sock"
     try:

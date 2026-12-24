@@ -2,6 +2,7 @@
 // oktober, Radio Moskva som bryter in, och stilarna som rich skriver dem ("bold #d8c8a0 on #5a1410") gjorda till CSS.
 // Texterna och tiderna kommer ur ord.json (web/exportera.py), aldrig skrivna här.
 import ORD from "./ord.json";
+import { T } from "./sprak";
 
 export const MENY = ORD.meny;
 const F = MENY.fjarrskrivare;
@@ -35,15 +36,25 @@ export function hunna(datum: string, lage: keyof typeof VARLDSNIVA): number {
   return n < 0 ? F.meddelanden.length : Math.max(1, n);
 }
 
+/** Ett meddelandes tid (s): exportens, och skrivtiden för det som är längre på spelarens språk. */
+function tidFor(m: (typeof F.meddelanden)[number]): number {
+  const text = m[2] as string;
+  return (m[3] as number) + (T(text).length - text.length) / F.cps;
+}
+
+function varvet(): number {
+  return F.varv_s + F.meddelanden.reduce((s, m) => s + (T(m[2] as string).length - (m[2] as string).length) / F.cps, 0);
+}
+
 /** Fjärrskrivaren t sekunder efter att menyn visades (ticker_at). Börjar om efter sista meddelandet. `antal`: bara de
  *  första så många (`hunna`); utan världen hela kalendern. */
 export function remsaVid(t: number, antal = F.meddelanden.length): Remsa {
   t = t % (antal < F.meddelanden.length
-    ? F.meddelanden.slice(0, antal).reduce((s, m) => s + (m[3] as number), 0) : F.varv_s);
+    ? F.meddelanden.slice(0, antal).reduce((s, m) => s + tidFor(m), 0) : varvet());
   for (let i = 0; i < antal; i++) {
-    const [, , text, d] = F.meddelanden[i] as [string, number, string, number];
+    const d = tidFor(F.meddelanden[i]!);
     if (t < d) {
-      const n = text.length;
+      const n = T(F.meddelanden[i]![2] as string).length;
       const tecken = Math.min(n, Math.trunc(t * F.cps));
       return { index: i, tecken, skriver: tecken < n, tom: t >= n / F.cps + F.hall_s };
     }
@@ -54,7 +65,7 @@ export function remsaVid(t: number, antal = F.meddelanden.length): Remsa {
 
 export function meddelande(r: Remsa): { stampel: string; niva: number; text: string } {
   const [stampel, niva, text] = F.meddelanden[r.index] as [string, number, string, number];
-  return { stampel, niva, text };
+  return { stampel, niva, text: T(text) };
 }
 
 export interface Radio {

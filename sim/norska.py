@@ -9,8 +9,11 @@
   om den hört oss skjuta, som områdets andra jaktubåtar (`subpatrol.py`): scenariots skjuter så fort den hör oss, och i världen följde den
   oss osedd medan jagarna jagade och fällde ja-boten i 5 av 16 spel. Klart när en rapport bär den (`duellen.is_quarry`, samma fråga som radion ställer), eller den är sänkt.
 - **Övningsduellen** (`_exercise_task`, bara utan krig, bara med två kaptener utan uppdrag). Båda får ordern vid samma
-  tillfälle, samma mötesplats och varandras namn. Den som först rapporterar den andra, klassad, vinner. Staben svarar på rapporten
+  tillfälle, samma mötesplats och varandras namn. Den som först rapporterar den andra, klassad, eller vars övningstorped går under
+  den andras skrov (ÖT, som `goals.DuelGoal`) vinner. Torpedrummet laddar övningstorpeder av ordern (`torpedo_room/drill.py`); de
+  sänker inget och gör ingen jagare skarp. Staben svarar på rapporten
   (`TaskReply`): den vet var båtarna är, besättningen kan inte skilja två av våra åt på ljudet. En kapten som lämnar ställer in den.
+  Att den är slut sägs genast på långvåg, till båda: då vet besättningen att en ubåt inte längre är övningens.
 """
 from __future__ import annotations
 
@@ -24,6 +27,7 @@ from .medbatar import is_staff
 from .ownship import boat_name
 from .radiogram import RadioMessage
 from .theatre import STEP_S, Task, _compass
+from .weapons import Torpedo
 
 if TYPE_CHECKING:
     from .campaign import Assignment
@@ -178,6 +182,13 @@ class NorskaMixin:
             if paired:
                 self._exercise_over(world, o, "inställd", "ÖVNINGEN ÄR INSTÄLLD.")
             return
+        if (hit := self._drill_hit(world, boat.id, t.rival, min(x.told_t for x in (a, o) if x.told_t is not None))) is not None:
+            clock, won = self._clock(world.time), hit == boat.id
+            for x, me, other in ((a, won, t.rival), (o, not won, boat.id)):
+                self._exercise_over(world, x, "vunnen" if me else "förlorad",
+                                    f"ER ÖVNINGSTORPED GICK UNDER {boat_name(other)} KL {clock}. ÖVNINGEN ÄR VUNNEN." if me else
+                                    f"EN ÖVNINGSTORPED FRÅN {boat_name(other)} GICK UNDER ER KL {clock}. ÖVNINGEN ÄR FÖRLORAD.")
+            return
         # klassningen ur rapporten (samma krav som radion ombord), och vems båt det var ur det staben vet om sina egna båtar
         if any(c["id"] == t.rival and is_quarry(EXERCISE, s.classification, s.x, s.y, t.at)
                for r, truth in new for c in truth["contacts"] for s in r.contacts if s.designation == c["designation"]):
@@ -190,6 +201,13 @@ class NorskaMixin:
         elif any("ubåt" in c.classification for r, _ in new for c in r.contacts):
             self._not_it(a, boat_name(t.rival))
 
+    @staticmethod
+    def _drill_hit(world: World, one: str, other: str, since: int) -> str | None:
+        """Vems övningstorped har gått under den andras skrov sedan `since`: båtens id, den först skjutna."""
+        hits = [(c.launch_t, c.owner_id) for c in world.contacts if isinstance(c, Torpedo) and c.spec.exercise and c.launch_t >= since
+                and (c.owner_id == one and c.under.get(other, 9.9) <= 1.0 or c.owner_id == other and c.under.get(one, 9.9) <= 1.0)]
+        return min(hits)[1] if hits else None
+
     def _exercise_over(self, world: World, a: Assignment, result: str, text: str) -> None:
         """Avgjord, med beskedet i kön. Den som aldrig fick ordern får inget veta."""
         from .uppdrag import TaskReply
@@ -197,7 +215,7 @@ class NorskaMixin:
         self._resolve_for(world, a, result)
         if told:
             a.free = False
-            a.queue.append(TaskReply(f"FRÅN HUVUDSTABEN. UPPGIFT {n}: {text}", ("patrull",)))
+            a.queue.append(TaskReply(f"FRÅN HUVUDSTABEN. UPPGIFT {n}: {text}", ("patrull",), urgent=True))
 
     # ------------------------------------------------------------------ avgörandet och telegrammen
     def _judge_norska(self, world: World, boat: OwnShip, a: Assignment) -> None:
@@ -242,6 +260,7 @@ class NorskaMixin:
         name = boat_name(t.rival)
         return RadioMessage(
             head + f"ÖVNING MOT {name}, SOM NU LIGGER {at(x, y)} OCH HAR SAMMA ORDER. GÅ I UNDERVATTENSLÄGE TILL MÖTESPLATSEN "
-            f"{at(*t.at)}. DEN SOM FÖRST RAPPORTERAR DEN ANDRES LÄGE, KURS OCH FART HAR VUNNIT. ÖVNINGEN SLUTAR KL "
-            f"{self._clock(t.t_spawn + EXERCISE_MAX_S)}. INGA VAPEN FÅR ANVÄNDAS.",
+            f"{at(*t.at)}. DEN SOM FÖRST RAPPORTERAR DEN ANDRES LÄGE, KURS OCH FART, ELLER SKJUTER EN ÖVNINGSTORPED SOM GÅR UNDER DESS SKROV, "
+            "HAR VUNNIT. ÖVNINGEN SLUTAR KL "
+            f"{self._clock(t.t_spawn + EXERCISE_MAX_S)}. INGA SKARPA VAPEN FÅR ANVÄNDAS.",
             {"tasks": ("rapport", EXERCISE), "report_requested": True, "task_until": t.t_spawn + EXERCISE_MAX_S}, (t.name, *t.at, EXERCISE_SIGMA_NM, world.time))

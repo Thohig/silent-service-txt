@@ -314,7 +314,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   SE −6 dB; vi i 4 kn och den i 10 kn +4 dB. **Lyssna akterut** (`sim/stations/baffles.py`, `BafflesMixin`
   i sonarrummet): har vi gått rakt (±20°) i 10 min i ≥ 6 kn föreslår sonar `kurs ±60°,
   fart 4` (inte medan de har oss, när navigatören styr, `steer`/`vak`, eller mot kortets land, `course_safe`); ligger vi 2 min på den kursen utan ny kontakt säger sonar att det är tomt och föreslår kursen och
-  farten tillbaka (`sonar.baffles.clear`). Går kaptenen annanstans glöms giren. **Tappad akterut**
+  farten tillbaka (`sonar.baffles.clear`), aldrig så fort att propellern kaviterar, och inte farten om ett annat råd om den följts under
+  tiden (`_back_speed`). Går kaptenen annanstans glöms giren. Svarar han inte och ligger kvar i
+  lyssningsfarten påminner sonar en gång om farten efter 10 min (`_back_again`), inte efter ett nej. Sonar ber om en gir i taget (`ONE_TURN_S`, 2 min). **Tappad akterut**
   (`_astern_lost_watch`): en kontakt sonar tappat de senaste 30 min som enligt plottet (annars sista bäringen) ligger
   i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd.
   Plottets nästa ben får lägga kontakten akterut: att hålla skuggaren utanför döda sektorn (prövat 2026-11-26) gav
@@ -545,7 +547,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Händelser från två kaptener, eller tre händelser, inom ett dygn och sedan läget ändrades ger krisen eller kriget i förtid.
   Ett enda skott eller en enda sänkning gör det aldrig, och spelarna tippar högst ett steg per dygn (världstid). Händelserna i
   alla haven räknas ihop: samma spelare i två hav är en kapten, och det är också två nycklar från samma nät. Självförsvar
-  räknas inte (`Epoch.defended`), och inte en båt som ingen kapten har haft. Telegrammet säger att skarpa skott fallit, inte vem. Kommer läget i
+  räknas inte (`Epoch.defended`; ett skott före angreppet är inget självförsvar, `_defending`), och inte en båt som ingen kapten har haft. Telegrammet säger att skarpa skott fallit, inte vem. Kommer läget i
   förtid flyttas dess händelser tillsammans i hela dygn (`Epoch._schedule`): ordningen, avstånden och klockslagen är kalenderns.
   *Övningsladdningarna* (B1): i fred och kris fäller jagarna bara signaler om att gå upp. En båt som ligger uppe med en jagare
   framme (inom 2 nm, som ser den och inte skjuter; högst en gång per uppstigning) inom en timme efter en sådan nära sig, utan att ha skjutit skarpt det senaste dygnet (inte heller i
@@ -698,6 +700,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   **Luckan:** går ett handelsfartyg över linjen nära oss drunknar vi i dess buller. Navigatören räknar det ur plottets lösning, föreslår en fart
   (3–7 knop) som tar oss över inom 2 nm från fartyget, eller ber oss hålla farten, och säger hur säker bedömningen är. På djupet hörs fartygen sent, så det blir av i ungefär vart
   femte till tionde pass. Farten är aldrig högre än framdrivningen klarar (smygmotorn 5 knop), och 2 nm förbi linjen föreslår han 5 knop igen om vi saktat.
+  **Full fart, bara i krig** (kaptenens beslut 2026-12-23): hörs båten i mer än 12 knop (`FAST_KN`) i en minut räknar landstationen ut kurs och fart (`_velocity`), på nytt varje
+  minut. Felet växer med avståndet till hydrofonen och krymper medan båten hörs (`TRACK_ERR_F`), och den räknas som snabb först när deras skattning minus felet är över gränsen. Ett fartygs
+  egna ekon ger en fart när de spänner minst 90 s (`ECHO_SPAN_S`), och farten gäller i högst fem minuter från att den mättes (`KEEP_TRACK_S`). Fartygen (`_Ahead`) går i full fart till en plats framför båten, saktar till 10 knop när den är inom 3 nm på väg mot dem, och fäller med
+  förhåll för laddningarnas sjunktid. Håller båten kurs, fart och djup väger varje nytt eko mindre och felet krymper; ändrar den något släpar beräkningen.
+  Mot en snabb båt är mattan längre (`CARPET_F`), och fem fällningar räknas inte av förrådet (`FAST_FREE`). Under 12 knop, och i fred och kris, gäller allt som förut.
+  Besättningens råd i ett pass är aldrig fortare än 10 knop (`stations/passage.PASS_RUN_KN`: sprinten under jakt och starpoms fart på `direktiv snabb`), så att den som
+  följer dem aldrig tas för en snabb båt. Går vi redan fortare när jakten börjar föreslår de att vi saktar. Har vi gått minst 12 knop den senaste kvarten säger starpom en gång att det troligen
+  var farten de hörde (`_speed_heard`), och det står i lägesrapporten efter passet.
   **Besättningens råd i passet:** ingen föreslår en fix (`FIXES`; kaptenen får beordra en). Plottets ben är en plan: tio minuter, inget från sonar emot, sedan
   "Tillbaka på vår väg" från navigatören, och nästa ben tidigast 35 min efter det förra (`on_leg`, `leg_gap`). Inom 3 nm från hydrofonlinjen, eller där kortet är för grunt för djupet, föreslår ingen en gir (`at_line`, `_shoal_near`), och sonar följer samma plan (`hold_course`). Ryggen i Färö-Islandspassagen
   tas i ett steg ur kortet 6 nm framåt, och djupet föreslås igen när den är passerad (`_ridge`).
@@ -745,7 +755,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     rapporterat ett fartyg från posten eller legat där en timme (`genomförd`, stabens radie 5 nm), missad efter 4 h. Ombord
     räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull.
     En rapport som sänts på väg till posten räknas varken ombord eller hos staben (`_post_reported`).
-  - *Den som kommer in* får sin order genast (`_entry_task`, genom `standing_orders`): spaning, foto, följ eller bevakning, aldrig
+  - *Den som kommer in* får sin order 90 s efter inträdet, när den hemliga ordern är läst (`passage.ORDERS_S`; `_entry_task`, genom `standing_orders`): spaning, foto, följ eller bevakning, aldrig
     ett anfall, också strax före ett sambandstillfälle (`_staff` väljer inget så länge `Assignment.entry` gäller). En ny kapten som får båten visad (rundturen, manöverprovet) får den när det är klart, senast efter 20 min
     (`PassageStation._shown_around`), och styrkan läggs ut först då: annars avbröt dess pingar manöverprovet. Platsen väljs också långt från de andras uppdrag (`busy_places`).
   - *Begäran* (`begär uppdrag [spaning|foto|anfall|bevakning]`): se Radion i `besattning.md`.
@@ -847,7 +857,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     oss skjuta, som områdets andra jaktubåtar.
   - *Övningsduellen* (`övningsduell`; fred och kris, två kaptener inne utan uppdrag, 6–24 nm isär): båda får ordern vid samma tillfälle, med
     den andras namn och en mötesplats mitt emellan. (Ett undantag från regeln att kamraters lägen aldrig visas ombord, bara för övningsduellen: kaptenens beslut 2026-12-23.) Den som först rapporterar den andra har vunnit. En "trolig ubåt" räcker där, och staben, som vet var
-    dess egna båtar är, säger till om det är fel ubåt. Oavgjort efter 4 h; inställd när kriget kommer eller den andra kaptenen varit borta i 15 min. Inga vapen.
+    dess egna båtar är, säger till om det är fel ubåt. Oavgjort efter 4 h; inställd när kriget kommer eller den andra kaptenen varit borta i 15 min.
+    **Övningstorpederna** (ÖT, 2026-12-24, `torpedo_room/drill.py`): en övningstorped som går under den andras skrov avgör också övningen
+    (som `goals.DuelGoal` i rummet), utan skada, sänkning eller dom. Av ordern sätter torpedrummet övningsspetsar på fyra av våra raka 53-61:
+    två i tuber (tomma först, annars de högsta) och två i reserv; de skarpa i de andra tuberna står kvar om en fiende dyker upp. Mot en ubåt
+    som kan vara den andra (`duellen.may_be_rival`: allt som inte är klassat som utländskt) väljer `eld` och salvan bara övningstorpeder, och mot
+    allt annat aldrig dem. En skarp torped frågas om en gång (`torp.drill_live`), och den frågan räcker; bara ett mål säkert klassat som fiende
+    långt från våra båtar slipper den. När övningen är slut byts spetsarna tillbaka, men inte under jakt eller torpedlarm. Avgörandet och
+    inställandet går genast på långvåg (`TaskReply.urgent`), så att ingen skjuter i en övning som är slut. Fiendens fartyg hör skotten, men blir
+    inte skarpa av dem (`Transient.practice`). Går båten över till ett annat hav är spetsarna skarpa igen (`inpassering.LIVE`).
   - Ordern säger hur länge den gäller (`Knowledge.order_until`). Då säger vakthavande själv att tiden är ute och ordern blir patrull
     (`off.task_time_out`); stabens telegram hörs först vid ett sambandstillfälle.
   - Råd som kaptenen inte följer, med eller utan ett nej, kommer allt glesare (`_suggest_task`, högst 2 h emellan) tills vi gjort som de säger.
@@ -873,6 +891,28 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   prövas därför om när båten går in (`Sea.wake(fresh=True)`, `WorldTheatre.entry_place`): har en annan båt eller ett
   fientligt fartyg kommit för nära väljs en ny. Förut räckte 4 nm. En båt vars kapten är borta räknas som granne, en ledig
   eller avslutad gör det inte (`neighbours`). Besticket följer med, och ingen rapport säger att platsen byttes.
+
+- **Gemensamma uppdrag** (KM2, 2026-12-24; `sim/samarbete.py`, `CoopMixin` i `WorldTheatre`, bara med `World.epoch`): staben frågar två
+  båtar utan uppdrag om de tar ett tillsammans. Aldrig som första order, högst en fråga per båt och 3 h (`EVERY_S`), och bara när båtarna är
+  inom 28 nm från varandra i stabens bild (`APART_NM`). En spelare går före en medbåt.
+  - **Frågan** kommer vid sambandstiden (`RadioMessage.ask`, `stations/radio/coop.py`) och besvaras med `staben ja` eller `staben nej` inom tio
+    minuter; radion föreslår ja på uppdragets nivå, aldrig medan de har oss. Svaret modelleras inte som en sändning (som i omplaceringen).
+    Tiden räknas för var och en från när den hörde frågan, som telegrammet säger; har den ena inte hört den alls väntar staben tio minuter
+    från den andra. Ett nej, från någon av dem, och tystnad ger var och en ett vanligt uppdrag, och beskedet ("DET BLIR INGET GEMENSAMT
+    UPPDRAG", `RadioMessage.ask_over`) avslutar frågan ombord också för den som inte hunnit svara: förslaget dras tillbaka. Säger båda ja kommer orderna genast på långvåg (`Assignment.hurry`).
+  - *Konvojen* (bara i krig): spanaren (`Task.kind` "spanaren") söker upp den och rapporterar; anfallaren har den som ett vanligt anfall och får
+    varje rapport från spanaren genast på långvåg, som konvojens nya läge på sjökortet. Den som ligger längst fram i konvojens väg anfaller.
+  - *Avledningen* (inte under isen): den ena spanar eller fotograferar, den andra ("avledning") går till en plats 8–16 nm från målet och sänder
+    en full rapport därifrån, som fienden ska pejla.
+    Avledaren går helst högst 10 nm dit, annars högst 15 (`DECOY_REACH_NM`). Går konvojen eller avledningen inte att lägga ut när båda sagt ja
+    blir det vakten i stället, och telegrammet säger det (`Pair.instead_of`); styrkan som lagts ut åt dem tas bort (`_unlay`).
+  - *Vakten*: två vanliga poster, 0,4–0,65 av områdets `apart_nm` isär.
+  - **Medbåten** tar den andra rollen när spelare saknas: spelaren har alltid huvudrollen, telegrammen säger "UNDER STABENS BEFÄL", och hon
+    skjuter aldrig på konvojen (`medbatar.weapons_free` gäller bara en egen anfallsorder).
+  - **Går en bort**: borta 15 min (`AWAY_S`), sänkt, hemkallad eller på väg till ett annat hav: den andra får veta det genast på långvåg och
+    har uppgiften ensam. Varje del avgörs för sig. Bara avledaren ställs in, när det inte finns någon att avleda för.
+  - Undantaget från "aldrig samma mål åt två" gäller bara de två (`mates`). Utfallet står i `World.mission["coop"]`; mät med
+    `kalibrering/samarbete.py`.
 
 - **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):
   världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). På servern sedan 7.7, och i menyn sedan H2.

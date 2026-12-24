@@ -25,7 +25,8 @@ uv run python kalibrering/sok.py lyssna --larm
 **Provköraren för haven (VK1, 2026-12-23).** `skytt.py haven` spelar världens hav och passen som servern öppnar dem, med epoken i
 fred, kris eller krig, och `orakel.HavsOrakel` larmar mot sanningen med reglerna ur det granskarna hittade för hand 22–23 december
 (modulens text räknar upp dem). Botarna: `ja`, `nej`, `passiv`, `slump` (kaptenens egna order och ja på vartannat råd) och `borta`
-(två båtar i rummet, kaptenerna loggar ut och in, starpom har befälet: `varldsorakel.py`, som har samma regler per båt).
+(två båtar i rummet, kaptenerna loggar ut och in, starpom har befälet: `varldsorakel.py`, som har samma regler per båt), och `stavfel` (som `slump`, med skrivfel i varannan order,
+också i hytten). Ett undantag i klockan är ett larm och stoppar inte körningen.
 
 ```bash
 PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven                              # snabbt: 30 spel à 3 h, ~3,5 min på 4 kärnor
@@ -273,6 +274,8 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `provspel.py` | scenarier (kommaseparerade), timmar, frö | provspelskaptenen: ja, rutinorder, vyer, periskop, eld på god lösning ≤ 3 nm; hela rapportflödet till `logs/provspel/` att läsa |
 | `kaos.py` | scenarier, frön (kommaseparerade), minuter | kaosboten: slumpade, udda och felaktiga order (också `länsa`, `läns stopp`, `reparera …`), ja/nej/jest på förslagen, vyer varje minut; letar undantag, oifyllda fält, punktdecimaler, kurser utan tre siffror, NaN, sanningens id:n; flödet till `logs/kaos/` |
 | `spela_upp.py` | ett områdes sparfil från servern (huvudfilen, en kopia), `--fel N`, `--fore`, `--efter`, `--kor` | ingen bot: spelar upp rummets journal (kaptenernas order, in och ut, starpom, vila, nya båtar, takten) som servern; rapporterna per båt, sanningsloggen, världsoraklet; se Spela upp en spelares värld nedan |
+| `samarbete.py` | konvojen, avledningen eller vakten; `skede=`, `hav=`, `med=ja\|medbåt\|borta\|ensam`, `bot=`, `frön=` | två båtar får stabens fråga om ett gemensamt uppdrag: hur ofta det löses, båtarnas delar, förluster och jagade minuter (Gemensamma uppdrag) |
+| `tillsammans.py` | `båtar=2`, `skede=`, `hav=`, `timmar=6`, `frön=`, `rot=KATALOG` | ja-botar i samma hav: förluster, råd per timme och tiden som jagad, också med en äldre version (`rot`) |
 | `sparprov.py` | `--fran COMMIT` (standard: den utlagda), `--timmar`, `--omrade`, `--behall` | ja-botar genom serverns område: den gamla versionen bygger områdenas sparfiler, koden här läser dem, spelar vidare med världsoraklet och startar lobbyn med dem; felkod 1 om något inte går. Krävs före varje utläggning av servern (`docs/SERVER.md` § 5) |
 | `utlaggningsprov.py` | `--sida URL`, `--commit SHA`, `--server VÄRD` eller `ws://127.0.0.1:8802`, `--vantar` | en bot i världen i ~30 s: efter en utläggning provar den klienten på Pages, serverns hälsa och områden, och går in, ger en order, loggar ut, kommer tillbaka och avbryter patrullen; felkod 1 om något inte går. Sist i `pages.yml` (`docs/SERVER.md` § 5) |
 | `lage.py` | ett scenario och frö (`--batar N` i världen), en sparfil eller ett områdes fil från servern; ändringar med `-a` eller en JSON-fil | ingen bot (`--ja` ja-boten): ställer upp ett läge, kör det och skriver rapporterna per båt, sanningen mellan enheter, plottet mot sanningen, översikten och sjökortet; se Lägesbyggaren nedan |
@@ -936,6 +939,24 @@ av passen: ja 12 % ut och 25 % in, verktyg 12 och 22 %. Median 55–57 min i tid
 
 I de flesta av de 8 pass av 32 där ja-boten först hördes vid Björnö låg den på ett ben snett över eller längs linjen. Mediantiden är som förut 27–30 min.
 
+**Full fart** (kaptenens beslut 2026-12-23, `passteatern._Ahead`). Krig, frön 65–96, båda passen och hållen, 128 pass per bot. `rusa` håller 28 knop på 100 m,
+`ångra` saktar när jakten märks och följer sedan råden. "Kvar": skadad och inte ute efter nio timmar.
+
+| Bot | Angripen | Förlorad | Kvar | Mål för förluster |
+|---|---|---|---|---|
+| rusa | 128 av 128 | **18 (14 %)**, 4–5 av 32 i varje ruta | 8 | 15–30 % |
+| ångra | 128 av 128 | 2 (2 %) | 2 | högst 10 % |
+| ja | 19 | 0 | 0 | högst 1 av 16 |
+| smyg | 12 | 1 (samma förlust utan regeln) | 4 | som förut |
+| rusa och ångra, fred och kris (frön 65–72, 128 pass) | 104 | 0 | 0 | 0 |
+
+På hopslagningen till utläggning 8 (2026-12-24, frön 1–40, 80 pass per pass och bot, på Macen): rusa förlorade 12 vid Björnö (15 %) och 5 i
+GIUK (6 %), 11 % tillsammans. Utläggning 7 med samma skript, frön 1–16: 0 av 64. Kaptenen lät den följa med; GIUK höjs mot målet i utläggning 9.
+
+**Målet 15 % nås inte riktigt.** Med 22 laddningar i stället för 18 (frön 97–128) blev det också 18 av 128: en träffad båt saktar av skadorna, och under 12 knop
+är den ingen snabb båt längre. Före regeln förlorades 0 av 128 med `rusa`. Smyg hördes av linjen i 0–9 % med de här fröna (6–19 % med frön 1–16).
+Vägen dit (frön 17–28, 48 pass): förhåll men ingen väntan 1–6 förlorade; fartygen saktar framför båten och nio laddningar 6; med elva, frön 33–64 vid Björnö, 5 av 64.
+
 **Skadad båt i krig** (skrovet 60 %, framdrivningen skadad; båda passen, båda hållen, 64 pass per bot; inget mål): förlorade ja 0, smyg 1, verktyg 3,
 passiv 7, fort 7. Många är "kvar" vid mätningens tak på nio timmar, eftersom de går runt 3 knop. Med 16 timmar kom 11 av 12 prövade ut (en
 sänktes) på ungefär en timme i tid 10: de sitter inte fast.
@@ -998,7 +1019,77 @@ Minuterna mot sanningen i samma sekund (`sant_min`: tiden till 1,5 nm i farten d
 var det sanna minst dubbelt så långt, eller fartyget på väg bort, i 13 av 23: därför sägs ett spann (1σ). Sanningen ligger inom det i 14 av 23, minst
 dubbelt så långt bort som det senaste i 5. 37 larm i de korta och 7 i haven sades som osäkra. Konvojens jagare girar: farten mot oss just nu är inte medelfarten.
 
+## Gemensamma uppdrag
+
+`samarbete.py` ställer stabens fråga direkt efter 15 min patrull till två båtar 12–18 nm isär i Karibien. Frön 101–108, som inte användes när
+reglerna ställdes in (2026-12-24, åtta frön per ruta: små skillnader säger inget). Löst av åtta:
+
+| | ja och ja | ja och medbåt | ja och en som loggar ut | ensam, vanligt uppdrag |
+|---|---|---|---|---|
+| vakten (fred, ja-boten) | 8 | 8 | 8 | – |
+| avledningen (krig, ja-boten) | 2 | 3 | 2 | 2 |
+| avledningen i Norska havet (krig, ja-boten) | 5 | 4 | 7 | 3 (2 utan mål, 1 förlust) |
+| konvojen (krig, verktygsboten) | 1 | 0 | 0 | 0 |
+
+- **Vakten** fungerar: med två båtar klarades båda posterna i alla spel, och den som blir ensam klarar sin.
+- **Avledningen** mättes om 2026-12-24 efter granskningen: två ja ger nu alltid ett uppdrag, men det kan bli vakten i stället (ett av åtta spel
+  i Karibien, fyra av åtta i Norska havet, alla lösta). Där det blev en avledning löstes 2 av 11 (två spelare), 2 av 11 (medbåt) och 4 av 11 (den ena
+  loggar ut), mot 5 av 14 ensam: den hjälper inte ja-boten. Huvudbåten blir ofta klar, eller missar, innan avledaren hunnit sända.
+- **Konvojen** är svår för botarna, också ensamma. Spanaren rapporterade den i 3 av 8 (två spelare) och 2 av 8 (medbåt), men skottet kom en gång.
+- Inga förluster i de gemensamma uppdragen. Kaptener som väntar in varandra kan göra det bättre än botarna, som inte känner till varandra; det är inte mätt.
+
+`tillsammans.py`, två och tre ja-botar i samma hav, 4 h, frön 101–106, före (2b14a90) ⇒ efter:
+
+| | förluster | råd per timme | jagade |
+|---|---|---|---|
+| 2 båtar, fred (48 båttimmar) | 0 ⇒ 0 | 11,2 ⇒ 11,7 | 27,6 ⇒ 24,9 % |
+| 3 båtar, fred (72) | 0 ⇒ 0 | 12,1 ⇒ 12,1 | 18,3 ⇒ 23,0 % |
+| 2 båtar, krig (48) | 0 ⇒ 0 | 11,4 ⇒ 11,4 | 36,4 ⇒ 36,4 % |
+| 3 båtar, krig (72) | 0 ⇒ 0 | 11,2 ⇒ 11,2 | 33,0 ⇒ 33,0 % |
+
+I krig avslutades ingen fråga på 120 båttimmar, och siffrorna är desamma som före: staben frågar bara när båda är utan uppgift vid sambandstiden, inom 28 nm.
+I fred avslutades tre på 120 båttimmar (en löst, två utan svar i tid). Utan medbåtar är de gemensamma uppdragen alltså ovanliga. Plottet sade en gång att en
+ubåt kunde vara en av våra, och ingen båt såg en annan i ytläge, så lampan är bara provad i testerna.
+
 ## Siffrorna
+
+**Felen till utläggning 8 (2026-12-24).** De fem felen, `direktiv håll undan` och råden som krockade (`docs/uppdrag/kanda-fel.md`), före
+(`bygg/varlden`) och efter på frön som ingen ställt in något på.
+
+- **Provköraren, alla hav och pass** (Actions, frön 200–201, alla skeden och botar, 180 samma spel, 1 270 h per sida; larmen med de kända):
+
+| | före | efter |
+|---|---|---|
+| alla larm | 83 | 61 |
+| uppdraget och råden oense | 20 | 9 |
+| råd mot varandra | 10 | 5 |
+| samma råd från två | 6 | 3 |
+| låg fart kvar | 9 | 5 |
+| fara utan råd | 4 | 3 |
+| råd som vänds | 26 | 26 |
+| tjat | 5 | 8 |
+| förlorade båtar | 5 | 4 |
+
+  Av de 26 som vändes efter var ungefär 12 passets kursförslag, som bad om en fart motorn inte gjorde; det rättades efter mätningen.
+- **Med uppdraget mot utan** (samma körning, frön 1–24): svansen 1 förlust av 24 mot 0, fyrarna 3 mot 2, inspelningen 0 mot 2, de andra 0.
+- **`direktiv håll undan`** (`hytten.py hav=clyde-varld skede=kris,krig frön=16 timmar=4 "direktiv=håll undan"`):
+
+| | jagad, min per båt | till centralen | ringt per timme | närmaste jagaren | förlorade |
+|---|---|---|---|---|---|
+| kris | 19 ⇒ 2 | 20 ⇒ 16 | 1,4 ⇒ 1,1 | 3,2 ⇒ 3,9 nm | 0 ⇒ 0 |
+| krig | 12 ⇒ 6 | 33 ⇒ 20 | 1,2 ⇒ 1,1 | 3,4 ⇒ 3,6 nm | 0 ⇒ 0 |
+
+- **Spaningen** (fel 5, ja-boten, frön 840–863, 288 h per sida): 7 av 45 uppgifter rapporterade ⇒ 7 av 45, råd per timme 10,2 ⇒ 10,2,
+  förluster 0 ⇒ 0. Rättningen ger alltså inte fler lösta spaningar, och inget blev sämre.
+- **Första uppgiften** (radiogrammen vid inträdet): 128 inträden i de fyra haven, åtta tider före sambandet: alltid exakt en uppgift.
+- **Fraktfartyget** (`karibiens_uppdrag.py frakt`, fred, ja-boten): att hindra både sökbenet och plottets ben på väg dit gav 18 rapporterade av 24
+  mot 21, så bara sökbenet hindras: frön 1–72 55 av 72 före och efter. Plottets ben står kvar i `KNOWN`.
+- **Slutkoden på frön 260–261** (alla hav och pass, ja, slump, stavfel och borta, 180 h): nya larm 14 ⇒ 12, sex av dem på vägen till
+  fraktfartyget (sökbenet rättades efter körningen). En båt av 60 förlorad mot ingen före: Clyde i krig, två jagare i grunt vatten.
+- **Clyde i krig och kris** (ja, frön 210–221, 95 h): 1 förlust av 24 före och efter.
+- **`kontroll.py`**: bara `duell ja` flyttade (undan i 83 min i stället för 46, frö 1 hann inte ut): efter lyssningen i kölvattnet föreslås
+  16 knop i stället för 28, som kaviterade. Inga fler förluster. Baslinjen är inte sparad om: det görs på Macen.
+- **Sändkön** (S1): se `docs/andringar/2026-12-24-havet-stannar-inte.md`.
 
 **Medbåtarna (M10.2–M10.3, 2026-12-23).** `varld.py takt timmar=8 botar=ja,verktyg skede=fred,krig medbatar=0,3` i Actions, på version 6
 (rådens ordning). Frön 1–8 ställde in dem, de här är nya (41–48, 64 h per ruta; Clyde 49–64, se nedan). Utan ⇒ med medbåtar:

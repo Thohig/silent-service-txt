@@ -365,6 +365,11 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .bandmatare .urtavla .marke { font-size: 24px; }
 .instrumentband .avlasning { white-space: nowrap; font-weight: 700; font-size: var(--text); overflow: hidden; max-width: 100%; }
 .instrumentband .avlasning .namn { color: var(--c-namn); font-weight: 400; font-size: var(--text-liten); letter-spacing: .04em; }
+/* telegrafen: namnet kortas när "smygmotor" inte får plats (1440 punkter), och backen står på fartmätaren bredvid */
+.instrumentband .i-telegraf .avlasning { display: flex; align-items: baseline; gap: .5ch; }
+.instrumentband .i-telegraf .avlasning .namn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.instrumentband .i-telegraf .avlasning > :not(.namn) { flex: none; }
+.instrumentband .i-telegraf .avlasning .a-back { display: none; }
 .bandsiffror { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .instrumentband .a-order { color: var(--c-order); }
 .instrumentband .a-hot { color: var(--c-hot); }
@@ -444,7 +449,14 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 .kontakter.fallbar tbody tr:not(.utfalld) { cursor: pointer; }
 .kontakter.fallbar tbody tr:not(.utfalld):hover td.namn { text-decoration: underline; text-underline-offset: 3px; }
 .kontakter tr.utfalld td { background: var(--c-vagg); padding: 4px 8px; text-align: left; box-shadow: inset 3px 0 0 var(--c-order); }
-.kontakter .knappar.smal { margin-block: 0; }
+.kontakter .knappar.smal { margin-block: 0; flex-wrap: wrap; row-gap: 4px; }
+.kontakter .knappar.smal .knapppar { flex-wrap: wrap; }
+/* vem signalerna går till: ligger kvar överst i den rullande rutan så länge de syns */
+.lamptill { position: sticky; top: 0; z-index: 1; background: var(--c-vagg); color: var(--dim); }
+.lamptill[hidden] { display: none; }
+/* tabellen kan vara bredare än rutan: knapparna radbryts efter rutan */
+.kontaktruta { container-type: inline-size; }
+.kontakter tr.utfalld .knappar.smal { max-width: calc(100cqi - 19px); }
 .kontakter .knapppar { flex-wrap: wrap; }
 .kontakter .knappar.smal .orderknapp { padding: 4px 10px; }
 .tom { color: var(--dim); margin: 0; }
@@ -581,6 +593,7 @@ input.order:focus { border-color: var(--order); }
 .spel > .fjarrskrivare { position: absolute; grid-row: 3 / 5; grid-column: 1 / -1; inset: 0; z-index: 3; overflow: auto; container-type: size; background: var(--papper); color: var(--blyerts);
   border-radius: var(--radie); padding: 14px 18px; }
 .fjarrskrivare .papper { max-width: 64ch; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.fjarrskrivare .besked { max-width: 64ch; margin: 0 auto 14px; padding: 8px 12px; border: 1px solid currentColor; font-weight: 700; }
 .orderhuvud { display: flex; flex-direction: column; gap: 8px; }
 .orderhuvud .remsfalt + .remsfalt.under { margin-top: -8px; font-weight: 400; color: var(--remsa-under); }
 .stampelrad { display: flex; gap: 2ch; align-items: baseline; }
@@ -1191,6 +1204,12 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .avdelningar.med-knappar .rumsrader { flex: 0 1 auto; }
 .avdelningar.med-knappar .rumsknappar { flex: none; margin-bottom: auto; }
 .avdelningar .knappar.smal { margin-block: 0; }
+/* signalerna (KM3, signalknappar.ts): båten att välja, och under den signalerna */
+.avdelningar .signaler { margin-top: 14px; }
+.avdelningar .signaler .knappar.smal { flex-direction: column; gap: 10px; }
+.signalval { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.signalval .etikett { color: var(--h-dim); }
+.signalval[hidden], .knappgrupp[hidden], .signaler[hidden] { display: none; }
 .avdelningar .knapppar { flex-wrap: wrap; gap: var(--mellan); }
 .avdelningar .knappar.smal .orderknapp { flex: none; padding: 8px 14px; background: var(--h-golv); color: var(--h-text); border-color: var(--h-dim); }
 .avdelningar .knappar.smal .orderknapp.galler { color: var(--h-lampa-pa); border-color: var(--h-lampa-pa); }
@@ -1549,6 +1568,8 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .avdelningar .knappar.smal .knapppar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .mobilspel .avdelningar .knappar.smal .orderknapp { padding: 4px 1px; font-size: 13px; }
 .mobilspel .avdelningar .rumsknappar .knappar.smal .knapppar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mobilspel .signalval:not([hidden]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mobilspel .signalval .etikett { grid-column: 1 / -1; }
 .mobilspel .avdelningar .rumsfot, .mobilspel .avdelningar .massing { white-space: normal; }
 .mobilspel .avdelningar .skrivbord { display: flex; flex-direction: column; align-items: stretch; flex: none; overflow: visible; }
 .mobilspel .avdelningar .lapp { position: static; transform: none; max-width: none; }
@@ -1594,3 +1615,12 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .slutrapport .slutknappar { display: flex; gap: 10px; padding: 8px 0 0 2ch; }
 .slutrapport .slutknappar button { min-height: 36px; }
 .mobilspel .slutrapport .slutknappar { display: none; }      /* knapparna står i frågans plats */
+/* Engelskan (sprak.ts, <html lang="en">): bara det som längre ord kräver; svenskan ser ut som förut */
+:lang(en) .startmeny .installningar .val .namn { width: 18ch; }
+:lang(en) .startmeny .val .etikett::first-letter, :lang(en) .startmeny .beskrivning > :first-child::first-letter,
+:lang(en) .startmeny .beskrivning p::first-letter { text-transform: uppercase; }
+:lang(en) .startmeny .val .etikett, :lang(en) .startmeny .beskrivning > b:first-child { display: inline-block; }   /* ::first-letter gäller inte inline */
+:lang(en) .startmeny:not(.telefon) .val.fet .etikett { width: auto; flex: 1; }   /* "Introduction: October 1962" fyller kolumnen */
+:lang(en) .tavla .instr { grid-template-columns: 1.4em 11em auto minmax(0, 1fr); }
+:lang(en) .profil text { letter-spacing: -.06em; }
+:lang(en) .slutblad .besked > div::first-letter { text-transform: uppercase; }        /* "the Norwegian Sea, …" */

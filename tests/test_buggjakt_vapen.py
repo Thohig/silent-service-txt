@@ -2,6 +2,8 @@
 fientlig torped som hörs igen."""
 import random
 
+import pytest
+
 from sim.events import ChargeHeard, ReportDelivered
 from sim.game import Game
 from sim.knowledge import ContactTrack
@@ -92,6 +94,20 @@ def test_yes_after_a_shot_that_waited_for_level_repeats_the_shot():
         g.tick()
     executing = [r for r in reports if r.type == "order.executing"]
     assert executing and "eld tub 2 mot S-9" in executing[-1].text
+
+
+@pytest.mark.parametrize("order", ["eld tub 2 mot S-4", "eld mot S-4", "salva mot S-4"])
+def test_a_shot_at_a_contact_we_do_not_have_is_refused_at_once_also_when_the_boat_leans(order):
+    g, room, reports = _game()
+    g.world.own.sys.pitch_dyn = MAX_LAUNCH_PITCH + 5
+    g.command(order)
+    assert room._await_level is None
+    for _ in range(10):
+        g.world.own.sys.pitch_dyn = MAX_LAUNCH_PITCH + 5
+        g.tick()
+    refused = [r for r in reports if r.type == "torp.refused"]
+    assert len(refused) == 1 and "ingen kontakt S-4" in refused[0].text
+    assert not any(r.type == "torp.wait_level" for r in reports)
 
 
 def test_a_question_after_the_order_line_never_repeats_an_old_line():

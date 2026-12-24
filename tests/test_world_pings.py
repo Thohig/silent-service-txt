@@ -14,10 +14,10 @@ from sim.net import Room
 from sim.scenario import build_scenario
 from sim.sea import Sea
 from sim.sonar import TransientHeard
-from sim.stations.sonar_room import ENTRY_LISTEN_S, FAR_STRONGER_DB, PING_NEAR_RL, SonarRoom
+from sim.stations.sonar_room import BOARD_LISTEN_S, ENTRY_LISTEN_S, FAR_STRONGER_DB, PING_NEAR_RL, SonarRoom
 
 FAR = PING_NEAR_RL - 20         # ~30 nm
-SEEDS = range(1, 21)
+SEEDS = range(1, 25)
 
 
 def _room(key, seed, silent=True):
@@ -59,11 +59,11 @@ def test_the_far_pings_after_boarding_are_one_report_after_the_briefing():
     room, g, sonar, reports = _room("karibien", 1)
     for t, b in ((5, 45.0), (9, 200.0), (14, 47.0), (23, 44.0), (27, 202.0), (36, 46.0)):
         _ping(room, g, sonar, t, b)
-    _run_to(room, g, ENTRY_LISTEN_S + 10)
+    _run_to(room, g, BOARD_LISTEN_S + 10)
     pings = _pings(reports)
     assert [r.type for _, r in pings] == ["sonar.ping.summary"]
     t, r = pings[0]
-    assert t >= ENTRY_LISTEN_S and not r.alarm
+    assert t >= BOARD_LISTEN_S and not r.alarm
     got = sorted(r.data["bearings"])
     assert len(got) == 2 and abs(got[0] - 45) <= 3 and abs(got[1] - 201) <= 3
     assert "045" in r.text or "046" in r.text or "044" in r.text
@@ -77,7 +77,7 @@ def test_afterwards_only_a_new_direction_a_stronger_or_a_near_pinger_is_reported
     room, g, sonar, reports = _room("karibien", 2)
     for t in (5, 14, 23):
         _ping(room, g, sonar, t, 45.0)
-    _run_to(room, g, ENTRY_LISTEN_S + 5)
+    _run_to(room, g, BOARD_LISTEN_S + 5)
     reports.clear()
     for t in range(100, 400, 20):                     # samma eskort, i jämn takt: inget
         _ping(room, g, sonar, t, 45.0 + (t % 3))
@@ -105,7 +105,7 @@ def test_a_pinger_with_noisy_bearings_comes_closer_once(seed):
     rng = random.Random(seed)
     for t in range(5, 45, 4):
         _ping(room, g, sonar, t, 45.0 + rng.gauss(0, 5))
-    _run_to(room, g, ENTRY_LISTEN_S + 5)
+    _run_to(room, g, BOARD_LISTEN_S + 5)
     reports.clear()
     for t in range(100, 600, 20):
         _ping(room, g, sonar, t, 45.0 + rng.gauss(0, 5), FAR + FAR_STRONGER_DB + 1)
@@ -135,7 +135,7 @@ def test_a_ping_in_the_second_the_listening_ends_is_only_in_the_summary():
 def test_a_weak_ping_from_the_destroyer_hunting_us_is_no_new_far_searcher():
     """Jagaren som har oss blir svag när vi gått under skiktet: ingen "någon söker långt bort" mitt i jakten."""
     room, g, sonar, reports = _room("karibien", 2)
-    _run_to(room, g, ENTRY_LISTEN_S + 5)
+    _run_to(room, g, BOARD_LISTEN_S + 5)
     reports.clear()
     for t in (100, 110, 120, 130):
         _ping(room, g, sonar, t, 300.0, PING_NEAR_RL + 8)
@@ -150,11 +150,11 @@ def test_a_weak_ping_from_the_destroyer_hunting_us_is_no_new_far_searcher():
 def test_a_pinger_on_the_edge_of_near_alarms_once():
     room, g, sonar, reports = _room("karibien", 7)
     _ping(room, g, sonar, 5, 300.0)
-    _run_to(room, g, ENTRY_LISTEN_S + 5)
+    _run_to(room, g, BOARD_LISTEN_S + 5)
     reports.clear()
-    for k, t in enumerate(range(100, 400, 25)):       # nära, avlägsen, nära … i glesa pingar (ingen jakt)
+    for k, t in enumerate(range(BOARD_LISTEN_S + 20, 430, 25)):       # nära, avlägsen, nära … i glesa pingar (ingen jakt)
         _ping(room, g, sonar, t, 300.0, PING_NEAR_RL + 1 if k % 2 == 0 else PING_NEAR_RL - 1)
-    _run_to(room, g, 420)
+    _run_to(room, g, 450)
     alarms = [r for _, r in _pings(reports) if r.alarm]
     assert len(alarms) == 1 and alarms[0].type == "sonar.ping.stronger"
 
@@ -180,7 +180,7 @@ def test_a_near_pinger_alarms_at_once_also_while_sonar_listens():
 def test_the_captain_back_from_rest_gets_the_summary_again():
     room, g, sonar, reports = _room("karibien", 5)
     _ping(room, g, sonar, 5, 45.0)
-    _run_to(room, g, ENTRY_LISTEN_S + 5)
+    _run_to(room, g, BOARD_LISTEN_S + 5)
     assert [r.type for _, r in _pings(reports)] == ["sonar.ping.summary"]
     reports.clear()
     g.sea.rest(0)
@@ -194,7 +194,7 @@ def test_the_captain_back_from_rest_gets_the_summary_again():
 
 def test_without_pings_nothing_is_said():
     room, g, sonar, reports = _room("karibien", 6)
-    _run_to(room, g, ENTRY_LISTEN_S + 20)
+    _run_to(room, g, BOARD_LISTEN_S + 20)
     assert not _pings(reports)
 
 

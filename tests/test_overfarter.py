@@ -8,7 +8,7 @@ import pytest
 from test_omraden import _until, lobby  # noqa: F401  (fixturen)
 from websockets.sync.client import connect as ws_connect
 
-from server import overfarter
+from server import forbindelse, overfarter
 from server.app import Server
 from server.omrade import AREA_FULL, BOATS, HARBOR_ENV, WORLD_AREAS, WORLD_FULL, Area, AreaFull, area_path, migrate
 from server.overfarter import Crossings, trip_s
@@ -348,3 +348,45 @@ def test_a_boat_goes_from_the_harbour_to_the_norwegian_sea(lobby, monkeypatch): 
         assert _until(lambda: not srv.areas.open)
         ws = enter(stack, "norska")                                                # nästa gång: båten där den är
         assert not until(ws, "hello")["new_boat"]
+
+
+@pytest.mark.slow
+def test_a_dead_connection_on_the_voyage_never_makes_two_boats(lobby, monkeypatch):  # noqa: F811
+    """S7: klienten går in igen under resan, medan servern ännu tror att den gamla förbindelsen lever. Servern ger livstecken, bara en
+    av dem får båten, och den andra får försöka igen."""
+    monkeypatch.setattr(overfarter, "TRIP_BASE_S", 3.0)
+    monkeypatch.setattr(overfarter, "TRIP_PER_DAY_S", 0.0)
+    monkeypatch.setattr(forbindelse, "LIFE_S", 1.0)
+    addr, srv, root = lobby
+    key = new_key()
+    srv.crossings.add({"id": "x", "owner": owner(key), "bag": _bag("norska", "clyde")})
+
+    def enter(stack, **more):
+        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+        ws.send(json.dumps({"op": "enter", "area": "clyde", "player": key, **more}))
+        return ws
+
+    def until(ws, *what):
+        seen = []
+        while True:
+            msg = json.loads(ws.recv(timeout=60))
+            seen.append(msg)
+            if any(w in msg for w in what):
+                return msg, seen
+
+    with contextlib.ExitStack() as stack:
+        old = enter(stack)
+        assert until(old, "overfart")[0]["overfart"]["liv"] is True
+        new = enter(stack, igen=True)
+        until(new, "overfart")
+        got, seen = until(old, "hello", "error")
+        got2, seen2 = until(new, "hello", "error")
+        assert {"liv": True} in seen and {"liv": True} in seen2
+        assert ["hello" in got, "hello" in got2].count(True) == 1, (got, got2)
+        old.close()
+        new.close()
+        assert _until(lambda: not srv.areas.open)
+        hello = until(enter(stack, igen=True), "hello", "error")[0]["hello"]
+        assert hello["name"] == "B-59" and not hello["new_boat"] and not srv.crossings.posts
+    assert _until(lambda: not srv.areas.open)
+    assert list(json.loads((area_path(root, "clyde").parent / "clyde.lage.json").read_text())["owners"]) == [owner(key)]

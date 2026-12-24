@@ -109,6 +109,7 @@ def test_b_shoots_only_in_war_on_an_order_no_player_has():
 def _attack(seed):
     """Medbåten har hört en anfallsorder och har målet två sjömil bort med en god lösning i plottet: han ska skjuta."""
     from sim.stations.radio import RadioStation
+    from sim.stations.sonar_room import SonarRoom
     from tests.test_spelarbatar import _target
     sea, games, th, bots = _sea(seed=seed, boats=2)
     w, g, bot = sea.world, games[1], bots[1]
@@ -121,6 +122,7 @@ def _attack(seed):
     for m in th.deliver(w, g.boat):
         g.station(RadioStation).relayed(m)
     _run(games, bots, 20)
+    g.station(SonarRoom)._suggested["layer"] = w.time      # rådet om skiktet är givet: annars dyker hon till 120 m och skjuter senare
     bot.skjuter = True                                      # stilen skuggar ibland: här gäller det den som skjuter
     st = g.boat.state
     st.depth = 40

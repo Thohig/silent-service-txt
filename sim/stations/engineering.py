@@ -463,6 +463,7 @@ phrases.register_ru(RU_PHRASES)
 TORPEDO_SPEED_S = 300      # så länge efter senaste torpedbäringen gäller farten före tystnaden
 SPRINT_DEPTH = 220          # upptäckta: så djupt vi vill springa (under skiktet, över provdjup)
 SPRINT_MIN_DEPTH = 100
+SLIP_MIN_KN = 5             # bombade i grunt vatten: så fort måste det gå för att vara värt det (`slip_away`)
 SPRINT_RUNNING_KN = 10      # så fort på turbinen: vi springer redan
 SPRINT_DEEPEST = 290        # ett beordrat djup ned hit duger lika bra (sonars undanmanöver går ofta djupare)
 CREEP_AFTER_HUNT_S = 600    # smygmotor föreslås inte förrän jakten varit tyst så här länge
@@ -795,13 +796,33 @@ class EngineeringStation(Station):
             return {"speed": speed, "depth": depth, "depth_ok": depth_ok, "electric": True} if speed >= 2 else None
         # inte fortare än turbinen orkar med skadorna (krig-kort frö 20: fart 11, högsta 9,8)
         speed = min(int(acoustics.cavitation_speed(depth)) - 1, int(own.turbine_max_speed()))
+        cap = self._pass_kn()                   # i ett bevakat pass: under farten som hörs långt
+        if cap is not None:
+            speed = min(speed, cap)
         if speed <= 6:
             return None
         # redan djupt och fort på turbinen: ett par knop till på ett nytt djup är inget nytt förslag
         # (krig-kort: sprint åtta gånger på 90 min, varje gång sonars undanmanöver bytte djup)
-        if s.propulsion == "turbine" and st.ordered_speed >= min(speed - 1, SPRINT_RUNNING_KN) and (depth_ok or given):
+        if s.propulsion == "turbine" and st.ordered_speed >= min(speed - 1, SPRINT_RUNNING_KN) and (depth_ok or given) and \
+                (cap is None or st.ordered_speed <= cap):
             return None
         return {"speed": speed, "depth": depth, "depth_ok": depth_ok}
+
+    def slip_away(self, depth: float) -> dict | None:
+        """Bombade i smygfart eller stilla där språnget inte går (`sprint`, grunt vatten): från platsen så fort det går utan
+        kavitation på djupet. Clyde: båten låg kvar i 3 knop i fem minuter medan laddningarna föll. None om det inte ger något."""
+        own, s, st = self.own, self.own.sys, self.own.state
+        if s.on_bottom or s.settle or own.surfaced or not own.power or s.dmg.planes_jam:
+            return None
+        speed = min(int(acoustics.cavitation_speed(depth)) - 1, int(own.turbine_max_speed()))
+        return {"speed": speed, "depth": depth, "depth_ok": True} if speed >= max(SLIP_MIN_KN, st.ordered_speed + 2) else None
+
+    def _pass_kn(self) -> int | None:
+        from .passage import PassageStation
+        try:
+            return self.game.station(PassageStation).run_kn()
+        except KeyError:
+            return None
 
     def _lift_order(self) -> tuple[str, dict] | None:
         """Bombade på botten: lätta och gå (det samlade rådet i övrigt är vakthavandes, `stations/evasion.py`)."""

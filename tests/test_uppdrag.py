@@ -13,6 +13,7 @@ from sim.geo import distance
 from sim.scenario import varldsupplagg as vu
 from sim.scenario.varld import world_patrol_room
 from sim.sea import Sea
+from sim.stations.passage import ORDERS_S
 from sim.stations.radio import RadioStation
 from sim.uppdrag import (EMPTY_S, FOLLOW, OWN_KINDS, PACE_REACH_S, POST, POST_S, SETUP_EVERY_S, TRADER_NM, TaskReply,
                          _ahead, _along)
@@ -34,7 +35,7 @@ def _sea(key="karibien", seed=1, boats=3, phase=PEACE, awake=1):
         sea.wake(n, fresh=True)
         th = scs[0].theatre
         assert th.assignment(games[n].boat).entry
-        th._entry_task(sea.world, games[n].boat, th.assignment(games[n].boat))     # som när ordern ges, tre sekunder efter
+        th._entry_task(sea.world, games[n].boat, th.assignment(games[n].boat))     # som när ordern ges (`ORDERS_S`)
     return sea, games, scs[0].theatre
 
 
@@ -59,7 +60,9 @@ def test_the_one_who_enters_gets_an_order_at_once(key, phase):
     g, a = games[0], th.assignment(games[0].boat)
     assert a.task is not None and a.task.kind != "anfall"
     got = _telegrams(g)
-    _run(games, sea, 5)
+    _run(games, sea, ORDERS_S - 5)
+    assert a.told_t is None and not got         # han läser den hemliga ordern först
+    _run(games, sea, 10)
     assert a.told_t is not None and any("UPPGIFT 1." in t for t in got)
     assert g.knowledge.order_tasks & {"rapport", "foto", "inspelning"}
     if phase != WAR:
@@ -107,7 +110,7 @@ def test_the_first_task_waits_for_the_tour_and_nothing_is_laid_out_before_it():
     g.station(HarborOfficer).showing = lambda: True
     _run([g], sea, 300)
     assert a.task is None and a.entry and len(th.tasks) == n
-    _run([g], sea, SHOWN_S - 290)
+    _run([g], sea, ORDERS_S + SHOWN_S - 290)
     assert a.told_t is not None and not a.entry
 
 
@@ -127,11 +130,14 @@ def _enter(key, seed, left):
     return sea, games[0], th, th.assignment(games[0].boat), slot
 
 
-@pytest.mark.parametrize("key,seed", [("karibien", 1), ("karibien", 2), ("norska", 1)])
-def test_the_first_order_just_before_a_window_is_no_attack(key, seed):
-    sea, g, th, a, _ = _enter(key, seed, 202)
-    _run([g], sea, 20)
-    assert a.told_t is not None and a.n == 1 and a.task.kind != "anfall"
+@pytest.mark.parametrize("key,seed,left", [("karibien", 1, 202), ("karibien", 2, 202), ("norska", 1, 202),
+                                           ("karibien", 1, 30), ("norska", 2, ORDERS_S + 5)])
+def test_the_first_order_just_before_a_window_is_no_attack(key, seed, left):
+    """Också när sambandstillfället öppnar medan kaptenen läser: en uppgift, en gång."""
+    sea, g, th, a, _ = _enter(key, seed, left)
+    got = _telegrams(g)
+    _run([g], sea, ORDERS_S + 20)
+    assert a.told_t is not None and a.n == 1 and a.task.kind != "anfall" and sum("UPPGIFT 1." in t for t in got) == 1
 
 
 @pytest.mark.parametrize("key,seed", [("karibien", 3), ("norska", 1)])
@@ -400,6 +406,7 @@ def test_no_attack_on_request_in_peace():
 def test_the_answer_waits_if_the_antenna_goes_under():
     sea, games, th = _sea("clyde")
     g = games[0]
+    _run(games, sea, ORDERS_S + 5)              # den första uppgiften kommer på långvåg, och tar med det som väntar
     got = _telegrams(g)
     _surface(g)
     g.command("begär uppdrag anfall")
