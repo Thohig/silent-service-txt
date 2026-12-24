@@ -270,6 +270,7 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("fart", "eng.suggest.cavitation", "off.suggest.shake"),                    # jakten började: språnget, på djupet där det inte kaviterar
     ("djup", "nav.vak.narrow_station", "nav.suggest.up"),                       # råken var för smal, nästa duger
     ("djup", "", "radio.prewarn"), ("djup", "", "radio.clear"), ("djup", "", "radio.closing"),      # klockan: sambandstillfället
+    ("djup", "sonar.collision_course", "off.suggest.freight_up"),               # fartyget har gått över oss: upp till fraktfartyget igen
     ("fart", "nav.suggest.exit", "radio.cable.fast"),                           # också på väg hem: flytkabeln tål inte farten
     ("djup", "radio.", "nav.suggest.resume"), ("djup", "radio.suggest.leave", "nav.suggest.up"),
     ("fart", "eng.suggest.cavitation", "eng.suggest.sprint"),                   # djupare kaviterar vi inte i den farten

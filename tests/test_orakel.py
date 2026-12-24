@@ -275,6 +275,12 @@ def test_a_danger_may_turn_a_lower_advice_and_a_told_reason_is_a_reason():
         assert ("råd_vänds" in _kinds(o)) is flagged, (level, change)
 
 
+def test_up_again_when_the_ship_has_passed_and_the_cable_on_the_way_home_are_planned():
+    _, o = _sea()
+    assert o._planned("djup", "sonar.collision_course", "off.suggest.freight_up") and o._planned("fart", "nav.suggest.exit", "radio.cable.fast")
+    assert not o._planned("djup", "sonar.suggest.layer", "off.suggest.freight_up") and not o._planned("fart", "sonar.baffles.clear", "radio.cable.fast")
+
+
 def test_the_level_is_read_from_a_real_suggestion():
     """Nivån tas ur rapporten innan den levereras: läses den på fel ställe är regeln om rådens ordning tyst utan verkan."""
     from sim.advice import Level

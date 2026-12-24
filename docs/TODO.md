@@ -101,6 +101,9 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   - Posten (`bevakning`): staben räknar 5 nm från båtens sanna läge, radion 3,5 nm efter besticket. De är oense i upp till 20 min.
   - Väntläget, `sänd kort rapport` och plottets ben kommer tätt efter kaptenens nej.
   - Inträdet: en jagare 5–6 nm bort när ingen prövad plats uppfyller båda kraven (`entry.place`).
+- **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): radion ber om fart 3 för flytkabeln när båten bara
+  passerar 43 m på väg upp till antenndjup (`_receive` ser djupet, inte det beordrade), och fyra minuter senare vill navigatören ha 7 knop igen. Och
+  oraklet räknar starpoms "Verkställ" till fyra olika förslag på 40 s som en upprepning (`upprepar`, boten stavfel).
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
   protokollet, och `tal ryska` i verkstaden. Ordlistan (`WORDS`, `ru()`), all rysk text och Radio Moskvas `ru` ska stå kvar.
