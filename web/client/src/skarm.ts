@@ -44,9 +44,10 @@ const PILAR: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 0
 /** Så länge gäller ett steg som läget inte svarat på (sekunder): sedan räknas från platsen i läget igen. */
 const PA_VAG_S = 3;
 
-/** Rapporterna som visar att starpom erbjudit rundturen eller manöverprovet, eller att kaptenen börjat själv (minbat.ts). */
+/** Rapporterna som visar att starpom erbjudit rundturen, manöverprovet eller det första uppdraget (FU1), eller att kaptenen börjat själv (minbat.ts). */
 const ERBJUDS: Record<string, string> = { "tour.offer": "rundtur", "tour.stop": "rundtur",
-  "trial.offer": "manöverprov", "trial.start": "manöverprov" };
+  "trial.offer": "manöverprov", "trial.start": "manöverprov",
+  "first.offer": "första uppdraget", "first.ack": "första uppdraget", "first.start": "första uppdraget" };
 
 export class Spelskarm {
   readonly el = el("main", "spel");
@@ -78,7 +79,7 @@ export class Spelskarm {
   /** Slutet när det kommit, och att det kom (menyns lägesrapport). */
   slutet_: GameEnded | null = null;
   vidSlut: (() => void) | null = null;
-  /** Starpom har erbjudit något, eller kaptenen har börjat själv (H2): rundturen eller manöverprovet. */
+  /** Starpom har erbjudit något, eller kaptenen har börjat själv (H2): rundturen, manöverprovet eller det första uppdraget. */
   vidErbjudet: ((vad: string) => void) | null = null;
   /** Spelets ljud utom talet (M6.2), null utan Web Audio. */
   ljudbord: Ljudbord | null = null;
