@@ -48,10 +48,15 @@ describe("klientens ord", () => {
 });
 
 describe("valet", () => {
-  it("är svenska för alla utan flaggan, också den som sparat engelska", () => {
-    expect(ENGELSKAN_FOR_ALLA).toBe(false);
+  it("är påslagen för alla: webbläsarens språk, och raden i menyn", () => {
+    expect(ENGELSKAN_FOR_ALLA).toBe(true);
+    expect(valtSprak({ sok: "", sprak: ["en-US"], lager: lager(null) })).toEqual({ sprak: "en", valbart: true });
+    expect(valtSprak({ sok: "", sprak: ["sv-SE", "en"], lager: lager(null) })).toEqual({ sprak: "sv", valbart: true });
+  });
+
+  it("är svenska för alla utan flaggan när engelskan är avstängd, också den som sparat engelska", () => {
     for (const sok of ["", "?seed=3", "?sprak=sv", "?sprak=fr"]) {
-      expect(valtSprak({ sok, sprak: ["en-US"], lager: lager("en") })).toEqual({ sprak: "sv", valbart: false });
+      expect(valtSprak({ sok, sprak: ["en-US"], lager: lager("en"), forAlla: false })).toEqual({ sprak: "sv", valbart: false });
     }
   });
 

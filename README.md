@@ -9,8 +9,8 @@ Svenska: [README.sv.md](README.sv.md)
 
 ![The overview: instruments, sonar waterfall, chart, contacts with the plot's solutions, depth profile and the log](docs/bilder/oversikt.png)
 
-> **Language:** the game's text is in Swedish today, with the crew's fixed phrases in Russian. The whole game is also
-> translated into English, still switched off ([docs/ENGELSKA.md](docs/ENGELSKA.md)). The order line already understands both languages:
+> **Language:** the game is in English, or in Swedish if your browser is set to Swedish, Norwegian or Danish; the menu row
+> *Language / Språk* switches. The crew's fixed phrases are in Russian. The order line understands both languages:
 > type `course 090` or `kurs 090`. The player's guide in English is [docs/PLAYING.md](docs/PLAYING.md).
 
 ## What it is
@@ -36,14 +36,14 @@ position.
   fix.
 - **Real time, with time compression** (up to 10×, dropping back to 1× on an alarm). The executive officer (the
   *starpom*) can take the watch while you rest in your cabin, and calls you when something needs the captain.
-- **Voices:** the crew speaks Swedish through the browser's speech synthesis. Their fixed Russian phrases stay in the
+- **Voices:** the crew speaks English (or Swedish) through the browser's speech synthesis. Their fixed Russian phrases stay in the
   log, with the meaning beside them, and Radio Moscow still broadcasts in Russian. Music, ambience and the sounds of the boat are pre-rendered.
 
 ## What there is to play
 
-Everything is played on the game's server. Choose **Gå in i världen** ("Enter the world") in the menu and you are aboard a new boat at
+Everything is played on the game's server. Choose **Enter the world** in the menu and you are aboard a new boat at
 once. The staff picks the sea: preferably one where a few captains already are, and the Caribbean the first time. The menu says which
-and why. **Välj hav själv** ("Choose a sea yourself") shows all four and the world map:
+and why. **Choose a sea yourself** shows all four and the world map:
 
 - **The Caribbean:** north of Cuba. The US Navy, the quarantine, then the blockade, convoys and the hunt.
 - **The Firth of Clyde:** Scotland's west coast. Polaris boats go out; you listen and report.
@@ -108,7 +108,7 @@ the code to the other.
 ## Playing
 
 Open **https://thohig.github.io/silent-service-txt/** on a computer (Chrome, Edge, Safari or
-Firefox) or on a phone. The menu page is under 1 MB; the world runs on the game's server. A mission
+Firefox) or on a phone. The menu page is about 1 MB; the world runs on the game's server. A mission
 downloads about 9 MB more (Python and numpy, which it runs in the browser), and after that it is cached.
 
 - `Tab` enlarges the next panel, `Esc` goes back to the control room, `PageUp` scrolls the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.

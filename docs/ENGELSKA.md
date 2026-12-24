@@ -62,8 +62,8 @@ utan krockar. Spelet räknar och minns på svenska; engelskan görs på vägen u
 - **Orderna** (`sim/en/order.py`, `ord_order.py`): orderraden förstår båda språken alltid. "Menade ni …?" gissar på engelska bara för
   den som valt engelska (`CommandRegistry.engelska`; journalens rad `sprak` för uppspelningen).
 - **Bredderna:** där engelskan är längre än rutan står regeln sist i `stil.css` under `:lang(en)`. Svenskan är orörd.
-- **Avstängt:** `ENGELSKAN_FOR_ALLA = false` i `sprak.ts`. Prova med `?sprak=en` i adressen. När den blir sann väljer webbläsarens
-  språk, och raden Språk kommer i inställningarna för alla.
+- **Påslaget:** `ENGELSKAN_FOR_ALLA = true` i `sprak.ts`: webbläsarens språk väljer, och raden Språk står i menyn och inställningarna för
+  alla. `?sprak=en` eller `?sprak=sv` i adressen gäller tills spelaren valt själv.
 
 **Vyerna:** `web/client/test/engelska.test.ts` går genom datorns och telefonens alla vyer, menyn och slutrapporten på engelska och
 faller på varje text som ordboken saknar, också text satt ihop av flera värden och skärmläsarens ord.
@@ -82,10 +82,10 @@ förbindelse, språket kan bytas mitt i spelet, och ingen text klipps där den s
 **Två fällor:** text som redan är på engelska (rapporterna, starpoms motivering, lapparna) visas med `ra()`, aldrig genom ordboken igen; och en rad
 som delas i bitar (båtnamnen, `medNamn`) översätts hel före delningen.
 
-**Att slå på engelskan:** sätt `ENGELSKAN_FOR_ALLA = true` i `sprak.ts` och ändra provet "valet" i `test/sprak.test.ts`. Då väljer webbläsarens språk
-(svenska för sv, nb, nn, no och da, annars engelska), och spelarens eget val går före.
+**Att stänga av engelskan igen:** ta tillbaka commiten "Engelskan påslagen för alla" (`git revert`). Påslagen väljer webbläsarens språk (svenska om sv, nb, nn, no
+eller da finns bland webbläsarens språk, annars engelska), och spelarens eget val går före.
 
-**Väntar:** de gemensamma uppdragen och signalerna (`docs/uppdrag/samarbetet.md`), och beslutet att slå på engelskan. Spela på engelska är
+**Väntar:** de gemensamma uppdragen och signalerna (`docs/uppdrag/samarbetet.md`). Spela på engelska är
 `docs/PLAYING.md` (orderna där prövas i `tests/test_engelska.py`). Verkstaden (`ui/`) förblir svensk, utan `--lang`.
 
 ## Mängden
