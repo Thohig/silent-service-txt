@@ -195,7 +195,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   `stations/duel.py`; rätt ubåt avgörs ombord och hos staben av samma funktion (`sim/duellen.py`), mät med `kalibrering/norska_uppdrag.py`.
 - **Medbåtarna** (M10.2, `sim/medbatar.py`, `server/medbatar.py`): datorstyrda båtar (`sim/botkapten/`) när kaptenerna är få. `World.mission["staff_boats"]`
   säger vilka (`is_staff`, `players`): kod som räknar eller väljer bland spelarnas båtar tar `players(world)`, aldrig `world.boats`. De är aldrig
-  kaptener i menyn, hälsan eller statistiken, och en plats tas alltid från dem före en spelare. `K114_MEDBATAR=0` stänger av dem. Mät med
+  kaptener i menyn, hälsan eller statistiken, och har egna platser efter kaptenernas `BOATS` (`omrade.staff_place`, `Area.captains_seats`: det som väljer plats åt en kapten går bara där). `K114_MEDBATAR=0` stänger av dem. Mät med
   `varld.py takt … medbatar=0,3` (`kalibrering/medbatar.py`).
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
   `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena

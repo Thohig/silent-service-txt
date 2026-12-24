@@ -312,7 +312,6 @@ def test_no_alert_for_a_boat_under_staff_command():
 # ---------------------------------------------------------------------- medbåtarna och servern (M10.2 + SF1 + IN1)
 def test_a_lost_staff_boat_gives_nobody_a_notice_and_takes_no_place(tmp_path):
     """Ingen ägare: varken facit i menyn, ett stängt hav eller 30 nm åt någon, och havet har plats åt stabens val."""
-    from server.medbatar import ENDED_S
     from test_medbatar import _area, _fill
     a = _area(tmp_path)
     me, gone = new_key(), new_key()
@@ -325,9 +324,6 @@ def test_a_lost_staff_boat_gives_nobody_a_notice_and_takes_no_place(tmp_path):
     frames = [f for i in range(30) for f in a.frame(0.1 * (i + 1))]
     assert [json.loads(t)["spelare"] for _, k, t in frames if k in "nt"] == [owner(gone)] * 2       # hans slut, och beskedet
     told = dict(a.taken)
-    a.seen[lost] -= ENDED_S + 60
-    for n in [n for n in range(len(a.owners)) if a.owners[n] is None][3:]:          # bara hans plats och två till är lediga
-        a.owners[n] = owner(new_key())
     _fill(a)
     n = a.crew.live()[-1]
     w.end("lost", cause="krossad på djupet", boat=a.room.games[n].boat.id)
