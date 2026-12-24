@@ -138,15 +138,6 @@ function gyro(course: number, ordrad: number | null): Matare {
   return d;
 }
 
-/** Översiktens bäringsrepeater (ui/overview_render.py repeater): gyrot med plottets hållna kontakter som numret vid
- *  sin bäring, i slagets klass. */
-export function repeater(course: number, kontakter: [number, string, Klass][]): Matare {
-  const d = gyro(course, null);
-  for (const [b, nr, k] of kontakter) d.markeringar.push([b, nr, k]);
-  d.avlasning = [[kurs(course), ""]];
-  return d;
-}
-
 function djupmatare(djup: number, ordrad: number | null, prov: number, kross: number): Matare {
   const d = matare("full", "DJUP", djupVinkel(0), djupVinkel(MAX_DJUP));
   for (let m = 0; m <= MAX_DJUP; m += 25) d.streck.push([djupVinkel(m), m % 100 === 0]);

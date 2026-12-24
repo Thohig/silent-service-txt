@@ -1,19 +1,20 @@
-// Översikten (обстановка, ui/overview_render.py): allt kaptenen vet just nu på en skärm, som terminalens. Vänster spalt:
-// sjökortet kring vårt beräknade läge, vattenfallet med kontakternas rader och djupet senaste timmen, ritade av vyernas
-// egna ritare i mindre storlek. Höger spalt: kontakttabellen (plottets lösningar med kvaliteten i ord, aldrig bara i
-// färg: beslut 9, regel 2), gyrot med bäringsrepeatern bredvid lägesraderna (UPPDRAG, PERISKOP) och systemtavlans
-// paneler, oroliga först. Panelerna följer fönstret (ResizeObserver); allt är kunskap ur GameView, inget räknas här.
-import type { ChartView, ContactRow, Line, OverviewView, ProfileView, Report, SystemsView } from "../kontrakt";
-import { el, svg } from "../dom";
+// Översikten (обстановка, ui/overview_render.py): allt kaptenen vet just nu på en skärm. I ett stort fönster (STOR_PX) står
+// instrumenten och vattenfallet överst och under dem tre spalter (GR1): sjökortet kring vårt beräknade läge, kontakterna
+// (plottets lösningar med kvaliteten i ord, aldrig bara i färg: beslut 9, regel 2) med uppdraget och systemens varningar
+// under, och djupprofilen. Smalare: sjökortet, vattenfallet och djupet till vänster, kontakterna, uppdraget och systemtavlan
+// till höger. Allt ritas av vyernas egna ritare i mindre storlek. Panelerna följer fönstret (ResizeObserver); allt är
+// kunskap ur GameView, inget räknas här.
+import type { ChartView, ContactRow, Gauge, Line, OverviewView, ProfileView, Report, SystemsView } from "../kontrakt";
+import { el, svg, text } from "../dom";
 import { kn, kurs, kvalitet, nm } from "../format";
 import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import { ra, Ti } from "../sprak";
-import { ritaMatare } from "./central";
-import { type Klass, repeater } from "./instrument";
 import { autoDjup, autoTid, DJUPSKALOR, kandBotten, nivaer, HOGER_PX, KOLUMN_PX, LJUD_PX, ProfilRam, ritaProfil, TID_PX, TIDSSKALOR,
   VANSTER_PX } from "./profilritning";
+import { Djuprad } from "./djup";
 import { Fastlager } from "./fastlager";
+import { helaRader } from "./helarader";
 import { Ram, ritaHela, SKALOR } from "./sjokort";
 import { FONSTER_S, Sonar } from "./sonar";
 import { Instrumentband } from "./instrumentband";
@@ -21,7 +22,7 @@ import type { Klickorder } from "./instrumentorder";
 import { Knappar } from "./knappar";
 import { Kontaktknappar } from "./kontaktknappar";
 import { KLICKPANEL } from "./vyord";
-import { avvikelser, falla, rorRaderFor, ritaTavla } from "./systemtavla";
+import { ALLTID, ALLVAR, avvikelser, falla, matare, minstRader, NORMALA, rorRaderFor, ritaTavla } from "./systemtavla";
 
 const SLAG = ["threat", "contact", "civil", "benign", "friendly"];
 const DRIFT_STILLA = 0.3;
@@ -100,11 +101,20 @@ export const SONAR_RADER_ANDEL = 2;
 export const PANELER = ["SJÖKORT", "VATTENFALL", "DJUP", "KONTAKTER", "SYSTEM"] as const;
 const RESERV = { w: 600, h: 300 };               // när sidan inte har mätt ytan (testerna)
 /** Så brett (bildpunkter) får översikten sitt stora rutnät: vattenfallet över hela bredden och panelerna i fyra
- *  spalter (Ö1). Smalare: spalterna som förut, och ett litet fönster får rader, aldrig mindre text. */
+ *  spalter (Ö1; tre sedan GR1). Smalare: spalterna som förut, och ett litet fönster får rader, aldrig mindre text. */
 export const STOR_PX = 1400;
+/** … och så hög: lägre (ett fönster under ungefär 850) får kontakterna, uppdraget och varningarna inte plats under
+ *  vattenfallet, och panelerna står i spalterna. */
+export const STOR_HOJD_PX = 520;
 /** Så brett får knapparna plats på rubrikens rad; smalare finns de i den stora instrumentvyn. */
 export const KNAPPAR_PX = 900;
 const RESERV_RAD_PX = 16;
+/** Höger spalt när allt inte ryms: så många kontakter får plats före systemens varningar, och så högt får systemtavlan
+ *  minst bli i det mindre fönstret (två rader). Luften under en rubrik och i tavlan står i stil.css. */
+const KONTAKTER_FORST = 5;
+const TAVLA_MINST_PX = 38;
+const RUBRIK_LUFT = 2;
+const TAVLA_LUFT = 4;
 
 /** Panelens rubrik: "─ KONTAKTER ЦЕЛИ ─────" (heading). */
 export function rubrik(namn: string): HTMLElement {
@@ -169,6 +179,8 @@ export class Minikort {
 export class Djupremsa {
   readonly el = el("div", "ubat djupremsa");
   readonly bild = svg("svg", { role: "img", "aria-label": "Djupprofilen" }, "profil");
+  /** Djupen som profilen inte säger (djup.ts `djupord`), under den. */
+  readonly ord = new Djuprad();
   private p: ProfileView | null = null;
   /** Stort rutnät (Ö4): djupet ned till krossdjupet, så att provdjupet och krossdjupet syns, utom när en känd botten
    *  är grundare (då räcker skalan till den). */
@@ -195,6 +207,7 @@ export class Djupremsa {
     const spc = TIDSSKALOR[autoTid(p, kolumner)]!;
     const t0 = p.now - (kolumner - 1) * spc;
     const ram = new ProfilRam(p, w, h, spc, DJUPSKALOR[this.helt ? heltDjup(p, t0) : autoDjup(p, t0)]!);
+    this.ord.visa(p, this.helt ? ram.maxDjup : 0);
     this.bild.setAttribute("viewBox", `0 0 ${pw} ${ph}`);
     this.bild.replaceChildren(...ritaProfil(ram));
   }
@@ -209,24 +222,26 @@ export function heltDjup(p: ProfileView, t0: number): number {
   return Math.max(auto, i < 0 ? DJUPSKALOR.length - 1 : i);
 }
 
-/** Kontaktens slag som klass på repeatern: hot rött, okänd kontakt gult, det civila och vänliga som skalans tal. */
-const REPEATER_KLASS: Record<string, Klass> = { threat: "hot", contact: "varn" };
-
-/** Bäringsrepeatern: plottets hållna kontakter (numret vid bäringen), hot överst. */
-export function repeaterKontakter(ov: OverviewView): [number, string, Klass][] {
-  return kontakter(ov).filter((r) => r.held).reverse()
-    .map((r) => [r.bearing, r.designation.split("-").at(-1)!, REPEATER_KLASS[r.kind] ?? "etikett"]);
-}
-
 /** Systemtavlans paneler i den höjd rutan har, oroliga först (render_compact_panels). */
 export class Tavla {
   readonly el = el("div", "tavla ovtavla");
   private sv: SystemsView | null = null;
-  /** Stort rutnät: en smal kolumn med bara det som avviker (Ö4). */
+  /** Stort rutnät: bara det som avviker, bredvid uppdraget (Ö4, GR1). */
   smal = false;
+  /** Tavlan har ritats om: panelerna under kontakterna mäts om. */
+  ritad: () => void = () => {};
 
   constructor() {
     iakttaStorlek(this.el, () => this.rita());
+  }
+
+  private get radPx(): number {
+    return parseFloat(getComputedStyle(this.el).lineHeight) || RESERV_RAD_PX;
+  }
+
+  /** Höjden som larmen behöver (det mindre fönstret). */
+  get minst(): number {
+    return this.sv ? minstRader(this.sv) * this.radPx + TAVLA_LUFT : 0;
   }
 
   visa(sv: SystemsView): void {
@@ -241,14 +256,43 @@ export class Tavla {
     this.el.classList.toggle("smal", this.smal);
     if (this.smal) {
       this.el.replaceChildren(...avvikelser(sv));
+      this.ritad();
       return;
     }
-    const r = this.el.getBoundingClientRect();
-    const radPx = parseFloat(getComputedStyle(this.el).lineHeight) || RESERV_RAD_PX;
-    const rader = Math.max(3, Math.floor(Math.max(0, (r.height || RESERV.h) - 4) / radPx));
+    const r = (this.el.parentElement ?? this.el).getBoundingClientRect();      // panelens höjd: tavlans egen klipps till hela rader
+    const rader = Math.max(3, Math.floor(Math.max(0, (r.height || RESERV.h) - TAVLA_LUFT) / this.radPx));
     this.el.replaceChildren(...ritaTavla(sv, falla(sv, rader, rorRaderFor(sv, r.width || RESERV.w))));
+    this.ritad();
   }
 }
+
+/** Raderna i uppdraget om sambandet (GR1: förut egna i systemkolumnen). Lägesraden "Samband" (nästa tillfälle eller öppet nu)
+ *  får radions egna mätare efter sig, utan att säga samma klockslag två gånger; utan lägesrad, och för en sändning, en egen. */
+export function sambandet(lagen: readonly Line[], sv: SystemsView | null): Lagesrad[] {
+  const m = sv ? matare(sv, ALLTID) : [];
+  const nasta = m.find((g) => g.label === "Nästa samband");
+  const rader: { panel: string; label: string; text: string; state: string }[] = [...lagen];
+  if (nasta && !lagen.some((l) => l.label === "Samband")) {              // inget planerat: radion har ingen lägesrad
+    rader.splice(lagen.filter((l) => l.panel === "UPPDRAG").length, 0, { ...nasta, panel: "UPPDRAG", label: "Samband" });
+  }
+  const har = rader.some((l) => l.label === "Samband");
+  const till: Gauge[] = [], egna: Lagesrad[] = [];
+  for (const g of m) {
+    if (har && (g.label === "Nästa samband" || g.label === "Samband" || g.label === "Mottaget")) till.push(g);
+    else egna.push({ panel: "UPPDRAG", label: g.label, text: [g.text], state: g.state });
+  }
+  const varre = (a: string, b: string) => ((ALLVAR[b] ?? 0) > (ALLVAR[a] ?? 0) ? b : a);
+  const ut = rader.map((l): Lagesrad => {
+    if (l.label !== "Samband") return { ...l, text: [l.text] };
+    const delar = till.flatMap((g) => (g.label === "Mottaget" ? [`mottaget ${g.text}`]
+      : g.label === "Samband" ? [g.text.replace(/^öppet nu, /, "")] : []));
+    return { ...l, text: [l.text, ...delar], state: till.reduce((s, g) => varre(s, g.state), l.state) };
+  });
+  ut.splice(ut.filter((l) => l.panel === "UPPDRAG").length, 0, ...egna);      // sist i uppdraget, som står först
+  return ut;
+}
+
+interface Lagesrad { panel: string; label: string; text: string[]; state: string }
 
 export class Oversikt {
   readonly el = el("section", "oversikt");
@@ -259,7 +303,6 @@ export class Oversikt {
   readonly kort = new Minikort();
   readonly sonar = new Sonar(SONAR_FONSTER, SONAR_RADER_ANDEL);
   readonly djup = new Djupremsa();
-  readonly gyro = el("div", "repeater");
   readonly tavla = new Tavla();
   /** Ett klick på en panel förstorar den (Ö5); sätts av skärmen. */
   forstora: (namn: string) => void = () => {};
@@ -273,7 +316,12 @@ export class Oversikt {
   private kontaktrader = new Map<string, HTMLElement>();
   private kontakterna: ContactRow[] = [];
   private senast = "";
-  private gyroNyckel = "";
+  /** I rubriken: antalet kontakter vi håller, de tappade, och hur många rader som inte syns. */
+  private antalEl = el("span", "antal");
+  private tappadeEl = el("span", "rest");
+  private restEl = el("span", "rest");
+  private kontaktruta = el("div", "kontaktruta", this.tabell, this.tomEl);
+  private hoger = el("div", "spalt hoger");
 
   /** vag: mätarna och knapparna ger order med ett klick (skärmen); utan den visar översikten bara. */
   constructor(vag: Klickorder | null = null) {
@@ -284,7 +332,7 @@ export class Oversikt {
     this.kortEl.addEventListener("click", (e) => this.kontaktklick(e));
     // ett dubbelklick på raden markerar inget ord: markeringen skulle ta fokus från orderraden
     this.kortEl.addEventListener("mousedown", (e) => { if (e.detail > 1) e.preventDefault(); });
-    iakttaStorlek(this.el, () => this.storlek(this.el.getBoundingClientRect().width));
+    iakttaStorlek(this.el, () => { const r = this.el.getBoundingClientRect(); this.storlek(r.width, r.height); });
     this.el.addEventListener("click", (e) => {
       if (e.defaultPrevented) return;            // klicket var en order på en mätare eller en knapp
       if (typeof getSelection === "function" && getSelection()?.toString()) return;   // kaptenen markerar text
@@ -304,12 +352,14 @@ export class Oversikt {
       el("div", "spalt vanster",
         panel("SJÖKORT", this.kort.el),
         panel("VATTENFALL", this.sonar.el),
-        panel("DJUP", this.djup.el)),
-      el("div", "spalt hoger",
-        panel("KONTAKTER", el("div", "kontaktruta", this.tabell, this.tomEl)),
-        el("div", "mittrad", this.gyro, this.lageEl),
-        panel("SYSTEM", this.tavla.el)),
+        panel("DJUP", this.djup.el, this.djup.ord.el)),
+      this.hoger,
     );
+    const k = panel("KONTAKTER", this.kontaktruta);
+    k.firstElementChild!.append(this.antalEl, this.tappadeEl, this.restEl);
+    this.hoger.append(k, el("div", "underrad", this.lageEl, panel("SYSTEM", this.tavla.el)));
+    this.tavla.ritad = () => this.anpassa();
+    iakttaStorlek(this.hoger, () => this.anpassa());
   }
 
   /** Översikten tas ur sidan (en vy öppnas): glöm var kaptenen pekade. */
@@ -344,7 +394,7 @@ export class Oversikt {
     else if (k.kontakt === null) doc.addEventListener("click", this.utanfor, true);
     k.visa(this.kontakterna.find((r) => r.designation === nummer) ?? null, this.kontakterna, this.spel);
     this.stallKontakter();
-    if (nummer !== null) k.el.scrollIntoView?.({ block: "nearest" });
+    this.anpassa(nummer !== null);
   }
 
   /** Raderna i ordning, med knapparna under sin kontakt. Bara det som flyttat flyttas, så att knapparna behåller fokus. */
@@ -364,9 +414,9 @@ export class Oversikt {
     if (fokus instanceof HTMLElement && this.kortEl.contains(fokus)) fokus.focus({ preventScroll: true });
   }
 
-  /** Stort rutnät från STOR_PX; true om det är stort. */
-  storlek(w: number): boolean {
-    const stor = w >= STOR_PX;
+  /** Stort rutnät från STOR_PX och STOR_HOJD_PX; true om det är stort. */
+  storlek(w: number, h = Infinity): boolean {
+    const stor = w >= STOR_PX && h >= STOR_HOJD_PX;
     this.el.classList.toggle("stor", stor);
     this.el.classList.toggle("utan-knappar", w < KNAPPAR_PX);
     if (this.band.stor !== stor && this.spel) {
@@ -378,6 +428,7 @@ export class Oversikt {
     if (this.tavla.smal !== stor) {
       this.tavla.smal = stor;
       this.tavla.rita();
+      this.visaLaget();
     }
     if (this.djup.helt !== stor) {
       this.djup.helt = stor;
@@ -403,13 +454,14 @@ export class Oversikt {
     const v = spel.vyer;
     if (v.status) this.band.visa(spel);
     this.knappar?.visa(spel);
+    if (v.systems) this.systemen = v.systems;
     if (v.overview) this.visaKontakter(v.overview);
     this.visaKnapparna();
     if (v.chart) this.kort.visa(v.chart, v.overview ?? null);
     if (v.sonar) this.sonar.visa(spel);
     if (v.profile) this.djup.visa(v.profile);
     if (v.systems) this.tavla.visa(v.systems);
-    if (v.overview && v.status) this.visaGyro(v.status.course, v.overview);
+    this.visaLaget();
   }
 
   /** Knapparna med kontaktens rad som den är nu; är kontakten borta fälls de ihop. */
@@ -421,15 +473,7 @@ export class Oversikt {
     else this.fall(null);
   }
 
-  private visaGyro(course: number, ov: OverviewView): void {
-    const m = repeater(course, repeaterKontakter(ov));
-    const nyckel = JSON.stringify(m);
-    if (nyckel === this.gyroNyckel) return;
-    this.gyroNyckel = nyckel;
-    this.gyro.replaceChildren(ritaMatare(m).bild, el("div", "avlasning", el("span", "namn", "GYRO"), ` ${kurs(course)}`));
-  }
-
-  /** Kontakttabellen och lägesraderna (UPPDRAG, PERISKOP …) panel för panel. */
+  /** Kontakttabellen; lägesraderna i `visaLaget`. */
   visaKontakter(ov: OverviewView): void {
     const nyckel = JSON.stringify(ov.items);
     if (nyckel === this.senast) return;
@@ -447,16 +491,79 @@ export class Oversikt {
     this.stallKontakter();
     this.tabell.hidden = k.length === 0;
     this.tomEl.hidden = k.length > 0;
+    const tappade = k.filter((r) => !r.held).length;
+    text(this.antalEl, k.length ? String(k.length - tappade) : "");
+    text(this.tappadeEl, tappade ? `${tappade} ${tappade === 1 ? "tappad" : "tappade"}` : "");
+    this.lagen = lagesrader(ov);
+    this.visaLaget();
+    this.anpassa();
+  }
+
+  private lagen: Line[] = [];
+  private systemen: SystemsView | null = null;
+  private lageNyckel = "";
+
+  /** Lägesraderna (UPPDRAG, PERISKOP …) panel för panel. I det stora rutnätet också sambandet, som inte är någon varning, och i
+   *  rubriken att alla system är normala: då tar systemen ingen plats. */
+  private visaLaget(): void {
+    const stor = this.tavla.smal;
+    const rader = sambandet(this.lagen, stor ? this.systemen : null);
+    const normalt = stor && this.systemen !== null && !avvikelser(this.systemen).length;
+    const nyckel = JSON.stringify([rader, normalt]);
+    if (nyckel === this.lageNyckel) return;
+    this.lageNyckel = nyckel;
+    const ut: HTMLElement[] = [];
+    if (normalt && rader[0]?.panel !== "UPPDRAG") ut.push(rubrik("UPPDRAG"));
     let panelnamn = "";
-    const rader: HTMLElement[] = [];
-    for (const l of lagesrader(ov)) {
-      if (l.panel !== panelnamn) {
-        panelnamn = l.panel;
-        rader.push(rubrik(panelnamn));
-      }
-      rader.push(el("div", `lage ${l.state}`, el("span", "marke", MARKE[l.state] ?? " "),
-        el("span", "etikett", l.label), el("span", "text", l.text)));
+    for (const l of rader) {
+      if (l.panel !== panelnamn) ut.push(rubrik(panelnamn = l.panel));
+      ut.push(el("div", `lage ${l.state}`, el("span", "marke", MARKE[l.state] ?? " "), el("span", "etikett", l.label),
+        el("span", "text", ...l.text.flatMap((d, i) => (i ? [" · ", d] : [d])))));
     }
-    this.lageEl.replaceChildren(...rader);
+    if (normalt) ut[0]!.append(el("span", "normala", NORMALA));
+    this.lageEl.replaceChildren(...ut);
+    this.anpassa();
+  }
+
+  /** Höger spalts höjder: uppdraget helt, kontakternas rader före systemens när allt inte ryms, och båda klippta mellan två
+   *  rader, aldrig mitt i en. `fram`: rulla fram knapparna som just fällts ut. */
+  private anpassa(fram = false): void {
+    const plats = this.hoger.clientHeight;
+    if (!plats || !this.el.isConnected) return;
+    const hojd = (e: Element) => e.getBoundingClientRect().height;
+    const ruta = this.kontaktruta, tavla = this.tavla.el, stor = this.tavla.smal;
+    this.tabell.classList.remove("tat");
+    const rader = [...this.kortEl.children];
+    let hojder = rader.map(hojd);
+    const huvud = this.tabell.tHead ? hojd(this.tabell.tHead) : 0;
+    const lucka = parseFloat(getComputedStyle(this.hoger).rowGap) || 0;
+    const fast = hojd(ruta.parentElement!.firstElementChild!) + RUBRIK_LUFT + huvud;
+    let summa = hojder.reduce((s, h) => s + h, 0) || hojd(this.tomEl);
+    const laget = hojd(this.lageEl);
+    const systemrader = [...tavla.querySelectorAll("h3, .instr, .ror, .lugnt")].map(hojd);
+    const system = systemrader.length ? systemrader.reduce((s, h) => s + h, 0) + TAVLA_LUFT : 0;
+    // uppdraget och systemen bredvid varandra i det stora rutnätet, under varandra i det mindre
+    const minst = stor ? Math.max(laget, system ? Math.min(system, systemrader.slice(0, 2).reduce((s, h) => s + h, TAVLA_LUFT)) : 0)
+      : laget + lucka + Math.min(TAVLA_MINST_PX, this.tavla.minst);
+    const helt = stor ? Math.max(laget, system) : laget + lucka + this.tavla.minst;
+    const kvar = plats - fast - lucka;                       // till kontakternas rader och det som står under dem
+    if (stor && summa > kvar - minst) {
+      this.tabell.classList.add("tat");
+      hojder = rader.map(hojd);
+      summa = hojder.reduce((s, h) => s + h, 0);
+    }
+    const nagra = hojder.slice(0, KONTAKTER_FORST).reduce((s, h) => s + h, 0);
+    const under = Math.min(helt, Math.max(minst, kvar - Math.min(summa, nagra)));
+    const vald = rader.findIndex((r) => r.classList.contains("utfalld"));
+    let fran = 0;
+    for (let y = 0; fran < hojder.length - 1 && y + hojder[fran]! / 2 <= ruta.scrollTop; fran++) y += hojder[fran]!;
+    const f = helaRader(hojder, Math.max(0, kvar - under), fran, fram && vald >= 0 ? vald : null);
+    ruta.style.maxHeight = hojder.length ? `${Math.ceil(huvud + f.hojd)}px` : "";
+    if (fram) ruta.scrollTop = hojder.slice(0, f.fran).reduce((s, h) => s + h, 0);
+    const doljda = rader.filter((r, i) => (i < f.fran || i >= f.fran + f.antal) && !r.classList.contains("utfalld")).length;
+    text(this.restEl, doljda ? `${doljda} till, rulla` : "");
+    const s = helaRader(systemrader, (stor ? under : hojd(tavla.parentElement!)) - TAVLA_LUFT);
+    tavla.style.maxHeight = s.antal < systemrader.length ? `${Math.floor(s.hojd + TAVLA_LUFT / 2)}px` : "";      // luften nedtill skulle visa nästa rads överkant
+    tavla.parentElement!.hidden = !systemrader.length;
   }
 }

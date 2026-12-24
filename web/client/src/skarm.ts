@@ -1,5 +1,5 @@
-// Huvudskärmen (M1.4): mätarremsan, översikten, loggen med djupmätaren bredvid och orderraden. Rött ljus när det
-// är natt eller vi är jagade, som centralen (ui/central_render.py).
+// Huvudskärmen (M1.4): mätarremsan, översikten, loggen och orderraden. Rött ljus när det är
+// natt eller vi är jagade, som centralen (ui/central_render.py).
 import type { GameEnded, Report, StatusSnapshot } from "./kontrakt";
 import type { Anslutning, Kastad } from "./anslutning";
 import { el } from "./dom";
@@ -12,7 +12,6 @@ import { type Ljudgrupp, volymsvar } from "./ljud/volym";
 import { epokSlut, type Handelse, type Lage, type Spel } from "./spel";
 import type { Tal } from "./tal";
 import { laddaKonturer } from "./vyer/siluett";
-import { Djupmatare } from "./vyer/djup";
 import { Huvudrad } from "./vyer/huvudrad";
 import { Fjarrskrivare } from "./vyer/fjarrskrivare";
 import { avdelning, AVDELNINGAR, Batremsa, rumFor, type Rumsnamn } from "./vyer/batremsa";
@@ -58,7 +57,6 @@ export class Spelskarm {
   protected readonly klick: Klickorder;
   /** Samma väg för knapparna i avdelningarna (rumsknappar.ts): de gäller där kaptenen är, också när starpom har befälet. */
   protected readonly rumsklick: Klickorder;
-  readonly djup = new Djupmatare();
   readonly logg = new Logg();
   readonly loggbok: Loggbok;
   /** Den hemliga ordern på fjärrskrivaren, medan den står över mittfältet. */
@@ -142,7 +140,7 @@ export class Spelskarm {
       if (typeof getSelection === "function" && getSelection()?.toString()) return;
       this.fokus();
     });
-    this.el.append(this.batremsa.el, this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, el("div", "havsrad", this.platser, this.taktrad.el), this.orderrad.el);
+    this.el.append(this.batremsa.el, this.huvudrad.el, this.mitt, this.logg.el, el("div", "havsrad", this.platser, this.taktrad.el), this.orderrad.el);
   }
 
   /** Ingen order ur en knapp som just flyttat sig under pekaren (tryck.ts). */
@@ -215,7 +213,6 @@ export class Spelskarm {
     if (vy && panel) this.mitt.replaceChildren(el("section", "forstoring", forstoringsrubrik(vy.namn), vy.el));
     else if (vy) this.mitt.replaceChildren(vy.el);
     else this.mitt.replaceChildren(this.oversikt.el);
-    this.djup.el.hidden = vy !== null;            // djupmätaren står bredvid loggen under översikten
     this.el.dataset["vy"] = vy ? vy.namn : "översikt";
     if (vy && this.spel) vy.visa(this.spel);
     if (!vy && this.spel) this.visaOversikt(this.spel);
@@ -389,7 +386,6 @@ export class Spelskarm {
 
   protected visaOversikt(spel: Spel): void {
     this.oversikt.visa(spel);
-    if (spel.vyer.profile) this.djup.visa(spel.vyer.profile);
   }
 
   protected get nu(): string {

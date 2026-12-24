@@ -1,5 +1,6 @@
-// Djupmätaren bredvid loggen (ui/profile_render.py render_gauge): de fasta djupen, vårt djup och det beordrade, isen,
-// sjökortets och ekolodets botten, i djupordning, ur djupprofilen (ProfileView). Klasserna är profilens (p-*).
+// Djupen i ord (ui/profile_render.py render_gauge): de fasta djupen, vårt djup och det beordrade, isen, sjökortets och
+// ekolodets botten, i djupordning, ur djupprofilen (ProfileView). Klasserna är profilens (p-*). Sedan GR1 en rad i
+// översiktens djuppanel; förut en egen lista bredvid loggen.
 import type { ProfileView } from "../kontrakt";
 import { el } from "../dom";
 import { klocka, nm } from "../format";
@@ -47,17 +48,29 @@ export function matarrader(p: ProfileView): Matarrad[] {
   return r.sort((a, b) => a.djup - b.djup || a.ordning - b.ordning);
 }
 
-export class Djupmatare {
-  readonly el = el("aside", "djup");
+/** Raden under översiktens djupprofil: det profilen inte säger i sin skala. Periskopdjupet alltid (vårt eget djup kan stå i
+ *  vägen för dess namn), de andra fasta djupen när de ligger under skalans slut, isen och ekolodet; `maxDjup` 0: alla
+ *  (profilen är för låg för namnen). Vårt djup och det beordrade står i huvudraden, instrumenten och vid båten i profilen. */
+export function djupord(p: ProfileView, maxDjup: number): Matarrad[] {
+  const fasta = new Map(nivaer(p).map((l) => [KORT[l.label] ?? l.label, l]));
+  return matarrader(p).filter((r) => {
+    if (r.ordning === 2 || !r.vad) return false;
+    const l = r.ordning === 1 ? fasta.get(r.vad) : undefined;
+    if (l) return l.style === "periscope" || l.depth > maxDjup;
+    return r.ordning !== 3 || maxDjup === 0;          // kortets botten står i profilen, i bilden eller under den brutna axeln
+  });
+}
+
+export class Djuprad {
+  readonly el = el("div", "djupord");
   private senast = "";
 
-  visa(p: ProfileView): void {
-    const rader = matarrader(p);
+  visa(p: ProfileView, maxDjup: number): void {
+    const rader = djupord(p, maxDjup);
     const nyckel = JSON.stringify(rader);
     if (nyckel === this.senast) return;
     this.senast = nyckel;
-    this.el.replaceChildren(el("div", "rubrik", "DJUPMÄTARE", el("span", "ru", " ГЛУБИНОМЕР")),
-      ...rader.map((r) => el("div", `matarrad ${r.klass}`, el("span", "varde", r.varde), el("span", "marke", r.marke),
-        el("span", "vad", r.vad))));
+    this.el.replaceChildren(...rader.map((r) => el("span", `post ${r.klass}`, el("span", "vad", r.vad),
+      r.varde === "?" || r.varde === "yta" ? null : el("b", "varde", r.varde))));
   }
 }

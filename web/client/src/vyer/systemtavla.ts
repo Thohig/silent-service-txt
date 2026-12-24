@@ -73,6 +73,12 @@ export function falla(sv: SystemsView, hojd: number, rorRader = 1): Fallning {
   return { oppna: namn.filter((n) => !fallda.includes(n)), fallda, larm: namn.filter((n) => larm.includes(n)) };
 }
 
+/** Raderna tavlan behöver som minst: larmen under sina paneler och raden med de lugna. */
+export function minstRader(sv: SystemsView): number {
+  const f = falla(sv, 0);
+  return f.larm.reduce((s, n) => s + 1 + matare(sv, n).filter((g) => allvar(g.state) >= VARNING).length, 0) + (f.fallda.length ? 1 : 0);
+}
+
 /** Raderna tavlan behöver fullt utfälld. */
 export function heltRader(sv: SystemsView, rorRader = 1): number {
   return paneler(sv).reduce((s, n) => s + 1 + matare(sv, n).length + (n === "VAPEN" && rorstall(sv) ? rorRader : 0), 0);
@@ -135,13 +141,14 @@ export function ritaTavla(sv: SystemsView, f: Fallning): HTMLElement[] {
   return ut;
 }
 
-/** Raden när inget avviker (översiktens smala kolumn, Ö4). */
+/** Raden när inget avviker (översiktens uppdrag). */
 export const NORMALA = "alla system normala";
-/** Sambandet står alltid i den smala kolumnen: radions öppna tillfällen. */
+/** Panelen som inte hör till varningarna: radions öppna tillfällen, i uppdraget. */
 export const ALLTID = "SAMBAND";
 
-/** Systemtavlan som en smal kolumn (översiktens stora rutnät, Ö4): bara det som inte är normalt, i varning och fara,
- *  panel för panel med det värsta först, och avdelningarna som larmar; annars raden NORMALA. Sambandet alltid. */
+/** Systemtavlan i översiktens stora rutnät (Ö4, GR1): bara det som inte är normalt, i varning och fara, panel för panel med
+ *  det värsta först, och avdelningarna som larmar. Tom när allt är normalt: då står NORMALA i uppdragets rubrik. Sambandet
+ *  står alltid i uppdraget (oversikt.ts `sambandet`). */
 export function avvikelser(sv: SystemsView): HTMLElement[] {
   const ut: HTMLElement[] = [];
   const namn = paneler(sv).filter((n) => n !== ALLTID).map((n, i) => [n, i] as const)
@@ -153,7 +160,5 @@ export function avvikelser(sv: SystemsView): HTMLElement[] {
       ...avd.map((a) => el("div", `instr t-${a.state}`, el("span", "marke", MARKEN[a.state] ?? " "),
         el("span", "etikett", `${a.no} ${a.name}`), el("span", "text", a.note)))));
   }
-  if (!ut.length) ut.push(el("div", "lugnt t-ok normala", el("span", "marke", MARKEN["ok"] ?? "·"), ` ${NORMALA}`));
-  if (paneler(sv).includes(ALLTID)) ut.push(panel(sv, ALLTID));
   return ut;
 }

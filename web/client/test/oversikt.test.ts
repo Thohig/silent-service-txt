@@ -45,14 +45,15 @@ describe("kontakttabellen", () => {
 });
 
 // Översikten som terminalens (ui/overview_render.py) mot en hel duell (web/fixturer.py): alla panelerna med
-// vyernas egna ritare, och djupmätaren bredvid loggen.
+// vyernas egna ritare.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Spel } from "../src/spel";
 import { Spelskarm } from "../src/skarm";
 import { Tal } from "../src/tal";
-import { matarrader } from "../src/vyer/djup";
-import { KORT_MIN_NM, kortSkala, PANELER, repeaterKontakter } from "../src/vyer/oversikt";
+import { djupord, matarrader } from "../src/vyer/djup";
+import { helaRader } from "../src/vyer/helarader";
+import { KORT_MIN_NM, kortSkala, PANELER, sambandet, STOR_HOJD_PX } from "../src/vyer/oversikt";
 import { SKALOR } from "../src/vyer/sjokort";
 import type { OverviewView, ProfileView } from "../src/kontrakt";
 
@@ -73,13 +74,13 @@ describe("översikten som den gamla", () => {
     const o = skarm.oversikt.el;
     const namn = (sel: string) => [...o.querySelectorAll(`${sel} > .ovpanel`)].map((p) => (p as HTMLElement).dataset["panel"]);
     expect(namn(".vanster")).toEqual(["SJÖKORT", "VATTENFALL", "DJUP"]);
-    expect(namn(".hoger")).toEqual(["KONTAKTER", "SYSTEM"]);
-    expect([...namn(".vanster"), ...namn(".hoger")]).toEqual([...PANELER]);
+    expect([...o.querySelectorAll(".hoger .ovpanel")].map((p) => (p as HTMLElement).dataset["panel"])).toEqual(["KONTAKTER", "SYSTEM"]);
+    expect([...namn(".vanster"), "KONTAKTER", "SYSTEM"]).toEqual([...PANELER]);
     expect(o.querySelector("[data-panel=SJÖKORT] h3")!.textContent).toBe("SJÖKORTКАРТА");
     expect(o.querySelector("[data-panel=SYSTEM] > h3")).toBeNull();      // tavlans paneler har sina egna rubriker
   });
 
-  it("ritar kortet, vattenfallet, djupet, gyrot och tavlan ur spelets vyer", () => {
+  it("ritar kortet, vattenfallet, djupet och tavlan ur spelets vyer", () => {
     const { skarm, spel } = duell();
     const o = skarm.oversikt;
     expect(o.kort.el.classList.contains("kortfarg")).toBe(true);
@@ -88,16 +89,11 @@ describe("översikten som den gamla", () => {
     expect(o.sonar.el.querySelector("canvas.vattenfall")).not.toBeNull();
     expect(o.sonar.bild.querySelector(".s-axis.skala")).not.toBeNull();       // bäringsskalan
     expect(o.djup.bild.querySelector(".p-trace")).not.toBeNull();
-    expect(o.gyro.querySelector("svg.urtavla")).not.toBeNull();
-    expect(o.gyro.textContent).toContain("GYRO");
     expect(o.tavla.el.querySelectorAll(".panel").length).toBeGreaterThan(0);
     expect(o.el.querySelector(".laget")!.textContent).toContain("Ordern");
-    // djupmätaren bredvid loggen, borta i en vy
-    expect(skarm.djup.el.textContent).toContain(`▶ ${Math.round(spel.vyer.profile!.depth)}`);
-    skarm.oppna("sjökort");
-    expect(skarm.djup.el.hidden).toBe(true);
-    skarm.oppna(null);
-    expect(skarm.djup.el.hidden).toBe(false);
+    // den stora kompassen och djuplistan är borta (GR1): djupen står under djupprofilen
+    expect(skarm.el.querySelector(".gyro, aside.djup")).toBeNull();
+    expect(o.el.querySelector("[data-panel=DJUP] .djupord")!.textContent).toContain("periskop18");
     expect(skarm.mitt.contains(o.el)).toBe(true);
   });
 
@@ -112,13 +108,6 @@ describe("översikten som den gamla", () => {
     expect(kortSkala(ov(500), 800, 300)).toBe(SKALOR[0]);
   });
 
-  it("repeatern visar de hållna kontakternas nummer vid bäringen, hotet sist (överst)", () => {
-    const ov = { _typ: "OverviewView", clock: "", items: [
-      k({ designation: "S-12", kind: "civil", bearing: 200 }), k({ designation: "S-3", kind: "threat", bearing: 90 }),
-      k({ designation: "S-4", kind: "contact", bearing: 10, held: false })] } as never;
-    expect(repeaterKontakter(ov)).toEqual([[200, "12", "etikett"], [90, "3", "hot"]]);
-  });
-
   it("djupmätaren står i djupordning med vårt djup och det beordrade", () => {
     const p = { _typ: "ProfileView", clock: "", now: 100, start_clock: 0, depth: 80, ordered_depth: 120, speed: 5, course: 0,
       astern: false, items: [
@@ -130,6 +119,17 @@ describe("översikten som den gamla", () => {
     expect(r.map((x) => x.vad)).toEqual(["", "skikt", "↓120", "prov", "ekolod 00:01"]);
     expect(r[2]!.varde).toBe("▶ 80");
     expect(r.at(-1)!.klass).toBe("p-bottom");
+  });
+
+  it("raden under djupprofilen: periskopdjupet alltid, de fasta djupen under skalan, ekolodet; aldrig vårt eget djup (GR1)", () => {
+    const niva = (depth: number, label: string, style: string) => ({ _typ: "Level", depth, label, style, char: "─" });
+    const p = { _typ: "ProfileView", clock: "", now: 100, start_clock: 0, depth: 80, ordered_depth: 120, speed: 5, course: 0, astern: false,
+      items: [niva(18, "periskopdjup", "periscope"), niva(60, "språngskikt", "layer"), niva(300, "provdjup", "test"), niva(450, "krossdjup", "crush"),
+        { _typ: "BottomSounding", t: 90, depth: 410, x: null, y: null }] } as unknown as ProfileView;
+    const ord = (max: number) => djupord(p, max).map((r) => r.vad);
+    expect(ord(500)).toEqual(["periskop", "ekolod 00:01"]);
+    expect(ord(200)).toEqual(["periskop", "prov", "ekolod 00:01", "kross"]);
+    expect(ord(0)).toEqual(["periskop", "skikt", "prov", "ekolod 00:01", "kross"]);
   });
 });
 
@@ -155,6 +155,46 @@ describe("högre upplösning och det stora rutnätet (Ö1)", () => {
     } finally {
       Object.defineProperty(globalThis, "devicePixelRatio", { value: forut, configurable: true });
     }
+  });
+});
+
+describe("kontakterna får bredden (GR1)", () => {
+  it("raderna klipps mellan två rader; knapparna under en kontakt rullas fram", () => {
+    const h = [20, 20, 40, 20, 20];
+    expect(helaRader(h, 200)).toEqual({ fran: 0, antal: 5, hojd: 120 });
+    expect(helaRader(h, 79)).toEqual({ fran: 0, antal: 2, hojd: 40 });
+    expect(helaRader(h, 65, 2)).toEqual({ fran: 2, antal: 2, hojd: 60 });
+    expect(helaRader(h, 65, 0, 4)).toEqual({ fran: 3, antal: 2, hojd: 40 });
+    expect(helaRader(h, 5)).toEqual({ fran: 0, antal: 1, hojd: 20 });          // aldrig noll
+    expect(helaRader([], 50)).toEqual({ fran: 0, antal: 0, hojd: 0 });
+  });
+
+  it("antalet i rubriken, de tappade för sig", () => {
+    const o = new Oversikt();
+    o.visaKontakter({ _typ: "OverviewView", clock: "", items: [k({}), k({ designation: "S-2" }), k({ designation: "S-3", held: false })] } as never);
+    const h = o.el.querySelector("[data-panel=KONTAKTER] h3")!;
+    expect(h.querySelector(".antal")!.textContent).toBe("2");
+    expect(h.textContent).toContain("1 tappad");
+  });
+
+  it("ett lågt fönster har panelerna i spalter, också när det är brett", () => {
+    const o = new Oversikt();
+    expect(o.storlek(1600, STOR_HOJD_PX)).toBe(true);
+    expect(o.storlek(1600, STOR_HOJD_PX - 1)).toBe(false);
+  });
+
+  it("sambandet ur systemen står i uppdragets rad, i det värsta läget", () => {
+    const rad = { _typ: "Line", panel: "UPPDRAG", label: "Samband", text: "nästa 07:30", state: "info" };
+    const matt = (label: string, text: string, state: string) => ({ _typ: "Gauge", panel: "SAMBAND", label, text, state, level: null });
+    const sv = { _typ: "SystemsView", clock: "", items: [matt("Mottaget", "0 st", "varning")] } as never;
+    const ut = sambandet([rad] as never, sv);
+    expect(ut.length).toBe(1);
+    expect(ut[0]!.state).toBe("varning");
+    expect(JSON.stringify(ut[0])).toContain("mottaget");
+    // utan lägesrad (inget planerat): systemens egen blir raden
+    const utan = sambandet([], { _typ: "SystemsView", clock: "", items: [matt("Nästa samband", "inget planerat", "info"), matt("Mottaget", "0 st", "info")] } as never);
+    expect(utan.map((l) => [l.label, ...l.text])).toEqual([["Samband", "inget planerat", "mottaget 0 st"]]);
+    expect(sambandet([rad] as never, null).map((l) => l.state)).toEqual(["info"]);
   });
 });
 
@@ -186,10 +226,10 @@ describe("ubåten i översikten (Ö4)", () => {
   const g = (panel: string, label: string, state: string) => ({ _typ: "Gauge", panel, label, text: `${label} text`, state, level: null });
   const sv = (...items: unknown[]) => ({ _typ: "SystemsView", clock: "", items }) as never;
 
-  it("systemkolumnen: bara varning och fara, det värsta först, och sambandet alltid", async () => {
+  it("systemkolumnen: bara varning och fara, det värsta först; är allt normalt är den tom", async () => {
     const { avvikelser, NORMALA } = await import("../src/vyer/systemtavla");
     const lugn = avvikelser(sv(g("MASKIN", "Reaktor", "ok"), g("SAMBAND", "Nästa", "info")));
-    expect(lugn.map((e) => e.textContent)).toEqual([`· ${NORMALA}`, expect.stringContaining("SAMBAND")]);
+    expect(lugn).toEqual([]);
     const orolig = avvikelser(sv(g("MASKIN", "Reaktor", "ok"), g("MASKIN", "Lager", "varning"), g("TRIM", "Trim", "fara"),
       g("SONAR", "Kontakter", "info"), { _typ: "Compartment", no: 3, name: "centralen", state: "fara", note: "vatten 4 t", water: 4 }));
     expect(orolig.map((e) => e.dataset["panel"] ?? e.className)).toEqual(["TRIM", "MASKIN", "panel avdelningar"]);
