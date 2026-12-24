@@ -166,6 +166,10 @@ def drop_charges(world: World, source: Vessel, aim_x: float, aim_y: float, aim_d
             x=aim_x + rng.gauss(0, spread_nm), y=aim_y + rng.gauss(0, spread_nm),
             target_depth=max(15.0, aim_depth + rng.gauss(0, depth_spread)),
             practice=practice, source_id=source.id))
+    if world.epoch is not None and not practice:        # angreppet börjar här, inte när de når djupet (7.8)
+        for b in world.boats:
+            if any(distance(c.x, c.y, b.state.x, b.state.y) <= CHARGE_NEAR_NM for c in world.charges[-n:]):
+                world.epoch.hit(b.id, world.time)
     world.emit(Transient("splash", source.state.x, source.state.y, 0.0,
                          acoustics.SPLASH_LEVEL, source.id, world.time, practice))
 
@@ -188,7 +192,7 @@ def _step_charges(world: World, dt: int) -> None:
             if horiz_m <= CHARGE_NEAR_NM * NM_IN_M:
                 world.tally("charges_exploded", own.id)     # slutrapporten per båt: de som föll nära den
                 if world.epoch is not None and not c.practice:
-                    world.epoch.hit(own.id, world.time)     # skarpt angripen: dess skott är självförsvar (7.8)
+                    world.epoch.hit(own.id, world.time)     # skarpt angripen än, som när de fälldes (`drop_charges`)
                 elif world.epoch is not None:
                     world.epoch.signalled[own.id] = world.time      # övningsladdningar: gå upp (B1)
             dist_m = math.hypot(horiz_m, c.depth - own.state.depth)
