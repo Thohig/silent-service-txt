@@ -177,6 +177,19 @@ def test_the_same_advice_four_times_an_hour_although_the_captain_said_yes():
         assert ("samma_råd" in _kinds(o)) is yes
 
 
+def test_restarting_the_reactor_after_every_new_scram_is_not_the_same_advice():
+    for scram in (True, False):
+        g, o = _sea()
+        for _ in range(4):
+            g.world.time += 800
+            o.tick()
+            if scram:
+                _deliver(g, "reactor.scram", {"cause": "tryckvåg"}, role="maskin")
+            _advise(g, o, "eng.suggest.restart", "starta reaktorn", yes=False)
+            o.accepted[("eng.suggest.restart", "starta reaktorn")] = g.now
+        assert ("samma_råd" in _kinds(o)) is not scram
+
+
 def test_advice_that_cannot_be_followed_is_flagged():
     g, o = _sea()
     _advise(g, o, "sonar.suggest.layer", "djup 420", yes=False)

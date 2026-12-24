@@ -413,7 +413,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   inom 5 nm, 2 h), eller sänder den 60 s eller mer därifrån, lägger nätet ihop fixen till ett skarpare (`WorldTheatre._spot`), ringen
   växer med 2 kn och stannar vid 8 nm från platsen (`SPOT_GROW_KN`, `SPOT_RING_NM`), och de söker 1 h längre, 2 h vid tre
   sändningar eller 120 s (`SPOT_LONGER_S`). Nästa grupp kommer dessutom fortare (spärrtiden halverad, en tredjedel vid tre), och
-  vid tre kommer en andra grupp till den som söker, tidigast 20 min efter den (`SPOT_SECOND_S`), aldrig en tredje. Får en jagare kontakt och tappar den, eller pejlas båten någon annanstans, är ringen
+  vid tre kommer en andra grupp till den som söker, tidigast 20 min efter den (`SPOT_SECOND_S`), aldrig en tredje;
+  i fred och efter avtalet kommer ingen andra. Under isen räknas de 20 minuterna från att den första ubåten leddes dit (`SubSearch.since`).
+  Gruppen minns vilken båt den söker (`HunterGroup.boat`): flyttas den till en annan båts sändning följer den extra tiden inte med. I
+  passen räknas ingen pejlplats (`PassTheatre._spot`): där finns bara bevakningsfartygen, och de får varje fix för sig. Får en jagare kontakt och tappar den, eller pejlas båten någon annanstans, är ringen
   den vanliga igen: den som gått därifrån är fortare utanför den. Under isen gäller samma sak jaktubåtarna. En
   kort sändning från en ny plats är precis som förut. Medbåtarnas sändningar räknas inte. Vad det kostar:
   `kalibrering/sandningar.py`. **Jagaren som inte kommer ikapp:** en jagare i anfall går in i 15 kn (`SPEED_ATTACK`) och följer en ubåt i

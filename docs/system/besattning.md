@@ -59,7 +59,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   avbrutna sändningar från 10 s). Blir platsen tydlig för dem med nästa sändning (andra gången inom 5 nm och 2 h, eller 60 s) säger
   han det i sitt eget förslag, och frågar en gång per plats när kaptenen själv beordrar den (`radio.spot_confirm`: gå minst 8 sjömil
   först, eller sänd kort; `ja` sänder ändå; inte medan de har oss). Kommer de sedan, 10 min–2 h efter, säger han varför
-  (`radio.spot_came`, högst en gång på 2 h): "troligen" när de har oss, "kanske" när en ny jagare hörs inom 10 nm från platsen. Om
+  (`radio.spot_came`, högst en gång på 2 h): "troligen" när de har oss, "kanske" när en ny jagare hörs inom 10 nm från platsen, eller när de har oss men ett
+  örlogsfartyg vi redan hade kan ha hittat oss. Har vi själva skjutit, pingat eller setts i ytläge timmen före, eller är det en kontakt från före
+  sändningen som pingar, säger han inget. "Nästa gång kort" lovar han bara när kaptenen själv beordrade en lång sändning, och rådet att gå
+  8 sjömil ges inte när ordern säger var vi ska vara (posten, fyrarna, råken, inspelningen). Blir hela rapporten till en uppgift 60 s eller mer
+  föreslår han bara kontakten uppgiften gäller (`sänd rapport om S-x`, 34 s): staben räknar en kontakt. I passen gäller inget av detta. Om
   nätet pejlat oss vet han aldrig, och en enda kort sändning får aldrig skulden. Avledningens rapport (KM2) räknas inte ombord.
   Före fönstret väntar radion på djupet (`radio.wait`, inget förslag att gå upp, inte heller vakthavandes påminnelse
   vid tystnad) när plottet har ett hot inom 5 nm (`RADIO_SAFE_NM`; jagare och ubåtar också på dålig lösning, då
