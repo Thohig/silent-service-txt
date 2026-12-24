@@ -20,7 +20,7 @@ Användning (från repots rot):
 i havet som på servern: åtta båtar, en kapten som går in och sju som vilar, och epoken i `skede` (fred, kris, krig; flera ger en mätning var).
 Målen är median högst 5 min och 95:e percentilen högst 15 min, för tiden med och utan uppdrag. Dessutom "tomt": tiden i
 havet utan både kontakt och uppdrag mer än 30 speltidsminuter i sträck. Med `medbatar=0,3` (M10.3) samma hav utan och med
-medbåtar, och hur ofta spelaren märker dem (`kalibrering/medbatar.py`).
+medbåtar, hur ofta spelaren märker dem (`kalibrering/medbatar.py`) och vad rapporterna leder till (`kalibrering/rapporterna.py`).
 
 Argumenten kan också ges med namn i vilken ordning som helst: `timmar=6 botar=ja frön=1-16 scenario=krig`. Fröna: ett
 tal N är 1–N som förut, `3,7,9` en lista, `1-16` ett intervall, `frö=3` bara frö 3. `ihop` läser filerna från `--ut`
@@ -60,7 +60,7 @@ import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
-from kalibrering import dotid, medbatar
+from kalibrering import dotid, medbatar, rapporterna
 from sim.area import AREAS
 from sim.botkapten import Botkapten
 from sim.epok import CRISIS, CRISIS_W, END_W, PEACE, PHASES, WAR, WAR_W
@@ -628,6 +628,7 @@ def run_takt(args):
     g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
     dt, quiet, hunted = dotid.follow(g, start=cap.start), Quiet(), 0
     rigg = medbatar.Rigg(g, crew, seed) if crew is not None else None
+    answers = rapporterna.Answers(g)
     for _ in range(int(hours * 3600)):
         if g.over:
             break
@@ -640,6 +641,7 @@ def run_takt(args):
         cap.step(g)
         if rigg is not None:
             rigg.step()
+        answers.step()
     end = g.now - cap.start
     a = g.scenario.theatre.assignment(g.boat)
     with_, without = quiet.split(dt.spans(end, dotid.STRICT))
@@ -647,7 +649,7 @@ def run_takt(args):
             "out": (g.world.boat_outcome(g.boat.id) or {}).get("outcome") or "pågår",
             "tasks": [f"{x['kind']}:{x['result']}" for x in a.done], "given": a.n, "dotid": dt.summary(end),
             "gaps_task": with_, "gaps_free": without, "task_s": 60 * sum(quiet.task), "empty": quiet.empty_runs(),
-            **({"crew": crew, "hunted_s": hunted, "marks": rigg.summary()} if rigg is not None else {})}
+            **({"crew": crew, "hunted_s": hunted, "marks": rigg.summary(), "answers": answers.summary()} if rigg is not None else {})}
 
 
 def _fmt_wall(gaps: list[float]) -> str:
