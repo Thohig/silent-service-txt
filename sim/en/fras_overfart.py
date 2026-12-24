@@ -53,7 +53,8 @@ def _pass_in(d: dict) -> str:
 def _passed(d: dict) -> str:
     parts = [f"Captain, starpom. Status report. We're through {_area(d['gate'])}, and the passage"
              + (f" from {_area(d['from'])}" if d["from"] else "") + " is complete."]
-    parts.append("They hunted us in there: assume they know we're coming." if d["heard"] else
+    parts.append(("They hunted us in there, probably because they heard our speed: assume they know we're coming." if d.get("loud") else
+                  "They hunted us in there: assume they know we're coming.") if d["heard"] else
                  "We've seen no sign that anyone heard us.")
     if d["renamed"]:
         parts.append(f"The staff has given us a new number: we are {d['boat']}, since there is already a {d['renamed']} here.")
