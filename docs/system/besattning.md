@@ -235,7 +235,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   över kavitationsfarten där vi är, och bara när plottet har någon att hålla undan från. Under uppdraget svansen väntar farten i direktiven (`_shaking_tail`). Har kaptenen själv beordrat stopp (`fart 0`, `ligg still`;
   `stopped_t`) ligger vi kvar tills han ger en fart eller en försiktighet, och en lapp säger det. I väntläget och på botten ligger vi också kvar:
   besättningens råd tar oss därifrån.
-  `ring fara` ringer ändå för tidsgränsen och sambandet (`ALWAYS_RINGS`).
+  `ring fara` ringer ändå för tidsgränsen, sambandet, och telegrammen om kriget, överenskommelsen och hemkallelsen (`ALWAYS_RINGS`,
+  `_telegram_watch`): tiden går då i 1×. Hemkallelsen avslutar också `tid till målet` och direktiven `posten` och `patrullera` (`_recall_watch`), så att kursen hem får ja.
   *Skrivbordet* (`web/client/src/vyer/skrivbord.ts`, också mobilens flik Hytten): ordern, direktiven, tiden, lapparna, telefonen, och knappar för
   rapporten, uppdrag, byta hav, telegrammen, loggboken, sjökortet och världskartan. Varje knapp är en skriven order. Inte eld, periskop, radar
   eller mätarna; en skriven order rings till starpom och han behåller befälet.
