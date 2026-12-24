@@ -874,7 +874,8 @@ smygmotorn) eller försiktighetens. Frön 1201–1216, 4 h, före ⇒ efter:
 | Norska havet, kris | 5,0 (4,9) ⇒ 5,0 (5,0) | 4,5 (4,5) nm ⇒ 4,5 (4,4) nm | 84 ⇒ 83 | 115 ⇒ 116 | 0 ⇒ 0 |
 | Norska havet, krig | 5,0 (4,8) ⇒ 5,0 (4,9) | 4,4 (4,4) nm ⇒ 4,5 (4,5) nm | 71 ⇒ 67 | 140 ⇒ 128 | 0 ⇒ 0 |
 
-Skillnaderna i avstånd och jakt ryms i spridningen mellan fröna. Den förlorade båten (Clyde i krig, frö 1215) jagades efter en rapport på
+Skillnaderna i avstånd ryms i spridningen mellan fröna. Jakten i Clyde i krig blev 10 min längre (± 4) på de fröna och 5 min kortare (± 7) på
+tolv till (1217–1228); tillsammans 13 ⇒ 16 min (skillnaden 3 ± 4) och närmaste fiende 3,3 ⇒ 3,5 nm (0,2 ± 0,2), alltså ingen säker skillnad. Den förlorade båten (Clyde i krig, frö 1215) jagades efter en rapport på
 periskopdjup, och ja-boten hade då befälet i centralen. Medianfarten räknar hela tiden i hytten, och därför syns rättelsen dåligt i den: i Clyde går det mesta av tiden
 utan någon nära, och av resten ligger båten oftast i väntläget (1 kn) eller på botten, där den ska ligga kvar. Den tid direktivet får styra (Clyde i
 kris, frön 1203–1208) är farten 4,8–5,0 kn, före rättelsen 1,5–4,9 (medel 4,1). **Prövat och bortvalt:** att lätta från botten när ingen jagar oss (samma frön): båten tog i
