@@ -24,6 +24,13 @@ class ConfirmMixin:
         """Vi fick målet vi själva rapporterade: staben vill veta var det är senare, inte samma sak en gång till."""
         return self.now < self.game.knowledge.order_tasks_t + (self._again or 0)
 
+    def _fresh(self, r, name: str, since: int) -> bool:
+        """Bär rapporten kontakten, eller något av konvojens fartyg, med en lösning vi fått efter frågan?"""
+        if name:
+            return any(c.designation == name and c.t >= since for c in r.contacts)
+        convoy = self.game.knowledge.convoy
+        return r.convoy is not None and convoy is not None and any(c.t >= since and convoy.contains(c.designation) for c in r.contacts)
+
     def _confirm_asked(self, ask: tuple[str, str, int]) -> None:
         self._confirm = (*ask, self.now)
 
@@ -31,7 +38,7 @@ class ConfirmMixin:
         if self._confirm is None or self.now % CONFIRM_STEP_S:
             return
         name, what, until, t = self._confirm
-        if any(r.t >= t and (r.convoy is not None if not name else any(c.designation == name for c in r.contacts)) for r in self.sent):
+        if any(self._fresh(r, name, t) for r in self.sent if r.t >= t):
             self._confirm = None
             return
         if self.now >= until:
@@ -43,6 +50,8 @@ class ConfirmMixin:
                 or self._iced_over():
             return
         r = self.draft("contact", name) if name else self.draft("full")
+        if not self._fresh(r, name, t):     # samma gamla lösning, framräknad, bekräftar ingenting
+            return
         q = next((c.quality for c in r.contacts if c.designation == name), None) if name else r.convoy.quality if r.convoy is not None else None
         if q is None or q < (Quality.OSAKER if until - self.now <= LAST_S else Quality.GOD):
             return

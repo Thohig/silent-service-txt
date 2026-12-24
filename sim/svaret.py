@@ -41,11 +41,12 @@ MEET_MAX_S = 2 * 3600            # den andra båten når målet, eller dess väg
 SENT_MAX_S = 3 * 3600    # så länge gäller uppgiften …
 SILENT_S = 20 * 60              # … och så länge till väntar staben på ett ord om hur det gick
 SAME_NM, SAME_KN = 5.0, 4.0     # så nära det rapporterade, och så mycket till per timme, är det samma mål
-ANSWER_S = 45 * 60              # svaret på följdfrågan, från att den nått båten
+ANSWER_S = 60 * 60              # svaret på följdfrågan, från att den nått båten
 UNHEARD_S = 40 * 60
 ASK_EVERY_S = 90 * 60           # högst en fråga per båt och så lång tid
 AGAIN_S = 30 * 60               # får båten målet den själv rapporterade: så länge följer den det innan den rapporterar igen
 KEPT_S = 3600                   # så länge väntar den bekräftade kontakten på att båten blir fri
+FORGET_S = 12 * 3600            # avgjorda följder glöms efter så lång tid
 SEND_EVERY_S = 60 * 60          # högst en båt skickad för en båts rapporter på så lång tid
 QUIET = ("inspelning", "jagad", "avledning", "första", TAIL, DUEL, EXERCISE)       # uppdrag där ordern är att tiga, eller rapporten har ett eget svar
 CONVOY, TANKER, TRANSPORT, SUB, DESTROYER, PATROL = "KONVOJ", "TANKFARTYG", "TRANSPORTFARTYG", "UBÅT", "JAGARE", "PATRULLBÅT"
@@ -69,6 +70,7 @@ class Sighting:
     quality: Quality
     t: int
     designation: str = ""
+    heard_t: int = -1               # lösningens tid ombord: ett svar på följdfrågan bygger på något hört efter den
 
     def at(self, now: int) -> tuple[float, float]:
         run, c = self.speed * (now - self.t) / 3600.0, math.radians(self.course)
@@ -128,7 +130,8 @@ class AnswerMixin:
         from .knowledge import foreign_submarine
         out = []
         if (cv := r.convoy) is not None:
-            out.append(Sighting(CONVOY, cv.x, cv.y, cv.course, cv.speed, cv.quality, r.t))
+            near = [c.t for c in r.contacts if distance(*Sighting(CONVOY, c.x, c.y, c.course, c.speed, c.quality, c.t).at(r.t), cv.x, cv.y) <= SAME_NM]
+            out.append(Sighting(CONVOY, cv.x, cv.y, cv.course, cv.speed, cv.quality, r.t, heard_t=max(near, default=-1)))
         friends = [b for b in self._friend_boats(world) if b != boat_id]
         for c in r.contacts:
             word = next((w for k, w in FRIEND_REPORT_WORDS if k in c.classification), None)
@@ -137,7 +140,7 @@ class AnswerMixin:
             x, y = Sighting(word, c.x, c.y, c.course, c.speed, c.quality, c.t).at(r.t)
             if word in BIG and cv is not None and distance(x, y, cv.x, cv.y) <= SAME_NM:
                 word = CONVOY                       # ett av konvojens fartyg: ofta säkrare än konvojens egen lösning
-            s = Sighting(word, x, y, c.course, c.speed, c.quality, r.t, c.designation)
+            s = Sighting(word, x, y, c.course, c.speed, c.quality, r.t, c.designation, c.t)
             if word == SUB and not foreign_submarine(c.classification) and self._may_be_ours(world, friends, x, y, s.sigma):
                 continue
             out.append(s)
@@ -166,6 +169,7 @@ class AnswerMixin:
             if not self._answered(world, boat, r, seen):
                 self._answers(world, boat, r, seen)
         self._answers_read = n
+        self.followups = [f for f in self.followups if f.state != "slut" or world.time - f.t <= FORGET_S]
         for f in self.followups:
             if f.state == "skickad":
                 self._sent_watch(world, f)
@@ -414,9 +418,11 @@ class AnswerMixin:
             return False
         the, name = THE[f.seen.what], f.seen.designation
         s = next((s for s in seen if name and s.designation == name), None) or next((s for s in seen if same(f.seen, s)), None)
+        if s is not None and s.heard_t < f.heard:       # samma gamla lösning, framräknad: den bekräftar ingenting
+            return False
         if s is None:
             c = next((c for c in r.contacts if name and c.designation == name), None)
-            if c is None:
+            if c is None or c.t < f.heard:
                 return False
             self._settle(world, f, boat, r.number, "avskriven", f"{name} ÄR INTE {the} NI RAPPORTERADE FÖRST. STABEN SKICKAR INGEN BÅT.")
             return True

@@ -361,6 +361,9 @@ def test_what_waited_too_long_is_forgotten():
     w.time += KEPT_S + STEP_S
     th._reads_reports(w)
     assert f.state == "slut" and th._confirmed_task(w, g.boat, th.assignment(g.boat)) is None
+    w.time += svaret.FORGET_S
+    th._reads_reports(w)
+    assert not th.followups
 
 
 @pytest.mark.parametrize("what,dx", [("handelsfartyg", 0.0), ("transportfartyg, amerikansk", 45.0)])
@@ -373,6 +376,26 @@ def test_not_confirmed_nobody_is_sent(what, dx):
     assert th.followups[0].result == "avskriven" and any("SKICKAR INGEN BÅT" in m.text for m in ms)
     assert th.assignment(o.boat).task is None and th.assignment(g.boat).task is None
     _english(ms)
+
+
+def test_the_same_old_solution_confirms_nothing():
+    """Radion räknar fram en tappad kontakt i rapporten: samma gissning en gång till är inget svar."""
+    sea, games, th, at, m = _asked()
+    w, g = sea.world, games[0]
+    old = _contact(w, at, q=OSAKER)
+    w.time += 900
+    _report(th, w, g, [ReportedContact(**{**old.__dict__, "t": w.time - 901})])
+    assert th.followups[0].state == "frågad" and th.assignment(g.boat).task is None
+
+
+def test_the_radio_waits_for_something_new():
+    from types import SimpleNamespace
+    sea, games, th, at, m = _asked()
+    g, radio = games[0], games[0].station(RadioStation)
+    radio.relayed(m)
+    c = _contact(sea.world, at)
+    assert not radio._fresh(SimpleNamespace(contacts=(c,), convoy=None), "S-3", g.now + 1)
+    assert radio._fresh(SimpleNamespace(contacts=(c,), convoy=None), "S-3", g.now)
 
 
 def test_no_answer_and_the_question_is_over():
