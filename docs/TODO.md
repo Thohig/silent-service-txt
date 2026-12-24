@@ -55,6 +55,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   - Lasten på servern med alla fyra haven, medbåtarnas egna platser och passen samtidigt (`docs/SERVER.md` § 6): räknat 0,54 kärna på Macen, aldrig mätt i en körning.
   - `varld.py takt` med medbåtarnas platser i hav med många frånvarande: jagad tid och förluster är bara mätta i hav med lediga platser.
   - Backas utläggningen: version 6 läser inte sparformat 7 (`sim/state.py`). Bestäm före utläggningen vad som då görs med havens filer (kopiorna från före?).
+  - Bildprovet av världskartan ombord är ostadigt: 1 av 5 på en belastad Mac (och hyttens första körning). `pageshow` eller `online` väcker klienten,
+    provets låtsasserver är tyst, och provets klocka går förbi `VAKNA_S`: "förbindelsen dog medan sidan vilade" står i loggraden på bilden.
 - **Beredskapen för ubåten** (2026-12-24): 6 av 16 torpeder i `duell-kort` kommer utan beredskap före, för att sonar inte är säker på klassen.
 - **`direktiv posten` mot styrkorna i Norska havet** (2026-12-24): de går fortare än vi, och starpom når dem i 4 av 48. Han säger det inte.
 

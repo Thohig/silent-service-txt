@@ -1068,6 +1068,9 @@ det är pingen som gör det mesta. Pingens styrka mot sant avstånd (3 700 pinga
 **Fart efter botten** (`_lifted_watch`), minuter i fart 0 efter att ha lättat, Clyde och Karibien i krig: frön 70–74, 6 h: 165 ⇒ 0; orörda frön 80–89, 5 h: 362 ⇒ 0.
 **Fingeravtrycket är oförändrat**, också med 120 min och frön 0–3: inget av spelen får spaning som uppgift (`krig` och
 `karibien` börjar med anfall eller patrull), och nya råd om fart efter botten kom inte.
+**Efter hopslagningen till utläggning 7** (medbåtarna, stridslarmet, hytten och spaningen ihop), nya frön 1100–1115, samma tre hav, 192 h per
+rad: utan spaningens rättelse (c2754e35) rapporterade 2 av 22, råd upp 103, ned inom 10 min 64, tid under jakt 37 %; med allt ihop 8 av 23, 102, 62
+och 39 %. Ingen båt förlorades i någon av dem.
 
 **Vägen upp (2026-12-23, `sim/advice.py`, regel e).** Ett följt råd om periskopdjup som följs av ett råd ned till minst 50 m inom tio
 minuter. Ja-boten: åtta scenarier (sundet, kuba-kort, konvoj-kort, krig-kort, clyde-in, konvoj-mot, jagad-kort, svansen-kort) och tre av världens hav

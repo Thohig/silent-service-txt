@@ -48,6 +48,17 @@ def test_starpom_before_grace_is_an_alarm_but_not_when_all_left():
     assert larm2.items == []
 
 
+def test_a_staff_boat_is_a_known_place_and_nothing_else_is():
+    """Medbåten kommer på en egen plats medan havet går (M10.2): den har ingen kapten, och det är inget larm."""
+    w, larm = _watch()
+    w.see([["K-114", "kapten"]], 0, 0.0)
+    w.see([["K-114", "kapten"], ["B-135", "staben"]], 60, 6.0)
+    assert larm.items == []
+    w.see([["K-114", "kapten"], ["B-135", "ingen"]], 60, 6.0)
+    assert _kinds(larm) == ["utan_befäl"]
+
+
+
 def test_rest_too_early_too_late_or_never():
     w, larm = _watch()
     w.see([["A", "kapten"], ["B", "kapten"], ["C", "kapten"], ["D", "kapten"]], 0, 0.0)
