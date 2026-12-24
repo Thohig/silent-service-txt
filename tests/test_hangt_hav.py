@@ -154,6 +154,8 @@ def test_a_hanging_sea_closes_no_other_and_is_opened_again(lobby, monkeypatch): 
             assert _first(st, addr, stuck, "norska", lamna=["nord3"])[1] == {"error": NO_ANSWER}    # … och ingen båt till
             assert _first(st, addr, late, "norska")[1] == {"error": NO_ANSWER}
             assert _first(st, addr, new_key(), "nord3")[1] == {"error": NO_ANSWER}
+            sent = _first(st, addr, new_key(), "staben", ny=False, senast="nord3", forslag="nord3")[1]["hello"]     # staben tar nästa
+            assert sent["area"] != "nord3" and "svarar inte" in sent["bytt"]
             assert not old.done.is_set()
             assert _until(old.done.is_set, timeout=30)                       # dödad, och först nu kan en ny starta
             assert old.proc.returncode == -signal.SIGKILL
