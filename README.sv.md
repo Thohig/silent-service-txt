@@ -1,7 +1,7 @@
-# K-114 – textbaserad ubåtssimulator, 1962
+# K-114 – en ubåtssimulator i realtid, 1962
 
-Du är kapten på en sovjetisk atomubåt. Du ger skrivna order och besättningen
-rapporterar. Fienden syns aldrig direkt, bara genom sonaroperatörens bäringar
+Du är kapten på en sovjetisk atomubåt. Du för befäl med skrivna order, med sjökort,
+sonar och periskop, och besättningen rapporterar. Fienden syns aldrig direkt, bara genom sonaroperatörens bäringar
 och plottlagets målrörelseanalys.
 
 Vad som ändrats och när: `docs/ANDRINGAR.md`. Orderraden förstår också engelska (`course 090`); guiden på engelska är `docs/PLAYING.md`.

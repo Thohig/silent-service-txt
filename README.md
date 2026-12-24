@@ -1,7 +1,7 @@
-# K-114 – a text-based submarine simulator, 1962
+# K-114 – a real-time submarine simulator, 1962
 
-You command a Soviet nuclear submarine in October 1962. You give written orders; the crew computes, reports and
-recommends.
+You command a Soviet nuclear submarine in October 1962. You command with written orders, using the chart,
+sonar and periscope; the crew computes, reports and recommends.
 
 **▶ [Play in your browser](https://thohig.github.io/silent-service-txt/)** – no install, no account.
 

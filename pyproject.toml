@@ -1,7 +1,7 @@
 [project]
 name = "silent-service-txt"
 version = "0.1.0"
-description = "Textbaserad ubåtssimulator, sovjetisk atomubåt 1962"
+description = "Ubåtssimulator i realtid, sovjetisk atomubåt 1962"
 requires-python = ">=3.12"
 dependencies = [
     "textual>=1.0",
