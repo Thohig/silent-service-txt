@@ -55,6 +55,9 @@ Den 28 är krisen löst och alla kallas hem, om kaptenerna inte har skjutit vär
 skott, men det spelar ingen roll i vilket hav de faller. Den som skjuter i fred utan att vara angripen, eller avfyrar en kärnladdning, kallas
 hem och får vänta på en ny båt. Ett krig pågår i en vecka. När världen är slut börjar en ny, och menyn säger hur den förra slutade.
 
+**Rapporterna betyder något.** Har flera båtar rapporterat ur samma område ritar staben en lägesbild på allas sjökort, och den bleknar med tiden.
+Bilder och bandinspelningar går vidare till Moskva: de kan lugna läget eller skärpa det lite, och ibland hörs det på Radio Moskva.
+
 **När båten är slut** säger ett besked var och när, och sedan vad som ledde dit ur facit: vem som fann er, hur, på vilket avstånd och vad båten
 gjorde, bredvid vad besättningen trodde. Sedan slutrapporten och en ny båt. I samma hav börjar den minst 30 sjömil från platsen. Firth of Clyde
 och Barents hav är för små för det: de är stängda för dig i två timmar, och menyn säger till när. Är inget annat hav ledigt får du gå in ändå.

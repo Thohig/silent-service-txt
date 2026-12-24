@@ -31,10 +31,18 @@ avgång  depart|sail
 avledning  diver
 avlösning  relie|relay|shift
 arbete  work
+band  tape
 bra  good
+dämpar  eas
+fredlig  peaceful
 okän  unknown
+oron  tension
+radien  radius
 reda  find|out
 men  but
+sjöss  sea
+skärper  rais
+sänt  sent|forward|transmit
 vad  what
 räcker  enough
 söker  look|seek|search
@@ -298,7 +306,7 @@ lugnare  calmer|quieter
 lyser  shin|lit|burn
 lyssn  listen
 lyssningsövning  listening exercise
-läge  position|situation
+läge  position|situation|tension
 lägesrapport  position report|report
 lägg  take|lie
 lämna  leave|leaving|giv
@@ -523,7 +531,7 @@ sydost  southeast
 sydväst  southwest
 säkerhetsråd  security council
 sällan  rare|seldom
-sänd  send|sent|transmit
+sänd  send|sent|transmit|forward
 sänk  sink|sank
 sänkt  sunk|sank
 sätt  set|put|way

@@ -775,6 +775,13 @@ svg.kortet { flex: 1; min-height: 0; width: 100%; display: block; font: var(--te
 .sjokort .s-fix { color: var(--k-fix); }
 .sjokort .s-ice_open, .sjokort .s-ice_thin, .sjokort .s-ice_thick, .sjokort .s-opening { color: var(--k-is); }
 .sjokort .s-waypoint { color: var(--k-punkt); }
+/* stabens lägesbild (RA3): en svagt fylld ring som bleknar med tiden */
+.sjokort .s-situation, .sjokort .s-situation_2, .sjokort .s-situation_3 { color: var(--k-punkt); }
+.sjokort .ring.s-situation, .sjokort .ring.s-situation_2, .sjokort .ring.s-situation_3 { fill: var(--k-punkt); fill-opacity: .16; stroke-width: 1.5; stroke-dasharray: 9 5; opacity: .9; }
+.sjokort .ring.s-situation_2 { fill-opacity: .11; opacity: .65; }
+.sjokort .ring.s-situation_3 { fill-opacity: .07; opacity: .4; }
+.sjokort text.s-situation_2 { opacity: .8; }
+.sjokort text.s-situation_3 { opacity: .55; }
 .sjokort .s-light { color: var(--k-fyr); }
 .sjokort .s-wreck { color: var(--k-vrak); }
 .sjokort .s-contact, .sjokort .s-contact_vector { color: var(--k-hot); }

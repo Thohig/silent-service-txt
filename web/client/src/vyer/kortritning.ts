@@ -133,6 +133,7 @@ export function kortaEtiketter(v: ChartView): ChartView {
 function kort(i: Mark | Ray): string {
   const s = i.label;
   if (i.style.startsWith("pencil") || i.style === "track") return "";
+  if (i.style.startsWith("situation")) return "";      // stabens lägesbild (RA3): ringen räcker
   if (i.style === "waypoint") return s.replace(/ ±.*$/, "");
   return /^S-\d+(?= )/.exec(s)?.[0] ?? s;
 }

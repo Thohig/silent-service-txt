@@ -81,6 +81,9 @@
   "öster",
   "östgående"
  ],
+ "sim/bevis.py": [
+  "skärper"
+ ],
  "sim/buoys.py": [
   "bojfält"
  ],
@@ -203,6 +206,9 @@
  ],
  "sim/knowledge.py": [
   "mycket stark"
+ ],
+ "sim/lagesbilden.py": [
+  "CIRKA 7 SJÖMIL 7 7"
  ],
  "sim/logbook.py": [
   "[ja:",

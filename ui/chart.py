@@ -32,6 +32,7 @@ LEGEND = [
     ("⊙", "pencil", "periskop"), ("R", "pencil", "rapport"), ("≋", "pencil", "skenmål"),
     ("h", "pencil", "reparation"), ("X", "pencil", "kollision"),
     ("•", "torpedo", "egen torped"), ("╲", "fan", "bäringar (S-1)"),
+    ("◎", "situation", "stabens lägesbild, bleknar med tiden"),
 ]
 
 LEGEND_SPLITS = (7, 15)           # andra raden: isen och osäkerheten; tredje: blyertsen

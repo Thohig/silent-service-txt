@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .lagesomrade import SituationArea
 from .world_map import FleetWord
 
 
@@ -33,6 +34,7 @@ class RadioMessage:
     ask_over: bool = False              # frågan om det gemensamma uppdraget gäller inte längre: radion väntar inte på kaptenens svar
     signal: tuple[str, str] | None = None           # en färdig signal från en annan båt (KM3): (namnet, orden)
     world: FleetWord | None = None      # världens läge och båtarna i andra hav (V3): till världskartan
+    area: SituationArea | None = None   # stabens lägesbild (RA3): området till sjökortet
 
 
 def second_place(name: str) -> str:

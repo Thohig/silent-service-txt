@@ -18,6 +18,7 @@ from ...fmt import clock, fmt_course, kn, nm
 from ...geo import angle_diff, bearing_to, distance, norm360, velocity
 from ...ice import SAIL_TOP_M
 from ...icemap import Opening
+from ...lagesomrade import chart_items as situation_items
 from ...orders import NUM, CommandSpec, Order, Unknown, num
 from ...overfart import TASK
 from ...ownship import ANTENNA_DEPTH, CRUSH_DEPTH, PERISCOPE_DEPTH
@@ -473,6 +474,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             wx, wy = wp.at(now)                 # ett rörligt mål: framräknat med meddelad kurs
             items.append(Ring(wx, wy, ws, "waypoint"))
             items.append(Mark(wx, wy, "⊕", "waypoint", f"{wp.name} ±{nm(ws)} nm"))
+        items.extend(situation_items(self.game.knowledge.situations.values(), now, self.game.start_clock))
         items.append(Ring(self.est_x, self.est_y, sigma, "own"))
         if s.speed > 0.2:
             items.append(Ray(self.est_x, self.est_y, s.track, s.speed * OWN_VECTOR_S / 3600,

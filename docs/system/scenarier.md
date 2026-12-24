@@ -939,6 +939,35 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - Undantaget från "aldrig samma mål åt två" gäller bara de två (`mates`). Utfallet står i `World.mission["coop"]`; mät med
     `kalibrering/samarbete.py`.
 
+- **Lägesbilden** (RA3, 2026-12-24; `sim/lagesbilden.py`, `PictureMixin` i `WorldTheatre`, bara med `World.epoch`): har minst två båtar inom fyra
+  timmar (`TOGETHER_S`) rapporterat något inom 15 nm från varandra (`NEAR_NM`, i de små haven `apart_nm`; allt i rapporten som kan vara fiendens, den äldre rapporten där den var, eller dit den hunnit) skriver
+  staben en sammanfattning till alla båtar i havet vid nästa sambandstillfälle: hur många båtar, vad, senast när, mitten och radien (2–20 nm, ur
+  rapporternas egna fel). Aldrig vem eller var kamraterna är, och aldrig mer än det som sänts: är rapporterna fel är bilden också fel.
+  Medbåtarnas rapporter räknas, så en ensam kapten får också bilder.
+  - Bilden **ersätter** de enskilda vidarebefordrade rapporterna ur området (`FriendReport`), utom den från båten man har ett gemensamt uppdrag med;
+    plottet får de två senaste lägena som förut, ett per båt. Av varje båt räknas den senaste rapporten, med allt den säger om området. Medan
+    telegrammet väntar flyttar nya rapporter området, och de kommer inte bredvid det. Samma område sägs igen när något är nytt (fler båtar än
+    någonsin, ett slag som inte sagts om det: `Seen.most`, `kinds`) eller efter en timme (`AGAIN_S`), hur ofta en kapten än rapporterar. Bygger en
+    ny bild på samma rapporter är det samma område (en konvoj har gått vidare). Högst tre åt gången, de nyaste, också på kortet (`lagesomrade.MOST`). En båt som går in senare får dem som finns.
+  - **Sjökortet:** `RadioMessage.area` ⇒ `events.SituationReported` ⇒ `Knowledge.situations` ⇒ `lagesomrade.chart_items`: en ring och ett märke som
+    bleknar i tre steg (75 min, 150 min) och är borta efter fyra timmar (`FADE_S`).
+- **Högst en följd per rapport** (`sim/foljder.py`): allt staben gör av en sänd rapport frågar `taken` och skriver `note` (båten och rapportens
+  nummer ombord). Lägesbilden heter `lägesbilden`, bevisen `bevis`. Har rapporten redan sin följd väntar beviset på nästa.
+- **Bilder och bevis** (RA4, 2026-12-24; `sim/bevis.py`, `EvidenceMixin`, i fred och kris): ett foto av en ankarplats eller ett sovjetiskt
+  fraktfartyg (minst osäker) *lugnar*, ett band med en Polarisbåt *skärper*. Staben får det med båtens nästa rapport och svarar med ett telegram.
+  Högst ett per båt och sex timmar (`EVERY_S`), varje fartyg en gång (räknat när beviset räknas, inte när bilden tas), aldrig från en medbåt.
+  - *Beredskapen* i havet där beviset togs: lugnande sänker det som är över golvet till 85 % (`Readiness.ease`), skärpande höjer den hälften så mycket som skott i ett annat hav
+    och aldrig dit patrullerna pingar (`FAR_CAP`).
+  - *Kriget* tippas bara av skotten. Två lugnande bevis i världen (`PAIR`) stryker i krisen den äldsta lätta händelsen som inte växt på minst en timme, högst en per dygn (`STRIKE_GAP_S`):
+    bilderna kan skjuta upp kriget, aldrig orsaka det. I fred stryks inget: en kris av kalendern har inte dygnets spärr, så kriget kunde komma tidigare. Skärpande bevis rör inte tippningen alls.
+  - *Radio Moskva* läser ett av de inspelade inslagen först när bevisen under krisens dag väger minst två åt samma håll (`krisdagar.moscow`), och det gäller den
+    dagen tills de väger två åt det andra (`bevis.leaning`); staben säger "lyssna på Radio Moskva" bara till den vars bevis pekade dit:
+    "Sovjetunionen vill lösa krisen …" eller "TASS förklarar …".
+  - *Haven emellan:* lobbyn för bevisen vidare som bragder (`Deed.what` = `bevis`; inget telegram om dem) och stryker händelsen själv
+    (`WorldState._evidence`, `lugna`, `struken` och `strukna` i `varldslaget.json`). Världens tid är det främsta havets, så ett struket skott i ett hav som ligger efter
+    kan växa än: då räknas det igen, med sin nya vikt. Bevisen har egna platser bland bragderna (`PROOFS_KEPT`) och tränger aldrig ut en sänkning. Slutrapporten säger hur många bevis varje båt sände.
+  - Mät båda med `kalibrering/krislaget.py`.
+
 - **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):
   världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). På servern sedan 7.7, och i menyn sedan H2.
   Mitten av det är svansens hav. Båtarna börjar i norra och östra halvan, kurs 225

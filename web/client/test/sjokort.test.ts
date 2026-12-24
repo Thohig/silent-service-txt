@@ -225,7 +225,7 @@ describe("teckenförklaringen", () => {
   it("har terminalens poster (ui/chart.py LEGEND), varje tecken i sin stils klass", () => {
     const f = visa(KORT).el.querySelector(".forklaring")!;
     const poster = [...f.querySelectorAll(".post")];
-    expect(poster.length).toBe(29);
+    expect(poster.length).toBe(30);
     expect(poster[0]!.textContent).toBe("@ beräknad position");
     expect(poster[0]!.querySelector("b")!.getAttribute("class")).toBe("s-own");
     expect(f.textContent).toContain("bäring utan lösning");

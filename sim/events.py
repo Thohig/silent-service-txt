@@ -330,6 +330,12 @@ class PositionReported(Event):
 
 
 @dataclass(frozen=True)
+class SituationReported(Event):
+    """Stabens lägesbild (RA3, `lagesomrade.SituationArea`): ett område som flera båtar rapporterat ifrån."""
+    area: Any
+
+
+@dataclass(frozen=True)
 class FriendlyBoatReported(Event):
     """Staben meddelar en annan av våra båtar i området (7.0, `campaign.WorldTheatre`): `present` när den gått in,
     annars att den lämnat området. Läget kommer som en vanlig position (`PositionReported`) med båtens namn."""
