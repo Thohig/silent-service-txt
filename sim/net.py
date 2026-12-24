@@ -191,6 +191,16 @@ class Seat:
             return "slut" if self.room.games[self.n].over else "vila" if self.claimed else "ledig"
         return "starpom" if self.starpom else "borta" if self.claimed else "ledig"
 
+    @property
+    def looks(self) -> str:
+        """`who` för de andra kaptenerna om en förlorad båt som staben inte saknat än (KM1): kaptenen är borta, starpom tar den
+        och den går till vila, som vilken båt som helst. "Slut" utan ett telegram sade att den var förlorad."""
+        if self.connected or self.staffed or not self.claimed:
+            return self.who
+        if not self.starpom or self.starpom_t is None:
+            return "borta"
+        return "vila" if self.room.games[self.n].world.time - self.starpom_t >= REST_AFTER_S else "starpom"
+
     def hand_over(self) -> None:
         """Starpom tar befälet (kaptenen har gått, eller ingen har kommit); hade kaptenen redan lämnat över (han
         är i hytten) behåller starpom det, och kaptenen får det tillbaka när han kommer."""
@@ -271,7 +281,7 @@ class Seat:
         events = self.host.drain()
         if self.tolk is not None:
             events = [self.tolk.event(e) for e in events]
-        seats = [[s.name, s.who] for s in self.room.seats]
+        seats = self.room.seats_for(self.n)
         takt = self.room.tempo.view(self.n)
         now = time.monotonic()
         send_views = v != self._sent_v and now - self._views_t >= min_gap
@@ -387,6 +397,12 @@ class Room:
         self.games[n] = game
         self.seats[n] = Seat(self, n)
         return self.seats[n]
+
+    def seats_for(self, n: int) -> list[list[str]]:
+        """Platsraden för kaptenen på plats n: båtarna och vem som för dem, som kaptenen får veta det (`Seat.looks`)."""
+        lost = getattr(self.games[n].scenario.theatre, "unheard_boats", None)
+        quiet = lost(self.games[n].world) if lost is not None else ()
+        return [[s.name, s.looks if s.n != n and self.games[s.n].boat.id in quiet else s.who] for s in self.seats]
 
     def extend(self, game) -> Seat:
         """En plats till, åt en medbåt (`Sea.extend`, M10.2), i journalen."""

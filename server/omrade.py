@@ -893,7 +893,7 @@ class Area:
         """Båtarna som är förlorade utan att staben märkt det än (KM1): för de andra haven är de kvar här till dess."""
         world = self.room.games[0].world
         th = self.room.games[0].scenario.theatre
-        return sorted({boat_name(b) for b in th._unheard(world)}) if th is not None and world.epoch is not None else []
+        return sorted({boat_name(b) for b in th.unheard_boats(world)}) if th is not None and world.epoch is not None else []
 
     def _seen_live(self, boats: dict[str, str]) -> dict[str, float]:
         """När ägarna till `boats` (`owners_live`) senast var ombord (unix-tid); en båt på väg ut: nu."""

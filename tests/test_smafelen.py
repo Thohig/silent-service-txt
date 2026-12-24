@@ -151,3 +151,33 @@ def test_the_turning_point_ends_the_tour_and_the_trial(what, over, news):
         for x in games:
             x.tick()
     assert not any(e.report.type.startswith(("tour.", "trial.")) and e.report.type != over for e in said[n:])
+
+
+# ------------------------------------------------------------------ L10: platsraden säger inte att en båt är förlorad före staben
+def test_a_lost_boat_is_only_away_until_the_staff_misses_it():
+    from sim.kamrater import SILENT_S
+    from sim.net import GRACE_S, REST_AFTER_S, Room
+    from test_epoken import _sea
+    sea, games, th = _sea("karibien", seed=1)
+    w = sea.world
+    room = Room("karibien", 1, games=games)
+    a, b = room.take(), room.take()
+
+    def seen():
+        return dict(room.seats_for(a.n))[b.name]
+    for g in games:
+        g.tick()
+    th.entered = [g.boat.id for g in games]
+    w.end("lost", boat=games[b.n].boat.id, cause="test")
+    for g in games:
+        g.tick()
+    assert games[b.n].over and seen() == "kapten"           # han läser sin slutrapport
+    room.release(b, now=1000.0)
+    assert (b.who, seen()) == ("slut", "borta") and dict(room.seats_for(b.n))[b.name] == "slut"
+    room.tend(1000.0 + GRACE_S)
+    assert seen() == "starpom"
+    w.time += REST_AFTER_S
+    assert seen() == "vila"
+    w.time += SILENT_S
+    th._note_deeds(w)                                       # staben saknar den nu, och säger det
+    assert seen() == "slut"
