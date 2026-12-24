@@ -182,6 +182,18 @@ def test_a_misspelled_english_order_is_guessed_but_never_a_weapon():
     assert r.guess("krus 090") == "kurs 090" and r.guess("djpu 100") == "djup 100"
 
 
+def test_an_opening_on_the_chart_is_ordered_and_shown_with_its_number():
+    r = _register()
+    r.engelska = True
+    vak = r.parse("vak 2")
+    for s in ("O2", "opening O2", "opening no 2", "opening number 2", "head to O2", "set course for O2", "course O2", "take us to O2",
+              "back to opening 2", "return to O2", "Ö2", "gå till vaken 2", en.tr("vak 2"), en.tr("öppning 2")):
+        assert r.parse(s) == vak, s
+    assert r.parse("course 020") == r.parse("kurs 020")
+    for s, visas in {"openng 2": "opening 2", "polynia 2": "opening 2", "leed 2": "opening 2", "openng": "opening"}.items():
+        assert f'"{visas}"' in en.fraser()["order.did_you_mean"]({"order": r.guess(s)}), s
+
+
 def test_every_order_shown_in_english_can_be_typed():
     """Förslagen, frågorna och hjälpen visar ordern på engelska: skriver spelaren den så är det samma order."""
     from sim.en import order as eo, ord_order, tr

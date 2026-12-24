@@ -18,7 +18,7 @@ ORD: dict[str, str] = {
     "stopp": "all stop", "back {n}": "astern {}", "back": "slow astern", "sakta back": "slow astern", "halv back": "half astern", "full back": "full astern",
     "djup {n}": "depth {}", "periskopdjup": "periscope depth", "antenndjup": "antenna depth", "ytläge": "surface",
     "fix": "fix", "stjärnfix": "star fix", "bottenfix": "bottom fix", "position": "position", "ström": "current",
-    "ekolod": "sounding", "isekolod": "ice sounding", "vak": "polynya", "drivstationen": "drift station",
+    "ekolod": "sounding", "isekolod": "ice sounding", "vak": "polynya", "vak {n}": "opening {}", "oppning": "opening", "oppning {n}": "opening {}", "öppning {n}": "opening {}", "drivstationen": "drift station",
     "anfall {}": "attack {}", "väntläget": "waiting position", "farleden": "fairway", "följ {}": "trail {}",
     "kurs mot {}": "course for {}", "botten": "bottom", "under skiktet": "below the layer",
     "smygmotor": "creep motor", "turbin": "turbine", "starta reaktorn": "start the reactor", "stäng reaktorn": "shut down the reactor",

@@ -276,6 +276,23 @@ def test_an_opening_is_ordered_by_its_number_on_the_chart():
     assert all(en.tr(s)[:2] == "O" + s[1] for s in labels) and en.tr("Ö") == "O"
 
 
+def test_the_opening_with_the_number_is_never_another_one():
+    """Nästan stilla under nyis kortare än båten: `vak` går till den som duger, `vak 2` stannar vid den kaptenen nämnde."""
+    for numbered in (False, True):
+        g, _ = _arctic(1)
+        nav = g.station(NavigationStation)
+        x, y = nav.est_x, nav.est_y
+        for i, th in enumerate([3.0] + [0.0] * 20 + [3.0]):
+            nav.icemap.on_sounding(IceSoundingObs(g.now - 300 + 5 * i, x, y - (1000 + i * 15) * M, th, 0.89 * th))
+        for i, th in enumerate([3.0] + [0.6] * 3):
+            nav.icemap.on_sounding(IceSoundingObs(g.now - 15 + 5 * i, x, y - (45 - i * 15) * M, th, 0.89 * th))
+        nav.ship.speed = 1.0
+        good, small = nav.icemap.openings[-2:]
+        assert nav.icemap.current is small and small.length_m < MIN_SURFACE_LEN_M
+        g.command(f"vak {small.no}" if numbered else "vak")
+        assert nav.vak is (small if numbered else good)
+
+
 def test_vak_takes_the_opening_that_was_good_a_minute_ago():
     """Maskin föreslog en öppning; på de sekunder kaptenen tänkte blev den 'dålig'. Vak går ändå dit."""
     m = IceMap()

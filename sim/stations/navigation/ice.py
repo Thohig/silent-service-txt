@@ -189,7 +189,7 @@ class IceMixin:
         if named is not None and named is not cur:
             self._steer_for(named)
             return
-        if cur is not None and not cur.open and cur.length_m < MIN_SURFACE_LEN_M and \
+        if named is None and cur is not None and not cur.open and cur.length_m < MIN_SURFACE_LEN_M and \
                 s.speed <= VAK_MEASURE_KN + 0.3:
             # nästan stilla under en liten bit nyis (isen har drivit in över oss): den går varken att bryta
             # igenom eller ta masterna genom. Gå till öppningen som duger, den maskin och radion nämner
@@ -217,7 +217,7 @@ class IceMixin:
         # vi glidit förbi): tillbaka dit, också en liten med öppet vatten som best() inte tar
         # och en som dög när förslaget gavs men hunnit bli osäkrare innan ordern kom (maskins förslag
         # om öppning 19, och 20 s senare "ingen öppning loggad")
-        o = self.just_passed_opening() or self.best_opening() or \
+        o = named or self.just_passed_opening() or self.best_opening() or \
             self.icemap.best(self.now - JUST_PASSED_S, self.est_x, self.est_y)
         if o is None:
             self.say("nav.vak.none")
