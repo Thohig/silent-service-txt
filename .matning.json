@@ -1,0 +1,9 @@
+{
+ "läge": "haven",
+ "argument": {
+  "läge": "fullt",
+  "bot": "ja,nej,passiv,slump,borta",
+  "frön": "200-201"
+ },
+ "delar": 20
+}
