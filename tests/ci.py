@@ -36,8 +36,10 @@ WORKFLOW = "tester.yml"
 
 
 def failed_log(run_id: int, lines: int = 60) -> str:
-    r = m.gh("run", "view", str(run_id), "--log-failed", check=False)
-    return "\n".join((r.stdout or "").splitlines()[-lines:])
+    r = m.ci_rapport.gh_log("run", "view", str(run_id), "--log-failed", cwd=ROOT)
+    if r.returncode and not r.stdout:
+        return f"loggen kunde inte hämtas: {(r.stderr or '').strip()[:300]}"
+    return "\n".join(r.stdout.splitlines()[-lines:])
 
 
 def fallen(run_id: int, branch: str, sha: str) -> str:

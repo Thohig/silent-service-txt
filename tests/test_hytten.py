@@ -202,7 +202,7 @@ def test_valet_sparas(g):
 from sim.advice import Concern, Level  # noqa: E402
 from sim.events import PositionReported  # noqa: E402
 from sim.geo import angle_diff, bearing_to, distance  # noqa: E402
-from sim.stations.directives import AREA_NM, STEP_S, Directive  # noqa: E402
+from sim.stations.directives import AREA_NM, EVADE_KN, STEP_S, Directive  # noqa: E402
 from sim.stations.navigation import NavigationStation  # noqa: E402
 
 
@@ -297,6 +297,145 @@ def test_hall_undan_vander_bort_fran_fartyget(g, monkeypatch):
     order = xo(g)._away()
     c = float(order.split(",")[0].split()[1])
     assert abs(angle_diff(c, 190)) <= 60
+
+
+def fiende(g, monkeypatch, near=True):
+    monkeypatch.setattr(xo(g), "_close", lambda: [(1.0, 10.0)] if near else [])
+
+
+def undan(g, monkeypatch, before="kurs 190, fart 1, djup 100", near=True):
+    """I hytten med `direktiv håll undan`, en fiende i 010 och inget annat som säger något; kursen är redan bort från den."""
+    quiet(g, monkeypatch)
+    g.command(before)
+    g.boat.state.depth = g.boat.state.ordered_depth
+    monkeypatch.setattr(xo(g), "_in_danger", lambda: False)
+    monkeypatch.setattr(xo(g), "_radio", lambda: None)
+    monkeypatch.setattr(g.station(NavigationStation), "fix_first", lambda: False)
+    fiende(g, monkeypatch, near)
+    g.command("gå hytten")
+    g.command("direktiv håll undan")
+    return g.boat.state
+
+
+def test_hall_undan_ger_ocksa_fart(g, monkeypatch):
+    from sim.acoustics import cavitation_speed
+    st = undan(g, monkeypatch)
+    assert st.ordered_speed == EVADE_KN < cavitation_speed(st.depth) and abs(angle_diff(st.ordered_course, 190)) < 1
+
+
+def test_hall_undan_gar_under_kavitationsfarten_dar_vi_ar(g, monkeypatch):
+    from sim.acoustics import cavitation_speed
+    st = undan(g, monkeypatch, "kurs 190, fart 1, djup 60")
+    st.ordered_depth, st.depth = 100, 20            # på väg ned: det grundaste gäller
+    st.order_speed(1)
+    assert xo(g)._away_speed() + 1 <= cavitation_speed(20)
+    st.order_speed(12)
+    assert xo(g)._away_speed() + 1 <= cavitation_speed(20)       # för fort sänks också utan ett direktiv om farten
+
+
+@pytest.mark.parametrize("care,kn", [("tyst", 4), ("normal", 8), ("snabb", 9)])
+def test_hall_undan_i_farten_direktivet_sager(g, monkeypatch, care, kn):
+    quiet(g, monkeypatch)
+    g.command("gå hytten")
+    g.command(f"direktiv {care}")
+    g.command("gå centralen")
+    undan(g, monkeypatch)
+    g.boat.state.order_speed(1)
+    assert xo(g)._away_speed() == kn                # snabb: en knop under kavitationsfarten på 100 m
+
+
+def test_hall_undan_begar_inte_mer_an_maskin_klarar(g, monkeypatch):
+    undan(g, monkeypatch, "kurs 190, fart 1, djup 100, smygmotor")
+    assert xo(g)._away_speed() in (None, 5) and g.boat.state.ordered_speed == 5
+    monkeypatch.setattr(type(g.boat), "max_speed", lambda self: 0.0)
+    assert xo(g)._away_speed() is None
+
+
+def test_hall_undan_ror_inte_farten_utan_nagon_att_halla_undan_fran(g, monkeypatch):
+    assert undan(g, monkeypatch, near=False).ordered_speed == 1
+
+
+@pytest.mark.parametrize("stop", ["fart 0", "stopp", "ligg still"])
+def test_kaptenens_egen_stopporder_star_mot_hall_undan(g, monkeypatch, stop):
+    st = undan(g, monkeypatch, f"kurs 190, djup 100, fart 0, {stop}")
+    st.speed = 0.0
+    run(g, 2 * STEP_S)
+    assert st.ordered_speed == 0 and any("som ni beordrade" in t for _, t in xo(g).notes)
+    g.command("direktiv tyst")                      # han säger något om farten: då går vi
+    assert st.ordered_speed == 4
+
+
+def test_kaptenens_fart_per_telefon_star_mot_hall_undan(g, monkeypatch):
+    st = undan(g, monkeypatch)
+    run(g, 5)
+    g.command("fart 0")
+    run(g, 2 * STEP_S)
+    assert st.ordered_speed == 0
+    g.command("fart 2")
+    run(g, 2 * STEP_S)
+    assert st.ordered_speed == 2
+
+
+def test_ett_stopp_som_besattningen_foreslagit_ar_inte_kaptenens(g, monkeypatch):
+    g.accepting = True
+    g.command("fart 0")
+    g.accepting = False
+    assert xo(g).stopped_t is None
+    g.command("fart 0")
+    assert xo(g).stopped_t is not None
+    g.command("fart 3")
+    assert xo(g).stopped_t is None
+    g.command("botten")
+    assert xo(g).stopped_t is not None
+    g.command("botten", by="starpom")
+    assert xo(g).stopped_t is None
+
+
+@pytest.mark.parametrize("level", [Level.SAVE, Level.ESCAPE])
+def test_radda_baten_och_undkomma_gar_fore_hall_undan(g, monkeypatch, level):
+    quiet(g, monkeypatch)
+    g.command("kurs 010, fart 1, djup 100")
+    fiende(g, monkeypatch)
+    monkeypatch.setattr(g, "concerns", lambda: [Concern(level, "hunted", g.now, ("speed",))])
+    g.command("gå hytten")
+    g.command("direktiv håll undan")
+    run(g, 2 * STEP_S)
+    assert (g.boat.state.ordered_course, g.boat.state.ordered_speed) == (10, 1)
+
+
+def test_i_vantlaget_ligger_vi_kvar(g, monkeypatch):
+    st = undan(g, monkeypatch, "kurs 010, fart 1, djup 100", near=False)
+    fiende(g, monkeypatch)
+    monkeypatch.setattr(type(g.station(NavigationStation)), "goal", "wait")
+    xo(g)._direct()
+    assert (st.ordered_course, st.ordered_speed) == (10, 1)
+
+
+@pytest.mark.parametrize("hunted,own,stays", [(True, False, True), (False, True, True), (False, False, False)])
+def test_pa_botten_ligger_vi_kvar_nar_de_har_oss_eller_kaptenen_lagt_oss_dar(g, monkeypatch, hunted, own, stays):
+    st = undan(g, monkeypatch, "kurs 010, fart 0, djup 100", near=False)
+    xo(g).stopped_t = g.now if own else None
+    g.boat.sys.on_bottom = True
+    monkeypatch.setattr(xo(g), "_in_danger", FirstOfficer._in_danger.__get__(xo(g)))
+    if hunted:
+        g.knowledge.hunt_t = g.now
+    fiende(g, monkeypatch)
+    xo(g)._direct()
+    assert g.boat.sys.on_bottom == stays == (st.ordered_speed == 0) == (st.ordered_course == 10)
+
+
+def test_radet_om_botten_star_sin_tid(g, monkeypatch):
+    """Besättningens råd att gömma oss på botten (nivå 2) vänds inte av direktivet innan det stått i tio minuter."""
+    from sim.advice import HOLD_S
+    undan(g, monkeypatch, "kurs 010, fart 1, djup 100", near=False)
+    fiende(g, monkeypatch)
+    g.follow("botten", {"level": int(Level.ESCAPE), "why": "nav.suggest.settle", "follows": "", "deadline": None})
+    g.boat.sys.settle = True
+    xo(g)._direct()
+    assert g.boat.sys.settle
+    g.world.time += HOLD_S + STEP_S
+    xo(g)._direct()
+    assert not g.boat.sys.settle and g.boat.state.ordered_speed > 1
 
 
 @pytest.mark.parametrize("ring,kind,level,rings", [
