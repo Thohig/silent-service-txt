@@ -87,7 +87,7 @@ def test_a_bot_does_the_trial_in_every_sea(area):
 
 def test_the_offers_come_one_at_a_time_after_the_briefing():
     room, g, out = _aboard("karibien", 3)
-    _run(room, g, 110, lambda k: "nej" if k in OFFERS else None)
+    _run(room, g, 125, lambda k: "nej" if k in OFFERS else None)
     types = _types(out)
     order = [types.index(t) for t in ("brief.patrol", "tour.offer", "trial.offer", "sonar.ping.summary")]
     assert order == sorted(order), types

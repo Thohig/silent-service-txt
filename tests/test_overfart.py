@@ -212,6 +212,23 @@ def test_no_transfer_without_an_order():
     assert {"passage.refused", "radio.refused"} <= set(_types(out2))
 
 
+def test_the_way_out_from_a_standstill_asks_for_a_speed_the_creep_motor_can_make(monkeypatch):
+    """"Fart 8" på smygmotorn nekas: båten låg kvar utan fart fast kaptenen sagt ja (12 spel av 408, provkörarens fynd)."""
+    g, out = _ordered(NORSKA, "clyde")
+    _place(g, 20, 30)
+    s = g.boat.state
+    g.boat.sys.propulsion = "electric"
+    monkeypatch.setattr(g.scenario, "escape_task", None)        # som i passen: ingen marschfart på turbinen
+    s.course = s.ordered_course = 0
+    s.speed = s.ordered_speed = 0
+    _ticks(g, 130)
+    course = next(r for r in out if r.type == "passage.suggest.course")
+    assert course.data["order"].endswith("fart 5")
+    g.command(course.data["order"])
+    _ticks(g, 6)
+    assert s.ordered_speed == 5 and "nav.limit" not in _types(out)
+
+
 def test_the_navigator_leads_to_the_edge_and_starpom_asks_once():
     g, out = _ordered(NORSKA, "clyde")
     _place(g, 20, 30)

@@ -26,7 +26,8 @@ Delarna:
   Allt annat som skrivs till stdout går till stderr. Tar stdin slut (lobbyn borta) eller kommer SIGTERM/SIGINT:
   spara och sluta. Området sparas också när en kapten går och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
   process som dödas (minnet, systemd) bara förlorar det senaste. En rad som inte går att läsa hoppas över; faller
-  klockan sparas området och processen slutar.
+  klockan sparas området och processen slutar. Faller den igen, inom två spelminuter, öppnas havet nästa gång ur kopian från
+  före det första fallet (`Area._go_back`).
 - `AreaProcess` och `Areas`: lobbyns sida, en process per område.
 
 Felsökningen (planens V3): rummet för en journal (`Room.journal`: order, kaptenen in och ut, starpom, vilan, nya båtar,
@@ -61,7 +62,7 @@ import signal
 import sys
 import time
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Container, Iterator
+from typing import Any, Awaitable, Callable, Container, Iterable, Iterator
 
 from sim.epok import AGREEMENT, INCIDENT_GAP_S
 from sim.net import IDLE_LEAVE_S, MARK_CHARS, SHARED_SCALE_CAP, Clock, Room, Seat
@@ -186,6 +187,9 @@ ENDS = {"epoch_over": "krigsslut"}
 RESTARTING = "området startas om: gå in igen om en stund"          # `k114-admin starta-om` (klienten försöker igen)
 # planens A3: en kapten som inte rört något på `IDLE_LEAVE_S` (klienten försöker inte igen: `web/client/src/anslutning.ts`)
 IDLE_LEFT = f"ingen order och ingen tangent på {int(IDLE_LEAVE_S // 60)} minuter: starpom har befälet, och båten väntar på er"
+# havet öppnas ur en äldre kopia när klockan fallit så många gånger i rad (S2) …
+FALLS_BACK = 2
+FALL_NEAR_S = 120                       # … inom så många spelsekunder från förra gången, eller från att det öppnades
 # till den som inte går in igen genast (V2): när staben flyttar båten (`Area._behind`)
 IDLE_LEFT += (f". Är alla borta i {int(REBUILD_AWAY_S // 3600)} timmar kan staben flytta den till världens dag")
 
@@ -371,6 +375,8 @@ class Area:
         self._up_t, self._up_w, self._up_boats, self._unsaved = -1e9, -1, {}, False
         # när området sparades och journalens löpnummer då (glest, `_forget_text`): hur långt bak orderna behövs
         self.saves: list[list] = []
+        self.went_back: Path | None = None          # havet öppnades ur en äldre kopia: filen fäller klockan (S2, `_go_back`)
+        self._fall: dict | None = None              # när klockan föll senast (`fell`), tills havet gått vidare
         self.rebuilt = False                        # havet byggdes om på världens dag när det öppnades (V2, `_rebuild`)
         # ägarna (SHA-256) i tidigare epoker som inte fått veta att deras värld slutat, med skälet ("havet",
         # "driftsattning"): en kapten som är borta under två epoker får veta det när han kommer tillbaka
@@ -431,6 +437,18 @@ class Area:
                 self.save()
             except OSError as e:                    # den gamla filen gäller än: nästa sparning, eller nästa öppning
                 print(f"{key}: kunde inte spara det ombyggda havet: {e}", file=sys.stderr)
+        if self.went_back is not None:              # … och likadant här
+            hav = self._fall["hav"]
+            try:
+                self.store.keep_fallen()
+                self.save()
+                self.store.write_fall({"hav": hav, "i_rad": 1, "fore": self.store.taken_at(self.went_back)})
+            except OSError as e:
+                print(f"{key}: kunde inte spara havet ur kopian: {e}", file=sys.stderr)
+        elif self.rebuilt:
+            self.store.write_fall(None)             # ett annat hav
+        self._opened_t = self.room.games[0].now
+        self._fall = self.store.read_fall()
         # dog processen medan kaptenen läste slutet får han beskedet innan någon går in, annars fick han en ny båt utan ett ord
         self._lost_away()
 
@@ -443,6 +461,8 @@ class Area:
         (`_new_epoch`): havets tid är slut, epoken i filen är äldre än kodens (`sim.state.EPOCH`), eller ingen fil
         går att läsa eller migrera efter en driftsättning."""
         store = self.store
+        if (room := self._go_back()) is not None:
+            return room
         first: dict | None = None                   # huvudfilens område, också om havet inte gick att läsa
         tried = False
         for path in store.candidates():
@@ -490,7 +510,122 @@ class Area:
             return self._build(seed)
         return self._new_epoch(seed, first, "driftsattning")
 
-    def _resume(self, state: dict, sea: Sea) -> Room:
+    # ------------------------------------------------------------------ ett fel som består (S2)
+    def fell(self) -> None:
+        """Klockan föll: minns det, så att nästa öppning vet om felet består (`_go_back`). Läget sparas som förut efteråt."""
+        t, old = self.room.games[0].now, self._fall
+        again = old is not None and min(abs(t - old["hav"]), t - self._opened_t) <= FALL_NEAR_S
+        self._fall = {"hav": t, "i_rad": old["i_rad"] + 1, "fore": old["fore"]} if again else \
+            {"hav": t, "i_rad": 1, "fore": self.store.now()}
+        self.store.write_fall(self._fall)
+
+    def _go_back(self) -> Room | None:
+        """Har klockan fallit `FALLS_BACK` gånger i rad består felet i filen, och ingen kapten kom in i havet mer: då öppnas den
+        nyaste kopian från före det första fallet. Faller den också tas nästa äldre. Ingen båt försvinner (`_reconcile`), och
+        filen som faller ligger kvar i arkivet. None: öppna som vanligt (inget har fallit, ingen kopia finns, eller havet ska
+        ändå byggas om eller börja om)."""
+        store, fall = self.store, self.store.read_fall()
+        if fall is None or fall["i_rad"] < FALLS_BACK or not (main := store.files()):
+            return None
+        older = store.backups_before(fall["fore"])
+        if not older:
+            print(f"{self.key}: klockan har fallit {fall['i_rad']} gånger i rad, och ingen kopia är äldre", file=sys.stderr)
+            return None
+        try:
+            bad = migrate(sparande.read(main[0]))
+            sea = Sea.from_state(bad["sea"])
+        except Exception as e:                      # går inte att läsa: kopiorna, som vanligt
+            print(f"{main[0]}: {type(e).__name__}: {e}", file=sys.stderr)
+            return None
+        if self.world is not None and bad["epoch"] < self.world["nummer"] or bad["code_epoch"] < EPOCH or \
+                sea.world.outcome is not None or self._behind(sea, bad):
+            return None
+        boats, unread = self._live_boats(sea, bad), self._ends_unread(sea, bad)
+        sea = bad["sea"] = None                     # det ena havet ur minnet innan det andra läses
+        gc.collect()
+        for path in older:
+            try:
+                state = migrate(sparande.read(path))
+                if state["epoch"] != bad["epoch"] or state["code_epoch"] < EPOCH:
+                    continue
+                sea = Sea.from_state(state["sea"])
+            except Exception as e:
+                print(f"{path}: {type(e).__name__}: {e}", file=sys.stderr)
+                continue
+            if sea.world.outcome is not None or len(sea.games) < boats_of(self.key):
+                continue
+            state["sea"] = None
+            room = self._resume(state, sea, copy=False)
+            self._reconcile(room, bad, boats)
+            self.taken |= unread
+            self.went_back, self._fall = path, fall
+            now = room.games[0].now
+            self.events.write("aterstalld", omrade=self.key, epok=self.epoch, kopia=path.name, hav=int(now), fallen=fall["hav"])
+            print(f"{self.key}: klockan har fallit {fall['i_rad']} gånger i rad (hav {fall['hav']}): öppnat ur {path.name} (hav {now})",
+                  file=sys.stderr)
+            return room
+        return None
+
+    @staticmethod
+    def _live_boats(sea: Sea, state: dict) -> dict[str, tuple[str, float | None, dict | None]]:
+        """De levande båtarna med ägare: ägaren → (namnet, när den senast hade sin kapten, packningen eller None när just den båten är
+        det som är trasigt: kaptenen får då en ny)."""
+        from sim.scenario.inpassering import rebuilt
+        out = {}
+        for s, g in zip(state["seats"], sea.games):
+            if s["owner"] is None or g.over:
+                continue
+            try:
+                bag = rebuilt(g)
+            except Exception as e:
+                print(f"{g.boat.id}: går inte att packa: {type(e).__name__}: {e}", file=sys.stderr)
+                bag = None
+            out[s["owner"]] = (g.scenario.boat_name, s["seen"], bag)
+        return out
+
+    def _reconcile(self, room: Room, bad: dict, boats: dict[str, tuple[str, float | None, dict | None]]) -> None:
+        """Kopian är äldre än filen som faller: vem som har en båt här, överfarterna, beskeden och omröstningarna är filens, som lobbyn
+        och de andra haven känner dem. En båt som finns i båda är kvar där kopian har den. En som kommit in sedan dess får en plats med
+        sitt skick, som när havet byggs om. En som lämnat havet eller slutat finns inte kvar."""
+        done, told, aboard = self._end_done, self._end_told, self._end_aboard
+        self._carry(bad)
+        for r in self.reports:                      # händelserna är ur det andra havet: bara att skicka klart
+            r["i"] = -1
+        self.reports = [r for r in self.reports if r["kvitt"] < r["rev"]]
+        self._end_done, self._end_told, self._end_aboard = (done | set(bad.get("slut_klara", ())), told | set(bad.get("slut_sagda", ())),
+                                                            aboard | set(bad.get("slut_ombord", ())))
+        left = dict(boats)
+        for n, (o, g) in enumerate(zip(list(self.owners), list(room.games))):
+            if o is None:
+                continue
+            if not g.over and o in left and left[o][0] == g.scenario.boat_name:
+                self.seen[n] = left.pop(o)[1]
+                continue
+            if not g.over:
+                room.give_up(n)
+                self._empty_seat(room, n)
+            self.owners[n] = self.seen[n] = None
+        placed = []
+        for h, (name, seen, bag) in left.items():
+            free = [i for i in self.captains_seats_of(room) if self.owners[i] is None]
+            n = next((i for i in free if room.games[i].scenario.boat_name == name), free[-1])
+            self._empty_seat(room, n, bag)
+            self.owners[n], self.seen[n] = h, seen
+            placed.append(n)
+        self._moved_out(room, placed)
+        self._gone = [s for s in room.seats if s.claimed and not s.starpom]
+
+    @staticmethod
+    def _empty_seat(room: Room, n: int, bag: dict | None = None) -> None:
+        """En ny båt på platsen, ledig eller med packningen `bag`."""
+        sea = room.games[n].sea
+        if n not in sea.resting:
+            sea.rest(n)
+        if bag is None and not room.games[n].over:
+            return                                  # redan en ledig båt
+        renew_boat(room, n, bag)
+
+    def _resume(self, state: dict, sea: Sea, copy: bool = True) -> Room:
         room = Room(self.key, state["seed"], games=sea.games, shared_cap=SHARED_SCALE_CAP)
         for seat, s in zip(room.seats, state["seats"]):
             seat.claimed, seat.starpom = s["claimed"], s["starpom"]
@@ -514,7 +649,8 @@ class Area:
         self._end_done = set(state.get("slut_klara", self._end_told))
         self._end_aboard = set(state.get("slut_ombord", ()))
         self._gone = [s for s in room.seats if s.claimed and not s.starpom]
-        self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
+        if copy:
+            self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
         return room
 
     def _carry(self, state: dict) -> None:
@@ -592,13 +728,7 @@ class Area:
             n = next((i for i in free if home[i] == bag["name"]), free[-1])
             renew_boat(room, n, bag)
             self.owners[n], self.seen[n] = h, seen
-        for n, g in enumerate(room.games):          # omplacerad (A4) och inte ute än: starpom för den dit staben sagt
-            bag = g.scenario.arrival
-            if bag is not None and bag.get("moved") and bag.get("transfer"):
-                seat = room.seats[n]
-                g.sea.wake(n, fresh=True)
-                seat.claimed, seat.starpom, seat.starpom_t = True, True, g.now
-                room.move_out(n, bag["transfer"], bag["moved"])
+        self._moved_out(room, range(len(room.games)))
         room.journal.clear()                        # uppspelningen börjar i det nya havets fil
         self.saves = []
         self.rebuilt = True
@@ -606,6 +736,17 @@ class Area:
         self.events.write("ombyggd", omrade=self.key, epok=self.epoch, fran=began, till=now, batar=len(rows))
         print(f"{self.key}: ombyggt från {began} till {now}, {len(rows)} båtar", file=sys.stderr)
         return room
+
+    @staticmethod
+    def _moved_out(room: Room, seats: Iterable[int]) -> None:
+        """Båtarna som är omplacerade (A4) och inte ute än: starpom för dem dit staben sagt."""
+        for n in seats:
+            g, seat = room.games[n], room.seats[n]
+            bag = g.scenario.arrival
+            if bag is not None and bag.get("moved") and bag.get("transfer"):
+                g.sea.wake(n, fresh=True)
+                seat.claimed, seat.starpom, seat.starpom_t = True, True, g.now
+                room.move_out(n, bag["transfer"], bag["moved"])
 
     def _new_epoch(self, seed: int, old: dict | None, why: str, world=None) -> Room:
         """Världen börjar om (`docs/VARLDEN.md` § 6 och § 9): havets tid är slut (`_why_over`), eller en driftsättning
@@ -637,6 +778,8 @@ class Area:
         if self.world is None or epoch >= self.world["nummer"]:
             former = {**former, **{o: why for o in owners if o}}
         where = self.store.end_epoch(epoch)
+        self._fall = None
+        self.store.write_fall(None)
         print(f"{self.key}: epok {epoch} slut ({why}){f', arkiverad i {where}' if where else ''}", file=sys.stderr)
         room = self._build(seed)
         self.epoch = epoch + 1 if self.world is None else self.world["nummer"]
@@ -988,7 +1131,10 @@ class Area:
 
     def captains_seats(self) -> range:
         """Kaptenernas platser. De efter dem är medbåtarnas (`staff_place`): ingen kapten sätts där."""
-        return range(min(boats_of(self.key), len(self.room.games)))
+        return self.captains_seats_of(self.room)
+
+    def captains_seats_of(self, room: Room) -> range:
+        return range(min(boats_of(self.key), len(room.games)))
 
     def owners_live(self) -> dict[str, str]:
         """Spelarna (nyckelns SHA-256) som har en båt här nu → båtens namn: i havet, eller på väg ut och inte mottagen av
@@ -1475,6 +1621,9 @@ class Area:
         self._forget_text()
         self.store.save(self.state_parts())
         self._saved_game_t, self._saved_real_t = self.room.games[0].now, time.monotonic()
+        if self._fall is not None and self._saved_game_t > self._fall["hav"] + FALL_NEAR_S:
+            self._fall = None                       # havet gick förbi stället där klockan föll
+            self.store.write_fall(None)
         self._write_summary()
 
     def summary(self) -> dict:
@@ -1784,6 +1933,10 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
             raise
         except Exception as e:                      # klockan föll: spara det som är och stäng
             print(f"{area.key}: klockan: {type(e).__name__}: {e}", file=sys.stderr)
+            try:
+                area.fell()
+            except Exception as why:
+                print(f"{area.key}: kunde inte minnas fallet: {type(why).__name__}: {why}", file=sys.stderr)
             stop.set()
 
     tasks = [asyncio.ensure_future(orders()), asyncio.ensure_future(clock())]
@@ -2341,6 +2494,7 @@ class Areas:
             os.replace(tmp, store.path)
             if (world := self._shared(key)) is not None:
                 world.forget(key)                          # kopian är äldre: havet ligger inte främst längre
+            store.write_fall(None)                         # … och fallen i klockan hör till den gamla filen
             store.summary_path.unlink(missing_ok=True)     # läget hör till den gamla filen: menyn ser det när någon gått in
         return {"omrade": key, "kopia": src.name, "arkiverad": aside, "kaptener": kicked}
 

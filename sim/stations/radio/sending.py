@@ -609,6 +609,8 @@ class SendingMixin:
         st, k = self.own.state, self.game.knowledge
         air_recent = k.air_close_t is not None and self.now - k.air_close_t < AIR_QUIET_S
         if st.depth <= PERISCOPE_DEPTH + 0.5:
+            if not self.masts_free:
+                return                          # isen ligger på masterna: sändningen nekas, fyra gånger på åtta minuter
             if position_only and self._look_first(i, w0):
                 return
             if position_only and (self._task_target() is not None or self._kept_force()):

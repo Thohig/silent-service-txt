@@ -5,6 +5,8 @@
   starpoms rundtur kan skjuta på dem längre, som förut. Kriget och överenskommelsen väntar också medan ordern läses.
 - Också ett sambandstillfälle som är öppet medan kaptenen läser väntar (`PassageStation.reading`, `radio/reception.py`), och stänger det
   under tiden säger ingen att vi missade det. En omplacering kommer som förut genast: den är en order till båten som är ute.
+- Sonar samlar de avlägsna pingarna tills ordern kommit (110 s, förut 60): styrkan ordern gäller läggs ut då, och hennes eskort gav annars en rad
+  till direkt efteråt (36 av 115 spel, nu 0).
 - Klienten: ordern står först i loggen också när kaptenen läser den så länge att radiogrammen hinner före (`Logg.skrivEfter`), med
   klockan från när den kom.
 - Prov: `tests/test_intradet.py` (de fyra haven, vändpunkten och ett öppet sambandstillfälle, sparat mitt i), `web/client/test/skarm.test.ts`.

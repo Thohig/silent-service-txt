@@ -292,6 +292,14 @@ slutade. Haven talar aldrig med varandra:
   (`varldslaget.json.olasbar-<tid>`), och läget tas ur havens `lage.json`: högsta numret, längsta världstiden, skarpaste läget.
   Kaptenerna i hav som inte öppnats i den världen får beskedet om den förra, hellre en gång till än aldrig.
   Världen börjar aldrig om av det.
+- **Ett fel som består** (S2): faller klockan i ett hav sparas läget och processen stänger, och nästa kapten öppnar det igen. Faller den
+  igen inom två spelminuter (`FALL_NEAR_S`, minnet i `omraden/<nyckel>.fall.json`) sitter felet i filen: då öppnas den nyaste kopian från
+  före det första fallet, och faller den också den före (`Area._go_back`). Båtarna är filens, som lobbyn känner dem: en som finns i kopian
+  ligger där den låg då, en som kommit in sedan dess får en plats med sitt skick, och en som gått vidare finns inte kvar. Kaptenerna
+  förlorar högst tiden sedan kopian (kopiorna tas en gång i timmen). Filen som faller ligger i `omraden/arkiv/<nyckel>-fallen-<tid>`; de tas
+  aldrig bort av sig själva. Raden `aterstalld` i händelseloggen, och servern skriver "klockan har fallit" i sin logg: felsök den.
+- **Sändkön** (S1, `server/utskick.py`): varje anslutning har sin egen kö, så en klient som inte tar emot håller inte upp havet för de andra.
+  Den bryts när 8 MB väntar eller en sändning väntat i 20 s, och klienten går in igen av sig själv.
 - **Datumet** (V2): när ett hav öppnas som ligger minst 12 h efter världens datum, och ingen kapten varit där på 8 h verklig tid
   (`REBUILD_BEHIND_S`, `REBUILD_AWAY_S`), byggs det om på världens dag (`Area._rebuild`): ett nytt hav med de levande båtarna,
   deras ägare och när ägarna senast var inne. `seen` ändras aldrig av det, så en övergiven plats går vidare som förut. Filen

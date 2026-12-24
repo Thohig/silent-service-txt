@@ -25,7 +25,8 @@ uv run python kalibrering/sok.py lyssna --larm
 **Provköraren för haven (VK1, 2026-12-23).** `skytt.py haven` spelar världens hav och passen som servern öppnar dem, med epoken i
 fred, kris eller krig, och `orakel.HavsOrakel` larmar mot sanningen med reglerna ur det granskarna hittade för hand 22–23 december
 (modulens text räknar upp dem). Botarna: `ja`, `nej`, `passiv`, `slump` (kaptenens egna order och ja på vartannat råd) och `borta`
-(två båtar i rummet, kaptenerna loggar ut och in, starpom har befälet: `varldsorakel.py`, som har samma regler per båt).
+(två båtar i rummet, kaptenerna loggar ut och in, starpom har befälet: `varldsorakel.py`, som har samma regler per båt), och `stavfel` (som `slump`, med skrivfel i varannan order,
+också i hytten). Ett undantag i klockan är ett larm och stoppar inte körningen.
 
 ```bash
 PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven                              # snabbt: 30 spel à 3 h, ~3,5 min på 4 kärnor
@@ -1048,6 +1049,37 @@ I fred avslutades tre på 120 båttimmar (en löst, två utan svar i tid). Utan 
 ubåt kunde vara en av våra, och ingen båt såg en annan i ytläge, så lampan är bara provad i testerna.
 
 ## Siffrorna
+
+**Felen till utläggning 8 (2026-12-24).** De fem felen, `direktiv håll undan` och råden som krockade (`docs/uppdrag/kanda-fel.md`), före
+(`bygg/varlden`) och efter på frön som ingen ställt in något på.
+
+- **Provköraren, alla hav och pass** (Actions, frön 200–201, alla skeden och botar, 180 samma spel, 1 270 h per sida; larmen med de kända):
+
+| | före | efter |
+|---|---|---|
+| alla larm | 83 | 61 |
+| uppdraget och råden oense | 20 | 9 |
+| råd mot varandra | 10 | 5 |
+| samma råd från två | 6 | 3 |
+| låg fart kvar | 9 | 5 |
+| fara utan råd | 4 | 3 |
+| råd som vänds | 26 | 26 |
+| tjat | 5 | 8 |
+| förlorade båtar | 5 | 4 |
+
+  Av de 26 som vändes efter var ungefär 12 passets kursförslag, som bad om en fart motorn inte gjorde; det rättades efter mätningen.
+- **Med uppdraget mot utan** (samma körning, frön 1–24): svansen 1 förlust av 24 mot 0, fyrarna 3 mot 2, inspelningen 0 mot 2, de andra 0.
+- **`direktiv håll undan`** (`hytten.py hav=clyde-varld skede=kris,krig frön=16 timmar=4 "direktiv=håll undan"`):
+
+| | jagad, min per båt | till centralen | ringt per timme | närmaste jagaren | förlorade |
+|---|---|---|---|---|---|
+| kris | 19 ⇒ 2 | 20 ⇒ 16 | 1,4 ⇒ 1,1 | 3,2 ⇒ 3,9 nm | 0 ⇒ 0 |
+| krig | 12 ⇒ 6 | 33 ⇒ 20 | 1,2 ⇒ 1,1 | 3,4 ⇒ 3,6 nm | 0 ⇒ 0 |
+
+- **Spaningen** (fel 5, ja-boten, frön 840–863, 288 h per sida): 7 av 45 uppgifter rapporterade ⇒ 7 av 45, råd per timme 10,2 ⇒ 10,2,
+  förluster 0 ⇒ 0. Rättningen ger alltså inte fler lösta spaningar, och inget blev sämre.
+- **Första uppgiften** (radiogrammen vid inträdet): 128 inträden i de fyra haven, åtta tider före sambandet: alltid exakt en uppgift.
+- **Sändkön** (S1): se `docs/andringar/2026-12-24-havet-stannar-inte.md`.
 
 **Medbåtarna (M10.2–M10.3, 2026-12-23).** `varld.py takt timmar=8 botar=ja,verktyg skede=fred,krig medbatar=0,3` i Actions, på version 6
 (rådens ordning). Frön 1–8 ställde in dem, de här är nya (41–48, 64 h per ruta; Clyde 49–64, se nedan). Utan ⇒ med medbåtar:

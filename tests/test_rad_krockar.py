@@ -142,6 +142,21 @@ def test_the_radio_never_asks_for_the_masts_under_ice(monkeypatch):
     assert not radio._measuring_lead(g.now + 3600)
 
 
+def test_no_report_is_suggested_with_ice_on_the_masts(monkeypatch):
+    g = _task_game(depth=17.0)
+    radio, sent = g.station(RadioStation), []
+    monkeypatch.setattr(radio, "_report_due", lambda i: True)
+    monkeypatch.setattr(radio, "_threat_near", lambda: None)
+    monkeypatch.setattr(radio, "_look_first", lambda i, w0: False)
+    monkeypatch.setattr(radio, "_advise", lambda *a, **k: sent.append(a[2]))
+    monkeypatch.setattr(type(radio), "masts_free", property(lambda self: False))
+    radio._report_advice(0, g.now)
+    assert not sent
+    monkeypatch.setattr(type(radio), "masts_free", property(lambda self: True))
+    radio._report_advice(0, g.now)
+    assert sent == ["radio.suggest.report"]
+
+
 def test_not_the_course_to_the_wreck_when_we_are_on_it(monkeypatch):
     g = _task_game()
     nav, k = g.station(NavigationStation), g.knowledge

@@ -251,6 +251,7 @@ def test_the_replay_from_an_earlier_copy_reaches_the_mark_where_it_was_written(t
     a.message(1, _cmd("tid 10"))
     clock.run(a, 120)
     a.save()                                                        # ett område sparas under spelet
+    t0 = a.room.games[0].now                                        # i tid 10 kan steget gå en sekund förbi
     early = tmp_path / "tidig.json.gz"
     early.write_bytes(path.read_bytes())
     a.message(1, _cmd("kurs 200"))
@@ -265,7 +266,7 @@ def test_the_replay_from_an_earlier_copy_reaches_the_mark_where_it_was_written(t
     lines: list[str] = []
     up.main([str(path), "--fel", "-1", "--fore", "2m", "--tyst"], out=lines.append)
     text = "\n".join(lines)
-    assert "från t=120" in text and "FEL «båten girar inte» — följer sparfilen" in text, text
+    assert f"från t={t0:.0f}" in text and "FEL «båten girar inte» — följer sparfilen" in text, text
     assert "uppspelningen följer servern" in text
     lines = []
     up.main([str(path), "--lista"], out=lines.append)
