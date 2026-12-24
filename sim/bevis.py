@@ -140,9 +140,9 @@ class EvidenceMixin:
         self._deed(Deed(boat_name(boat_id), self.adef.key, EVIDENCE, what, world.time, boat_id=boat_id))
         self.weigh(world, what)
         if (a := self.assignments.get(boat_id)) is not None:
-            from .krisdagar import day_began
+            from .krisdagar import day_began, moscow_waits
             from .uppdrag import TaskReply
-            heard = ep.phase == "kris" and leaning(ep, day_began(ep, world.time)) == (1 if what == CALM else -1)
+            heard = ep.phase == "kris" and not moscow_waits(ep, world.time) and leaning(ep, day_began(ep, world.time)) == (1 if what == CALM else -1)
             a.queue.append(TaskReply(text + (RADIO if heard else "")))
 
     def weigh(self, world: World, what: str, here: bool = True) -> None:

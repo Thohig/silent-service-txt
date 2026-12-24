@@ -5,9 +5,8 @@ from __future__ import annotations
 from ...advice import ANY, Level
 from ...broadcasts import broadcasts_for, day_now, first_day
 from ...headquarters import MAX_PER_WINDOW
-from ...krisdagar import moscow
-from ...epok import CRISIS, PEACE
-from ...kennedy import MOSCOW_ANSWERS_S
+from ...krisdagar import moscow, moscow_waits
+from ...epok import PEACE
 from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, SituationReported, TasksOrdered, TransferOrdered,
                       TelegramReceived)
 from ...ownship import ANTENNA_DEPTH
@@ -60,7 +59,7 @@ class ReceptionMixin:
                 or i is not None and self.windows[i] <= self.now + LISTEN_S or self.game.knowledge.hunted(self.now) \
                 or self.game.knowledge.torpedo_alarm(self.now):
             return
-        if self._speech_waits() or self.speech_playing() or epoch.phase == CRISIS and self.now - epoch.phase_t < MOSCOW_ANSWERS_S:
+        if self._speech_waits() or self.speech_playing() or moscow_waits(epoch, self.now):
             return                              # Kennedy först: Moskva svarar dagen därpå (KT1)
         if moscow(epoch, self.now)[0].sv != self.news_heard:
             self._broadcast()

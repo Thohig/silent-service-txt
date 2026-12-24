@@ -112,13 +112,13 @@ def test_a_captain_who_reports_over_and_over_does_not_make_the_staff_repeat_itse
     """Granskningen: slagen växlade med vilken kontakt som prövades först, så var och en av rapporterna var något nytt."""
     w, games, th, (a, b, c) = _room()
     _full(w, b, 1, (20.0, 20.0, "transport"))
-    _full(w, a, 1, (20.0, 20.0, "jagare"), (21.0, 20.0, "tanker"))
+    _full(w, a, 1, (20.0, 20.0, "jagare"), (21.0, 20.0, "tankfartyg"))
     th._staff(w)
     area = th.picture.areas[0]
     assert area.area.what == ("jagare", "tankfartyg", "transportfartyg")        # allt båtarna rapporterat därifrån
     for n in range(2, 8):
         w.time += 300
-        _full(w, a, n, *((20.0, 20.0, "jagare"), (21.0, 20.0, "tanker"))[::1 if n % 2 else -1][:1 + n % 2])
+        _full(w, a, n, *((20.0, 20.0, "jagare"), (21.0, 20.0, "tankfartyg"))[::1 if n % 2 else -1][:1 + n % 2])
         th._staff(w)
     assert len(th.picture.areas) == 1 and area.version == 1
     assert area.area.t == w.time and area.area.boats == 2

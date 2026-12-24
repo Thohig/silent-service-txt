@@ -139,6 +139,12 @@ def day_began(epoch: Epoch, now: int) -> int:
     return max([epoch.phase_t, *(t for d in DAYS if (t := d.w - epoch.base_s) <= now)])
 
 
+def moscow_waits(epoch: Epoch, now: int) -> bool:
+    """Har Kennedy nyss talat? Moskva svarar först dagen därpå (KT1), och nämner inget om krisen dessförinnan."""
+    from .epok import CRISIS
+    return epoch.phase == CRISIS and now - epoch.phase_t < MOSCOW_ANSWERS_S
+
+
 def moscow(epoch: Epoch, now: int) -> list[Broadcast]:
     """Sändningarna nu, efter världens läge och dag. I krisen och kriget byter de efter världstiden, i alla haven på en gång."""
     from .epok import AGREEMENT, CRISIS, WAR
@@ -147,7 +153,7 @@ def moscow(epoch: Epoch, now: int) -> list[Broadcast]:
         return list(AGREEMENT_BROADCASTS)
     if epoch.phase == WAR:              # krigets egna dagar, räknade från utbrottet: först tiger Moskva
         return broadcasts_for(28 + max(0, _utc_day(epoch.base_s + now) - _utc_day(epoch.base_s + epoch.phase_t)))
-    if epoch.phase == CRISIS and now - epoch.phase_t < MOSCOW_ANSWERS_S:       # talet nyss: Moskva svarar dagen därpå (KT1)
+    if moscow_waits(epoch, now):
         return broadcasts_for(21)
     if epoch.phase == CRISIS:
         day = next((d.day for d in reversed(DAYS) if d.w <= epoch.base_s + now), 22)

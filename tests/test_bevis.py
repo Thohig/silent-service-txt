@@ -4,6 +4,7 @@ import json
 from server.varldslaget import DEEDS_KEPT, PROOFS_KEPT, WorldState
 from server.omrade import WORLD_AREAS
 from sim import foljder
+from sim.kennedy import MOSCOW_ANSWERS_S
 from sim.area import EVIDENCE_EASE, FAR_CAP, Readiness
 from sim.bevis import CALM, EVERY_S, EVIDENCE, FOLLOW_UP, SHARP, broadcast
 from sim.epok import CRISIS, CRISIS_W, INCIDENT_GAP_S, PEACE, WAR
@@ -165,6 +166,7 @@ def test_calming_proofs_in_peace_never_bring_the_war_nearer(tmp_path):
 def test_radio_moscow_mentions_two_proofs_the_same_day_and_never_one():
     w, games, th, (a, b, c) = _room()
     _crisis(w, th)
+    w.time += MOSCOW_ANSWERS_S
     ordinary = moscow(w.epoch, w.time)
     _proof(w, th, a, 1)
     assert moscow(w.epoch, w.time) == ordinary
@@ -176,6 +178,17 @@ def test_radio_moscow_mentions_two_proofs_the_same_day_and_never_one():
     assert "TASS" in moscow(w.epoch, w.time)[0].sv
     w.time += 2 * 86400
     assert broadcast(w.epoch, day_began(w.epoch, w.time)) is None
+
+
+def test_the_staff_does_not_point_to_moscow_before_moscow_has_answered_kennedy():
+    """Hopslagningen av RA4 och KT1: första timmen efter talet säger Moskva inget om krisen."""
+    w, games, th, (a, b, c) = _room()
+    _crisis(w, th)
+    ordinary = moscow(w.epoch, w.time)
+    _proof(w, th, a, 1)
+    _proof(w, th, b, 1)
+    assert moscow(w.epoch, w.time) == ordinary
+    assert not any("LYSSNA PÅ RADIO MOSKVA" in getattr(i, "text", "") for x in (a, b) for i in th.assignment(x).queue)
 
 
 def _ship_photo(w, boat, ship="M1"):
@@ -205,6 +218,7 @@ def test_radio_moscow_does_not_swing_with_every_proof_and_the_staff_does_not_pro
     """Granskningen: inslaget föll bort och kom tillbaka när bevisen vägde jämnt, och radiomannen läste det varje gång."""
     w, games, th, (a, b, c) = _room()
     _crisis(w, th)
+    w.time += MOSCOW_ANSWERS_S
     first = []
     for what in (CALM, CALM, *(SHARP, CALM) * 6):
         w.time += 60
