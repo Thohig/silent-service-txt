@@ -90,6 +90,13 @@ missing one of the staff's boats takes the other part, and if the other captain 
 Norwegian Sea you can also train against each other: the torpedo room loads practice torpedoes, and one that passes under the
 other's hull decides the exercise without harm.
 
+**Signals:** you reach another captain in the same sea with ready-made signals, never free text: `signal B-59 behöver hjälp` (need help;
+also hunted, coming to you, convoy in sight, attacking, keep clear, done, thanks). By radio it is an ordinary transmission the enemy can
+take a bearing on, passed on by the staff at the other's next radio window, at most one every ten minutes to the same boat. If you meet on
+the surface there is the signal lamp: `signalera S-3` gives you each other's names, and signals then arrive in seconds. At night an enemy
+may see the blinking. `signal B-59 av` turns off the signals from a boat. The buttons are in the radio room and on the contact. If a target
+may be one of ours the plot says so, and the torpedo room asks before the shot.
+
 If someone spoils a sea for the others and at least three captains are there, one of you can radio the staff
 (`begär omplacering B-130`). The staff asks the others (`staben ja`, `staben nej`), and with enough support that boat is sent
 to another sea and its captain has to wait an hour before returning.

@@ -49,6 +49,7 @@ from .entities import Emission, Transient, Vessel
 from .environment import MOON_SIL_DEG, MOON_SIL_LIGHT, radar_clutter_f, sea_ping_loss_db
 from .geo import angle_diff, bearing_to, distance, norm360
 from .seabed import bottom_clutter, shallow_reverb
+from .signaler import LAMP_SEEN_NM
 from .weapons import Decoy, Torpedo, drop_charges, fire_guns
 from .weather import RAIN_RADAR_F
 
@@ -441,6 +442,10 @@ class DestroyerAI:
             if em.kind == "radar" and r < 25:
                 self._datum_from_bearing(world, em.x, em.y, 0.3, depth_guess=15.0)
                 self._noted(world, em.source_id, "radar")
+            elif em.kind == "lamp" and r < LAMP_SEEN_NM and not world.env.light(world.time).daylight and world.env.fog_vis() is None \
+                    and not world.land_between(s.x, s.y, em.x, em.y):       # vår signallampa på natten (KM3b): blinket syns långt
+                self._datum_from_bearing(world, em.x, em.y, 0.3, depth_guess=5.0)
+                self._noted(world, em.source_id, "signallampa")
             elif em.kind == "hf" and r < 200:
                 # pejlnätet: en kort sändning hinner de inte pejla, en lång pejlas skarpare
                 if self.rng.random() >= df_probability(em.duration):

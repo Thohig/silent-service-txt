@@ -82,6 +82,7 @@ from .radiogram import RadioMessage
 from .medbatar import SILENT_WINDOWS, WAYS as STAFF_WAYS, beside, draws_hunters, give_way, is_staff, players
 from .reports import Quality
 from .samarbete import COOP_KINDS, CoopAsk, Pair
+from .signaler import SignalItem
 from .ship import ShipState
 from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
@@ -470,6 +471,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
     trader_n: int = 0
     pairs: list[Pair] = field(default_factory=list)     # de gemensamma uppdragen (KM2, `samarbete.py`)
     _coop_read: int = 0                         # så många svar på dem har staben läst
+    _signals_read: int = 0                      # så många av kaptenernas signaler (KM3) har staben läst
     _task_asked_n: int = 0                      # så många begäran om uppdrag har staben läst
 
     @property
@@ -1357,6 +1359,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         relay = self._relay(world, friends)
         self._read_requests(world)
         self._read_task_requests(world)
+        self._read_signals(world)
         if world.epoch is not None:
             self._missing_comrades(world)
             self._coop_step(world)
@@ -1572,6 +1575,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             return RadioMessage(item.text)
         if isinstance(item, CoopAsk):
             return self._ask_message(world, boat, item)
+        if isinstance(item, SignalItem):
+            return self._signal_message(world, boat, a, item)
         if isinstance(item, FriendlySub):
             return self._friendly_message(world, boat, a, item)
         if isinstance(item, FriendlyBoat):
@@ -1736,7 +1741,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
                 continue
             out.append(m)
             if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, FriendlyBoat, StaffBoats, FriendReport, HeldNews,
-                                 CrisisNews, AreaReply, TaskReply, ElsewhereNews)) \
+                                 CrisisNews, AreaReply, TaskReply, ElsewhereNews, SignalItem)) \
                     or item == PATROL:
                 pass
             elif isinstance(item, CoopAsk):

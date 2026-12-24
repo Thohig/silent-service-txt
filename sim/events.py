@@ -178,6 +178,7 @@ class ClassificationChanged(Event):
     designation: str
     classification: str
     quality: Quality
+    name: str = ""              # en av våra båtar, med namnet signallampan gett (KM3b)
 
 
 @dataclass(frozen=True)

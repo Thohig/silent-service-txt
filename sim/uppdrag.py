@@ -47,6 +47,7 @@ from .medbatar import POST_FAR_NM, WAYS as STAFF_WAYS, far_off, give_way, is_sta
 from .norska import NORSKA_KINDS, NorskaMixin
 from .radiogram import RadioMessage, second_place
 from .samarbete import COOP_KINDS, CoopMixin
+from .signaler import SignalsMixin
 from .seabed import light_visible
 from .ship import ShipState
 from .theatre import STEP_S, Task, _compass
@@ -134,7 +135,7 @@ class TaskReply:
     urgent: bool = False            # genast på långvåg (`WorldTheatre.urgent`): båten ska inte skjuta vidare i en övning som är slut
 
 
-class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin):
+class TaskingMixin(IceTaskMixin, NorskaMixin, CoopMixin, SignalsMixin):
     """Uppdragen, som `campaign.WorldTheatre` ärver."""
 
     # ------------------------------------------------------------------ fördelningen

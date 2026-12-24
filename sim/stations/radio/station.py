@@ -13,6 +13,7 @@ from ...events import (Boarded, ContactSunk, Handover, InterceptHeard, NuclearOr
 from ...icemap import thickness_words
 from ...fmt import duration
 from ...overfart import AREA_NAMES, AREA_WORDS
+from ...signaler import SPEC as SIGNAL_SPEC, SendSignal
 from ...orders import DESIG, CommandSpec, Order, desig
 from ...overview import Line
 from ...reports import Quality
@@ -33,6 +34,7 @@ from . import cabin
 from .reception import ReceptionMixin
 from .moves import MovesMixin
 from .coop import CoopMixin
+from .signals import RadioSignalsMixin
 from .sending import SendingMixin
 
 
@@ -42,7 +44,7 @@ def _task_word(text: str | None) -> str | None:
     return word if word == "" or word in TASK_WORDS else None
 
 
-class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, Station):
+class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, RadioSignalsMixin, Station):
     REACHES_WORLD = True        # sändningar (pejlbara emissioner), stabens meddelanden och krigsskådeplatsen
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
@@ -66,6 +68,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, Station)
         CommandSpec(r"sänd rapport|sand rapport|rapportera|sänd", lambda m: SendReport(), "sänd rapport"),
         CommandSpec(r"(?:begär|begar) (?:omplacering|omplacera)(?: av)?(?: [bk]?[- ]?(\d+))?",
                     lambda m: RequestMove(f"B-{int(m[1])}" if m[1] else None), "begär omplacering B-130 (i världen)"),
+        SIGNAL_SPEC,
         CommandSpec(r"staben (ja|nej)", lambda m: StaffAnswer(m[1] == "ja"), "staben ja, staben nej (stabens fråga)"),
         CommandSpec(r"(?:begär|begar) (?:nytt |ett )?uppdrag(?: (.+))?", lambda m: RequestTask(_task_word(m[1])),
                     "begär uppdrag, begär uppdrag spaning (ensam i havet, i världen)"),
@@ -169,6 +172,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, Station)
 
     def on_order(self, order: Order) -> None:
         match order:
+            case SendSignal():
+                self._signal(order)
             case RequestMove():
                 self._request_move(order.boat)
             case StaffAnswer():
@@ -354,7 +359,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, Station)
 
     def overview_items(self) -> list:
         """Sambandet under UPPDRAG i översikten: öppet nu (och till när), annars nästa tillfälle; och stabens fråga (A4)."""
-        return self._window_items() + self._coop_items() + self._move_items()
+        return self._window_items() + self._coop_items() + self._signal_items() + self._move_items()
 
     def _window_items(self) -> list:
         i = self.window_pending()
@@ -690,12 +695,15 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, Station)
                     w.mission.setdefault("task_requests", []).append({"boat": self.own.id, "t": self.now, "want": r.task})
                     self._reply_t = self.now + REPLY_S
                 self._reported_t = self.moscow_t = self.now         # kvitterad
+                if r.signal is not None:            # staben för den vidare (`signaler.SignalsMixin`)
+                    w.mission.setdefault("signals", []).append({"from": self.own.id, "to": r.signal[0], "what": r.signal[1], "t": self.now,
+                                                               "pos": list(r.position)})
                 if r.move is not None:              # stabens sak är serverns (`server/omplacering.py`)
                     self._move, self._move_sent = None, r.move
                 answers = awaits_answer(self.game.knowledge.order_tasks, r.contacts)
                 if answers:                         # duellerna (9.6): staben säger genast om det var den
                     self._reply_t = self.now + REPLY_S
-                if r.kind not in ("short", "area", "move", "task"):
+                if r.kind not in ("short", "area", "move", "task", "signal"):
                     self._task_reported_t = self.now
                 self.sent.append(r)
                 self.say("radio.sent", {"contacts": len(r.contacts), "telegram": r.number,

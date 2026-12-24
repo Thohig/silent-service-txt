@@ -14,7 +14,8 @@ from ...geo import distance
 from ...knowledge import foreign_submarine
 from ...reports import Quality
 from ...weapons import TORPEDO_TYPES
-from .common import OWN_BOAT_NM, RELOAD_QUIET_S, RELOAD_S
+from ...knowledge import OWN_BOAT_NM
+from .common import RELOAD_QUIET_S, RELOAD_S
 
 DRILL = "övning"
 RAW = "53-61"                   # torpeden som får övningsspets

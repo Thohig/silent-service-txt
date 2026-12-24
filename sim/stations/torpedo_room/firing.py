@@ -12,7 +12,7 @@ from ...sonar_view import bearing_drift
 from ...war import ATTACK_WINDOW_S, assess
 from ...weapons import ARM_DISTANCE_NM, TORPEDO_TYPES, launch_torpedo
 from .common import (
-    ASPECT_MAX_SIGMA, ASPECT_MIN_KN, CONFIRM_S, OWN_BOAT_NM, HUNTING_RUN_S, LONG_RUN_S, LOST_CONE_DEG, LOST_LANE_S,
+    ASPECT_MAX_SIGMA, ASPECT_MIN_KN, CONFIRM_S, HUNTING_RUN_S, LONG_RUN_S, LOST_CONE_DEG, LOST_LANE_S,
     NARROW_DEG, FireSalvo, FireTube,
     MAX_LAUNCH_DEPTH, MAX_LAUNCH_PITCH, MAX_LAUNCH_SPEED, NEUTRAL_CONE_DEG, NEUTRAL_LANE_NM, NEUTRAL_STEP_S, N_TUBES,
     RIVAL_NM, Running, SALVO_GAP_MAX_NM, SALVO_GAP_NM, SEEKER_LANE_NM,
@@ -370,20 +370,7 @@ class FiringMixin:
         if "sovjetisk" in c and ("ubåt" in c or "undervattens" in c):
             return self.confirm_once(f"own_boat{designation}", "torp.own_class",
                                      {"designation": designation, "classification": c})
-        if tr.friendly or not k.friendly_boats:
-            return False
-        if not ("ubåt" in c or "undervattens" in c or tr.class_quality < Quality.OSAKER):
-            return False                # ett ytfartyg är ingen av våra båtar
-        sol = tr.solution
-        if sol is not None and sol.quality >= Quality.OSAKER:
-            dt = (self.now - sol.t) / 3600.0
-            name = k.friendly_boat_near(self.now, OWN_BOAT_NM, point=(sol.x + sol.state[2] * dt,
-                                                                      sol.y + sol.state[3] * dt))
-        elif tr.last_bearing is not None:
-            ex, ey = self.game.own_position_estimate()
-            name = k.friendly_boat_near(self.now, OWN_BOAT_NM, ray=(ex, ey, tr.last_bearing))
-        else:
-            name = None
+        name = k.maybe_comrade(tr, self.now, self.game.own_position_estimate())
         if name is None:
             return False
         return self.confirm_once(f"own_boat{designation}", "torp.own_boat", {"name": name, "designation": designation})
