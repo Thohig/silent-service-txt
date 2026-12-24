@@ -181,3 +181,32 @@ def test_a_lost_boat_is_only_away_until_the_staff_misses_it():
     w.time += SILENT_S
     th._note_deeds(w)                                       # staben saknar den nu, och säger det
     assert seen() == "slut"
+
+
+# ------------------------------------------------------------------ L12: en full disk stänger inte havet när världen börjar om
+@pytest.mark.parametrize("what", ["save", "end_epoch"])
+def test_a_full_disk_does_not_stop_the_world_from_starting_over(tmp_path, monkeypatch, what):
+    import errno
+
+    from server import omrade
+    from server.sparande import Store
+    from server.spelare import new_key
+    path = omrade.area_path(tmp_path, "karibien")
+    a = omrade.Area("karibien", path, seed=3, now=0.0)
+    a.enter(1, new_key())
+    a.room.games[0].world.end("epoch_over")
+    a.frame(1.0)
+    a.save()
+    a.ended_t -= omrade.RESTART_AFTER_S
+
+    def full(*_a, **_k):
+        raise OSError(errno.ENOSPC, "No space left on device")
+    with monkeypatch.context() as m:
+        m.setattr(Store, what, full)
+        assert (1, "e", omrade.SEA_OVER) in a.frame(2.0)        # kaptenen får slutraden, och klockan går
+        assert a.epoch == 2 and a.why == "krigsslut" and a.room.games[0].world.outcome is None
+        a.frame(3.0)
+    a.enter(2, new_key())
+    a.save()                                                    # disken går att skriva igen
+    b = omrade.Area("karibien", path, seed=9, now=0.0)
+    assert b.epoch == 2 and b.room.seed == a.room.seed

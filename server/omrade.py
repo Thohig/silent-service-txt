@@ -777,9 +777,12 @@ class Area:
         bara området det."""
         if self.world is None or epoch >= self.world["nummer"]:
             former = {**former, **{o: why for o in owners if o}}
-        where = self.store.end_epoch(epoch)
-        self._fall = None
-        self.store.write_fall(None)
+        where, self._fall = None, None
+        try:
+            where = self.store.end_epoch(epoch)
+            self.store.write_fall(None)
+        except OSError as e:                        # den gamla filen ligger kvar tills det nya havet sparas över den
+            print(f"{self.key}: kunde inte arkivera epok {epoch}: {type(e).__name__}: {e}", file=sys.stderr)
         print(f"{self.key}: epok {epoch} slut ({why}){f', arkiverad i {where}' if where else ''}", file=sys.stderr)
         room = self._build(seed)
         self.epoch = epoch + 1 if self.world is None else self.world["nummer"]
@@ -930,7 +933,10 @@ class Area:
             self._log_out(c, seat, "epok")
         self.conns.clear()
         self.addrs.clear()
-        self.save()
+        try:
+            self.save()
+        except OSError as e:                        # en full disk (L12): världen börjar om ändå, och den senaste filen är arkivets
+            print(f"{self.key}: kunde inte spara den gamla världen: {type(e).__name__}: {e}", file=sys.stderr)
         cap = self.room.world_cap
         seed = random.Random(f"{self.room.seed}:epok{self.epoch}").randrange(1_000_000)
         world = self.room.games[0].world
