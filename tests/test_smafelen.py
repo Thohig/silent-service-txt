@@ -319,3 +319,20 @@ def test_the_radio_says_why_it_takes_back_the_speed_sonar_asked_for():
     r = next(r for r in said if r.type == "radio.cable.fast")
     assert r.data["change"]["why"] == "window"
     assert r.text.startswith("Kapten, radio. Sambandstiden är öppen. Flytkabeln") and "lyssnandet" not in r.text
+
+
+def test_down_for_the_radar_and_down_for_the_aircraft_are_not_nagged_in_turn():
+    """Björnöpasset i kris, slump: "djup 60" fyra gånger på elva minuter, flyget och fartygsradarn i tur och ordning."""
+    from sim.stations.officer import OfficerStation
+    g = _game()
+    st, off, said = g.boat.state, g.station(OfficerStation), []
+    st.depth = st.ordered_depth = 0.0
+    off.say = lambda type_, data=None, **k: said.append((g.now, data["why"])) if type_ == "off.suggest.down" else None
+    t0 = g.now
+    for t in range(0, 1200, 10):
+        g.world.time = t0 + t
+        if not off._down_said("down_air", "down_esm"):
+            off.suggest("down_air", "off.suggest.down", {"why": "air"}, order="djup 60", cooldown=120, alarm=True, alarm_backoff=True)
+        if t >= 560 and not off._down_said("down_esm", "down_air"):
+            off.suggest("down_esm", "off.suggest.down", {"why": "esm"}, order="djup 60", cooldown=300, alarm=True, alarm_backoff=True)
+    assert [w for _, w in said] == ["air", "air", "esm"]            # det nya skälet kommer fram, en gång
