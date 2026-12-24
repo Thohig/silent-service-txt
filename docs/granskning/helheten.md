@@ -6,9 +6,10 @@ från ett arbetsträd med main: `cd <main>; K114_KOD=$PWD .venv/bin/python <den 
 annat står. "Vilande" betyder att följden är bevisad med ett planterat fel, men att inget riktigt fel som utlöser den hittades.
 
 ## Kort
-- **Ingen order fäller ett hav.** Det som kan stänga eller stanna havet för alla i dag är en klient som inte tar emot (S1). S2–S4 gör
+- **Ingen order fäller ett hav.** Det som kan stänga eller stanna havet för alla i dag är en klient som inte tar emot (S1), och i
+  ett hav som gått flera dygn sparandet (S10). S2–S4 gör
   ett annat fel värre än det behöver bli: rätta dem innan nästa hittas av spelarna.
-- **Till utläggning 8, i den här ordningen:** S1, S2 och S4 (dörren), S9 (sidan om vad vi sparar), S5, S6, S7, S8. Små och billiga: L2, L4 och
+- **Till utläggning 8, i den här ordningen:** S1, S2 och S4 (dörren), S9 (sidan om vad vi sparar), S5, S6, S7, S8 och gallringen i S10. Små och billiga: L2, L4 och
   nekad lagring i L9. Resten kan vänta till utläggning 9.
 - **Epoken går runt** båda vägarna, med omstarter mitt i, till en ny värld.
 
@@ -53,6 +54,20 @@ annat står. "Vilande" betyder att följden är bevisad med ett planterat fel, m
 - **Rättelse:** svara ur läget bredvid filen (`owners`) när `alive` är falskt, ett lås per hav i stället för ett för alla, och döda och
   öppna om en process som inte hörts på en minut.
 - **Utläggning 8:** ja, minst det sista ledet.
+
+### S10. Havet står still medan det sparas, längre för varje dygn (stort i ett hav som gått länge)
+- **Spelaren märker:** i `tid 10` fryser havet och skärmen omkring 5 s var 35:e sekund på dygn 4,5, för alla i havet, och order som skrivs
+  då väntar. I enkel takt sker det var femte minut. Ett nytt hav sparar på en tiondels sekund.
+- **Återskapa:** `langt_hav.py hav=karibien dygn=4.6 rad=43200` ger filen (ungefär en timme), sedan `spartid.py fil=<filen> omrade=karibien
+  process=80`: tystnader på 5,3 och 4,5 s i områdets egen process. Utan `process`: 3,2–5,3 s per sparning, sex gånger. I det långa provet växte
+  tiden i alla tre haven: karibien 0,1 ⇒ 7,4 s (dygn 6, tre prov på maskinen samtidigt), clyde 0,05 ⇒ 3,7 s (dygn 3,5), nord3 0,3 ⇒ 2,4 s (dygn 6,5).
+- **Orsak, två delar:** `Area.save` körs rakt i klockan (`server/omrade.py`, `clock` i `_run`), så ingenting annat går under tiden. Och
+  filen växer för att `ContactTrack.prune` (`sim/knowledge.py:171`) bara anropas när spåret får en ny bäring (`:687`): ett tappat spår
+  behåller sin sista timme för alltid. Av 30 MB text var 18 MB sådana bäringar (55 600 i 304 spår).
+- **Rättelse:** gallra också de tappade spåren, till exempel när plottet räknar om. Med `spartid.py … gallra=1` försvann 50 300 bäringar, texten blev
+  12 MB och sparandet 1,6–2,3 s. Resten är jämnt fördelat; näst störst är profilens och sonarvyns gamla pingar (`HeardEvent`, `HeardMark`, 4 MB).
+  Därefter kan kodningen delas upp på flera varv av klockan, men då måste havet stå still eller kopieras under tiden.
+- **Utläggning 8:** gallringen, ja: liten, men den rör `sim/` och behöver fingeravtrycket. Att dela upp sparandet: utläggning 9.
 
 ### L1. Tappat nät i ett fullt hav: ut till menyn i stället för tillbaka till båten (litet)
 - **Spelaren märker:** alla åtta är inne, en byter nät. Klienten går in igen, får "området är fullt" och ger upp, fast båten är hans.
@@ -228,9 +243,13 @@ Rättelse: gissa bara på rader med få ord och tecken.
    ljust och mörkt: inga konsolfel och ingen sidledes överrinning. 2 400 sändningar i följd: minnet planar ut.
 7. **Gränserna.** Många anslutningar, stora och trasiga meddelanden, fält av fel sort i första meddelandet (190 stycken), trasig http: alla
    nekades eller stängdes, och serverns logg fick inga undantag. Det som tog sig igenom är S1 och L14.
-8. **Ett hav hela epoken i ett svep** (`langt_hav.py`): mäts när det här skrivs; siffrorna kommer.
+8. **Ett hav hela epoken i ett svep** (`langt_hav.py`, två kaptener och en medbåt, ingen omstart): karibien och nord3 till dygn 7,5, clyde till 3,5. Klockan
+   föll aldrig. Minnet växer jämnt utan att skena: karibien 70 ⇒ 189 MB, nord3 72 ⇒ 123, clyde 120 ⇒ 261. Tiden per spelsekund följer antalet
+   båtar och inte havets ålder (karibien 8–14 ms, nord3 2–3, clyde 15–46). Sändningarna ligger still kring 1 kB (clyde 1–3) per spelsekund
+   och kapten. Sparfilen växer till 7,6 MB i karibien och 5,8 i nord3; det är tiden att spara den som blir ett fel (S10).
 
 ## Vad som inte är prövat
+- **Clyde efter dygn 3,5 i ett svep.** Provet stoppades: det går långsamt med fyra båtar och hade tagit timmar till. Norska havet är inte mätt så.
 - **S1 bakom den riktiga serverns proxy.** Den har egna buffertar, så stillestånden kan bli kortare eller komma senare där.
 - **Firefox och WebKit** finns inte på maskinen. Telefonen är emulerad i Chromium: tangentbordet, ljudet och ett riktigt nätbyte är inte provade.
 - **Epoken utan genvägar.** Avtalskörningen började på dygn 6,3 och krigen på dygn 0,9 och 1,2, kriget varade ett dygn i stället för sju,
