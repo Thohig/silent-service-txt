@@ -104,6 +104,19 @@ def test_another_boat_is_sent_and_the_reporter_is_told(what, phase, staff):
     assert th.assignment(g.boat).task is None                # den som rapporterade får inget nytt av det
 
 
+@pytest.mark.parametrize("key,nm", [("karibien", 14.0), ("clyde", 8.0), ("norska", 14.0), ("nord3", 10.0)])
+def test_a_medbat_is_sent_in_every_sea(key, nm):
+    """En ensam kapten i vart och ett av världens hav: medbåten skickas, och kaptenen får veta det."""
+    ice = key == "nord3"
+    sea, games, th, at, r = _on("atomdriven ubåt, amerikansk" if ice else "transportfartyg, amerikansk", key=key, staff=True, nm=nm)
+    w, (g, o) = sea.world, games[:2]
+    assert foljder.taken(w, g.boat.id, r.number) == "skickad"
+    assert th.assignment(o.boat).task.kind == (POST if ice else "spaning")
+    mine = _urgent(th, w, g)
+    assert any(boat_name(o.boat.id) in m.text and "HAR FÅTT ORDER ATT" in m.text for m in mine)
+    _english(mine)
+
+
 def test_the_order_says_only_what_was_reported():
     """Är rapporten fel blir följden också fel: ordern bär rapportens läge, kurs och fart, inte ett verkligt fartygs."""
     sea, games, th, at, r = _on()
