@@ -7,12 +7,12 @@ Användning (från repots rot):
     uv run python kalibrering/matning_ci.py sändningar [samma argument]     # i Actions, ett frö per jobb
 
 Havet som på servern med en kapten (`varld.epoch_game`), en ja-bot. `sällan`: bara det besättningen föreslår (den vanliga kaptenen).
-`ofta`: en kort rapport var 45:e minut, och ja till rådet att lämna platsen. `platsen`: lika många sändningar, hela rapporten tre
-gånger med 15 minuter emellan, utan att flytta sig, och sedan bort. Ingen sänder medan fienden har båten; radiomannens fråga får ja.
+`ofta`: en kort rapport var 45:e minut, och ja till rådet att lämna platsen. `platsen`: hela rapporten lika ofta, men han ligger kvar
+och säger nej till allt som flyttar båten tills fienden har henne. Ingen sänder medan fienden har båten; radiomannens fråga får ja.
 `fiende=före`: pejlplatsen räknas aldrig (`WorldTheatre._spot`), som före RA5; samma frön, så spelen är lika fram till den första.
 
 Kolumnerna: förlorade, sändningar och pejlade per spel, tydliga platser (`war_spots`), jaktgrupper (under isen ubåtens sökningar),
-`kom`: gånger en jagare (under isen en amerikansk ubåt) som inte varit inom `NEAR_NM` på en kvart kommer dit, minuterna de är där,
+`kom`: gånger en jagare (under isen en amerikansk ubåt) som inte varit inom `NEAR_NM` på en kvart kommer dit, minuterna de är där, `ute`: minuterna en grupp (under isen en ubåt) söker,
 andelen av tiden de har båten, jakter med anfall, och radions varningar (frågor och ord i råden) och förklaringar."""
 import os
 
@@ -37,7 +37,7 @@ from sim.geo import distance  # noqa: E402
 
 SEAS, PHASES = ("karibien", "clyde", "nord3", "norska"), ("fred", "kris", "krig")
 CAPTAINS, ENEMIES = ("sällan", "ofta", "platsen"), ("före", "efter")
-FIRST_S, EVERY_S, BURST, BURST_S = 30 * 60, 45 * 60, 3, 15 * 60
+FIRST_S, EVERY_S = 30 * 60, 45 * 60
 NEAR_NM, GONE_S = 5.0, 15 * 60
 SPOT = campaign.WorldTheatre._spot
 
@@ -47,7 +47,7 @@ class Sender(Captain):
 
     def __init__(self, how: str):
         super().__init__("ja")
-        self.how, self.next_t, self.left, self.up = how, FIRST_S, BURST, False
+        self.how, self.next_t, self.sent = how, FIRST_S, False
 
     def step(self, g) -> None:
         t = g.now - self.start
@@ -55,10 +55,10 @@ class Sender(Captain):
             g.command("ja")                         # sänd ändå
             return
         sug = g.active_suggestion()
-        if self.how == "platsen" and 0 < self.left < BURST and self.due and g.now >= self.due[0] and sug and \
-                sug[0].startswith(("djup", "fart")) and not g.knowledge.hunted(g.now):
+        if self.how == "platsen" and self.sent and self.due and g.now >= self.due[0] and sug and \
+                sug[0].startswith(("djup", "fart", "kurs", "turbin")) and not g.knowledge.hunted(g.now):
             self.due.pop(0)
-            g.command("nej")                        # stannar till den sista är sänd
+            g.command("nej")                        # ligger kvar
             return
         super().step(g)
         if self.how == "sällan" or t < self.next_t or t % 30:
@@ -73,15 +73,9 @@ class Sender(Captain):
         if g.boat.sys.transmit_until <= g.now and g.active_question() is None:
             self.next_t = t + 300                   # nekad (is ovanför): försök igen
             return
-        if self.how == "ofta":
-            self.next_t = t + EVERY_S
-            return
-        self.left -= 1
-        if self.left:
-            self.next_t = t + BURST_S
-            g.command("fart 3")
-        else:
-            self.next_t, self.left = t + BURST * EVERY_S - (BURST - 1) * BURST_S, BURST
+        self.sent, self.next_t = True, t + EVERY_S
+        if self.how == "platsen":
+            g.command("fart 2")
 
 
 class Near:
@@ -89,7 +83,7 @@ class Near:
 
     def __init__(self) -> None:
         self.last: dict[str, int] = {}
-        self.came = self.minutes = self.has = self.n = 0
+        self.came = self.minutes = self.has = self.out = self.n = 0
 
     def sample(self, g) -> None:
         o, now = g.boat.state, g.now
@@ -103,6 +97,8 @@ class Near:
             self.minutes += 1
             self.last = {v: now for v in near}
         self.n += 1
+        th = g.scenario.theatre
+        self.out += bool(th.sub_searches) or any(not h.leaving for h in th.hunters)
         self.has += g.knowledge.hunted(now)
 
 
@@ -135,13 +131,13 @@ def run(job) -> dict:
     chases = hunts.finish(g.now - cap.start, lost)
     return {"sea": sea, "phase": phase, "captain": captain, "enemy": enemy, "seed": seed, "lost": lost, "min": near.n,
             "sent": m.get("reports_sent", 0), "df": m.get("war_df", 0), "spots": m.get("war_spots", 0),
-            "hunts": g.scenario.theatre._hunter_n + m.get("war_sub_search", 0), "came": near.came, "near": near.minutes,
+            "hunts": g.scenario.theatre._hunter_n + m.get("war_sub_search", 0), "came": near.came, "near": near.minutes, "out": near.out,
             "has": near.has, "chases": len(chases), "warned": said["warn"], "told": said["came"]}
 
 
 def table(rows: list[dict]) -> str:
     out = [f"{'hav':9}{'skede':6}{'kapten':9}{'fiende':7}{'frön':>5}{'förl':>6}{'sänt':>6}{'pejl':>6}{'plats':>6}{'grupp':>6}{'kom':>6}"
-           f"{'min':>6}{'har %':>7}{'anfall':>7}{'varn':>6}{'förkl':>6}"]
+           f"{'min':>6}{'ute':>6}{'har %':>7}{'anfall':>7}{'varn':>6}{'förkl':>6}"]
 
     def line(name: tuple, rs: list[dict]) -> str:
         n = len(rs)
@@ -149,7 +145,7 @@ def table(rows: list[dict]) -> str:
         def mean(k: str) -> float:
             return sum(r[k] for r in rs) / n
         return (f"{name[0]:9}{name[1]:6}{name[2]:9}{name[3]:7}{n:5d}{sum(r['lost'] for r in rs):6d}{mean('sent'):6.1f}{mean('df'):6.1f}"
-                f"{mean('spots'):6.1f}{mean('hunts'):6.2f}{mean('came'):6.2f}{mean('near'):6.0f}"
+                f"{mean('spots'):6.1f}{mean('hunts'):6.2f}{mean('came'):6.2f}{mean('near'):6.0f}{mean('out'):6.0f}"
                 f"{100 * sum(r['has'] for r in rs) / max(1, sum(r['min'] for r in rs)):7.1f}{mean('chases'):7.2f}{mean('warned'):6.1f}"
                 f"{mean('told'):6.2f}")
     keys = [(s, p, c, e) for s in SEAS for p in PHASES for c in CAPTAINS for e in ENEMIES]
