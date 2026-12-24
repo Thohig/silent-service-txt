@@ -125,3 +125,29 @@ def test_the_patrol_time_that_ran_out_is_no_way_home():
     for g in games:
         g.tick()
     assert games[0].ending["facit"]["rubrik"] == "Patrulltiden är ute"
+
+
+# ------------------------------------------------------------------ L6: kriget avbryter rundturen och manöverprovet
+@pytest.mark.parametrize("what, over", [("rundtur", "tour.interrupted"), ("manöverprov", "trial.another_time")])
+@pytest.mark.parametrize("news", ["crisis.war", "crisis.relief"])
+def test_the_turning_point_ends_the_tour_and_the_trial(what, over, news):
+    from sim.crew import Role
+    from test_epoken import _sea
+    sea, games, _ = _sea("nord3", boats=2)
+    g = games[0]
+    said = _listen(g, ReportDelivered)
+    g.command(what)
+    for _ in range(20):
+        for x in games:
+            x.tick()
+    assert not any(e.report.type == over for e in said)
+    g.say(Role.XO, news, {}, kind="info")
+    for _ in range(20):
+        for x in games:
+            x.tick()
+    assert any(e.report.type == over for e in said)
+    n = len(said)
+    for _ in range(150):
+        for x in games:
+            x.tick()
+    assert not any(e.report.type.startswith(("tour.", "trial.")) and e.report.type != over for e in said[n:])
