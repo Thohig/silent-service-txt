@@ -240,6 +240,8 @@ ORD: dict[str, str] = med_punkt({
     "ATTACKED",
     "FIENDEN ANFALLER MED SKARPA VAPEN": "THE ENEMY IS ATTACKING WITH LIVE WEAPONS",
     # ------------------------------------------------------------------ sluttexterna
+    "Staben har kallat hem {} och ni har lämnat {} i undervattensläge. Spaningen är slut.":
+        "The staff has recalled {} and you've left {} submerged. The reconnaissance is over.",
     "Staben har kallat hem {} och ni har lämnat {} i undervattensläge oupptäckta. Spaningen är slut.":
         "The staff has recalled {} and you have left {} submerged and undetected. The reconnaissance is over.",
     "Staben har kallat hem {} och ni har lämnat {} i undervattensläge. Patrullen är slut.":

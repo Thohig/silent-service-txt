@@ -16,7 +16,7 @@ class _World:
 
     def __init__(self):
         self.time, self.mission, self.charges, self.transients = 0, {}, [], []
-        self.rng = random.Random(1)
+        self.rng, self.epoch = random.Random(1), None
 
     def emit(self, tr):
         self.transients.append(tr)

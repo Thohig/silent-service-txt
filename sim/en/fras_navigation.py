@@ -364,8 +364,8 @@ PHRASES = {
     "wreck's.",
     "nav.suggest.wreck_settle": lambda d: "Captain, navigator. We're at the wreck. Recommend settling on the bottom "
     "beside it.",
-    "nav.suggest.way": lambda d: "Captain, navigator. We've lifted off the bottom but have no way on. Recommend speed "
-    f"{kn(d['speed'])}.",
+    "nav.suggest.way": lambda d: f"Captain, navigator. {'We' if d.get('halted') else "We've lifted off the bottom but"} have no way on. Recommend "
+    + (f"course {fmt_course(d['course'])} and " if d.get("course") is not None else "") + f"speed {kn(d['speed'])}.",
     "nav.suggest.fix": lambda d: f"Captain, navigator. {_FIX_WHY.get(d.get('must'), '')}The DR is good to {nm(d['sigma'])} miles. Recommend a fix at "
     "periscope depth.",
     "nav.suggest.fix_now": lambda d: f"Captain, we're at periscope depth. The DR is good to {nm(d['sigma'])} miles. "

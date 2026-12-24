@@ -111,6 +111,8 @@ PASSAGE = {
     # passen (V4) och krisen dag för dag (E3)
     "passage.pass_in": _pass_in,
     "passage.passed": _passed,
+    "passage.speed_heard": lambda d: f"Captain, starpom. It was probably our speed they heard: we've been making {d['speed']} knots. "
+    "Slow down, go deep and change course, and they'll lose us.",
     "passage.suggest.quiet": lambda d: "Captain, starpom. Deep and slow through the passage we're hardest to hear. Recommend "
     f"creep motor, depth {d['depth']} meters, speed {d['speed']} knots.",
     "passage.gap": lambda d: f"Captain, navigator. As we're going now, the merchant {d['contact']} is close to us when we cross "

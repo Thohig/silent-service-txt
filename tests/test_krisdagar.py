@@ -192,8 +192,10 @@ def test_the_turning_point_rings_in_the_cabin_also_in_a_pass_and_with_only_dange
             g.tick()
     assert g.time_scale == 60
     g.world.epoch._begin(g.world, g.scenario.theatre, phase, [])
-    for i in range(25):
+    for i in range(100):                    # efter ordern vid inträdet (`passage.ORDERS_S`)
         g.tick()
+        if g.status().phone:
+            break
     assert g.status().phone == "ring" and g.time_scale == 1
 
 

@@ -132,8 +132,9 @@ def _report(d: dict) -> str:
 def _handback(d: dict) -> str:
     out = [f"Captain, starpom. {ru('Komandovanie sdal')}, you have the conn. We're at {_standing(d)}."]
     if d.get("moved_nm"):
-        out.append(f"I've moved the boat {nm(d['moved_nm'])} miles on course {fmt_course(d['moved_course'])}, "
-                   "clear of other ships; the DR has been carried there.")
+        out.append(f"I've {'lifted off the bottom and ' if d.get('moved_lifted') else ''}moved the boat {nm(d['moved_nm'])} miles "
+                   f"on course {fmt_course(d['moved_course'])}, "
+                   f"{'into deeper water' if d.get('moved_why') == 'shoal' else 'clear of other ships'}; the DR has been carried there.")
     if d.get("reasons"):
         out.append(_reasons(d))
     out += situation(d) + _friends(d)

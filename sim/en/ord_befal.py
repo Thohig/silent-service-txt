@@ -215,6 +215,9 @@ ORD: dict[str, str] = {
     "Den andra båten är förlorad med hela besättningen. Övningen avbryts.":
         "The other boat is lost with all hands. The exercise is broken off.",
     "Den andra båtens kapten har avbrutit. {} går hem.": "The other boat's captain has broken off. {} is going home.",
+    "{} är amerikansk, lampan är för våra egna båtar": "{} is American, the lamp is for our own boats",
+    "Staben har kallat hem oss. Direktivet är avslutat, vi håller kursen.":
+        "The staff has recalled us. The directive is ended, we're holding course.",
     "{} har sänkt en egen ubåt. Staben har kallat hem {} till Poljarnyj; befälhavaren ska stå till svars.":
         "{} has sunk one of our own submarines. The staff has called {} home to Polyarny; the commanding officer is to "
         "answer for it.",

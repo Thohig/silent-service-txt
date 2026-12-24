@@ -860,5 +860,8 @@
  ],
  "web/client/src/worker.ts": [
   "import sys; sys.path.insert(0, '/home/pyodide/k114')"
+ ],
+ "server/forbindelse.py": [
+  "{\"liv\": true}"
  ]
 }
