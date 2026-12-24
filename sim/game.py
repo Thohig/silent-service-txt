@@ -48,7 +48,7 @@ from .orders import (HELP_COMMAND, QUIT_COMMAND, SUGGESTION_COMMANDS, TIME_COMMA
                      SetTimeScale, UNREADABLE, Unknown)
 from .ownship import PERISCOPE_DEPTH
 from .periscope import PeriscopePicture
-from .reports import Quality, Report, ReportQueue
+from .reports import Quality, Report, ReportQueue, text_without_orders
 from .scenario import Scenario
 from .sea import Sea
 from .stations import DEFAULT_STATIONS, NavigationStation, PlotTeam, Station
@@ -234,7 +234,9 @@ class Game:
         if self.suggestion is not None:
             order, text, t = self.suggestion
             self.suggestion = (new := self.own_words(order), text.replace(order, new), t)
-        for r in self.queue.queued():
+        # rapporterna i kön, och de som just levererats (texten är färdig)
+        for r in [*self.queue.queued(), *getattr(self, "_due_now", ())]:
+            r.text = text_without_orders(r.__dict__, self.own_words)
             if r.type == "order.did_you_mean":
                 r.data["order"] = self.own_words(r.data["order"])
             for why in r.data.get("reasons", ()):       # starpom i telefonen: "ni beordrade kurs mot …"

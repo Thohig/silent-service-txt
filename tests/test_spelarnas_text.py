@@ -224,6 +224,53 @@ def test_an_older_sea_forgets_the_words_when_it_is_opened(monkeypatch):
     assert WORD not in _text(g.sea.to_state())
 
 
+def _before(monkeypatch):
+    """Spelet som det var före rättelsen: det minns, frågar om och sparar ordern som kaptenen skrev den."""
+    from sim.game import Game
+    from sim.reports import Report
+    monkeypatch.setattr(Game, "own_words", lambda self, text: text)
+    monkeypatch.delattr(Report, "_save_state")
+
+
+def _forgotten(state) -> None:
+    """Ordet är borta ur en sådan fil, både struken (arkivet) och öppnad."""
+    from sim import own_words
+    from sim.game import Game
+    text = json.dumps(state, separators=(",", ":"))
+    out, _ = own_words.strip(text)
+    assert WORD in text.lower() and WORD not in out.lower() and own_words.strip(out) == (out, 0)
+    for s in (json.loads(out), state):
+        g = Game.from_state(s)
+        assert WORD not in _text(g.sea.to_state())
+        said = _run(g, 60)
+        assert WORD not in str(said).lower() and WORD not in _text(g.sea.to_state())
+
+
+@pytest.mark.parametrize("typ", ["order.did_you_mean", "xo.call", "xo.orderly"])
+def test_an_older_sea_saved_the_second_the_report_was_said_loses_the_words(monkeypatch, typ):
+    """Rapporten som just levererats (`Game._due_now`) har sin färdiga text."""
+    from sim.reports import Report
+    from sim.stations.starpom import FirstOfficer
+    g = _patrol()
+    with monkeypatch.context() as m:
+        _before(m)
+        if typ != "order.did_you_mean":
+            call = {"kind": "phone_order", "who": "Sonar", "proposed": "kurs 090", "ordered": f"kurs mot {WORD}", "clock": "19.00"}
+            if typ == "xo.orderly":                                             # samtalet väntar också på svar: en delad dict
+                g.command("starpom har befälet")
+                _run(g, 30)
+                g.station(FirstOfficer).pending = [call]
+            g.queue.submit(Report(g.now + 2, "Starpom", typ, {"reasons": [call]}, role="xo"))
+        else:
+            g.command(f"kurs mott {WORD}")
+        while not any(r.type == typ for r in g.tick()):
+            assert g.now < 60
+        (r,) = [r for r in g._due_now if r.type == typ]
+        assert WORD in r.text.lower()
+        state = json.loads(json.dumps(g.sea.to_state()))
+    _forgotten(state)
+
+
 def test_the_journal_forgets_the_orders_older_than_the_oldest_copy(tmp_path, real):
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=3, now=0.0)

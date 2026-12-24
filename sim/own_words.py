@@ -13,7 +13,7 @@ from functools import lru_cache
 from typing import Any, Callable
 
 from .orders import UNREADABLE, CommandRegistry, Unknown, split_orders
-from .reports import without_quote
+from .reports import text_without_orders, without_quote
 
 # Ett citationstecken efter ett omvänt snedstreck står inne i en sträng: aldrig ett fält
 _FIELD = re.compile(r'(?<!\\)"(suggested_at|phone_orders|question|suggestion|ordered)":'
@@ -93,7 +93,7 @@ def _object(o: dict, clean: Callable[[str], str]) -> dict:
     data = _calls(s["data"], clean)
     if s.get("type") == "order.did_you_mean":
         data = {**data, "order": clean(data["order"])}
-    return {**o, "s": {**s, "data": data}}
+    return {**o, "s": {**s, "data": data, "text": text_without_orders(s, clean)}}
 
 
 def _calls(v: Any, clean: Callable[[str], str]) -> Any:

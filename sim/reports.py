@@ -78,6 +78,23 @@ def without_quote(r: dict[str, Any]) -> dict[str, Any]:
     return {**r, "data": data, "text": r["text"].replace(quote, UNREADABLE) if quote and r["text"] else r["text"]}
 
 
+_PHONE_ORDER = re.compile(r"(?<=Ni beordrade ).*?(?= klockan \d\d.\d\d\. Det beslutet är ert\.)", re.DOTALL)
+
+
+def without_phone_order(text: str, clean: Callable[[str], str]) -> str:
+    """Starpoms ord om en telefonorder ("Ni beordrade … klockan …") med ordern som `clean` ger den."""
+    return _PHONE_ORDER.sub(lambda m: clean(m[0]), text)
+
+
+def text_without_orders(r: dict[str, Any], clean: Callable[[str], str]) -> str:
+    """Den färdiga texten i en rapport som levererades samma sekund som en äldre version sparade havet, med kaptenens order som
+    `clean` ger dem: i "Menade ni …?" och i starpoms samtal (där står ordern i en dict som kan vara delad: den läses ur texten)."""
+    text = r["text"]
+    if text and r["type"] == "order.did_you_mean":
+        return text.replace(order := r["data"]["order"], clean(order))
+    return without_phone_order(text, clean) if text and r["type"].startswith("xo.") else text
+
+
 class ReportFilter(Protocol):
     """Krok: kan ändra, fördröja eller stoppa en rapport (returnera None)."""
 
