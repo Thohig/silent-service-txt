@@ -150,7 +150,8 @@ class CommandSpec:
     regex: re.Pattern = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "regex", re.compile(self.pattern))
+        # ASCII: `\d` är 0–9 och inget annat alfabets siffror ("eld s-٣" gick igenom, och `int` kastade); dem förstår besättningen inte
+        object.__setattr__(self, "regex", re.compile(self.pattern, re.ASCII))
 
 
 class CommandRegistry:
