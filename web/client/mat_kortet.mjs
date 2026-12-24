@@ -2,7 +2,7 @@
 //
 //   uv run python web/kortfiler.py web/client/dist && uv run python web/sjokortsfiler.py web/client/dist     (i repots rot)
 //   node mat_kortet.mjs [--bild mapp] [--omraden clyde,karibien] [--farger ljusa,morka] [--varv 30] [--historia 200]
-//     [--skarmar dator,telefon,liggande] [--skalor 1.15,12] [--varld 1] [--kalla ../annan/src]
+//     [--skarmar dator,telefon,liggande] [--skalor 1.15,12] [--varld 1] [--sprak en] [--kalla ../annan/src]
 //
 // Varje rad: ett område, en skala (bildpunkter per sjömil) och hur länge en ritning tar: `rita` är koden, `ruta` också
 // webbläsarens layout och målning (medianen av varven). Telefonen är 390 × 700 i fyra gånger långsammare processor.
@@ -31,6 +31,8 @@ import { Sjokort } from ${JSON.stringify(join(KALLA, "vyer/sjokort.ts"))};
 import { Karta } from ${JSON.stringify(join(KALLA, "mobil/karta.ts"))};
 import { packaUpp } from ${JSON.stringify(join(KALLA, "kortfil.ts"))};
 ${existsSync(DATA) ? `import { sattHamtare } from ${JSON.stringify(DATA)}; sattHamtare((f) => fetch("sjokort/" + f).then((r) => r.json()));` : ""}
+${arg("sprak", "") === "en" ? `import { Ordbok } from ${JSON.stringify(join(KALLA, "ordbok.ts"))}; import { sattOrdbok } from ${JSON.stringify(join(KALLA, "sprak.ts"))};
+import ord from ${JSON.stringify(join(KALLA, "ord.en.json"))}; sattOrdbok(window.bok = new Ordbok(ord));` : ""}
 window.K = { Sjokort, Karta, packaUpp };`;
 const js = (await build({ stdin: { contents: ingang, resolveDir: KALLA, loader: "ts" }, bundle: true, format: "iife", write: false,
   minify: true, charset: "utf8", define: { __K114_SERVER__: '""' } })).outputFiles[0].text;

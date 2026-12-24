@@ -3,7 +3,6 @@
 // utan dem (en äldre sida, inget nät, ett hav utan fil) ritas kortet som förut. Allt räknas här om till havets sjömil, så
 // att ritningen (vyer/kortgrund.ts) bara flyttar och skalar.
 import type { ChartView } from "./kontrakt";
-import { T, Ti } from "./sprak";
 
 /** JSON ur sidans mapp `sjokort/`; `fast`: filen ändras aldrig (hashen står i namnet). */
 export type HamtaSjokort = (fil: string, fast: boolean) => Promise<unknown>;
@@ -67,29 +66,24 @@ interface Omgivningsfil {
 }
 const nivaer = (d: Record<string, number[][]>) => Object.entries(d).map(([k, r]) => [Number(k), r] as const).sort((a, b) => a[0] - b[0]);
 
-/** Kortets tryckta ord på spelarens språk, översatta när filen läses: bredden räknas på det som ritas. Ett namn som besättningen också
- *  säger heter på kortet utan artikel (`|kort`). */
-const UTAN_ARTIKEL = new Set(["Norska havet", "Barents hav", "Karibiska havet"]);
-const kortord = (s: string): string => UTAN_ARTIKEL.has(s) ? Ti(s, "kort") : T(s);
-
 /** Omgivningen i ett hav vars hörn ligger i (x0, y0) i filens koordinater. En kvadrat ur ett större hav (uppdragen) har inga
  *  vägar till grannhaven: dem går man bara i världen, och de börjar vid det stora havets kant. */
 export function lasOmgivning(fil: unknown, x0: number, y0: number): Omgivning {
   const f = fil as Omgivningsfil, mx = f.storlek / 2 - x0, my = f.storlek / 2 - y0;
   const linje = (p: [number, number][]) => p.map(([x, y], i) => `${i ? "L" : "M"}${+(x - x0).toFixed(2)} ${+(y - y0).toFixed(2)}`).join("");
-  const namn: Kortnamn[] = f.namn.map(([text, x, y, slag, niva, inne]) => ({ text: kortord(text), x: x - x0, y: y - y0, slag, niva, inne: inne === 1 }));
+  const namn: Kortnamn[] = f.namn.map(([text, x, y, slag, niva, inne]) => ({ text, x: x - x0, y: y - y0, slag, niva, inne: inne === 1 }));
   for (const [text, p] of f.leder) {              // ledens namn mitt på den
     const [x, y] = p[p.length >> 1]!;
-    namn.push({ text: T(text), x: x - x0, y: y - y0, slag: "led", niva: 2, inne: false });
+    namn.push({ text, x: x - x0, y: y - y0, slag: "led", niva: 2, inne: false });
   }
   const vagar = x0 || y0 ? [] : f.vagar;
   for (const [text, p] of vagar) {              // och vägens där den lämnar kortet
     const [x, y] = p.at(-1)!;
-    namn.push({ text: T(text), x: x - x0, y: y - y0, slag: "vag", niva: 1, inne: false });
+    namn.push({ text, x: x - x0, y: y - y0, slag: "vag", niva: 1, inne: false });
   }
   return { mitt: f.mitt, mx, my, halv: f.halv, land: vag(f.land, f.enhet, mx, my), djup: nivaer(f.djup).map(([d, r]) => [d, vag(r, f.enhet, mx, my)]),
     leder: f.leder.map(([, p]) => linje(p)).join(""), vagar: vagar.map(([, p]) => linje(p)).join(""), namn,
-    omatt: vag(f.omatt ?? [], f.enhet, mx, my), lod: lod(f), missvisning: f.missvisning, noter: f.noter.map(T) };
+    omatt: vag(f.omatt ?? [], f.enhet, mx, my), lod: lod(f), missvisning: f.missvisning, noter: f.noter };
 }
 
 function lod(f: Omgivningsfil): Omgivning["lod"] {
@@ -110,7 +104,7 @@ export function lasDetalj(fil: unknown): Detalj {
   let d = 0;
   f.djup.forEach((x, i) => { djup[i] = d += x; });
   return { toner: nivaer(f.toner).map(([k, r]) => [k, vag(r, f.enhet, 0, 0)]), steg: f.steg, n, djup,
-    botten: f.botten.map(([x, y, s]) => ({ x, y, ord: T(f.slag[s]!) })), prov: f.prov };
+    botten: f.botten.map(([x, y, s]) => ({ x, y, ord: f.slag[s]! })), prov: f.prov };
 }
 
 /** Havets nyckel i filernas register: världens område, annars namnet och storleken (uppdragen). */

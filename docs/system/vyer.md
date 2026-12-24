@@ -388,6 +388,8 @@ först och klienten under "I klienten".
     på grundare vatten än 200 m, vid land eller tätt intill ramen: där vet källan för lite. I Karibien möter havets 2 600 m över 5 000 m; botten i spelet ändras inte.
   - **Namn och gradtal** (`namnen`, `ledigt`): ett namn skrivs helt eller inte alls, aldrig över ramen, bladets kant eller bilden; en ort vänds till vänster om det
     behövs. Gradtalen viker för namnen, kontakterna och rosen. Rosen och skalstocken ligger under det rörliga, helt på bladet eller helt utanför.
+  - **Engelskan** (`sim/en/ord_sjokortet.py`): filerna är svenska, klienten översätter innan bredden räknas (`Etikett.klar`: slås inte upp igen). Ett nytt namn i
+    `web/kortnamn.json` läggs där, annars faller `tests/test_sjokortsfiler.py`.
   - **Uppdragens kvadrater** (en ruta ur ett större hav, `sjokortsdata.ts`) får kust och djup men inte världens vägar och banker.
   - **Går hämtningen inte** ritas kortet utan omgivning och frågar igen efter 30 s, sedan allt glesare (`IGEN_MS`), med ett nytt register.
   - **Lagren:** `kortgrund.ts` (omgivningen, tonerna, namnen, siffrorna), `fastlager.ts` (land, kust och kurvor, görs en gång och flyttas sedan bara), `kortkant.ts`

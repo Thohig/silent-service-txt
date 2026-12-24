@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { Startmeny } from "../src/meny";
 import { Handbok } from "../src/sidor";
-import type { ContactRow, OverviewView, StatusSnapshot } from "../src/kontrakt";
+import type { ChartView, ContactRow, OverviewView, StatusSnapshot } from "../src/kontrakt";
 import { FLIKAR, Mobilskarm } from "../src/mobil/skarm";
 import ORD from "../src/ord.json";
 import ORD_EN from "../src/ord.en.json";
@@ -15,6 +15,11 @@ import { Spelskarm } from "../src/skarm";
 import { Spel } from "../src/spel";
 import { sattOrdbok, T } from "../src/sprak";
 import { Tal } from "../src/tal";
+import { lodningar, namnen } from "../src/vyer/kortgrund";
+import { Kortkant } from "../src/vyer/kortkant";
+import { rita } from "../src/vyer/kortritning";
+import type { Omgivning } from "../src/sjokortsdata";
+import { Ram } from "../src/vyer/sjokort";
 import { orderhuvud, slutrader, slutrapport } from "../src/vyer/remsor";
 import { PANELVYER, VYER } from "../src/vyer/vy";
 import { decode, type Json } from "../src/wire";
@@ -309,4 +314,20 @@ it("ubåtsvyns rubrik i back", () => {
   skarm.oppna("ubåt");
   expect(skarm.el.textContent).toContain("speed astern 2.4 kn");
   allt(skarm.el);
+});
+
+it("sjökortets tryck: namnen, noterna, djupen och graderna är engelska, och bredden räknas på det som visas", () => {
+  const o = { mitt: [55, -5], halv: 300, mx: 20, my: 20, noter: ["Äldre mätningar. Djupen är osäkra."], missvisning: -11.2,
+    lod: { n: 101, steg: 6, djup: Array.from({ length: 101 * 101 }, (_, i) => (i % 101 < 50 ? 23 : -50)) },
+    namn: [["Skottland", 100, 100, "land"], ["Barents hav", 150, -60, "hav"], ["Sankt Georgskanalen", -60, -100, "sund"], ["Island", -100, 60, "ort"], ["till Norska havet genom Färö-Islandspassagen", 0, 150, "vag"]]
+      .map(([text, x, y, slag]) => ({ text, x, y, slag, niva: 1, inne: false })) } as unknown as Omgivning;
+  const ram = new Ram(2, 20, 20, 1600, 1200), etiketter = [...namnen(ram, o, 40, true), ...lodningar(ram, o)];
+  const v = { items: [], size_nm: 40 } as unknown as ChartView, kant = new Kortkant(), g = document.createElement("div");
+  g.append(...rita(ram, v, undefined, { etiketter, inne: true, land: true }), ...kant.tryckt(ram, o), kant.rita(ram, o));
+  const texter = [...g.querySelectorAll("text")].map((t) => t.textContent!);
+  for (const t of ["Scotland", "Barents Sea", "St George's Channel", "• Iceland", "over 5000", "Depths in meters, approximate outside the frame.", "Variation 11.2° W (1962)."]) expect(texter).toContain(t);
+  expect(texter.some((t) => /^\d+°( \d+′)? W$/.test(t))).toBe(true);
+  expect(etiketter.find((e) => e.text === "Scotland")!.bredd).toBe("Scotland".length * 10);
+  expect(svenska(g)).toEqual([]);
+  expect([...bok.saknade]).toEqual([]);
 });

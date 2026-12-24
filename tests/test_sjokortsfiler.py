@@ -252,16 +252,13 @@ def test_lodningarna_ligger_mellan_kurvorna(files, key):
             assert (v == -level // 100) if above is None else level < v * 100 < above, (x, y, v, level)
 
 
-def test_every_word_printed_on_the_chart_has_english(files):
-    """Namnen, lederna, vägarna, noterna och bottens slag når inte `utan_engelska` (de står i filer, inte i koden)."""
+def test_allt_som_star_pa_kortet_finns_pa_engelska(files):
+    """Namnen, lederna, vägarna, noterna och bottens slag: varje text i filerna i ordboken (docs/ENGELSKA.md)."""
     from sim import en
-    from sim.en.ord_kortnamn import LIKA, ORD
-    path, index = files
-    words = set(sjokortsfiler.BOTTOM_KINDS)
-    for entry in index.values():
-        if "omgivning" not in entry:
-            continue
-        d = json.loads((path / f"{entry['omgivning']}.json").read_text(encoding="utf-8"))
-        words |= {row[0] for part in ("namn", "leder", "vagar") for row in d[part]} | set(d["noter"])
-    assert sorted(w for w in words if w not in LIKA and f"{w}|kort" not in ORD and en.saknas(w)) == []
-    assert sorted(w for w in LIKA if w not in words) == []
+    texter: set[str] = set()
+    for p in files[0].glob("*-*.json"):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        texter |= {n[0] for n in d.get("namn", ())} | {n[0] for k in ("leder", "vagar") for n in d.get(k, ())}
+        texter |= set(d.get("noter", ())) | set(d.get("slag", ()))
+    assert len(texter) > 150
+    assert {t: b for t in texter if (b := en.saknas(t))} == {}
