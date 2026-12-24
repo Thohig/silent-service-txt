@@ -119,12 +119,13 @@ def test_only_a_warship_rams(kind, cause):
 
 
 def test_the_patrol_time_that_ran_out_is_no_way_home():
+    from sim.ownship import boat_name
     from test_epoken import _sea
     sea, games, _ = _sea("clyde", seed=1)
     sea.world.end("patrol_end", boat=games[0].boat.id)
     for g in games:
         g.tick()
-    assert games[0].ending["facit"]["rubrik"] == "Patrulltiden är ute"
+    assert games[0].ending["facit"]["rubrik"] == f"Patrulltiden är ute för {boat_name(games[0].boat)}"
 
 
 # ------------------------------------------------------------------ L6: kriget avbryter rundturen och manöverprovet
