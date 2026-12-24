@@ -125,7 +125,7 @@ Ja och medbåt, och en kamrat som loggar ut, är spelade till slutet i konvojen,
 skjuter (6 av 6, `pakamrat.py`). Övningen (`ovn.py`): skott som väntar på lutningen, sent ja, blandad salva och torpeder i vattnet när
 övningen slutar gav aldrig en skarp torped utan fråga, och ingen skada. Botarna och medbåtarna sköt inte ett enda skott i
 18 rollspel, så att de aldrig skjuter på kamratens mål är inte prövat i skarpt läge. `anfall` på kamraten nekades för att
-plottet saknade lösning, så frågan där är inte heller prövad.
+plottet saknade lösning. Enligt koden styr den ordern bara båten, och skottet kräver `eld`, som frågar.
 
 **3. Kunskapen.** Inga id:n ur sanningen eller nycklar i rapporter, vyer (sjökort, sonar, system, profil, översikt, status, rum) eller
 serverns trafik. Undantagen är fynd 1 och 7.
@@ -135,11 +135,20 @@ alla fyra haven och tre skedena: inga undantag. Varje order fick ett svar.
 
 **5. Råden.** `tillsammans.py`, nya frön 701–704, två båtar, 4 h:
 
-(Mätningen pågår.)
+| hav och skede | båttimmar per sida | förluster | råd per timme | jagade | gemensamma uppdrag |
+|---|---|---|---|---|---|
+| Karibien, fred | 32 | 0 ⇒ 0 | 11,8 ⇒ 11,5 | 29,6 ⇒ 32,8 % | en fråga, inget svar |
+| Karibien, krig | 32 | 0 ⇒ 0 | 11,0 ⇒ 11,0 | 38,9 ⇒ 38,9 % | ingen fråga avslutad |
+| Norska havet, fred | 32 | 0 ⇒ 0 | 9,1 ⇒ 8,8 | 28,7 ⇒ 28,7 % | en fråga, inget svar |
+| Norska havet, krig | 32 | 0 ⇒ 0 | 10,4 ⇒ 10,2 | 21,1 ⇒ 22,7 % | en fråga, inget svar |
 
-Provköraren (`matning_ci.py haven läge=fullt frön=61-62`), 2 785 speltimmar per sida:
+Utgångsläget ⇒ `56fb8e5`. Skillnaderna är små och går åt båda hållen. Clyde och Barents kördes inte här, men finns i provköraren nedan.
 
-(Utgångsläget körs.)
+Provköraren på båda sidor, samma frön (`skytt.py haven läge=snabbt frön=71-72`, 60 spel, 216 speltimmar per sida): sju nya larm på
+`0e645e7` och samma sju på `bygg/varlden`, med samma utfall. Ett känt fynd till ("bombad i smygfart") på `0e645e7`, ett färre om posten.
+Den fulla körningen i Actions på `56fb8e5` (frön 61–62, 372 spel, 2 785 speltimmar) gav 67 nya larm, 0,48 per 20 h. Inget av dem gäller
+gemensamma uppdrag, signaler eller lampan. Den har ingen jämförelse: kön i Actions var för lång för utgångsläget. Uppdraget fyrar
+förlorade 4 av 24 mot 1 av 24 utan uppdraget (p 0,19), i ett uppdrag som grenen inte rör.
 
 **6. Klienten.** Signalernas e2e-prov går igenom i Chromium på 1600×1000, 1440×900, 1280×720, 820×640 och telefon stående och liggande.
 Bilderna är granskade: inget sticker ut och alla knappar går att nå. Se fynd 9.
@@ -151,11 +160,13 @@ och 10 båtar på väg. Körd på `56fb8e5`; rättelsen lägger bara till ett f�
 
 Få spel, så läs det som en fingervisning. Konvojen: 0 av 6, men samma bot ensam löste den inte heller (0 av 4, frö 301–304).
 Avledningen: 2 av 8, och två av de sex andra var fynd 3. Vakten: 4 av 4.
+I vanlig patrull med två ja-botar ställdes tre frågor på 128 båttimmar, och ingen fick svar i tid. Spelarna kommer alltså sällan att möta uppdragen.
 
 ## Inte prövat
 
 - Firefox och WebKit: webbläsarna finns inte i molnet, och grenen `test/*` ingick inte i uppdraget.
-- En kamrat som byter hav mitt i uppdraget är bara läst i koden (`transfer` räknas som att båten lämnat). Fler än fyra kaptener.
+- En kamrat som byter hav mitt i uppdraget är bara läst i koden (`transfer` räknas som att båten lämnat). Fler än fyra kaptener är inte prövat.
+- Byggarens sista commit (`0ab536f`) ändrar bara siffror i `kalibrering/README.md`.
 - Den riktiga servern (Hetzner) är inte rörd.
 - Hela testsviten är inte körd (uppdraget krävde det inte).
 - Grenarna `matning/granska-samarbetet` och `matning/granska-utgangslaget` ligger kvar: skriptet fick inte ta bort dem (403).
