@@ -66,7 +66,7 @@ CROSS_NM = 0.6                      # flera hydrofoner hör den snabba båten: l
 FAST_FREE = 5                       # så många fällningar på en båt som håller farten räknas inte av från förrådet (`GUARD_PATTERNS`)
 STEADY_KN = 8.0                     # skiljer det nya ekot mindre än så håller båten kursen och farten …
 STEADY_F = 0.2                      # … och då väger det nya så här mycket mot det gamla
-CARPET_F = 2.0                      # kursen och farten är kända: en längre matta längs båtens väg, så många gånger fler laddningar
+CARPET_F = 2.7                      # kursen och farten är kända: en längre matta längs båtens väg, så många gånger fler laddningar
 AIR_AHEAD_S = 600                   # flyget sätts in så långt fram längs kursen
 
 
