@@ -95,6 +95,7 @@ def test_the_deadline_of_a_post_stands_still_while_the_boat_rests():
     assert th._due(a) == due + 5 * HOUR and t.t_done == done + 5 * HOUR
     sea.wake(0)
     assert a.task is t and _word(g)["due"] == g.clock_str(due + 5 * HOUR)[:5]
+    assert g.knowledge.order_until == due + 5 * HOUR         # också ombord: annars sade vakthavande att tiden var ute (UT5)
     w.time = due + 5 * HOUR - STEP_S            # hela den tid som var kvar finns kvar …
     th._judge_for(w, g.boat, a)
     assert a.task is t

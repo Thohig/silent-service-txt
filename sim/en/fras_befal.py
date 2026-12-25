@@ -597,7 +597,8 @@ HUNTERS = {
     + ("By the plot it should bear" if d["solution"] else "The last bearing was")
     + f" {fmt_course(d['course'])}. Recommend we go there.",
     "off.task_time_out": lambda d: "Captain, officer of the watch. The time in the order has run out. "
-    + {EXERCISE: "The exercise is over.", TAIL: "We're no longer looking for our shadow."}.get(
+    + {EXERCISE: "The exercise is over.", "bevakning": "We didn't get our hour of watch at the post, and the staff no longer counts on us there.",
+       TAIL: "We're no longer looking for our shadow."}.get(
         d["task"], "We're breaking off the search for the submarine.")
     + " We patrol until the staff calls at the next radio schedule.",
 }

@@ -670,7 +670,7 @@ class AnswerMixin:
             fire = "FIENDENS ÖRLOGSFARTYG FÅR ANGRIPAS." if self.at_war else "ANFALL FÅR INTE SKE."
             return RadioMessage(head + seen + f"GÅ TILL EN POST PÅ DESS VÄG {at(*t.at)} OCH BEVAKA DEN EN TIMME, SENAST KL "
                                 f"{self._clock(t.t_done)}. LYSSNA EFTER UBÅTEN OCH RAPPORTERA DEN. {fire}",
-                                {"tasks": ("rapport", POST)}, (t.name, *t.at, POST_SIGMA_NM, world.time), confirm_over=confirmed)
+                                {"tasks": ("rapport", POST), "task_until": t.t_done}, (t.name, *t.at, POST_SIGMA_NM, world.time), confirm_over=confirmed)
         x, y = self._origin_seen(t).at(world.time)
         where = f"BERÄKNAT LÄGE KL {clock} {at(x, y)}, KURS CIRKA {c10:03d}, FART {kn} KNOP. "
         seen = "" if own else f"{name} HAR RAPPORTERAT {A[what]}. "

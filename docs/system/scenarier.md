@@ -819,7 +819,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     inspelningen, och packisen, där jaktubåten är duellens och bevakningens sak. Där får fienden angripas efter de andra ordrarna, som förut.
   - *Följ* är klart när en rapport vi sänt bär fartyget (`rapporterad`), missat efter 3 h. *Bevakning* är klar när vi
     rapporterat ett fartyg från posten eller legat där en timme (`genomförd`, stabens radie 5 nm), missad efter 4 h. Ombord
-    räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull.
+    räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull. Går klockslaget i ordern ut innan dess, också på väg dit, säger
+    vakthavande det (`off.task_time_out`), och ordern blir patrull. Har båten vilat gäller den nya fristen ombord (`DeadlineMoved`).
     En rapport som sänts på väg till posten räknas varken ombord eller hos staben (`_post_reported`).
   - *Den som kommer in* får sin order 90 s efter inträdet, när den hemliga ordern är läst (`passage.ORDERS_S`; `_entry_task`, genom `standing_orders`): spaning, foto, följ eller bevakning, aldrig
     ett anfall, också strax före ett sambandstillfälle (`_staff` väljer inget så länge `Assignment.entry` gäller). En ny kapten som får båten visad (rundturen, manöverprovet, frågan om det första uppdraget) får den när det är klart, senast efter 25 min

@@ -685,3 +685,43 @@ def test_no_attack_just_before_the_recall(left_h, attack):
     w.time = th._recall_at(w, b) - int(left_h * 3600)
     t = th._pick(w, b, a)
     assert (t is not None and t.kind == "anfall") == attack
+
+
+def test_the_crew_says_when_the_post_is_missed():
+    """Staben räknade posten som missad efter fyra timmar, och ombord gällde den tills nästa telegram: navigatören fortsatte dit (UT5)."""
+    from sim.stations.officer import OfficerStation
+    from sim.uppdrag import POST_MAX_S
+    sea, games, th = _sea("clyde")
+    w, g, b = sea.world, games[0], games[0].boat
+    a, t = _own(th, w, b, POST)
+    for m in th.deliver(w, b):
+        g.station(RadioStation).relayed(m)
+    k, off, out = g.knowledge, g.station(OfficerStation), []
+    off.say = lambda type_, data, **kw: out.append((type_, data["task"]))
+    assert k.order_until == a.told_t + POST_MAX_S
+    for w.time in (k.order_until - 1, k.order_until):
+        assert POST in k.order_tasks and not out
+        th._judge_for(w, b, a)
+        assert (a.task is t) == (w.time < a.told_t + POST_MAX_S if a.told_t is not None else False)
+        off._task_time_watch()
+    assert k.order_tasks == {"patrull"} and out == [("off.task_time_out", POST)] and a.done[-1]["result"] == "missad"
+
+
+def test_the_words_for_a_missed_post():
+    from sim import phrases
+    from sim.en import fraser
+    d = {"task": POST}
+    assert "hann inte bevaka posten" in phrases.PHRASES["off.task_time_out"](d)
+    assert "watch at the post" in fraser()["off.task_time_out"](d)
+
+
+def test_a_post_from_a_report_says_the_time_the_staff_uses():
+    """Posten på väg för en rapporterad ubåt: klockslaget i ordern är det staben avgör på, och det ombord."""
+    sea, games, th = _sea("clyde")
+    w, g, b = sea.world, games[0], games[0].boat
+    a, t = _own(th, w, b, POST)
+    t.origin, t.t_done = (b.id, 1, "UBÅT", *t.at, 90.0, 5.0, 1.0, w.time), w.time + 3 * 3600
+    m = th._sent_message(w, b, a, t)
+    assert m.flags["task_until"] == t.t_done and th._clock(t.t_done) in m.text
+    a.told_t = w.time
+    assert th._due(a) == t.t_done

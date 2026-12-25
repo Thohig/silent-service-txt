@@ -24,7 +24,7 @@ from .. import russian as R
 from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
 from ..epok import AGREEMENT, WAR
-from ..events import Boarded, PositionReported, ReportDelivered, TasksOrdered, TransferOrdered
+from ..events import Boarded, DeadlineMoved, PositionReported, ReportDelivered, TasksOrdered, TransferOrdered
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff, distance
 from ..goals import TrialGoal
@@ -151,6 +151,8 @@ class PassageStation(Station):
             self.game.bus.publish(TasksOrdered(now, ("patrull",), "starpom"))
         elif word["kind"] == ICE and (wp := k.waypoints.get(k.task_place)) is not None and word["due"] != wp.t:
             self.game.bus.publish(PositionReported(now, wp.name, wp.x, wp.y, wp.sigma0, word["due"], task=True))
+        elif word["kind"] == "bevakning":
+            self.game.bus.publish(DeadlineMoved(now, word["due"]))
         self.game.station(FirstOfficer).task_word = \
             {**word, "due": self.game.clock_str(word["due"])[:5]} if "due" in word else word
 
