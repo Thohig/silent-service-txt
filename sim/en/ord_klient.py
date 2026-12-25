@@ -239,6 +239,7 @@ ORD: dict[str, str] = {
     "Tid": "Time", "Egen kurs": "Own course", "Avvikelse": "Residual", "ladda om sidan": "reload the page",
     "hemkallad två gånger på ett dygn": "recalled twice in one day", "på väg mot Kuba": "bound for Cuba", "på väg hem": "homeward bound",
     "Närmare": "Zoom in", "Längre ut": "Zoom out", "Egen båt": "Own boat", "Tecken": "Symbols", "ges alltid som skriven order": "is always given as a typed order", "Lämna över innan ni lägger undan telefonen": "Hand over before you put the phone away", "Ni kan lägga undan telefonen": "You can put the phone away", "Lämna befälet": "Hand over command", "Svara i telefonen": "Answer the phone", "Snabbtelefonen från centralen ringer": "The intercom from control is ringing", "Lampan på snabbtelefonen lyser: starpom har något att säga": "The lamp on the intercom is lit: the starpom has something to say", "Ert beslut": "Your decision",
+    "De senaste telegrammen under patrullen": "The latest signals of the patrol",
     "Utkiken rapporterar i loggen": "The lookout reports in the log",
     # båtremsan, instrumenten och tavlorna
     "KOJ": "BUNK", "CENTR": "CTRL", "MASK": "ENG", "TORN": "TOWER", "{n} TORP": "{} TORP", "{n} KOJ": "{} BUNK", "{n} CENTR": "{} CTRL", "{n} MASK": "{} ENG", "{n} RADIO": "{} RADIO",

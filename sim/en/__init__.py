@@ -161,6 +161,10 @@ class Tolk:
         return {**data, "reasons": [
             {**d, "text": self._citat(d["text"]) or "see the log."} if d.get("kind") == "alarm" else d for d in skal]}
 
+    def text(self, text: str) -> str:
+        """Ett helt telegram, som i rapporten om det (`formulera`)."""
+        return tr(text)
+
     def event(self, e: Any) -> Any:
         from .. import phrases
         from ..events import GameEnded, ReportDelivered

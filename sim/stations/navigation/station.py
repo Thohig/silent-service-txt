@@ -634,7 +634,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 self.steer = None
                 self.course_set_t = self.now
                 s.order_course(c)
-                self._ack("course", {"course": c}, s.course == s.ordered_course)
+                self._ack("course", {"course": c, **self._lying()}, s.course == s.ordered_course)
             case SetSpeed(speed=v, astern=astern, level=level):
                 # back medan vi mäter upp råken: kaptenen bromsar själv, navigatören stoppar oss i mitten
                 vak = self.vak if astern and self._vak_phase in ("measure", "back") else None
@@ -735,6 +735,19 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 self._start_attack(d)
             case SettleOnBottom():
                 self._settle()
+
+    def _lying(self) -> dict:
+        """Till kvittensen på en kurs: vi ligger på botten, och inget på samma rad lättar oss. Kursen gäller när vi har fart."""
+        return {"bottom": True} if self.own.sys.on_bottom and not any(self._lifts(o) for o in self.game.rest_of_line()) else {}
+
+    def _lifts(self, o: Order) -> bool:
+        """Lättar ordern oss från botten? Inte den som nekas (`nav.limit`)."""
+        match o:
+            case SetDepth(depth=d):
+                return d <= self.ship.max_depth
+            case SetSpeed(speed=v, astern=astern, level=level):
+                return bool(v > 0 or level) and (astern or v <= self.own.max_speed())
+        return False
 
     def _crews_stop(self) -> bool:
         """Är stoppet besättningens eget råd (rodren, land akterut)? Då ber navigatören om fart när skälet är borta. Stegen i en övning

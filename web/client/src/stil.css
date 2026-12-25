@@ -422,7 +422,10 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .instrumentband { background: var(--c-vagg); color: var(--c-text); border-radius: var(--radie); padding: 3px var(--luft);
   font-size: var(--text-liten); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bandmatare { display: none; }
-.instrumentband.stor .bandmatare { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 2px var(--mellan); }
+.instrumentband.stor .bandmatare { display: grid; gap: 2px var(--mellan);
+  /* spalterna efter sin längsta avläsning, i punkter vid 1440: "LUTNING 13,2° akterlig" klipptes i lika breda, och "TELEGRAF smygmotor" kortades
+     (gyro, djup, fart, telegraf, sidror, djupror, lutning, trim, batteri, läns, klocka) */
+  grid-template-columns: minmax(0, 113fr) minmax(0, 135fr) minmax(0, 128fr) minmax(0, 138fr) minmax(0, 119fr) minmax(0, 119fr) minmax(0, 174fr) minmax(0, 127fr) minmax(0, 114fr) minmax(0, 89fr) minmax(0, 97fr); }
 .instrumentband.stor .bandsiffror { display: none; }
 .bandmatare .instrument { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .bandmatare svg.urtavla { height: 72px; width: 100%; display: block; }
@@ -430,7 +433,7 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .bandmatare .urtavla .marke { font-size: 24px; }
 .instrumentband .avlasning { white-space: nowrap; font-weight: 700; font-size: var(--text); overflow: hidden; max-width: 100%; }
 .instrumentband .avlasning .namn { color: var(--c-namn); font-weight: 400; font-size: var(--text-liten); letter-spacing: .04em; }
-/* telegrafen: namnet kortas när "smygmotor" inte får plats (1440 punkter), och backen står på fartmätaren bredvid */
+/* telegrafen: namnet kortas om "smygmotor" ändå inte får plats, och backen står på fartmätaren bredvid */
 .instrumentband .i-telegraf .avlasning { display: flex; align-items: baseline; gap: .5ch; }
 .instrumentband .i-telegraf .avlasning .namn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .instrumentband .i-telegraf .avlasning > :not(.namn) { flex: none; }

@@ -78,7 +78,7 @@ class SteeringMixin:
             speed = max(2, min(round(sol.speed), int(self.own.max_speed())))
             self._order_ahead(speed)
         if announce:
-            self.say("nav.follow", {"designation": task.designation, "course": c, "speed": speed},
+            self.say("nav.follow", {"designation": task.designation, "course": c, "speed": speed, **self._lying()},
                      kind="ack")
 
     # --- anfall: till skjutläge vid sidan av målets väg -----------------------------
@@ -230,7 +230,7 @@ class SteeringMixin:
             if announce:
                 limit = self.own.max_speed()
                 data.update(course=res[0], minutes=res[1] * 60, need=need, side=res[4],
-                            turbine=need > limit)
+                            turbine=need > limit, **self._lying())
                 self.say("nav.attack.speed", data, kind="ack", quality=q)
                 if need <= limit:
                     self.suggest("attack_speed", "nav.suggest.attack_speed", data,
@@ -241,7 +241,7 @@ class SteeringMixin:
         s.order_course(round(course) % 360)
         task.eta_t = self.now + round(t_h * 3600)
         if announce:
-            data.update(course=course, minutes=t_h * 60, side=side)
+            data.update(course=course, minutes=t_h * 60, side=side, **self._lying())
             self.say("nav.attack", data, kind="ack", quality=q)
 
     # --- väntläget utanför grinden -------------------------------------------------
@@ -393,7 +393,7 @@ class SteeringMixin:
         c = round(bearing_to(self.est_x, self.est_y, *pts[task.index])) % 360
         self.ship.order_course(c)
         self.say("nav.fairway", {"course": c, "legs": len(pts) - task.index,
-                                 "dist": self._fairway_dist(pts, task.index)}, kind="ack")
+                                 "dist": self._fairway_dist(pts, task.index), **self._lying()}, kind="ack")
 
     def _fairway_dist(self, pts: list[tuple[float, float]], i: int) -> float:
         d, x, y = 0.0, self.est_x, self.est_y
@@ -532,7 +532,7 @@ class SteeringMixin:
         self.heading_for = (wp.name, c)          # sonars lyssningsgir drar oss inte av den här kursen
         self.say("nav.steer", {"name": wp.name, "course": c,
                                "range": distance(self.est_x, self.est_y, wx, wy),
-                               "sigma": wp.sigma(self.now) + self.uncertainty(), **moves}, kind="ack")
+                               "sigma": wp.sigma(self.now) + self.uncertainty(), **moves, **self._lying()}, kind="ack")
 
     # --- möteskursen: ett mål som går ----------------------------------------------
     def _moves(self, wp) -> bool:
@@ -679,4 +679,4 @@ class SteeringMixin:
         self.course_set_t = self.now
         self.ship.order_course(c)
         self.say("nav.steer.bank", {"course": c, "range": d, "depth": round(z, -1),
-                                    "sigma": self.uncertainty()}, kind="ack")
+                                    "sigma": self.uncertainty(), **self._lying()}, kind="ack")

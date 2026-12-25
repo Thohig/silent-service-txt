@@ -245,9 +245,9 @@ export class Sjokort implements Vy {
     if (o) {
       ramen.classList.add("tydlig");
       grund.etiketter = grund.etiketter.filter((e) => this.kant.ledigt(ram, o, e));
-      grund.hinder = [...this.kant.plats(ram, o).rutor, ...talrutor(tal)];
       grund.tagna = [];
     }
+    grund.hinder = [...(o ? this.kant.plats(ram, o).rutor : []), ...talrutor(tal)];
     const [fasta, ...rorliga] = ritaKortet(ram, v, this.fast, grund);
     const [omgivning, ...inne] = grund.lager;
     const under = grund.lager.length && omgivning!.classList.contains("k-omgivning") ? [omgivning!, nat, ...inne] : [...grund.lager];

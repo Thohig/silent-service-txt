@@ -194,9 +194,13 @@ def _ice_report(d: dict) -> str:
     return txt + (f" {_opening(d['opening'])}" if d.get("opening") else " No usable opening logged.")
 
 
+def _lying(d: dict) -> str:
+    return " We're on the bottom, Captain, and staying there until we get speed or a new depth." if d.get("bottom") else ""
+
+
 PHRASES = {
     "nav.course.ack": lambda d: f"{ru('Jest')}, course {fmt_course(d['course'])}."
-    + (" We're on it." if d.get("already") else ""),
+    + (" We're on it." if d.get("already") and not d.get("bottom") else "") + _lying(d),
     "nav.speed.ack": _speed_ack,
     "nav.depth.ack": _depth_ack,
     "nav.settle.ack": lambda d: f"{ru('Jest')}, settling on the bottom. "
@@ -253,7 +257,7 @@ PHRASES = {
                                                       f"within {nm(d['dist'])} miles {'astern' if d.get('astern') else 'ahead'}"))
     + f". Recommend depth {d['depth']:.0f}.",
     "nav.follow": lambda d: f"Trailing {d['designation']} in its wake, course {fmt_course(d['course'])}"
-    + (f", speed {d['speed']} knots" if d.get("speed") else ", holding our speed until the plot has a solution") + ".",
+    + (f", speed {d['speed']} knots" if d.get("speed") else ", holding our speed until the plot has a solution") + "." + _lying(d),
     "nav.follow.none": lambda d: f"Captain, we have no bearing on {d['designation']}.",
     "nav.follow.lost": lambda d: f"Captain, we've lost {d['designation']}. Breaking off the trail.",
     "nav.suggest.wait": lambda d: "Captain, navigator. The gate in the net opens only for ships. Recommend we wait "
@@ -267,10 +271,10 @@ PHRASES = {
     "nav.wait.none": lambda d: "Captain, we don't know where the net and the anchorage are, so I can't lay out a waiting "
     "position.",
     "nav.attack": lambda d: f"Attack on {_what(d)}. Firing position {nm(d['offset'])} miles to {_side(d)} of {_path(d)}. "
-    f"Course {fmt_course(d['course'])}, there in {_minutes(d['minutes'])} at {knots(d['speed'])}.",
+    f"Course {fmt_course(d['course'])}, there in {_minutes(d['minutes'])} at {knots(d['speed'])}." + _lying(d),
     "nav.attack.speed": lambda d: f"Attack on {_what(d)}. At {knots(d['speed'])} we won't make it. At {d['need']} knots "
     f"we're in firing position in {_minutes(d['minutes'])}, course {fmt_course(d['course'])}."
-    + (" That takes the turbine." if d.get("turbine") else ""),
+    + (" That takes the turbine." if d.get("turbine") else "") + _lying(d),
     "nav.suggest.attack_speed": lambda d: f"Captain, navigator. Recommend speed {d['need']} to make the firing position.",
     "nav.attack.cannot": lambda d: f"Captain, we can't make a firing position ahead of {_what(d)}; it's going "
     f"{d['target_speed']:.0f} knots away from us.",
@@ -295,7 +299,7 @@ PHRASES = {
     "nav.steer": lambda d: f"Course {fmt_course(d['course'])} for {tr(d['name'])}, "
     + (f"{nm(d['range'])} miles, ± {nm(d['sigma'])}." if "way" not in d else
        f"now bearing {fmt_course(d['bearing'])}, {nm(d['range'])} miles, ± {nm(d['sigma'])}. "
-       + ("We're stopped. " if d.get("still") else "") + _way(d)),
+       + ("We're stopped. " if d.get("still") else "") + _way(d)) + _lying(d),
     "nav.steer.speed": lambda d: f"Captain, navigator. Holding course {fmt_course(d['course'])}, but we don't meet {tr(d['name'])}. {_way(d)}"
     if d.get("held") else f"Captain, navigator. New course {fmt_course(d['course'])} for {tr(d['name'])}. {_way(d)}",
     "nav.suggest.task": lambda d: f"Captain, navigator. According to the staff, {tr(d['name'])} lies {nm(d['range'])} miles "
@@ -309,7 +313,7 @@ PHRASES = {
     "nav.steer.none": lambda d: f"Captain, we have no position for {'that place' if d['name'] == UNREADABLE else _name(d['name'])}."
     + (f" We know of: {', '.join(tr(k) for k in d['known'])}." if d["known"] else ""),
     "nav.steer.bank": lambda d: f"Course {fmt_course(d['course'])} for the bank, {nm(d['range'])} miles to "
-    f"{d['depth']:.0f} meters by the chart, ± {nm(d['sigma'])}.",
+    f"{d['depth']:.0f} meters by the chart, ± {nm(d['sigma'])}." + _lying(d),
     "nav.steer.bank_here": lambda d: "Captain, we're already over the bank. The chart shows about "
     f"{d['depth']:.0f} meters here.",
     "nav.suggest.shoal_turn": lambda d: f"Captain, navigator. The chart shows {_bottom(d)} "
@@ -338,7 +342,7 @@ PHRASES = {
     "nav.depth.blowing": lambda d: "Captain, the emergency blow is under way, we're going straight to the surface. New depth "
     "once we're up.",
     "nav.fairway": lambda d: f"{ru('Jest')}, following the fairway out, course {fmt_course(d['course'])}. "
-    f"{plural(d['legs'], 'leg')}, {nm(d['dist'])} miles. Keeping to the starboard side.",
+    f"{plural(d['legs'], 'leg')}, {nm(d['dist'])} miles. Keeping to the starboard side." + _lying(d),
     "nav.fairway.leg": lambda d: f"Turning point in the fairway, new course {fmt_course(d['course'])}."
     + (" Last leg out." if d["legs"] == 1 else ""),
     "nav.fairway.done": lambda d: "Captain, we're clear of the fairway"

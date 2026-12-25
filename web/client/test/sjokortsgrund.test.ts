@@ -9,7 +9,8 @@ import { Fastlager } from "../src/vyer/fastlager";
 import { lodningar, namnen, sammaKort, siffror } from "../src/vyer/kortgrund";
 import { grader, kantmarken, Kortkant } from "../src/vyer/kortkant";
 import { bakat, framat } from "../src/vyer/projektion";
-import { placera } from "../src/vyer/kortritning";
+import { krockar, placera, TECKEN_PX } from "../src/vyer/kortritning";
+import { sattOrdbok } from "../src/sprak";
 import { IGEN_MS, Ram, Sjokort } from "../src/vyer/sjokort";
 
 const N = 81;                                    // 20 sjömil, 0,25 mellan punkterna
@@ -299,6 +300,36 @@ describe("granskningen (SK4)", () => {
     const k = await kortet(new Sjokort()), barn = [...k.bild.children].map((b) => b.getAttribute("class") ?? "");
     expect(barn.indexOf("k-ros")).toBeGreaterThan(barn.indexOf("k-fast"));
     expect(barn.findIndex((b) => b.includes("s-contact"))).toBeGreaterThan(barn.indexOf("k-ros"));
+  });
+
+  it("skriver namnen på det utanför bilden inom kortet, och aldrig på skalstocken, rosen eller rutnätets tal", async () => {
+    // engelskan är längre än svenskan: "ubåten" är "the submarine", och bredden räknas på det som visas
+    sattOrdbok({ tr: (s: string) => s.replace("ubåt (", "submarine ("), kan: () => true } as never);
+    try {
+      for (const filer of [FILER, null]) for (const vinkel of Array.from({ length: 48 }, (_, i) => i * 7.5)) {
+        const a = (vinkel * Math.PI) / 180, kontakt = { _typ: "Mark", x: 10 + Math.sin(a) * 40, y: 10 + Math.cos(a) * 40, symbol: "◆", style: "waypoint",
+          label: "ubåt (B-105) ±1,7 nm", quality: null, faded: false, layer: 4 };
+        const k = await kortet(new Sjokort(), filer, { ...KORT, items: [...KORT.items.slice(0, 3), kontakt] } as never), ram = k.ram();
+        const namn = [...k.bild.querySelectorAll(".s-waypoint.etikett")];
+        expect(namn.map((e) => e.textContent), `${vinkel}°`).toEqual(["submarine (B-105) ±1,7 nm"]);
+        const x = Number(namn[0]!.getAttribute("x")), y = Number(namn[0]!.getAttribute("y")), r = { x0: x, x1: x + namn[0]!.textContent!.length * TECKEN_PX, y0: y - 6, y1: y + 6 };
+        expect(r.x0 >= 0 && r.x1 <= ram.w && r.y0 >= 0 && r.y1 <= ram.h, `${vinkel}°: ${JSON.stringify(r)}`).toBe(true);
+        const tal = [...k.bild.querySelectorAll(".k-axel text")].map((t) => [Number(t.getAttribute("x")), Number(t.getAttribute("y")), t.textContent!.length] as const);
+        const hinder = [...(filer ? new Kortkant().plats(ram, o).rutor : []), ...tal.map(([tx, ty, n]) => ({ x0: tx, x1: tx + n * 6.5, y0: ty - 6, y1: ty + 6 }))];
+        expect(hinder.filter((h) => krockar(h, r)), `${vinkel}°`).toEqual([]);
+      }
+    } finally { sattOrdbok(null); }
+  });
+
+  it("skriver ut båda namnen när två mål ligger bakom rosens hörn", async () => {
+    const mal = [140, 145].map((v, i) => ({ _typ: "Mark", x: 10 + Math.sin((v * Math.PI) / 180) * 40, y: 10 + Math.cos((v * Math.PI) / 180) * 40, symbol: "◆",
+      style: "waypoint", label: `ubåt (B-10${i}) ±1,7 nm`, quality: null, faded: false, layer: 4 }));
+    const k = await kortet(new Sjokort(), FILER, { ...KORT, items: [...KORT.items.slice(0, 3), ...mal] } as never);
+    const rutor = [...k.bild.querySelectorAll(".s-waypoint.etikett")].map((e) => ({ x0: Number(e.getAttribute("x")), x1: Number(e.getAttribute("x")) + e.textContent!.length * TECKEN_PX,
+      y0: Number(e.getAttribute("y")) - 6, y1: Number(e.getAttribute("y")) + 6 }));
+    expect(rutor.length).toBe(2);
+    expect(krockar(rutor[0]!, rutor[1]!)).toBe(false);
+    for (const r of rutor) expect(new Kortkant().plats(k.ram(), o).rutor.filter((h) => krockar(h, r))).toEqual([]);
   });
 
   it("låter namnen gå före gradtalen, och vika för rutnätets tal", () => {
