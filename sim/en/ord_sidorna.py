@@ -7,10 +7,10 @@ _ANTAL = {"Ingen": "No", "En": "One", "Två": "Two", "Tre": "Three", "Fyra": "Fo
 _VANTAR = "väntar på kaptener som är borta"
 
 ORD: dict[str, str] = med_punkt({
-    "Alla hav har samma läge: världen börjar i fred den 21 oktober, krisen kommer den 22 och är löst den 28, om inte kaptenerna "
-    "skjuter den till krig, i vilket hav det än är":
+    "Alla hav har samma läge: världen börjar i fred den 21 oktober, krisen kommer den 22 och är löst den 28, om den inte "
+    "blir krig före det":
         "Every sea is in the same situation: the world begins in peace on 21 October, the crisis comes on the 22nd and is resolved on "
-        "the 28th, unless the captains shoot it into war, in whichever sea that may be",
+        "the 28th, unless it turns to war before then",
     "Björnöpassagen: mellan Barents hav och Norska havet": "The Bear Island passage: between the Barents Sea and the Norwegian Sea",
     "Björnöpassagen: mellan Barents hav och Norska havet, oktober 1962":
         "The Bear Island passage: between the Barents Sea and the Norwegian Sea, October 1962",

@@ -26,6 +26,8 @@ from typing import Any
 
 from sim.overfart import AREA_NAMES
 
+from . import felplats
+
 STAFF = "staben"                # `area` i klientens `enter`: staben väljer
 FIRST = "karibien"              # den som är ny börjar här …
 FIRST_ELSE = ("norska", "clyde")    # … eller, om det inte går, här (aldrig i Barents hav, under isen)
@@ -88,7 +90,7 @@ class Turns:
         except FileNotFoundError:
             pass
         except (OSError, ValueError) as e:
-            print(f"{self.path}: {type(e).__name__}: {e}: turordningen börjar om", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}: turordningen börjar om", file=sys.stderr)
 
     def of(self, sea: str, phase: str | None = None) -> int:
         return self.points.get(sea, 0) + _tasks(sea, phase)
@@ -105,7 +107,7 @@ class Turns:
             tmp.write_text(json.dumps(self.points))
             os.replace(tmp, self.path)
         except OSError as e:                        # turen gäller ändå medan lobbyn går
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
 
 
 def ranked(rows: list[dict[str, Any]], phase: str | None = None, new: bool = False, now: float | None = None,

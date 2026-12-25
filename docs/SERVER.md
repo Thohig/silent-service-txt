@@ -230,7 +230,7 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   rensas en gång med `k114-admin rensa-arkiv --ja` (kaptenens beslut 2026-12-23; `sparande.clean_archives`): haven står kvar, och haven som spelas rörs inte.
 - **Kopiorna före varje byte av version** (ST4, `deploy/k114-gemensamt`; inte installerat på servern ännu, § 5): `k114-byt` packar världens filer
   till `/opt/k114/kopior`, som bara root läser: haven i `omraden/` med lägesfilerna (`<nyckel>.lage.json`) och minnet av fallen (`<nyckel>.fall.json`), och
-  `overfarter.json`, `varldslaget.json`, `hemkallade.json`, `overgivna.json`, `slut.json` och `hamnen.json`. Haven har kaptenernas text som
+  `overfarter.json`, `varldslaget.json`, `hemkallade.json`, `overgivna.json`, `slut.json`, `hamnen.json` och `turordning.json`. Haven har kaptenernas text som
   huvudfilen har den (order högst 15 dygn, och `fel`-texterna). Spelarna står som i filerna, bara med nyckelns SHA-256; de avtrycken ligger alltså kvar i kopian
   i högst 15 dygn, också de i `slut.json`, som annars glöms efter 24 timmar. Aldrig med: loggen, saltet, spärrarna, havens egna kopior och arkivet. Högst tre kopior,
   och ingen äldre än 15 dygn (`KOPIA_DYGN`, gallrat varje minut): 15 + 15 är de 30 dygnen ovan. Tar världen slut finns texten kvar där i högst 15 dygn.

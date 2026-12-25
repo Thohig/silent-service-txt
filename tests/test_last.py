@@ -4,7 +4,9 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
+from pathlib import Path
 
 import pytest
 from test_admin import _tool, lobby  # noqa: F401
@@ -152,7 +154,8 @@ def test_the_days_highest_is_the_logs_and_the_pulses(tmp_path):
     assert next(r for r in out.split("\n") if r.startswith("norska")).endswith("ingen puls än")
 
 
-def test_the_tool_reads_the_day_from_the_log_without_a_server(tmp_path, capsys):
+def test_the_tool_reads_the_day_from_the_log_without_a_server(capsys):
+    tmp_path = Path(tempfile.mkdtemp(prefix="k114l", dir="/tmp"))           # en unix-socket har en kort väg (macOS 104)
     (tmp_path / "logg").mkdir()
     now = time.time()
     (tmp_path / "logg" / "clyde.jsonl").write_text("".join(json.dumps(

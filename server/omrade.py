@@ -128,8 +128,8 @@ SEA_RULES = ("Upp till åtta kaptener, en båt var, och havet går vidare också
              "dygn. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag. "
              "Patrullen är två dygn från det ni går in. ")
 # hur världen börjar, samma för alla haven (V1, `epok.WORLD_DAY`; testet jämför)
-FROM_PEACE = ("Alla hav har samma läge: världen börjar i fred den 21 oktober, krisen kommer den 22 och är löst den 28, om inte "
-              "kaptenerna skjuter den till krig, i vilket hav det än är.")
+FROM_PEACE = ("Alla hav har samma läge: världen börjar i fred den 21 oktober, krisen kommer den 22 och är löst den 28, om den "
+              "inte blir krig före det.")
 AREA_MENU = {
     HARBOR: ("Hamnen – Poljarnyj (verkstad)", "Hamnen: kajen i Poljarnyj och Kolafjorden, oktober 1962",
              "Här börjar en ny båt. Starpom visar er runt vid kajen om ni vill. Sedan går ni ut genom fjorden, dyker, "
