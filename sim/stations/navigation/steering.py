@@ -8,9 +8,8 @@ import numpy as np
 from ...advice import Level, hearing
 from ...geo import angle_diff, bearing_to, distance, norm360, offset_starboard
 from ...moteskurs import AREA, AWAY, GAIN_NM, LATE, MEET_MAX_H, TIME, Meet, passing_on, within
-from ...ownship import ELECTRIC_KN
 from ...reports import Quality
-from ..engineering import CREEP_AFTER_HUNT_S, SetPropulsion
+from ..engineering import CREEP_AFTER_HUNT_S, ReactorOrder, SetPropulsion
 from .common import (
     ATTACK_IN_POSITION_H,
     ATTACK_IN_POSITION_NM,
@@ -582,17 +581,32 @@ class SteeringMixin:
     def _way_data(self, way: Meet) -> dict:
         return {"way": way.kind, **({"edge": way.edge, "area": self.game.area_name} if way.edge else {}), **({} if way.kind in (AWAY, LATE) else {"minutes": way.hours * 60, "nearest": way.nearest})}
 
+    def _engine_after(self, o, drive: str, power: bool) -> tuple[str, bool]:
+        """Maskineriet (framdrivningen, och om reaktorn är i drift) när ordern `o` på raden är verkställd. En nekad turbin ändrar inget."""
+        match o:
+            case SetPropulsion(mode=mode) if mode == "electric" or power and not self.own.turbine_fire:
+                return mode, power
+            case ReactorOrder(action="stop") if power:
+                return "electric", False
+        return drive, power
+
+    def _speed_taken(self, o: SetSpeed, drive: str, power: bool) -> bool:
+        """Tar maskinen farten på det maskineriet, eller nekas den (`nav.limit`)?"""
+        if not o.astern:
+            return o.speed <= self.own.max_speed_on(drive, power)
+        limit = self.own.max_astern_speed_on(drive, power)
+        return limit > 0 and (o.level is not None or 0 < o.speed <= limit)
+
     def _meet_speed(self) -> tuple[float, bool]:
         """Farten mötet räknas i, och om den är antagen: den beordrade, eller den som står efter på samma rad; ligger vi stilla (eller
         backar) farten navigatören själv skulle föreslå."""
         s, own = self.ship, self.own
-        kn, limit = 0.0 if s.ordered_astern else s.ordered_speed, own.max_speed()
+        kn, drive, power = 0.0 if s.ordered_astern else s.ordered_speed, own.sys.propulsion, own.power
         for o in self.game.rest_of_line():
-            if isinstance(o, SetPropulsion):
-                limit = own.turbine_max_speed() if o.mode == "turbine" else ELECTRIC_KN
-            elif isinstance(o, SetSpeed) and (o.astern or o.speed <= limit):       # en fart vi inte orkar nekas: den gamla gäller
+            drive, power = self._engine_after(o, drive, power)
+            if isinstance(o, SetSpeed) and self._speed_taken(o, drive, power):      # en fart vi inte orkar nekas: den gamla gäller
                 kn = 0.0 if o.astern else o.speed
-        kn = min(kn, limit)
+        kn = min(kn, own.max_speed_on(drive, power))
         return (kn, False) if kn >= 1 else (float(STILL_KN), True)
 
     def way_to(self, name: str) -> Meet | None:

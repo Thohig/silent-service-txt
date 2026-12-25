@@ -29,7 +29,7 @@ from ...sonar_view import KEEP_S as SONAR_KEEP_S
 from ...sonar_view import OwnHeading, own_turns
 from ...systems import DANGER, INFO, OK, WARN, Gauge
 from ..base import Proposal, Station
-from ..engineering import EmergencyBlow, EngineeringStation, ReactorOrder, SetPropulsion
+from ..engineering import EmergencyBlow, EngineeringStation, SetPropulsion
 from .bottom import BottomMixin, light_items, wreck_items
 from .current import CurrentMixin, CurrentReport
 from .common import (
@@ -747,21 +747,13 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         own = self.own
         drive, power = own.sys.propulsion, own.power
         for o in self.game.rest_of_line():
+            drive, power = self._engine_after(o, drive, power)
             match o:
-                case SetPropulsion(mode=mode):
-                    if mode == "electric" or power and not own.turbine_fire:
-                        drive = mode
-                case ReactorOrder(action="stop") if power:
-                    drive, power = "electric", False
                 case EmergencyBlow() if self.game.station(EngineeringStation).will_blow():
                     return True
                 case SetDepth(depth=d) if d <= self.ship.max_depth:
                     return True
-                case SetSpeed(speed=v, astern=True, level=level):
-                    limit = own.max_astern_speed_on(drive, power)
-                    if limit > 0 and (level is not None or 0 < v <= limit):
-                        return True
-                case SetSpeed(speed=v, astern=False) if 0 < v <= own.max_speed_on(drive, power):
+                case SetSpeed(speed=v, astern=astern) if (astern or v > 0) and self._speed_taken(o, drive, power):
                     return True
         return False
 

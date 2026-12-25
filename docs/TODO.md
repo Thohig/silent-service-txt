@@ -106,7 +106,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   några timmar) och om B-36 borde gå ifrån platsen där den hölls innan den snorklar igen.
 
 - Instrumentbandet: batteriets "80 % urladdning" (reaktorn stoppad) och backens fart på engelska ("BK 2.4 ▸ BK 4") klipps i sina spalter från 1440
-  punkter. Så var det också före SM1.
+  punkter. Så var det också före SM1. Länsmätaren blev synligt mindre av SM1: dess spalt är 89 punkter vid 1440, mot 123 när alla var lika breda.
 - Loggboken efter en omladdad sida (M4.14): ordern och de senaste telegrammen kommer tillbaka (SM1, `sim/telegrammen.py`), resten inte. Hela
   loggboken hör ihop med att patrullens loggbok sparas (M5).
 
