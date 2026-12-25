@@ -1,0 +1,67 @@
+"""Djurljuden: sonar lyssnar på en svag källa utan maskin och klassar bort den (`sim/wildlife.py`, docs/system/hav.md).
+
+Del av SonarRoom. Djuren blir aldrig en kontakt i plottet (`Knowledge.tracks`): därför kan de inte ge stridslarm, ett råd eller
+en rad i lägesrapporten. Sonar säger två saker om en flock: att något låter, och vad det är när han lyssnat nog (kvaliteten är
+hans samlade lyssning, som för en kontakt, `SonarStation._animal`). Högst `PER_PATROL` flockar på en patrull, och ingen medan
+en fara pågår. Rapporten går utan fördröjning: den drar inget ur sonars ström och skjuter inte på ett råd i kön.
+"""
+from __future__ import annotations
+
+from .. import phrases
+from .. import russian as R
+from ..events import SoundHeard
+from ..fmt import fmt_course
+from ..reports import Quality, Report
+from ..sonar import AnimalHeard
+
+PER_PATROL = 2              # så många flockar nämns på en patrull …
+APART_S = 8 * 3600          # … med minst så långt emellan
+
+PHRASES = {
+    "sonar.animal": lambda d: f"Kapten, sonar. Svagt ljud i bäring {fmt_course(d['bearing'])}, inga propellrar och ingen maskin. "
+    "Troligen djur, jag lyssnar.",
+    "sonar.animal.classified": lambda d: f"Kapten, sonar. Ljudet i bäring {fmt_course(d['bearing'])} är "
+    + ("valar. Inget fartyg, jag släpper det." if d["kind"] == "whale" else
+       "räkor som knäpper med klorna, ett helt stim. Inget fartyg, jag släpper det."),
+}
+phrases.register(PHRASES)
+
+RU_PHRASES = {
+    "sonar.animal": lambda d: f"{R.CAPTAIN}, акустик. Слабый звук, пеленг {R.course(d['bearing'])}, шума винтов нет. "
+    "Видимо, животные, слушаю.",
+    "sonar.animal.classified": lambda d: f"{R.CAPTAIN}, акустик. Звук, пеленг {R.course(d['bearing'])}: "
+    + ("киты. Не судно." if d["kind"] == "whale" else "креветки. Не судно."),
+}
+phrases.register_ru(RU_PHRASES)
+
+
+class AnimalsMixin:
+    # klassvärden: äldre sparfiler saknar fälten
+    animals_told: int = 0           # flockar vi nämnt i det här havet
+    _animal: int | None = None      # flocken han lyssnar på nu (`AnimalHeard.no`)
+    _animal_t: int = -10**9         # när den senaste nämndes
+    _animal_last: int = 0           # den senaste som nämnts
+
+    def animals_on_patrol(self) -> int:
+        """Flockarna på hela patrullen, också i haven före det här (`inpassering.condition`)."""
+        return ((self.game.scenario.arrival or {}).get("animals", 0) if self.game.scenario is not None else 0) + self.animals_told
+
+    def _on_animal(self, ev: AnimalHeard) -> None:
+        if self.game.knowledge.hunted(self.now) or self.game.danger_now() is not None:
+            return
+        if ev.no != self._animal:
+            if ev.no <= self._animal_last or ev.quality < Quality.OSAKER or self.now - self._animal_t < APART_S \
+                    or self.animals_on_patrol() >= PER_PATROL:
+                return
+            self._animal = self._animal_last = ev.no
+            self._animal_t = self.now
+            self.animals_told += 1
+            self._say_animal("sonar.animal", {"bearing": ev.bearing}, ev.quality)
+        elif ev.quality >= Quality.GOD:
+            self._animal = None
+            self._say_animal("sonar.animal.classified", {"bearing": ev.bearing, "kind": ev.kind}, ev.quality)
+        self.game.bus.publish(SoundHeard(self.now, ev.kind, ev.bearing, None, se=ev.se))
+
+    def _say_animal(self, type: str, data: dict, quality: Quality) -> None:
+        self.game.queue.submit(Report(t_due=self.now, speaker=self.member.callsign, type=type, data=data,
+                                      role=self.role.value, quality=quality))

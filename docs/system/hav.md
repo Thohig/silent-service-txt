@@ -243,6 +243,17 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   inte: en ankarplats bortom sikten ger inget foto (`off.photo.nothing` med `fog`) och föreslås inte. Per
   scenario: kuba regn 0,25/h, jagad 0,2, konvoj och krig regn 0,2 och dimma 0,08, Clyde 0,3 och 0,15, sundet 0,1
   och 0,2, övning och svansen 0,15 och 0,05, Arktis och duellen dimma 0,1.
+- **Djurljuden** (`sim/wildlife.py`, `stations/animals.py`; UT4 2026-12-25): i gryningen och skymningen (solen mellan −12° och 6°) kan en
+  flock valar, och i varmt vatten (söder om 35°) räkor som knäpper med klorna, låta 15–30 min vid en bank (bottendjup 20–300 m) 2–8 nm
+  från en spelares båt: chansen är 0,5 per båt och skymning (`CHANCE`), och finns ingen bank där blir det inget. Aldrig under packisen.
+  `Wildlife` är en spawner med egen ström (`Game.rng_for("wildlife")`); flocken (`Pod`) har ett läge men är inget fartyg i
+  `World.contacts`, och låter med `Transient("whale")` (172 dB) och `Transient("shrimp")` (166 dB). `SonarStation._animal` samlar
+  lyssningen med kontakternas trösklar (varje läte räknas som 3 s) och ger kvaliteten; bäringsbruset har strömmen `sonar:animals`.
+  Sonar säger att något låter utan maskin (`sonar.animal`, osäker) och sedan vad det är (`sonar.animal.classified`, god), båda rutin.
+  Ljudet är ingen kontakt i plottet (inget S-nummer, inget i `Knowledge.tracks`), så det kan inte ge larm, råd eller en rad till staben.
+  Högst två flockar på en patrull (`PER_PATROL`, packningens `animals` över haven), 8 h emellan, tyst under jakt och fara
+  (`Game.danger_now`). I vattenfallet står `≈` medan han lyssnar; i klienten hörs `hydrofon/whale` och `hydrofon/shrimp`.
+  Ett hav ur en äldre sparfil har inga djur förrän det byggs om.
 - **Vrak** (`seabed.Wreck`, `Seabed.wrecks`, `place_wrecks`; 2026-11-25): tre vrak på Karibiens västra banken och ett
   på bankkanten i nordost (tankfartyg och fraktfartyg sänkta 1942; på Karibiens fasta kort sedan 7.3, i kvadrat 7 det i
   nordost), två på banken i jagad (`kuba_seabed`), två på kustbanken i sundet, tre i Clyde; egen slump ur scenariots värden. Kortet

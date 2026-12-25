@@ -56,6 +56,7 @@ from .kamrater import SOLVED
 from .goals import NuclearFired, PeaceBroken, council_summary, report_summary
 from .theatre import task_summary
 from .truthlog import TruthLog
+from . import wildlife
 from .world_map import WorldMapView
 
 S = TypeVar("S", bound=Station)
@@ -297,6 +298,8 @@ class Game:
             env.weather.rng = self.rng_for("weather")
         if first and env.showers is not None:   # regn och dimma: likaså
             env.showers.rng = self.rng_for("showers")
+        if first:                               # djuren vid bankerna (sim/wildlife.py): likaså
+            wildlife.settle(self.world, self.rng_for("wildlife"))
         if env.date is None:                 # datumet ur orderns DATUM-rad (solen och månen)
             day = order_day(scenario.secret_order or "")
             env.date = (1962, 10, day) if day and day <= 31 else (1962, 11, day - 31) if day else None

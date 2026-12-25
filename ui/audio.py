@@ -102,6 +102,8 @@ TRANSIENT_SOUND = {
     "uwt": ("uwt", 30.0),
     "ice": ("ice", 25.0),
     "launch": ("launch", 30.0),
+    "whale": ("whale", 30.0),
+    "shrimp": ("shrimp", 25.0),
 }
 NUCLEAR_SE = 160.0                 # som sonarrummet: starkare än så är en kärnladdning
 OWN_SOUND = {"ping": "own_ping", "launch": "launch", "decoy": "decoy", "blow": "blow"}
@@ -1003,6 +1005,46 @@ def synth_ice(variant: int = 0) -> np.ndarray:
     return _fade(_norm(_reverb(_lowpass(out, 2500), 0.5, 6, 2000, seed=12 + 300 * variant), 0.6))
 
 
+def _far_tail(dry: np.ndarray, seconds: float, decay: float, lo: float, hi: float, seed: int, mix: float) -> np.ndarray:
+    """Havets efterklang som `_reverb`, räknad i frekvensplanet (för långa ljud)."""
+    tail = _band(_noise(seconds, seed), lo, hi) * np.exp(-_t(seconds) * decay)
+    n = len(dry) + len(tail)
+    wet = np.fft.irfft(np.fft.rfft(dry, n) * np.fft.rfft(tail, n), n)
+    out = np.zeros(n)
+    out[: len(dry)] = dry
+    return out + mix * _norm(wet, float(np.max(np.abs(dry))))
+
+
+def synth_whale(variant: int = 0) -> np.ndarray:
+    """En val långt bort: två eller tre utdragna läten som glider ojämnt, med skrovlig ton. Ingen melodi."""
+    rng = np.random.default_rng(71 + 300 * variant)
+    parts: list[np.ndarray] = []
+    for _ in range(int(rng.integers(2, 4))):
+        secs = float(rng.uniform(0.9, 1.8))
+        t = _t(secs)
+        points = rng.uniform(150, 420, 4)               # tonhöjden glider mellan fyra slumpade lägen
+        f = np.interp(t, np.linspace(0, secs, 4), points)
+        f = f + _band(_noise(secs, int(rng.integers(1000))), 3, 12) * 40
+        phase = 2 * np.pi * np.cumsum(f) / RATE
+        voice = np.sin(phase) + 0.4 * np.sin(2 * phase) + 0.15 * np.sin(3 * phase)
+        rough = 1 + 0.35 * np.sin(2 * np.pi * rng.uniform(18, 30) * t)
+        parts += [voice * rough * np.sin(np.pi * t / secs) ** 0.7 * rng.uniform(0.6, 1.0),
+                  np.zeros(int(RATE * rng.uniform(0.25, 0.7)))]
+    return _fade(_norm(_far_tail(np.concatenate(parts), 1.6, 2.5, 100, 900, 72 + 300 * variant, 0.5), 0.6), 0.05, 0.4)
+
+
+def synth_shrimp(variant: int = 0) -> np.ndarray:
+    """Räkor som knäpper med klorna: hundratals korta torra knäppar, som fett i en stekpanna."""
+    secs = 3.0
+    rng = np.random.default_rng(81 + 300 * variant)
+    out = np.zeros(int(RATE * secs))
+    for _ in range(260):
+        n = int(RATE * rng.uniform(0.002, 0.006))
+        a = int(rng.uniform(0, len(out) - n))
+        out[a:a + n] += rng.standard_normal(n) * np.exp(-np.arange(n) / (n / 5)) * rng.uniform(0.05, 1.0) ** 2
+    return _fade(_norm(_band(out, 1500, 7500), 0.6), 0.4, 0.6)
+
+
 def _air(seconds: float, seed: int, cutoff: float) -> np.ndarray:
     t = _t(seconds)
     return _lowpass(_noise(seconds, seed), cutoff) * np.minimum(1.0, t / 0.03)
@@ -1043,6 +1085,7 @@ def synth_transients() -> dict[str, np.ndarray]:
             "buoy_ping": synth_buoy_ping(), "dip_ping": synth_dip_ping(), "splash": synth_splash(),
             "explosion": synth_explosion(), "nuclear": synth_nuclear(),
             "breakup": synth_breakup(), "uwt": synth_uwt(), "ice": synth_ice(),
+            "whale": synth_whale(), "shrimp": synth_shrimp(),
             "launch": synth_launch(), "decoy": synth_decoy(), "blow": synth_blow()}
 
 

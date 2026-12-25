@@ -1905,6 +1905,14 @@
    "launch": [
     "launch",
     30.0
+   ],
+   "whale": [
+    "whale",
+    30.0
+   ],
+   "shrimp": [
+    "shrimp",
+    25.0
    ]
   },
   "karnladdning_se": 160.0,

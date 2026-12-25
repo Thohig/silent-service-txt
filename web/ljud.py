@@ -47,7 +47,7 @@ MANIFEST = "ljud.json"
 
 
 # Hydrofonens ljud i flera varianter: så många av var (den första är verkstadens och har namnet utan nummer).
-VARIANTER = {"ping": 4, "explosion": 4, "splash": 3, "ice": 4, "breakup": 3, "launch": 3}
+VARIANTER = {"ping": 4, "explosion": 4, "splash": 3, "ice": 4, "breakup": 3, "launch": 3, "whale": 3, "shrimp": 2}
 
 # Slingan ⇒ (händelserna i den, sekunder emellan (minst, mest; oftare kort än långt), styrka mot lagret).
 HANDELSER = {

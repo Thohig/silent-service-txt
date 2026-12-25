@@ -8,6 +8,7 @@ export interface Klang { lagpass: number | null; eko: number }
 /** Så dovt blir ljudet som svagast (Hz). En ren ton behöver en gräns nära sig själv, annars försvinner den. */
 const DOVAST: Record<string, number> = {
   ping: 3200, buoy_ping: 7500, dip_ping: 5500, uwt: 1400, explosion: 600, splash: 900, ice: 900, buoy: 900, breakup: 500, launch: 700,
+  whale: 800, shrimp: 3500,
 };
 const DOVAST_ANNAT = 900;
 /** Kontakternas propellrar: brus och låga toner. */
