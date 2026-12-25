@@ -992,11 +992,16 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, LayerMixin, Station
             lim = None
         return self.hull_depth() if lim is None else min(lim, self.hull_depth())
 
+    @staticmethod
+    def _hiding_depth(layer: float) -> float:
+        """60 meter under skiktet, i hela tiotal: samma djup i alla råd."""
+        return 10.0 * math.ceil((layer + 60) / 10)
+
     def _below_layer(self, layer: float) -> float | None:
         """Djup under skiktet som botten tillåter, eller None om det inte finns plats."""
         if self.own.sys.settle or self.own.sys.on_bottom:
             return None                     # vi ligger på (eller går ned mot) botten
-        d = 10.0 * math.ceil((layer + 60) / 10)
+        d = self._hiding_depth(layer)
         lim = self._depth_limit()
         if lim is not None:
             d = min(d, lim)
@@ -1108,10 +1113,15 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, LayerMixin, Station
             d = self._below_layer(layer)
             if d is None:
                 return True
-            return self.suggest("layer", "sonar.suggest.layer", {"layer": layer, "depth": d, "new": self._layer_for},
-                         order=f"djup {d:.0f}", cooldown=1800, level=self._layer_level(),
-                         follows="" if self.mast_errand() else "nav.suggest.fix") or \
-                self.waits is None
+            level = self._layer_level()
+            if self._layer_known(level):
+                return True
+            if self.suggest("layer", "sonar.suggest.layer", {"layer": layer, "depth": d, "new": self._layer_for},
+                            order=f"djup {d:.0f}", cooldown=1800, level=level,
+                            follows="" if self.mast_errand() else "nav.suggest.fix"):
+                self._layer_told = st.ordered_depth
+                return True
+            return self.waits is None
         return True
 
     def _dedupe(self, key: str, window: int) -> bool:
@@ -1534,7 +1544,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, LayerMixin, Station
             return None
         layer = self.layer_depth()
         if layer is not None and st.ordered_depth < layer:
-            d = layer + 60
+            d = self._hiding_depth(layer)
         elif st.ordered_depth < 200:
             d = min(st.ordered_depth + 80, 280)
         elif st.ordered_speed > acoustics.cavitation_speed(st.ordered_depth - 80):
@@ -1543,7 +1553,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, LayerMixin, Station
             d = st.ordered_depth - 80
             if layer is not None:
                 # uppåt bara till under skiktet: över det hör jagaren oss igen
-                d = max(d, layer + 60)
+                d = max(d, self._hiding_depth(layer))
                 if abs(d - st.ordered_depth) < 20:
                     d = min(st.ordered_depth + 60, 280)
         lim = self._depth_limit()

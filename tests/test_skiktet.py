@@ -194,8 +194,124 @@ def test_an_old_save_reads_and_the_sea_starts_to_swing():
     assert y.station(SonarRoom).layer_depth() == x.station(SonarRoom).layer_depth()
 
 
+def _epoch(g):
+    g.world.epoch = _sea("norska")[0].world.epoch
+
+
+def _sink_past(g, last=68):
+    for layer in range(61, last + 1):
+        _set(g, layer)
+        _run(g, 20)
+
+
+def test_one_advice_about_the_layer_at_a_time():
+    """"Föreslår djup 90, så är vi under det igen", och 36 s senare "djup 130" för en avlägsen ping (granskningen av UT4)."""
+    g, reports = _game(64)
+    _epoch(g)
+    sonar = g.station(SonarRoom)
+    _sink_past(g)
+    assert len(_of(reports, "sonar.suggest.layer_moved")) == 1
+    assert sonar._suggest_layer("far")
+    _run(g, 40)
+    assert not _of(reports, "sonar.suggest.layer")
+    g.command("ja")
+    _run(g, 5)
+    assert sonar._suggest_layer("far")
+    _run(g, 40)
+    assert not _of(reports, "sonar.suggest.layer") and g.boat.state.ordered_depth == 90
+    # den som pingar nära är ett annat skäl: då kommer rådet ändå
+    g, reports = _game(64)
+    _epoch(g)
+    _sink_past(g)
+    assert g.station(SonarRoom)._suggest_layer("ping")
+    _run(g, 20)
+    assert len(_of(reports, "sonar.suggest.layer")) == 1
+
+
+def test_the_moved_layer_is_not_said_again_after_the_advice_to_go_below_it():
+    g, reports = _game(64)
+    _epoch(g)
+    sonar = g.station(SonarRoom)
+    sonar._layer_m = 65.0                       # en meter under oss åt fel håll: ännu inget om att det flyttat sig
+    _set(g, 65)
+    assert sonar._suggest_layer("far")
+    _sink_past(g)
+    assert len(_of(reports, "sonar.suggest.layer")) == 1 and not _of(reports, "sonar.suggest.layer_moved")
+
+
+def test_who_stays_above_the_layer_is_not_asked_every_half_hour():
+    """60 meter på natten: "djup 130" kom åtta gånger på tolv timmar, vid varje avlägsen ping."""
+    g, reports = _game(60)
+    _epoch(g)
+    sonar = g.station(SonarRoom)
+    _set(g, 63)
+    _run(g, 2)
+    sonar._suggested.clear()                    # utan rådet om att det flyttat sig
+    sonar._layer_told = None
+    given = []
+    sonar.say = lambda type_, *a, **kw: given.append((sonar.now, type_))
+    start = sonar.now
+    for minute in range(0, 6 * 60, 10):
+        g.world.time = start + minute * 60
+        g.last_command_t = g.world.time          # kaptenen är vaken och ger andra order: ingen gles upprepning
+        assert sonar._suggest_layer("far")
+    assert [t for t, _ in given] == [start, start + 4 * 3600]
+
+
+def test_a_bound_is_not_said_as_a_measured_depth():
+    """Mätt på 70, sant 50: från djupet upp till 69 vet sonar bara att det ligger grundare, och rådet ska räcka."""
+    g, reports = _game(120)
+    sonar = g.station(SonarRoom)
+    sonar._layer_m = 70.0
+    _set(g, 50)
+    g.command("djup 69")
+    while not (r := _of(reports, "sonar.suggest.layer_moved")) and g.now < 600:
+        _run(g, 1)
+    assert len(r) == 1 and "grundare än" in r[0].text and "stigit till" not in r[0].text
+    g.command("ja")
+    _run(g, 400)
+    assert g.boat.state.depth < 50 and sonar.layer_depth() == 50.0        # på väg upp genom det: mätt
+    # åt andra hållet: mätt på 50, sant 70
+    g, reports = _game(30)
+    g.station(SonarRoom)._layer_m = 50.0
+    _set(g, 70)
+    g.command("djup 52")
+    _run(g, 400)
+    r = _of(reports, "sonar.suggest.layer_moved")
+    assert len(r) == 1 and "djupare än" in r[0].text
+    assert r[0].data["depth"] >= 70 + 20
+
+
+def test_a_boat_that_rested_keeps_its_old_measurement():
+    """Vilan mäter inget: på 120 meter vet sonar inte att skiktet stigit medan vi låg i hamn."""
+    g, reports = _game(120)
+    sonar = g.station(SonarRoom)
+    _set(g, 50)
+    sonar._layer_t -= 3600
+    _run(g, 5)
+    assert sonar.layer_depth() == 60.0
+    g, reports = _game(64)                      # och har det gått förbi oss under vilan säger han inget om att det rört sig nu
+    _set(g, 75)
+    g.station(SonarRoom)._layer_t -= 3600
+    _run(g, 60)
+    assert g.station(SonarRoom).layer_depth() > 64
+    assert not _of(reports, "sonar.suggest.layer_moved") and not _of(reports, "sonar.layer.moved")
+
+
+@pytest.mark.parametrize("layer", (54, 61, 66, 70))
+def test_every_advice_about_the_layer_has_the_same_depth(layer):
+    g, _ = _game(40)
+    sonar = g.station(SonarRoom)
+    sonar._layer_m = float(layer)
+    assert sonar.evasive_target() == sonar._below_layer(layer)
+    g.boat.state.order_depth(200)
+    g.boat.state.order_speed(3)
+    assert sonar.evasive_target() == sonar._below_layer(layer)
+
+
 def test_the_words_in_english():
     from sim.en import fras_sonar
     f = next(v for v in vars(fras_sonar).values() if isinstance(v, dict) and "sonar.suggest.layer_moved" in v)
     assert "sunk to 68 meters" in f["sonar.suggest.layer_moved"]({"layer": 68, "above": True, "depth": 90})
+    assert "shallower than 68 meters" in f["sonar.layer.moved"]({"layer": 68, "above": False, "bound": True})
     assert "risen to 52 meters" in f["sonar.layer.moved"]({"layer": 52, "above": False})

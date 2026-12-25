@@ -63,6 +63,9 @@ def _dip(d: dict[str, Any]) -> str:
 
 
 def _layer_moved(d: dict[str, Any]) -> str:
+    if d.get("bound"):
+        return f"Captain, sonar. The layer has {'sunk' if d['above'] else 'risen'} and lies " \
+            f"{'deeper' if d['above'] else 'shallower'} than {d['layer']:.0f} meters. We're now {'above' if d['above'] else 'below'} it."
     return f"Captain, sonar. The layer has {'sunk' if d['above'] else 'risen'} to {d['layer']:.0f} meters, and we're now " \
         + ("above it." if d["above"] else "below it.")
 
