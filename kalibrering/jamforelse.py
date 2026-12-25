@@ -1,7 +1,7 @@
 """Kandidaten mot den utlagda versionen (ST6, 2026-12-25): larmen ur två körningar av provköraren med samma spel, slag för slag.
 
-    … skytt.py haven läge=fullt ut=ny.json                       # kandidaten (samma argument åt båda)
-    … skytt.py haven läge=fullt mot=origin/main ut=ute.json      # den utlagda, med dagens botar och orakel
+    … skytt.py haven läge=fullt frön=1-4 ut=ny.json              # kandidaten (samma argument åt båda)
+    … skytt.py haven läge=fullt frön=1-4 mot=origin/main ut=ute.json      # den utlagda, med dagens botar och orakel
     … skytt.py haven ihop ny.json ute=ute.json                   # skillnaden; felkod 1 är rött, 2 att det inte går att jämföra
 
 En ändring i spelet kastar om slumpen, så samma frö blir ett annat spel och enstaka larm byter plats av sig själva. Därför räknas
@@ -11,6 +11,7 @@ och rött blir det bara av:
 - ett larm som variationen aldrig ger (allt som inte står i `VARIES`: undantag, sanningens id:n, trasig text, reglerna för övergångarna)
   och som den utlagda har färre av, om så bara ett; ett annat undantag är ett annat slag (`sort_of`);
 - fler förlorade båtar (teckentest över spelen som skiljer, per hav, per bot och tillsammans), och spel som slutar för tidigt utan utfall;
+- spel som tydligt oftare slutar med ett annat utfall (`neutral_sunk`, `nuclear` …), utom de goda sluten när hem kallats (samma teckentest);
 - ett uppdrag som förloras tydligt oftare, eller vars övergångar inte längre prövas (per uppdrag, skede och sätt: `tried_less`);
 - ett slag som den utlagda inte har alls i minst `NEW` lägen;
 - en fara utan råd (torped, sjunkbomb, jagare) som den utlagda inte har i minst `NEW_DANGER` lägen, eller fler än förut (`P_DANGER`);
@@ -42,7 +43,6 @@ NEW_DANGER, P_DANGER = 3, 0.05
 P_GAMES = 0.002                 # inget på nio spel, eller 5 på 21
 P_LOST = 0.01
 FEW_SEEDS = 3                   # med färre frön kan ett fel i ett enda hav inte bli rött: varningen skrivs ut
-LOST = ("lost", "sunk", "grounded", "crushed")
 _REPORT = re.compile(r"\b[a-z]+\.[a-z_.]*[a-z_]")
 
 
@@ -117,12 +117,15 @@ def _by_game(rows: list[dict]) -> dict[tuple, dict]:
     return {(r["key"], r["seed"]): r for r in rows if not r.get("över") and "med" not in r and not r.get("ej_givet")}
 
 
-def outcomes(new: list[dict], old: list[dict]) -> list[tuple[str, int, int, int, int, float]]:
-    """(hav, bot eller "alla", spelen, förlorade nu, förut, bara i den nya, sannolikheten att det är slump): samma spel mot samma spel."""
+def outcomes(new: list[dict], old: list[dict], hit=None) -> list[tuple[str, int, int, int, int, float]]:
+    """(hav, bot eller "alla", spelen, förlorade nu, förut, bara i den nya, sannolikheten att det är slump): samma spel mot samma spel.
+    `hit(rad)`: vad som räknas i stället för förlusten."""
+    if hit is None:
+        from skytt import lost as hit
     a, b = _by_game(new), _by_game(old)
     groups = defaultdict(list)
     for k in a.keys() & b.keys():
-        now, was = (x[k]["out"] in LOST for x in (a, b))
+        now, was = (hit(x[k]) for x in (a, b))
         area, bot = k[0].split()[0], k[0].split()[-1]
         for g in (f"havet {area}", f"boten {bot}", "alla"):
             groups[g].append((now, was))
@@ -131,7 +134,7 @@ def outcomes(new: list[dict], old: list[dict]) -> list[tuple[str, int, int, int,
     for rows, got in ((new, walks[0]), (old, walks[1])):
         for r in rows:
             if tried(r):
-                got[r["key"].split()[0], r["seed"]] |= r["out"] in LOST
+                got[r["key"].split()[0], r["seed"]] |= hit(r)
     if both := walks[0].keys() & walks[1].keys():
         groups["övergångarna"] = [(walks[0][k], walks[1][k]) for k in both]
     out = []
@@ -141,13 +144,35 @@ def outcomes(new: list[dict], old: list[dict]) -> list[tuple[str, int, int, int,
     return out
 
 
+def endings(rows: list[dict]) -> Counter:
+    """Utfall → antal spel. Ett rum med två båtar räknas i båda båtarnas utfall."""
+    from overgangar import tried
+    from skytt import outs_of
+    return Counter(x for r in rows if "med" not in r and not r.get("ej_givet") and (tried(r) or not r.get("över")) for x in outs_of(r))
+
+
+def ended(new: list[dict], old: list[dict]) -> list[tuple]:
+    """Det röda om de andra utfallen: spelen som slutar med det tydligt oftare. Förlusterna räknas för sig, och kraschen är ett larm."""
+    from sim.facit import GOOD_ENDS
+    from skytt import HOME, LOST, outs_of
+    red = []
+    for x in sorted({*endings(new)} - {"pågår", "undantag", *LOST}):
+        def hit(r, x=x) -> bool:
+            home = HOME in r["key"].split() and x in (*GOOD_ENDS, "patrol_end")      # hemkallade: då ska de hem
+            return x in outs_of(r) and not home
+        red += [(("slutar_oftare", f"{x}, {g}"), now, was, f"fler spel slutar så (p {p:.4f})".replace(".", ","),
+                 f"{worse} av {n} spel bara i den nya") for g, n, now, was, worse, p in outcomes(new, old, hit) if now > was and p < P_LOST]
+    return red
+
+
 def played(new: list[dict], old: list[dict]) -> list[tuple]:
     """Det röda om utfallen: fler förlorade båtar, och spel som slutade i förtid utan utfall (ett spel som pågår ska ha gått tiden ut)."""
+    from skytt import outs_of
     red = [(("förlorade_båtar", g), now, was, f"fler förlorade (p {p:.4f})".replace(".", ","), f"{worse} av {n} spel bara i den nya")
            for g, n, now, was, worse, p in outcomes(new, old) if now > was and p < P_LOST]
     a, b = _by_game(new), _by_game(old)
-    short = [k for k in a.keys() & b.keys() if a[k]["out"] not in LOST and b[k]["out"] == "pågår" and a[k]["mins"] < 0.9 * b[k]["mins"] - 1
-             and a[k]["out"] == "pågår"]
+    going = lambda r: "pågår" in outs_of(r)       # noqa: E731
+    short = [k for k in a.keys() & b.keys() if going(a[k]) and going(b[k]) and a[k]["mins"] < 0.9 * b[k]["mins"] - 1]
     if short:
         k = min(short)
         red.append((("spelet_slutar_i_förtid", None), len(short), 0, "spel som pågår men inte gått tiden ut",
@@ -199,7 +224,7 @@ def compare(new: list[dict], old: list[dict]) -> tuple[list[tuple], list[tuple]]
 
     def games(places) -> int:
         return sum(map(len, places.values()))
-    red, rest = played(new, old) + tasks(new, old), []
+    red, rest = played(new, old) + ended(new, old) + tasks(new, old), []
     for k in sorted({*a, *b}, key=lambda k: (k[0], k[1] or "")):
         x, y = a.get(k, {}), b.get(k, {})
         n, m = len(x), len(y)
@@ -222,7 +247,9 @@ def mismatch(new: list[dict], old: list[dict]) -> str | None:
     n, m = (Counter((r["key"], r["seed"]) for r in rows if not r.get("över")) for rows in (new, old))
     if n != m:
         return "inte lika många spel av varje slag (samma fil två gånger?)"
-    hours = [sum(r["mins"] for r in rows) / 60 for rows in (new, old)]
+    place = lambda r: (" ".join(r["key"].split()[:3]), r["seed"])       # noqa: E731
+    crashed = {place(r) for r in (*new, *old) if r["out"] == "undantag"}     # aldrig spelat i den ena: ett larm där, inga timmar att jämföra
+    hours = [sum(r["mins"] for r in rows if place(r) not in crashed) / 60 for rows in (new, old)]
     if not 0.75 <= (hours[0] + 1) / (hours[1] + 1) <= 1.33:
         return f"{hours[0]:.0f} speltimmar mot {hours[1]:.0f}: samma argument åt båda, eller något som bryter spelen"
     return None
@@ -255,6 +282,10 @@ def report(new: list[dict], old: list[dict]) -> int:
     print("\n## förlorade båtar, samma spel (nu mot förut)")
     for g, n, now, was, _, _ in outcomes(new, old):
         print(f"   {now:4} mot {was:<4} av {n:<4} {g}")
+    ends = endings(new), endings(old)
+    print("\n## utfallen (nu mot förut)")
+    for x in sorted({*ends[0], *ends[1]}):
+        print(f"   {ends[0][x]:4} mot {ends[1][x]:<4} {x}")
     b = _tried(new), _tried(old)
     if b[0]["sättet"] or b[1]["sättet"]:
         print("\n## prövade övergångar (nu mot förut)")

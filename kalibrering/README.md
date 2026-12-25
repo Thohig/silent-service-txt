@@ -336,7 +336,9 @@ per hav, skede och frö blev en version röd mot sig själv i upp till 29 % av f
 | övergångarna, alla uppdrag, frön 1–6 | 510 | 1, 2, 3 | 3, 0, 0 % |
 
 `jamforelse.py falska <fil>` räknar om det. Gränserna: ett nytt slag i 5 lägen, en ny fara i 3, tydligt fler med p < 0,01 (faran 0,05), och
-fler spel med p < 0,002 för felet som bara finns i ett hav. Larm som aldrig kom i någon av mätningarna (undantag, sanningens id:n, reglerna
+fler spel med p < 0,002 för felet som bara finns i ett hav. Förlusterna och de andra
+utfallen (`neutral_sunk`, `nuclear` …) prövas spel mot samma spel med teckentestet, p < 0,01; tabellen ovan mättes innan de andra utfallen och
+den ena båten av två i `borta` räknades. Larm som aldrig kom i någon av mätningarna (undantag, sanningens id:n, reglerna
 för övergångarna) är röda vid det första.
 
 **Vad den ser och inte ser.** Med sex hav och två frön är lägena tolv: där syns ett fel som kommer ofta, inte ett som kommer en gång på hundra

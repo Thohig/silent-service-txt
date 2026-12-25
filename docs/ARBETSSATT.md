@@ -89,7 +89,7 @@ Actions gör och vad skripten lovar.
   som frö. Ett uppdrag där ingen övergång gick att pröva är rött, och likaså om havets klocka stannar (`havet_står`).
 - **Före en utläggning** (ST6, `jamforelse.py`): kandidaten jämförs med den utlagda versionen på samma spel, för hand än så länge och aldrig
   samtidigt med slutprovet. Rött (felkod 1) är bara det kandidaten gör värre: ett slags larm som inte fanns, en ny fara utan råd, eller
-  tydligt fler, fler förlorade båtar, spel som slutar i förtid och övergångar som inte längre prövas. De kända fynden och det som ryms i den vanliga variationen skrivs ut men stoppar inget. `pages.yml` väntar inte på den.
+  tydligt fler, fler förlorade båtar, spel som slutar i förtid eller tydligt oftare med ett annat utfall och övergångar som inte längre prövas. Utfallen skrivs alltid ut. De kända fynden och det som ryms i den vanliga variationen skrivs ut men stoppar inget. `pages.yml` väntar inte på den.
 
   ```bash
   PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven läge=snabbt frön=1-4 ut=ut/ny.json
@@ -104,3 +104,4 @@ Actions gör och vad skripten lovar.
   ```
 
   I Actions är det två körningar av `matning_ci.py haven` med samma argument, den ena med `mot=origin/main`; `ihop` tar rapporternas `alla.json`.
+  Skriv `frön=` i båda: `läge=fullt mot=…` utan frön vägrar, för övergångarna tar annars dagens nummer.

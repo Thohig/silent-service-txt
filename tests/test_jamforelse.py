@@ -164,6 +164,97 @@ def test_boats_lost_everywhere_is_red_and_the_losses_are_always_told(capsys):
     assert "1 mot 0" in capsys.readouterr().out
 
 
+def _with_borta() -> list[dict]:
+    """Också spelen med två båtar i rummet: utfallet är båda båtarnas, "lost, pågår"."""
+    return _rows() + [{"key": f"{sea} {phase} borta", "seed": s, "out": "pågår", "mins": 120, "shots": [], "larm": []}
+                      for sea in SEAS for phase in ("kris", "krig") for s in SEEDS]
+
+
+def test_one_of_the_two_boats_lost_is_a_loss(capsys):
+    """Granskningen av PR 43: alla borta-spel "lost, pågår" gav grönt och "0 mot 0"."""
+    new = _with_borta()
+    for r in new:
+        if r["key"].endswith("borta"):
+            r["out"] = "lost, pågår"
+    assert j.report(new, _with_borta()) == 1
+    out = capsys.readouterr().out
+    assert "24 mot 0    av 24   boten borta" in out and "## rött förlorade_båtar" in out
+    assert j.report(_with_borta(), new) == 0
+
+
+def test_a_room_with_one_boat_left_must_still_play_its_time_out():
+    old = _with_borta()
+    for r in old:
+        if r["key"].endswith("borta"):
+            r["out"] = "lost, pågår"
+    new = copy.deepcopy(old)
+    for r in new:
+        if r["key"].endswith("borta"):
+            r["mins"] = 5
+    assert "spelet_slutar_i_förtid" in {x[0][0] for x in j.played(new, old)}
+
+
+def test_many_games_that_end_with_another_outcome_are_red_and_told(capsys):
+    """Granskningen av PR 43: alla spel i ett hav slut med `neutral_sunk` efter fem minuter gav grönt, och inget skrevs ut."""
+    new = _rows()
+    for r in new:
+        if r["key"].startswith("clyde"):
+            r.update(out="neutral_sunk", mins=50)
+    assert j.report(new, _rows()) == 1
+    out = capsys.readouterr().out
+    assert "## rött slutar_oftare" in out and "slutar_oftare neutral_sunk, havet clyde" in out
+    assert "18 mot 0    neutral_sunk" in out and "54 mot 72   pågår" in out
+    assert j.report(_rows(), new) == 0
+    one = _rows()
+    one[0]["out"] = "neutral_sunk"
+    assert j.report(one, _rows()) == 0                       # ett spel är slump, men det skrivs ut
+    assert "1 mot 0    neutral_sunk" in capsys.readouterr().out
+
+
+def test_coming_home_when_called_home_is_no_fault():
+    old = [{**r, "key": r["key"].replace("kris", "hem")} for r in _rows()]
+    new = [{**r, "out": "patrol_done"} if " hem " in r["key"] else r for r in old]
+    assert j.report(new, old) == 0
+    assert j.report([{**r, "out": "nuclear"} if " hem " in r["key"] else r for r in old], old) == 1
+
+
+def test_a_task_that_crashes_before_it_is_given_is_compared(monkeypatch, capsys):
+    """Granskningen av PR 43: kraschen gav "samma fil två gånger?" och felkod 2 åt båda håll."""
+    import overgangar
+
+    def boom(job):
+        raise ZeroDivisionError("planterat")
+    row = {"seed": 1, "out": "pågår", "mins": 160, "shots": [], "larm": [], "över": True}
+    walks = lambda k: [{**row, "key": f"{k} karibien kris {s}"} for s in ("stammen", "order ut", "råd vila", "framme spara")]      # noqa: E731
+    monkeypatch.setattr(overgangar, "run", boom)
+    crash = skytt._job(("över", "följ", "karibien", "kris", 1, overgangar.STEG, overgangar.SÄTT, False))
+    crash = crash if isinstance(crash, list) else [crash]
+    whole, broken = walks("följ") + walks("frakt"), crash + walks("frakt")
+    assert j.report(broken, whole) == 1
+    assert "## rött undantag" in capsys.readouterr().out
+    assert j.report(whole, broken) == 0                      # kandidaten har rättat felet
+    assert skytt.sea_report(crash) and "INGET PRÖVAT" in capsys.readouterr().out
+
+
+def test_the_full_mode_against_another_version_needs_its_seeds():
+    """Annars tar övergångarna fröet ur dagens datum, i varje körning för sig."""
+    import matning_ci
+    with pytest.raises(SystemExit, match="frön="):
+        skytt.sea_main(["läge=fullt", f"mot={'5' * 40}"])
+    with pytest.raises(SystemExit, match="frön="):
+        matning_ci.sea_plan({"argument": {"läge": "fullt", "mot": "5" * 40}})
+    assert matning_ci.sea_plan({"argument": {"läge": "fullt", "mot": "5" * 40, "frön": "1-2"}})
+
+
+def test_the_freight_course_after_the_baffles_is_a_known_find_and_other_pairs_are_not():
+    known = lambda text: skytt.known({"typ": "råd_vänds", "text": text})        # noqa: E731
+    assert known("OWN2: plot.suggest (kurs 44 ⇒ 344), 2 min senare off.suggest.freight_course 'kurs 053, fart 5'")
+    assert known("OWN2: sonar.baffles.clear (fart 4 ⇒ 13), 2 min senare off.suggest.freight_course 'kurs 054, fart 5'")
+    assert not known("OWN2: eng.suggest.cavitation (fart 4 ⇒ 13), 2 min senare off.suggest.freight_course 'kurs 054, fart 5'")
+    assert not known("OWN2: off.suggest.freight_course (kurs 54 ⇒ 13), 2 min senare plot.suggest 'kurs 013'")
+    assert skytt._pair({"text": "OWN: first.step (djup 36 ⇒ 60), 8 min senare first.step 'periskopdjup'"}) == ["first.step"] * 2
+
+
 def test_games_that_stop_early_are_red():
     new = _rows()
     for r in new[::5]:

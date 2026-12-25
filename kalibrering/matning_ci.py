@@ -139,6 +139,8 @@ def sea_plan(config: dict) -> dict[str, str]:
             args.append(f"{k}={v}")
         else:
             raise SystemExit(f"haven: {k}={v}")
+    if given.get("mot") and given.get("läge") == "fullt" and not any(given.get(k) for k in ("frön", "bot", "uppdrag", "övergång")):
+        raise SystemExit("haven läge=fullt mot=… behöver frön=… (samma i båda körningarna)")       # `skytt.needs_seeds`
     parts = config.get("delar") or SEA_PARTS[given.get("läge", "snabbt")]
     if not isinstance(parts, int) or not 0 < parts <= 20:
         raise SystemExit(f"delar {parts!r}: 1–20")
