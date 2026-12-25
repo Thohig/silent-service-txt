@@ -8,6 +8,7 @@
 |---|---|
 | bara dokumentation (`*.md`, `docs/`) och arbetsflöden (`.github/`) | inget (CI testar före publiceringen) |
 | ändringsloggen (`docs/andringar/`, `docs/ANDRINGAR.md`) | dess test (`test_andringar.py`) |
+| Python (`*.py`) och `pyproject.toml` | först odefinierade namn (ruff, `tests/forkontroll.py`; utan nät en varning) |
 | allt annat | de snabba testerna |
 | `pyproject.toml`, `uv.lock`, `tests/conftest.py` | alla, `--slow` |
 | `ui/`, `main.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
@@ -37,6 +38,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import forkontroll  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".fingeravtryck"
@@ -88,15 +92,18 @@ def doc_only(path: str) -> bool:
 
 
 def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
-    """Stegen: (vad, kommando), (vad, "fingeravtryck"), (vad, "klient"), (vad, "kontrakt") eller (vad, "e2e")."""
+    """Stegen: (vad, kommando), (vad, "fingeravtryck"), (vad, "klient"), (vad, "kontrakt"), (vad, "e2e"),
+    (vad, "bilder") eller (vad, "namnen")."""
     code = [f for f in files if not doc_only(f)]
     log = [("ändringsloggen ur småfilerna", [*PYTEST, "-n0", "tests/test_andringar.py"])] if any(
         f.startswith("docs/andringar/") or f == "docs/ANDRINGAR.md" for f in files) else []
     if not code:
         return log
+    names: list[tuple[str, list[str] | str]] = [("odefinierade namn (ruff)", "namnen")] if any(
+        f.endswith(".py") or f == "pyproject.toml" for f in code) else []
     if any(f in EVERYTHING for f in code):
-        return [("alla tester (beroenden eller testernas inställning ändrade)", [*PYTEST, "--slow"])]
-    steps: list[tuple[str, list[str] | str]] = [("de snabba testerna", PYTEST)]
+        return [*names, ("alla tester (beroenden eller testernas inställning ändrade)", [*PYTEST, "--slow"])]
+    steps = [*names, ("de snabba testerna", PYTEST)]
     if any(f.startswith(UI) for f in code):
         steps.append(("gränssnittets långsamma tester", [*PYTEST, "--slow", "-m", "slow and ui"]))
     web = sorted({t for f in code for t in WEB_TESTS.get(f, ())}
@@ -172,6 +179,11 @@ def main() -> int:
         return 0
     for what, cmd in steps:
         print(f"\n== {what}", flush=True)
+        if cmd == "namnen":
+            if not forkontroll.namnen():
+                print(f"\nStoppade: {what} gick inte igenom.")
+                return 1
+            continue
         if cmd == "fingeravtryck":
             if fingerprint_same(base):
                 print("  spelet är oförändrat: de långsamma spelen behövs inte")

@@ -11,6 +11,9 @@ vilka jobb och tester som föll och slutet av deras logg, och tar bort grenen (`
 kommer som en commit på grenen (jobbet `rapport`, `kalibrering/ci_rapport.py`), så att också en molnsession når det. Pages publicerar bara efter tester på main, så
 en `test/*`-gren når aldrig webben. Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
 
+**Först det som går på några sekunder** (ST3, `tests/forkontroll.py`): odefinierade namn och ändringsloggens test, och med `alla=1` att ingen
+post väntar på att byggas in. Faller något stannar den innan något pushats.
+
 **Bara det som behövs** (TK3, `tests/urval.py`): ett test vars kod, data och beroenden är oförändrade sedan det var grönt i en
 tidigare körning hoppas över, och listan över vad och mot vilken commit skrivs alltid ut. `hela=1` kör allt. Med `alla=1`, vid
 push till main och på natten hoppas aldrig något över. `fallna=` är ingen hel svit, och det står i utfallet.
@@ -46,6 +49,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "kalibrering"))
 import matning_ci as m  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "tests"))
+import forkontroll  # noqa: E402
 
 WORKFLOW_FILE = ".github/workflows/tester.yml"
 WORKFLOW = "tester.yml"
@@ -280,6 +286,7 @@ def run(argv: list[str]) -> int:
         raise SystemExit(f"namn {name!r}: bokstäver, siffror, . _ -")
     if name is not None and KONS.match(name):
         raise SystemExit(f"namn {name!r}: ko och ko-… är den gemensamma köns grenar (tests/ko.py), välj ett annat")
+    forkontroll.fore_pushen(alla="alla" in flaggor)
     m.check_gh(WORKFLOW)
     sha = m.snapshot(None, "tester: arbetsträdet", workflow=WORKFLOW_FILE)
     name = name or grennamn() or f"{time.strftime('%Y%m%d-%H%M%S')}-{sha[:7]}"
