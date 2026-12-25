@@ -11,6 +11,10 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   mätas om efter rådens ordning. De som mätts lokalt berörs inte.
 
 
+- **Den som är klar med sin del av ett gemensamt uppdrag när kamraten loggar ut får ingen order** (KM2, funnet 2026-12-25 i granskningen av BK2): `_coop_watch` räknar bara
+  tiden borta för kamraten till den som har sin del kvar. Är din del klar och kamraten vilar med sin kvar står uppdraget som pågående, och staben ger dig inget nytt
+  så länge han vilar. Rättat för dem som valt att segla ihop (`paret._company_in`), men inte för stabens egna par: det ändrar spelet för dem som spelar i dag. Rättningen är att
+  alltid räkna båda (stryk villkoret `both`).
 - **Uppdragsråd mellan två jaktlarm** (2026-12-23, inte rättat): kursen mot uppgiften, sambandet eller fixen kan komma i luckan när jaktfönstret just gått ut och dras
   undan samma minut (18 gånger på 1 237 h). Pröva att låta faran "hunted" hålla nivå 3–5 i några minuter till, och mät om rapporterna då uteblir oftare.
 - **Målrapporten och det vanliga sambandet i duellen** (2026-12-25): går ja-boten upp för sambandstiden före rapporten om ubåten rapporterar den i 40 av 87 spel,

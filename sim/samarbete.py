@@ -54,6 +54,7 @@ DECOY_SIGMA_NM = 0.5
 GUARD_REACH_NM = (2.0, 10.0)    # posten så långt från båten som ska dit
 GUARD_NM = (0.4, 0.65)          # avståndet mellan posterna, i delar av områdets `apart_nm`
 TRIES = 80
+GOON = "fortsättningen"         # slaget i stabens fråga till ett par om de fortsätter tillsammans (`paret.py`)
 WAR_ASK = {
     CONVOY: "KONVOJEN: EN BÅT SPANAR OCH RAPPORTERAR DEN, DEN ANDRA LIGGER I DESS VÄG OCH ANFALLER",
     DIVERT: "AVLEDNINGEN: EN BÅT SÄNDER OCH DRAR FIENDEN TILL SIG, DEN ANDRA NÄRMAR SIG MÅLET",
@@ -75,6 +76,7 @@ class Pair:
     away: dict[str, int] = field(default_factory=dict)      # båten → så länge har den varit borta
     told_alone: list[str] = field(default_factory=list)     # de som fått veta att de är ensamma
     instead_of: str | None = None                   # det de sade ja till, när det inte gick och vakten kom i stället
+    reach: tuple[float, float] = GUARD_REACH_NM     # posten så långt från båten (`paret.GUARD_REACHES`)
 
     def mate(self, boat_id: str) -> str:
         return self.boats[1 - self.boats.index(boat_id)]
@@ -110,7 +112,8 @@ class CoopMixin:
     def _may_coop(self, world: World, boat: OwnShip, a: Assignment, staff: bool) -> bool:
         """Kan staben räkna med båten nu? En medbåt får lämna sitt lugna uppdrag."""
         return self._at_sea(world, boat.id) and (a.task is None or staff and a.task.kind != "anfall") and not a.entry and not a.recalled \
-            and not a.recall_queued and a.transfer is None and a.bound is None and a.asked is None and self._pair_of(boat.id) is None
+            and not a.recall_queued and a.transfer is None and a.bound is None and a.asked is None and self._pair_of(boat.id) is None \
+            and self._company(boat.id) is None                      # två som seglar ihop får sina av `paret.py`
 
     def _coop_offer(self, world: World, boat: OwnShip, a: Assignment) -> bool:
         """Frågan läggs i kön åt båda, om det finns någon att göra det med och något att göra. Sant: båten väntar på svaret."""
@@ -144,7 +147,8 @@ class CoopMixin:
         return False
 
     def _coop_lately(self, world: World, boat_id: str) -> bool:
-        return any(boat_id in p.boats and world.time - p.asked_at < EVERY_S for p in self.pairs)
+        return any(boat_id in p.boats and world.time - p.asked_at < EVERY_S for p in self.pairs) \
+            or any(boat_id in c.boats and world.time - (c.over_t or world.time) < EVERY_S for c in self.companies)      # nyss i ett par (BK2)
 
     def _coop_possible(self, world: World, kind: str, boat: OwnShip, a: Assignment, other: OwnShip, o: Assignment) -> bool:
         """Finns det något sådant nu? Inget läggs ut: det gör staben när båda sagt ja."""
@@ -217,6 +221,8 @@ class CoopMixin:
         """Ett vanligt uppdrag i stället, genast om båten hört frågan."""
         from .medbatar import give_way
         from .uppdrag import TaskReply
+        if self._company(boat.id) is not None:
+            return                                      # seglar ihop med en annan kapten nu (`paret.py`), som staben har ett uppdrag åt
         if (t := self._pick(world, boat, a)) is not None:
             self._give(a, t)
             give_way(self, world, a)
@@ -225,8 +231,9 @@ class CoopMixin:
                                         ask_over=True))
         a.hurry = heard
 
-    def _coop_begin(self, world: World, p: Pair, boat: OwnShip, other: OwnShip) -> bool:
-        """Båda har sagt ja: uppgifterna läggs ut och sänds genast. Falskt: läget har ändrats och det går inte längre."""
+    def _coop_begin(self, world: World, p: Pair, boat: OwnShip, other: OwnShip, held: dict[str, Task | None] | None = None) -> bool:
+        """Båda har sagt ja: uppgifterna läggs ut och sänds genast. Falskt: läget har ändrats och det går inte längre. `held`: de lugna
+        uppdrag som två i ett par har och som byts mot det här (`paret._company_begin`)."""
         a, o = self.assignment(boat), self.assignment(other)
         old = o.task if is_staff(world, other.id) else None
         if (a.task is not None) or (o.task is not None and old is None):
@@ -244,6 +251,10 @@ class CoopMixin:
         p.boats, p.state = [boat.id, other.id], "pågår"
         for b, t in made:
             x = self.assignment(b)
+            if held is not None:
+                x.task = held[b.id]
+                if x.task is not None:
+                    self._company_drop(world, x)
             if x.task is not None:                      # medbåtens lugna uppdrag
                 self.take_back(world, x)
             self._give(x, t)
@@ -316,13 +327,14 @@ class CoopMixin:
 
     def _guard_pair(self, world: World, p: Pair, boat: OwnShip, a: Assignment, other: OwnShip, o: Assignment) -> Any:
         from .uppdrag import PACE_REACH_S, POST, POST_MAX_S
-        at = self._guard_places(world, boat, a, other, o)
+        at = self._guard_places(world, boat, a, other, o, p.reach)
         if at is None:
             return None
         until = world.time + POST_MAX_S + PACE_REACH_S
         return tuple((b, self._own(world, b, POST, [], until, q)) for b, q in zip((boat, other), at))
 
-    def _guard_places(self, world: World, boat: OwnShip, a: Assignment, other: OwnShip, o: Assignment) -> Any:
+    def _guard_places(self, world: World, boat: OwnShip, a: Assignment, other: OwnShip, o: Assignment,
+                      reach: tuple[float, float] = GUARD_REACH_NM) -> Any:
         """Två platser `GUARD_NM` isär som var sin båt når, långt från de andras uppdrag."""
         apart = self.adef.apart_nm
         lo, hi = max(1.5, GUARD_NM[0] * apart), max(2.5, GUARD_NM[1] * apart)
@@ -334,7 +346,7 @@ class CoopMixin:
             x, y, _ = self._staff_picture(world, b, ba)
             ring = []
             for _ in range(TRIES):
-                r, c = rng.uniform(*GUARD_REACH_NM), math.radians(rng.uniform(0.0, 360.0))
+                r, c = rng.uniform(*reach), math.radians(rng.uniform(0.0, 360.0))
                 q = (x + r * math.sin(c), y + r * math.cos(c))
                 if self._inside(*q, -1.0) and self._deep(world, *q, 60.0) and all(distance(*q, s.x, s.y) >= lo for s in busy):
                     ring.append((r, q))
@@ -356,12 +368,17 @@ class CoopMixin:
         from .kamrater import SOLVED
         from .uppdrag import TaskReply
         here = {b.id for b in world.boats}
+        both = self._company_in(p)
+        if both:                            # också den vars kamrat redan är klar med sin del kan gå bort
+            for b in p.boats:
+                p.away[b] = 0 if b in here else p.away.get(b, 0) + STEP_S
         for b in p.boats:
             mine, other = self._coop_task(p, b), p.mate(b)
             a = self.assignments[b]
             if mine is None or a.told_t is None or b in p.told_alone:
                 continue
-            p.away[other] = 0 if other in here else p.away.get(other, 0) + STEP_S
+            if not both:
+                p.away[other] = 0 if other in here else p.away.get(other, 0) + STEP_S
             done = self._coop_result(p, other)
             gone = self._coop_task(p, other) is None and done not in SOLVED or p.away[other] >= AWAY_S or not self._at_sea(world, other)
             if mine.kind == DECOY and (gone or done is not None):       # det finns ingen att avleda för

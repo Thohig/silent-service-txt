@@ -981,6 +981,24 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   - Undantaget från "aldrig samma mål åt två" gäller bara de två (`mates`). Utfallet står i `World.mission["coop"]`; mät med
     `kalibrering/samarbete.py`.
 
+- **Paret: två kaptener som valt att segla ihop** (BK2, 2026-12-25; `sim/paret.py`, `CompanyMixin` i `WorldTheatre`, bara med `World.epoch`): samma
+  gemensamma uppdrag, men kaptenerna har valt varandra, och koden är jaet. **Ingen spelare når det än:** servern (BK1) ska anropa gränssnittet, som
+  står i `docs/system/varlden.md`. Utan ett par räknar inget, och ingen annans uppdrag ändras.
+  - **Ordet genast på långvåg** till båda: att de opererar tillsammans, kamratens namn och ungefärliga läge, och varför uppdraget dröjer om det gör det
+    (kamraten gör sig klar, senast ett klockslag; en uppgift gäller först). Sedan kommer uppdraget så snart båda är klara.
+  - **Klar** är den som är inne, vars rundtur och manöverprov är över (senast efter 25 min, som förut) och som inte har något som ska göras klart: ett
+    anfall, en jakt, en duell, det första uppdraget, ett mål ur en rapport (högst en timme), en bild som väntar på sin rapport eller en inspelning vars ubåt går förbi inom
+    en halvtimme. Ett lugnt uppdrag ställs in för det gemensamma, och telegrammet säger det. Medan han väntar på en ny kamrat får den andra
+    inget annat uppdrag; väntar han på något annat får han ett lugnt, som går att byta.
+  - **Valet:** är någon ny blir det vakten. Annars det som var längst sedan av konvojen (bara i krig), avledningen och vakten; går det inte
+    att lägga ut prövas nästa. Huvudrollen växlar. Vaktens post ligger minst 4,5 nm bort där det går, för inom 3,5 räknas båten som framme.
+  - **Går inget att lägga ut** får båda veta det och ett vanligt, lugnt uppdrag genast, och staben försöker igen vid nästa sambandstillfälle.
+  - **Efteråt** frågar staben båda om de vill fortsätta (`staben ja|nej`, tio minuter). Ett nej skiljer dem åt. Utan svar fortsätter de: tystnad är inget nej. Den
+    som är klar med sin del före den andra får veta det, och ett eget uppdrag vid nästa sambandstillfälle om det dröjer mer än en halvtimme.
+  - **Slut:** ett nej, brutet, borta i 15 min, förlorad, hemkallad eller på väg till ett annat hav. Den som är kvar får veta att de inte längre
+    opererar tillsammans, aldrig varför eller vem som sade nej, och har ett uppdrag: det han hade eller ett nytt. Ett gemensamt uppdrag som pågår löper vidare.
+  - Slutrapporten och facit säger vem de seglade med, hur länge och vad de löste. Mät med `kalibrering/segla_tillsammans.py`; tester: `tests/test_paret.py`.
+
 - **Vad en rapport leder till** (RA1 och RA2, 2026-12-24; `sim/svaret.py`, `AnswerMixin` i `WorldTheatre`, bara med `World.epoch`): staben
   läser spelarnas fulla rapporter och rapporter om en kontakt var 10:e s. Högst en följd per rapport, delat med de andra delarna genom
   `sim/foljder.py` (`taken`, `note`; `World.mission["foljder"]`). Allt räknas ur det som sänts (`Sighting`): läget framräknat med den

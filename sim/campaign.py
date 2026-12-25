@@ -87,6 +87,7 @@ from .pejlplatsen import SPOT_S, Fix, center, same_place, weight
 from .radiogram import RadioMessage
 from .medbatar import SILENT_WINDOWS, WAYS as STAFF_WAYS, beside, draws_hunters, give_way, is_staff, players
 from .reports import Quality
+from .paret import Company, CompanyWord
 from .samarbete import COOP_KINDS, CoopAsk, Pair
 from .svaret import QUIET, ConfirmAsk, FollowUp, FollowWord
 from .signaler import SignalItem
@@ -506,6 +507,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
     trader_n: int = 0
     pairs: list[Pair] = field(default_factory=list)     # de gemensamma uppdragen (KM2, `samarbete.py`)
     _coop_read: int = 0                         # så många svar på dem har staben läst
+    companies: list[Company] = field(default_factory=list)      # de som valt att segla ihop (BK2, `paret.py`)
+    _company_read: int = 0                      # så många svar är lästa för dem
     followups: list[FollowUp] = field(default_factory=list)      # det staben gjort av rapporterna (RA1, RA2, `svaret.py`)
     _answers_read: int = 0                      # så många rapporter har staben läst för det
     _signals_read: int = 0                      # så många av kaptenernas signaler (KM3) har staben läst
@@ -782,7 +785,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             return self.deliver(world, boat)
         p = self._pair_of(boat.id)
         turned = [i for i in a.queue if isinstance(i, CrisisNews) and i.kind in (WAR, AGREEMENT)
-                  or isinstance(i, (TaskReply, FollowWord, ConfirmAsk)) and i.urgent
+                  or isinstance(i, (TaskReply, FollowWord, ConfirmAsk, CompanyWord)) and i.urgent
                   or isinstance(i, FriendReport) and p is not None and p.state == "pågår" and i.boat_id == p.mate(boat.id)]
         if not turned:
             return []
@@ -1292,7 +1295,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         a = self.assignment(boat)
         if a.entry:
             a.entry = False
-            self._entry_task(world, boat, a)
+            if not self._company_entry(world, boat, a):     # seglar ihop med en annan (BK2)
+                self._entry_task(world, boat, a)
             a.stands = a.stands or a.task is not None and a.told_t is None
         stands, a.stands = a.stands, False
         return self.deliver(world, boat) if stands else []
@@ -1421,6 +1425,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             self._missing_comrades(world)
             self._sent_moves(world)
             self._coop_step(world)
+            self._company_step(world)
         for boat in world.all_boats:
             if boat.sunk:
                 continue
@@ -1478,12 +1483,13 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                             or self._too_late(world, a.task, (x, y), self._window_after(now)):
                         self._withdraw(a)
                 if a.task is None and not a.entry:      # den som gått in får sin första order av `standing_orders` (9.2)
-                    t = self._choose(world, boat, a) if world.epoch is None else None if self._pair_of(boat.id) is not None \
+                    c = self._company(boat.id)
+                    t = self._company_pick(world, boat, a, c) if c is not None else self._choose(world, boat, a) if world.epoch is None else None if self._pair_of(boat.id) is not None \
                         or self._coop_offer(world, boat, a) else self._pick(world, boat, a)
                     if t is not None:
                         self._give(a, t)
                         give_way(self, world, a)
-                    elif a.free and self._pair_of(boat.id) is None:
+                    elif a.free and self._pair_of(boat.id) is None and not (c is not None and self._company_holds(world, c, boat.id)):
                         a.free = False
                         a.queue.append(PATROL)
                 a.queue.extend(self._intel(world, boat, a))
@@ -1648,6 +1654,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             return self._follow_word(world, boat, a, item)
         if isinstance(item, CoopAsk):
             return self._ask_message(world, boat, item)
+        if isinstance(item, CompanyWord):
+            return self._company_message(world, boat, a, item)
         if isinstance(item, SignalItem):
             return self._signal_message(world, boat, a, item)
         if isinstance(item, FriendlySub):
@@ -1818,7 +1826,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                 continue
             out.append(m)
             if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, FriendlyBoat, StaffBoats, FriendReport, HeldNews,
-                                 CrisisNews, AreaReply, TaskReply, ElsewhereNews, SignalItem, FollowWord, PictureNews)) \
+                                 CrisisNews, AreaReply, TaskReply, ElsewhereNews, SignalItem, FollowWord, PictureNews, CompanyWord)) \
                     or item == PATROL:
                 pass
             elif isinstance(item, ConfirmAsk):

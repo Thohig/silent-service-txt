@@ -65,7 +65,7 @@ class FirstTaskMixin:
         a.known = (*known, world.time)
         t = self._ice_task(world, boat, a) if self.under_ice else self._first_task(world, boat)
         if t is None:
-            if entry:
+            if entry and not self._company_entry(world, boat, a):      # seglar ihop med en annan (BK2)
                 self._entry_task(world, boat, a)
             return "none", self.deliver(world, boat) if entry and a.task is not None else []
         if a.task is not None:

@@ -211,6 +211,10 @@ PHRASES = {
     "radio.coop.answer": lambda d: f"Understood, Captain. I'm answering the staff {'yes' if d['yes'] else 'no'} on the mission with {d['mate']}."
     + (" The order will come by long wave." if d["yes"] else ""),
     "radio.coop.late": lambda d: f"Captain, radio. The time to answer on the mission with {d['mate']} is up. The staff will give us one of our own.",
+    "radio.suggest.company": lambda d: f"Captain, radio. The staff asks whether we'll continue together with {d['mate']}. Recommend we answer yes.",
+    "radio.company.answer": lambda d: f"Understood, Captain. I'm answering the staff {'yes, we continue' if d['yes'] else 'no, we do not continue'} together "
+    f"with {d['mate']}.",
+    "radio.company.late": lambda d: f"Captain, radio. The time to answer the staff about {d['mate']} is up.",
     "radio.signal.mute": lambda d: f"Understood, Captain. Signals from {d['boat']} "
     + ("will not be passed on to you." if d["off"] else "will be passed on to you again."),
     "radio.suggest.confirm": lambda d: f"Captain, radio. The staff wants {d['name'] or tr(d['what'])} confirmed by {d['clock']}, and plot "

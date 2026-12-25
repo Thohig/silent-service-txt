@@ -180,6 +180,26 @@ def test_the_joint_missions_and_the_signals():
          "övningstorpederna laddas, klara om 1 minut", "övningstorpederna laddas, klara om 5 minuter", "ubåt, sovjetisk (Projekt 627), B-59")
 
 
+def test_the_words_to_two_who_sail_together():
+    """Paret (BK2, `sim/paret.py`): stabens ord, frågan efteråt och slutrapportens rad."""
+    m, head = "B-130", "FRÅN HUVUDSTABEN. "
+    nu = f"{head}NI OCH {m} OPERERAR TILLSAMMANS TILLS VIDARE. {m} PATRULLERAR CIRKA 11 SJÖMIL NORDVÄST OM ER. SKJUT EJ PÅ OIDENTIFIERADE UBÅTAR."
+    _hel(nu, f"{nu} UPPGIFT 2 GÄLLER FÖRST. {m} HAR EN EGEN UPPGIFT FÖRST. ORDERN KOMMER NÄR NI BÅDA ÄR KLARA.",
+         nu.replace("OM ER.", "OM ERT LÄGE KL 13.40."),
+         f"{nu} {m} GÖR SIG KLAR, SENAST KL 14.25. ORDERN KOMMER NÄR NI BÅDA ÄR KLARA.",
+         f"{head}UPPGIFT 2 INSTÄLLD. NI OCH {m} FÅR ETT GEMENSAMT UPPDRAG.",
+         f"{head}ER DEL AV DET GEMENSAMMA UPPDRAGET ÄR AVSLUTAD. {m} HAR SIN DEL KVAR. FORTSÄTT PATRULLERA.",
+         f"{head}DET FINNS INGET GEMENSAMT UPPDRAG FÖR ER OCH {m} NU. STABEN FÖRSÖKER IGEN VID NÄSTA SAMBANDSTILLFÄLLE.",
+         *(f"{head}DET GEMENSAMMA UPPDRAGET ÄR {w}. VILL NI FORTSÄTTA TILLSAMMANS MED {m}? SVARA STABEN JA ELLER STABEN NEJ SENAST KL 14.20. "
+           "UTAN SVAR FORTSÄTTER NI TILLSAMMANS." for w in ("LÖST", "AVSLUTAT")),
+         f"{head}NI OCH {m} OPERERAR INTE LÄNGRE TILLSAMMANS.", f"{head}NI OCH {m} OPERERAR INTE LÄNGRE TILLSAMMANS. UPPGIFT 3 GÄLLER.",
+         f"fortsätta tillsammans med {m}? staben ja eller staben nej, senast 14:20",
+         *(f"Vi seglade tillsammans med {m} i {h}{w}." for h in ("en timme", "två timmar", "en och en halv timme", "fem och en halv timme", "14 timmar")
+           for w in ("", " och löste ett gemensamt uppdrag", " och löste 3 gemensamma uppdrag")))
+    assert en.tr(f"Vi seglade tillsammans med {m} i två timmar och löste 3 gemensamma uppdrag.") \
+        == f"We sailed together with {m} for two hours and accomplished 3 joint missions."
+
+
 def test_the_signals_are_understood_in_english():
     """Varje ord handboken visar, och de andra i `order.SIGNAL`, med namnet och med kontakten."""
     from sim.en.ord_order import SIGNALORD

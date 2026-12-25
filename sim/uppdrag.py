@@ -18,7 +18,7 @@
 - **Det första uppdraget** (FU1, `forsta.py`): åt en ny kapten, bara på begäran.
 - **Barents uppdrag** (9.5, `isuppdrag.py`): upp genom isen vid platsen i ordern, och en kort rapport därifrån.
 - **Norska havets uppdrag** (9.6): Svansen, Duellen och övningsduellen mellan två kaptener, i `norska.py`.
-- **Gemensamma uppdrag** för två båtar (KM2): `samarbete.py`, före det vanliga valet.
+- **Gemensamma uppdrag** för två båtar (KM2): `samarbete.py`, före det vanliga valet. Två som valt att segla ihop (BK2): `paret.py`.
 - **Den som kommer in** (`_entry_task`) får sin order genast (`WorldTheatre.standing_orders`), aldrig ett anfall. Platsen
   (`busy_places`) ligger långt från de andras pågående uppdrag.
 - **Begäran** (`begär uppdrag`): en kapten som är ensam i havet får välja slag, och staben svarar inom någon minut om
@@ -49,6 +49,7 @@ from .geo import bearing_to, distance
 from .isuppdrag import ICE, ICE_LEFT_S, IceTaskMixin
 from .medbatar import POST_FAR_NM, WAYS as STAFF_WAYS, far_off, give_way, is_staff, players, post_beside, ranks
 from .norska import NORSKA_KINDS, NorskaMixin
+from .paret import CompanyMixin
 from .radiogram import RadioMessage, second_place
 from .samarbete import COOP_KINDS, CoopMixin
 from .svaret import AnswerMixin
@@ -149,7 +150,7 @@ def post_done(world: World, a: Assignment, kind: str) -> dict | None:
                  if r["boat"] == a.boat_id and r["task"] == kind and a.told_t is not None and r["t"] > a.told_t), None)
 
 
-class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, SignalsMixin, RestTaskMixin, AnswerMixin):
+class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, CompanyMixin, SignalsMixin, RestTaskMixin, AnswerMixin):
     """Uppdragen, som `campaign.WorldTheatre` ärver."""
 
     # ------------------------------------------------------------------ fördelningen

@@ -33,12 +33,17 @@ avgör  deci
 avledning  diver
 avlösning  relie|relay|shift
 arbete  work
+avslutad  over|end|finish
+avslutat  over|end|finish
 beräknat  estimated|calculated
 bli  be
 bra  good
+båda  both
 främmande  foreign
 förra  last|previous
+försöker  try|attempt
 hur  how
+kvar  still|remain|left
 når  reach|get
 band  tape
 dämpar  eas
@@ -50,6 +55,7 @@ reda  find|out
 men  but
 skickar  send
 stämmer  agree
+svar  answer|reply
 svaret  answer
 sjöss  sea
 skärper  rais
