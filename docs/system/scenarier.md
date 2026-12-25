@@ -949,12 +949,15 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   - Nord-3 (20 nm): **5,5 nm**. Åtta platser med 6 nm emellan i söder och väster; resten av rutan är T-3:s och jaktubåtens.
   - Clyde: **4,5 nm**. Det djupa vattnet söder om bevakningen är 14 × 12 nm, och åtta punkter ryms där med högst 5 nm emellan.
     `start_clear_nm` är 5: hydrofonlinjens patrullbåtar är aldrig längre bort än så från hela mynningen.
-    Där **håller gränsen alltid** (`entry.FIRM`, 2026-12-25): i krig patrullerar beredskapens båtar samma vatten som inträdesplatserna, och
+    Där **går gränsen före allt annat** (`entry.FIRM`, 2026-12-25; den bryts bara när jagare täcker hela mynningen): i krig patrullerar beredskapens båtar samma vatten som inträdesplatserna, och
     en plats inom 5 nm från fienden är sämre än varje annan, också en nära en annan båt (`place`, `firm`); båtarna går i sin tur före
     platserna där deras uppdrag pågår. Räcker inte försöken prövas hela
     vattnet kring platserna i ett rutnät (`_sweep`), och där blir avståndet till de andra så stort det går. Finns ändå ingen plats går patrullbåten
-    i vägen hem i hamn, som när beredskapen sjunker (`undan.make_way`): bara en som varken söker eller har någon, längre bort än 6 nm och sikten från
-    varje spelare, och vars gång och pingar ingen spelare kan höra (`unnoticed`). Annars tas den plats som ligger längst från fienden.
+    i vägen hem i hamn, som när beredskapen sjunker (`undan.make_way`): bara en som varken söker eller har någon och inte är med i ett uppdrag,
+    längre bort än 6 nm och sikten från varje spelare, vars gång och pingar ingen spelare kan höra och vars radar ingen radarvarnare tar
+    (`unnoticed`). Annars tas den plats som ligger längst från fienden (4,6 nm i ett uppställt läge); i krig pingar patrullbåtarna ofta, så då hjälper
+    det sällan. Efter en förlust (`avoid`, SF1) går 30 nm från slutplatsen före båtarna där det går att nå, men aldrig inom `FLOOR_NM` (1,5) från en
+    annan; annars går båtarna före slutplatsen, som är densamma för alla som förlorat en båt.
     Mätt i 47 begagnade krigslägen: under 5 nm 70 av 188 ⇒ 0; priset är båtar som närmast 1,6 nm från varandra (förut 2,9). Regeln går
     på havets nyckel, så ett hav som sparats före den har den också.
   - Från Clyde till Norska havet: åtta platser i två rader längs södra kanten, nästan 12 nm emellan. Till Karibien: nordost.

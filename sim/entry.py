@@ -31,6 +31,7 @@ AVOID_NM = 30.0                     # så långt från platsen där kaptenens f�
 ROUNDS = 6                          # så många försök per inträdesplats, sedan runt dem
 TRIES = 150
 FIRM = frozenset({"clyde"})         # haven där avståndet till fienden alltid håller, också när båtarna ligger tätt (`place`, firm)
+FLOOR_NM = 1.5                      # … och så långt från en annan båt också när platsen ska vara långt från den förra båtens slut
 SWEEP_NM = 0.5                      # … hittar försöken ingen bra plats prövas hela vattnet kring inträdesplatserna, så tätt
 
 
@@ -84,10 +85,12 @@ def place(world: World, x: float, y: float, course: float, others: list[OwnShip]
     Jaktubåten (3.12) räknas inte i `clear_nm`: den tysta ubåten i närheten är inget båten börjar mitt i. Men den är aldrig
     närmare än `RETURN_CLEAR_NM` (som när en båt kommer tillbaka ur vilan) om något prövat är längre bort, hur det än är med
     de andra kraven: annars började patrullen inom skotthåll innan sonar hört något.
-    avoid: (x, y) där kaptenens förra båt slutade (SF1): minst `AVOID_NM` därifrån går före fienden och de andra båtarna, och
+    avoid: (x, y) där kaptenens förra båt slutade (SF1): minst `AVOID_NM` därifrån går före fienden och de andra båtarna (men se firm), och
     når havet inte så långt blir det den plats som ligger längst bort.
     firm: `clear_nm` går före avståndet till de andra båtarna (`AreaDef.clear_firm`, Clyde): en plats närmare fienden än så
-    är sämre än varje plats som inte är det, de andra båtarna går före platserna där deras uppdrag pågår, och räcker inte försöken prövas hela vattnet kring inträdesplatserna.
+    är sämre än varje plats som inte är det, de andra båtarna går före platserna där deras uppdrag pågår, och räcker
+    inte försöken prövas hela vattnet kring inträdesplatserna.
+    Med `avoid` går en plats så långt bort före, om ingen båt är inom `FLOOR_NM`; annars väger båtarna mer än slutplatsen.
     skip: fartygen (id) som inte räknas (`undan.make_way`)."""
     enemies = [v.state for v in world.enemy_ships if v.kind != "submarine" and not v.sunk and v.id not in skip]
     subs = [v.state for v in world.enemy_ships if v.kind == "submarine" and not v.sunk]
@@ -102,12 +105,17 @@ def place(world: World, x: float, y: float, course: float, others: list[OwnShip]
         enemy = min((distance(x, y, s.x, s.y) for s in enemies), default=math.inf)
         if firm and enemy < clear_nm:
             return 1e-6 * enemy / clear_nm
-        if avoid is not None and (off := distance(x, y, *avoid)) < AVOID_NM:
+        off = distance(x, y, *avoid) if avoid is not None else math.inf
+        if off < AVOID_NM and not firm:
             return 0.001 * off / AVOID_NM               # sämre än varje plats långt nog bort, bättre ju längre
         apart = min((distance(x, y, b.state.x, b.state.y) for b in others), default=math.inf)
         if firm:                                        # trångt: båtarna går före platserna där deras uppdrag pågår (`uppdrag.Busy`)
             boats = min((distance(x, y, b.state.x, b.state.y) for b in others if hasattr(b, "id")), default=math.inf)
-            return 0.9 * min(1.0, boats / apart_nm) + 0.1 * min(1.0, apart / apart_nm)
+            rest = off / AVOID_NM if avoid is not None else apart / apart_nm
+            s = 0.9 * min(1.0, boats / apart_nm) + 0.1 * min(1.0, rest)
+            # `avoid`: långt nog bort går först, om ingen båt ligger där. Når inget så långt (det mesta av Clyde) går båtarna före:
+            # platsen längst bort är densamma för alla som förlorat en båt
+            return s if avoid is None or off >= AVOID_NM and boats >= FLOOR_NM else 0.3 * s
         return min(1.0, enemy / clear_nm, apart / apart_nm)
 
     best = (score(x, y), x, y, course)

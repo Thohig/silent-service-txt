@@ -6,7 +6,7 @@ from itertools import combinations
 import pytest
 
 from sim.area import AREAS, CLYDE, KARIBIEN, NORD3, NORSKA
-from sim.entry import FIRM, enemy_nm, in_water, neighbours
+from sim.entry import AVOID_NM, FIRM, FLOOR_NM, enemy_nm, in_water, neighbours
 from sim.entities import ShipState, Vessel
 from sim.events import Boarded, ReportDelivered
 from sim.harbor import PatrolBoatAI
@@ -18,6 +18,7 @@ from sim.sea import RETURN_CLEAR_NM, Sea
 from sim.stations.navigation import NavigationStation
 from sim.theatre import HunterGroup
 from sim.undan import unnoticed
+from sim.uppdrag import FOLLOW
 
 SEEDS = range(1, 21)
 # (området, som minst mellan två av åtta båtar, i median över fröna). Nord-3 har åtta platser åt åtta båtar: ligger
@@ -231,3 +232,56 @@ def test_a_patrol_boat_that_hunts_stays():
     patrol.ais[0].start_hunt(20.0, 5.0, 50.0, 1.0, t=sea.world.time)
     sea.wake(1, fresh=True)
     assert patrol.vessels[0] in sea.world.contacts
+
+
+def test_captains_who_lost_their_boats_in_clyde_do_not_enter_at_the_same_spot():
+    """Nästan ingen plats når 30 nm från slutplatsen, och den längst bort är densamma för alla: de andra båtarna räknas ändå."""
+    near = []
+    for seed in range(1, 7):
+        sea, games = _room(CLYDE, seed)
+        r = random.Random(seed)
+        for n in range(3):
+            sea.world.mission.setdefault("avoid", {})[games[n].boat.id] = [r.uniform(15.0, 22.0), r.uniform(5.0, 20.0)]
+            sea.wake(n, fresh=True)
+        near.append(_apart(sea.world.boats))
+        assert all(enemy_nm(sea.world, b.state.x, b.state.y) >= CLYDE.start_clear_nm for b in sea.world.boats)
+    assert min(near) >= 3.0, [round(d, 1) for d in near]
+
+
+def test_the_place_is_far_from_the_lost_boat_where_clyde_is_large_enough():
+    """Slutade båten längst upp i firthen räcker havet till, och servern håller det öppet (`nybat.can_avoid`): 30 nm håller då, utan att
+    båtarna hamnar på varandra."""
+    for seed in range(1, 5):
+        sea, games = _room(CLYDE, seed)
+        for n in range(2):
+            sea.world.mission.setdefault("avoid", {})[games[n].boat.id] = [23.0, 31.0]
+            sea.wake(n, fresh=True)
+            s = games[n].boat.state
+            assert distance(s.x, s.y, 23.0, 31.0) >= AVOID_NM, (seed, n)
+        assert _apart(sea.world.boats) >= FLOOR_NM, seed
+
+
+def test_a_patrol_boat_somebody_has_orders_to_follow_stays():
+    sea, games, patrol, _ = _blocked(quiet=True)
+    w, theatre, v = sea.world, games[0].scenario.theatre, patrol.vessels[0]
+    sea.wake(0, fresh=True, stay=True)
+    b = games[0].boat
+    b.state.x, b.state.y = 12.0, 1.5
+    theatre.assignment(b).task = theatre._own(w, b, FOLLOW, [v], w.time + 3 * 3600)
+    assert unnoticed(w, v, None)
+    sea.wake(1, fresh=True)
+    assert v in w.contacts and patrol in theatre.patrols
+
+
+@pytest.mark.parametrize("depth,noticed", [(9.0, True), (80.0, False)])
+def test_a_patrol_boat_whose_radar_a_player_can_pick_up_stays(depth, noticed):
+    """Radarvarnaren går på periskopdjup och tar en radar på 30 nm, långt utanför sikten."""
+    sea, games, patrol, _ = _blocked(quiet=True)
+    w, v = sea.world, patrol.vessels[0]
+    v.has_radar = True
+    sea.wake(0, fresh=True, stay=True)
+    st = games[0].boat.state
+    st.x, st.y, st.depth = 12.0, 1.5, depth
+    assert unnoticed(w, v, None) is not noticed
+    sea.wake(1, fresh=True)
+    assert (v in w.contacts) is noticed
