@@ -442,6 +442,7 @@ class Assignment:
     ice_told_t: int = -10**9        # då platsen i ordern om råken senast prövades mot båtens läge (9.5)
     first: bool = False             # uppgiften är det första uppdraget (FU1, `forsta.py`): staben svarar på rapporten
     quiet_t: int = -1               # då avgjordes senast en uppgift där rapporten har ett eget svar (`svaret.QUIET`)
+    unheard: bool = False           # tillfället gick förbi utan att båten hörde ordern: inget nytt anfall förrän den hört något (UT6)
 
 
 @dataclass
@@ -1392,6 +1393,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             return True
         slot = self._window_after(world.time)
         passed, a.slot = a.slot is not None and slot > a.slot, slot
+        a.unheard = a.unheard or passed
         return passed and a.task.kind not in AT_BOAT
 
     def _withdraw(self, a: Assignment) -> None:
@@ -1473,8 +1475,10 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                 if a.task is not None and a.told_t is None:
                     # tillfället missades: hinner båten inte längre fram dras uppgiften tillbaka (och blir en
                     # underrättelse nedan), annars sänds den igen med nytt läge
-                    x, y, _ = self._staff_picture(world, boat, a)
-                    if self._missed(world, a) and self._reach(world, a.task, (x, y), self._window_after(now)) is None \
+                    # (ett anfall också när staben inte längre vet var båten är: konvojen kan vara förbi, UT6)
+                    x, y, sig = self._staff_picture(world, boat, a)
+                    lost = world.epoch is not None and a.task.kind == "anfall" and sig > OWN_KNOWN_NM
+                    if self._missed(world, a) and (lost or self._reach(world, a.task, (x, y), self._window_after(now)) is None) \
                             or self._too_late(world, a.task, (x, y), self._window_after(now)):
                         self._withdraw(a)
                 if a.task is None and not a.entry:      # den som gått in får sin första order av `standing_orders` (9.2)
@@ -1837,7 +1841,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                     item.t_done = world.time + HUNT_MAX_S + PACE_REACH_S
                 elif item.kind == TAIL:
                     self._tail_told(world, item)
-        a.queue = []
+        a.queue, a.unheard = [], False
         if comrades or a.comrades is not None:
             a.comrades = comrades
         if (m := self._deeds_message(world, boat, a)) is not None:

@@ -573,3 +573,66 @@ def test_no_attack_in_turn_without_torpedoes_or_for_a_staff_boat(monkeypatch):
     assert th._attack_task(w, b, a) is None
     w.mission["staff_boats"] = []
     assert th._attack_task(w, b, a).kind == "anfall"
+
+
+def _judged(th, a):
+    """Det förra är över, och inget ligger i kön."""
+    for t in th.tasks:
+        t.result = t.result or "borta"
+    a.task, a.queue, a.entry = None, [], False
+    th.setup_t.clear()
+
+
+def _attack_in_queue():
+    """En konvoj är vald åt båten, och ordern väntar på sambandstillfället."""
+    sea, games, th = _sea(phase=WAR)
+    w, b = sea.world, games[0].boat
+    a = th.assignment(b)
+    _judged(th, a)
+    t = th._attack_task(w, b, a)
+    th._give(a, t)
+    a.slot = th._window_after(w.time)
+    return w, b, th, a, t
+
+
+def _next_choice(w, th, a):
+    """Stabens nästa val, efter att tillfället som ordern väntade på har gått förbi."""
+    w.time = a.slot + 60
+    a.next_at = w.time
+    th._staff(w)
+
+
+def test_an_unheard_attack_is_withdrawn_when_the_staff_has_lost_the_boat(monkeypatch):
+    """Konvojen kan redan vara förbi: hellre ett annat uppdrag än en omöjlig order, och inget nytt anfall förrän båten hört något."""
+    w, b, th, a, t = _attack_in_queue()
+    with monkeypatch.context() as m:
+        m.setattr(type(th), "_reach", lambda self, *_: 0)       # staben tror att den nås
+        a.known = (b.state.x, b.state.y, 20.0, w.time)
+        _next_choice(w, th, a)
+    assert a.task is not t and t not in a.queue and t.n not in a.given
+    assert a.task is None or a.task.kind != "anfall"
+    _judged(th, a)
+    assert th._attack_turn(a)[0]                # fortfarande på tur
+    assert (n := th._pick(w, b, a)) is None or n.kind != "anfall"
+    th.deliver(w, b)
+    _judged(th, a)
+    assert th._pick(w, b, a).kind == "anfall"
+
+
+def test_an_unheard_attack_stands_while_the_staff_knows_where_the_boat_is(monkeypatch):
+    w, b, th, a, t = _attack_in_queue()
+    monkeypatch.setattr(type(th), "_reach", lambda self, *_: 0)
+    a.known = (b.state.x, b.state.y, 0.0, a.slot)
+    _next_choice(w, th, a)
+    assert a.task is t and t in a.queue
+
+
+@pytest.mark.parametrize("left_h, attack", [(0.5, False), (1.9, False), (3.0, True)])
+def test_no_attack_just_before_the_recall(left_h, attack):
+    sea, games, th = _sea(phase=WAR)
+    w, b = sea.world, games[0].boat
+    a = th.assignment(b)
+    _judged(th, a)
+    w.time = th._recall_at(w, b) - int(left_h * 3600)
+    t = th._pick(w, b, a)
+    assert (t is not None and t.kind == "anfall") == attack

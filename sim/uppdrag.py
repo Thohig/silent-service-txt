@@ -8,7 +8,8 @@
   (inte under isen), eller att **bevaka** en post vid en led. Inget anfall i fred och kris.
 - **Anfallen i krig** (UT6, `_attack_task`): en kapten som haft ett uppdrag i havet (`ATTACK_FIRST`), och sedan efter var tredje (`ATTACK_EVERY`), får härnäst
   en konvoj, kalenderns om hon når den, annars en som läggs ut runt båten (`konvoj`, 9.1: Karibien och Norska havet). Aldrig två anfall i rad om
-  något annat går att ge. I Clyde och Barents finns ingen konvoj, och där blir det som förut.
+  något annat går att ge, och inget anfall de sista två timmarna före hemkallelsen eller åt en båt som missat tillfället (`Assignment.unheard`).
+  I Clyde och Barents finns ingen konvoj, och där blir det som förut.
 - **Karibiens uppdrag** (9.3). **Fraktfartyget**: ett av de sovjetiska på väg mot Kuba (`traffic.MerchantAI.soviet`), i dagsljus, ska
   fotograferas och rapporteras; klart när båda är gjorda för samma fartyg, vilket av dem det än är. **Linjen** (kris och krig):
   en jagare på karantän- eller blockadlinjen rapporteras (`kuba`); är linjen långt borta läggs scenariots jagare ut.
@@ -108,6 +109,7 @@ PACE_REACH_S = 3600             # rörelserna högst så långt bort i patrullfa
 SETUP_EVERY_S = 3 * 3600        # högst ett nytt upplägg per båt och så lång tid
 ATTACK_FIRST = 1                # i krig: efter så många andra uppdrag i havet är det dags för det första anfallet (UT6) …
 ATTACK_EVERY = 3                # … och så många mellan två anfall
+ATTACK_LEFT_S = 2 * 3600        # närmare hemkallelsen än så väljer staben inget anfall: konvojen hinns inte med
 FOLLOW_NM = 12.0                # fartyget att följa så här nära stabens bild av båten
 FOLLOW_MAX_S = 3 * 3600         # inte rapporterat på så lång tid: missat
 FOLLOW_SIGMA_NM = 1.5
@@ -204,7 +206,9 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Signals
             return t
         kinds = (want,) if want is not None else ("anfall", "spaning", "foto")
         due, again = self._attack_turn(a)
-        if not attack or not self.at_war or want is None and again:
+        # inget anfall åt den som inte hörde den förra ordern (staben vet inte var den är), eller som snart ska hem
+        barred = a.unheard or self._recall_at(world, boat) - world.time < ATTACK_LEFT_S
+        if not attack or not self.at_war or want is None and (again or barred):
             kinds = tuple(k for k in kinds if k != "anfall")
         if want is None and "anfall" in kinds and due and (t := self._attack_task(world, boat, a)) is not None:
             a.last = t.kind
@@ -234,7 +238,7 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Signals
             if name != skip and (not staff or name in STAFF_WAYS) and (t := make()) is not None:
                 a.last = name
                 return t
-        if want is None and attack and self.at_war and again and (t := self._choose(world, boat, a, ("anfall",))) is not None:
+        if want is None and attack and self.at_war and again and not barred and (t := self._choose(world, boat, a, ("anfall",))) is not None:
             a.last = t.kind                 # hellre två anfall i rad än ingenting
             return t
         return None
