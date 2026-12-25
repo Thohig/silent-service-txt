@@ -204,6 +204,4 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 ### Efter omprovet av rådens ordning (2026-12-23, frön 600–619, 654 h per sida)
 
 - **Packisen, det som är kvar** (2026-12-25, 72 spel på 5 h): slingan med fixen är borta (13 ⇒ 0), vägarna upp 280 ⇒ 266. Kvar:
-  - 27 gånger på 72 spel säger radion "djup 100" efter rapporten ur råken och fem minuter senare "stoppa här" för nästa sambandstid. `vak` bär inget djup, så regeln
-    om tio minuter ser det inte. Att låta den gälla tar bort 16 av de 27 och kostar sambandstider (missade 38 ⇒ 54): kaptenens beslut.
   - Ungefär var sjätte väg upp bryts av att isen driver in under de fyra minuterna. Navigatören mäter inte isens drift och kan inte räkna på den.

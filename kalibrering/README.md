@@ -1087,6 +1087,8 @@ Barents, ja-boten, 5 h, fred och krig, frön 700–711 och 720–743 (72 spel, 3
 | "stoppa här" inom en kvart efter radions "djup 100" | 27 | 27 | 11 |
 | missade sambandstider | 38 | 38 | 54 |
 
+Radion får vilja upp igen i råken fem minuter efter "djup 100" (kaptenens beslut 2026-12-25): väntan kostade för många sambandstider.
+
 Posten: med postens rättelse löstes 79 uppgifter (mot 89) men 51 poster bevakades hela timmen (mot 39), alltså 130 mot 128 tillsammans: staben avslutade förut
 posten medan besättningen ännu bevakade den, och gav nästa order tidigare.
 

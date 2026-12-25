@@ -10,5 +10,5 @@
 - **Under packisen** tas fixen i råken innan vi går ned mot nästa post. Förut trängdes den undan, och båten gick upp för samma fix upp till fyra gånger på 45 minuter.
 - **Rapporterna om fartygen efter rådens ordning:** 256 nya spel per version visar inget tapp i Karibien (34 av 128 båda) och ett som inte är säkert i duellen
   (87 mot 77). Inget ändrat. Siffrorna i `kalibrering/README.md`.
-- **Prövat och förkastat:** att radion väntar tio minuter innan den vill upp igen i råken (missade sambandstider 38 ⇒ 54). Kvar som fråga, liksom avståndet till
-  patrullbåtarna vid inträdet i Clyde i krig (`docs/TODO.md`).
+- **Prövat och förkastat:** att radion väntar tio minuter innan den vill upp igen i råken (missade sambandstider 38 ⇒ 54).
+  Kaptenens beslut: radion är som förut. Kvar som fråga är avståndet till patrullbåtarna vid inträdet i Clyde i krig (`docs/TODO.md`).
