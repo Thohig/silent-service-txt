@@ -74,6 +74,8 @@ NEAR_NM = 6.0                   # … och för de andra
 EGNA_RÅD = {"frakt": ("off.suggest.freight",), "duell": ("off.suggest.duel",), "svansen": ("off.suggest.tail",),
             "inspelning": ("nav.suggest.record", "sonar.suggest.record"), "fyrar": ("nav.suggest.lights", "radio.suggest.lights"),
             "avledning": ("radio.suggest.decoy",), "anfall": ("off.suggest.convoy", "nav.suggest.attack"), "första": ("first.",)}
+ALLA_FARTYG = ("off.suggest.convoy_up", "off.suggest.convoy_look")     # gäller alla stora fartyg som hörs, också utan uppdraget
+SAMMA_SEKUND = "samma sekund som det blev klart"           # `skytt.KNOWN`
 ORD = {"spaning": "rapport", "spanaren": "rapport"}        # uppdraget i ordern ombord (`Knowledge.order_tasks`), annars slaget självt
 
 DAY_W = {"frakt": 12 * 3600}    # uppdragen som ges i dagsljus: så mycket senare på dygnet börjar havet
@@ -395,6 +397,7 @@ class Watch:
         self.disagreed = False
         self.called = False                         # kaptenen är tillbaka: starpom har lämnat ifrån sig befälet (också kallad i högtalaren)
         self.crew_done = False                      # besättningen har själv sagt att uppdraget är klart
+        self.done_t: int | None = None              # … och när
         self.twice = self._twice()
         self.radio = play.game().station(RadioStation)
         self.agreed = False
@@ -412,7 +415,7 @@ class Watch:
         k = self.play.game().knowledge
         self.said.append((now, r.type, r.text))
         if r.type in ("radio.task_done", "radio.post_done", "off.shaken"):
-            self.crew_done = True
+            self.crew_done, self.done_t = True, now
         if r.type == "xo.handback":
             self.called = True
         made = r.data.get("made_t", r.t_due) if r.kind == "suggest" else r.t_due
@@ -422,8 +425,9 @@ class Watch:
         if self.back_t is not None and now - self.back_t <= BACK_S and r.type.startswith(WINDOW_WORDS) and not self._window_near(now):
             self.flag("gammalt_samband", f"{r.type} {now - self.back_t} s efter återkomsten: {(r.text or '')[:140]}", key=r.type)
         if r.kind == "suggest" and r.data.get("order") and ORD.get(self.task["kind"], self.task["kind"]) not in k.order_tasks:
-            if about(self.task["kind"], self.task["name"], r):
-                self.flag("råd_om_slut", f"{r.type} '{r.data['order']}' om {self.task['name']}, ordern ombord är {', '.join(sorted(k.order_tasks))}", key=r.type)
+            if about(self.task["kind"], self.task["name"], r) and r.type not in ALLA_FARTYG:
+                same = f" ({SAMMA_SEKUND})" if self.done_t == now else ""
+                self.flag("råd_om_slut", f"{r.type} '{r.data['order']}' om {self.task['name']}, ordern ombord är {', '.join(sorted(k.order_tasks))}{same}", key=r.type)
         for text in self._twice() - self.twice:
             self.flag("samma_telegram", text[:140])
 

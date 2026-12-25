@@ -241,6 +241,7 @@ KNOWN = (
     ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten några minuter efter jakten (`SIGN_REPORT_S`: lösningen åldras)"),
     ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "ingen prövad plats uppfyller båda kraven (`entry.place` tar den närmaste)"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
+    ("råd_om_slut", r"samma sekund som det blev klart", "rådet om uppdraget i samma sekund som det blev klart (ST7: bevakningens post)"),
 )
 _TYPE = re.compile(r"\b(?:nav|sonar|plot|off|radio|eng|torp|dc|trim|passage)\.[a-z_.]+")
 LOSS_P = 0.01                               # så osannolik ska förlustskillnaden vara av slump för ett larm

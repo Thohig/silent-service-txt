@@ -112,6 +112,24 @@ def test_advice_about_a_task_the_crew_no_longer_has_is_flagged(saved):
     k.order_tasks = frozenset({"patrull"})
     _say(w, "nav.suggest.course", kind="suggest", order=f"kurs mot {name}", made_t=w.play.world.time)
     assert _kinds(w) == ["råd_om_slut"]
+    assert skytt.known(w.larm[0]) is None
+
+
+@pytest.mark.slow
+def test_advice_the_same_second_as_the_task_ended_is_a_known_find(saved):
+    w = _watch(saved)
+    w.play.game().knowledge.order_tasks = frozenset({"patrull"})
+    _say(w, "radio.post_done")
+    _say(w, "nav.suggest.task", kind="suggest", order=f"kurs mot {saved['task']['name']}", made_t=w.play.world.time)
+    assert _kinds(w) == ["råd_om_slut"] and "bevakningens post" in skytt.known(w.larm[0])
+
+
+@pytest.mark.slow
+def test_a_look_at_the_big_ships_is_not_advice_about_the_task(saved):
+    w = _watch({**saved, "task": {**saved["task"], "kind": "anfall"}})
+    w.play.game().knowledge.order_tasks = frozenset({"patrull"})
+    _say(w, "off.suggest.convoy_up", kind="suggest", order="periskopdjup", made_t=w.play.world.time)
+    assert not w.larm
 
 
 @pytest.mark.slow
