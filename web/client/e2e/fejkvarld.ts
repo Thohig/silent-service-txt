@@ -37,6 +37,10 @@ export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => 
   await page.route(/\/k114\/omraden/, (r) => r.fulfill({ json: LAGET, headers: { "access-control-allow-origin": "*" } }));
   await page.routeWebSocket(/k114/, (ws) => {
     skicka = (t) => ws.send(t);
+    // livstecknet, som server/forbindelse.py: utan det räknar klienten en tyst server som död när provets klocka hunnit 20 s (en trög maskin)
+    const liv = setInterval(() => ws.send('{"liv": true}'), 1000);
+    ws.onClose(() => clearInterval(liv));
+    page.once("close", () => clearInterval(liv));
     ws.onMessage((m) => {
       const op = JSON.parse(String(m)) as { op: string; a?: string[] };
       if (op.op === "command") order.push(op.a?.[0] ?? "");
