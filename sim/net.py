@@ -204,8 +204,9 @@ class Seat:
     @property
     def covered(self) -> bool:
         """Kaptenen tappade nätet i hytten och starpom har befälet som förut (UT11): havet väntar inte på honom, och kommer han
-        inom `GRACE_S` är han kvar i hytten. Kallas han till centralen under tiden tar starpom båten genast (`Room.tend`)."""
-        return self.left_cabin and not self.connected and self.in_cabin
+        inom `GRACE_S` är han kvar i hytten. Kallas han till centralen under tiden tar starpom båten i nästa `Room.tend`; ropet kommer
+        mitt i ett steg, så fram till dess gäller detta ändå, annars läser de andra "borta" i en sändning."""
+        return self.left_cabin and not self.connected
 
     @property
     def looks(self) -> str:

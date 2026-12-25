@@ -253,6 +253,27 @@ def test_called_to_the_control_room_while_the_net_is_down_starpom_keeps_the_boat
     assert not xo.in_command and game.status().command == "captain"       # han kommer till centralen, som högtalaren bad
 
 
+def test_called_in_the_middle_of_a_second_the_others_never_read_that_we_wait_for_him(monkeypatch):
+    """Ropet kommer när havet stegar, alltså efter rummets tillsyn (`Room.tend`): sändningen strax därpå får inte säga "borta"."""
+    room, a, b = _dropped()
+    game = room.games[a.n]
+    xo = game.station(FirstOfficer)
+    tick, called = game.tick, []
+
+    def tick_and_call():
+        tick()
+        if not called:
+            called.append(game.now)
+            xo._wake("danger", {"kind": "hunted"})
+    monkeypatch.setattr(game, "tick", tick_and_call)
+    seen = []
+    for i in range(30):
+        room.step(0.1, now=1000.0 + 0.1 * (i + 1))
+        seen.append((_seen(room, a, b), room.manned))
+    assert called and set(seen) == {("starpom", True)}
+    assert a.starpom and xo.in_command and game.now > called[0]           # och starpom tog båten i nästa tillsyn
+
+
 def test_the_sea_still_waits_for_the_one_who_had_the_command():
     room, a, b = _dropped(cabin=False)
     assert not room.manned and _seen(room, a, b) == "borta" and room.step(5.0, now=1001.0) == 0

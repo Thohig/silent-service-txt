@@ -5,7 +5,7 @@
   att det var krig. Fjärrskrivaren, beredskapen och världskartan följer samma regel. Har båten hört om kriget, eller har ni ingen båt ute, står läget som förut.
 - **Det datumet säger:** en värld utan krig slutar ett dygn efter överenskommelsen den 28. Står det den 30 oktober är det alltså krig, också när bara datumet syns.
 - **Tappat nät i hytten:** har starpom redan befälet när en kapten i hytten tappar nätet går havet vidare för de andra. Förut stod det stilla i upp till två
-  minuter. Han kommer tillbaka till sin båt, kvar i hytten om det gick på två minuter. Ropar högtalaren medan han är borta behåller starpom båten, och
+  minuter. Han kommer tillbaka till sin båt, kvar i hytten om det gick på två minuter. Ropar högtalaren medan han är borta behåller starpom båten, utan att de andra läser att vi väntar, och
   kaptenen är i centralen när han är tillbaka. Den som hade befälet själv väntas in som förut.
 - **På telefonen:** medan havet väntar in en kapten som försvann står det "B-59: kaptenen borta, vi väntar" över flikarna, i alla flikar. Förut stod det bara
   på datorn, och på telefonen såg det ut som att spelet hängt sig.
