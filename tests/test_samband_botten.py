@@ -188,6 +188,70 @@ def test_a_refused_order_on_the_same_line_does_not_lift_us(order):
     assert g.boat.sys.on_bottom and r.data.get("bottom") and "ligger på botten" in text
 
 
+def _deep(g, depth=120.0):
+    g.boat.state.depth = g.boat.state.ordered_depth = depth
+    return g
+
+
+def _blow_is_answered(g):
+    """Den första gången frågar maskin (`confirm_once`), den andra verkställs ordern."""
+    g.command("nödblåsning")
+    assert not g.boat.sys.blowing
+
+
+@pytest.mark.parametrize("order", ["kurs 194, nödblåsning", "nödblåsning, kurs 194"])
+def test_no_word_about_the_bottom_when_the_blow_on_the_same_line_takes_us_up(order):
+    """"Vi blir kvar tills vi får fart eller ett nytt djup", och på samma rad gick vi rakt upp till ytan."""
+    g = _deep(_lying())
+    _blow_is_answered(g)
+    r, text = _ack(g, order, "nav.course.ack")
+    assert g.boat.sys.blowing and "bottom" not in r.data and "botten" not in text
+    g = _deep(_lying())
+    g.boat.sys.flooding = 5.0                           # vatten ombord: maskin frågar inte
+    r, _ = _ack(g, order, "nav.course.ack")
+    assert g.boat.sys.blowing and "bottom" not in r.data
+
+
+@pytest.mark.parametrize("order", ["kurs 194, nödblåsning", "nödblåsning, kurs 194"])
+def test_a_blow_that_does_not_happen_leaves_us_on_the_bottom(order):
+    g = _deep(_lying())                                 # maskin frågar först
+    r, _ = _ack(g, order, "nav.course.ack")
+    assert not g.boat.sys.blowing and r.data.get("bottom")
+    g = _deep(_lying())
+    _blow_is_answered(g)
+    g.boat.sys.hp_air = 0.0                             # luften är slut
+    r, _ = _ack(g, order, "nav.course.ack")
+    assert not g.boat.sys.blowing and r.data.get("bottom")
+
+
+def test_the_question_about_the_blow_is_asked_once_as_before():
+    """Navigatörens fråga om nödblåsningen går får inte räknas som kaptenens första."""
+    g = _deep(_lying())
+    g.command("kurs 194, nödblåsning")
+    assert not g.boat.sys.blowing
+    g.command("nödblåsning")
+    assert g.boat.sys.blowing
+
+
+@pytest.mark.parametrize("order", ["kurs 194, smygmotor, fart 12", "kurs 194, stäng reaktorn, fart 12", "kurs 194, smygmotor, back 9"])
+def test_a_speed_refused_after_the_engine_changed_on_the_same_line_does_not_lift_us(order):
+    """Farten prövades mot turbinen vi gick på, och nekades sedan på smygmotorn: beskedet om botten uteblev."""
+    g = _lying()
+    g.boat.sys.propulsion = "turbine"
+    r, text = _ack(g, order, "nav.course.ack")
+    assert g.boat.sys.propulsion == "electric" and g.boat.sys.on_bottom
+    assert r.data.get("bottom") and "ligger på botten" in text
+
+
+@pytest.mark.parametrize("engine, order", [("electric", "kurs 194, turbin, fart 12"), ("turbine", "kurs 194, smygmotor, fart 4"),
+                                           ("turbine", "kurs 194, fart 12, smygmotor")])
+def test_a_speed_the_engine_on_the_same_line_can_give_lifts_us(engine, order):
+    g = _lying()
+    g.boat.sys.propulsion = engine
+    r, _ = _ack(g, order, "nav.course.ack")
+    assert not g.boat.sys.on_bottom and "bottom" not in r.data
+
+
 def test_stopped_on_the_same_line_we_still_lie_there():
     assert _ack(_lying(), "kurs 194, fart 0", "nav.course.ack")[0].data.get("bottom")
 

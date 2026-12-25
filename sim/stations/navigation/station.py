@@ -29,7 +29,7 @@ from ...sonar_view import KEEP_S as SONAR_KEEP_S
 from ...sonar_view import OwnHeading, own_turns
 from ...systems import DANGER, INFO, OK, WARN, Gauge
 from ..base import Proposal, Station
-from ..engineering import SetPropulsion
+from ..engineering import EmergencyBlow, EngineeringStation, ReactorOrder, SetPropulsion
 from .bottom import BottomMixin, light_items, wreck_items
 from .current import CurrentMixin, CurrentReport
 from .common import (
@@ -738,15 +738,31 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
     def _lying(self) -> dict:
         """Till kvittensen på en kurs: vi ligger på botten, och inget på samma rad lättar oss. Kursen gäller när vi har fart."""
-        return {"bottom": True} if self.own.sys.on_bottom and not any(self._lifts(o) for o in self.game.rest_of_line()) else {}
+        sys = self.own.sys
+        return {"bottom": True} if sys.on_bottom and not sys.blowing and not self._line_lifts() else {}
 
-    def _lifts(self, o: Order) -> bool:
-        """Lättar ordern oss från botten? Inte den som nekas (`nav.limit`)."""
-        match o:
-            case SetDepth(depth=d):
-                return d <= self.ship.max_depth
-            case SetSpeed(speed=v, astern=astern, level=level):
-                return bool(v > 0 or level) and (astern or v <= self.own.max_speed())
+    def _line_lifts(self) -> bool:
+        """Lättar något som står efter på samma rad oss från botten? Inte det som nekas (`nav.limit`), och farten prövas mot maskineriet som
+        det är när raden kommit dit: "smygmotor, fart 12" nekas fast vi går på turbinen nu."""
+        own = self.own
+        drive, power = own.sys.propulsion, own.power
+        for o in self.game.rest_of_line():
+            match o:
+                case SetPropulsion(mode=mode):
+                    if mode == "electric" or power and not own.turbine_fire:
+                        drive = mode
+                case ReactorOrder(action="stop") if power:
+                    drive, power = "electric", False
+                case EmergencyBlow() if self.game.station(EngineeringStation).will_blow():
+                    return True
+                case SetDepth(depth=d) if d <= self.ship.max_depth:
+                    return True
+                case SetSpeed(speed=v, astern=True, level=level):
+                    limit = own.max_astern_speed_on(drive, power)
+                    if limit > 0 and (level is not None or 0 < v <= limit):
+                        return True
+                case SetSpeed(speed=v, astern=False) if 0 < v <= own.max_speed_on(drive, power):
+                    return True
         return False
 
     def _crews_stop(self) -> bool:

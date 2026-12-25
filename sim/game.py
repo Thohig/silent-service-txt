@@ -591,6 +591,10 @@ class Game:
         """Är ordern som utförs kaptenens egen, inte ett råd han sagt ja till eller starpoms beslut?"""
         return self._order_by == "captain" and not self.accepting
 
+    def orders_are_asked(self) -> bool:
+        """Prövas ordern som utförs mot stationernas frågor (`intercept`)? Bara kaptenens inmatning, inte starpoms."""
+        return self._order_by == "captain"
+
     def _parts(self, order: str) -> list[Order]:
         return [self.registry.parse(p) for p in split_orders(order)]
 
@@ -837,7 +841,7 @@ class Game:
         order = self.registry.parse(text)
         for st in self.stations:
             order = st.resolve(order)
-        if by == "captain" and any(st.intercept(order) for st in self.stations):
+        if self.orders_are_asked() and any(st.intercept(order) for st in self.stations):
             self.log(f"ORDER {text!r} -> {order} (stoppad)")
             return
         if many and isinstance(order, Unknown):

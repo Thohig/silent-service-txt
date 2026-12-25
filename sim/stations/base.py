@@ -170,6 +170,13 @@ class Station:
         self.say(type, data or {}, alarm=True)
         return True
 
+    def would_ask(self, key: str) -> bool:
+        """Skulle `confirm_once` stoppa ordern nu? Frågar inget och minns inget."""
+        if self.game.accepting or self.game.warmup_running:
+            return False
+        t = (getattr(self, "_confirm_asked", None) or {}).get(key)
+        return t is None or self.now - t > CONFIRM_S
+
     def concerns(self) -> list[Concern]:
         """Det som gäller nu och som andras råd får vänta på, eller som är skäl att ändra ett råd
         (`sim/advice.py`): jakten, radarn, torpeden, läckan. Ur stationens kunskap och eget läge."""
