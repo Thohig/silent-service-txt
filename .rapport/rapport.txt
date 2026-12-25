@@ -1,0 +1,94 @@
+
+=== haven: 96 spel
+
+## larm råd_vänds: 6 i 6 spel: karibien kris sänder 15, nord3 krig ja 11, nord3 krig sänder 12, nord3 krig sänder 14, nord3 kris ja 11, nord3 kris sänder 12
+   2× nav.suggest.ice_stop (djup 17 ⇒ 60), 6 min senare nav.suggest.up 'ytläge'
+   1× nav.suggest.task_dive (djup 17 ⇒ 60), 5 min senare nav.suggest.up 'ytläge'
+   1× off.suggest.shake (djup 17 ⇒ 120), -1 min senare radio.suggest.leave 'djup 100, fart 8'
+   1× nav.suggest.task_dive (djup 0 ⇒ 60), 5 min senare nav.suggest.up 'ytläge'
+   sammanhang (nord3 krig sänder 14 23:17:14):
+     23:11:44 nav.suggest.fix_vak: Kapten, navigatören. Bestickets osäkerhet är 1,6 sjömil och det är is ovanför. Öppning 18 ligger i bäring 002, cirka 130 meter, 200 meter lå
+     23:12:04 order.executing: Verkställer: vak.
+     23:12:06 nav.vak.ack: Går till öppning 18, bäring 002, cirka 170 meter. Fart 3 knop.
+     23:12:28 nav.depth.done: Djup 60 meter, kapten.
+     23:16:14 sonar.ice: Knakande isljud i bäring 041. Isen skruvar sig.
+     23:17:14 nav.suggest.up: Kapten, vi står stilla under öppningen, nyis, cirka 0,6 meter ovanför. Föreslår ytläge, vi bryter igenom nyisen. [ja: ytläge]
+
+## larm fara_utan_råd: 3 i 3 spel: clyde krig ja 13, karibien krig ja 15, norska krig ja 14
+   1× jagare, inget råd på 61 s (djup 50, fart 3, inte jagade)
+   1× jagare, inget råd på 61 s (djup 28, fart 6, inte jagade)
+   1× jagare, inget råd på 61 s (djup 40, fart 1, inte jagade)
+   sammanhang (norska krig ja 14 22:32:41):
+     22:32:05 sonar.suggest.astern_lost: Kapten, sonar. S-11 ligger akterut nu, sista bäringen 311, där skymmer skrovet och skruven. Föreslår kurs 221, så hör vi den igen. [ja: kurs
+     22:32:15 sonar.bearing: S-7, bäring 246, stark signal, bäringen drar vänster.
+     22:32:19 sonar.bearing: S-8, bäring 245, stark signal, bäringen drar vänster.
+     22:32:25 order.executing: Verkställer: kurs 221.
+     22:32:29 nav.course.ack: Jest, kurs 221.
+     22:32:34 trim.suggest: Kapten, trim. Båten är tung, cirka 2,8 ton (bedömningen säker). Ber att få trimma, pumparna hörs. [ja: trimma]
+
+## larm oense_om_uppdraget: 1 i 1 spel: karibien krig sänder 12
+   1× besättningen sa klart för 5 min sedan, staben har kvar uppdrag 1 (linjen)
+   sammanhang (karibien krig sänder 12 17:14:20):
+     17:11:25 off.hush.end: Tystnaden hävd. Normal gång i båten.
+     17:12:04 nav.speed.done: Fart 11 knop uppnådd.
+     17:12:55 sonar.buoy_ping: Kapten, sonar! Korta ljusa pingar i bäring 205, från en fast punkt. Aktiv sonoboj.
+     17:12:56 trim.done: Båten är trimmad, pumparna stoppade.
+     17:13:06 trim.auto: Kapten, trim. Båten är lätt, cirka 2,2 ton (bedömningen säker). Pumpar in 2,2 ton.
+     17:13:20 sonar.lost: Kapten, sonar. Har tappat S-5, sista bäring 100.
+
+## larm tjatar: 1 i 1 spel: clyde krig sänder 14
+   1× dc.suggest.jam 'back 5' 4 gånger på 4 min
+   sammanhang (clyde krig sänder 14 22:44:32):
+     22:43:44 sonar.explosion: Detonation i bäring 152, mycket nära! Skarpa laddningar.
+     22:43:52 order.executing: Verkställer: back 5.
+     22:43:53 dc.test_depth: Kapten, maskin. Skrovet är skadat: räkna med provdjup 190 meter.
+     22:43:54 nav.limit: Kapten, största backfart just nu är 1,8 knop.
+     22:44:30 eng.inspected.same: Avdelningarna inspekterade, inget nytt sedan förra inspektionen.
+     22:44:32 dc.suggest.jam: Kapten, maskin! Rodren står i dykläge: föreslår back 5, då bromsar vi och slutar sjunka. [ja: back 5]
+
+## larm samma_råd: 1 i 1 spel: clyde krig sänder 14
+   1× dc.suggest.jam 'back 5' 4 gånger på 4 min, ja varje gång
+   sammanhang (clyde krig sänder 14 22:44:32):
+     22:43:44 sonar.explosion: Detonation i bäring 152, mycket nära! Skarpa laddningar.
+     22:43:52 order.executing: Verkställer: back 5.
+     22:43:53 dc.test_depth: Kapten, maskin. Skrovet är skadat: räkna med provdjup 190 meter.
+     22:43:54 nav.limit: Kapten, största backfart just nu är 1,8 knop.
+     22:44:30 eng.inspected.same: Avdelningarna inspekterade, inget nytt sedan förra inspektionen.
+     22:44:32 dc.suggest.jam: Kapten, maskin! Rodren står i dykläge: föreslår back 5, då bromsar vi och slutar sjunka. [ja: back 5]
+
+## utfall
+   clyde kris ja {'pågår': 6}
+   clyde kris sänder {'pågår': 6}
+   karibien kris ja {'pågår': 6}
+   karibien krig sänder {'pågår': 6}
+   norska krig ja {'pågår': 6}
+   norska krig sänder {'pågår': 6}
+   nord3 kris sänder {'pågår': 6}
+   clyde krig ja {'pågår': 6}
+   clyde krig sänder {'lost': 6}
+   karibien kris sänder {'pågår': 6}
+   norska kris ja {'pågår': 6}
+   norska kris sänder {'pågår': 6}
+   nord3 krig ja {'pågår': 6}
+   nord3 krig sänder {'pågår': 6}
+   karibien krig ja {'pågår': 6}
+   nord3 kris ja {'pågår': 6}
+
+## råden som krockar, par för par
+      2 nav.suggest.task_dive > nav.suggest.up
+      2 nav.suggest.ice_stop > nav.suggest.up
+      1 off.suggest.shake > radio.suggest.leave
+      1 nav.suggest.up > nav.suggest.resume
+
+## måtten: spel, förlorade, jagad andel av tiden, råd per timme, uppdragsråd, undandragna av jakten, klara uppgifter, vraket medan jagad
+   krig ja          24    0   19,8 %    8,5    916    1   27    0
+   krig sänder      24    6   46,0 %   11,4    762    5   20    0
+   kris ja          24    0   20,6 %    9,0    971    4   25    0
+   kris sänder      24    0   52,6 %    9,6    755    5   18    0
+
+## kända fynd (`KNOWN`)
+     19 posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)
+      1 upp för rapporten fem minuter efter jakten
+      1 TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)
+
+12 nya larm på 558 speltimmar: 0,43 per 20 h
