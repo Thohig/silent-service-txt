@@ -13,7 +13,7 @@ from server.app import Server
 from server.omrade import ABANDONED_S, AREA_FULL, BOATS, CABIN_LEFT, IDLE_LEFT, Area, Areas, AreaProcess, area_path
 from server.omplacering import VOTE_S
 from server.spelare import new_key, owner
-from sim.net import CABIN_LEAVE_S, CABIN_WAKE_S, IDLE_LEAVE_S, IDLE_SCALE_S, Room
+from sim.net import CABIN_LEAVE_S, CABIN_WAKE_S, GRACE_S, IDLE_LEAVE_S, IDLE_SCALE_S, Room
 from sim.stations.starpom import FirstOfficer
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -201,6 +201,89 @@ def test_the_captain_called_from_the_cabin_holds_the_sea_while_he_has_his_moment
     a.room.real_s += CABIN_WAKE_S + 1
     other.touch()
     assert _errors(a, 0.3) == [(0, IDLE_LEFT)] and a.room.scale() == 10
+
+
+# ---------------------------------------------------------------------- tappat nät (UT11)
+def _dropped(cabin: bool = True):
+    """Två kaptener; den förste tappar nätet vid tiden 1000, i hytten eller i centralen."""
+    room = Room("duell-ovning", 4)
+    a, b = room.take(), room.take()
+    if cabin:
+        a.handle(_cmd("gå hytten"))
+    room.release(a, now=1000.0)
+    return room, a, b
+
+
+def _seen(room, a, b) -> str:
+    return dict(room.seats_for(b.n))[a.name]
+
+
+def test_the_sea_does_not_wait_for_a_captain_who_lost_the_net_in_the_cabin():
+    room, a, b = _dropped()
+    game = room.games[a.n]
+    t = game.now
+    assert room.manned and a.who == _seen(room, a, b) == "starpom"
+    assert room.step(5.0, now=1001.0) > 0 and game.now > t and game.status().command == "starpom"
+    assert room.take(token=a.token) is a and a.who == "kapten"           # tillbaka inom två minuter: kvar i hytten, som förut
+    assert a.in_cabin and game.status().command == "starpom" and room.manned
+
+
+def test_after_two_minutes_he_comes_back_to_the_control_room_as_before():
+    room, a, _ = _dropped()
+    room.step(1.0, now=1000.0 + GRACE_S - 1)
+    assert not a.starpom
+    room.step(1.0, now=1000.0 + GRACE_S)
+    xo = room.games[a.n].station(FirstOfficer)
+    assert a.starpom and a.who == "starpom" and xo.logged_out             # nu beslutar starpom själv, och vilan räknas härifrån
+    room.take(token=a.token)
+    assert not xo.in_command and room.games[a.n].status().command == "captain"
+
+
+def test_called_to_the_control_room_while_the_net_is_down_starpom_keeps_the_boat():
+    """Högtalaren ropar, och ingen är där: havet får inte börja vänta, och båten inte stå utan befäl."""
+    room, a, _ = _dropped()
+    game = room.games[a.n]
+    xo = game.station(FirstOfficer)
+    xo._wake("danger", {"kind": "hunted"})
+    assert not a.in_cabin
+    t = game.now
+    room.step(3.0, now=1002.0)
+    assert room.manned and a.starpom and xo.in_command and xo.logged_out and game.now > t
+    room.take(token=a.token)
+    assert not xo.in_command and game.status().command == "captain"       # han kommer till centralen, som högtalaren bad
+
+
+def test_the_sea_still_waits_for_the_one_who_had_the_command():
+    room, a, b = _dropped(cabin=False)
+    assert not room.manned and _seen(room, a, b) == "borta" and room.step(5.0, now=1001.0) == 0
+    room.step(1.0, now=1000.0 + GRACE_S)
+    assert room.manned and _seen(room, a, b) == "starpom"
+
+
+def test_the_wait_is_for_the_command_and_not_for_where_he_was_last_time():
+    room, a, b = _dropped()
+    room.take(token=a.token)
+    a.handle(_cmd("jag har befälet"))
+    room.release(a, now=2000.0)
+    assert not room.manned and _seen(room, a, b) == "borta"
+
+
+def test_alone_in_the_sea_nothing_moves_when_he_loses_the_net_in_the_cabin(tmp_path):
+    a, _ = _area(tmp_path, 1)
+    s = _cabin(a, 0)
+    a.leave(0)
+    t = a.room.games[s.n].now
+    a.frame(5.0)
+    assert not a.room.manned and s.starpom and a.room.games[s.n].now == t
+
+
+def test_in_the_world_the_others_sail_on_when_he_loses_the_net_in_the_cabin(tmp_path):
+    a, keys = _area(tmp_path, 2)
+    s = _cabin(a, 0)
+    a.leave(0)                                                  # med väntan, som lobbyn säger första gången
+    assert a.room.manned and s.who == "starpom" and not s.starpom
+    hello = next(json.loads(t)["hello"] for _, k, t in a.enter(9, keys[0], "a" * 24) if k == "o" and '"hello"' in t)
+    assert hello["boat"] == s.n and not hello["new_boat"] and s.in_cabin
 
 
 # ---------------------------------------------------------------------- övergivna båtar och omplaceringen

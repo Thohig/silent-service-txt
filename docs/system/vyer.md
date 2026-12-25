@@ -176,7 +176,7 @@ först och klienten under "I klienten".
 - **Takten i huvudraden** (klienten, M5.4): i ett rum eller område med flera båtar står havets takt (den lägsta önskan,
   på servern högst 10× med mer än en båt i havet) och kaptenens egen önskan efter pilen när de skiljer sig
   (`TAKT 10× ▸ 60×`). Platsraden visar båtarna och vem som för dem; i ett område inte de lediga.
-  "Kaptenen borta, vi väntar" står bara medan havet väntar in den som nyss försvann (`GRACE_S`); sedan står det starpom.
+  "Kaptenen borta, vi väntar" står bara medan havet väntar in den som nyss försvann (`GRACE_S`); sedan står det starpom, och genast om han var i hytten.
 - **Huvudraden och sjögången:** kontakterna hot först i sitt slags färg (`StatusSnapshot.contact_kinds`,
   `track_kind`), hot blinkar när vi är jagade, resten `+n`; sonarpanelen räknar (`contacts_text`).
   Sjögången `Environment.sea_state` (Beaufort; Kuba 3, konvoj 5, sundet och övningen 2, Arktis 1) syns

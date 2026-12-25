@@ -487,7 +487,8 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   60 s och spelarens nyckel inte fått havet att vänta de senaste 10 min; annars tar starpom befälet genast. Väntan räknas
   per nyckel (två spelare bakom samma adress har var sin) och bara när den ges, alltså när andra är kvar i området: den
   siste lämnar ändå båten åt starpom, så en vanlig utloggning tar ingen väntan (`Server._grace`). Utan det höll en
-  spelare som gick in och ut havet stilla.
+  spelare som gick in och ut havet stilla. Tappar en kapten nätet i hytten, där starpom redan har befälet, går havet vidare utan att vänta (`Seat.covered`, UT11):
+  platsraden säger starpom, och inom 120 s är han kvar i hytten när han kommer tillbaka. Lobbyn vet inte var han var, så hans väntan räknas ändå som given.
 - **`/k114/omraden`** läser filerna högst en gång i sekunden (och när någon gått in eller ut).
 - **Fuzzprovet** (`kalibrering/fuzzprov.py`, `kalibrering/README.md`): servern startad lokalt med gränserna, två ärliga
   kaptener och angripare med trasiga, överfulla och snabba meddelanden och många anslutningar; larm om kaptenerna
