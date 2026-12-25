@@ -143,7 +143,7 @@ def test_recording_mission_keeps_the_navigator_from_hiding_on_the_bottom():
     g.knowledge.threat_held = lambda: True
     nav.bottom_here = lambda: (80.0, "sand")
     assert nav._settle_proposal() is None
-    g.knowledge.order_tasks = ()                    # det var bandet: utan det föreslås botten
+    g.knowledge.order_tasks = frozenset()           # det var bandet: utan det föreslås botten
     nav._radio_window_pending = lambda: False
     assert nav._settle_proposal() is not None
 

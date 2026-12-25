@@ -1093,7 +1093,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             return Level.LEARN
         tr = k.tracks.get(new)
         threat = tr.threat if tr is not None else new != "far" and k.threat_held()
-        return Level.ESCAPE if threat else Level.LEARN
+        return self.precaution() if threat else Level.LEARN
 
     def _suggest_layer(self, cause: str | None = None) -> bool:
         """Falskt: rådet får vänta (`Station.later`), annars givet eller inget att föreslå. cause: det nya som är skälet,

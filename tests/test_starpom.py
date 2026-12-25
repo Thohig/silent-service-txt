@@ -355,6 +355,25 @@ def test_attack_order_widens_the_mandate_but_never_to_firing():
         assert not in_mandate(g, order), order
 
 
+def test_an_order_for_a_picture_lets_him_take_it_but_not_send_it():
+    g, reports = _game()
+    assert not in_mandate(g, "foto")            # utan ett sådant uppdrag är kameran kaptenens
+    for task in ("foto", "frakt", "första"):
+        g.knowledge.order_tasks = frozenset({task, "rapport"})
+        assert in_mandate(g, "foto"), task
+        for order in ("sänd rapport", "ytläge", "radar", "foto, sänd rapport"):
+            assert not in_mandate(g, order), (task, order)
+    g.command("starpom har befälet")
+    _run(g, 3)
+    st = g.world.own.state
+    st.depth = st.ordered_depth = 14            # på djupet släpps rådet: kameran sitter i periskopet
+    issued = []
+    g.bus.subscribe(OrderIssued, lambda e: issued.append((e.text, e.by)))
+    g.say(Role.XO, "order.declined", {"order": "foto", "made_t": g.now}, kind="suggest")
+    _run(g, 12)
+    assert ("foto", "starpom") in issued
+
+
 def test_captain_is_called_to_central_before_firing_position():
     from sim.stations.navigation import NavigationStation
     g, reports = _game(key="konvoj")

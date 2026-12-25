@@ -828,7 +828,8 @@ class PlotTeam(Station):
         (idle_proposals)? Vi eller den har nyss girat, den är ett konvojfartyg efter det första, bandets
         mål, eller navigatören styr. Inte heller medan navigatörens eller sonars egen gir väntar på svar."""
         from .officer import OfficerStation
-        return (self._maneuvered_recently(tr) or self._convoy_sibling(tr) or self.game.station(OfficerStation).freight_course_due()
+        off = self.game.station(OfficerStation)
+        return (self._maneuvered_recently(tr) or self._convoy_sibling(tr) or off.freight_course_due() or off.photo_waits(tr)
                 or self._navigator_steers() or self._recording_target(tr) or self._land_ahead() or self._sonar_turns())
 
     def _land_ahead(self) -> bool:

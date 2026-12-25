@@ -604,6 +604,7 @@
   "Avfyringen är ert beslut.",
   "Det beslutet är ert.",
   "Det är 7 kvar enligt ordern.",
+  "Då lämnar vi 7.",
   "Han säger",
   "Inom skjutavstånd snart; avfyringen är ert beslut.",
   "Ni beordrade 7 klockan 7",
@@ -615,9 +616,18 @@
   "Sonar hör ett stort fartyg",
   "cirka 7 sjömil",
   "cirka 7 sjömil (7)",
+  "de har fått eko på oss",
+  "de jagar oss",
+  "ett örlogsfartyg är för nära",
+  "flyg nära",
   "i plottet.",
+  "laddningarna faller",
   "mottagning nummer 7.",
-  "skjutläge mot 7 om cirka 7"
+  "någon öppnar torpedluckor",
+  "skjutläge mot 7 om cirka 7",
+  "stark radar nära",
+  "torped i vattnet",
+  "vi har skador"
  ],
  "sim/stations/sweep.py": [
   "Närmast {}{}, bäring {}, cirka {} sjömil.",

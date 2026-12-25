@@ -415,7 +415,7 @@ class BottomMixin:
             return None
         return Proposal(2, "settle", "nav.suggest.settle", "botten",
                         {"depth": round(here[0], -1), "kind": here[1]},
-                        quality=self._shoal_quality(), cooldown=1200, level=Level.ESCAPE)
+                        quality=self._shoal_quality(), cooldown=1200, level=self.precaution())
 
     def _mast_errand(self) -> str:
         from ..sonar_room import SonarRoom
@@ -444,7 +444,7 @@ class BottomMixin:
             return None
         if r <= WRECK_AT_NM:
             return Proposal(2, "wreck_settle", "nav.suggest.wreck_settle", "botten", {}, cooldown=600,
-                            level=Level.ESCAPE)
+                            level=self.precaution())
         name = next((n for n, wp in self.game.knowledge.waypoints.items()
                      if wp.source == "kortet" and (wp.x, wp.y) == (w.x, w.y)), None)
         if name is None or not self.path_clear(w.x, w.y):
@@ -454,7 +454,7 @@ class BottomMixin:
             return None                 # vi är redan på väg dit
         return Proposal(2, "wreck", "nav.suggest.wreck", f"kurs mot {name}",
                         {"range": r, "course": bearing_to(self.est_x, self.est_y, w.x, w.y), "depth": depth},
-                        quality=self._shoal_quality(), cooldown=1200, level=Level.ESCAPE)
+                        quality=self._shoal_quality(), cooldown=1200, level=self.precaution())
 
     def _radio_window_pending(self) -> bool:
         """Väntar eller pågår ett sambandstillfälle som radion inte klarat av (eget instrument:

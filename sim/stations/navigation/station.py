@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import re
 
-from ...advice import DRIVEN_S, HOLD_S, Level
+from ...advice import DRIVEN_S, HOLD_S, WAY_OFF_DEG, Level
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, LAYER_ICE, LAYER_OWN, LAYER_TRACK, Mark, Note, Ray, Ring, Track
 from ...crew import Role
@@ -113,8 +113,11 @@ def _negative(m: re.Match) -> Order:
 
 
 
+STEERS = (SetCourse, SteerTo, GoToWait, FollowFairway, FollowContact, AttackApproach, GoToStation, GoToOpening, SearchLead)
 TASK_PLACE_TASKS = frozenset({"anfall", "rapport", "foto"})   # uppgifter med en plats att gå till
 TASK_NEAR_NM = 3.0          # så nära uppgiftens plats slutar navigatören föreslå kursen dit
+TASK_NEAR = {"fyrar": 1.5, "foto": 2.0, "bevakning": 2.5}      # … utom dem: där ska vi hålla oss kvar
+TASK_MOVES_S = 1800         # ett mål som går: starpom tas tillbaka mot det så här ofta, när vi går ifrån det
 TASK_OFF_DEG = 30.0         # och föreslår den igen när vi gått så här långt ifrån den
 TASK_SUGGEST_S = 900
 TASK_AGAIN_S = 1800         # kursen mot en ny uppgift som fick vänta prövas så länge
@@ -132,6 +135,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     _must_t: tuple[int, bool] | None = None     # farligt vatten inom räckhåll? (`fix_must`)
     _must_up_t: int = -10**9                    # … och när vi kom upp på periskopdjup för den
     _must_fix_t: int | None = None              # när fixen som inte får vänta föreslogs (`fix_first`)
+    captains_course: tuple[int, float, float] | None = None     # kaptenen gav kursen själv: när och var enligt besticket (None: besättningen)
     _task_name: str = ""            # uppgiftens plats, medan rådet om kursen dit får vänta (`_task_course_again`)
     SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
     HELP_GROUP = "styrning"
@@ -236,19 +240,31 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         den (sökben, undanmanöver), tills vi är nära eller plottet har ett hot."""
         k = self.game.knowledge
         if k.task_place is None or not (k.order_tasks & TASK_PLACE_TASKS) or \
-                self.steer is not None or self.vak is not None or k.threat_held() or k.order_tasks & {"råken", "första"}:
-            return
+                self.steer is not None or self.vak is not None or self.game.danger_now() is not None or k.order_tasks & {"råken", "första"}:
+            return                  # (ett fartyg långt borta i plottet är ingen fara: förut gick vi då vidare bort från fyrarna)
         if any(f.axis == "course" and f.level == Level.LEARN and self.now - f.t < HOLD_S for f in self.game.followed):
             return                  # plottets ben, lyssnandet eller fixen i råken: först det, sedan vägen igen
         wp = k.waypoints.get(k.task_place)
-        if wp is None or wp.motion is not None:
+        moves = wp is not None and wp.motion is not None
+        if wp is None or moves and not self._starpom_leaves_it():
             return                  # ett mål som rör sig (konvojen) kommer själv: inget tjat
         wx, wy = wp.at(self.now)
-        if distance(self.est_x, self.est_y, wx, wy) < TASK_NEAR_NM:
+        near = next((nm for kind, nm in TASK_NEAR.items() if kind in k.order_tasks), TASK_NEAR_NM)
+        if distance(self.est_x, self.est_y, wx, wy) < near:
             return
         c = bearing_to(self.est_x, self.est_y, wx, wy)
-        if abs(angle_diff(c, self.ship.ordered_course)) > TASK_OFF_DEG:
-            self._suggest_task_course(k.task_place, cooldown=TASK_SUGGEST_S)
+        if abs(angle_diff(c, self.ship.ordered_course)) > (WAY_OFF_DEG if moves else TASK_OFF_DEG):
+            self._suggest_task_course(k.task_place, cooldown=TASK_MOVES_S if moves else TASK_SUGGEST_S)
+
+    def _starpom_leaves_it(self) -> bool:
+        """Har starpom befälet, och är uppgiften om målet som går ogjord? Undanmanövern tog oss bort från det, och han säger ja till vägen
+        tillbaka. Kaptenen får ingen påminnelse: han vet vart han går."""
+        from ..starpom import FirstOfficer
+        return self.game.station(FirstOfficer).in_command and "frakt" not in self.game.knowledge.order_tasks and self._task_waits()
+
+    def _task_waits(self) -> bool:
+        from ..officer import OfficerStation
+        return self.game.station(OfficerStation).task_waits() is not None
 
     def _suggest_task_course(self, name: str, cooldown: int) -> None:
         if self.game.knowledge.hunted(self.now):
@@ -597,6 +613,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
     def on_order(self, order: Order) -> None:
         s = self.ship
+        if isinstance(order, STEERS):
+            self.captains_course = (self.now, self.est_x, self.est_y) if self.game.captains_own() else None
         match order:
             case SetCourse(course=c):
                 self.vak = None
@@ -861,7 +879,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                                     {"sigma": sigma}, cooldown=1800, level=Level.LEARN))
         if self.game.escape_nm is None and not self.crossing() and self._quiet_contact_picture() \
                 and self.now - self.course_set_t >= SEARCH_LEG_S \
-                and self.vak is None and self.goal is None and s.ordered_speed > 0 and not self._freight_course_due():
+                and self.vak is None and self.goal is None and s.ordered_speed > 0 and not self._freight_course_due() \
+                and not self._task_waits():
             # gir 90° åt den sida som pekar mest mot kvadratens mitt
             size = self.area_nm
             to_mid = bearing_to(self.est_x, self.est_y, size / 2, size / 2)

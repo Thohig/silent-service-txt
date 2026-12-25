@@ -771,7 +771,7 @@ class EngineeringStation(Station):
         hunted = self.game.knowledge.hunted(self.now)
         if not hunted and s.propulsion == "turbine" and not s.on_bottom and \
                 not self.own.surfaced and self.game.knowledge.threat_held() and self._hunt_quiet():
-            out.append(Proposal(2, "idle_creep", "eng.suggest.creep", "smygmotor", level=Level.ESCAPE))
+            out.append(Proposal(2, "idle_creep", "eng.suggest.creep", "smygmotor", level=self.precaution()))
         return out
 
     def _cavitation_advice(self) -> tuple[str, dict] | None:
@@ -895,7 +895,7 @@ class EngineeringStation(Station):
     def _noise_level(self) -> Level:
         """Kavitationen hörs långt: undkomma när någon kan lyssna, annars bara tystare för oss själva."""
         k = self.game.knowledge
-        return Level.ESCAPE if k.hunted(self.now) or k.threat_held() else Level.LEARN
+        return Level.ESCAPE if k.hunted(self.now) else self.precaution() if k.threat_held() else Level.LEARN
 
     def _smoke_advice(self) -> None:
         own, s = self.own, self.own.sys
@@ -1046,7 +1046,7 @@ class EngineeringStation(Station):
         elif not hunted and s.propulsion == "turbine" and not s.on_bottom and \
                 not own.surfaced and self.game.knowledge.tracks and \
                 self.game.knowledge.threat_held() and self._hunt_quiet():
-            self.suggest("creep", "eng.suggest.creep", order="smygmotor", cooldown=3600, level=Level.ESCAPE)
+            self.suggest("creep", "eng.suggest.creep", order="smygmotor", cooldown=3600, level=self.precaution())
         elif (p := self._speed_back()) is not None:
             order, data = p
             self.suggest("speed_back", "eng.suggest.speed_back", data, order=order, cooldown=1200, level=Level.MISSION)

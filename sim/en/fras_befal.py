@@ -47,7 +47,8 @@ def reason_text(d: dict[str, Any]) -> str:
     if k == "window":
         return f"Radio schedule at {d['clock']}. The order requires the report."
     if k == "suggestion":
-        return f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)} That decision is yours."
+        return f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)}" + \
+            (f" That means leaving {tr(d['step'])}." if d.get("step") else "") + " That decision is yours."
     if k == "phone_order":
         return (f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)} You ordered {tr(d['ordered'])} "
                 f"at {d['clock']}. That decision is yours.")
@@ -94,9 +95,21 @@ def _why_not(d: dict) -> str:
     if w == "directive":
         return {"post": "We're going to the post, by your directive.", "evade": "We're keeping clear, by your directive.",
                 "follow": f"We're trailing {d['designation']}, by your directive."}[d["task"]]
+    if w == "step":
+        return f"The mission comes first: {tr(d['name'])}."
     if w == "report":
         return "Radio needs the mast for the radio schedule; the order requires the report."
     return ""
+
+
+LEAVES = {"torpedo": "torpedo in the water", "doors": "someone is opening torpedo doors", "charges": "depth charges are falling",
+          "echo": "they have an echo on us", "hunted": "they're hunting us", "damage": "we have damage", "radar": "strong radar close by",
+          "air": "aircraft close by", "ship": "a warship is too close", "close": "a warship is too close"}
+
+
+def _leaves(d: dict) -> str:
+    x = d.get("leaves")
+    return f" We're leaving {tr(x['name'])} for now: {LEAVES.get(x['why'], 'it is too dangerous')}." if x else ""
 
 
 def _reasons(d: dict) -> str:
@@ -164,7 +177,9 @@ STARPOM = {
     "xo.captain_has": lambda d: "Captain, you have the conn.",
     "xo.not_in_command": lambda d: "Captain, you still have the conn. Hand it over to me first.",
     "xo.time_refused": lambda d: "Captain, the watch only goes that fast when I have the conn.",
-    "xo.accept": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. Carry it out.",
+    "xo.accept": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. Carry it out.{_leaves(d)}",
+    "xo.resume": lambda d: f"The danger is past. We're resuming {tr(d['name'])}." + (
+        f" Up to mast depth in {minutes(d['minutes'])} at the earliest." if d.get("minutes") else ""),
     "xo.decline": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. No. {_why_not(d)}",
     "xo.report": _report,
     "xo.handback": _handback,

@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, TypeVar
 
 from . import advice, facit, phrases, russian, world_map
-from .advice import Concern, Followed, Level, MastRisk, Wait
+from .advice import Concern, Followed, Level, MastRisk, Step, Wait
 from .geo import distance
 from .chart import ChartView
 from .profile import ProfileView
@@ -202,6 +202,7 @@ class Game:
     # råden (`sim/advice.py`): de kaptenen följt, det senaste per axel, och vad det väntande förslaget är för ett
     # (klassens värden gäller också spel ur äldre sparfiler)
     followed: tuple[Followed, ...] = ()
+    resumed_t: int = -10**9         # starpom tog upp uppdraget igen efter en fara: råden för det räknar inte sina gamla tider
     suggestion_advice: dict[str, Any] | None = None
     _order_by: str = "captain"          # vem som gav den senaste ordern
     declined: tuple[tuple[str, str, int], ...] = ()     # råden kaptenen sagt nej till: (typ och kontakt, ordern, när)
@@ -552,6 +553,23 @@ class Game:
         """Det som gäller nu, enligt stationerna (`Station.concerns`)."""
         return self._view("concerns", lambda: [c for st in self.stations for c in st.concerns()])
 
+    def step(self) -> Step | None:
+        """Uppdragets pågående steg (`stations/steps.py`), eller None."""
+        return next((c.step for c in self.concerns() if c.step is not None), None)
+
+    def mission_step(self) -> Step | None:
+        """Steget också när de har oss (`step` är None då): det faran tar oss från."""
+        return next((s for st in self.stations if (s := st.mission_step()) is not None), None)
+
+    def danger_now(self) -> str | None:
+        """Den verkliga faran nu, eller None: det som går före uppdraget. Ett fartyg långt borta som inte har oss är ingen."""
+        c = min((c for c in self.concerns() if c.level <= Level.ESCAPE), key=lambda c: c.level, default=None)
+        return c.why if c is not None else "ship" if self.threat_close() else None
+
+    def threat_close(self) -> bool:
+        """Är ett fartyg så nära att det är en fara i sig, enligt någon station (`Station.threat_close`)?"""
+        return any(st.threat_close() for st in self.stations)
+
     def captains_own(self) -> bool:
         """Är ordern som utförs kaptenens egen, inte ett råd han sagt ja till eller starpoms beslut?"""
         return self._order_by == "captain" and not self.accepting
@@ -560,13 +578,13 @@ class Game:
         return [self.registry.parse(p) for p in split_orders(order)]
 
     def advice_wait(self, order: str, level: Level, follows: str | tuple[str, ...] = "", deadline: int | None = None,
-                    needed: bool = False, about: str = "") -> Wait | None:
+                    needed: bool = False, about: str = "", mark: str = "") -> Wait | None:
         """Ska rådet vänta, och på vad? En fara går före (a), eller ett råd kaptenen nyss följt står fast (c)."""
         if level in (Level.ORDER, Level.SAVE, Level.LESSON):
             return None
         parts = self._parts(order)
         depth = self.boat.state.ordered_depth
-        return advice.danger(level, parts, depth, self.concerns(), follows, self.now, deadline) or \
+        return advice.danger(level, parts, depth, self.concerns(), follows, self.now, deadline, mark) or \
             advice.steady(level, parts, self.followed, self.concerns(), self.now, follows, deadline) or \
             advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved(), about)
 
@@ -599,13 +617,13 @@ class Game:
     def _waits(self, r: Report) -> Wait | None:
         a = _advice(r)
         return self.advice_wait(r.data["order"], Level(a["level"]), a["follows"], a["deadline"],
-                                a.get("needed", False), a.get("about", "")) if a else None
+                                a.get("needed", False), a.get("about", ""), a["mark"]) if a else None
 
     def _danger(self, order: str) -> bool:
         """Får det väntande förslaget inte stå kvar: en fara har börjat som går före?"""
         a = self.suggestion_advice
         return a is not None and advice.danger(Level(a["level"]), self._parts(order), self.boat.state.ordered_depth,
-                                               self.concerns(), a["follows"], self.now, a["deadline"]) is not None
+                                               self.concerns(), a["follows"], self.now, a["deadline"], a["mark"]) is not None
 
     def _put_back(self, r: Report) -> None:
         """Förslaget nådde aldrig kaptenen: det förbrukar ingen cooldown, utom när han själv redan beslutat i frågan
@@ -663,7 +681,7 @@ class Game:
         if not Level.MISSION <= level <= Level.ROUTINE:
             return False
         return any(m == mark and o == order and self.now - t < advice.DECLINED_S and
-                   not any(c.level <= level and c.since > t for c in self.concerns()) for m, o, t in self.declined)
+                   not any(c.level <= level and c.since > t and c.step is None for c in self.concerns()) for m, o, t in self.declined)
 
     def follow(self, order: str, by: dict[str, Any] | None, type: str = "") -> None:
         """Kaptenen (eller starpom med befälet) följer rådet `by` (`Report.data["advice"]`): det står fast."""
