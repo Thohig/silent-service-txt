@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import threading
+import warnings
 from collections import deque
 from pathlib import Path
 
@@ -22,14 +23,16 @@ from sim.state import StateError
 CALLS = 6                       # så många av de sista anropen
 LINKS = 3                       # så många fel i en kedja (`raise … from e`)
 ROOT = Path(__file__).resolve().parents[1]
-_VALUE = re.compile(r"""(['"]).*\1|<.*>""", re.DOTALL)      # så skriver `StateError` ett värde eller en nyckel (`!r`)
+_VALUE = re.compile(r"""['"].*['"]|<.*>""", re.DOTALL)      # så skriver `StateError` ett värde eller en nyckel (`!r`)
+# … och ett namn ur filen, utan citattecken: det får stå bara om det är en klass eller konstant i koden (`sim.boats:Boat`)
+_NAME = re.compile(r"^(?!sim(?:\.\w+)*:[\w.]+ |sparfilens version ).*?(?= (?:får inte läsas|finns inte|är |går inte att läsa))", re.DOTALL)
 
 
 def _file(name: str) -> str:
     """Filen från repots rot (`server/omrade.py`), eller en annans mapp och namn (`asyncio/tasks.py`)."""
     try:
         return Path(name).resolve().relative_to(ROOT).as_posix() if ".venv" not in name else "/".join(Path(name).parts[-2:])
-    except (ValueError, OSError):
+    except (ValueError, OSError, RuntimeError):         # RuntimeError: en ring av länkar
         return "/".join(Path(name).parts[-2:])
 
 
@@ -57,7 +60,7 @@ def kind(e: BaseException) -> str:
         except (ValueError, OverflowError, TypeError):
             return name
     if isinstance(e, StateError):
-        return f"{name}: {' '.join(_VALUE.sub('…', str(e)).split())[:200]}"
+        return f"{name}: {' '.join(_NAME.sub('…', _VALUE.sub('…', str(e))).split())[:200]}"
     return name
 
 
@@ -73,15 +76,22 @@ def tell(e: BaseException) -> str:
 
 
 def _hook(kind_, e, tb) -> None:
-    if not issubclass(kind_, Exception):
-        sys.__excepthook__(kind_, e, tb)            # Ctrl-C, sys.exit
-        return
     print(f"processen föll: {tell(e.with_traceback(tb))}", file=sys.stderr, flush=True)
 
 
 def _thread_hook(args) -> None:
-    if args.exc_value is not None and isinstance(args.exc_value, Exception):
+    if args.exc_value is not None and not isinstance(args.exc_value, SystemExit):
         print(f"en tråd föll: {tell(args.exc_value)}", file=sys.stderr, flush=True)
+
+
+def _unraisable_hook(args) -> None:
+    """Ett fel som Python inte kan kasta vidare (`__del__`, en svag referens): aldrig objektets `repr`."""
+    if args.exc_value is not None:
+        print(f"ett fel ingen tog emot: {tell(args.exc_value)}", file=sys.stderr, flush=True)
+
+
+def _warning(message, category, filename, lineno, file=None, line=None) -> None:
+    print(f"varning: {category.__name__} i {_file(filename)}:{lineno}", file=sys.stderr, flush=True)
 
 
 class Quiet(logging.Handler):
@@ -98,7 +108,8 @@ class Quiet(logging.Handler):
 
 def quiet() -> None:
     """För en process som bara är servern: `server.app.run` och `server.omrade.main`. En gång räcker."""
-    sys.excepthook, threading.excepthook = _hook, _thread_hook
+    sys.excepthook, threading.excepthook, sys.unraisablehook = _hook, _thread_hook, _unraisable_hook
+    warnings.showwarning = _warning
     root = logging.getLogger()
     if not any(isinstance(h, Quiet) for h in root.handlers):
         h = Quiet(logging.WARNING)

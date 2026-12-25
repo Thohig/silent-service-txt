@@ -146,7 +146,7 @@ class EventLog:
             fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
             with os.fdopen(fd, "a", encoding="utf-8") as f:
                 f.write(line)
-        except OSError as e:
+        except (OSError, ValueError) as e:          # loggen får aldrig fälla havets klocka
             if not self._warned:
                 self._warned = True
                 print(f"händelseloggen {self.path.name}: {felplats.tell(e)}", file=sys.stderr)
@@ -179,7 +179,7 @@ def files(root: Path, name: str | None = None) -> list[Path]:
 def read(paths: Iterable[Path]) -> Iterator[dict]:
     for p in paths:
         try:
-            with open(p, encoding="utf-8") as f:
+            with open(p, encoding="utf-8", errors="replace") as f:      # en trasig byte (disken full) är en trasig rad
                 for line in f:
                     try:
                         row = json.loads(line)

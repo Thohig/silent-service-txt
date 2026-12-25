@@ -540,13 +540,13 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   systemets ord om en fil utan dess namn ("No space left on device") och sparandets egna ord om en klass, ett fält eller en version. Samma
   sak gäller det ingen fångat: Pythons egen spårning och asyncios och websockets varningar (`felplats.quiet`). Faller ett havs klocka blir
   det raden `fallen` i händelseloggen: havet, havets tid, `fel` (sorten), `plats` (raden där det kastades) och `anrop`. `k114-admin logg --slag
-  fallen` visar dem, och `statistik` räknar dem. `rum_fel` har också `plats`. Fel i spelarnas webbläsare samlas inte in: det kräver ett
+  fallen` visar dem, och `statistik` räknar dem (inte ett hav som hängde och dödades: det kastar inget). `rum_fel` har också `plats`. Fel i spelarnas webbläsare samlas inte in: det kräver ett
   eget beslut och en rad i § 3. Prov: `tests/test_felplats.py`.
 - **Lasten per hav** (ST5, `server/last.py`): vilket hav som är tungt, i siffror och inget om spelarna. Havets puls till lobbyn, var femte
   sekund, har processorn (i kärnor), eftersläpningen (andelen av tiden som havets klocka låg efter), processens minne (RSS, ur `/proc`;
   tomt på Mac), hur länge det senaste sparandet höll klockan stilla och filens storlek. `k114-admin last` frågar lobbyn om det senaste, och
-  läser dygnets högsta ur loggen: raden `last`, en gång i timmen per öppet hav och när det stänger (inte om det var öppet under en minut), med medlet, det
-  högsta och antalet sparningar. Tar ett sparande över en sekund skrivs `sparning_lang` och en rad i journalen, högst en gång i timmen per hav.
+  läser dygnets högsta ur loggen: raden `last`, en gång i timmen per öppet hav och när det stänger (inte om det var öppet under en minut, utom när ett sparande var långsamt), med medlet, det
+  högsta och antalet sparningar. Tar ett sparande över en sekund skrivs `sparning_lang` och en rad i journalen, högst en gång i timmen medan havet är öppet.
   Går servern inte visas bara loggen. **Kostnaden, mätt 2026-12-25** (Linux, en kärna): pulsen 14 µs mot 4 förut, alltså 0,0003 % av de fem
   sekunderna; ett sparande 1 µs mer av 60–110 ms; timraden 30 µs. Minnet stämde med `ps` på 0,1 MB när och processortiden med `/proc/<pid>/stat`. Prov: `tests/test_last.py`.
 - **Spärrlistan** (`server/sparrar.py`) i `$STATE_DIRECTORY/sparrar.json` (0600), som överlever en omstart: en spelare

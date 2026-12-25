@@ -556,10 +556,12 @@ class Area:
         """Klockan föll: minns det, så att nästa öppning vet om felet består (`_go_back`). Läget sparas som förut efteråt. Felet e
         blir en händelse med platsen i koden (ST2), aldrig med felets text."""
         t, old = self.room.games[0].now, self._fall
-        self.events.write("fallen", omrade=self.key, hav=int(t), fel=type(e).__name__ if e is not None else None,
-                          plats=felplats.place(e) if e is not None else None, anrop=felplats.calls(e) or None if e is not None else None)
         self._fall = next_fall(old, t, self._opened_t, self.store.now())
-        self.store.write_fall(self._fall)
+        try:
+            self.store.write_fall(self._fall)       # först: det styr nästa öppning
+        finally:
+            self.events.write("fallen", omrade=self.key, hav=int(t), fel=type(e).__name__ if e is not None else None,
+                              plats=felplats.place(e) if e is not None else None, anrop=felplats.calls(e) or None if e is not None else None)
 
     def _go_back(self, seed: int) -> Room | None:
         """Har klockan fallit `FALLS_BACK` gånger i rad består felet i filen, och ingen kapten kom in i havet mer: då öppnas den
@@ -2008,9 +2010,11 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                 last = now
                 if now - beat >= BEAT_S:
                     beat = now
-                    emit([(-1, "p", json.dumps({**area.load.beat(), "medbatar": len(area.crew.live())}))])
+                    row = area.load.beat()
                     if area.load.due():
                         area.log_load()
+                        row |= area.load.since()    # raden står i loggen: pulsen räknar inte samma timme en gång till
+                    emit([(-1, "p", json.dumps({**row, "medbatar": len(area.crew.live())}))])
                 emit(area.frame())
                 if abs((t := area.room.games[0].now) - said) >= SAY_SEA_S:
                     said = t
@@ -2020,12 +2024,12 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
         except asyncio.CancelledError:
             raise
         except Exception as e:                      # klockan föll: spara det som är och stäng
+            stop.set()                              # först: havet stängs vad som än händer här
             print(f"{area.key}: klockan: {felplats.tell(e)}", file=sys.stderr)
             try:
                 area.fell(e)
             except Exception as why:
                 print(f"{area.key}: kunde inte minnas fallet: {felplats.tell(why)}", file=sys.stderr)
-            stop.set()
 
     tasks = [asyncio.ensure_future(orders()), asyncio.ensure_future(clock())]
     await stop.wait()

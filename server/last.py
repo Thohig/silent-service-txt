@@ -5,7 +5,7 @@
 - **Timraden:** varje öppet hav skriver raden `last` i sin egen händelselogg en gång i timmen, och när det stänger. Dygnets högsta i
   `k114-admin last` är timradernas och pulsens (`day`), så det överlever att havet stänger och att servern startas om.
 - **Sparandet** mäts i `Area.save`: hur länge havets klocka stod still, och hur stor filen blev. Över `SLOW_SAVE_S` skrivs en
-  varning, raden `sparning_lang`, högst en gång i timmen per hav; timraden räknar dem alla (`langa`).
+  varning, raden `sparning_lang`, högst en gång i timmen medan havet är öppet; timraden räknar dem alla (`langa`).
 - **Minnet** är processens RSS ur `/proc/self/statm`, som `ps` visar det. Går det inte att läsa (Mac) är fältet tomt.
 
 Talen: `cpu` i kärnor, `sen` andelen av tiden som havets klocka låg efter, `mb`, `spar_ms`, `spar_kb`."""
@@ -76,17 +76,23 @@ class Load:
     def beat(self) -> dict:
         """Till pulsen: det senaste, och `topp`, det högsta sedan förra timraden."""
         self._note(**self.meter.read(), mb=memory_mb())
-        return {**{k: self.last[k] for k in KEYS if k in self.last}, "topp": dict(self.top), "sparningar": self.saves, "langa": self.slow}
+        return {**{k: self.last[k] for k in KEYS if k in self.last}, **self.since()}
+
+    def since(self) -> dict:
+        """Sedan den förra timraden."""
+        return {"topp": dict(self.top), "sparningar": self.saves, "langa": self.slow}
 
     def due(self) -> bool:
         return time.monotonic() - self._t >= HOUR_S
 
     def hour(self, least_s: float = 0.0) -> dict | None:
         """Fälten till raden `last`, och en ny timme börjar: `cpu` är medlet över tiden (`min` minuter), `<slag>_hogst` det högsta.
-        None om det gått kortare än `least_s`."""
+        None om det gått kortare än `least_s`, utom när ett sparande var långsamt."""
         dt, cpu = time.monotonic() - self._t, time.process_time() - self._cpu
-        if dt < max(least_s, 1e-3):
+        if dt < 1e-3 or dt < least_s and not self.slow:
             return None
+        self._note(mb=memory_mb())
+        self.top["cpu"] = max(self.top.get("cpu", 0.0), round(cpu / dt, 3))         # tiden sedan den senaste pulsen är med i medlet
         row = {"min": round(dt / 60), "cpu": round(cpu / dt, 3), **{k: self.last[k] for k in KEYS[2:] if k in self.last},
                **{f"{k}_hogst": v for k in KEYS if (v := self.top.get(k)) is not None}, "sparningar": self.saves,
                "langa": self.slow or None}

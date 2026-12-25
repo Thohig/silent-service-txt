@@ -9,3 +9,5 @@
 - **Inte med:** fel i spelarnas webbläsare. Det kräver ett eget beslut (`docs/SERVER.md` § 3).
 - **Var:** `server/felplats.py` (ny), där klockan faller, en order kastar, sparandet misslyckas och i lobbyn (`_oops`, `_close_broken`). **Tester:** `tests/test_felplats.py`,
   med planterade fel i klockan, i en order, i sparandet och vid starten av havets process.
+- **Efter granskningen:** en trasig byte i händelseloggen fäller inte längre havets klocka, och fallet minns innan det skrivs i loggen. Också fel i `__del__`, avbrott med ett fel bakom sig,
+  Pythons varningar och en skadad `varldslaget.json` skrivs utan sin text.

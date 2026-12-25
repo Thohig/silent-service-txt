@@ -1,14 +1,16 @@
 """Var i koden ett fel uppstod (ST2, `server/felplats.py`): platsen i tjänstens logg och i händelseloggen, aldrig felets text."""
 import asyncio
+import contextlib
 import inspect
 import json
 import logging
 import subprocess
 import sys
+import warnings
 
 import pytest
 
-from server import admin, app, felplats, statistik
+from server import admin, app, felplats, handelser, statistik
 from server.handelser import files, read
 from server.omrade import Area, area_path
 from server.spelare import new_key
@@ -84,6 +86,44 @@ def test_only_the_systems_and_the_saves_own_words_are_kept(tmp_path):
     assert felplats.kind(StateError(f"Klass.falt: <bound method X.f of Lapp(text='{TEXT}')> går inte att spara")) == \
         "StateError: Klass.falt: … går inte att spara"
     assert TEXT not in felplats.kind(StateError(f"okänt värde i sparfilen: ['a', '{TEXT}']\n{TEXT!r}"))
+    assert TEXT not in felplats.kind(StateError(f"okänt värde i sparfilen: ['a', \"o'{TEXT}\"]"))      # blandade citattecken
+    for said in ("får inte läsas ur en sparfil", "finns inte (behövs en migrering?)", "är en modul", "går inte att läsa som box"):
+        assert felplats.kind(StateError(f"{TEXT} {said}")) == f"StateError: … {said}"                   # ett namn ur en skadad fil
+        assert felplats.kind(StateError(f"sim.boats:Boat {said}")) == f"StateError: sim.boats:Boat {said}"
+
+
+def test_a_ring_of_links_does_not_stop_the_telling(tmp_path):
+    (tmp_path / "a").symlink_to(tmp_path / "b")
+    (tmp_path / "b").symlink_to(tmp_path / "a")
+    assert felplats._file(str(tmp_path / "a" / "x.py")).endswith("a/x.py")
+
+
+def test_a_worlds_file_that_is_damaged_is_not_quoted(tmp_path, capsys):
+    from server.varldslaget import WorldState
+    (tmp_path / "varldslaget.json").write_text(json.dumps({"version": 1, "lage": "kris", "nummer": 1, "rev": 1, "w": TEXT}))
+    WorldState(tmp_path, ["nord3"])
+    err = capsys.readouterr().err
+    assert "läget tas ur haven" in err and TEXT not in err
+
+
+def test_a_broken_byte_in_the_log_stops_neither_the_sea_nor_the_tool(tmp_path):
+    """Disken full mitt i ett "å": gallringen läser loggen inne i havets klocka."""
+    log = handelser.EventLog(tmp_path, "nord3")
+    log.path.parent.mkdir(parents=True)
+    log.path.write_bytes(b'{"tid": "2026-12-25T10:00:00Z", "slag": "skott", "vem": "\xc3\n{"tid":"2026-12-25T10:00:01Z","slag":"in"}\n')
+    log.write("last", omrade="nord3")
+    assert [r["slag"] for r in handelser.read(handelser.files(tmp_path))][-1] == "last"
+
+
+def test_the_fall_is_remembered_before_it_is_told(tmp_path, monkeypatch):
+    a = Area("nord3", area_path(tmp_path, "nord3"), 3)
+
+    def broken(*_, **__):
+        raise ValueError(TEXT)
+    monkeypatch.setattr(a.events, "write", broken)
+    with contextlib.suppress(ValueError):
+        a.fell(ValueError(TEXT))
+    assert a.store.read_fall()["i_rad"] == 1
 
 
 def test_an_order_that_throws_says_where_and_not_what(tmp_path, monkeypatch, capsys):
@@ -194,6 +234,8 @@ def test_what_nobody_caught_is_told_without_its_text(capsys, monkeypatch):
     """asyncio och websockets skriver annars felets text och uppgiftens värden."""
     monkeypatch.setattr(sys, "excepthook", sys.excepthook)
     monkeypatch.setattr(__import__("threading"), "excepthook", __import__("threading").excepthook)
+    monkeypatch.setattr(sys, "unraisablehook", sys.unraisablehook)
+    monkeypatch.setattr(warnings, "showwarning", warnings.showwarning)
     root = logging.getLogger()
     before = list(root.handlers)
     try:
@@ -213,16 +255,33 @@ def test_what_nobody_caught_is_told_without_its_text(capsys, monkeypatch):
         asyncio.run(go())
         logging.getLogger("websockets.server").error("opening handshake failed %s", TEXT)
         sys.excepthook(ValueError, ValueError(TEXT), None)
+        for e in (KeyboardInterrupt(TEXT), asyncio.CancelledError(TEXT)):       # också det som inte är en `Exception`, med sin kedja
+            e.__context__ = ValueError(TEXT)
+            sys.excepthook(type(e), e, None)
+
+        class Bad:
+            def __repr__(self):
+                return TEXT
+
+            def __del__(self):
+                _boom(TEXT)
+        Bad()
+        with warnings.catch_warnings():
+            warnings.simplefilter("always")
+            warnings.showwarning = felplats._warning
+            warnings.warn(TEXT, stacklevel=1)
         err = capsys.readouterr().err
     finally:
         root.handlers[:] = before
     assert err.count("asyncio: error: ValueError i ") == 2 and "websockets.server: error: i " in err
     assert "processen föll: ValueError" in err and TEXT not in err
+    assert "processen föll: KeyboardInterrupt; efter ValueError" in err and "processen föll: CancelledError" in err
+    assert "ett fel ingen tog emot: ValueError i " in err and "varning: UserWarning i tests/test_felplats.py:" in err
 
 
 def test_the_servers_own_modules_never_print_an_error_as_it_is():
     """`{e}` i en utskrift är felets text. `admin.py` skriver till den som kör verktyget, inte till loggen."""
-    allowed = {"app.py": 4, "varldslaget.py": 2, "admin.py": 1}                 # filfel och spärrens egna ord, aldrig en order
+    allowed = {"app.py": 4, "varldslaget.py": 1, "admin.py": 1}                 # filfel och spärrens egna ord, aldrig en order
     for p in sorted((felplats.ROOT / "server").glob("*.py")):
         rows = [r for r in p.read_text().split("\n") if "print(" in r and ("{e}" in r or "str(e)" in r or "{error}" in r)]
         assert len(rows) == allowed.get(p.name, 0), (p.name, rows)

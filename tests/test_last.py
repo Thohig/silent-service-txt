@@ -69,6 +69,29 @@ def test_the_hours_row_is_the_mean_and_the_highest_and_a_new_hour_begins(clock):
     assert not x.due() and x.top == {}
 
 
+def test_the_mean_is_never_over_the_highest_and_a_slow_save_is_never_lost(clock):
+    x = Load()
+    x.start()
+    _pass(clock, 5, 0.1)
+    x.beat()
+    _pass(clock, 40, 30)                                                        # tungt sedan den senaste pulsen
+    assert x.hour(60) is None                                                   # kort och utan långsamt sparande: ingen rad
+    x.saved(3.0, 1024)
+    row = x.hour(60)
+    assert row["langa"] == 1 and row["cpu_hogst"] >= row["cpu"] > 0.6
+
+
+def test_the_pulse_after_the_hours_row_does_not_count_the_hour_twice(clock):
+    x = Load()
+    x.start()
+    x.saved(1.5, 1024)
+    _pass(clock, HOUR_S, 60)
+    b = x.beat()
+    row = {"slag": "last", "omrade": "clyde", **x.hour()}
+    d = day([row], {"clyde": b | x.since()})["clyde"]
+    assert (d["sparningar"], d["langa"], d["spar_ms"]) == (1, 1, 1500)
+
+
 def test_memory_that_cannot_be_read_is_left_empty(tmp_path, clock, monkeypatch):
     assert memory_mb(tmp_path / "finns-inte") is None
     (tmp_path / "statm").write_text("skräp")
