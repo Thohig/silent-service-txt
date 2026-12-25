@@ -113,6 +113,10 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   och ett förbud att vända om i 40 minuter (`FLIP_S` 2400) ger 56 men mer tid inom 3 sjömil från eskorten (408 minuter mot 381) och 0,1 sjömil närmare i snitt.
   Pröva på nytt bara om det märks i spel.
 
+- **Tid 10 efter ett nytt larm** (granskat 2026-12-25): står båten redan i tid 1 och har kaptenen inte gett någon order på fem minuter gäller en annan
+  kaptens tid 10 trots ett nytt larm (`Room._judge` ser larmet bara som att takten sänks, och 1 kan inte sänkas). Samma sak när telefonen ringer en andra
+  gång i hytten. Fanns före utläggning 12. Förslag: anteckna larmets tid där spelet begär tid 1, och jämför den.
+
 ## Beslut som väntar på kaptenen
 
 - **Omplaceringen** (A4, 2026-12-22, `docs/SERVER.md` § 3; ja från två nätadresser är beslutat och byggt samma dag): (1) den som begärt

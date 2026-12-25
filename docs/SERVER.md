@@ -638,7 +638,7 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   `AreaProcess.tell_full`, vid pulsen var 5:e sekund). Kallar högtalaren honom till centralen är befälet hans igen, och då har han minst 2 min
   (`CABIN_WAKE_S`) på sig innan starpom tar det tillbaka, också om de 60 minuterna går ut under tiden. Undantaget är ett hav eller en värld
   som är full: där gäller 20 min utan påslag. Under de två minuterna räknas larmet som hans order, också om telefonen redan satt tiden till 1: båten är i fara, och
-  havet går i tid 1 tills han svarat eller tagits till menyn. Efter 20 min utan att röra något räknas han inte när takten bestäms, varken som den som
+  havet går i tid 1 tills han svarat eller tagits till menyn, men högst fem minuter utan en order (`IDLE_SCALE_S`). Efter 20 min utan att röra något räknas han inte när takten bestäms, varken som den som
   håller havet eller som den som vill fortare (`Seat.dozing`, `Room._live`), om det finns någon annan kapten i havet. Hans båt är inte övergiven medan han
   är inne: dygnet räknas från när han gått. Han kan omplaceras och frågas som de andra; svarar han inte räknas han inte, och
   efter 20 min är han inte heller en av de tre kaptener som en begäran kräver, om han inte själv är den utpekade eller den som begärt.

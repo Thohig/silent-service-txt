@@ -10,6 +10,8 @@
   det spelet skriver i dag.
 - **Namnen i sjökortets kant** letar bara efter en plats längre in när den intill är upptagen. Förut byggdes alla platser på kortet vid varje ritning: på en
   5K-skärm kastade ritningen fel, och på en stor skärm tog den tiotals millisekunder.
+- **Klart till strid för en okänd ubåt** i krig gäller också när det är en kamrat som sonar inte hunnit känna igen (2,5–4 sjömil isär: 10 av 20 frön, förut
+  1 av 20). Bara beredskap, aldrig vapenråd. Kaptenens beslut: det behålls.
 - **Var:** `RadioStation._note_old_post`, `DirectiveMixin._no_closer` och `_way_said`, `ljudminnet._column`, `Room._judge`, `inat` i
   `vyer/kortritning.ts`. **Tester:** `test_uppdrag.py`, `test_hytten.py`, `test_i_hytten.py`,
   `test_sonar_view.py`, `sjokortsgrund.test.ts`.
