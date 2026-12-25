@@ -75,6 +75,7 @@ FOG_UNKNOWN_NM = 3.0      # ingen lösning: så långt bort antas konvojen
 FIRE_LOOK_S = 90           # ... då en titt före skottet om förra titten på det är så här gammal
 CONVOY_STEP_S = 30
 PHOTO_TASK_NM = 3.5         # så nära den meddelade ankarplatsen föreslår vakthavande en titt
+PHOTO_SAFE_NM = 3.0         # ett örlogsfartyg så nära: inte uppe för bilderna (radions gräns för spaningens rapport, SCOUT_SAFE_NM)
 PHOTO_LOOK_S = 180          # och en ny titt så här ofta
 HUSH_SPEED_KN = 6          # tystnad i båten: jagade och högst så här fort (eller smygmotorn)
 HUSH_LIFT_S = 60           # tystnaden hävs när det varit lugnt eller fort så här länge
@@ -799,7 +800,7 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
         ex, ey = self.game.own_position_estimate()
         wx, wy = wp.at(self.now)
         r = distance(ex, ey, wx, wy)
-        if r > PHOTO_TASK_NM + wp.sigma(self.now):
+        if r > PHOTO_TASK_NM + wp.sigma(self.now) or self._ship_at_the_anchorage(r):
             return
         st = self.own.state
         d = {"range": r, "day": self.world.env.daylight(self.now)}
@@ -809,6 +810,17 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
         elif st.depth <= PERISCOPE_DEPTH + 0.5 and self._periscope().mode is None and \
                 self.now - self._periscope().last_look_t >= PHOTO_LOOK_S:
             self.suggest("photo_look", "off.suggest.photo_look", d, order="periskop", cooldown=300, level=Level.MISSION)
+
+    def _ship_at_the_anchorage(self, r: float) -> bool:
+        """Är ett örlogsfartyg så nära att vi väntar på djupet med bilderna? Som spaningens rapport: patrullbåten går ofta vid ankarplatsen, så
+        risken tas ned till PHOTO_SAFE_NM, men bara där bilderna duger (r sjömil dit). Är vi uppe föreslår vakthavande vägen ned."""
+        from .radio.common import RADIO_SAFE_NM
+        ship = self.warship_close(PHOTO_SAFE_NM if r <= PHOTO_TASK_NM else RADIO_SAFE_NM)
+        if ship is not None and self.own.state.ordered_depth <= PERISCOPE_DEPTH and (depth := self.down_depth(self._radar_depth())) is not None:
+            self.note("close")
+            self.suggest("photo_down", "off.suggest.down", {"reason": f"{ship} är nära.", "why": "close", "designation": ship, "depth": depth},
+                         order=f"djup {depth}", cooldown=300, level=Level.ESCAPE)
+        return ship is not None
 
     def _suggest_photo(self, seen_nm: float) -> None:
         """Efter ett periskopsvep: ankarplatsen nära nog för en bättre bild än vi har. seen_nm: avståndet periskopet mätte,

@@ -224,9 +224,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   när starpom ber om hans beslut): kuba-kort rapporten i 5 (ja-boten 4; förut 0, ingen sände), med `salva`
   (kaptenen skjuter bara i centralen) konvoj 3 sänkt och 1 neutral (vaken salvakapten 3), konvoj-kort 1 (1);
   utan starpoms rop före skjutläget och vid stort fartyg < 3,5 nm var konvoj 0. Nej i 5 av 40 körningar (1–4 st).
-  *När faran tar oss från uppdraget* säger han varför ("Verkställ. Vi lämnar fraktfartyget så länge, de jagar oss.", `data["leaves"]`, `left`), och när
+  *När faran tar oss från uppdraget* säger han varför, en gång ("Verkställ. Vi lämnar fraktfartyget så länge, de jagar oss.", `data["leaves"]`, `left`, ur
+  `Game.mission_step`: steget också när vi är jagade), och när
   den varit borta en minut och rådet han följde inte längre står fast (`_resume_watch`) "Faran är över. Vi tar upp fraktfartyget igen.":
-  uppdragets råd kommer då genast, utan att vänta på sin spärr (`Game.resumed_t`). Botten utan en fara medan ett steg pågår är kaptenens beslut: han ringer,
+  uppdragets råd kommer då genast, utan att vänta på sin spärr (`Game.resumed_t`). Får vägen upp till masterna ännu inte föreslås (rådens ordning e) säger
+  han när ("Upp till masterna går vi tidigast om 19 minuter."). Tar kaptenen befälet, eller är uppgiften gjord (`OfficerStation.task_left`), glöms det. Botten utan en fara medan ett steg pågår är kaptenens beslut: han ringer,
   och är kaptenen utloggad blir det en lapp och uppdraget går vidare. Fotot och sändningen är kaptenens också då (mandatet).
 - **Kaptenens hytt** (H1–H4, 2026-12-23; avdelning 2, `captain_at` = `cabin`): här leder kaptenen patrullen, i centralen manövrerar han
   båten. `gå hytten` (`gå 2`, `starpom har befälet`): starpom har alltid befälet. `gå centralen` (`jag har befälet`): kaptenen har det.
@@ -526,10 +528,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     behöver: masterna (`up`: fraktfartyget inom 5 nm, fotot, fyrarna, rapporten som går att sända), kursen dit (`way`, högst 60° ifrån,
     `WAY_OFF_DEG`) och farten (`speed`, 5 kn), läget navigatören håller (`stay`: väntläget, råken) eller posten (`afloat`: inte till botten).
     Råden på nivå 4–5 tar det inte ifrån oss så länge steget pågår, också nästa steg i en plan; (c) räckte bara tio minuter. Råd som
-    hjälper steget får fram (`serves`: plottets ben och sonars gir om fartyget det gäller, lyssnandet akterut). Ett steg pågår bara när vi gör det:
-    går kaptenen själv en annan väg finns inget. Nivå 1–2 går före som förut, och är vi jagade finns inget steg.
+    hjälper steget får fram (`serves`: plottets ben och sonars gir om fartyget det gäller, lyssnandet akterut; hela beteckningen, S-2 är inte S-21).
+    *Platsen hålls tills uppgiften där är gjord* (`task_waits`): vägen gäller vart vi än är på väg just nu, tills vi är framme (1 nm vid ankarplatsen och
+    fyrarna, 2,5 vid posten), en styrorder till ett vrak räknas som en annan väg, och navigatören ger inga sökben. Ett mål som går (`spaning`, `anfall`)
+    hålls mot mötet så länge stabens läge är säkrare än 6 nm (`PLACE_SIGMA_NM`). Går vi ändå ifrån platsen föreslår navigatören vägen tillbaka
+    (`_task_watch`: 2 nm från ankarplatsen, 1,5 från fyrarna, 2,5 från posten; bara en fara hindrar det, inte ett fartyg långt bort), och mot ett mål som
+    går bara när starpom har befälet. Fartygen till ankars som ska fotograferas får inga ben (`photo_waits`). Har kaptenen själv styrt bort sedan ordern
+    kom (`NavigationStation.captains_course`) finns ingen väg att skydda. Medan radion sänder pågår steget "rapporten": skiktet avbryter inte sändningen.
+    Har sonar lyssnat akterut och den gamla kursen går bort från platsen föreslår den bara den gamla farten. Nivå 1–2 går före som förut, och är vi jagade finns inget steg.
     *Försiktighet* (`Station.precaution`): skiktet, botten, vraket, smygmotorn och kavitationen är nivå 2 när plottet har ett hot, men pågår ett steg
     och ingen verklig fara (`Game.danger_now`: jakt, flyg, stark radar, skador, eller ett örlogsfartyg inom 5 nm) är de nivå 4 och väntar.
+    Örlogsfartyget (`warship_close`) är varje jagare, patrullbåt och ubåt, inte de till ankars: plottets lösning, annars periskopets, radarns eller ekots
+    avstånd de senaste 20 minuterna, och är avståndet okänt räknas det som nära. Uppe för bilderna är vi inte med ett inom 3 nm (`PHOTO_SAFE_NM`,
+    spaningens gräns), längre från ankarplatsen än 3,5 nm inte inom 5: rådet upp väntar, och är vi uppe föreslår vakthavande vägen ned.
     Gäller lika för en kapten med befälet: felet låg i rådet.
   - *Spaningen* (`RadioStation.scouting`: `rapport` i ordern och inget sänt): eskorten pingar hela tiden, så titten mot styrkan (`convoy_up`)
     väntar som rapporten om den, inte på pingarna i sig, men bara när vi inte har ett örlogsfartyg inom 5 nm (`warship_near`; inte heller

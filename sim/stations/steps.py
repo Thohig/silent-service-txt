@@ -5,9 +5,11 @@ ta båten från uppdraget så snart det sista uppdragsrådet var tio minuter gam
 fraktfartyget och samma minut till djup 120, under skiktet. Därför säger vakthavande här vilket steg som pågår, som ett
 `Concern` med ett `Step`: det som steget behöver rörs inte av råden på en lägre nivå, så länge steget pågår. Faran går före.
 
-Ett steg pågår medan det görs: vägen räknas bara när vi går den, masterna när vi är nära nog för titten eller har något att
-sända. Styr kaptenen själv någon annanstans pågår inget. Ett råd som bara är försiktigt, för ett fartyg långt borta som inte har
-oss, är ingen fara här (`Station.precaution`): skiktet, botten och smygmotorn väntar då.
+Platsen i ordern hålls tills uppgiften där är gjord (`task_waits`): ingen kurs mer än 60 grader från vägen dit, vart vi än är på
+väg just nu, tills vi är framme (`ARRIVED_NM`), och inga sökben. Förut gällde vägen bara när vi gick den: ett enda ben bröt den, och
+skyddet var borta. Har kaptenen själv styrt åt ett annat håll pågår inget. Ett mål som går hålls så länge stabens läge duger
+(`PLACE_SIGMA_NM`). Masterna behövs när vi är nära nog för titten eller har något att sända. Ett råd som bara är försiktigt, för ett
+fartyg långt borta som inte har oss, är ingen fara här (`Station.precaution`): skiktet, botten och smygmotorn väntar då.
 """
 from __future__ import annotations
 
@@ -17,15 +19,21 @@ from ..advice import WAY_OFF_DEG, Concern, Level, Step
 from ..duellen import DUELS
 from ..forsta import FIRST
 from ..geo import angle_diff, bearing_to, distance
+from ..knowledge import hunter_class
 from ..reports import Quality
 
 WAY_KN = 5.0                    # så fort går vi minst på väg till uppgiften
-PHOTO_NM = 2.0                  # längre bort än så går vi närmare ankarplatsen
+CLOSE_BY_NM = 2.0               # vid ankarplatsen eller fyrarna: då får farten vara lägre
+ARRIVED_NM = {"foto": 1.0, "fyrar": 1.0}        # så nära platsen spelar kursen ingen roll …
+POST_ARRIVED_NM = 2.5           # … posten och de andra: innanför stabens 3,5
+PLACE_SIGMA_NM = 6.0            # ett mål som går, osäkrare än så (nära två timmar efter telegrammet): ingen plats att hålla
+SEEN_S = 1200                   # periskopets, radarns och pingens avstånd till ett örlogsfartyg gäller så länge när plottet saknar lösning
+WARSHIPS = ("patrullbåt", "eskort")     # utöver det som kan jaga oss (`hunter_class`)
 SAME_NM = 8.0                   # en kontakt längre från stabens läge är inte den ordern gäller
 FREIGHT_UP_NM = 5.0             # fraktfartyget så nära: masterna behövs nu eller strax (`freighter.LOOK_NM`)
-PLACED = frozenset({"foto", "linjen", "följ", "bevakning", "fyrar", "råken", "inspelning", "avledning", "rapport"}) | DUELS
-LISTEN = ("sonar.suggest.clear_baffles",)               # att lyssna akterut i tre minuter: sonar tar oss tillbaka till kursen
-HEARS = ("linjen", "följ", "bevakning", "rapport")      # här är plottets ben om ett örlogsfartyg själva uppdraget
+PLACED = frozenset({"foto", "linjen", "följ", "bevakning", "fyrar", "råken", "inspelning", "avledning", "rapport", "anfall"}) | DUELS
+LISTEN = ("off.suggest.duel", "sonar.suggest.clear_baffles",)               # duellens egna sökben, och att lyssna akterut i tre minuter: sonar tar oss tillbaka till kursen
+HEARS = ("linjen", "följ", "bevakning", "rapport", "anfall")     # här är plottets ben om ett örlogsfartyg själva uppdraget
 
 
 class StepMixin:
@@ -38,10 +46,44 @@ class StepMixin:
     def step_now(self) -> Step | None:
         """Steget som pågår, eller None: inget uppdrag, de har oss, eller så är vi inte igång med det."""
         k = self.game.knowledge
-        if k.hunted(self.now) or k.torpedo_alarm(self.now) or self.own.surfaced or not k.order_tasks & (PLACED | {"frakt"}) \
-                or FIRST in k.order_tasks or self.game.recalled():
+        return None if k.hunted(self.now) or k.torpedo_alarm(self.now) else self.mission_step()
+
+    def mission_step(self) -> Step | None:
+        k = self.game.knowledge
+        if self.own.surfaced or not k.order_tasks & (PLACED | {"frakt"}) or FIRST in k.order_tasks or self.game.recalled():
             return None
         return self._report_step() or (self._freight_step() if "frakt" in k.order_tasks else self._place_step())
+
+    def task_waits(self) -> tuple[float, float] | None:
+        """Platsen i ordern nu, medan uppgiften där är ogjord och vi vet nog om var den är. Så länge är sökben ingen idé: vi vet vart vi ska."""
+        k = self.game.knowledge
+        t, wp = k.order_tasks, k.waypoints.get(k.task_place)
+        if FIRST in t or self.game.recalled():
+            return None
+        if "frakt" in t:
+            place = None if self._photographed() else self._freighter_place()
+            return place[1:3] if place is not None else None
+        if wp is None or not t & PLACED or "foto" in t and self._task_photo_done() or "fyrar" in t and self._steps_nav().lights_done():
+            return None
+        if wp.motion is not None and (wp.sigma(self.now) > PLACE_SIGMA_NM or self._force_reported()):
+            return None
+        return wp.at(self.now)
+
+    def task_left(self) -> bool:
+        """Är något av uppgiften ogjort: platsen, eller rapporten staben väntar på?"""
+        radio = self._radio()
+        return self.task_waits() is not None or radio is not None and (
+            radio._task_target() is not None or "fyrar" in self.game.knowledge.order_tasks and not radio._lights_sent())
+
+    def _force_reported(self) -> bool:
+        """Spaningen: har staben fått kursen och farten på styrkan?"""
+        from .radio.sending import NOT_THE_FORCE
+        t, radio = self.game.knowledge.order_tasks, self._radio()
+        return "rapport" in t and not t & (NOT_THE_FORCE | {"anfall"}) and radio is not None and not radio.scouting()
+
+    def photo_waits(self, tr) -> bool:
+        """Är kontakten ett av fartygen till ankars som ska fotograferas? De ligger still: bilden behövs, inte ett ben till."""
+        return "foto" in self.game.knowledge.order_tasks and "ankar" in tr.classification and self.task_waits() is not None
 
     def _steps_nav(self):
         from .navigation import NavigationStation
@@ -51,15 +93,19 @@ class StepMixin:
         """Råden som hjälper steget: plottets ben och sonars gir om fartyget det gäller."""
         return tuple(f"{t}:{d}" for d in designations if d is not None for t in ("plot.suggest", "sonar.suggest.astern_lost"))
 
-    def _under_way(self, b: float) -> bool:
-        st = self.own.state
-        return st.ordered_speed >= 1 and not st.ordered_astern and abs(angle_diff(b, st.ordered_course)) <= WAY_OFF_DEG
+    def _elsewhere(self, x: float, y: float) -> bool:
+        """Har kaptenen själv, sedan ordern kom, styrt åt ett annat håll än platsen? Då är vägen dit hans sak."""
+        own = self._steps_nav().captains_course
+        return own is not None and own[0] >= self.game.knowledge.order_tasks_t and \
+            abs(angle_diff(bearing_to(own[1], own[2], x, y), self.own.state.ordered_course)) > WAY_OFF_DEG
 
     def _report_step(self) -> Step | None:
         """Rapporten staben väntar på går att sända nu: vi är uppe, eller på väg upp, för den."""
         k, radio = self.game.knowledge, self._radio()
         if self.own.state.ordered_depth > 30.0 or radio is None or k.air_close_now():
             return None
+        if radio.tx_done_t is not None:
+            return Step("rapporten", up=True)       # vi sänder: antennen ska vara uppe tills den är ute
         if "fyrar" in k.order_tasks:
             nav = self._steps_nav()
             return Step("fyrarna", up=True) if nav.lights_done() and not radio._lights_sent() else None
@@ -71,40 +117,46 @@ class StepMixin:
         if self._photographed() or (place := self._freighter_place()) is None:
             return None
         d, x, y, *_ = place
+        k = self.game.knowledge
         ex, ey = self.game.own_position_estimate()
-        r = distance(ex, ey, x, y)
-        way = self._freight_way(place, again=True)
-        b = float(way[0]) if way is not None else bearing_to(ex, ey, x, y)
-        up, going = r <= FREIGHT_UP_NM and not self._too_thick(r), self._under_way(b)
-        return Step("fraktfartyget", up=up, way=b if going else None, speed=WAY_KN if going else 0.0,
-                    serves=self._serves(d) + (() if up else LISTEN)) if up or going else None
+        r, wp = distance(ex, ey, x, y), k.waypoints.get(k.task_place)
+        met = self._freight_way(place, again=True)
+        b = float(met[0]) if met is not None else bearing_to(ex, ey, x, y)
+        up, going = r <= FREIGHT_UP_NM and not self._too_thick(r), r > ARRIVED_NM["foto"] and not self._elsewhere(x, y)
+        ships = (d,) if d is not None else [t.designation for t in k.tracks.values() if t.threat and wp is not None and self._near_place(t, wp)]
+        return Step("fraktfartyget", up=up, way=b if going else None, speed=WAY_KN if going and self.own.state.ordered_speed >= 1 else 0.0,
+                    serves=self._serves(*ships) + (() if up else LISTEN), goals=self._goals()) if up or going else None
+
+    def _goals(self) -> tuple[str, ...]:
+        return (str(self.game.knowledge.task_place).strip().lower(),)
 
     def _place_step(self) -> Step | None:
         """Vägen till platsen i ordern, och det som görs där."""
+        from .freighter import APPROACH_KN, meeting
         from .radio.common import POST_NEAR_NM
-        k, nav = self.game.knowledge, self._steps_nav()
-        wp = k.waypoints.get(k.task_place)
-        if wp is None or not k.order_tasks & PLACED:
+        k, nav, at = self.game.knowledge, self._steps_nav(), self.task_waits()
+        if at is None:
             return None
+        t, wp, st = k.order_tasks, k.waypoints[k.task_place], self.own.state
         ex, ey = self.game.own_position_estimate()
-        r, b = distance(ex, ey, *wp.at(self.now)), bearing_to(ex, ey, *wp.at(self.now))
-        ships = [t.designation for t in k.tracks.values() if t.threat and self._near_place(t, wp)] if k.order_tasks & set(HEARS) else \
-            [t.designation for t in k.tracks.values() if "ubåt" in t.classification] if k.order_tasks & DUELS else []
+        r, b = distance(ex, ey, *at), bearing_to(ex, ey, *at)
+        ships = [c.designation for c in k.tracks.values() if c.threat and self._near_place(c, wp)] if t & set(HEARS) else \
+            [c.designation for c in k.tracks.values() if "ubåt" in c.classification] if t & DUELS else []
         serves = self._serves(*ships) + LISTEN
-        if nav.goal in ("wait", "lead", "circle") and k.order_tasks & {"inspelning", "råken"}:
-            return Step("väntläget" if "inspelning" in k.order_tasks else "råken", stay=True, serves=serves)
-        if "foto" in k.order_tasks and not self._task_photo_done() and r <= FREIGHT_UP_NM:
-            going = r > PHOTO_NM and self._under_way(b)
-            return Step("fotograferingen", up=True, way=b if going else None, speed=min(WAY_KN, self.own.state.ordered_speed) if going else 0.0,
-                        serves=serves)
-        if "fyrar" in k.order_tasks and r <= POST_NEAR_NM and self._radio() is not None and not self._radio()._lights_sent():
-            return Step("fyrarna", up=True, serves=serves)
-        if "bevakning" in k.order_tasks and r <= POST_NEAR_NM:
-            return Step("posten", afloat=True, serves=serves)
-        # ett mål som går kommer oftast själv; det vi ska följa får vi gå till
-        if wp.motion is not None and "följ" not in k.order_tasks or r <= POST_NEAR_NM or nav.steer is not None or not self._under_way(b):
+        if nav.goal in ("wait", "lead", "circle") and t & {"inspelning", "råken"}:
+            return Step("väntläget" if "inspelning" in t else "råken", stay=True, serves=serves)
+        up = "foto" in t and r <= FREIGHT_UP_NM or "fyrar" in t and r <= POST_NEAR_NM
+        afloat = "bevakning" in t and r <= POST_NEAR_NM
+        way = None
+        if nav.steer is None and not self._elsewhere(*at) and \
+                r > next((nm for kind, nm in ARRIVED_NM.items() if kind in t), POST_ARRIVED_NM):
+            met = meeting(b, *wp.motion, APPROACH_KN) if wp.motion is not None else None
+            way = float(met[0]) if met is not None else b
+        if not (up or afloat or way is not None):
             return None
-        return Step("vägen till uppgiften", way=b, speed=min(WAY_KN, self.own.state.ordered_speed), serves=serves)
+        name = "fotograferingen" if up and "foto" in t else "fyrarna" if up else "posten" if afloat else "vägen till uppgiften"
+        return Step(name, up=up, way=way, speed=min(WAY_KN, st.ordered_speed) if way is not None and r > CLOSE_BY_NM and not st.ordered_astern else 0.0,
+                    afloat=afloat, serves=serves, goals=self._goals())
 
     def _near_place(self, tr, wp) -> bool:
         """Kan kontakten vara den ordern gäller: nära stabens läge enligt plottet, eller åt det hållet när plottet inte vet var den är?"""
@@ -121,5 +173,37 @@ class StepMixin:
 
     def threat_close(self) -> bool:
         """Är ett örlogsfartyg eller ett okänt fartyg, som ordern inte säger att vi ska söka upp, så nära att det är en fara i sig?"""
+        from .radio.common import RADIO_SAFE_NM
         radio = self._radio()
-        return radio is not None and radio.warship_near()
+        return radio is not None and radio.warship_near() or self.warship_close(RADIO_SAFE_NM) is not None
+
+    def warship_close(self, within: float) -> str | None:
+        """Närmaste kända örlogsfartyg inom `within`, också patrullbåten: ur plottets lösning, annars ur det senaste avståndet i periskopet,
+        radarn eller ekot. Vet ingen avståndet räknas det som nära, utom det ordern säger att vi ska söka upp. Inte de till ankars."""
+        k, near = self.game.knowledge, []
+        wp, radio = k.waypoints.get(k.task_place), self._radio()
+        for t in k.tracks.values():
+            c = t.classification
+            if not t.threat or "ankar" in c or not (hunter_class(c) or "ubåt" in c or any(w in c for w in WARSHIPS)) or \
+                    radio is not None and radio._sought(t):
+                continue
+            r = self._range_known(t)
+            if r is None and (wp is None or not k.order_tasks & set(HEARS) or not self._near_place(t, wp)):
+                r = 0.0
+            if r is not None and r < within:
+                near.append((r, t.designation))
+        return min(near)[1] if near else None
+
+    def _range_known(self, tr) -> float | None:
+        """Avståndet till kontakten nu: en lösning som duger, annars det senast mätta, annars den dåliga lösningen."""
+        from .radio.common import POOR_NEAR_F
+        sol, r = tr.solution, self._predicted_range(tr)
+        if r is not None and sol.quality < Quality.GOD:
+            r -= min(sol.range_sigma, POOR_NEAR_F * r)      # kanske närmare (`sending._at_least`)
+        if r is not None and sol.quality >= Quality.OSAKER:
+            return r
+        o = next((o for o in reversed(tr.observations) if o.range_nm is not None), None)
+        if o is not None and self.now - o.t <= SEEN_S:
+            a = math.radians(o.bearing)
+            return distance(*self.game.own_position_estimate(), o.own_x + o.range_nm * math.sin(a), o.own_y + o.range_nm * math.cos(a))
+        return r

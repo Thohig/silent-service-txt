@@ -31,7 +31,7 @@ from typing import Any
 
 from .. import phrases
 from .. import russian as R
-from ..advice import HOLD_S, Level, Step
+from ..advice import HOLD_S, MASTS_M, Level, Step, matches
 from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
 from ..epok import AGREEMENT, WAR
@@ -54,7 +54,7 @@ from .engineering import EngineReport, SetPropulsion, Ventilate
 from .navigation import (AttackApproach, BottomFix, EchoSounder, FollowFairway, GoToOpening, GoToStation, SearchLead,
                          GoToWait, IceReport, NavigationStation, ReportPosition, SetCourse,
                          SetDepth, SetSpeed, SettleOnBottom, SteerTo, TakeFix)
-from .officer import is_big_ship, situation
+from .officer import OfficerStation, is_big_ship, situation
 from .periscope import PeriscopeDown, PeriscopeHold, PeriscopeLook, PeriscopeTrain
 from .plot import QuerySolution, ShowPlot
 from .trim import Hover, TrimHold, TrimNow, TrimReport
@@ -254,7 +254,7 @@ def _why_not(d: dict) -> str:
 # faran som tar oss från uppdraget (`Game.danger_now`), på svenska
 LEAVES = {"torpedo": "torped i vattnet", "doors": "någon öppnar torpedluckor", "charges": "laddningarna faller", "echo": "de har fått eko på oss",
           "hunted": "de jagar oss", "damage": "vi har skador", "radar": "stark radar nära", "air": "flyg nära",
-          "ship": "ett örlogsfartyg är för nära"}
+          "ship": "ett örlogsfartyg är för nära", "close": "ett örlogsfartyg är för nära"}
 
 
 def _leaves(d: dict) -> str:
@@ -350,7 +350,8 @@ PHRASES = {
     "xo.not_in_command": lambda d: "Kapten, ni har befälet själv. Lämna över till mig först.",
     "xo.time_refused": lambda d: "Kapten, så fort går vakten bara när jag har befälet.",
     "xo.accept": lambda d: f"{d['who']} föreslår {d['proposed']}. Verkställ.{_leaves(d)}",
-    "xo.resume": lambda d: f"Faran är över. Vi tar upp {d['name']} igen.",
+    "xo.resume": lambda d: f"Faran är över. Vi tar upp {d['name']} igen." + (
+        f" Upp till masterna går vi tidigast om {minutes(d['minutes'])}." if d.get("minutes") else ""),
     "xo.decline": lambda d: f"{d['who']} föreslår {d['proposed']}. Nej. {_why_not(d)}",
     "xo.report": _report,
     "xo.handback": _handback,
@@ -657,8 +658,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
 
     # --- förslagen ---------------------------------------------------------------
     def _step_broken(self, order: str) -> Step | None:
-        """Uppdragets pågående steg, om ordern tar ifrån det något det behöver."""
-        step = self.game.step()
+        """Uppdragets steg, om ordern tar ifrån det något det behöver, också när de jagar oss."""
+        step = self.game.mission_step()
         return step if step is not None and step.breaks(self.game._parts(order), self.own.state.ordered_depth) else None
 
     def _resume_watch(self) -> None:
@@ -668,8 +669,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             return
         name, t = self.left
         k = self.game.knowledge
-        if k.order_tasks_t > t or self.game.recalled():
-            self.left = self._calm_t = None         # ett nytt uppdrag: då är det det
+        if k.order_tasks_t > t or self.game.recalled() or not self._officer().task_left():
+            self.left = self._calm_t = None         # ett nytt uppdrag, eller det är gjort: inget att ta upp
             return
         if self.game.danger_now() is not None or any(f.level <= Level.ESCAPE and self.now - f.t < HOLD_S for f in self.game.followed):
             self._calm_t = None
@@ -679,8 +680,20 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         if self.now - self._calm_t >= RESUME_CALM_S:
             self.left = self._calm_t = None
             self.game.resumed_t = self.now
-            self.say("xo.resume", {"name": name})
+            wait = self._masts_wait()
+            self.say("xo.resume", {"name": name, **({"minutes": wait} if wait else {})})
             self.game.log(f"STARPOM tar upp uppdraget igen: {name}")
+
+    def _masts_wait(self) -> int:
+        """Minuterna tills besättningen föreslår vägen upp till masterna, om steget behöver dem och området inte är tyst (rådens ordning e)."""
+        step = self.game.mission_step()
+        if step is None or not step.up or self.own.state.ordered_depth <= MASTS_M:
+            return 0
+        w = self.game.advice_wait("periskopdjup", Level.MISSION, needed=True)
+        return math.ceil((w.until - self.now) / 60) if w is not None and w.until is not None else 0
+
+    def _officer(self) -> OfficerStation:
+        return self.game.station(OfficerStation)
 
     def _objection(self, report, order: str) -> dict | None:
         """Går förslaget emot det som för ordern framåt? Fasta regler, ingen slump.
@@ -703,7 +716,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         # uppdragets pågående steg: rådet väntar oftast redan hos stationen (regel f), men steget kan ha börjat sedan det gavs
         a = self.game.suggestion_advice
         if a is not None and a["level"] > Level.MISSION and not (step := self.game.step()) is None and \
-                not a["mark"].startswith(step.serves) and self._step_broken(order) is not None:
+                not matches(a["mark"], step.serves) and self._step_broken(order) is not None:
             return {"why": "step", "name": step.name}
         # ordern kräver en rapport och radion behöver masten: inte djupare än antenndjup
         radio = self._radio()
@@ -766,8 +779,10 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
                 return False
             leaves = {}
             if step is not None and (escapes or report.alarm) and why is not None:
-                leaves = {"leaves": {"name": step.name, "why": why}}
-                self.left, self._calm_t = (step.name, self.now), None
+                if self.left is None:               # han säger det en gång, inte för varje råd i jakten
+                    leaves = {"leaves": {"name": step.name, "why": why}}
+                    self.left = step.name, self.now
+                self._calm_t = None
             self.decisions.append((self.game.clock_str()[:5], order))
             self.say("xo.accept", {"who": report.speaker.split(" (")[0], "proposed": order, **leaves},
                      kind="ack", extra_delay=-1)
@@ -958,6 +973,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         if self.task_word is not None:
             d["task"], self.task_word = self.task_word, None
         self.in_command = False
+        self.left = self._calm_t = None         # kaptenen har befälet: vad som tas upp igen är hans sak
         self.entered = None
         self.captain_at = "central"
         self.spool = None

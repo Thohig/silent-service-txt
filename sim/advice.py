@@ -86,16 +86,22 @@ def hearing(designation: str) -> tuple[str, ...]:
     return f"plot.suggest:{designation}", f"sonar.suggest.astern_lost:{designation}"
 
 
+def matches(mark: str, marks: str | tuple[str, ...]) -> bool:
+    """Är rådet (`mark`: typen och kontakten) ett av `marks`? En typ utan kontakt är en början, en beteckning gäller hel: S-2 är inte S-21."""
+    return any(mark == m if ":" in m else mark.startswith(m) for m in ((marks,) if isinstance(marks, str) else marks) if m)
+
+
 @dataclass(frozen=True)
 class Step:
     """Det uppdragets pågående steg behöver nu (`stations/steps.py`). Råd på en lägre nivå tar det inte ifrån oss (`breaks`)."""
     name: str                   # det starpom kallar det: "fraktfartyget", "rapporten", "posten" …
     up: bool = False            # masterna: inte längre ned än vi är beordrade
-    way: float | None = None    # kursen dit: ingen kurs mer än `WAY_OFF_DEG` från den
+    way: float | None = None    # kursen dit, vart vi än är på väg just nu: ingen ny kurs mer än `WAY_OFF_DEG` från den
     speed: float = 0.0          # inte långsammare än så
     stay: bool = False          # navigatören håller läget: ingen annan kurs, fart eller plats
     afloat: bool = False        # på posten: inte till botten
     serves: tuple[str, ...] = ()        # råden som hjälper steget: "plot.suggest:S-2"
+    goals: tuple[str, ...] = ()         # platsen i ordern, som styrordern kallar den (`_goal`): dit får vi styra
 
     def breaks(self, orders: Iterable[Any], ordered_depth: float) -> bool:
         """Tar orderna ifrån steget det som det behöver?"""
@@ -108,8 +114,9 @@ class Step:
             return True
         if self.stay and (course is not None or speed is not None):
             return True
-        if self.way is not None and isinstance(course, float) and abs((course - self.way + 180) % 360 - 180) > WAY_OFF_DEG:
-            return True
+        if self.way is not None and course is not None and "GoToOpening" not in names and (
+                course not in self.goals if isinstance(course, str) else abs((course - self.way + 180) % 360 - 180) > WAY_OFF_DEG):
+            return True             # en annan plats (vraket) är också en annan väg
         return "Hover" in names and self.way is not None or speed is not None and 0 <= speed < self.speed - 0.5
 
 
@@ -235,7 +242,7 @@ def danger(level: Level, orders: Iterable[Any], ordered_depth: float, concerns: 
     orders, concerns = list(orders), list(concerns)
     # steget gäller också nästa steg i en plan (`ANY`): sonar ville tillbaka till en kurs bort från stabens nya plats
     if level > Level.MISSION and (c := next((c for c in concerns if c.step is not None), None)) is not None and \
-            not (mark and mark.startswith(c.step.serves)) and c.step.breaks(orders, ordered_depth):
+            not matches(mark, c.step.serves) and c.step.breaks(orders, ordered_depth):
         return Wait("step", c.step.name)
     if follows == ANY:
         return None
@@ -253,9 +260,9 @@ def changed(orders: Iterable[Any], followed: Iterable[Followed], now: int, follo
     new = settings(orders)
     if follows == ANY:
         return []
-    before = () if follows in ("", ASKED) else follows      # en början eller flera, för `startswith`
+    before = () if follows in ("", ASKED) else follows
     return [f for f in followed if now - f.t < HOLD_S and f.axis in new and differs(f.axis, f.new, new[f.axis])
-            and not f.mark.startswith(before)]
+            and not matches(f.mark, before)]
 
 
 def reason(f: Followed, level: Level, concerns: Iterable[Concern]) -> str | None:
