@@ -50,6 +50,7 @@ from . import rooms as walk
 from .cabin import CabinMixin
 from .directives import STEP_S as DIRECT_S
 from .directives import DirectiveMixin
+from .keep_off import KeepOffMixin
 from .report_ascent import ReportAscentMixin
 from .rooms import RoomsMixin
 from .engineering import EngineReport, SetPropulsion, Ventilate
@@ -219,6 +220,8 @@ def reason_text(d: dict) -> str:
         return f"{d['who']} föreslår {d['proposed']}.{_quoted(d)}{step} Det beslutet är ert."
     if k == "unanswered":
         return f"Frågan om rapporten stod obesvarad i {minutes(d['minutes'])}, och jag gick ned till {d['depth']} meter. Rapporten är inte sänd."
+    if k == "kept_off":
+        return f"Från klockan {d['clock']} har jag försökt hålla cirka {d['nm']:.0f} sjömil till eskorten: anfallet är ert. Uppdraget har jag inte lämnat."
     if k == "phone_order":
         return (f"{d['who']} föreslår {d['proposed']}.{_quoted(d)} Ni beordrade {d['ordered']} "
                 f"klockan {d['clock']}. Det beslutet är ert.")
@@ -259,6 +262,8 @@ def _why_not(d: dict) -> str:
                 "follow": f"Vi följer {d['designation']}, enligt ert direktiv."}[d["task"]]
     if w == "step":
         return f"Uppdraget går före: {d['name']}."
+    if w == "escort":
+        return f"Vi håller cirka {d['nm']:.0f} sjömil till eskorten medan kaptenen är borta."
     if w == "report":
         return "Radion behöver masten vid sambandstillfället; ordern kräver rapporten."
     return ""
@@ -294,7 +299,7 @@ def _resumes(d: dict) -> str:
 
 def _stays(reason: dict) -> bool:
     """Lappen som alltid står i lägesrapporten till en kapten som varit utloggad: det starpom lät bli för att han inte var här."""
-    return reason.get("report") is not None or reason["kind"] == "unanswered"
+    return reason.get("report") is not None or reason["kind"] in ("unanswered", "kept_off")
 
 
 def _why_of(report) -> dict:
@@ -422,7 +427,7 @@ RU_PHRASES = {
 phrases.register_ru(RU_PHRASES)
 
 
-class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Station):
+class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, KeepOffMixin, Station):
     role = Role.XO
     # båten kom tillbaka ur vilan på en annan plats (sjömil, kurs dit), till lägesrapporten; klassens värde:
     # en sparfil från före flytten
@@ -658,6 +663,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, St
         self.entered = None
         self.phone_orders = {}
         self._new_watch()
+        self._kept_off = None
         self.decisions = []
         self.pending = []
         self.asking = None
@@ -761,6 +767,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, St
             return {"why": "directive", "task": "evade", "designation": ""}     # stilla vid fartygens väg: inte att hålla undan
         if (against := self._steers_against(report, any(isinstance(o, STEERING) for o in parts))) is not None:
             return against
+        if (escort := self._against_escort(report, parts)) is not None:
+            return escort
         # uppdragets pågående steg: rådet väntar oftast redan hos stationen (regel f), men steget kan ha börjat sedan det gavs
         a = self.game.suggestion_advice
         if a is not None and a["level"] > Level.MISSION and not (step := self.game.step()) is None and \

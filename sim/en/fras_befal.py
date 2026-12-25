@@ -58,6 +58,8 @@ def reason_text(d: dict[str, Any]) -> str:
             (f" That means leaving {STEPS.get(d['step']) or tr(d['step'])}." if d.get("step") else "") + " That decision is yours."
     if k == "unanswered":
         return f"The question about the report went unanswered for {minutes(d['minutes'])}, and I went down to {d['depth']} meters. The report has not been sent."
+    if k == "kept_off":
+        return f"Since {d['clock']} I've tried to keep about {d['nm']:.0f} miles from the escort: the attack is yours. I haven't left the mission."
     if k == "phone_order":
         return (f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)} You ordered {tr(d['ordered'])} "
                 f"at {d['clock']}. That decision is yours.")
@@ -106,6 +108,8 @@ def _why_not(d: dict) -> str:
                 "follow": f"We're trailing {d['designation']}, by your directive."}[d["task"]]
     if w == "step":
         return f"The mission comes first: {STEPS.get(d['name']) or tr(d['name'])}."
+    if w == "escort":
+        return f"We're keeping about {d['nm']:.0f} miles from the escort while the captain is away."
     if w == "report":
         return "Radio needs the mast for the radio schedule; the order requires the report."
     return ""

@@ -195,7 +195,9 @@ class DirectiveMixin:
     def _direct(self) -> None:
         if not self.in_command or self._in_danger():
             return
-        if self._to_goal():                 # `tid till målet`: dit går vi, också de sista sjömilen vid posten
+        if self._keep_off():                # utloggad i ett anfall: eskorten stänger vägen in (`keep_off.py`)
+            pass
+        elif self._to_goal():               # `tid till målet`: dit går vi, också de sista sjömilen vid posten
             self._directs(self._under_way(self._goal_order()), Level.MISSION, STEP_S)     # nära målet ändras bäringen fort
         elif self.directives.task is not None:
             self._directs(self._under_way(self._task_order()), Level.MISSION)

@@ -261,6 +261,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   djupet båten kom ifrån, annars 60 m (`dive_depth`), och säger det (`xo.unanswered`; utloggad i lägesrapporten). Inte om något annat håller båten
   uppe (`_stays_up`: sambandet, fixen, periskopet, ventilationen, uppgiftens titt eller bild), inte efter ett nej, och inte när djupet är kaptenens egen order
   per telefon (`_captains_depth`; ett ja till ett råd räknas inte). Tester: `tests/test_starpom_rapport.py`.
+  *Avståndet till eskorten* (`stations/keep_off.py`, `KeepOffMixin`; kaptenens beslut 2026-12-25): är kaptenen utloggad i ett anfallsuppdrag håller han cirka
+  5 sjömil (`KEEP_NM`) till örlogsfartygen i plottet, och 2 till (`SCREEN_NM`) från stabens läge på styrkan medan det duger, för sonar hör jagarna först på ett
+  par sjömil. Var 30:e s väljer han den kurs närmast vägen till målet som håller avståndet en och en halv timme framåt (`AHEAD_MIN`), med vatten och hav
+  framför. Finns ingen tar han den som för båten längst ifrån. `anfall S-x` och kurser in mot eskorten får nej ("Vi håller cirka 5 sjömil till eskorten …"); är vägen fri går han
+  den som förut, och hem vänder han aldrig. En fara har egna råd. Lägesrapporten säger det (`kept_off`). I hytten är det som förut. Tester:
+  `tests/test_starpom_avstand.py`.
 - **Kaptenens hytt** (H1–H4, 2026-12-23; avdelning 2, `captain_at` = `cabin`): här leder kaptenen patrullen, i centralen manövrerar han
   båten. `gå hytten` (`gå 2`, `starpom har befälet`): starpom har alltid befälet. `gå centralen` (`jag har befälet`): kaptenen har det.
   *Tiden* (`stations/cabin.py`, `CabinMixin`, `Spool`): `tid till samband`, `målet`, `kontakt` eller `04:30`. 60× (`SPOOL_SCALE`), 10× de sista
