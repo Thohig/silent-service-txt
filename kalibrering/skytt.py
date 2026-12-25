@@ -23,7 +23,8 @@ Provköraren för haven (VK1, 2026-12-23):
     PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven [läge=snabbt|fullt] [hav=nord3,norska,clyde,karibien,bjorno,giuk]
         [skede=fred,kris,krig,hem] [bot=ja,nej,passiv,slump,stavfel,borta,sänder] [frön=1-4] [timmar=3] [ut=fil.json] [mot=<commit>]
     … haven uppdrag=duell,svansen,… [skede=krig] [bot=ja] [frön=1-24] [timmar=4]
-    … haven ihop fil.json … [ut=alla.json]
+    … haven övergång=alla [uppdrag=…] [steg=order,råd,framme,svar] …     # hytten, utloggning, vila och sparande mitt i uppdraget (`overgangar.py`)
+    … haven ihop fil.json … [ut=alla.json] [ute=utlagd.json,…]    # `ute`: bara nya larm mot den utlagda versionen är röda (`jamforelse.py`)
 Världens hav och passen som servern öppnar dem, med epoken i `skede`; larmen är `orakel.HavsOrakel`. Botarna: ja, nej, passiv,
 slump (kaptenens egna order ur `slump`, ja på vartannat råd), stavfel (som slump, men varannan rad är felstavad, också ur hytten med
 starpom i befälet), sänder (som ja, men går också upp och sänder på egen hand, var 25:e minut: ingen annan bot sände i passen, och en
@@ -569,10 +570,14 @@ def pair_larm(rows: list[dict]) -> list[str]:
 
 
 def sea_plan(a: dict) -> list[tuple]:
-    """Spelen: ("spel", hav, skede, bot, frö, timmar) eller ("par", uppdrag, skede, bot, frö, timmar)."""
+    """Spelen: ("spel", hav, skede, bot, frö, timmar), ("par", uppdrag, skede, bot, frö, timmar) eller ("över", …) (`overgangar.plan`)."""
     words = lambda k: [x for x in a[k].split(",") if x]       # noqa: E731
     seeds = seeds_of(a["frön"]) if a["frön"] else None
     hours = float(a["timmar"]) if a["timmar"] else None
+    if a["övergång"]:
+        import overgangar
+        ways = [] if a["övergång"] == "alla" else words("övergång")
+        return overgangar.plan(words("uppdrag"), words("hav"), words("skede"), words("steg"), ways, seeds or [1], a["läge"] == "fullt")
     if a["uppdrag"]:
         return [("par", k, ph, b, s, hours or 4.0) for k in words("uppdrag") for ph in words("skede") or [TASKS[k][2]]
                 for b in words("bot") or ["ja"] for s in seeds or range(1, 25)]
@@ -580,7 +585,11 @@ def sea_plan(a: dict) -> list[tuple]:
     if a["läge"] == "fullt":
         plan = [("spel", ar, ph, b, s, hours or 6.0) for ar in areas for ph in phases or (*PHASES, HOME) for b in bots for s in seeds or (1, 2)
                 if ph != HOME or ar in SEAS and b != "borta"]
-        return plan if a["bot"] else plan + [("par", k, ph, "ja", s, 4.0) for k, (ar, _, ph) in TASKS.items() if ar in areas for s in range(1, 25)]
+        if a["bot"]:
+            return plan
+        import overgangar
+        return plan + [("par", k, ph, "ja", s, 4.0) for k, (ar, _, ph) in TASKS.items() if ar in areas for s in range(1, 25)] + \
+            overgangar.plan([], areas, [x for x in phases if x != HOME], [], [], seeds or [1], True)
     plan = []
     for i, ar in enumerate(areas):
         for j, b in enumerate(bots):
@@ -594,8 +603,11 @@ def sea_plan(a: dict) -> list[tuple]:
     return sorted(plan, key=lambda j: (order.get(j[1], 2), j[3] != "borta"))
 
 
-def _job(j) -> dict:
+def _job(j) -> dict | list[dict]:
     try:
+        if j[0] == "över":
+            import overgangar
+            return overgangar.run(j[1:])
         return run_pair(j[1:]) if j[0] == "par" else run_sea(j[1:])
     except Exception:                       # havet gick inte att bygga: ett larm, och de andra spelen går vidare
         lines = traceback.format_exc().splitlines()
@@ -617,6 +629,9 @@ def sea_report(rows: list[dict]) -> int:
         print("\n## kända fynd (`KNOWN`)")
         for why, n in old.most_common():
             print(f"   {n:4} {why}")
+    if any(r.get("över") for r in rows):
+        import overgangar
+        overgangar.missing(rows)
     hours = sum(r["mins"] for r in rows) / 60
     n = sum(len(r["larm"]) for r in rows)
     pairs = []
@@ -643,7 +658,7 @@ def against(commit: str, argv: list[str]) -> int:
     tree = tmp / "spel"
     subprocess.run(["git", "worktree", "add", "--detach", "-q", str(tree), commit], cwd=ROOT, check=True)
     try:
-        for name in ("orakel.py", "skytt.py", "varldsorakel.py", "varld.py", "passet.py"):
+        for name in ("orakel.py", "skytt.py", "varldsorakel.py", "varld.py", "passet.py", "overgangar.py"):
             shutil.copyfile(ROOT / "kalibrering" / name, tree / "kalibrering" / name)
         return subprocess.run([sys.executable, str(tree / "kalibrering" / "skytt.py"), "haven", *argv], cwd=tree).returncode
     finally:
@@ -653,7 +668,8 @@ def against(commit: str, argv: list[str]) -> int:
 
 def sea_main(argv: list[str]) -> int:
     files = [x for x in argv if "=" not in x and x != "ihop"]
-    a = {"läge": "snabbt", "hav": "", "skede": "", "bot": "", "frön": "", "timmar": "", "uppdrag": "", "ut": "", "mot": "", "delar": "", "frö": ""}
+    a = {"läge": "snabbt", "hav": "", "skede": "", "bot": "", "frön": "", "timmar": "", "uppdrag": "", "ut": "", "mot": "", "delar": "", "frö": "",
+         "övergång": "", "steg": "", "ute": ""}
     if "--ut" in argv:                              # som `varld.py` i Actions (`matning.yml`)
         i = argv.index("--ut")
         argv = [*argv[:i], f"ut={argv[i + 1]}", *argv[i + 2:]]
@@ -668,21 +684,29 @@ def sea_main(argv: list[str]) -> int:
         return against(a["mot"], [x for x in argv if not x.startswith(("mot=", "ut="))] +
                        ([f"ut={_Path(a['ut']).resolve()}"] if a["ut"] else []))
     t0 = time.time()
+    read = lambda names: [r for f in names for r in json.loads(_Path(f).read_text())["rows"]]      # noqa: E731
     if "ihop" in argv:
-        rows = [r for f in files for r in json.loads(_Path(f).read_text())["rows"]]
+        rows = read(files)
     else:
-        for k, known in (("hav", (*SEAS, *PASSES)), ("skede", (*PHASES, HOME)), ("bot", SEA_BOTS), ("uppdrag", TASKS), ("läge", ("snabbt", "fullt"))):
+        allowed = {"hav": (*SEAS, *PASSES), "skede": (*PHASES, HOME), "bot": SEA_BOTS, "uppdrag": TASKS, "läge": ("snabbt", "fullt")}
+        if a["övergång"]:
+            import overgangar
+            allowed |= {"övergång": ("alla", *overgangar.SÄTT), "steg": overgangar.STEG, "skede": PHASES, "uppdrag": overgangar.UPPDRAG}
+        for k, known in allowed.items():
             if bad := [x for x in a[k].split(",") if x and x not in known]:
                 raise SystemExit(f"okänt {k} {', '.join(bad)}: {', '.join(known)}")
         plan = sea_plan(a)
         if a["delar"] and a["frö"]:                 # Actions: jobbet `frö` av `delar` (`matning_ci.sea_plan`)
             plan = plan[int(a["frö"]) - 1::int(a["delar"])]
         with ProcessPoolExecutor(int(os.environ.get("NPROC", os.cpu_count() or 4))) as ex:
-            rows = list(ex.map(_job, plan, chunksize=1))
+            rows = [r for x in ex.map(_job, plan, chunksize=1) for r in (x if isinstance(x, list) else [x])]
     n = sea_report(rows)
     if a["ut"]:
         _Path(a["ut"]).parent.mkdir(parents=True, exist_ok=True)
         _Path(a["ut"]).write_text(json.dumps({"rows": rows}, ensure_ascii=False, default=str))
+    if a["ute"]:
+        import jamforelse
+        return jamforelse.report(rows, read(x for x in a["ute"].split(",") if x))
     print(f"\n{time.time() - t0:.0f} s; loggarna i {OUT / 'haven'}/", file=sys.stderr)
     return 1 if n and not a["frö"] else 0           # delarna i Actions: sammanslagningen avgör
 
