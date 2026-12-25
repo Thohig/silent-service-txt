@@ -284,6 +284,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `rapporterna.py` | en del av `varld.py takt … medbatar=0,3` | hur många av spelarens rapporter som får en följd (RA1, RA2), när kaptenen får veta det och hur den slutar (Vad rapporterna leder till) |
 | `rapportens_vag.py` | hav, skeden, frön | en sann rapport om ett riktigt fartyg: finner medbåten som skickas målet, och hur nära kommer hon? |
 | `tillsammans.py` | `båtar=2`, `skede=`, `hav=`, `timmar=6`, `frön=`, `rot=KATALOG` | ja-botar i samma hav: förluster, råd per timme och tiden som jagad, också med en äldre version (`rot`) |
+| `sparmatning.py` | `hav= timmar= båtar= frö= läge= ut=`, `in=fil` | hur länge havet står still när det sparas: kodningen, skrivningen och storleken per klass; `in=` mäter ett sparat hav (en fil från en äldre version går bra) |
 | `sparprov.py` | `--fran COMMIT` (standard: den utlagda), `--timmar`, `--omrade`, `--behall` | ja-botar genom serverns område: den gamla versionen bygger områdenas sparfiler, koden här läser dem, spelar vidare med världsoraklet och startar lobbyn med dem; felkod 1 om något inte går. Krävs före varje utläggning av servern (`docs/SERVER.md` § 5) |
 | `utlaggningsprov.py` | `--sida URL`, `--commit SHA`, `--server VÄRD` eller `ws://127.0.0.1:8802`, `--vantar` | en bot i världen i ~30 s: efter en utläggning provar den klienten på Pages, serverns hälsa och områden, och går in, ger en order, loggar ut, kommer tillbaka och avbryter patrullen; felkod 1 om något inte går. Sist i `pages.yml` (`docs/SERVER.md` § 5) |
 | `lage.py` | ett scenario och frö (`--batar N` i världen), en sparfil eller ett områdes fil från servern; ändringar med `-a` eller en JSON-fil | ingen bot (`--ja` ja-boten): ställer upp ett läge, kör det och skriver rapporterna per båt, sanningen mellan enheter, plottet mot sanningen, översikten och sjökortet; se Lägesbyggaren nedan |
@@ -1073,6 +1074,27 @@ De förlorade överlevde ofta första jakten och sänktes i nästa, av samma far
 maskins råd om turbin när den är jagad och ligger i 3 knop; ja-boten följer det och klarar sig bättre. Tre av verktygsbotens 32 båtar ut (65–96)
 levde men var kvar efter nio timmar. Hydrofonens `noise_nm` är 2 i passen: med hamnlinjernas 5 dövade bevakningsfartygen linjen (smyg hörd 0 av 64).
 
+## Packisen: vägarna upp och sparandet (2026-12-25)
+
+Barents, ja-boten, 5 h, fred och krig, frön 700–711 och 720–743 (72 spel, 360 h). Alla tre har postens rättelse:
+
+| | före | fixen före vägen | och radion väntar tio minuter i råken (förkastat) |
+|---|---|---|---|
+| vägar upp till masterna | 280 | 266 | 255 |
+| fixen trängdes undan av vägen till nästa post | 13 | 0 | 0 |
+| fixar tagna | 103 | 112 | 114 |
+| isen drev in: djup 60 | 151 | 142 | 143 |
+| "stoppa här" inom en kvart efter radions "djup 100" | 27 | 27 | 11 |
+| missade sambandstider | 38 | 38 | 54 |
+
+Radion får vilja upp igen i råken fem minuter efter "djup 100" (kaptenens beslut 2026-12-25): väntan kostade för många sambandstider.
+
+Posten: med postens rättelse löstes 79 uppgifter (mot 89) men 51 poster bevakades hela timmen (mot 39), alltså 130 mot 128 tillsammans: staben avslutade förut
+posten medan besättningen ännu bevakade den, och gav nästa order tidigare.
+
+**Sparandet** (`sparmatning.py`, Norska havet i krig, 4 h, 8 båtar, samma maskin): kodningen 2,02 ⇒ 0,45 s, med packning och skrivning 2,22 ⇒ 0,57 s,
+15,4 ⇒ 4,8 MB JSON, 2,02 ⇒ 1,58 MB på disk, 89 782 ⇒ 9 822 delar.
+
 ## Beredskap och stridslarm
 
 `stridslarm.py mät [scenarier|alla] frön= timmar= botar= jobb= --ut fil` spelar och skriver larm och anfall, `läs fil` räknar förvarningen
@@ -1116,6 +1138,21 @@ klassen ger inget sedan rättelsen.
 Minuterna mot sanningen i samma sekund (`sant_min`: tiden till 1,5 nm i farten den närmar sig just då). Med ett enda tal och bara på en god lösning
 var det sanna minst dubbelt så långt, eller fartyget på väg bort, i 13 av 23: därför sägs ett spann (1σ). Sanningen ligger inom det i 14 av 23, minst
 dubbelt så långt bort som det senaste i 5. 37 larm i de korta och 7 i haven sades som osäkra. Konvojens jagare girar: farten mot oss just nu är inte medelfarten.
+
+**"Trolig ubåt" på en dålig lösning (2026-12-25).** I krig räcker god klass i tre minuter; en diesel med bara god klass väntar. Ja-boten och den passiva, 1,5 h,
+före ⇒ efter. Frön 300–315 användes när regeln ställdes in (utan undantaget för diesel), 400–411 är nya:
+
+| | frön | torpeder med beredskap före | beredskap för ubåt, falsk | stridslarm | förlorade |
+|---|---|---|---|---|---|
+| duell-kort | 300–315 | 18 ⇒ 30 av 32 | 18 ⇒ 30, 0 | 32 ⇒ 32 | 14 ⇒ 14 |
+| duell-kort | 400–411 | 17 ⇒ 19 av 24 | 17 ⇒ 19, 0 | 24 ⇒ 24 | 16 ⇒ 16 |
+| svansen-kort | 300–315 | 0 ⇒ 3 av 21 | 0 ⇒ 12, 0 | 16 ⇒ 16 | 13 ⇒ 12 |
+| svansen-kort | 400–411 | 0 ⇒ 4 av 18 | 0 ⇒ 7, 0 | 15 ⇒ 15 | 9 ⇒ 9 |
+| kuba, krig-kort, Norska havet i krig (108 h) | 400–411 | – | 0 ⇒ 0 | 64 ⇒ 64 | 1 ⇒ 1 |
+| Norska havet, Karibien och Barents i krig, konvoj-kort (126 h) | 320–331 | – | 1 ⇒ 4, 0 ⇒ 1 | 72 ⇒ 72 | 0 ⇒ 0 |
+
+Falsk: ingen fientlig ubåt inom 6 nm i sanningen. Den enda var en av våra dieselbåtar, därav undantaget. De fem som är kvar i duell-kort 400–411 sköt
+inom 9–13 minuter, innan sonar kom till god klass och en lösning.
 
 ## Gemensamma uppdrag
 
@@ -1620,7 +1657,19 @@ Fixen, titten mot konvojen och radions "fritt nu": 360 av 650 (55 %) ⇒ 150 av 
 
 En båt förlorad, i duellen på 212–243 (0 före rådens ordning). Regel (e) var en del av tappet: målet pingade och väntan började om. Tröskeln valdes på 180–211;
 212–243 användes en gång tidigare, för ett mellansteg. Det som är kvar (60 av 128 före rådens ordning, 53 nu) ryms i slumpen men är inte bevisat borta: första målet
-att rapportera kommer lika ofta (30 och 31 av 32 spel). Varför resten uteblir är inte utrett färdigt.
+att rapportera kommer lika ofta (30 och 31 av 32 spel).
+
+**Resten, utredd (2026-12-25).** Nya frön 2000–2127, samma två lägen, "före rådens ordning" e2be8f0 mot 2e4b790 (256 spel per version):
+
+| | före rådens ordning | nu | bara före, bara nu |
+|---|---|---|---|
+| karibien i krig, 4 h, spel med rapporterat uppdrag | 34 av 128 | 34 | 26, 26 |
+| Norska havets duell i krig, 3 h | 87 av 128 | 77 | 23, 13 (p 0,13) |
+| … båten gick upp för sambandstiden före målrapporten: spel, rapporterade | 78, 41 | 87, 40 | |
+| … målrapporten först | 50, 46 | 41, 37 | |
+
+I Karibien finns inget tapp, och i duellen är det inte visat. Där skillnaden uppstår går båten upp för det vanliga sambandet först (20 av de 23 som bara
+rapporterades före): hon hörs, jagas eller tappar kontakten, och målrapporten kommer sent eller aldrig. Så var det också före rådens ordning.
 
 Samma elva lägen som ovan på nya frön, 400–415 (haven 400–407), 300 h, före ⇒ efter:
 

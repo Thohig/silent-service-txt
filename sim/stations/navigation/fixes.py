@@ -24,6 +24,7 @@ from .common import (
     FIX_MUST_NM,
     FIX_MUST_SHOAL_NM,
     FIX_TIME_S,
+    ICE_FIX_ASK_S,
     LAND_CLEAR_M,
     LANDMARK_DAY_NM,
     LANDMARK_NIGHT_NM,
@@ -99,6 +100,14 @@ class FixMixin:
             z = chart.depths(self.est_x + dd * math.sin(b) + ss * math.cos(b), self.est_y + dd * math.cos(b) - ss * math.sin(b))
             self._must_t = (self.now, float(z.min()) < LAND_CLEAR_M)
         return "shoal" if self._must_t[1] else None
+
+    def ice_fix_first(self) -> bool:
+        """Uppe i en råk med osäkert bestick: fixen först (`fix_now`), sedan ned och mot uppgiften. Utan den gick båten ned igen
+        och stoppade för samma fix i nästa råk, fyra gånger på 45 minuter. Säger kaptenen något annat gäller det."""
+        s, k = self.ship, self.game.knowledge
+        asked = self._suggested.get("fix_now", -10**9)
+        return bool(self.icemap.soundings) and s.ordered_depth <= PERISCOPE_DEPTH and not k.hunted(self.now) and not k.air_close_now() \
+            and ("fix" in self.tasks or self.now - asked < ICE_FIX_ASK_S and max(self.last_fix_t, self.game.last_command_t) < asked)
 
     def fix_first(self) -> bool:
         """Är vi på väg upp för, eller tar, fixen som inte får vänta? Då räcker en fartygsradar inte för att vända på halva

@@ -289,7 +289,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   dit i den fart vi har säger starpom nej genast (`too_fast`). Framme: 0,3 sjömil från en plats, 1 från ett mål som går, och i väntläget
   navigatörens gräns. `direktiv posten` håller samma möteskurs. Hindrar områdets
   kant eller patrulltiden mötet går starpom bara om vi kommer minst 1 sjömil närmare (`EDGE_GAIN_NM`), och går målet ifrån oss håller han kursen
-  och lägger en lapp (`_no_closer`). Med flera kaptener i havet gäller
+  och lägger en lapp (`_no_closer`). Ser han redan på vägen att mötet inte går ihop i farten han har säger lappen hur nära vi kommer och när
+  (`_late_note`, en gång per order och direktiv, efter fem minuter). Med flera kaptener i havet gäller
   den lägsta takten, och hytten säger varför det går långsamt.
   *Direktiven* (`stations/directives.py`, `DirectiveMixin`): uppgiften (`direktiv posten`, `patrullera`, `följ S-3`, `håll undan`, `inget`),
   försiktigheten (`tyst` 4 kn på smygmotorn, `normal` 8 kn, `snabb` 14 kn på 150 m; alltid en knop under kavitationsfarten) och när han ringer
@@ -672,8 +673,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     lika tidigt, men orden är "kanske här inom några minuter (osäker lösning)". Rapporten bär kvaliteten (`Report.quality`).
   - *Ubåten* heter "fientlig" bara i krig när sonar är säker på att den inte är vår (`knowledge.foreign_submarine`), annars "okänd ubåt", och
     "Den kan vara en av våra" när staben meddelat någon egen båt, var den än sägs vara. "Möjlig undervattenskontakt" ger inget, och inte heller båten vi
-    övar mot (`Scenario.drill`, `övningsduell`). En säkert fientlig ubåt som hållits i `SUB_HELD_S` (3 min) räknas också på en dålig lösning,
-    med avståndet minus 1σ (högst 30 %), och orden säger att avståndet är osäkert.
+    övar mot (`Scenario.drill`, `övningsduell`). I krig räknas en ubåt som hållits i `SUB_HELD_S` (3 min) också på en dålig lösning,
+    med avståndet minus 1σ (högst 30 %), och orden säger att avståndet är osäkert: den säkert fientliga, och "trolig ubåt" med minst god klass.
+    En diesel med bara god klass väntar på lösningen: den är oftare en av våra.
   - *Samma steg* igen först när hotet varit borta i `CALM_S` (30 min); beredskapen räknar luften, vårt eget anfall och fartygen var för sig
     (`KINDS`). Tecken på att de har oss eller skjuter räknas för sig: de blåser revun också efter ett stridslarm ur plottet eller i skjutläget, om det
     inte blåstes för mindre än `JUST_SAID_S` (5 min) sedan. Ett tecken äldre än `SIGN_FRESH_S` larmar aldrig. Höjningen kommer när som helst; efter ett stridslarm är beredskap ingen nyhet.

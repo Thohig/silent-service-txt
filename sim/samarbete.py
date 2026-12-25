@@ -388,12 +388,11 @@ class CoopMixin:
 
     def _judge_coop(self, world: World, boat: OwnShip, a: Assignment) -> None:
         """Spanarens rapport om konvojen, och avledarens rapport från platsen."""
-        from .uppdrag import POST_NEAR_NM
+        from .uppdrag import post_done
         t, now = a.task, world.time
-        sent = [by for r, by in zip(world.mission.get("reports", []), world.mission.get("report_truth", []))
-                if by["t"] >= a.told_t and by.get("boat") == boat.id and (t.kind == SPOT or r.kind == "full")]
+        sent = [r for r in world.mission.get("report_truth", []) if r["t"] >= a.told_t and r.get("boat") == boat.id]
         if t.kind == DECOY:
-            if any("pos" in r and distance(*r["pos"][:2], *t.at) <= POST_NEAR_NM + r["pos"][2] for r in sent):
+            if post_done(world, a, DECOY) is not None:
                 self._resolve_for(world, a, "genomförd")
             elif now - a.told_t >= DECOY_MAX_S:
                 self._resolve_for(world, a, "missad")

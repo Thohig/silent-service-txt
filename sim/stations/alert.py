@@ -33,7 +33,7 @@ READY_MIN, BATTLE_MIN = 10.0, 5.0
 CLOSING_KN = 4.0            # långsammare närmande än så är inte "på väg mot oss"
 SUB_NM = 4.0
 SOLUTION_S = 600            # blir lösningen dålig när de närmar sig räknas den sista användbara fram, högst så länge
-SUB_HELD_S = 180            # en säkert fientlig ubåt som hållits så länge räknas också på en dålig lösning …
+SUB_HELD_S = 180            # i krig räknas en ubåt (säkert fientlig, eller trolig och ingen diesel) som hållits så länge också på en dålig lösning …
 POOR_NEAR_F = 0.3           # … med avståndet minus 1σ, högst så stor del av det (som radion, `radio/common.py`)
 SPAN_MAX_MIN = 20           # är det senaste i minuternas spann längre bort sägs bara det tidigaste
 FRESH_S = 120               # en äldre lösning är högst osäker: minuterna sägs inte
@@ -167,9 +167,11 @@ class AlertMixin:
         if "ubåt" not in tr.classification or not foreign and (EXERCISE in k.order_tasks or scenario is not None and scenario.drill):
             return None                         # "möjlig undervattenskontakt", eller båten som ordern säger att vi övar mot
         hostile = foreign and k.at_war()[0]
+        # i krig räcker "trolig ubåt" (god): duellens ubåt sköt innan sonar var säker i 6 av 16 spel. En diesel är oftare en av våra: då väntar vi
+        likely = tr.held and tr.class_quality >= Quality.GOD and "diesel" not in tr.classification and k.at_war()[0]
         if (found := self._usable(tr)) is not None:
             sol, quality, near = *found, 0.0
-        elif hostile and tr.solution is not None and now - tr.first_t >= SUB_HELD_S:
+        elif (hostile or likely) and tr.solution is not None and now - tr.first_t >= SUB_HELD_S:
             sol, quality = tr.solution, Quality.DALIG
             near = min(sol.range_sigma, POOR_NEAR_F * sol.range_nm)
         else:

@@ -65,6 +65,8 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   ett upplägg, "följ", "bevakning"), aldrig samma mål åt två; ordern vid inträdet, `begär uppdrag` och takten (`_pace`: trafik mot
   den som inget hör). Mät med `varld.py takt`. Vilar båten står fristen still för uppdrag som bara gäller henne, annars är målet borta när
   hon väcks (`sim/vilan.py`, `PAUSED`): ett nytt slag av uppdrag väljer sida där.
+  Posten (`bevakning`) och avledningen är klara när besättningen säger det (radions `_note_post`, `mission["posts_done"]`, `uppdrag.post_done`): staben räknar
+  aldrig på båtens sanna läge där, för då var de oense i upp till 20 minuter.
   Karibiens egna (9.3): `frakt`, `linjen`, `jagad`; ombord `stations/freighter.py`, mät med `kalibrering/karibiens_uppdrag.py`.
   Clydes egna (9.4): `inspelning`, `fyrar`; ombord `stations/navigation/staff_tasks.py` (väntläget), mät med `kalibrering/clydes_uppdrag.py`.
   Barents eget (9.5): `råken` (`sim/isuppdrag.py`); ombord `stations/navigation/ice_task.py` (`sök råk`), mät med `kalibrering/barents_uppdrag.py`.
