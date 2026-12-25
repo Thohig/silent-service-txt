@@ -17,3 +17,4 @@
   och `installera.sh` lägger enheterna före skripten, så att timern aldrig kör det nya bytet utan rätten att skriva i datamappen.
 - **Efter granskningen på Linux:** en halv värld byts aldrig ut, packas aldrig och startas aldrig (förut kunde en förlorad anteckning ge det); den nytagna kopian är aldrig den som gallras, också om
   klockan gått bakåt; en ångrad backning lägger tillbaka havens egna kopior; bytet frågar efter rum en gång till precis före stoppet; och en enda missad fråga ångrar inte en lyckad backning.
+- **Pythons version** (kaptenens beslut 2026-12-25): `k114-deploy` lägger ut med den som står i `.python-version`, 3.12, och nekar en annan. Förut tog uv den nyaste som fanns: 3.15 i Linuxprovet.
