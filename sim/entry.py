@@ -87,7 +87,7 @@ def place(world: World, x: float, y: float, course: float, others: list[OwnShip]
     avoid: (x, y) där kaptenens förra båt slutade (SF1): minst `AVOID_NM` därifrån går före fienden och de andra båtarna, och
     når havet inte så långt blir det den plats som ligger längst bort.
     firm: `clear_nm` går före avståndet till de andra båtarna (`AreaDef.clear_firm`, Clyde): en plats närmare fienden än så
-    är sämre än varje plats som inte är det, och räcker inte försöken prövas hela vattnet kring inträdesplatserna.
+    är sämre än varje plats som inte är det, de andra båtarna går före platserna där deras uppdrag pågår, och räcker inte försöken prövas hela vattnet kring inträdesplatserna.
     skip: fartygen (id) som inte räknas (`undan.make_way`)."""
     enemies = [v.state for v in world.enemy_ships if v.kind != "submarine" and not v.sunk and v.id not in skip]
     subs = [v.state for v in world.enemy_ships if v.kind == "submarine" and not v.sunk]
@@ -105,6 +105,9 @@ def place(world: World, x: float, y: float, course: float, others: list[OwnShip]
         if avoid is not None and (off := distance(x, y, *avoid)) < AVOID_NM:
             return 0.001 * off / AVOID_NM               # sämre än varje plats långt nog bort, bättre ju längre
         apart = min((distance(x, y, b.state.x, b.state.y) for b in others), default=math.inf)
+        if firm:                                        # trångt: båtarna går före platserna där deras uppdrag pågår (`uppdrag.Busy`)
+            boats = min((distance(x, y, b.state.x, b.state.y) for b in others if hasattr(b, "id")), default=math.inf)
+            return 0.9 * min(1.0, boats / apart_nm) + 0.1 * min(1.0, apart / apart_nm)
         return min(1.0, enemy / clear_nm, apart / apart_nm)
 
     best = (score(x, y), x, y, course)
