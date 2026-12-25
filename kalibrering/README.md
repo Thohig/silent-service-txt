@@ -611,10 +611,14 @@ Målet (median ≤ 5, p95 ≤ 15) nås i alla sex, men den passiva botens p95 st
 och den som inte går mot fraktfartyget hör inget. Att ge upp fraktfartyget efter 2 h i stället för 3 tog kris från 10,0 till 8,6
 och ändrade inget i fred.
 
-**Anfallen i krig** (UT6, 2026-12-25; `anfall_i_krig.py`, 9 h, frön 1–6, lokalt, före ⇒ efter): anfall 8 av 96 ⇒ 24 av 99 uppdrag, förlorade 1 ⇒ 0 av
-36, tiden som jagad ja 32 ⇒ 30 %, verktyg 45 ⇒ 47 %, starpom 17 ⇒ 18 %, luckor över 30 min 27 ⇒ 28, 13 ⇒ 12 och 39 ⇒ 42 %. Med två uppdrag mellan
-anfallen också före det första (`ATTACK_FIRST = ATTACK_EVERY = 2`) blev det 9 av 56 på 22 spel: ett pass på 9 h rymmer bara två eller tre uppdrag. Botarna
-sänkte inget i något av fallen, så förlusterna för en kapten som skjuter är inte mätta.
+**Anfallen i krig** (UT6, 2026-12-25; `anfall_i_krig.py`, 9 h, frön 1–6, lokalt, före ⇒ efter): anfall 8 av 96 ⇒ 20 av 96 uppdrag,
+tiden som jagad ja 32 ⇒ 29 %, verktyg 45 ⇒ 43 %, starpom 17 ⇒ 18 %, luckor över 30 min 27 ⇒ 29, 13 ⇒ 14 och 39 ⇒ 42 %. Staben valde 33 anfall och 20
+hördes. Innan ohörda anfall drogs tillbaka (`Assignment.unheard`) var det 24 av 99. Med två uppdrag mellan anfallen också före det första
+(`ATTACK_FIRST = ATTACK_EVERY = 2`) blev det 9 av 56 på 22 spel: ett pass på 9 h rymmer bara två eller tre uppdrag.
+*Förlusterna* (1 ⇒ 0 av 36) gäller bara botar som inte skjuter: de genomförde inget anfall, och 0 av 36 utesluter inte ungefär 8 %. De är inget skäl för
+eskortens styrka. Granskningens skjutande bot, grov (styr mot konvojens väg med sanningen, viker inte för eskorten; frön 1–12 per hav, före rättningen):
+Karibien 12 av 12 sköt, 5 sänkte, 2 båtar förlorade; Norska havet 4 av 12 sköt, 1 sänkte, 0 förlorade. Mät med en skjutande bot i Actions, minst 50
+anfall per hav, innan eskorten eller andelen ändras.
 
 Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`, ja-boten, frön 1–8, lokalt):
 
