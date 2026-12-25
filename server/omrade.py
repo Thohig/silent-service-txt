@@ -1700,7 +1700,7 @@ class Area:
         och `plats_fran` (`place_from`) för `Areas.place_free`: de går aldrig ut (`Areas.status` säger bara om en plats är ledig nu).
         `pa_vag`: båtarna som lämnat havet och som lobbyn inte kvitterat (`WorldState._collect_posts`).
         `vilar`: `_captains_rest`, för provet efter utläggningen (U2). `varld` (V1): havets världstid och världens läge som det
-        senast hörde det: ur det återskapar lobbyn en `varldslaget.json` som försvunnit. `slut_olast`: spelarna som inte läst
+        senast hörde det: ur det återskapar lobbyn en `varldslaget.json` som försvunnit, också ödet (`odets_tal`, UT7: går aldrig ut). `slut_olast`: spelarna som inte läst
         klart sin båts slut, eller vars besked lobbyn inte kvitterat (`Areas.unread`)."""
         world, over = self.room.games[0].world, self._sea_over()
         last = {"epok": self.epoch, "skal": _why_over(world), "datum": _ended_date(self.key, world)} if over else self.last
@@ -1708,7 +1708,8 @@ class Area:
                 "over": over, "owners": (owners := self.owners_live()), "pa_vag": list(self.posts.values()), "sedda": self._seen_live(owners), "tysta": self.quiet(),
                 "plats_fran": self.place_from(), "slut_olast": self._unread_owners(),
                 "vilar": self._captains_rest(), "start": self._start(), "start_klocka": self._start_clock(), "forra": last,
-                **({"varld": {"w": self._world_t(), **{k: self.world[k] for k in ("rev", "lage", "steg")}}}
+                **({"varld": {"w": self._world_t(), **{k: self.world[k] for k in ("rev", "lage", "steg")},
+                             **{k: self.world[k] for k in ("odet_fran", "odets_tal") if k in self.world}}}
                    if self.world is not None else {}),
                 "lage": world.epoch.phase if world.epoch is not None else None,
                 "omstart_t": self.ended_t + RESTART_AFTER_S if self.ended_t is not None else None}

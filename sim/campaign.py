@@ -96,6 +96,7 @@ from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
 from .uppdrag import FIRST, FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, RECORD, TaskingMixin, TaskReply
+from .utbrottet import WARNING
 from .weapons import Torpedo
 
 if TYPE_CHECKING:
@@ -752,21 +753,23 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         for b in world.all_boats:
             if not b.sunk:
                 a = self.assignment(b)
-                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind in ("dag", *LAGEN))]
+                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind in ("dag", WARNING, *LAGEN))]
                 a.queue.insert(0 if phase == WAR else len(a.queue), CrisisNews(phase, text=text))       # kriget läses först
                 if phase == AGREEMENT:
                     self._world_ends(a)
 
     # ------------------------------------------------------------------ krisen dag för dag (E3, `krisdagar.py`)
-    def crisis_day(self, world: World, floor: float | None, text: str | None) -> None:
+    def crisis_day(self, world: World, floor: float | None, text: str | None, kind: str = "dag", drop: tuple[str, ...] = ()) -> None:
         """En av krisens dagar: beredskapen, och telegrammet i kön till alla båtar. Bara den nyaste dagens står där, och den säger
-        det om beredskapen (ingen `Notice` till). `floor` None: läget hårdnar (UT7), men fiendens beredskap är dagens."""
+        det om beredskapen (ingen `Notice` till). `floor` None: läget hårdnar (UT7, `kind`
+        `WARNING`), men fiendens beredskap är dagens. `drop`: slag som också går ur kön (`krisdagar.step`)."""
         if floor is not None:
             self._raise_notice(self.readiness.raise_floor(world.time, floor))
+        old, news = ((kind, *drop), [CrisisNews(kind, text=text)]) if text is not None else (drop, [])
         for b in world.all_boats:
-            if text is not None and not b.sunk:
+            if not b.sunk:
                 a = self.assignment(b)
-                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind == "dag")] + [CrisisNews("dag", text=text)]
+                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind in old)] + news
 
     def stand_down(self, world: World) -> None:
         """Krisen är löst: fiendens beredskap sjunker, och staben kallar hem alla båtar (`_world_ends`)."""

@@ -8,7 +8,7 @@ Haven talar aldrig med varandra: de rapporterar hit (ramen `v`, `omrade.Area.wor
   det hav i den här världen som kommit längst (`w`): det går aldrig bakåt och står still när ingen spelar.
 - **Läget** (fred, kris, krig, avtal) byts i alla haven på en gång: krisen och överenskommelsen efter kalendern (`CRISIS_W`,
   `AGREEMENT_W`), krisen tidigare och kriget av spelarna, med samma regel som ett ensamt hav har (`epok.tips`), och kriget också av en händelse
-  som ingen spelare styr (UT7, `sim/utbrottet.py`: ödet är draget ur världens nummer, så filen bär bara `fate_w`: det som ligger före den tiden kommer inte. En värld
+  som ingen spelare styr (UT7, `sim/utbrottet.py`: ödet är draget ur världens nummer och ett hemligt tal, så filen bär bara `secret` och `fate_w`: det som ligger före den tiden kommer inte. En värld
   som gick före UT7 får sitt öde från den dag den är på). Tiden för en händelse är W när den kom hit: annars
   hade ett hav som ligger efter aldrig kunnat räknas ihop med ett som ligger före. Tar läget ett steg är händelserna förbrukade.
 - **Kaptensnumren:** samma spelare i två hav är en kapten, och det är också två nycklar från samma nät (`Guard.same`).
@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import shutil
 import sys
 import time
@@ -83,6 +84,11 @@ def date_words(w: float) -> str:
     return f"{day} oktober" if day <= 31 else f"{day - 31} november"
 
 
+def new_secret() -> str:
+    """Världens hemliga tal, som ödet dras ur (`utbrottet.plan`)."""
+    return secrets.token_hex(16)
+
+
 class WorldState:
     def __init__(self, root: Path, areas: Iterable[str], clock: Callable[[], float] = time.time,
                  log: Callable[..., None] | None = None, crossings: Crossings | None = None) -> None:
@@ -95,6 +101,7 @@ class WorldState:
         self.number = 1
         self.rev = 1
         self.w = 0
+        self.secret = new_secret()                  # blandas in i ödet (UT7): aldrig i `status`, loggen eller till en klient
         self.fate_w = 0                             # ödet (`utbrottet.plan`) gäller efter den här världstiden (UT7)
         self.warned: list[list[int]] = []           # dagarna läget hårdnat: [dagen, världstiden]
         self.phase = PEACE
@@ -144,13 +151,15 @@ class WorldState:
             self._saved()
         else:
             self._catch_up()
+            if "odets_tal" not in raw:              # en fil från före UT7: talet ska stå där innan något hav får det
+                self._saved()
 
     @staticmethod
     def _blank() -> dict[str, Any]:
         return {"number": 1, "rev": 1, "w": 0, "phase": PEACE, "steps": [], "events": [], "seen": {}, "news": {},
                 "captains": {}, "_captain_n": 0, "seas": {}, "last": None, "former": {}, "boats": {}, "_leads": set(),
                 "ending_told": False, "deeds": [], "quiet": {}, "calm": 0, "struck_w": None, "struck": [],
-                "fate_w": 0, "warned": []}
+                "fate_w": 0, "warned": [], "secret": new_secret()}
 
     def _read(self, raw: Any) -> None:
         if not isinstance(raw, dict) or raw.get("version") != VERSION or raw["lage"] not in LAGEN:
@@ -161,6 +170,7 @@ class WorldState:
                        "skott": int(s["skott"]), "sankt": int(s["sankt"]), **({"orsak": str(s["orsak"])} if s.get("orsak") else {})}
                       for s in raw["steg"]]
         self.fate_w = int(raw.get("odet_fran", self.w))
+        self.secret = str(raw.get("odets_tal") or self.secret)
         self.warned = [[int(d), int(w)] for d, w in raw.get("varningar", ())]
         self.events, self.struck = ([{"id": str(e["id"]), "hav": str(e["hav"]), "bat": str(e["bat"]), "kapten": str(e["kapten"]),
                                       **{k: int(e[k]) for k in ("vikt", "skott", "sankt", "t")}, "sist": int(e.get("sist", e["t"]))}
@@ -184,7 +194,8 @@ class WorldState:
                 "steg": self.steps, "handelser": self.events, "mottagna": self.seen, "nyheter": self.news,
                 "kaptener": self.captains, "kapten_n": self._captain_n, "haven": self.seas, "forra": self.last,
                 "former": self.former, "slut_sagt": self.ending_told, "bragder": self.deeds, "lugna": self.calm, "struken": self.struck_w,
-                "strukna": self.struck, "odet_fran": self.fate_w, "varningar": self.warned}
+                "strukna": self.struck, "odet_fran": self.fate_w, "odets_tal": self.secret,
+                "varningar": self.warned}
 
     def save(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -237,6 +248,8 @@ class WorldState:
         self.phase, self.steps = best["lage"], best["steg"]
         self.rev = 1 + max(v["rev"] for v in worlds.values())
         self.w = self.fate_w = max(self.seas.values())
+        if (fate := next((v for v in worlds.values() if isinstance(v.get("odet_fran"), int) and isinstance(v.get("odets_tal"), str)), None)) is not None:
+            self.fate_w, self.secret = fate["odet_fran"], fate["odets_tal"]        # samma öde, också det ett hav hann förbi
         print(f"{self.path}: återskapad ur {', '.join(sorted(seas))}: värld {number}, {self.phase}", file=sys.stderr, flush=True)
         self._advance()
 
@@ -349,7 +362,7 @@ class WorldState:
         if self.w >= CRISIS_W and self.phase == PEACE:
             self._step(CRISIS, CRISIS_W, [])
         if self.phase == CRISIS:                    # kriget som ingen spelare styr (UT7): före det spelarna tippar nu, och före den 28
-            fate = utbrottet.plan(self.number)
+            fate = utbrottet.plan(self.number, self.secret)
             for day, at in fate.warnings:
                 if self.fate_w < at <= self.w and all(d != day for d, _ in self.warned):
                     self.warned.append([day, at])
@@ -539,7 +552,8 @@ class WorldState:
         return {"op": "varlden", "rev": self.rev, "nummer": self.number, "w": self.w, "lage": self.phase, "steg": self.steps,
                 "nyheter": [{"id": i, "hav": k} for k, i in self.news.items()], "slut_w": self.end_w,
                 "slut_nara": self.ending, "forra": self.last, "namn": self.names_away(key), "kamrater": self.comrades(key),
-                "bragder": self.deeds, "varningar": self.warned}
+                "bragder": self.deeds, "varningar": self.warned,
+                "odet_fran": self.fate_w, "odets_tal": self.secret}     # till havets läge på servern (`Area.summary`), för `_recover`
 
     def why(self, h: str) -> str | None:
         """Varför spelarens förra värld slutade, om han hade en båt i den och inte fått veta det."""

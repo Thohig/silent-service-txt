@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 from .bevis import broadcast
 from .broadcasts import BROADCASTS, Broadcast, broadcasts_for
 from .kennedy import MOSCOW_ANSWERS_S
-from .utbrottet import BLAME, CAUSE_S, CAUSES, SILENT_S, WARNINGS, WORLD_UTC_S, utc
+from .utbrottet import BLAME, CAUSE_S, CAUSES, SILENT_S, WARNED_S, WARNING, WARNINGS, WORLD_UTC_S, utc
 from .utbrottet import BROADCASTS as OUTBREAK_BROADCASTS
 
 if TYPE_CHECKING:
@@ -94,14 +94,21 @@ def step(epoch: Epoch, world: World, theatre: WorldTheatre) -> None:
     new = [d for d in DAYS if epoch.days_w < d.w <= w]
     epoch.days_w = w
     if new:
-        theatre.crisis_day(world, new[-1].floor, new[-1].words(epoch.key, theatre.area_name))
+        theatre.crisis_day(world, new[-1].floor, new[-1].words(epoch.key, theatre.area_name),
+                           drop=() if _warned(epoch, world.time) else (WARNING,))       # en gammal varning säger inget längre
+
+
+def _warned(epoch: Epoch, now: int) -> bool:
+    """Kan den senaste varningen gälla än? Så länge som ett utbrott kan dröja efter den (UT7)."""
+    return bool(epoch.warnings) and now - epoch.warnings[-1][1] <= WARNED_S[1]
 
 
 def warn(epoch: Epoch, world: World, theatre: WorldTheatre, day: int) -> None:
-    """Läget hårdnar (UT7): stabens telegram, i kön som en av krisens dagar: bara det nyaste står där. Fiendens beredskap rörs inte."""
+    """Läget hårdnar (UT7): stabens telegram, med ett eget slag i kön: det och dagens telegram tar inte bort varandra. Fiendens
+    beredskap rörs inte."""
     epoch.warnings.append((day, world.time))
     if day in WARNINGS:
-        theatre.crisis_day(world, None, WARNINGS[day].staff)
+        theatre.crisis_day(world, None, WARNINGS[day].staff, kind=WARNING)
 
 
 # --------------------------------------------------------------------------- Radio Moskva
@@ -168,7 +175,8 @@ def moscow(epoch: Epoch, now: int) -> list[Broadcast]:
         today = list(CRISIS_BROADCASTS.get(day) or broadcasts_for(day))
         if (b := broadcast(epoch, day_began(epoch, now))) is not None:       # bilderna och banden kaptenerna sänt (RA4)
             today = [b, *(x for x in today if x != b)]
-        if epoch.warnings and (d := epoch.warnings[-1])[1] >= day_began(epoch, now) and d[0] in WARNINGS:      # läget hårdnar (UT7)
+        if epoch.warnings and (d := epoch.warnings[-1])[0] in WARNINGS and (d[1] >= day_began(epoch, now) or _warned(epoch, now)):
+            # läget hårdnar (UT7): dagen ut, och minst så länge varningen kan gälla
             today = [WARNINGS[d[0]].moscow, *today]
         return today
     return broadcasts_for(min(day, 21))

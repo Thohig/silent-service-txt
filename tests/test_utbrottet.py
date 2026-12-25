@@ -129,6 +129,48 @@ def test_the_fate_is_the_same_after_a_restart_and_a_lost_file(tmp_path):
         assert again.steps == ws.steps and again.warned == ws.warned
 
 
+def test_a_sea_that_passed_the_outbreak_unheard_keeps_the_fate_when_the_file_is_lost(tmp_path):
+    """Havet gick förbi utbrottet utan att lobbyn fick veta det, och filen försvann: kriget kommer ändå."""
+    w, fate = _world(tmp_path, LINE, "karibien"), plan(LINE)
+    w.enter("karibien", 1)
+    _reach(w, "karibien", CRISIS_W), _reach(w, "karibien", fate.war_w - 600)
+    w.step("karibien", fate.war_w + 5 - w.sea("karibien").epoch.base_s)
+    w.close("karibien")
+    (tmp_path / FILE).unlink()
+    ws = WorldState(tmp_path, WORLD_AREAS)
+    assert (ws.number, ws.phase, ws.fate_w) == (LINE, WAR, 0) and ws.steps[-1]["w"] == fate.war_w and ws.steps[-1]["orsak"] == "linjen"
+
+
+def test_the_fate_cannot_be_read_from_the_number_and_the_secret_never_leaves_the_server(tmp_path, monkeypatch):
+    from server import varldslaget
+    from server.omrade import Areas
+    assert len({plan(LINE, s) for s in "abcdefgh"}) > 3 and plan(LINE, "a") == plan(LINE, "a")
+    monkeypatch.undo()                          # det riktiga talet, slumpat per värld (`conftest.fate_of_the_number`)
+    assert varldslaget.new_secret() != varldslaget.new_secret()
+    w = World(tmp_path, "karibien")
+    secret, number = w.ws.secret, w.ws.number
+    assert len(secret) == 32
+    w.enter("karibien", 1)
+    _reach(w, "karibien", 3600)
+    a = w.seas["karibien"]
+    assert secret not in json.dumps([w.ws.status(), a.room.journal, a.to_state()], default=str)
+    w.close("karibien")
+    menu = Areas(tmp_path, lambda *_: None)
+    menu.world = w.ws
+    assert secret not in json.dumps(menu.status(), default=str)
+    w.ws.save()
+    assert WorldState(tmp_path, WORLD_AREAS).secret == secret
+    (tmp_path / FILE).unlink()                  # ur havets läge
+    ws = WorldState(tmp_path, WORLD_AREAS)
+    assert (ws.number, ws.secret, ws.fate_w) == (number, secret, 0)
+    ws._new_world("avtal")
+    assert ws.secret != secret
+    raw = json.loads((tmp_path / FILE).read_text())
+    del raw["odets_tal"]                        # filen från före UT7: ett nytt tal, som står i filen genast
+    (tmp_path / FILE).write_text(json.dumps(raw))
+    assert WorldState(tmp_path, WORLD_AREAS).secret == WorldState(tmp_path, WORLD_AREAS).secret != secret
+
+
 def test_the_world_that_is_running_goes_on_and_gets_only_what_lies_ahead(tmp_path):
     """Filen från före UT7: det i ödet som redan passerat kommer inte, det som ligger framför kommer."""
     for number, war in ((LINE, False), (LATE, True)):
@@ -215,6 +257,57 @@ EPOCH_BEFORE = 2        # höjs den börjar alla hav om: bara på kaptenens ord
 
 
 # ---------------------------------------------------------------------- radion
+def test_the_warning_and_the_day_do_not_take_each_other_away():
+    """Den 27: dagens telegram kommer mellan varningen och utbrottet, eller före varningen. Båten som inte hört något får båda."""
+    from sim.krisdagar import warn
+    black = DAYS[-1]
+    for at in (black.w - 3600, black.w + 3600):
+        sea, games, th = _sea("norska")
+        w, ep = sea.world, sea.world.epoch
+        _step(w, th, CRISIS_W), _step(w, th, black.w - 7200)
+        w.time = at
+        if at > black.w:
+            _step(w, th, black.w)
+            w.time = at
+        warn(ep, w, th, 27)
+        _step(w, th, max(at, black.w))
+        texts = [i.text for i in th.assignment(games[0].boat).queue if getattr(i, "kind", "") in ("dag", "varning")]
+        assert sorted(texts) == sorted([WARNINGS[27].staff, black.words("norska", th.area_name)])
+        assert WARNINGS[27].moscow in moscow(ep, max(at, black.w) + 60)
+        ep._begin(w, th, WAR, [], "luftvarnet")
+        assert [i.kind for i in th.assignment(games[0].boat).queue if hasattr(i, "kind") and i.kind in ("dag", "varning", WAR)] == [WAR]
+
+
+def test_an_old_warning_goes_with_the_next_day():
+    from sim.krisdagar import warn
+    sea, games, th = _sea("norska")
+    w, ep = sea.world, sea.world.epoch
+    _step(w, th, CRISIS_W), _step(w, th, DAYS[1].w)
+    warn(ep, w, th, 24)
+    _step(w, th, DAYS[2].w)                     # nästa morgon: läget hårdnade i går, och inget hände
+    kinds = [getattr(i, "kind", "") for i in th.assignment(games[0].boat).queue]
+    assert "dag" in kinds and "varning" not in kinds and WARNINGS[24].moscow not in moscow(ep, DAYS[2].w)
+
+
+@pytest.mark.parametrize("key", ["norska", "karibien", "clyde"])
+def test_the_overview_does_not_show_the_war_before_the_boat_has_heard_it(key):
+    """Kriget flyttar havets slut: en båt som gått in den 27 fick mer tid i "Tiden ut" i samma stund, på djupet."""
+    from sim.stations.officer import OfficerStation
+    sea, games, th = _sea(key)
+    w, ep, g = sea.world, sea.world.epoch, games[0]
+    _step(w, th, CRISIS_W)
+    w.time = utc(27, 18) - ep.base_s
+    w.mission["boarded_t"] = {x.boat.id: w.time for x in games}
+    st = g.station(OfficerStation)
+    row = lambda: [i for i in st.overview_items() if i.label == "Tiden ut"]      # noqa: E731
+    before, end = row(), st.patrol_end
+    assert before and end == w.sea_end
+    ep._begin(w, th, WAR, [], "luftvarnet")
+    assert row() == before and st.patrol_end == end < w.sea_end
+    g.knowledge.nuclear_orders.append((w.time, None, True, "telegram"))         # kriget är hört
+    assert st.patrol_end == w.boat_patrol_end(g.boat.id) > end and row() != before
+
+
 def test_moscow_hardens_then_is_silent_then_says_why():
     ep, fate = Epoch.begin("karibien", number=LINE), plan(LINE)
     ep.phase, ep.phase_t = CRISIS, CRISIS_W

@@ -251,6 +251,10 @@ class Epoch:
         """När världen slutar, i havets tid, som läget är nu (`end_at`)."""
         return end_at(self.phase, self.phase_t + self.base_s) - self.base_s
 
+    def end_before_war(self) -> int:
+        """Slutet i havets tid som det var före kriget: det en båt som inte hört om kriget räknar med (`Station.patrol_end`)."""
+        return end_at(CRISIS, None) - self.base_s
+
     @property
     def at_war(self) -> bool:
         return self.phase == WAR

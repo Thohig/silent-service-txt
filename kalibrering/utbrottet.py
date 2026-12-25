@@ -28,7 +28,7 @@ def worlds(a: dict) -> None:
         ws._saved = lambda: True
         for number in range(1, n + 1):
             ws.__dict__.update(ws._blank())
-            ws.number = number
+            ws.number, ws.secret = number, ""
             for w in range(STEP, AGREEMENT_W + STEP, STEP):
                 ws.heard("clyde", {"nummer": number, "w": w})
             war = next((s for s in ws.steps if s["lage"] == WAR), None)

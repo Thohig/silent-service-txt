@@ -3,7 +3,8 @@
 Under krisen kan kriget komma av sig själv: en händelse vid karantänlinjen, på Atlanten eller i luften över Kuba. Händelserna är
 spelets påhitt (i verkligheten löstes krisen den 28 oktober); de nämner ingen verklig person och aldrig någon spelares båt.
 
-**Lotten** (`plan`) dras ur världens nummer med en egen ström: utfallet är bestämt när världen börjar, och samma efter en omstart,
+**Lotten** (`plan`) dras ur världens nummer och på servern ett hemligt tal (`WorldState.secret`: numret syns i menyn och koden är
+offentlig, så utan talet gick ödet att räkna ut) med en egen ström: utfallet är bestämt när världen börjar, och samma efter en omstart,
 en backning och en inläsning. Den rörs aldrig av vad spelare och medbåtar gör. Lobbyn läser den för alla hav på en gång
 (`server/varldslaget.py`), ett hav utan lobby själv (`epok.Epoch.number`). `WAR_ODDS` är hur ofta, per dag.
 
@@ -33,6 +34,7 @@ HOURS = {24: (16, 22), 25: (12, 20), 26: (10, 20), 27: (17, 22)}        # mellan
 WARNED_S = (2 * 3600, 5 * 3600)     # så långt före utbrottet låter staben och Moskva läget hårdna
 FALSE_WARNINGS = 1.0                # så många varningar utan krig per varning med: 1,0 ⇒ hälften av dem stämmer, varje dag
 SILENT_S = 3600                     # så länge tiger Moskva efter utbrottet …
+WARNING = "varning"                 # varningens slag i telegramkön (`campaign.CrisisNews`): dagens telegram tar inte bort den
 CAUSE_S = 12 * 3600                 # … och så länge (minst dygnet ut) säger Moskva varför
 
 
@@ -105,9 +107,9 @@ class Plan:
 
 
 @lru_cache(maxsize=64)
-def plan(number: int) -> Plan:
-    """Ödet för världen med numret. Lika många dragningar per dag vad de än blir: en ändrad dag flyttar inte de andra."""
-    rng = random.Random(f"kriget utan spelarna {number}")
+def plan(number: int, secret: str = "") -> Plan:
+    """Ödet för världen med numret, och på servern dess hemliga tal. Lika många dragningar per dag vad de än blir: en ändrad dag flyttar inte de andra."""
+    rng = random.Random(f"kriget utan spelarna {number}" + (f" {secret}" if secret else ""))
     fate, before, warnings = rng.random(), 0.0, []
     for day, odds in WAR_ODDS.items():
         a, b = HOURS[day]
