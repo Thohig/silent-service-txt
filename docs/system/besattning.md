@@ -265,13 +265,16 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   djupet båten kom ifrån, annars 60 m (`dive_depth`), och säger det (`xo.unanswered`; utloggad i lägesrapporten). Inte om något annat håller båten
   uppe (`_stays_up`: sambandet, fixen, periskopet, ventilationen, uppgiftens titt eller bild
   nu eller för högst fem minuter sedan, `masts_for_task`, med samma villkor som rådet om att gå upp), inte efter ett nej, och inte när djupet är kaptenens egen order
-  per telefon (`_captains_depth`; ett ja till ett råd räknas inte). Tester: `tests/test_starpom_rapport.py`.
+  per telefon (`_captains_depth`; ett ja till ett råd räknas inte). En fråga om en rapport kaptenen inte hört om sedan båten kom upp (`_send_asked`: rådets typ,
+  eller den öppna sambandstiden som väntar lägesrapporten) ringer alltid, fast samma ordertext nyss ringt, och får egna tio minuter, en gång per rapport.
+  Öppnar en sambandstid väntar han på radions fråga i högst tio minuter (`_window_asks`): en äldre fråga tar inte ned båten då. Tester: `tests/test_starpom_rapport.py`.
   *Avståndet till eskorten* (`stations/keep_off.py`, `KeepOffMixin`; kaptenens beslut 2026-12-25): är kaptenen utloggad i ett anfallsuppdrag håller han cirka
   5 sjömil (`KEEP_NM`) till örlogsfartygen i plottet, och 2 till (`SCREEN_NM`) från stabens läge på styrkan medan det duger, för sonar hör jagarna först på ett
   par sjömil. Var 30:e s väljer han den kurs närmast vägen till målet som håller avståndet en och en halv timme framåt (`AHEAD_MIN`), med vatten och hav
   framför. Finns ingen tar han den som för båten längst ifrån. `anfall S-x` och kurser in mot eskorten får nej; är vägen fri går han
   den som förut, och hem vänder han aldrig. Sonars lyssning akterut och plottets ben, som han sagt ja till, löper klart om de inte för oss för nära inom
-  tjugo minuter (`LEGS`), och tvärt om vänder han högst var tjugonde minut om kursen håller en halvtimme till (`FLIP_S`). En fara har egna råd. Lägesrapporten säger det (`kept_off`). I hytten är det som förut. Tester:
+  tjugo minuter (`LEGS`), och tvärt om vänder han högst var tjugonde minut om kursen håller en halvtimme till (`FLIP_S`).
+  Sin egen gir ändrar han inom fem minuter (`TURN_S`) bara när en annan kurs håller eskorten minst en halv sjömil längre bort (`GAIN_NM`). En fara har egna råd. Lägesrapporten säger det (`kept_off`). I hytten är det som förut. Tester:
   `tests/test_starpom_avstand.py`.
 - **Kaptenens hytt** (H1–H4, 2026-12-23; avdelning 2, `captain_at` = `cabin`): här leder kaptenen patrullen, i centralen manövrerar han
   båten. `gå hytten` (`gå 2`, `starpom har befälet`): starpom har alltid befälet. `gå centralen` (`jag har befälet`): kaptenen har det.

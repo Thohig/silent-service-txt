@@ -819,7 +819,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
             return False                # "Menade ni …?" gäller kaptenens egen order: bara hans ja verkställer den, och ingen ringer om det
         order = report.data["order"]
         if not self.in_command:
-            self._note_send_question(order)
+            self._note_send_question(report)
             return False
         if in_mandate(self.game, order) and (why := self._objection(report, order)) is not None:
             self.decisions.append((self.game.clock_str()[:5], f"nej till {order}"))
@@ -867,12 +867,12 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
                     "rapport" in self.game.knowledge.order_tasks:
                 self._wake("question", {"kind": "window", "clock": report.data.get("clock", "")})
             return True
-        self._note_send_question(order)
+        fresh = self._note_send_question(report)
         if self._sends(order):
             self._ask_open(report)
         self._wake("danger" if report.alarm else "question",
                    {"kind": "suggestion", "who": report.speaker.split(" (")[0],
-                    "proposed": order, "why": _why_of(report)})
+                    "proposed": order, "why": _why_of(report)}, fresh=fresh)
         return False
 
     # --- väckning ------------------------------------------------------------------
@@ -888,8 +888,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
             return                          # samma slags larm väntar redan på kaptenen
         self._wake(level, {"kind": "alarm", "type": r.type, "text": r.text})
 
-    def _wake(self, level: str, reason: dict[str, Any]) -> None:
-        """level: info (lampan), question (telefonen ringer) eller danger (högtalaren)."""
+    def _wake(self, level: str, reason: dict[str, Any], fresh: bool = False) -> None:
+        """level: info (lampan), question (telefonen ringer) eller danger (högtalaren). fresh: en ny fråga, fast ordertexten nyss ringt."""
         if not self.in_command:
             return
         if self.logged_out:
@@ -898,7 +898,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
         if level == "question":
             key = f"{reason['kind']}:{reason.get('type') or reason.get('proposed') or ''}"
             if reason["kind"] in ("suggestion", "alarm", "phone_order"):
-                if self.now - self._asked.get(key, -10**9) < REPEAT_S:
+                if not fresh and self.now - self._asked.get(key, -10**9) < REPEAT_S:
                     return
                 self._asked[key] = self.now
         if reason.get("report") is not None:        # frågan om uppgången en gång i samtalet, inte en gång per påminnelse

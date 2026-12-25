@@ -133,9 +133,10 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   platsen stämmer med ordern, eller så säger ordern också "osäkert". Vänta tills M2 (spara världen) är inne, eftersom
   den rör `sim/`.
 
-- **Starpom utloggad i ett anfall girar ännu ofta** (`sim/stations/keep_off.py`, 2026-12-25, 36 spel à högst 4 timmar, frö 41–58): 92 kursorder på minst 90 grader
-  på 76 timmar (54 på main, 139 på 85 timmar före rättelsen), och 14 kurser han sagt ja till bröts inom en minut (47 före). De som är kvar är mest nya lösningar i plottet. Och säger han nej
-  till vägen tillbaka efter en lyssning akterut kan båten ligga kvar i 4 knop en stund. Utred om det märks i spel innan mer görs.
+- **Starpom utloggad i ett anfall girar ännu ofta** (`sim/stations/keep_off.py`, 2026-12-25, 36 spel à högst 2 timmar, frö 41–58, Karibien och Norska havet): 84 girar
+  på minst 90 grader på 66 timmar (62 på main, 103 före `GAIN_NM`), och 22 kursorder ändrade inom en minut (inga på main, 112 före). De som är kvar är mest nya lösningar i
+  plottet som gör den egna kursen farlig, och råd som sonars lyssning. Och säger han nej till vägen tillbaka efter en lyssning akterut kan båten ligga kvar i 4 knop en
+  stund. Utred om det märks i spel innan mer görs.
 
 ## Beslut som väntar på kaptenen
 
