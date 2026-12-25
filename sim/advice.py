@@ -50,7 +50,6 @@ DRIVEN_NEEDED_S = 1800      # det nödvändiga (rapporten ordern kräver), och b
 SIGN_S = 1800               # en nära ping, eller ett örlogsfartyg i plottet: fixen och det andra som kan vänta …
 SIGN_NEEDED_S = 600         # … och det nödvändiga: aldrig upp minuten efter en nära ping
 SIGN_REPORT_S = 180         # … och rapporten om ett fartyg (`about`): lösningen åldras, och risken sägs i rådet
-REPORT_CALM_S = 600         # … i världen (UT10): lugnt så länge efter jakten, radarn eller flyget; har staben satt en frist gäller den (`deadline`)
 SIGN_MISSION_S = 900        # … och titten mot konvojen
 MOVED_NM = 5.0              # så långt från platsen där de drev ned oss: det är inte samma område
 DROVE = ("hunted", "radar", "air")
@@ -316,14 +315,14 @@ def goes_up(orders: Iterable[Any], ordered_depth: float) -> bool:
     return ordered_depth > MASTS_M and "shallow" in touches(orders, ordered_depth)
 
 
-def masts_hold(level: Level, why: str, drives: int, needed: bool = False, report: int = 0) -> int:
+def masts_hold(level: Level, why: str, drives: int, needed: bool = False, report: bool = False) -> int:
     """Så länge väntar vägen upp till masterna efter det senaste tecknet på att fienden kan se dem (`MastRisk`). Det
     nödvändiga väntar tio minuter, en halvtimme när vi drivits ned, och aldrig längre för varje gång; det andra dubbelt så länge för
-    varje gång till. report: så länge väntar rapporten om ett fartyg, vars lösning blir för gammal medan vi väntar, efter jakten,
-    radarn eller flyget: tre minuter, tio i världen. Pingen håller den inte: fartyget är ofta själv ett örlogsfartyg som pingar, med
+    varje gång till. report: rapporten om ett fartyg, vars lösning blir för gammal medan vi väntar: tre minuter efter jakten,
+    radarn eller flyget. Pingen håller den inte: fartyget är ofta själv ett örlogsfartyg som pingar, med
     fler i sällskap, och väntan började om för varje ping. Radion prövar att inget hot är inom fem sjömil, och risken sägs."""
     if report:
-        return report if why in DROVE else 0
+        return SIGN_REPORT_S if why in DROVE else 0
     if needed:
         return DRIVEN_NEEDED_S if why in DROVE and drives else 0 if why == "ship" else SIGN_NEEDED_S
     if why in DROVE:
@@ -333,12 +332,12 @@ def masts_hold(level: Level, why: str, drives: int, needed: bool = False, report
 
 def masts(level: Level, orders: Iterable[Any], ordered_depth: float, risks: Iterable[MastRisk], drives: int, now: int,
           follows: str | tuple[str, ...] = "", deadline: int | None = None, needed: bool = False,
-          moved: bool = False, about: str = "", report: int = SIGN_REPORT_S) -> Wait | None:
+          moved: bool = False, about: str = "") -> Wait | None:
     """Regel (e), minnet: området är inte tyst. moved: båten har flyttat sig därifrån, och då räcker den kortaste
     väntan. En sambandstid stänger och väntar inte. about: fartyget rapporten gäller (`masts_hold`)."""
     if not Level.MISSION <= level <= Level.ROUTINE or deadline is not None or follows in (ANY, ASKED) \
             or not goes_up(orders, ordered_depth):
         return None
-    until = {r.t + min(masts_hold(level, r.why, drives, needed, report if about else 0), DRIVEN_NEEDED_S if moved else DRIVEN_MAX_S): r.why for r in risks}
+    until = {r.t + min(masts_hold(level, r.why, drives, needed, bool(about)), DRIVEN_NEEDED_S if moved else DRIVEN_MAX_S): r.why for r in risks}
     last = max(until, default=now)
     return Wait("driven", until[last], last) if last > now else None

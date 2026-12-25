@@ -600,8 +600,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     stark radar, flyget, en nära ping, ett örlogsfartyg inom 6 nm). Vägen upp från djupet väntar sedan dess: 1 h efter radar, flyg eller jakt,
     2 h och 3 h när de drivit ned oss igen inom tre timmar (`Game.drives`), 30 min efter en nära ping (uppdragets råd 15). Har båten flyttat
     sig 5 nm räcker 30 min. Det nödvändiga (`needed=True`: rapporten ordern kräver, fyrarna, fotot, fixen som inte får vänta) väntar 10 min,
-    30 när vi drivits ned. Rapporten om ett fartyg (`about`, `radio.suggest.task_report`) väntar 10 min efter jakt, radar och flyg i världen
-    (`REPORT_CALM_S`, UT10; 3 i scenarierna, `SIGN_REPORT_S`) och inte alls på pingar; stabens följdfråga har en frist (`deadline`) och väntar inte: målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. Har vi drivits ned härifrån de
+    30 när vi drivits ned. Rapporten om ett fartyg (`about`, `radio.suggest.task_report`) väntar 3 min efter jakt, radar och flyg och inte alls på
+    pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. Har vi drivits ned härifrån de
     senaste tre timmarna (`Game.driven_lately`) väntar spaningens titt och rapport som det nödvändiga. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
   - *(g) Två minuter isär* (`advice.apart`, `APART_S`, `Game.lately`, bara i världen): ett råd på nivå 3–5 som vänder ett råd givet för mindre än två minuter
     sedan väntar, också när det rådet är obesvarat eller hör till ett annat steg i planen. En fara (nivå 1–2), en frist, `förslag` och `follows=ANY` väntar inte, men

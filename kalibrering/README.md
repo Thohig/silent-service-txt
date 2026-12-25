@@ -1376,10 +1376,13 @@ ja-boten; hur många är inte mätt.
 
 ## Rapporten efter jakten
 
-UT10 punkt 3 (2026-12-25): rapporten om ett fartyg väntar tio lugna minuter i världen (`advice.REPORT_CALM_S`) i stället för tre (`SIGN_REPORT_S`, scenarierna). Karibien krig och
-kris, Norska havet krig och kris, Clyde krig, frön 201–212, ja-boten, 4 h, 60 spel, samma frön före ⇒ efter: förlorade 0 ⇒ 0, tid som jagad 276 950 ⇒ 276 773 s (4 616 ⇒ 4 613 min),
-råd om rapporten 39 ⇒ 35, sända rapporter med kontakter 17 ⇒ 17. Bara två spel skilde sig (Karibien i krig, frö 209 och 212); de andra 58 är lika, eftersom jakten själv håller rådet i
-fem minuter (`HUNTED_WINDOW_S`) och radion sedan sällan har något att rapportera. Vinsten i jagad tid är tre minuter i ett enda spel: den går inte att skilja från slump.
+UT10 punkt 3 (2026-12-25), **prövat och inte infört**: rapporten om ett fartyg väntar tio lugna minuter i stället för tre (`SIGN_REPORT_S`). Ja-boten, 4 h, samma frön med 3 ⇒ 10 min.
+Kravet var inte fler förlorade och mindre tid som jagad.
+- Karibien krig och kris, Norska havet krig och kris, Clyde krig, frön 201–212 (60 spel): förlorade 0 ⇒ 0, jagad tid 276 950 ⇒ 276 773 s, råd om rapporten 39 ⇒ 35, sända rapporter med
+  kontakter 17 ⇒ 17. Två spel skilde sig (Karibien i krig, 209 och 212), och hela vinsten, tre minuter, kom i ett av dem.
+- Granskarens nya frön 221–228 (Karibien, Norska havet och Clyde i krig, 24 spel): ett spel skilde sig (Karibien 226), och där blev den jagade tiden längre, 8 089 ⇒ 8 157 s. Förlorade 1 ⇒ 1 (Clyde 226, lika).
+
+Jakten själv håller rådet i fem minuter (`HUNTED_WINDOW_S`), och radion har sedan sällan något att rapportera: därför spelar väntan nästan aldrig roll.
 
 ## Sändningarna och jagarna
 

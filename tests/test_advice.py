@@ -946,24 +946,6 @@ def test_the_report_about_a_ship_does_not_wait_for_its_pings():
     assert masts(Level.MISSION, parts, 100, [risk], 1, risk.t + 181, needed=True)                   # det andra väntar längre
 
 
-def test_in_the_world_the_report_waits_until_it_has_been_calm_for_ten_minutes():
-    """UT10 punkt 3: strax efter jakten gick vi upp mitt bland dem. I scenarierna är det som förut, och stabens frist går före."""
-    from test_epoken import _sea
-    for g, held in ((_sea("norska", boats=2, seed=8)[1][0], True), (_game()[0], False)):
-        g.world.time = 20_000
-        g.boat.state.depth = g.boat.state.ordered_depth = 100.0
-        g.bus.publish(HuntSigns(g.now, "ping"))
-
-        def rule(after, **kw):
-            g.world.time = 20_000 + after
-            g.invalidate_views()
-            wait = g.advice_wait("periskopdjup", Level.MISSION, needed=True, about="S-1", **kw)
-            return wait and wait.rule
-        assert rule(200) == "danger"                # fem minuter räknar vi med att de har oss (`HUNTED_WINDOW_S`)
-        assert rule(310) == rule(590) == ("driven" if held else None) and rule(310, deadline=20_000 + 3600) is None
-        assert rule(610) is None
-
-
 def test_the_way_to_a_place_stands_like_a_course_and_says_when_it_is_broken_off():
     """karibien frö 182: plottets ben, sonars kurs och "kurs mot linjejagaren 7" inom fyra minuter, utan ett ord om varför."""
     from sim.advice import settings

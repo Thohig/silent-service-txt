@@ -611,8 +611,7 @@ class Game:
         depth = self.boat.state.ordered_depth
         return advice.danger(level, parts, depth, self.concerns(), follows, self.now, deadline, mark) or \
             advice.steady(level, parts, self.followed, self.concerns(), self.now, follows, deadline) or \
-            advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved(), about,
-                         advice.SIGN_REPORT_S if self.world.epoch is None else advice.REPORT_CALM_S) or \
+            advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved(), about) or \
             advice.apart(level, parts, self.lately, self.concerns(), self.now, follows, deadline, mark,
                          danger=mark == advice.EDGE and self.danger_now() is not None)
 

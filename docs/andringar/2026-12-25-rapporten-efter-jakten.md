@@ -1,17 +1,13 @@
-## 2026-12-25 – Rapporten till staben väntar tills det varit lugnt i tio minuter efter en jakt (UT10 punkt 3)
+## 2026-12-25 – Prövat och inte infört: tio lugna minuter före rapporten efter en jakt (UT10 punkt 3)
 
-- **I spel:** radion föreslår inte längre periskopdjup för rapporten om ett fartyg några minuter efter att vi skakat av dem, för att strax avbrytas av vakthavande. Efter jakt, stark radar
-  eller flyg nära ska det ha varit lugnt i tio minuter (förut tre; efter en jakt i praktiken fem). Har staben frågat efter en bekräftelse med ett klockslag gäller klockslaget. Pingar håller den
-  inte, som förut. Bara i världens hav: scenarierna är oförändrade.
-- **Var:** `REPORT_CALM_S` i `sim/advice.py`, vald i `Game.advice_wait`. Ingen migrering.
-- **Mätningen** (Karibien krig och kris, Norska havet krig och kris, Clyde krig, frön 201–212, ja-kapten, 4 h, bestämt i förväg; samma 60 spel före och efter):
+- **I spel:** ingen ändring. Radion föreslår rapporten om ett fartyg tidigast tre minuter efter jakt, stark radar eller flyg nära (efter en jakt i praktiken fem), som förut.
+- **Försöket:** tio minuter i världens hav. Kravet var inte fler förlorade och mindre tid som jagad. Ja-kapten, 4 h, samma frön före och efter:
 
-  | | förlorade | tid som jagad | råd om rapporten | sända rapporter med kontakter |
+  | | spel | som skilde sig | förlorade | tid som jagad |
   |---|---|---|---|---|
-  | före | 0 | 4 616 min | 39 | 17 |
-  | efter | 0 | 4 613 min | 35 | 17 |
+  | frön 201–212 (Karibien och Norska havet i krig och kris, Clyde i krig) | 60 | 2 | 0 ⇒ 0 | 276 950 ⇒ 276 773 s |
+  | granskarens frön 221–228 (de tre haven i krig) | 24 | 1 | 1 ⇒ 1 | 68 s mer i det spel som skilde sig |
 
-  Kravet (inte fler förlorade, mindre tid som jagad) är uppfyllt till bokstaven, men **vinsten är tre minuter i ett enda spel och går inte att skilja från slump**. Bara två av 60 spel ändrades:
-  före gavs fem råd i dem, och efter vart och ett togs vi ned igen inom tre minuter utan att ha hunnit sända; nu gavs ett. Ingen rapport gick förlorad.
-  Därför är ändringen kvar.
-- **Tester:** `tests/test_advice.py`.
+  Den första omgången klarade kravet med tre minuter i ett enda spel. På nya frön höll det inte, så ändringen togs bort. Sända rapporter var lika många (17 ⇒ 17 i den första omgången).
+- **Granskningen fann också** att väntan kunde få rapporten att missa stabens klockslag i duellen och övningen, och att den höll tillbaka vakthavandes titt mot styrkan i spaningen.
+- **Kvar för kaptenen:** `docs/TODO.md` (Provkörarens fynd). Siffrorna: `kalibrering/README.md` (Rapporten efter jakten).
