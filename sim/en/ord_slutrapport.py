@@ -69,6 +69,10 @@ ORD: dict[str, str] = med_punkt({
     **_antal("en timme", "timmar", "hour", "hours"),
     "en och en halv timme": "one and a half hours", "{n} och en halv timme": "{} and a half hours",
     **{f"{sv} och en halv timme": f"{en} and a half hours" for sv, en in _TAL.items()},
+    # paret (BK2, `paret.company_lines`)
+    **{f"Vi seglade tillsammans med {{}} i {{}}{sv}{p}": f"We sailed together with {{}} for {{}}{en}{p}" for p in ("", ".") for sv, en in
+       (("", ""), (" och löste ett gemensamt uppdrag", " and accomplished one joint mission"),
+        (" och löste {} gemensamma uppdrag", " and accomplished {} joint missions"))},
     # uppgifternas utfall (`theatre.Task.result`) och orsaken när en egen båt sänkts
     "rapporterad": "reported", "fotograferad": "photographed", "missad": "missed",
     "genomförd": "completed", "undkommen": "escaped",
