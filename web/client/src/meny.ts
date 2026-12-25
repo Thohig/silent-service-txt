@@ -769,10 +769,11 @@ export class Startmeny {
     const v = this.lage?.varlden;                // världens datum och läge när servern svarar (V2), annars hela kalendern
     const remsa = remsaVid(t, v ? hunna(v.datum, v.lage) : undefined);
     const radio = radioVid(t);
-    const musik = v?.lage === "krig" ? null : musikVid(t);      // aldrig när världen är i krig
+    const krig = v?.lage === "krig";
+    const musik = krig ? null : musikVid(t);     // aldrig när världen är i krig
     const lit = Math.floor(t / MENY.blink_s) % 2 === 0;
     if (t >= this.nastaFraga && this.lage !== undefined) this.fraga(t);
-    this.o.ljud?.ruta(remsa.skriver && !remsa.tom, radio?.nummer ?? null, musik?.nummer ?? null);
+    this.o.ljud?.ruta(remsa.skriver && !remsa.tom, radio?.nummer ?? null, musik?.nummer ?? null, krig);
     const m = meddelande(remsa);
     const B = MENY.beredskap;
     const niva = v ? VARLDSNIVA[v.lage] ?? m.niva : m.niva;

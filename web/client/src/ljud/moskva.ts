@@ -23,8 +23,14 @@ export function klippet(r: Report): string | null {
 }
 
 export class Moskva {
-  /** Inslaget som spelats i hytten, tills ett annat kommer eller kaptenen går. */
+  /** Nyheten som hörts i hytten, tills en annan kommer eller kaptenen går: den börjar inte om efter musiken. */
   private hort: string | null = null;
+  /** Musiken har gått sedan den nyheten. */
+  private spelad = false;
+  /** Musiken bröts, och raden har inte setts sedan dess. */
+  private bruten = false;
+  /** Raden som senast skulle spelas: en ny rad får hämta sin fil igen om nätet föll. */
+  private begard: string | null = null;
   private slut = -Infinity;
   private urHogtalaren = false;
   /** Det som senast började ur högtalaren var musiken. */
@@ -38,22 +44,34 @@ export class Moskva {
     this.filer = new Map([...inslag, [MUSIK, M.musik]]);
   }
 
-  /** Rummets läge: inslaget i högtalaren, om det är inspelat. */
-  hogtalaren(v: RoomsView | undefined, nu: number): void {
+  /** Rummets läge: inslaget i högtalaren, om det är inspelat. Bryts musiken av larm eller jakt byter raden till en nyhet: den
+   *  räknas då som hörd, så att rösten inte börjar mitt i larmet. */
+  hogtalaren(v: RoomsView | undefined, nu: number, jagad = false): void {
     if (this.band && nu >= this.slut) this.spelaBandet(nu);
     if (this.band) return;
     const rad = v?.at === "radiohytt" ? v.lines.find((l) => l.key === "radio.moscow" || l.key === "radio.music") : undefined;
     if (!rad) {
       if (this.urHogtalaren && nu < this.slut) this.tyst();       // han gick, eller radiomannen tog mottagaren
-      this.hort = null;
+      this.hort = this.begard = null;
+      this.spelad = this.bruten = this.musiken = false;
       return;
     }
     const text = rad.key === "radio.music" ? MUSIK : rad.text.slice(M.rad[0]!.length, rad.text.length - M.rad[1]!.length);
-    if (text === this.hort || nu < this.slut) return;
-    if (this.spela(text, nu)) {
+    if (nu < this.slut) return;
+    const musik = text === MUSIK, tig = this.bruten || (this.musiken && jagad);
+    this.bruten = false;
+    if (musik && this.spelad) return;
+    if (!musik && (tig || text === this.hort)) {
       this.hort = text;
+      this.musiken = false;
+      return;
+    }
+    if (text !== this.begard) this.mixer.bank.forsokIgen(`radio/${this.filer.get(text)}`);
+    this.begard = text;
+    if (this.spela(text, nu)) {
+      if (!musik) this.hort = text;
+      this.spelad = this.musiken = musik;
       this.urHogtalaren = true;
-      this.musiken = text === MUSIK;
     }
   }
 
@@ -101,7 +119,9 @@ export class Moskva {
 
   /** Larm, jakt eller ljudet av: musiken tystnar, och börjar inte om i samma inslag. */
   stoppaMusiken(nu: number): void {
-    if (this.musiken && !this.band && nu < this.slut) this.tyst();
+    if (!this.musiken || this.band || nu >= this.slut) return;
+    this.tyst();
+    this.bruten = true;
   }
 
   /** Bandet börjar om det är hämtat och inte har gått; är det slut, eller dröjde hämtningen, är det av. */

@@ -128,7 +128,7 @@ export class Ljudbord {
     for (const [k, m] of Object.entries(bakgrund(s, sparen, plottetsFarter(oversikt)))) mal[k] = { ...m, ljud: `ombord/${m.ljud}` };
     this.mixer.satt(this.rumsljuden.lager(mal, rum, s));
     if (this.pa) this.rumsljuden.slag(rum, takt ?? s.time_scale, t, this.nu());
-    if (this.pa) this.radion.hogtalaren(rum, this.nu());
+    if (this.pa) this.radion.hogtalaren(rum, this.nu(), s.hunted);
   }
 
   /** Vid varje hel och halv timme slår klockan glasen, utom vid tyst gång och jakt. */
