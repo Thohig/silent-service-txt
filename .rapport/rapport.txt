@@ -1,0 +1,212 @@
+
+=== haven: 384 spel
+
+## larm råd_vänds: 36 i 29 spel: clyde fred stavfel 23, clyde fred stavfel 28, clyde krig slump 24, clyde krig slump 26, clyde krig stavfel 28, clyde kris stavfel 25, clyde kris stavfel 28, karibien fred ja 24, karibien krig slump 22, karibien kris ja 28, nord3 fred ja 22, nord3 fred ja 28 …
+   3× nav.suggest.ice_stop (djup 16 ⇒ 60), 2 min senare radio.suggest.report 'periskopdjup'
+   3× radio.prewarn_vlf (djup 60 ⇒ 40), 2 min senare nav.suggest.lead 'djup 60, sök råk'
+   3× nav.suggest.lead (djup 40 ⇒ 60), 6 min senare nav.suggest.up 'ytläge'
+   3× nav.suggest.up (djup 60 ⇒ 17), 9 min senare nav.suggest.lead 'djup 60, sök råk'
+   sammanhang (karibien fred ja 24 15:24:33):
+     15:21:04 off.freight.gone: Kapten, vakthavande. Fraktfartyget går ifrån oss, cirka 5,6 sjömil bort i bäring 248. Vi hinner inte ikapp det.
+     15:22:03 sonar.baffles.clear: Kapten, sonar. Akterut är tomt, ingenting i kölvattnet. Föreslår fart 13 igen. [ja: fart 13]
+     15:22:06 nav.speed.done: Fart 4 knop uppnådd.
+     15:22:23 order.executing: Verkställer: fart 13.
+     15:22:27 nav.speed.ack: Jest, fart 13 knop.
+     15:24:33 off.suggest.freight_slow: Kapten, vakthavande. Vi avbryter lyssnandet. Vi hinner inte ikapp fraktfartyget. Föreslår fart 5, så hör vi bättre om det kommer ett till. [
+
+## larm uppdrag_för_kort: 4 i 4 spel: karibien fred sänder 22, karibien krig slump 21, norska fred ja 23, norska kris ja 23
+   1× uppdrag 2 (foto): 200 min dit i 12 kn, 196 min kvar
+   1× uppdrag 2 (bevakning): 264 min dit i 12 kn, 196 min kvar
+   1× uppdrag 2 (bevakning): 238 min dit i 12 kn, 200 min kvar
+   1× uppdrag 2 (bevakning): 104 min dit i 12 kn, 97 min kvar
+   sammanhang (karibien fred sänder 22 17:55:00):
+     17:54:24 off.suggest.before_weather: Kapten, vakthavande. Vädret slår om snart. Föreslår att vi tar en fix nu, innan sjön blir för grov. [ja: fix]
+     17:54:27 eng.propulsion: Jest, smygmotor. Högsta fart 5 knop.
+     17:54:35 sonar.buoy_ping: Kapten, sonar! Korta ljusa pingar i bäring 125, från en fast punkt. Aktiv sonoboj.
+     17:54:35 off.suggest.shake: Kapten, vakthavande. De har oss på aktiv sonar. Föreslår djup 120, så att de tappar oss. [ja: djup 120]
+     17:54:44 order.executing: Verkställer: djup 120.
+     17:54:47 nav.depth.ack: Jest, djup 120 meter.
+
+## larm stilla: 3 i 3 spel: nord3 fred ja 22, nord3 krig ja 22, nord3 kris ja 22
+   3× still på 60 m i 10 min, beordrad fart 0, uppdrag rapport, råken
+   sammanhang (nord3 kris ja 22 01:03:40):
+     00:55:28 nav.suggest.ice_closing: Kapten! Vi avbryter sambandet. Isekolodet visar tjock is ovanför, isen driver in över oss. Föreslår djup 60. [ja: djup 60]
+     00:55:48 order.executing: Verkställer: djup 60.
+     00:55:50 nav.depth.ack: Jest, djup 60 meter.
+     00:56:47 nav.depth.done: Djup 60 meter, kapten.
+     01:03:04 sonar.new_contact: Tovarisjtj komandir, sonar! Ny kontakt i bäring 354. Betecknas S-2. Okänd kontakt.
+     01:03:30 sonar.classified: S-2 klassas som bredbandigt brus, ingen tydlig maskin.
+
+## larm upprepar: 2 i 2 spel: clyde krig stavfel 23, karibien krig stavfel 25
+   1× xo.accept 4 gånger på 33 s: Navigatör föreslår djup 110. Verkställ.
+   1× xo.accept 4 gånger på 45 s: Navigatör föreslår periskopdjup. Verkställ.
+   sammanhang (clyde krig stavfel 23 21:06:25):
+     21:06:07 nav.steer: Kurs 224 mot vrak 2, 0,7 sjömil, ± 0,3.
+     21:06:22 nav.suggest.settle: Kapten, navigatören. Vi är över grunt vatten, kortet visar sandbotten på cirka 150 meter. Ligger vi stilla på botten drunknar vårt eko i bot
+     21:06:24 xo.accept: Navigatör föreslår botten. Verkställ.
+     21:06:24 nav.settle.ack: Jest, lägger oss på botten. Kortet visar cirka 150 meter, sandbotten enligt kortet. Sakta i en knop och går ned.
+     21:06:24 nav.suggest.shoal: Kapten, navigatören. Sjökortet visar 150 meter inom 0,8 sjömil framåt. Föreslår djup 110. [ja: djup 110]
+     21:06:25 xo.accept: Navigatör föreslår djup 110. Verkställ.
+
+## larm grund_utan_varning: 2 i 2 spel: clyde krig slump 21, karibien fred slump 28
+   1× på grund i 0.0 kn på 108 m, senaste varning 165 min sedan
+   1× på grund i 0.0 kn på 165 m, senaste varning 75 min sedan
+   sammanhang (clyde krig slump 21 00:31:11):
+     00:30:40 nav.depth.ack: Jest, djup 200 meter. Brant vinkel. Kortet visar botten på cirka 110 meter här, kapten.
+     00:30:41 off.suggest.shake: Kapten, vakthavande. Laddningar i vattnet! Föreslår djup 70, så att de är inställda på fel djup. [ja: djup 70]
+     00:30:46 hull.clatter: Lösa föremål far i durken, kapten, vi lutar 18° förut. Det hörs i vattnet. Det är den branta vinkeln: vi kommer undan fort, men de kan höra 
+     00:30:51 sonar.bearing: S-9, bäring 162, stark signal, bäringen drar höger.
+     00:30:53 sonar.bearing: S-10, bäring 300, stark signal, bäringen drar höger.
+     00:31:10 hull.groan: Skrovet knakar när vi går ned, kapten. Det hörs i vattnet. Långsammare djupändring, i låg fart, knakar inte.
+
+## larm fara_utan_råd: 2 i 2 spel: clyde krig slump 22, norska krig stavfel 22
+   1× sjunkbomb, inget råd på 61 s (djup 30, fart 16, jagade)
+   1× sjunkbomb, inget råd på 61 s (djup 140, fart 2, jagade)
+   sammanhang (clyde krig slump 22 00:43:18):
+     00:42:22 eng.suggest.cavitation: Kapten, maskin. Vi kaviterar, vi hörs långt. Föreslår fart 7 knop. [ja: fart 7]
+     00:42:32 sonar.explosion: Detonation i bäring 034! Skarpa laddningar.
+     00:42:36 shock: Detonation på avstånd. Inga skador.
+     00:42:42 order.executing: Verkställer: fart 7.
+     00:42:43 sonar.explosion: Detonation i bäring 027! Skarpa laddningar.
+     00:42:45 nav.speed.ack: Jest, fart 7 knop.
+
+## larm oense_om_uppdraget: 2 i 2 spel: karibien kris sänder 23, nord3 krig sänder 23
+   1× staben avgjorde uppdrag 2 (bevakning: rapporterad) för 5 min sedan, ordern ombord är bevakning, rapport
+   1× staben avgjorde uppdrag 4 (bevakning: rapporterad) för 5 min sedan, ordern ombord är bevakning, rapport
+   sammanhang (karibien kris sänder 23 22:24:30):
+     22:20:07 nav.steer: Kurs 294 mot posten 7, 4,9 sjömil, ± 2,4.
+     22:20:47 sonar.uwt: Undervattenstelefon i bäring 305. De sänder fortfarande, samma uppmaning.
+     22:21:28 nav.depth.done: Djup 100 meter, kapten.
+     22:23:17 sonar.regained.many: Kapten, sonar. S-3 (286) och S-14 (280) hörs igen.
+     22:23:35 sonar.classified: S-14 klassas som ytfartyg.
+     22:23:46 sonar.dip: Helikoptern doppar igen, bäring 158, mycket starka.
+
+## larm råd_mot_varandra: 2 i 2 spel: nord3 fred ja 28, nord3 kris ja 28
+   1× radio.prewarn_vlf 'djup 40' och 42 s senare nav.suggest.task_dive 'djup 60'
+   1× radio.prewarn_vlf 'djup 40' och 44 s senare nav.suggest.task_dive 'djup 60'
+   sammanhang (nord3 kris ja 28 03:49:05):
+     03:48:41 order.executing: Verkställer: djup 40.
+     03:48:43 nav.depth.ack: Jest, djup 40 meter.
+     03:49:02 radio.cable.out: Flytkabeln ute, vi tar emot på långvåg, cirka 5 minuter.
+     03:49:04 nav.ice.passed: Isekolod: vi passerade öppet vatten, cirka 120 meter. Loggat som öppning 33.
+     03:49:05 radio.ice: Kapten, radio. Antennen och flytkabeln kommer inte upp genom isen, vi får ingen mottagning. Vi behöver öppet vatten ovanför.
+     03:49:05 nav.suggest.task_dive: Kapten, navigatören. Enligt staben ligger posten 3 8,9 sjömil i kurs 101. Föreslår djup 60 först, under isens kölar, sedan går vi dit. [ja: 
+
+## larm samma_råd: 1 i 1 spel: clyde fred sänder 26
+   1× nav.suggest.wreck 'kurs mot vrak 3' 4 gånger på 59 min, ja varje gång
+   sammanhang (clyde fred sänder 26 23:41:04):
+     23:40:22 shock: Smällar nära, inga skador. Små laddningar.
+     23:40:24 sonar.explosion: Små detonationer i bäring 271. Troligen signalsjunkbomber, eller skarpa långt bort.
+     23:40:36 sonar.bearing: S-5, bäring 192, stark signal, bäringen drar höger.
+     23:41:00 shock: Smällar nära, inga skador. Små laddningar.
+     23:41:04 sonar.explosion: Små detonationer i bäring 260. Troligen signalsjunkbomber, eller skarpa långt bort.
+     23:41:04 nav.suggest.wreck: Kapten, navigatören. Kortet har ett vrak 1,1 sjömil i 335, på cirka 105 meter. Ligger vi på botten bredvid det smälter vårt eko ihop med vra
+
+## larm råd_omöjligt: 1 i 1 spel: karibien kris stavfel 27
+   1× off.suggest.shake 'djup 220, turbin, fart 13, skenmål': botten på 220 m här
+   sammanhang (karibien kris stavfel 27 21:26:44):
+     21:26:14 sonar.uwt: Undervattenstelefon i bäring 059. Morse, upprepat. Jag tror de uppmanar oss att gå till ytan.
+     21:26:30 sonar.ping.stronger: Tovarisjtj komandir, sonar! Pingarna i bäring 059 från S-6 är starka nu. Pingaren är nära.
+     21:26:39 sonar.ping.fast: Tovarisjtj komandir, sonar! Pingtakten från S-6 har ökat kraftigt. De har troligen kontakt med oss!
+     21:26:40 off.hush: Tystnad i båten. Inga verktyg, inga luckor, bara det nödvändiga. Rapporterna lågt.
+     21:26:44 off.battle_stations: Boevaja trevoga! Stridslarm, alla man till stridsstationerna. Fienden har troligen kontakt med oss.
+     21:26:44 off.suggest.shake: Kapten, vakthavande. De har oss på aktiv sonar. Sonar och maskin är överens: föreslår skenmål, djup 220, turbin och fart 13, så att de tappa
+
+## larm låg_fart_kvar: 1 i 1 spel: norska fred sänder 23
+   1× fart 4 beordrad i 30 min utan jakt eller uppdrag
+   sammanhang (norska fred sänder 23 01:07:00):
+     00:52:12 off.suggest.down: Kapten, vakthavande. Vi avbryter fixen. Flygradar, nära. De kan se våra master. Föreslår djup 60. [ja: djup 60]
+     00:52:26 order.executing: Verkställer: djup 60.
+     00:52:27 radio.sent: Rapport sänd och kvitterad.
+     00:52:28 nav.depth.ack: Jest, djup 60 meter.
+     00:53:27 nav.depth.done: Djup 60 meter, kapten.
+     01:01:05 sonar.ambient: Kapten, sonar. Havsbruset har minskat cirka 2 dB. Vi hör längre nu.
+
+## utfall
+   clyde fred ja {'pågår': 8}
+   clyde kris ja {'pågår': 8}
+   clyde krig ja {'pågår': 6, 'lost': 2}
+   clyde fred sänder {'pågår': 8}
+   clyde kris sänder {'pågår': 8}
+   clyde krig sänder {'lost': 8}
+   clyde fred slump {'pågår': 8}
+   clyde kris slump {'pågår': 8}
+   clyde fred stavfel {'pågår': 8}
+   clyde kris stavfel {'pågår': 8}
+   clyde krig stavfel {'pågår': 7, 'patrol_done': 1}
+   karibien fred ja {'pågår': 8}
+   karibien kris ja {'pågår': 8}
+   karibien krig ja {'pågår': 8}
+   karibien fred sänder {'pågår': 8}
+   karibien kris sänder {'pågår': 8}
+   karibien fred slump {'pågår': 8}
+   karibien kris slump {'pågår': 8}
+   karibien krig slump {'pågår': 8}
+   karibien fred stavfel {'pågår': 8}
+   karibien kris stavfel {'pågår': 8}
+   karibien krig stavfel {'pågår': 7, 'lost': 1}
+   norska fred ja {'pågår': 8}
+   norska kris ja {'pågår': 8}
+   norska fred sänder {'pågår': 8}
+   norska kris sänder {'pågår': 8}
+   norska krig sänder {'pågår': 8}
+   norska fred slump {'pågår': 8}
+   norska kris slump {'pågår': 8}
+   norska krig slump {'pågår': 7, 'lost': 1}
+   norska fred stavfel {'pågår': 8}
+   norska kris stavfel {'pågår': 8}
+   nord3 fred ja {'pågår': 8}
+   nord3 kris ja {'pågår': 8}
+   nord3 krig ja {'pågår': 8}
+   nord3 fred sänder {'pågår': 8}
+   nord3 kris sänder {'pågår': 8}
+   nord3 krig sänder {'pågår': 8}
+   nord3 fred slump {'pågår': 8}
+   nord3 kris slump {'pågår': 8}
+   nord3 fred stavfel {'pågår': 8}
+   nord3 kris stavfel {'pågår': 8}
+   nord3 krig stavfel {'pågår': 8}
+   clyde krig slump {'pågår': 5, 'lost': 3}
+   karibien krig sänder {'pågår': 8}
+   norska krig ja {'pågår': 8}
+   norska krig stavfel {'pågår': 5, 'lost': 3}
+   nord3 krig slump {'pågår': 8}
+
+## råden som krockar, par för par
+      6 radio.prewarn_vlf > nav.suggest.lead
+      4 nav.suggest.lead > nav.suggest.up
+      4 radio.prewarn_vlf > nav.suggest.task_dive
+      3 nav.suggest.ice_stop > radio.suggest.report
+      3 nav.suggest.up > nav.suggest.lead
+      3 nav.vak.search > nav.suggest.up
+      3 radio.prewarn_vlf > nav.suggest.record_wait
+      2 radio.suggest.leave > nav.suggest.task_dive
+      2 sonar.suggest.layer > off.suggest.convoy_up
+      1 sonar.baffles.clear > off.suggest.freight_slow
+      1 nav.vak.too_narrow > nav.suggest.up
+      1 off.suggest.down > radio.suggest.report
+      1 nav.suggest.shoal > off.suggest.shake
+      1 sonar.suggest.record_close > sonar.suggest.record_close
+      1 dc.suggest.jam > trim.suggest.speed
+
+## måtten: spel, förlorade, jagad andel av tiden, råd per timme, uppdragsråd, undandragna av jakten, klara uppgifter, vraket medan jagad
+   fred ja          32    0   25,3 %    8,3   1130    2   39   11
+   fred slump       32    0   21,5 %   10,4   1326    4   23    2
+   fred stavfel     32    0   27,0 %   10,5   1232    9   23    6
+   fred sänder      32    0   53,2 %    9,3    921   10   25   18
+   krig ja          32    2   21,6 %    8,1   1082    2   33    6
+   krig slump       32    4   20,8 %   11,0   1302    5   23    9
+   krig stavfel     32    4   14,0 %   10,8   1211    4   17    0
+   krig sänder      32    8   49,0 %   10,5    897   10   16   11
+   kris ja          32    0   23,7 %    8,1   1131    1   35    3
+   kris slump       32    0   20,8 %    9,9   1324    6   22    7
+   kris stavfel     32    0   23,6 %   10,1   1208    6   21    3
+   kris sänder      32    0   55,4 %    9,1    885   12   18   19
+
+## kända fynd (`KNOWN`)
+     59 posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)
+      6 TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)
+      4 ingen prövad plats uppfyller båda kraven (`entry.place` tar den närmaste)
+      2 upp för rapporten några minuter efter jakten (`SIGN_REPORT_S`: lösningen åldras)
+
+56 nya larm på 2253 speltimmar: 0,50 per 20 h
