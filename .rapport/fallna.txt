@@ -1,0 +1,16 @@
+15 jobb klara, alla gröna
+  success    plan
+  success    bilder
+  success    klient
+  success    pytest (5)
+  success    pytest (2)
+  success    sparprov / sparprov
+  success    pytest (4)
+  success    e2e (firefox)
+  success    pytest (1)
+  success    pytest (6)
+  success    pytest (3)
+  success    e2e (webkit)
+  success    e2e (chromium 2/2)
+  success    e2e (chromium 1/2)
+  success    bevis
