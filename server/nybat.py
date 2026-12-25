@@ -81,6 +81,11 @@ class Ends:
         p = self.posts.get(h, {}).get(area)
         return p if p is not None and self._counts(p) else None
 
+    def last(self, h: str) -> str | None:
+        """Havet där ägarens senaste båt slutade, eller None (inget slut som räknas: äldre, i en förra värld, eller avbrutet)."""
+        rows = [p for p in self.posts.get(h, {}).values() if self._counts(p)]
+        return max(rows, key=lambda p: p["tid"])["omrade"] if rows else None
+
     def avoid(self, h: str, area: str) -> list[float] | None:
         """Platsen den nya båten ska ligga långt från i havet: [x, y], eller None."""
         p = self._of(h, area)

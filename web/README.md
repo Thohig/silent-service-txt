@@ -11,6 +11,7 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
     uv run python web/bygg.py                  # bygger web/dist (klienten när web/client/node_modules finns)
     python3 -m http.server -d web/dist 8000    # prova på http://localhost:8000
     uv run python -m server --alla-origin      # servern på port 8802, som sidan på localhost ansluter till
+                                               # (--valj-hav: med ?utveckling=1 går det att välja hav; annars väljer staben)
 
     cd web/client && npm ci                    # en gång
     npm run check                              # typerna och vitest

@@ -309,7 +309,7 @@ describe("slutet", () => {
 describe("menyn på telefonen", () => {
   it("ett tryck fäller ut raden, knappen går ombord", () => {
     const gick: string[] = [];
-    const m = new Startmeny({ adress: "ws://x", sparad: null, fel: null, val: () => {}, glom: () => {}, telefon: true,
+    const m = new Startmeny({ adress: "ws://x", sparad: null, fel: null, val: () => {}, glom: () => {}, telefon: true, utveckling: true,
       varlden: { lage: () => Promise.resolve(null), epok: () => null, ga: (a) => { gick.push(a); } } });
     document.body.replaceChildren(m.el);
     const rad = m.el.querySelector<HTMLElement>("[data-id=_omrade_clyde]")!;

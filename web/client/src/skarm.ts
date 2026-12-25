@@ -85,7 +85,7 @@ export class Spelskarm {
   fjarrljud: ((l: "skriver" | "klar" | "stangd") => void) | null = null;
   /** Efter slutet: Enter på en tom rad går tillbaka till menyn (ui/app.py OVER_PLACEHOLDER). */
   efterSlut: (() => void) | null = null;
-  /** I världen: en ny båt i samma hav (SF1). Går det inte säger menyn varför. */
+  /** I världen: en ny båt genast, i havet som staben väljer (SF1, UT9). Går det inte säger menyn varför. */
   nyBat: (() => void) | null = null;
   /** De sista sekunderna, beskedet och facit, medan de står framme (vyer/slutet.ts). */
   slutblad: Slutblad | null = null;

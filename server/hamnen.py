@@ -4,7 +4,7 @@ Från 7.6 till H2 började varje båt vid kajen i Poljarnyj (`kola`). Nu väljer
 (`omrade.HARBOR_ENV`). Ligger en hamn kvar i datamappen när lobbyn startar utan miljövariabeln stängs den en gång:
 
 - en båt som lämnat fjorden men inte mottagits av lobbyn går till `Crossings`, och kommer fram som andra (`overfart.leg`);
-- ägarna till båtarna som låg kvar skrivs i `<datamapp>/hamnen.json`: de väljer hav i menyn som alla andra, och
+- ägarna till båtarna som låg kvar skrivs i `<datamapp>/hamnen.json`: de går in i världen i menyn som alla andra, och
   hälsningen säger en gång varför båten är borta (`epoch_end: "hamnen"`);
 - filen och kopiorna läggs i arkivet (`omraden/arkiv/kola-epok<n>-<tid>/`), inget raderas.
 

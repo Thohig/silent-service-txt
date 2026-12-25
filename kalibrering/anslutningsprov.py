@@ -734,7 +734,7 @@ if {short!r}:
         self._reader = asyncio.ensure_future(self._read())
     O.AreaProcess.start = start
 from server.app import run
-asyncio.run(run('127.0.0.1', {port}, ready=lambda p: print('lyssnar', flush=True), data=Path({data!r})))
+asyncio.run(run('127.0.0.1', {port}, ready=lambda p: print('lyssnar', flush=True), data=Path({data!r}), choose_sea=True))
 """
 
 

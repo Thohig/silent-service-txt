@@ -11,8 +11,8 @@ ORD: dict[str, str] = {
     "Staben har omplacerat {} från {}": "The staff has relocated {} from {}",
     "Alla platser i {} är tagna: båten väntar vid kanten, och vi går in så snart en blir ledig":
         "Every place in {} is taken: the boat waits at the edge, and we go in as soon as one is free",
-    "Vill ni inte vänta kan ni lämna båten och välja ett annat hav i menyn":
-        "If you don't want to wait you can leave the boat and choose another sea in the menu",
+    "Vill ni inte vänta kan ni lämna båten i menyn, så ger staben er en ny i ett annat hav":
+        "If you don't want to wait you can leave the boat in the menu, and the staff gives you a new one in another sea",
     "Världen är full just nu: båten väntar vid kanten, och vi går in så snart en kapten går i land":
         "The world is full just now: the boat waits at the edge, and we go in as soon as a captain goes ashore",
     # stabens telegram om resan

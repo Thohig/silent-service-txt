@@ -322,7 +322,7 @@ def test_the_client_gives_up_on_these_answers_and_does_not_retry():
 def lobby(tmp_path):
     box = {}
     ready = threading.Event()
-    srv = Server(data=tmp_path)
+    srv = Server(data=tmp_path, choose_sea=True)
 
     def go():
         loop = asyncio.new_event_loop()

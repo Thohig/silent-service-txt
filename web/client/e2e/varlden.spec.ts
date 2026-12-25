@@ -52,12 +52,12 @@ test("webbläsaren nekar sidan sitt minne: menyn säger det, och havet går att 
     }
   });
   // servern utan gränser: den andra släpper in tre nya spelare i timmen från samma adress, och de andra proven tar dem
-  await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
+  await page.goto(`/?utveckling=1&server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
   await page.keyboard.press("Escape");                       // inledningen: den här webbläsaren minns inte att den är läst
   await expect(page.locator(".fel")).toContainText("Webbläsaren låter inte sidan spara något");
   // ett eget hav: havet väntar två minuter på en kapten som går (`GRACE_S`), och slutets prov skjuter i Karibien på samma server
   await haven(page);
-  await page.getByRole("option", { name: "Firth of Clyde", exact: true }).dblclick();
+  await page.locator("[data-id=_omrade_clyde]").dblclick();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
   const order = page.getByRole("textbox", { name: "Order" });
   await order.press("Enter");
@@ -67,7 +67,7 @@ test("webbläsaren nekar sidan sitt minne: menyn säger det, och havet går att 
   await expect(page.locator("section.logg")).toContainText("Jest, kurs 100", { timeout: 15_000 });
   await page.getByRole("button", { name: "Till menyn" }).click();
   await haven(page);
-  await page.getByRole("option", { name: "Firth of Clyde", exact: true }).click();
+  await page.locator("[data-id=_omrade_clyde]").click();
   await expect(page.locator(".beskrivning")).toContainText("Ni har varit här förut");     // så länge sidan är öppen
   expect(fel).toEqual([]);
 });
@@ -77,9 +77,9 @@ test("direkt in i ett hav: rundturen, manöverprovet och det första uppdraget e
   const fel: string[] = [];
   page.on("pageerror", (e) => fel.push(e.message));
   await page.goto(sida);
-  const in_ = async (namn: string) => {
-    if (!namn.startsWith("Fortsätt")) await haven(page);
-    await page.getByRole("option", { name: namn, exact: true }).dblclick();
+  const in_ = async (id: string) => {
+    if (id.startsWith("_omrade_")) await haven(page);
+    await page.locator(`[data-id=${id}]`).dblclick();
   };
   const order = page.getByRole("textbox", { name: "Order" });
   const befalet = async () => {
@@ -98,7 +98,7 @@ test("direkt in i ett hav: rundturen, manöverprovet och det första uppdraget e
     if (text && !text.includes(ord)) await svara("nej");
     expect(text).toContain(ord);
   }).toPass({ timeout: 120_000, intervals: [1000] });
-  await in_("Barents hav – under isen");
+  await in_("_omrade_nord3");
   await befalet();
   await erbjuds("rundtur");
   await svara("ja");
@@ -120,13 +120,13 @@ test("direkt in i ett hav: rundturen, manöverprovet och det första uppdraget e
   await page.getByRole("button", { name: "Till menyn" }).click();
   await expect(page.getByRole("option", { name: "Fortsätt i Barents hav" })).toBeVisible();
   await expect(page.locator(".beskrivning")).toContainText(/Lägesrapport: B-\d+ är i Barents hav/);   // markerad från början
-  await in_("Firth of Clyde");                                                      // en båt åt gången
+  await in_("_omrade_clyde");                                                      // en båt åt gången
   await expect(page.locator(".startmeny .inledning")).toContainText(/B-\d+ är i Barents hav/, { timeout: 30_000 });
   await page.getByRole("button", { name: "Lämna båten och gå in i Firth of Clyde" }).click();
   await befalet();
   await page.getByRole("button", { name: "Till menyn" }).click();
   await expect(page.getByRole("option", { name: "Fortsätt i Firth of Clyde" })).toBeVisible();
-  await in_("Fortsätt i Firth of Clyde");                                                  // samma båt, ingen fråga
+  await in_("_min_bat");                                                  // samma båt, ingen fråga
   await expect(order).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".fjarrskrivare")).toHaveCount(0);
   expect(fel).toEqual([]);
@@ -138,7 +138,7 @@ test("gå in i världen: staben väljer havet, säger varför, och skälet står
   await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
   const rad = page.getByRole("option", { name: "Gå in i världen" });
   await expect(rad).toHaveClass(/markerad/);
-  await expect(page.getByRole("option", { name: "Karibien", exact: true })).toBeHidden();
+  await expect(page.locator("[data-id^=_omrade_]")).toHaveCount(0);                // spelaren väljer aldrig hav (UT9)
   await expect(page.locator(".beskrivning")).toContainText("I Karibien börjar nya kaptener.");
   await page.keyboard.press("Enter");
   await expect(page.locator(".fjarrskrivare")).toContainText("I KARIBIEN BÖRJAR NYA", { timeout: 60_000 });

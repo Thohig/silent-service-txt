@@ -136,6 +136,11 @@ def test_the_bot_chooses_a_free_sea_without_captains():
     assert prov.choose(a) == ["nord3", "karibien"]
     rows[3]["borjar_om"] = "havet"                                      # … men den är inte med i det nya havet
     assert prov.choose(a) == ["nord3", "norska", "karibien"]
+    # staben väljer (UT9): boten går in som ny eller van, bara där havet duger, helst ett tomt
+    staff = {"ny": [{"hav": "karibien"}, {"hav": "norska"}], "van": [{"hav": "norska"}]}
+    assert prov.sent_to(a | {"staben": staff}) == [("norska", False), ("karibien", True)]
+    assert prov.sent_to(a | {"staben": staff | {"van": [{"hav": "clyde"}]}}) == [("karibien", True)]
+    assert prov.sent_to(a | {"staben": {"ny": [], "van": []}}) == prov.sent_to(a) == []
     assert prov.judge_areas(a) == ([], [])
     assert "clyde" in prov.judge_areas({**a, "omraden": rows[:1]})[0][0]
     assert "tjänstens fil" in prov.judge_areas({**a, "max": 8})[1][0]
@@ -181,6 +186,7 @@ def test_a_sea_that_stands_still_with_an_absent_captain_in_it_is_left_alone(tmp_
 @pytest.mark.slow
 def test_the_bot_plays_and_leaves_no_boat_behind(lobby, monkeypatch, capsys):  # noqa: F811
     addr, srv, root = lobby
+    srv.choose_sea = False                                              # som den riktiga: staben väljer havet
     made = []
     real = prov.Bot
     monkeypatch.setattr(prov, "Bot", lambda url: made.append(real(url)) or made[-1])
@@ -210,6 +216,7 @@ def test_the_bot_plays_and_leaves_no_boat_behind(lobby, monkeypatch, capsys):  #
 @pytest.mark.slow
 def test_no_from_the_limits_is_a_warning_and_a_broken_world_is_red(lobby, monkeypatch):  # noqa: F811
     addr, srv, _ = lobby
+    srv.choose_sea = False                                              # som den riktiga: staben väljer havet
     monkeypatch.setattr(granser, "KEYS_PER_NET", 0)
     ok, said, wrong = prov.run(None, f"ws://{addr}", play_s=1.0)
     assert not wrong and any("boten gick inte in" in s and "samma adress" in s for s in said)
@@ -226,6 +233,7 @@ def test_no_from_the_limits_is_a_warning_and_a_broken_world_is_red(lobby, monkey
 def test_the_bot_leaves_no_boat_on_a_server_with_another_protocol(lobby, monkeypatch):  # noqa: F811
     """En äldre server säger inte protokollet i hälsan: boten ser det först i hälsningen, när båten redan är dess."""
     addr, srv, root = lobby
+    srv.choose_sea = False                                              # som den riktiga: staben väljer havet
     real = srv.health
     monkeypatch.setattr(srv, "health", lambda: {k: v for k, v in real().items() if k != "proto"})
     monkeypatch.setattr(prov, "PROTOCOL", prov.PROTOCOL + 1)

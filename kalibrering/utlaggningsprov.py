@@ -13,14 +13,17 @@ att spela i världen?
 4. **En bot** i ~30 s: en ny anonym spelarnyckel går in i ett hav, ber om tid 10 och `läget`, loggar ut, går in igen med samma
    nyckel (samma båt, som starpom haft befälet över), avbryter patrullen och loggar ut.
 
+Staben väljer havet åt boten som åt en spelare (UT9): det finns ingen väg att välja själv på den riktiga servern. Menyns läge säger i
+förväg vart en ny spelare skickas och vart en van (`staben` i `/k114/omraden`), och boten går in som den av dem vars hav duger.
+
 Boten ska störa så lite som möjligt. Den går bara in där en plats är ledig (`ledig`; i ett fullt hav hade den annars kunnat
 ta en frånvarande kaptens plats), och aldrig i ett hav som står stilla med en frånvarande kaptens båt kvar i det (`vilar`):
-havet hade börjat gå, med hans båt under starpom. Den väljer ett hav där ingen är inne om det finns ett, ber genast om tid 10
+havet hade börjat gå, med hans båt under starpom. Den tar helst ett hav där ingen är inne, ber genast om tid 10
 så att den inte håller havet i tid 1, och avbryter patrullen så att platsen blir ledig igen. Går inte det sista ligger båten
 kvar tills någon behöver platsen. Högst `MAX_CONNECTIONS` anslutningar med en och samma nyckel: under A1:s gränser per adress
 (`server/granser.py`).
 
-Är världen full, ligger en frånvarande kaptens båt kvar i varje hav, eller släpper gränserna inte in boten, är det en
+Är världen full, duger inget av haven staben skulle skicka den till, eller släpper gränserna inte in boten, är det en
 varning: servern gör som den ska. `--vantar`: servern byter version först när rummen stängts, och då kan den som går vara den
 förra; det den saknar (ett hav, hälsans uppgifter) eller gör annorlunda (protokollet) är då en varning. Skiljer sig
 protokollet går boten inte in; säger hälsan inte vilket det är, och hälsningen har fel, avbryter boten patrullen först.
@@ -44,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from server import granser  # noqa: E402
+from server.intradet import STAFF  # noqa: E402
 from server.omrade import AREA_FULL, MAX_WORLD_BOATS, WORLD_AREAS, WORLD_FULL  # noqa: E402
 from server.spelare import new_key  # noqa: E402
 from sim.remote import PROTOCOL  # noqa: E402
@@ -190,6 +194,13 @@ def choose(a: dict) -> list[str]:
                                                             r.get("ny") is True, r["kaptener"]))]
 
 
+def sent_to(a: dict) -> list[tuple[str, bool]]:
+    """Vägarna in för boten, den bästa först: (havet dit staben skickar den, om den går in som ny). Bara hav som duger (`choose`)."""
+    good, staff = choose(a), a.get("staben") or {}
+    ways = [(rows[0]["hav"], new) for new, rows in ((True, staff.get("ny")), (False, staff.get("van"))) if rows]
+    return sorted((w for w in ways if w[0] in good), key=lambda w: good.index(w[0]))
+
+
 # ---------------------------------------------------------------------- boten
 class Bot:
     """En spelare med en ny nyckel, en anslutning i taget."""
@@ -202,15 +213,17 @@ class Bot:
         self.types: set[str] = set()
         self.connections = 0
 
-    async def enter(self, area: str, again: bool = False) -> dict:
-        """In i havet; hälsningen. Failed, eller Skipped när servern säger nej som den ska."""
+    async def enter(self, area: str, new: bool = False, again: bool = False) -> dict:
+        """In i världen; hälsningen. Staben väljer havet, och `area` är det väntade; again: tillbaka till båten där. Failed, eller Skipped när
+        servern säger nej som den ska."""
         from websockets.asyncio.client import connect
         end = time.monotonic() + STEP_S
         while True:
             self.connections += 1
             try:
                 self.ws = await connect(self.url, origin=ORIGIN, max_size=None, open_timeout=STEP_S)
-                await self.ws.send(json.dumps({"op": "enter", "area": area, "player": self.key, **({"igen": True} if again else {})}))
+                await self.ws.send(json.dumps({"op": "enter", "player": self.key,
+                                               **({"area": area, "igen": True} if again else {"area": STAFF, "ny": new})}))
                 msg = json.loads(await asyncio.wait_for(self.ws.recv(), 60))
             except Exception as e:                  # aldrig adressen: felet kan ha den i texten
                 await self.leave()
@@ -278,13 +291,13 @@ class Bot:
                 pass
 
 
-async def bot(url: str, areas: list[str], play_s: float) -> tuple[str, list[str]]:
+async def bot(url: str, ways: list[tuple[str, bool]], play_s: float) -> tuple[str, list[str]]:
     """En bot i världen (se modulens text): vad den gjorde, och varningarna. Failed eller Skipped annars."""
     b, area, said, h, ended = Bot(url), "", [], {}, False
     try:
-        for area in areas:
+        for area, new in ways:
             try:
-                h = await b.enter(area)
+                h = await b.enter(area, new)
                 break
             except Skipped as e:
                 said.append(str(e))
@@ -293,7 +306,8 @@ async def bot(url: str, areas: list[str], play_s: float) -> tuple[str, list[str]
         if not h:
             raise Skipped("; ".join(said) or "ingen ledig plats i något hav")
         b.n, b.name = int(h["boat"]), str(h["name"])
-        if h.get("area") != area or not h.get("new_boat"):
+        area = str(h.get("area"))                       # läget kan ha ändrats sedan menyn: staben avgör
+        if area not in WORLD_AREAS or not h.get("new_boat"):
             raise Failed(f"en ny spelare i {area} fick ingen ny båt")
         await b.order("tid 10")                         # först: den lägsta önskan bestämmer havets takt för alla
         await b.order("läget")
@@ -368,10 +382,10 @@ def run(site: str | None, server: str | None, waiting: bool = False, play_s: flo
         said.append("boten gick inte in: den förra versionen av servern går tills rummen stängts")
         return ok, said, wrong
     try:
-        free = choose(areas)
-        if not free:
-            raise Skipped("världen är full, eller så ligger en frånvarande kaptens båt kvar i varje hav med en ledig plats")
-        done, more = asyncio.run(bot(ws, free, PLAY_S if play_s is None else play_s))
+        ways = sent_to(areas)
+        if not ways:
+            raise Skipped("världen är full, eller så skickar staben den till ett hav där en frånvarande kaptens båt ligger kvar")
+        done, more = asyncio.run(bot(ws, ways, PLAY_S if play_s is None else play_s))
         ok.append(done)
         said += more
     except Skipped as e:

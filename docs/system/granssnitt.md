@@ -9,15 +9,14 @@ verkstaden och förlagan: menyns texter exporteras därifrån till `ord.json` (`
 förrenderas ur samma syntes (`web/ljud.py`). Ändras menyn eller ljudet för spelarna: ändra förlagan om texten eller
 syntesen bor där, och klienten annars; Textual-versionen får inga nya funktioner (planens beslut 6).
 
-- **Klientens startmeny** (`web/client/src/meny.ts`, sedan H2, 2026-12-21): bara haven. ER BÅT överst när spelaren har en ute
+- **Klientens startmeny** (`web/client/src/meny.ts`, sedan UT9, 2026-12-25): ingen väljer hav. ER BÅT överst när spelaren har en ute
   ("Fortsätt i Karibien", markerad), annars **Gå in i världen** (IN1, markerad): staben väljer havet, och beskrivningen säger vilket och varför
   (`gaInText`, ur `staben` i `/k114/omraden`; reglerna står i `server/intradet.py`, och servern väljer på nytt vid inträdet, `docs/SERVER.md` § 3).
-  Under den **Välj hav själv** (`visaHaven`; på telefonen säger knappen "Visa haven" eller "Dölj haven"), som fäller ut världskartan (V3, `menykarta.ts`: båtarnas namn och hav,
-  Enter går till havet i listan; `docs/system/vyer.md`) och sedan de fyra haven (`omraden` i `ord.json`), kaptenerna i högra kolumnen och datum,
-  dygn och epok i beskrivningen. I utvecklingsläget är haven alltid utfällda. `minbat.ts` minns senaste båten (`k114.hamn`:
+  Under den **Världskartan** (V3, `menykarta.ts`: båtarnas namn och hav, bara till att titta på; `docs/system/vyer.md`). De fyra haven på egna rader (`omraden` i
+  `ord.json`, kaptenerna i högra kolumnen) finns bara i utvecklingsläget, för proven och en server med `--valj-hav`. `minbat.ts` minns senaste båten (`k114.hamn`:
   havet, namnet, klockan, slutrapportens mening) och vad starpom erbjudit (`k114.erbjudet`), per server och bara i webbläsaren.
-  Har spelaren en båt i ett annat hav svarar servern med den, och menyn frågar en gång (`LamnaBaten` i `sidor.ts`: fortsätt med
-  båten, lämna den, tillbaka). En båt som låg i hamnen när den stängde: en rad om att välja hav. Menyn frågar servern om läget
+  Väntar båten vid ett fullt hav (`lamnas`) står **Lämna B-59** under "Fortsätt i …", och menyn frågar en gång (`LamnaBaten` i `sidor.ts`: vänta, lämna den,
+  tillbaka); staben ger då en ny i ett annat hav. Menyn frågar servern om läget
   var 30:e sekund, och var 10:e när
   den inte svarar (`FRAGA_S`, `FRAGA_NERE_S`); då står `SERVERN_NERE` under sidhuvudet, och inget ensamspel erbjuds.
   Raden **Det servern sparar** (SP1, `sparas.ts`) säger vad servern sparar om spelaren och hur länge, också när servern är nere.

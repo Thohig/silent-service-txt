@@ -234,7 +234,7 @@ describe("menysidan", () => {
     expect(havrader(k)).toEqual(expect.arrayContaining(["Er båt, B-59, är i Färö-Islandspassagen.", "B-7 går genom Färö-Islandspassagen, kaptenen är borta."]));
   });
 
-  it("Enter går till listan med markören på havet, Esc dit kaptenen var", async () => {
+  it("bara till att titta på: Enter och Esc går tillbaka till raden (UT9)", async () => {
     const m = new Startmeny({ adress: "ws://x/k114", sparad: null, fel: null, val() {}, glom() {},
       varlden: { lage: () => Promise.resolve(alla), epok: () => null, ga() {}, bat: () => min } });
     await Promise.resolve(); await Promise.resolve();
@@ -248,8 +248,8 @@ describe("menysidan", () => {
     const sida = new Menykarta(alla, () => min, "clyde");
     expect(sida.tangent({ key: "ArrowRight" } as KeyboardEvent)).toBe(true);
     expect(sida.tangent({ key: "Enter" } as KeyboardEvent)).toBe("stang");
-    expect(sida.marker).toBe("norska");
     expect(sida.tangent({ key: "Escape" } as KeyboardEvent)).toBe("stang");
-    expect(sida.marker).toBe(null);
+    if (m.sida) tryck("Enter");
+    expect([m.sida, m.markerad]).toEqual([null, "_varldskarta"]);
   });
 });

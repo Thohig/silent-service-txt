@@ -6,19 +6,22 @@ Vägar (bakom Caddys `handle /k114*`):
   Svaret är `{"hello": …}` och sedan sändningarna (`sim.net.Seat.push`); därefter skickar klienten bara order
   (`{"op": "command", "a": [text]}`). Ett nej är `{"error": "…"}`, på svenska, och anslutningen stängs. Gäller det till en tid
   finns `kod`, `till` och `mall` bredvid (`Until`): klienten skriver då tiden i webbläsarens egen klocka.
-  Världens områden: `{"op": "enter", "area": "karibien", "player": …}` går in i området (`server/omrade.py`, en process
+  Världen: `{"op": "enter", "area": "staben", "player": …}` går in i ett område (`server/omrade.py`, en process
   per område som startas här och sparas och stängs när den sista båten gått); hälsningen har då `"area"`, ingen kod och
   spelarens nyckel i `"player"` (`server/spelare.py`, M5.2: klienten skapar den och sparar den innan den går in; utan
   nyckel svarar servern `NO_KEY` och skapar ingen, så att ingen båt hör till en nyckel som webbläsaren inte har).
-  En spelare har en båt i världen åt gången (H2): har han en i ett annat hav är svaret `{"error": …, "har": {"omrade",
-  "bat", "pavag"}}`, och klienten går in igen med `"lamna": ["<området>"]` om han lämnar den. Har han fler (från före H2)
-  frågas han om en i taget, och listan växer. `"igen": true`: klienten återansluter efter ett avbrott och följer sin båt om den
-  gått på en överfart; utan det har spelaren valt havet i menyn och frågas. `"erbjud"`: det starpom inte erbjudit spelaren
-  förut (`rundtur`, `manöverprov`); klienten minns det.
-  `"area": "staben"` (IN1, `server/intradet.py`): staben väljer havet. `"ny"`: spelaren har aldrig haft en båt, `"senast"`: havet
-  där den förra var (klienten minns båda), `"forslag"`: havet menyn visade. Gick det inte står det i hälsningens `"bytt"`.
+  Staben väljer havet (IN1 och UT9, `server/intradet.py`), aldrig spelaren: den som har en båt kommer till den, och en ny båt
+  hamnar där staben säger. En klient som ber om ett visst hav (en äldre sida, en egen) möts inte av ett fel: står hans båt
+  där gäller det, annars väljer staben, och hälsningens `"bytt"` säger varför. `"ny"`: spelaren har aldrig haft en båt (gäller bara om servern
+  inte känner honom), `"forslag"`: havet menyn visade (bara för beskedet), `"senast"`: läses inte (servern vet själv,
+  `_sent_to`).
+  `Server(choose_sea=True)` (`python -m server --valj-hav`, aldrig på den riktiga) låter klienten välja: för proven och mätningarna.
+  En spelare har en båt i världen åt gången (H2). Har han fler (servern dog mitt i ett byte) är svaret `{"error": …, "har":
+  {"omrade", "bat", "pavag"}}`, och klienten går in igen med `"lamna": ["<området>"]` om han lämnar den, en i taget. Så går det också att
+  lämna en båt som väntar vid kanten till ett fullt hav. `"igen": true`: klienten återansluter efter ett avbrott och följer sin båt om den
+  gått på en överfart. `"erbjud"`: det starpom inte erbjudit spelaren förut (`rundtur`, `manöverprov`); klienten minns det.
   Har spelarens plats gått till en annan kapten medan han var borta (7.10, `server/overgivna.py`) är svaret en gång
-  `{"error": …, "borta": {"omrade", "bat"}}`, och han väljer hav igen.
+  `{"error": …, "borta": {"omrade", "bat"}}`, och han går in igen.
   `"kort"` är namnet på områdets fasta kort om klienten hämtat det från Pages (`sim/chartfile.py`, 7.5): är det
   havets kort står det i hälsningen, och land, djupkurvor och fyrar skickas inte.
   Sändningarna är numrerade och orderna kvitteras, och en order som legat i en död förbindelse kastas
@@ -97,6 +100,7 @@ KICKED = "servern tog er ur spelet: starpom har befälet"     # `k114-admin spar
 ROOM_BROKE = "rummet stängdes: ett fel i spelet"               # ett privat rum som kastat; klienten försöker inte igen
 OOPS_EVERY_S = 60.0            # samma fel i lobbyns klockor skrivs högst så här ofta
 SAILED = "båten har lämnat området"                          # en överfart (7.7): klienten går in i nästa område
+SENT_KEPT = 500                # så många spelares senaste hav minns lobbyn (`_sent_to`)
 PRUNE_LOGS_S = 3600.0          # så ofta ser lobbyn efter gamla rader i händelseloggen (`handelser.prune`)
 NOTED_EVERY_S = 3600.0         # en rad `nekad` i händelseloggen per spärr och timme
 
@@ -123,7 +127,7 @@ class HasBoat(LobbyError):
 
 class LostPlace(LobbyError):
     """Spelarens plats har gått till en annan kapten medan han var borta (7.10). Han får veta det en gång, i menyn, och
-    väljer hav igen."""
+    staben ger honom en ny."""
 
     def __init__(self, post: dict, closed: dict | None = None) -> None:
         """post: `overgivna.Abandoned.of`. closed: havet är stängt för honom en stund (`Server._closed_word`). Med `slut` slutade båten medan han var borta (V4): ingen har tagit den."""
@@ -236,12 +240,14 @@ class Server:
 
     def __init__(self, lobby: Lobby | None = None, prefix: str = PREFIX, data: Path | None = None,
                  origins: list[str] | None = ORIGINS, salt: bytes | None = None,
-                 admin_socket: Path | None = None, seed: int | None = None) -> None:
+                 admin_socket: Path | None = None, seed: int | None = None, choose_sea: bool = False) -> None:
         """data: mappen där världens områden sparas (`area.data_dir()` som standard). origins: sidorna som får läsa
         områdenas läge (`/k114/omraden`) och öppna en websocket; None: alla (utvecklingen). salt: adressernas salt
         (`granser.load_salt`: i `data`, eller på servern i `STATE_DIRECTORY`; annars ett för processens livstid).
         admin_socket: var `k114-admin` når lobbyn (standard `<data>/admin.sock` när `data` är given eller på servern,
-        `STATE_DIRECTORY`; annars ingen); `run` öppnar den. seed: havens frön dras ur det (e2e-provet); None: slumpade."""
+        `STATE_DIRECTORY`; annars ingen); `run` öppnar den. seed: havens frön dras ur det (e2e-provet); None: slumpade.
+        choose_sea: klienten får välja hav (proven, mätningarna och utvecklingen); aldrig på den riktiga servern (UT9)."""
+        self.choose_sea = choose_sea
         self.lobby = lobby or Lobby()
         self.prefix = prefix
         self.origins = origins
@@ -268,6 +274,10 @@ class Server:
         # en spelare åt gången väljer hav (ägaren → låset och hur många som väntar på det): samma nyckel i två flikar
         # får aldrig två båtar
         self._choosing: dict[str, list] = {}
+        # havet dit staben senast skickade spelaren, eller dit han tog båten (ägaren → havet), bara i minnet: klientens ord gäller inte (UT9), och `slut.json` har bara
+        # båtarna som gick förlorade. Efter en omstart gäller den
+        self._sent_to: dict[str, str] = {}
+        self._still_new: dict[str, None] = {}       # nya kaptener som inget hav släppt in än: deras första båt är fortfarande den första
         self._refusals: dict[int, str | None] = {}  # anslutningarna där staben väljer hav → områdets nej (`_staff_sends`)
         self.area_conns: dict[int, ServerConnection] = {}
         self.boxes: dict[ServerConnection, Outbox] = {}     # sändkön per anslutning
@@ -625,8 +635,11 @@ class Server:
                     for p in self.crossings.of(me):     # märket `full` gäller bara medan området är fullt (7.10)
                         if p.get("full") and self.areas.place_free(p["bag"]["to"]):
                             self.crossings.freed(p)
+                    asked = None
+                    if not self.choose_sea and key != intradet.STAFF and not await self._his_sea(me, key):
+                        asked, key = key, intradet.STAFF        # spelaren väljer aldrig hav (UT9)
                     if key == intradet.STAFF:           # staben väljer havet (IN1), om han inte redan har en båt
-                        key, area = await self._staff_sends(c, me, player, addr, chart, offers, first)
+                        key, area = await self._staff_sends(c, me, player, addr, chart, offers, first, asked, leave)
                         if ws in self.who:
                             self.who[ws]["omrade"] = key
                     elsewhere = [] if area is not None else await self._elsewhere(me, key)
@@ -650,7 +663,8 @@ class Server:
                                 await self.areas.boat_of(key, me) is None:
                             raise LobbyError(BOAT_ENDED)
                         await self._closed_after_end(me, key)
-                        area = await self._new_sea(key, c, player, addr, chart, offers, elsewhere, first.get("kvitterar") is True)
+                        told = {"bytt": intradet.has_boat(key)} if asked is not None and first.get("igen") is not True else None
+                        area = await self._new_sea(key, c, player, addr, chart, offers, elsewhere, first.get("kvitterar") is True, told)
             except AreaFull as e:                       # den nionde i havet eller den trettonde i världen
                 raise LobbyError(str(e)) from None
             if crossing is not None:
@@ -710,6 +724,10 @@ class Server:
             held[1] -= 1
             if not held[1]:
                 self._choosing.pop(me, None)
+
+    async def _his_sea(self, me: str, key: str) -> bool:
+        """Har spelaren en båt i havet, eller på väg dit?"""
+        return any(p["bag"]["to"] == key for p in self.crossings.of(me)) or await self.areas.boat_of(key, me, self.crossings) is not None
 
     async def _elsewhere(self, me: str, key: str) -> list[HasBoat]:
         """Spelarens båtar i andra hav än `key`, också de på väg mellan två (dit de är på väg). Högst en, utom när servern
@@ -822,19 +840,36 @@ class Server:
         return "är stängt för er en stund, för er förra båt slutade där" if self._closed_until(me, key) is not None else None
 
     async def _staff_sends(self, c: int, me: str, player: str, addr: str, chart: str | None, offers: list[str] | None,
-                           first: dict) -> tuple[str, AreaProcess | None]:
-        """Staben väljer havet åt spelaren (IN1, reglerna i `intradet.py`), och han går in där. Har han redan en båt är svaret
-        dess hav och None: dit går han som vanligt. Menyns förslag gäller om havet fortfarande tar emot honom; säger ett hav nej
+                           first: dict, asked: str | None = None, leave: set[str] = frozenset()) -> tuple[str, AreaProcess | None]:
+        """Staben väljer havet åt spelaren (IN1 och UT9, reglerna i `intradet.py`), och han går in där. Har han redan en båt är svaret
+        dess hav och None: dit går han som vanligt, utom när hon väntar vid ett fullt hav och han lämnar henne (`leave`). Valet görs ur det
+        servern vet: `asked` (havet klienten bad om) och `forslag` (menyns) ger bara beskedet när det blev ett annat, och `ny` gäller bara en
+        spelare som servern inte känner i den här världen. Säger ett hav nej
         först när han är på väg in (två om den sista platsen) prövas nästa, och klienten får aldrig se det nejet (`_refusals`). En
         frånvarandes plats tas bara när inget av haven har en ledig (`intradet.TAKES`). Svarar havet inte alls kan han ha fått en
         båt där: då prövas inget annat hav (hellre ett nej än två båtar)."""
-        if has := await self._elsewhere(me, intradet.STAFF):
+        has = await self._elsewhere(me, intradet.STAFF)
+        waits = {p["bag"]["to"] for p in self.crossings.of(me) if p.get("full")}
+        if asked is not None and first.get("igen") is not True:    # en klient från före UT9 har inget annat sätt att lämna en båt som väntar
+            for b in has:
+                if b.has["pavag"] and b.has["omrade"] in waits - leave - {asked}:
+                    raise b
+        if any(not b.has["pavag"] or b.has["omrade"] not in waits & leave for b in has):
             return has[0].has["omrade"], None
-        if (lost := self.abandoned.of(me)) is not None:
+        if not has and (lost := self.abandoned.of(me)) is not None:
             raise self._lost(me, lost)
+        ended = self.ends.last(me)
+        last = self._sent_to.get(me, ended)
+        if first.get("igen") is True and ended is not None and (ended == last or ended not in world_areas()):      # tillbaka efter ett avbrott, till en båt som slutat: aldrig en ny under slutrapporten
+            raise LobbyError(BOAT_ENDED)
         seas = world_areas()
-        new, last, shown = first.get("ny") is True, first.get("senast"), first.get("forslag")
-        no: dict[str, str] = {}                     # haven som sagt nej → varför
+        new = first.get("ny", asked is not None) is True and last is None and (me not in self.world.captains or me in self._still_new)
+        shown = asked if asked is not None else first.get("forslag")
+        no = {b.has["omrade"]: "har ingen ledig plats" for b in has}        # haven som sagt nej → varför
+        if new:                                     # numret får han redan när ordern går, också om havet säger nej
+            self._still_new[me] = None
+            for h in list(self._still_new)[:-SENT_KEPT]:
+                del self._still_new[h]
         crowded: set[str] = set()                   # haven som visade sig bara ha frånvarandes platser
         while True:
             status = self.areas.status()
@@ -842,20 +877,21 @@ class Server:
                 raise LobbyError(WORLD_FULL)
             shut = {k: why for k in seas if (why := self._shut(me, k)) is not None} | no
             order = intradet.taken_last(status["staben"]["ny" if new else "van"], crowded)
-            pick = intradet.pick(order, shown, last, shut)
+            pick = intradet.choose(order, last, shut)
             if pick is None:
                 raise LobbyError(ALL_FULL)
             key, staff = pick["hav"], {"skal": pick["skal"], "ledig": pick["grupp"] != intradet.TAKES}
             if isinstance(shown, str) and shown in seas and shown != key:
                 row = next(r for r in status["omraden"] if r["nyckel"] == shown)
-                staff["bytt"] = intradet.changed(shown, shut.get(shown) or intradet.closed(row) or "har ingen ledig plats", key)
+                why = shut.get(shown) or intradet.closed(row) or ("har ingen ledig plats" if row.get("ledig") is False or shown in crowded else None)
+                staff["bytt"] = intradet.changed(shown, why, key)
             self._refusals[c] = None
             area = None
             try:
-                area = await self._new_sea(key, c, player, addr, chart, offers, [], first.get("kvitterar") is True, staff)
-                has = await self.areas.boat_of(key, me)     # svaret kommer efter områdets ja eller nej
+                area = await self._new_sea(key, c, player, addr, chart, offers, has, first.get("kvitterar") is True, staff)
+                mine = await self.areas.boat_of(key, me)    # svaret kommer efter områdets ja eller nej
                 refused = self._refusals.get(c)
-                if refused is not None and has is not None:         # processen dog när båten redan var sparad: den är hans
+                if refused is not None and mine is not None:        # processen dog när båten redan var sparad: den är hans
                     raise NoAnswer
             except SeaHangs:                        # inget skickades dit: nästa hav
                 no[key] = "svarar inte"
@@ -879,12 +915,22 @@ class Server:
             finally:
                 self._refusals.pop(c, None)
             if refused is None:
+                self.areas.turns.sent(key, intradet.phase_of(status))
+                self._sent(me, key)
                 return key, area
             await self.areas.leave(area, c, False)
             if refused == AREA_FULL and staff["ledig"] and key not in crowded:
                 crowded.add(key)                    # kanske en frånvarandes plats, om inget annat hav har en ledig
             else:
                 no[key] = "hann bli fullt" if refused == AREA_FULL else "tar inte emot er just nu"
+
+    def _sent(self, me: str, key: str) -> None:
+        """Hit skickade staben spelaren, eller hit tog han själv båten: det är havet han sist var i."""
+        self._still_new.pop(me, None)
+        self._sent_to.pop(me, None)
+        self._sent_to[me] = key
+        for h in list(self._sent_to)[:-SENT_KEPT]:
+            del self._sent_to[h]
 
     async def _give_up(self, me: str, leaves: list[HasBoat]) -> None:
         for b in leaves:
@@ -994,6 +1040,8 @@ class Server:
                 self.world.lost(post["owner"])
             else:
                 self.world.told(post["owner"])      # båten finns kvar, fast världen den lämnade är slut (V1)
+                if post["bag"]["to"] in world_areas():
+                    self._sent(post["owner"], post["bag"]["to"])
         self.crossings.arrived(id)
         for c, (crossing, key, me, leaves) in list(self._leaving.items()):
             if crossing == id:
@@ -1298,10 +1346,10 @@ def _stop(stop: asyncio.Future) -> None:
 
 async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | None = ORIGINS,
               prefix: str = PREFIX, ready=None, server: Server | None = None, data: Path | None = None,
-              seed: int | None = None) -> None:
-    """Kör servern tills processen avbryts. origins None: alla (bara för utveckling på den egna datorn).
+              seed: int | None = None, choose_sea: bool = False) -> None:
+    """Kör servern tills processen avbryts. origins None: alla (bara för utveckling på den egna datorn). choose_sea: `Server`.
     ready(port) anropas när den lyssnar."""
-    srv = server or Server(prefix=prefix, data=data, origins=origins, seed=seed)
+    srv = server or Server(prefix=prefix, data=data, origins=origins, seed=seed, choose_sea=choose_sea)
     async with ws_serve(srv.handler, host, port, origins=origins, process_request=srv.process_request,
                         max_size=MAX_MESSAGE, ping_interval=20, ping_timeout=20,
                         compression=None, extensions=[DEFLATE]) as ws_server:   # Clydes första sjökort 4,6 MB ⇒ ~210 kB

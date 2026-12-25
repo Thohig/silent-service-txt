@@ -1,5 +1,5 @@
 // Menyns världskarta (V3): samma blad som ombord, men med stabens läge nu ur servern (`/k114/omraden`: båtarnas namn per hav
-// och på väg). Läget når aldrig vyn ombord (vyer/varldskarta.ts).
+// och på väg). Den är bara till att titta på: staben väljer havet (UT9). Läget når aldrig vyn ombord (vyer/varldskarta.ts).
 import type { Omradena } from "./meny";
 import type { Senast } from "./minbat";
 import type { Sida } from "./sidor";
@@ -27,8 +27,6 @@ export class Menykarta implements Sida {
   readonly el = this.blad.el;
   readonly tangentRad = V.fot_meny;
   private alla: Omradena | null | undefined;
-  /** Havet som markeras i listan när kartan stängs: det kaptenen valde, eller null (Esc). */
-  marker: string | null = null;
 
   constructor(alla: Omradena | null | undefined, private egen: () => Senast | null, private valt: string, telefon = false) {
     this.el.classList.add("sida");
@@ -36,7 +34,6 @@ export class Menykarta implements Sida {
     this.blad.smal = telefon && innerHeight > innerWidth;
     this.blad.vald = (hav) => {
       this.valt = hav;
-      if (telefon) this.marker = hav;            // telefonen har ingen Enter: Tillbaka går till havet han tryckte på
       this.nyttLage(this.alla);
     };
     this.nyttLage(alla);
@@ -48,14 +45,7 @@ export class Menykarta implements Sida {
   }
 
   tangent(e: KeyboardEvent): "stang" | boolean {
-    if (e.key === "Escape") {
-      this.marker = null;
-      return "stang";
-    }
-    if (e.key === "Enter") {
-      this.marker = this.valt;
-      return "stang";
-    }
+    if (e.key === "Escape" || e.key === "Enter") return "stang";
     return this.blad.steg(e.key);
   }
 

@@ -1,14 +1,15 @@
-// Menyns haven (IN1): de står under "Välj hav själv" tills den raden öppnas.
+// Menyns hav (UT9): spelaren väljer aldrig hav, så de står bara i utvecklingsläget (`?utveckling=1`), och servern följer det bara med
+// `--valj-hav` (playwright.config.ts, jaktserver.py). Proven som behöver ett bestämt hav går den vägen.
 import { expect, type Page } from "@playwright/test";
 
 export const GA_IN = "Gå in i världen";
 
-/** Fäll ut haven och världskartan, om de inte redan är det. */
+/** Menyn med haven på egna rader. */
 export async function haven(page: Page): Promise<void> {
-  const rad = page.getByRole("option", { name: "Välj hav själv" });
-  await expect(rad).toBeVisible();
-  if (await rad.getAttribute("aria-expanded") === "true") return;
-  await rad.click();
-  await page.keyboard.press("Enter");
-  await expect(rad).toHaveAttribute("aria-expanded", "true");
+  const u = new URL(page.url());
+  if (u.searchParams.get("utveckling") !== "1") {
+    u.searchParams.set("utveckling", "1");
+    await page.goto(u.href);
+  }
+  await expect(page.locator("[data-id=_omrade_karibien]")).toBeVisible();
 }

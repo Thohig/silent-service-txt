@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// "Gå in i världen" (IN1): menyns enda val, stabens förslag ur servern, och "Välj hav själv" under det.
+// "Gå in i världen" (IN1): menyns enda val, stabens förslag ur servern. Haven går inte att välja (UT9).
 import { describe, expect, it, vi } from "vitest";
 import type { Stabensfraga } from "../src/anslutning";
 import type { Senast } from "../src/minbat";
@@ -13,14 +13,14 @@ const lage = (van: Stabensval[], ny: Stabensval[] = van, o: Partial<OmradesLage>
 const slut: Senast = { omrade: "clyde", bat: "B-59", nar: "", slut: "Båten är sänkt." };
 
 const meny = async (l: Omradena | null, over: { bat?: Senast; epok?: number; telefon?: boolean; stangt?: string; slutat?: string } = {}) => {
-  const ga = vi.fn(), staben = vi.fn<(f: Stabensfraga) => void>();
+  const ga = vi.fn(), lamna = vi.fn(), staben = vi.fn<(f: Stabensfraga) => void>();
   const m = new Startmeny({ adress: S, sparad: null, fel: null, val() {}, glom() {}, telefon: over.telefon ?? false,
-    varlden: { lage: async () => l, epok: () => over.epok ?? null, ga, staben, bat: () => over.bat ?? null,
+    varlden: { lage: async () => l, epok: () => over.epok ?? null, ga, staben, lamna, bat: () => over.bat ?? null,
       omplacerad: () => over.stangt ? { omrade: over.stangt, till: Date.now() / 1000 + 3600 } : null,
       stangt: () => over.slutat ? { omrade: over.slutat, till: Date.now() / 1000 + 3600 } : null } });
   await new Promise((r) => setTimeout(r, 0));
   const syns = () => [...m.el.querySelectorAll<HTMLElement>("[data-id]")].filter((n) => !n.hidden).map((n) => n.dataset["id"]);
-  return { m, ga, staben, syns, enter: () => m.tangent(new KeyboardEvent("keydown", { key: "Enter" })) };
+  return { m, ga, staben, lamna, syns, enter: () => m.tangent(new KeyboardEvent("keydown", { key: "Enter" })) };
 };
 
 describe("stabens val", () => {
@@ -45,35 +45,38 @@ describe("stabens val", () => {
 });
 
 describe("raderna", () => {
-  it("telefonens knapp under Välj hav själv säger vad den gör", async () => {
-    const { m } = await meny(lage([v("norska")]), { telefon: true });
-    const knapp = () => m.el.querySelector<HTMLElement>(".utfalld button")!;
-    m.markeraId("_valj_hav");
-    expect(knapp().textContent).toBe("Visa haven");
-    knapp().click();
-    expect([knapp().textContent, m.markerad]).toEqual(["Dölj haven", "_valj_hav"]);
-    knapp().click();
-    expect(knapp().textContent).toBe("Visa haven");
-  });
-
-  it.each([false, true])("ett val, med havet och skälet; haven först när de fälls ut (telefon: %s)", async (telefon) => {
+  it.each([false, true])("ett val, med havet och skälet, och världskartan; inga hav att välja (telefon: %s)", async (telefon) => {
     const { m, ga, staben, syns, enter } = await meny(lage([v("norska")], [v("karibien")]), { telefon });
-    expect(syns()).toEqual(["_ga_in", "_valj_hav"]);
+    expect(syns()).toEqual(["_ga_in", "_varldskarta"]);
+    expect(m.el.querySelector("[data-id^=_omrade_]")).toBeNull();
     expect(m.markerad).toBe("_ga_in");
     expect(m.el.textContent).toContain("Staben behöver er i karibien.");
     if (telefon) m.el.querySelector<HTMLElement>(".utfalld button")!.click();
     else enter();
     expect(staben).toHaveBeenCalledWith({ ny: true, senast: null, forslag: "karibien" });
     m.tangent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-    expect(m.markerad).toBe("_valj_hav");
+    expect(m.markerad).toBe("_varldskarta");
+    if (telefon) expect(m.el.querySelector(".utfalld button")!.textContent).toBe("Öppna");
     enter();
-    expect(syns()).toEqual(["_ga_in", "_valj_hav", "_varldskarta", ...HAV.map((h) => `_omrade_${h}`)]);
-    m.markeraId("_omrade_nord3");
-    enter();
-    expect(ga).toHaveBeenCalledWith("nord3");
-    m.markeraId("_valj_hav");
-    enter();
-    expect(syns()).toEqual(["_ga_in", "_valj_hav"]);
+    expect(m.sida).not.toBeNull();
+    expect(ga).not.toHaveBeenCalled();
+  });
+
+  it("båten som väntar vid ett fullt hav går att lämna, annars finns raden inte", async () => {
+    const pavag = { ...slut, slut: null, pavag: true };
+    for (const telefon of [false, true]) {
+      const { m, syns, lamna, enter } = await meny(lage([v("norska")]), { bat: { ...pavag, lamnas: true }, telefon });
+      expect(syns()).toEqual(["_min_bat", "_lamna_bat", "_varldskarta"]);
+      m.markeraId("_lamna_bat");
+      expect(m.el.textContent).toContain("B-59 väntar på en plats i Firth of Clyde. Lämnar ni båten ger staben er en ny i ett annat hav.");
+      if (telefon) {
+        const knapp = m.el.querySelector<HTMLElement>(".utfalld button")!;
+        expect(knapp.textContent).toBe("Lämna båten");
+        knapp.click();
+      } else enter();
+      expect(lamna).toHaveBeenCalledOnce();
+    }
+    expect((await meny(lage([v("norska")]), { bat: pavag })).syns()).toEqual(["_min_bat", "_varldskarta"]);
   });
 
   it("den som haft en båt är inte ny, och får lägesrapporten om den", async () => {
@@ -88,7 +91,7 @@ describe("raderna", () => {
 
   it("med en båt ute står fortsätt överst, och inte stabens val", async () => {
     const { m, syns } = await meny(lage([v("norska")]), { bat: { ...slut, slut: null } });
-    expect(syns()).toEqual(["_min_bat", "_valj_hav"]);
+    expect(syns()).toEqual(["_min_bat", "_varldskarta"]);
     expect(m.markerad).toBe("_min_bat");
   });
 
@@ -104,22 +107,19 @@ describe("raderna", () => {
     expect(m.el.textContent).toContain("Er förra båt slutade nyss i Firth of Clyde, och havet är för litet");
     enter();
     expect(staben).toHaveBeenCalledWith({ ny: false, senast: "karibien", forslag: "norska" });
-    m.markeraId("_valj_hav");
-    enter();
-    m.markeraId("_omrade_clyde");
-    expect(m.el.textContent).toContain("Det öppnar för er kl.");
+    expect(m.el.textContent).toContain("och tills dess skickar staben er till ett annat hav.");
     const enda = await meny(lage([v("clyde")]), { bat: slut, slutat: "clyde" });           // inget annat har plats: ingen blir utelåst
     enda.enter();
     expect(enda.staben).toHaveBeenCalledWith({ ny: false, senast: "clyde", forslag: "clyde" });
   });
 
-  it("servern nere: raden säger det; en äldre server utan stabens val: kaptenen väljer själv", async () => {
+  it("servern nere: raden säger det; utan stabens ordning i läget väljer servern ändå", async () => {
     const nere = await meny(null);
     expect(nere.m.el.textContent).toContain("Servern svarar inte just nu. Menyn försöker igen");
     const { staben: _, ...gammal } = lage([]);
     const m = await meny(gammal);
     m.enter();
-    expect(m.staben).not.toHaveBeenCalled();
-    expect(m.syns()).toContain("_omrade_karibien");
+    expect(m.m.el.textContent).toContain("Staben väljer havet när ni går in.");
+    expect(m.staben).toHaveBeenCalledWith({ ny: true, senast: null, forslag: null });
   });
 });
