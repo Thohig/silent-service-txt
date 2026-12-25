@@ -312,7 +312,9 @@ Havet står still medan det sparas, så filen får inte växa för varje dygn: p
 Går disken inte att skriva (full) spelar havet vidare och försöker vid nästa sparande, också när världen just börjar om
 (`Area._restart`, `_end_epoch`): den gamla världen kan då saknas i arkivet, och loggen säger det.
 **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`, `server/varldslaget.py`): lobbyn äger det som är gemensamt för de fyra
-haven, i `varldslaget.json` (0600, atomärt med fsync): världens nummer, världstiden, läget (fred, kris, krig, avtal) och stegen dit,
+haven, i `varldslaget.json` (0600, atomärt med fsync): världens nummer, världstiden, läget (fred, kris, krig, avtal) och stegen dit
+(med `orsak` när ingen spelare tippade kriget, UT7), varningarna som getts, från vilken världstid ödet gäller (`odet_fran`) och det hemliga tal det dras ur (`odets_tal`,
+också i havens `lage.json`; det går aldrig ut till klienten, menyn eller loggen, för med det går kriget att räkna ut i förväg),
 händelserna som räknas mot nästa steg, kaptensnumren (nyckelns SHA-256 → numret, aldrig adressen) och hur den förra världen
 slutade. Haven talar aldrig med varandra:
 
@@ -403,7 +405,8 @@ Inga spelare och inga nycklar i markeringen, bara början av kaptenens egen text
 filen med journalen som servern spelade den; kommandot som hämtar filerna står i `kalibrering/README.md`.
 
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`), och
-världen (`varlden`: numret, datumet, läget (`skede`; `lage` säger kris i stället för avtal, för äldre sidor), om slutet är nära och hur den förra slutade):
+världen (`varlden`: numret, datumet, läget (`skede`; `lage` säger kris i stället för avtal, för äldre sidor), om slutet är nära och hur den förra slutade; läget är det sanna,
+så menyn säger krig innan en båt på djupet hört det, men aldrig varningen eller orsaken):
 per område epoken, om världen börjar om (`borjar_om`: `havet` eller `driftsattning`; ett hav som är slut med kaptener
 inne har `borjar_om_kl`, unix-tiden då det senast börjar om, och menyn visar klockslaget), läget (`lage`: fred, kris, krig, avtal),
 hur den förra epoken slutade (`forra`: epoken, skälet, datumet), hur en ny värld börjar (`nasta`: datumet och läget), havets tid, dygn (`dygn`, `dygn_av`,
@@ -516,7 +519,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   timmen av lobbyn för de hav som är stängda. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
   skarp torped ur en båt, inte övningstorpeder), `sankt` (vems torped), `bat_sankt` (av vem), `hemkallad` (`skal`: `egen_bat`,
   `fredsbrott`, `skott_i_fred`, `karnladdning`), `kris` (ett steg i krisens kalender, och `kris`/`krig` när läget ändras, med
-  `tippad`: båtarna och spelarna som tippade det), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `slut` (en spelares patrull är
+  `tippad`: båtarna och spelarna som tippade det, eller `orsak`: händelsen som gjorde det), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `slut` (en spelares patrull är
   slut: utfallet och speltiden i patrullen), `overgiven` (platsen
   gick till en annan, `borta_h`), `omplacering` (A4) och `epok`. Skotten, sänkningarna, hemkallelserna
   och krisen läser områdets process ur sanningen efter varje steg (`Watch`): det ändrar inte spelet (ingen dragning,

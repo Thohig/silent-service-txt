@@ -132,12 +132,13 @@ class World:
         """Patrulltiden båten använt i det här området innan havet byggdes om på världens dag (V2, `inpassering.rebuilt`)."""
         return self.mission.get("used_s", {}).get(boat_id, 0)
 
-    def boat_patrol_end(self, boat_id: str) -> int | None:
-        """Båtens tidsgräns: `patrol_end` räknat från inträdet, högst havets egen sluttid (`sea_end`)."""
+    def boat_patrol_end(self, boat_id: str, sea_end: int | None = None) -> int | None:
+        """Båtens tidsgräns: `patrol_end` räknat från inträdet, högst havets egen sluttid (`sea_end`, eller den båten känner till)."""
         if self.patrol_end is None:
             return None
         end = self.boarded_t(boat_id) + self.patrol_end - self.used_s(boat_id)
-        return min(end, self.sea_end) if self.sea_end is not None else end
+        last = self.sea_end if sea_end is None else sea_end
+        return min(end, last) if last is not None else end
 
     def tally(self, key: str, boat_id: str | None, n: int = 1) -> None:
         """Slutrapportens räknare per båt (`separate`, `mission["by_boat"]`): varje båt får sin egen slutrapport."""

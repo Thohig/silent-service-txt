@@ -321,15 +321,15 @@ class SeaHangs(NoAnswer):
     """Havets process hörs inte (`AreaProcess.hangs`): inget har skickats till den, så spelaren kan inte ha fått en båt där."""
 
 
-def build_area(key: str, rng: random.Random, state: dict | None = None) -> list:
+def build_area(key: str, rng: random.Random, state: dict | None = None, number: int | None = None) -> list:
     """Områdets scenarier, ett per båt i samma värld: världspatrullen (`sim/scenario/varld.py`). `state`: världens läge ur
-    lobbyn (V1), som havet följer; det börjar på världens dag (V2)."""
+    lobbyn (V1), som havet följer; det börjar på världens dag (V2). `number`: världens nummer för ett hav för sig (UT7)."""
     from sim.area import AREAS
     from sim.epok import EPOCH_AREAS
     from sim.scenario.varld import world_patrol_room
     k = area_def_key(key)
     return world_patrol_room(rng, AREAS[k], boats=boats_of(k), epoch=k in EPOCH_AREAS and BOATS > 1, led=state is not None,
-                             state=state)
+                             state=state, number=number)
 
 
 def data_dir() -> Path:
@@ -836,8 +836,8 @@ class Area:
         except OSError as e:                        # den gamla filen ligger kvar tills det nya havet sparas över den
             print(f"{self.key}: kunde inte arkivera epok {epoch}: {type(e).__name__}: {e}", file=sys.stderr)
         print(f"{self.key}: epok {epoch} slut ({why}){f', arkiverad i {where}' if where else ''}", file=sys.stderr)
-        room = self._build(seed)
         self.epoch = epoch + 1 if self.world is None else self.world["nummer"]
+        room = self._build(seed)
         self.former, self.why, self.reports, self.counted, self.saves = former, why, [], [0, 0, 0], []
         self.last = {"epok": epoch, "skal": why, "datum": date}
         self.ended_t, self.captains, self._addr_captain = None, {}, {}
@@ -860,7 +860,8 @@ class Area:
     def _orders(msg: dict) -> dict:
         """Det i världens läge som ändrar havet, för rummet och dess journal."""
         return {**{k: msg[k] for k in ("lage", "steg", "nyheter", "slut_w", "slut_nara")}, "namn": list(msg.get("namn") or ()),
-                "kamrater": list(msg.get("kamrater") or ()), "bragder": list(msg.get("bragder") or ())}
+                "kamrater": list(msg.get("kamrater") or ()), "bragder": list(msg.get("bragder") or ()),
+                "varningar": list(msg.get("varningar") or ())}
 
     def world_state(self, msg: dict) -> list[tuple[int, str, str]]:
         """Ordern `varlden`: hela läget. Samma eller äldre `rev` gör inget, utom att namnen i de andra haven kan vara nya. Är det en ny värld (`nummer`) hör havet till den
@@ -1038,7 +1039,7 @@ class Area:
 
     def _build(self, seed: int) -> Room:
         from sim.game import Game
-        scenarios = build_area(self.key, random.Random(seed), self.world)
+        scenarios = build_area(self.key, random.Random(seed), self.world, self.epoch if self.world is None else None)
         sea = Sea(scenarios[0].world)
         room = Room(self.key, seed, games=[Game(sc, seed=seed, sea=sea) for sc in scenarios],
                     shared_cap=SHARED_SCALE_CAP)
@@ -1699,7 +1700,7 @@ class Area:
         och `plats_fran` (`place_from`) för `Areas.place_free`: de går aldrig ut (`Areas.status` säger bara om en plats är ledig nu).
         `pa_vag`: båtarna som lämnat havet och som lobbyn inte kvitterat (`WorldState._collect_posts`).
         `vilar`: `_captains_rest`, för provet efter utläggningen (U2). `varld` (V1): havets världstid och världens läge som det
-        senast hörde det: ur det återskapar lobbyn en `varldslaget.json` som försvunnit. `slut_olast`: spelarna som inte läst
+        senast hörde det: ur det återskapar lobbyn en `varldslaget.json` som försvunnit, också ödet (`odets_tal`, UT7: går aldrig ut). `slut_olast`: spelarna som inte läst
         klart sin båts slut, eller vars besked lobbyn inte kvitterat (`Areas.unread`)."""
         world, over = self.room.games[0].world, self._sea_over()
         last = {"epok": self.epoch, "skal": _why_over(world), "datum": _ended_date(self.key, world)} if over else self.last
@@ -1707,7 +1708,8 @@ class Area:
                 "over": over, "owners": (owners := self.owners_live()), "pa_vag": list(self.posts.values()), "sedda": self._seen_live(owners), "tysta": self.quiet(),
                 "plats_fran": self.place_from(), "slut_olast": self._unread_owners(),
                 "vilar": self._captains_rest(), "start": self._start(), "start_klocka": self._start_clock(), "forra": last,
-                **({"varld": {"w": self._world_t(), **{k: self.world[k] for k in ("rev", "lage", "steg")}}}
+                **({"varld": {"w": self._world_t(), **{k: self.world[k] for k in ("rev", "lage", "steg")},
+                             **{k: self.world[k] for k in ("odet_fran", "odets_tal") if k in self.world}}}
                    if self.world is not None else {}),
                 "lage": world.epoch.phase if world.epoch is not None else None,
                 "omstart_t": self.ended_t + RESTART_AFTER_S if self.ended_t is not None else None}

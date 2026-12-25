@@ -53,7 +53,10 @@ and why. **Choose a sea yourself** shows all four and the world map:
 The four seas are one world and share one situation. It starts on 21 October 1962, at peace. The quarantine comes on the 22nd, and the
 crisis opens with Kennedy's address, in his own voice if your aerial is up, and then follows the real days, with a telegram from
 headquarters and news on Radio Moscow for each. On the 28th it is resolved and every
-boat is called home, unless captains have opened fire and tipped the world into war, in whichever sea, but never on a single shot.
+boat is called home, unless war has come first. In about six worlds out of ten it breaks out over an event no captain controls, at the
+quarantine line, in the Atlantic or over Cuba. You hear of it by radio: at once with the aerial or the floating cable up, at the next radio
+schedule if you are deep. The news hardens a few hours before, but sometimes also when no war follows. Captains who open fire can tip the
+world into war too, in whichever sea, but never on a single shot.
 
 **Your reports matter.** When several boats have reported from the same area the staff draws a situation picture on everyone's chart, and it
 fades with time. Pictures and tapes go on to Moscow: they ease or raise the tension a little, and Radio Moscow sometimes mentions it.

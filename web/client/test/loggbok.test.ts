@@ -164,6 +164,14 @@ describe("remsorna som terminalen skriver dem", () => {
     expect(stampel("okänt").niva).toBe("hemligt");
   });
 
+  it("slutrapporten säger vad som utlöste kriget, och klarar en server som inte skickar det (UT7)", () => {
+    const steg = { phase: "krig", day: 27, clock: "21.40", boats: [] as string[], shots: 0, sunk: 0 };
+    const rad = (e: object) => slutrader({ epoch: [e] } as Record<string, unknown>).at(-1)!;
+    expect(rad(steg)).toEqual(["Kriget kom", "den 27 oktober kl 21.40"]);
+    expect(rad({ ...steg, why: "sovjetiskt och amerikanskt flyg drabbade samman över Kuba" })[1]).toBe("den 27 oktober kl 21.40: "
+      + "sovjetiskt och amerikanskt flyg drabbade samman över Kuba (spelets historia; i verkligheten löstes krisen den 28 oktober)");
+  });
+
   it("slutrapportens rader som ui/widgets.py ending_rows", () => {
     expect(F.slut.length).toBeGreaterThanOrEqual(4);
     for (const s of F.slut) expect(slutrader(decode(s.summary) as Record<string, unknown>)).toEqual(s.rader);

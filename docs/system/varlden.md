@@ -23,7 +23,7 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   Norska havet (7.4) är `area.NORSKA` (världen `norska-varld`, i krig), med svansens hav (`area.NORSKA_SVANSEN`) i mitten.
 - **Epoken** (7.8, `sim/epok.py`, `World.epoch`, bara haven på servern): alla haven börjar när
   världen gör det (W 0: 21 oktober 19.00 UTC, i fred; lokal klocka `local_time`), sedan krisen dag för dag (E3, `sim/krisdagar.py`) till överenskommelsen
-  den 28 (läget `avtal`, `LAGEN`), eller kriget, som bara spelarna tippar (`tips`: aldrig på ett enda skott), och slutet (`end_at`). Vändpunkten når alla på en gång (`WorldTheatre.urgent`). `World.epoch` är None i scenarierna: allt nytt i
+  den 28 (läget `avtal`, `LAGEN`), eller kriget, som spelarna tippar (`tips`: aldrig på ett enda skott) eller som kommer av en händelse ingen av dem styr (UT7, `sim/utbrottet.py`: ödet `plan` ur världens nummer och `WorldState.secret`, som aldrig får gå ut, `WAR_ODDS` per dag, varningarna), och slutet (`end_at`). Överenskommelsen når alla på en gång, kriget den som har antennen eller flytkabeln uppe, de andra nästa sambandstid (`WorldTheatre.urgent`). `World.epoch` är None i scenarierna: allt nytt i
   epoken villkoras med det. Omstarten av ett slutat hav bor i `server/omrade.py` (`Area._ending`, `RESTART_AFTER_S`).
 - **Kamraterna och tiden** (KM1, KM4): `sim/kamrater.py` (stabens nyheter om de andra båtarna, bara det staben kan veta; bara båtnamnen) och
   `sim/taktfragan.py` (`Room.tempo`: varför havet går långsammare eller fortare än kaptenen valt, och frågan om fortare tid; orden når rummet, aldrig båten).

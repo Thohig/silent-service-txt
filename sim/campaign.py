@@ -97,6 +97,7 @@ from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
 from .undan import make_way
 from .uppdrag import FIRST, FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, RECORD, TaskingMixin, TaskReply
+from .utbrottet import WARNING
 from .weapons import Torpedo
 
 if TYPE_CHECKING:
@@ -753,20 +754,23 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         for b in world.all_boats:
             if not b.sunk:
                 a = self.assignment(b)
-                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind in ("dag", *LAGEN))]
-                a.queue.append(CrisisNews(phase, text=text))
+                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind in ("dag", WARNING, *LAGEN))]
+                a.queue.insert(0 if phase == WAR else len(a.queue), CrisisNews(phase, text=text))       # kriget läses först
                 if phase == AGREEMENT:
                     self._world_ends(a)
 
     # ------------------------------------------------------------------ krisen dag för dag (E3, `krisdagar.py`)
-    def crisis_day(self, world: World, floor: float, text: str | None) -> None:
+    def crisis_day(self, world: World, floor: float | None, text: str | None, kind: str = "dag", drop: tuple[str, ...] = ()) -> None:
         """En av krisens dagar: beredskapen, och telegrammet i kön till alla båtar. Bara den nyaste dagens står där, och den säger
-        det om beredskapen (ingen `Notice` till)."""
-        self._raise_notice(self.readiness.raise_floor(world.time, floor))
+        det om beredskapen (ingen `Notice` till). `floor` None: läget hårdnar (UT7, `kind`
+        `WARNING`), men fiendens beredskap är dagens. `drop`: slag som också går ur kön (`krisdagar.step`)."""
+        if floor is not None:
+            self._raise_notice(self.readiness.raise_floor(world.time, floor))
+        old, news = ((kind, *drop), [CrisisNews(kind, text=text)]) if text is not None else (drop, [])
         for b in world.all_boats:
-            if text is not None and not b.sunk:
+            if not b.sunk:
                 a = self.assignment(b)
-                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind == "dag")] + [CrisisNews("dag", text=text)]
+                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind in old)] + news
 
     def stand_down(self, world: World) -> None:
         """Krisen är löst: fiendens beredskap sjunker, och staben kallar hem alla båtar (`_world_ends`)."""
@@ -774,10 +778,12 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         self.readiness.calm(world.time)
         self.world_ending = True
 
-    def urgent(self, world: World, boat) -> list[RadioMessage]:
-        """Vändpunkten, kriget eller överenskommelsen, att en övning är slut (ÖT) och det gemensamma uppdragets order och rapporter (KM2) sänds genast på långvåg till alla båtar i havet i samma stund
+    def urgent(self, world: World, boat, reach: bool = True) -> list[RadioMessage]:
+        """Vändpunkten, kriget (`reach`: när antennen eller flytkabeln når upp, annars väntar det på nästa sambandstid, UT7) eller överenskommelsen, att en övning är slut (ÖT) och det gemensamma uppdragets order och rapporter (KM2) sänds genast på långvåg till alla båtar i havet i samma stund
         (`stations/passage.py`), med hemkallelsen om den hör till; resten av kön väntar på sambandstillfället."""
         a = self.assignment(boat)
+        if not reach and any(isinstance(i, CrisisNews) and i.kind == WAR for i in a.queue):
+            return []                               # inget annat får avslöja kriget före telegrammet om det (en inställd övning, UT7)
         if a.hurry:
             a.hurry = False
             return self.deliver(world, boat)

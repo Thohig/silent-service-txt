@@ -80,6 +80,7 @@ def test_the_files_stay_small(built):
     from ui import menu_audio, menutext
     out, _m = built
     cabin = {menu_audio.recording_path(b.ru).stem for b in SPOKEN} - {menu_audio.recording_path(b.ru).stem for b in menutext.BULLETINS}
+    cabin = {s for s in cabin if (menu_audio.RECORDINGS / f"{s}.wav").is_file()}      # en sändning utan inspelning är text (UT7)
     size = {f: f.stat().st_size for f in out.rglob("*.mp3")}
     on_demand = [n for f, n in size.items() if f.parent.name == "radio" and f.stem in cabin]
     (kennedy,) = [n for f, n in size.items() if f.stem == "kennedy"]                    # bandet (KT1) hämtas när det spelas

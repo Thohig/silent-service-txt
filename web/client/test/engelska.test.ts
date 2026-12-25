@@ -179,6 +179,7 @@ it("slutrapporten, med tonnage över tusen och varje utfall", () => {
     const sum = decode(s.summary) as Record<string, unknown>;
     sum["war"] = { tasks: ["sänkt", "rapporterad", "fotograferad", "missad", "inställd"].map((result, i) =>
       ({ n: i + 1, result, sunk: i, given: i ? "14.20" : null, name: "konvoj 1" })), tons: 9000 + 100 * F.slut.length, sunk: 3, df: 2 };
+    sum["epoch"] = [{ phase: "krig", day: 27, clock: "21.40", boats: [], shots: 0, sunk: 0, why: "amerikanskt flyg anföll luftvärnet på Kuba" }];     // UT7
     for (const t of slutrader(sum).flat()) T(t);
     delete sum["session"]; delete sum["story"]; delete sum["text"]; delete sum["cause"];     // serverns ord: tests/test_engelska.py
     document.body.replaceChildren(slutrapport("krig", "", sum));

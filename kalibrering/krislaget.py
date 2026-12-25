@@ -122,6 +122,7 @@ def world_run(job) -> tuple:
     with tempfile.TemporaryDirectory() as d:
         ws = WorldState(d, WORLD_AREAS)
         ws._saved = lambda: True
+        ws.fate_w = 10**9                           # bara det spelarna tippar, inte kriget som kommer av sig självt (UT7, `utbrottet.py`)
         war = crisis = None
         n = 0
         for w in range(step, AGREEMENT_W, step):
