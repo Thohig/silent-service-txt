@@ -16,7 +16,7 @@ frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 
 |---|---|---|
 | 11 | starpom ringer före rapporten, går ned efter tio minuter och håller avstånd till eskorten; kalibreringen på sex jobb | godkänd |
 | 12 | de kända felen, alla kontrolleras och de bekräftade rättas, SM1–SM5 (`docs/uppdrag/utl12-smafelen.md`) | godkänd 2026-12-25, byggs i tre molnsessioner (`docs/uppdrag/utl12-moln-*.md`) |
-| 13 | lokal tid och besked om takten, kaptenen i hytten, mindre minne på servern, djurljuden och skiktet över dygnet, UT1–UT5 (`docs/uppdrag/utl13.md`) | beställd 2026-12-25, byggs efter 12; utläggningen är inte godkänd |
+| 13 | lokal tid och besked om takten, kaptenen i hytten, mindre minne på servern, djurljuden och skiktet över dygnet, UT1–UT5 (`docs/uppdrag/utl13.md`); strukturen, ST1–ST7: äldre båtars prenumerationer, serverns fel med plats i koden, snabbkontroller, kopian före bytet, siffror per hav, provköraren mot det utlagda, övergångar mitt i uppdrag (`docs/uppdrag/utl13-strukturen.md`) | beställd 2026-12-25; ST1, ST3 och ST4 byggs nu, resten efter 12; utläggningen är inte godkänd |
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
 
