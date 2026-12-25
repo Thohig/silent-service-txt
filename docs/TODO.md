@@ -72,7 +72,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - Talnivån: låter "Есть" som kvittens rätt (går inte att pröva huvudlöst)? Mängden är besvarad huvudlöst 2026-12-20
   och glesad i H1 (4): 60–125 repliker/h på `tal viktigt`, mest plottet; manövern larm bara för hot, mellanstegen rutin.
 - ~~Stampvinkeln i spel~~ Besvarat huvudlöst 2026-12-20: ~2 slammer per jakt, lutningen ~13° (19–22° jagade) som
-  kalibrerat; jagaren hör slammret 1 av 233 gånger. Nivåerna oförändrade, CLAUDE.md säger det ärligt (H1 (7)).
+  kalibrerat; jagaren hör slammret 1 av 233 gånger. Nivåerna oförändrade, `kalibrering/README.md` (Kalibreringen) säger det ärligt (H1 (7)).
 - ~~Skadekontrollen (2026-11-25): för mycket larm i följd?~~ Ja, besvarat huvudlöst 2026-12-20 och rättat i H1 (1) och
   (5): länsningen med hysteres, skadorna ur ett mönster en replik, provdjupet en gång efteråt.
 - ~~Ljudet ombord: läckan, droppet, pumparna, reparationen~~ Mätt och omvägt 2026-12-22 (L3, `kalibrering/README.md`, Hur ljuden

@@ -18,7 +18,6 @@ frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 
 | 3 | **RA1–RA5** vad rapporterna leder till: en annan båt skickas, följdfrågan, lägesbilden, krisen, fienden (lokalt, efter FU) | `uppdrag/rapporterna.md` | 10–15 h |
 | utl. 10 | **KT1** Kennedys tal till nationen och krisens början 23.00 UTC (byggt 2026-12-24; kaptenen lyssnar på klippet före utläggningen) | `uppdrag/kennedy.md` | |
 | klart i utläggning 10 | Starpom och uppdraget: ett pågående steg i ordern står fast mot råd av lägre rang (`andringar/2026-12-24-starpom-och-uppdraget.md`) | | |
-| för sig | `CLAUDE.md` kortas: kalibreringshistoriken till `kalibrering/README.md`, lärdomarna av arbetssättet in | | 1 h |
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
 

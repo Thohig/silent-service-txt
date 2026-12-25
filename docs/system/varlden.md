@@ -1,0 +1,101 @@
+# Världen: var delarna bor och reglerna för dem
+
+Flyttat ur CLAUDE.md (2026-12-24). Hur systemen fungerar i spel och deras siffror står i `scenarier.md`, servern i `docs/SERVER.md`
+och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller får en ny regel.
+
+## Skådeplatsen, havsområdena och epoken
+- **Krigsskådeplatsen** (`sim/theatre.py`, sanning, krigspatrullen `krig`): en spawner som lägger ut en
+  uppgift i taget (`anfall`, `spaning`, `foto`) och skriver stabens telegram när radion tar emot det
+  (`Scenario.theatre`, `radiogram.RadioMessage`). Flaggan `tasks` byter `Knowledge.order_tasks` under spelet
+  (`TasksOrdered`); utvägen gäller först efter hemkallelsen (`Scenario.escape_task`, `Game.recalled`,
+  `EscapeGoal.requires_flag`); `World.open_ended` håller spelet igång när allt är sänkt. Ny uppgiftstyp = ny
+  gren i `Theatre` (läggs ut, telegram, avgörande); `Game` ändras inte.
+- **Världen, lokalt** (M3, `docs/PLAN_VARLDEN_D3.md`, scenariot `karibien`): havsområdet är en klass (`sim/area.py`:
+  `AreaDef` med plats, hav, trafik och flyg; `Calendar`, det som rör sig, dragen ur fröet en gång; `Readiness`,
+  fiendens beredskap). `sim/campaign.py` (`WorldTheatre`, underklass till `Theatre`) lägger ut konvojer, styrkor och
+  ankarplatsens fartyg efter kalendern, ger varje båt order för sig (`Assignment`) och låter beredskapen styra
+  patrullerna, flyget och jaktgrupperna. Flera båtar: `scenario.varld.world_patrol_room` (servern
+  öppnar haven med den, `server/omrade.py`; den står inte i `ROOMS`).
+  `krig` bygger sitt hav ur `area.KARIBIEN_KRIG`. Firth of Clyde är ett område (`area.CLYDE`, 7.1: fast kort, i fred,
+  Polarisbåtarna i kalendern) som scenarierna `clyde` och världen `clyde-varld` (`varld.WORLD_SCENARIOS`, inte i menyn)
+  bygger sitt hav ur. Barents (7.2) är två områden: `area.KOLA` (Kolafjorden, `ovning`) och `area.NORD3` (packisen,
+  `arktis`, `duell`, och världen `barents-varld`: under isen styr beredskapen jaktubåtarna, inga jagare eller flyg).
+  Norska havet (7.4) är `area.NORSKA` (världen `norska-varld`, i krig), med svansens hav (`area.NORSKA_SVANSEN`) i mitten.
+- **Epoken** (7.8, `sim/epok.py`, `World.epoch`, bara haven på servern): alla haven börjar när
+  världen gör det (W 0: 21 oktober 19.00 UTC, i fred; lokal klocka `local_time`), sedan krisen dag för dag (E3, `sim/krisdagar.py`) till överenskommelsen
+  den 28 (läget `avtal`, `LAGEN`), eller kriget, som bara spelarna tippar (`tips`: aldrig på ett enda skott), och slutet (`end_at`). Vändpunkten når alla på en gång (`WorldTheatre.urgent`). `World.epoch` är None i scenarierna: allt nytt i
+  epoken villkoras med det. Omstarten av ett slutat hav bor i `server/omrade.py` (`Area._ending`, `RESTART_AFTER_S`).
+- **Kamraterna och tiden** (KM1, KM4): `sim/kamrater.py` (stabens nyheter om de andra båtarna, bara det staben kan veta; bara båtnamnen) och
+  `sim/taktfragan.py` (`Room.tempo`: varför havet går långsammare, och frågan om fortare tid; orden når rummet, aldrig båten).
+- **Slutet** (SF1): `sim/facit.py` (sanning) antecknar vem som fann, sköt på och träffade varje båt (`note`, `found`, i `World.mission["facit"]`) och skriver
+  slutrapportens `summary["facit"]` (`build`, bara i `Game._end`; `Knowledge` når det aldrig). Aldrig id:n, bäringar eller var någon annan är nu. Nytt
+  vapen, ny sensor eller nytt utfall: anteckna där det händer och ge det ord i `facit.py`. Klienten: `vyer/slutet.ts`. En ny båt efter slutet: `server/nybat.py`.
+- **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`): lobbyn äger läget (`server/varldslaget.py`, `varldslaget.json`), haven rapporterar
+  (ramen `v`, `Area.world_up`) och lyder (`varlden`, `Area.world_state` → `Room.world_state` → `WorldTheatre.world_state`). En epok är då
+  ledd (`Epoch.led`) och byter aldrig läge själv. Ett datum (V2): ett hav som legat stilla byggs om på världens dag när det
+  öppnas (`Area._behind`, `_rebuild`, `inpassering.rebuilt`; nytt som ska följa med båten: `condition` och `fit`), det
+  främsta havet går högst 10× (`WorldState.pace`), och varje hav har tolv egna båtnamn (`ownship.home_names`). `Area(world=None)` är ett hav för sig (testerna).
+
+## Servern och platserna
+- **Haven öppnas direkt** (H2): en ny båt börjar i det hav spelaren väljer (`server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
+  norska), en båt per spelare i hela världen (`app.Server._elsewhere`, `lamna`). Hamnen (`kola`, 7.6) och provturen är verkstad:
+  kola öppnas bara med `K114_HAMNEN=1` på en lokal server (aldrig på den riktiga), menyn visar den bara med `?utveckling=1` mot en
+  sådan. Ingen övning och inget ensamspel i menyn. Rundturen (`stations/harbor_officer.py`), manöverprovet
+  (`stations/maneuver_trial.py`) och det första uppdraget erbjuds av starpom ombord, en gång per spelare (klienten minns, `erbjud`).
+- **Spelarnas text** (SP1, `docs/SERVER.md` § 3): journalen har orderna bara så långt bak som den äldsta kopian (`Area._forget_text`), arkivet
+  har ingen text (`sparande.without_text`), händelseloggen gallras efter 30 dygn. Inget nytt som en kapten skriver sparas utan att det står där.
+- **Staben väljer havet** (IN1, `server/intradet.py`: alla regler och konstanter): menyns "Gå in i världen". Menyn visar, `Server._staff_sends`
+  avgör. Ett nytt skäl att stänga ett hav för en spelare: in i `Server._shut` och klientens `stangdaHav` (`meny.ts`), bara där.
+- **Platserna i världen** (7.10): åtta båtar per område (`omrade.BOATS`, står i sparfilerna: höj aldrig utan migrering, då börjar
+  världen om) och tolv kaptener inne på servern (`MAX_WORLD_BOATS`, räknar anslutna kaptener, inte båtar;
+  åtta om tjänsten har under 1 GB minne, `Areas.max_boats`). Är ett område fullt tar
+  den som vill in, också från en överfart, platsen vars kapten varit borta längst, minst `ABANDONED_S` (24 h verklig tid;
+  `Area._abandoned`, `_evict`), aldrig en ansluten och aldrig när det finns plats. Beskedet: `server/overgivna.py`, `borta` i felet.
+- **Omplaceringen** (A4, `docs/SERVER.md` § 3): kaptenerna röstar om att en annan spelares båt flyttas till ett grannområde.
+  Reglerna i `server/omplacering.py` (`Area.moves`), orden i `stations/radio/moves.py`, vägen dit genom rummets journal
+  (`Room.move_rule`, `staff_question`, `move_out`). Den utpekade får aldrig veta om omröstningen.
+- **Inträdet** (7.9, `sim/entry.py`): var en båt börjar i ett område (`AreaDef.entries`, `apart_nm`, `start_clear_nm`; `Leg.entries`
+  på en överfart). Väljs när havet skapas och igen när båten går in (`Sea.wake(fresh=True)`, `WorldTheatre.entry_place`).
+
+## Uppdragen och båtarna i dem
+- **Uppläggen** (9.1, `sim/scenario/varldsupplagg.py`): ett scenarios styrkor runt en båt i världen, med scenariernas byggare
+  (ändra dem inte utan fingeravtrycket): `possible`, `refusal`, `lay_out`. En rörelse med `Task.setup` och `Task.boat`, som staben
+  bara ger den båten. Nytt upplägg = ny `Setup` i `SETUPS`.
+- **Stabens uppdrag** (9.2, `sim/uppdrag.py`, `TaskingMixin` i `WorldTheatre`, bara med `World.epoch`): `_pick` väljer (kalendern,
+  ett upplägg, "följ", "bevakning"), aldrig samma mål åt två; ordern vid inträdet, `begär uppdrag` och takten (`_pace`: trafik mot
+  den som inget hör). Mät med `varld.py takt`. Vilar båten står fristen still för uppdrag som bara gäller henne, annars är målet borta när
+  hon väcks (`sim/vilan.py`, `PAUSED`): ett nytt slag av uppdrag väljer sida där.
+  Karibiens egna (9.3): `frakt`, `linjen`, `jagad`; ombord `stations/freighter.py`, mät med `kalibrering/karibiens_uppdrag.py`.
+  Clydes egna (9.4): `inspelning`, `fyrar`; ombord `stations/navigation/staff_tasks.py` (väntläget), mät med `kalibrering/clydes_uppdrag.py`.
+  Barents eget (9.5): `råken` (`sim/isuppdrag.py`); ombord `stations/navigation/ice_task.py` (`sök råk`), mät med `kalibrering/barents_uppdrag.py`.
+  Norska havets egna (9.6, `sim/norska.py`): `svansen`, `duell`, `övningsduell` (två kaptener, `Task.rival`, övningstorpeder: `torpedo_room/drill.py`); ombord `stations/tail.py`,
+  `stations/duel.py`; rätt ubåt avgörs ombord och hos staben av samma funktion (`sim/duellen.py`), mät med `kalibrering/norska_uppdrag.py`.
+- **Det första uppdraget** (FU1, `sim/forsta.py`; ombord `stations/first_mission.py`): ett ensamt fartyg (under isen råken) åt en ny kapten, med
+  starpom som säger varför i varje steg. Bara på kaptenens ja eller ordet `första uppdraget`. Mät med `kalibrering/forsta_uppdraget.py`.
+- **Medbåtarna** (M10.2, `sim/medbatar.py`, `server/medbatar.py`): datorstyrda båtar (`sim/botkapten/`) när kaptenerna är få. `World.mission["staff_boats"]`
+  säger vilka (`is_staff`, `players`): kod som räknar eller väljer bland spelarnas båtar tar `players(world)`, aldrig `world.boats`. De är aldrig
+  kaptener i menyn, hälsan eller statistiken, och har egna platser efter kaptenernas `BOATS` (`omrade.staff_place`, `Area.captains_seats`: det som väljer plats åt en kapten går bara där). `K114_MEDBATAR=0` stänger av dem. Mät med
+  `varld.py takt … medbatar=0,3` (`kalibrering/medbatar.py`).
+- **Gemensamma uppdrag** (KM2, `sim/samarbete.py`, `CoopMixin`; ombord `stations/radio/coop.py`): staben frågar två båtar (`staben ja|nej`), rollerna,
+  och vad som händer när en går bort. Bara här får två båtar ha samma mål (`mates`). Mät med `kalibrering/samarbete.py`.
+- **Signalerna** (KM3, `sim/signaler.py`: orden, staben `SignalsMixin`, lampans räckvidd; ombord `stations/radio/signals.py` och bryggans lampa
+  `stations/lamp.py`): färdiga ord, aldrig fri text mellan spelare. Lampans namn ligger i `ContactTrack.comrade`. Knapparna: `vyer/signalknappar.ts`.
+- **Det första uppdraget** (FU1, `sim/forsta.py`; ombord `stations/first_mission.py`): ett ensamt fartyg (under isen råken) åt en ny kapten, med
+  starpom som säger varför i varje steg. Bara på kaptenens ja eller ordet `första uppdraget`. Mät med `kalibrering/forsta_uppdraget.py`.
+- **Vad en rapport leder till** (RA1, RA2, `sim/svaret.py`, `AnswerMixin`; ombord `stations/radio/confirm.py`): en annan båt skickas, eller staben ber om
+  bekräftelse. Bara ur det som sänts (`Task.origin`), aldrig ur sanningen. Högst en följd per rapport: allt som svarar på en rapport frågar `sim/foljder.py`. Mät med `kalibrering/rapporterna.py`.
+- **Rapporternas följder** (RA3, RA4): högst en per rapport (`sim/foljder.py`, `taken` och `note`: allt nytt som svarar på en rapport frågar där).
+  `sim/lagesbilden.py` (flera båtars rapporter blir ett område på allas sjökort, `lagesomrade.py`), `sim/bevis.py` (bilder och band rör beredskapen och
+  Radio Moskva; de tippar aldrig kriget, bara skjuter upp det). Mät med `kalibrering/krislaget.py`.
+- **Pejlplatsen** (RA5, `sim/pejlplatsen.py`: regeln, delad): sändningar från samma plats. Fienden räknar sina fix (`WorldTheatre._spot`),
+  radiomannen våra sändningar (`stations/radio/spot.py`: varningen, frågan, varför de kom); de två möts aldrig. Mät med `kalibrering/sandningar.py`.
+
+## Vägen mellan haven
+- **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
+  `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena
+  JSON-värden) i `scenario/inpassering.py`, och båtarna på väg i `server/overfarter.py`. Bara i `World.separate`. Nytt som ska
+  följa med båten: `pack` och `fit`.
+- **De spelade passen** (V4, `sim/passteatern.py`, `scenario/passen.py`): `bjorno` och `giuk` är områden på vägen, aldrig mål (`overfart.PASS_LEGS`,
+  `PASS_AREAS`; `LEGS`, `next_step` och `ONWARD` känner dem inte). Passet spelas när kaptenen begärt resan (`Assignment.requested`), annars, och när det
+  är fullt, räknas det ut (`resolve`, `past`). Servern har två listor: `omrade.all_areas()` (allt lobbyn kan öppna) och `world_areas()` (det som går
+  att välja); `boats_of(key)` är 4 i passen. Nytt som letar efter en spelares båt tar `all_areas`. Mät med `kalibrering/passet.py`, minnet med `pass_minne.py`.

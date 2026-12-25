@@ -612,6 +612,29 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     (`Concern.eases`). Navigatören säger i skjutläget vad skottet behöver och varför det får vänta (`nav.attack.arrived`, `waits`).
     Väntläget i sundet föreslås först när jakten varit tyst i 10 min, som smygmotorn.
   - *Mät* med `kalibrering/radbyten.py`.
+- **Förslagens regler** (designprincip 5 i CLAUDE.md, flyttade därifrån 2026-12-24): besättningen föreslår åtgärder via `Station.suggest(..., order="…")`;
+  kaptenen svarar `ja`/`nej` (`j`/`n`). **Vapenavfyring föreslås aldrig som ja-order** (`Order.WEAPON`, också
+  inte som "Menade ni …?", `CommandRegistry.guess`). Frågar en station om kaptenens egen order (`Game.asked()`)
+  verkställer `ja` den som en upprepad order (`Game.active_question`); kärnladdningen kräver upprepad order.
+  **Råden har en ordning** (`sim/advice.py`, `docs/system/besattning.md`): varje förslag anger sin nivå (`level=Level.SAVE`, `ESCAPE`,
+  `MISSION`, `LEARN`, `ROUTINE`; `ORDER` för följdråd på kaptenens egen order; testet kräver det). Lägre väntar medan en fara pågår
+  (`Station.concerns`), ett följt råd vänds inte inom 10 min utan skäl (`Game.followed`), och vänds det säger rapporten varför
+  (`data["change"]`). Ett råd som väntar förbrukar ingen cooldown: `suggest` ger False och `self.waits` säger varför, så sätt egna
+  spärrar först när den gett True. Vägen upp till masterna väntar när fienden nyss kunde se dem (`Station.mast_risks`); är rådet
+  nödvändigt: `needed=True`, då säger det risken själv. Under jakt ger vakthavande ett samlat råd (`stations/evasion.py`), inte sonar och maskin var för sig.
+  Förslag om sådant kaptenen redan beordrat släpps (`Game.suggestion_redundant`,
+  `Order.STANDING`). Ett larmförslag står 30 s mot vanliga förslag (`ALARM_HOLD_S`): ett vanligt
+  förslag väntar då i `Game.held` (det nyaste vinner) och kommer när larmet är besvarat, om det inte
+  är äldre än 60 s eller någon station säger nej (`vetoes`; `MAST_ORDERS` – sända, periskop, radar,
+  foto – föreslås inte när det beordrade djupet är under periskopdjup; vakthavande säger nej till allt
+  som tar oss uppåt medan fienden har oss). Vetot prövas också när förslaget levereras, och samma order
+  från en annan station (eller samma med ett annat skäl, om det inte gör ett larm av det) inom 30 s släpps
+  (`Game._suggestion_stale`); ett förslag att gå ned släpps när det obesvarade redan tar oss minst lika djupt, också ett
+  larm, och då blir det som står ett larm (`_deeper_pending`). Ett obesvarat förslag som en station nu säger nej till dras tillbaka med en
+  systemrad (`Game._drop_vetoed`, `order.suggestion_dropped`; turbin efter snabbstopp). De första 2 min efter att kaptenen beordrat oss ned föreslår ingen masterna
+  (`DOWN_ORDER_HOLD_S`), och smygmotor föreslås inte när de har oss. Ett förslag kommer aldrig före en
+  rapport nära det i kön (`ReportQueue`). Gå-ned-förslag tar djupet ur `Station.dive_depth()`. Vid tystnad (10 min) tar vakthavande initiativ ur
+  stationernas `idle_proposals()`.
 - **Beredskap och stridslarm** (SL1, `stations/alert.py`, `AlertMixin` i vakthavandes station, `tests/test_stridslarm.py`): två steg ur kunskapen.
   - *Beredskap* (`off.ready`): lugn rapport utan larmljud med skälet; tiden går till 1×, som för en ny fientlig kontakt (inte för
     kaptenens egen `anfall`). Jagare eller patrullbåt högst `READY_MIN` (10) minuter från `NEAR_NM` (1,5 nm), ubåt inom `SUB_NM` (4 nm),
@@ -748,7 +771,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `PING_RATE_HORIZON_S` (30 s); efter ett längre uppehåll börjar pingarens bäring om från den nya pingen (en nära
   passages −1,7°/s framräknad över 91 s gav 55° fel). Två pingare i grinden skiljs på styrkan (`rl`, utjämnad;
   `PING_LEVEL_DEG_PER_DB` 3° per dB): jagad-kort frö 51 slog ihop två jagare i nästan samma bäring, och den som
-  passerade över oss blev "Någon söker" igen (2026-11-24). Två pingar tätare än `PING_MIN_GAP_S` (4 s) är samma
+  passerade över oss blev "Någon söker" igen (2026-11-24). Två pingar tätare än `PING_MIN_GAP_S` (6 s) är samma
   pingare bara på samma nivå (±`PING_DOUBLE_DB` 2 dB) och inom `PING_SAME_DEG` (jagarens dubbelping vid ett nytt
   datum), och driften räknas inte ur dem: krig-kort frö 17 hade två jagare 5° och 4 dB isär som pingade med en
   sekunds mellanrum; de blev en pingare i "snabb takt" med 2°/s drift, och "Någon söker" 15 gånger på 10 min.
@@ -842,3 +865,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   det som hänt till och med dagens datum (`facts_for`, de två senaste), ur ordern och kalendern, aldrig ur havet.
   Medan båten är förtöjd säger stationen nej till de andras förslag (`vetoes`, utom "Menade ni …?") och tar hand om
   order som kräver vatten under kölen (`intercept`). Den är tyst när starpom har befälet.
+
+## Avdelningarna och hytten: var de bor och reglerna (flyttade ur CLAUDE.md 2026-12-24)
+
+- **Avdelningarna** (R1–R6, båten som karta): kaptenens plats är `FirstOfficer.captain_at` (`stations/starpom.py`; gången mellan rummen `stations/rooms.py`), rummen och
+  deras texter `sim/rooms.py` (`RoomsView`: skenen på båtremsan, rader, sinnen, `Cue` för ljudet). Text och ljud, inga
+  bilder av rummen, inga figurer; aldrig bäringar eller sanningen om andra fartyg. Instrumenten finns bara i centralen.
+- **Kaptenens hytt** (H1–H4, avdelning 2, `docs/system/besattning.md`): starpom har alltid befälet när kaptenen är där. `stations/cabin.py`
+  (tiden till en händelse, lapparna), `cabin_goal.py` (vägen till målet), `stations/directives.py` (direktiven till starpom), skrivbordet i `web/client/src/vyer/skrivbord.ts`. Mät med
+  `kalibrering/hytten.py`. Kojen, sömnen, mässen och kortspelet är borta (kaptenens beslut): föreslå dem inte igen.

@@ -418,3 +418,29 @@ först och klienten under "I klienten".
     (graderna, rosen, skalstocken, noterna), `kortritning.ts` (det som rör sig, som förut). Projektionen (`projektion.ts`) är avståndstrogen från
     havets mitt och samma som i `web/omgivning.py`. Stilen: `kortgrund.css`, bara ur de färger som finns.
   - Clydes och Kolafjordens kust i spelet är förenklad: utanför ramen går den över i den riktiga på 8 sjömil. Översiktens lilla kort har inget av det nya.
+
+## Reglerna för vyerna (flyttade ur CLAUDE.md 2026-12-24)
+
+- **Order i alla vyer** (`ui/viewbase.py`): vyerna ärver `ViewScreen` (rapportraden, `Esc`, orderrad
+  `OrderLine` som visar väntande förslag). Vyns tangenter står i `EMPTY_KEYS` och gäller bara när
+  orderraden är tom (Input tar annars alla utskrivbara tecken); bokstäver är aldrig vytangenter.
+  Översikten är huvudskärmen (`GameScreen`, loggremsan under) i alla fönster. Loggboken är ingen vy utan ett
+  lager över den vy som är öppen (`ui/logdrawer.py`: PageUp ned och bakåt, PageDown framåt och upp förbi
+  slutet, `Esc` upp; `logg`, `telegram`). Utsikten (`ui/lookout.py`) är bryggans panorama eller
+  periskopbilden efter läget (`BridgePane`, `PeriscopePane`; `EMPTY_KEYS` är där en egenskap).
+- **Vyregistret** (`ui/views.py`): varje helskärmsvy är en `ViewDef` (skärmen, orden, namnet i handboken,
+  när den står i Tab-ordningen; `screen` None: bara ett ord med `word_action`, som `översikt` och `logg`).
+  Registrets ordning är Tab-ordningen (hytten när starpom har befälet → central → sjökort → sonar → ubåten → utsikten); `SubApp` och handboken
+  läser därifrån.
+- **Tangenter:** `Tab` växlar vy, `Esc` tillbaka, `PageUp`/`PageDown` loggboken, `ctrl+t` ljud (också `ctrl+l`, som webben visar: `ui/keys.py`). Undvik F-tangenter
+  (medietangenter på Mac) och ctrl-tangenter som orderraden (`Input`) redan använder.
+- **Världskartan** (En värld V3, `docs/system/vyer.md`, bara webbklienten): ett blad (`web/client/src/varldskarta.ts`) med två källor som
+  aldrig blandas: ombord det staben sagt båten (`sim/world_map.py`, `Knowledge.fleet`, `Game.world_map`), i menyn lobbyns läge
+  (`batar`, `pa_vag` i `/k114/omraden`). Bara namn, hav och väg; aldrig läge, ägare, omplacering eller fienden. Passen har sin plats (`data-pass`).
+- **Sjökortets omgivning och detaljer** (SK1–SK4, `docs/system/vyer.md`, bara webbklienten): statiska filer (`web/sjokortsfiler.py` ⇒ `sjokort/`) ur Natural Earth,
+  `web/kortnamn.json` och sjökortet (kunskapen), aldrig ur den sanna botten eller `World`. Servern och kortfilernas nummer är orörda. Ändras ett områdes kust:
+  kör om `web/omgivning.py`. Det fasta på kortet ritas en gång (`fastlager.ts`): lägg inget som rör sig där.
+- **Mobilvyn** (MV1–MV3, `web/client/src/mobil/`): på en telefon gör `main.ts` `Mobilskarm` (ärver `Spelskarm`) med flikar i stället för
+  datorns vyer; samma rum, order och kunskap. En ändring i `Spelskarm` eller en vy gäller båda: kör också
+  `e2e/mobil.spec.ts`. Datorns utseende ändras aldrig av mobilvyn. Fliken Centralen öppnar
+  vyerna (`UNDER`); alla datorns vyer finns, och en ny vy behöver sin mobila form där (`VYFLIK`).
