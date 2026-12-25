@@ -22,7 +22,7 @@ from sim.stations.radio import RadioStation
 from sim.stations.sonar_room import SonarRoom
 from sim.stations.tail import FREE_S
 from sim.theatre import PREP_S, STEP_S
-from sim.tma import Solution
+from sim.tma import BearingObs, Solution
 from sim.uppdrag import TaskReply
 
 PHASES = [PEACE, CRISIS, WAR]
@@ -213,14 +213,73 @@ def test_a_destroyer_on_its_way_while_the_tail_keeps_us_above_the_layer_is_said_
     k.hunt_t = -10**9
     assert [d["designation"] for d in words()] == ["S-9"]
     k.tracks.pop("S-9")
+    g.world.time += 1200                        # S-9 är borta så länge att nästa är en annan
     ship("S-10", nm=30.0)                       # långt bort enligt plottet, men pingarna är starka
     monkeypatch.setattr(sonar, "pingers_within", lambda nm, s: ["S-10"])
     assert [d["range"] for d in words()] == [None] and not words()
     k.tracks.pop("S-10")
+    g.world.time += 1200
     ship("S-11")
     w.epoch, epoch = None, w.epoch
     assert not words()                          # i scenarierna är det som förut
     w.epoch = epoch
+
+
+def test_the_same_destroyer_under_a_new_name_is_not_said_again_and_the_words_fit_how_we_go(monkeypatch):
+    """Granskningen av UT10 punkt 4: plottet tappade S-7 och fann den som S-15, och samma jagare sades en gång till. På 28 meter, eller på turbin, hör ubåten
+    akterut oss inte sämst."""
+    sea, games, th, t = _tail(WAR)
+    g = games[0]
+    _tell(th, sea.world, g, t)
+    off, sonar, k, st, said = g.station(OfficerStation), g.station(SonarRoom), g.knowledge, g.boat.state, []
+    monkeypatch.setattr(off, "say", lambda type_, data=None, **kw: said.append((type_, data)))
+    monkeypatch.setattr(off, "suggest", lambda *a, **kw: True)
+    monkeypatch.setattr(sonar, "layer_depth", lambda: 80.0)
+    monkeypatch.setattr(sonar, "_below_layer", lambda layer: 120.0)
+    monkeypatch.setattr(off, "_destroyers_coming", lambda: {n: (4.0, int(Quality.GOD)) for n, tr in k.tracks.items() if tr.held and n != "S-1"})
+
+    def ship(name, bearing):
+        tr = ContactTrack(designation=name, first_t=g.now, classification="jagare", class_quality=Quality.SAKER)
+        tr.observations.append(BearingObs(g.now, bearing, 1.0, 0.0, 0.0, 0.0))
+        tr.held = True
+        k.tracks[name] = tr
+
+    def names(after=0):
+        g.world.time += after
+        said.clear()
+        off._tail_watch()
+        return [d["designation"] for type_, d in said if type_ == "off.tail_destroyer"]
+
+    def words(depth, speed, propulsion):
+        k.tracks.clear()
+        off._tail_told = None
+        st.depth = st.ordered_depth = depth
+        st.speed = st.ordered_speed = speed
+        g.boat.sys.propulsion = propulsion
+        ship("S-3", 10.0)
+        assert names() == ["S-3"]
+        d = next(d for type_, d in said if type_ == "off.tail_destroyer")
+        return phrases.PHRASES["off.tail_destroyer"](d)
+
+    st.depth = st.ordered_depth = 50.0
+    ship("S-7", 10.0)
+    assert names() == ["S-7"]
+    k.tracks["S-7"].held = False
+    ship("S-15", 25.0)
+    assert not names(120) and not names(10)
+    ship("S-16", 30.0)                          # S-15 hålls än: det här är en till
+    assert names(10) == ["S-16"]
+    for tr in k.tracks.values():
+        tr.held = False
+    ship("S-17", 200.0)                         # åt ett helt annat håll
+    assert names(60) == ["S-17"]
+    k.tracks["S-17"].held = False
+    ship("S-18", 200.0)                         # och långt senare
+    assert names(1200) == ["S-18"]
+    assert "hör ubåten akterut oss sämst" in words(50.0, 3.0, "electric")
+    for case in ((28.0, 3.0, "electric"), (50.0, 14.0, "turbine")):
+        text = words(*case)
+        assert "sämst" not in text and "över språngskiktet" in text and "Djup 120" in text
 
 
 def test_the_surface_does_not_end_the_tail_but_time_does():
@@ -589,8 +648,8 @@ CASES = [
     ("off.suggest.duel_chase", {"exercise": False, "designation": "S-5", "solution": False, "course": 193}),
     *(("off.task_time_out", {"task": t}) for t in (TAIL, DUEL, EXERCISE)),
     ("off.tail_free", {"minutes": 21, "heard": True}), ("off.tail_free", {"minutes": 21, "heard": False}),
-    ("off.tail_destroyer", {"designation": "S-7", "range": 4.2, "sol": 1, "within": 5, "now": 50, "depth": 120}),
-    ("off.tail_destroyer", {"designation": "S-7", "range": None, "sol": None, "within": 5, "now": 50, "depth": 120}),
+    ("off.tail_destroyer", {"designation": "S-7", "range": 4.2, "sol": 1, "within": 5, "sneak": True, "now": 50, "depth": 120}),
+    ("off.tail_destroyer", {"designation": "S-7", "range": None, "sol": None, "within": 5, "sneak": False, "now": 28, "depth": 120}),
 ]
 
 

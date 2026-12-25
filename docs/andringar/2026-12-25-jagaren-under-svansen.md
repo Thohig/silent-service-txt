@@ -4,6 +4,8 @@
   avsikt, men ingen sa det. Nu säger vakthavande till: "Jagaren S-4 pingar starkt, den är troligen inom 5 sjömil. Vi ligger kvar över språngskiktet för uppgiftens
   skull", och vad det kostar att gå ned: där når jagaren oss sämre, men ubåten hör oss bättre och kan bli svårare att bli av med.
 - **En gång per jagare**, och inget förslag: valet är kaptenens. Har de oss gäller jaktens råd som förut. Finns inget djup under skiktet där vi är sägs inget.
+  Tappar plottet jagaren och finner den igen under en ny beteckning, inom en kvart och åt samma håll, sägs den inte en gång till. Orden om att ubåten akterut hör oss sämst
+  sägs bara när vi smyger på 50 meter: på 28 meter, eller på turbinen, stämmer de inte.
 - **När:** plottet räknar jagaren som på väg mot oss (samma regel som beredskapen, med lösningens kvalitet i ordet), eller dess pingar är så starka att den troligen är inom fem sjömil.
   Bara i världens hav.
 - **Var:** `TailMixin._tail_destroyer` i `sim/stations/tail.py`, `SonarRoom.pingers_within`, frasen `off.tail_destroyer`. Ingen migrering.
