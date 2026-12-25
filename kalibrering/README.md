@@ -864,18 +864,36 @@ utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 ## Starpom och uppdraget
 
 `starpom_uppdrag.py` (2026-12-24): staben ger ett uppdrag av varje slag, starpom har befälet, och varje beslut som tar från uppdraget det som det
-behöver (dyker, girar bort, stannar, saktar, lämnar platsen) räknas, med rådet och om en fara pågick. Fartyget ordern gäller läses ur sanningen, så att
-plottets ben om det inte räknas som brott.
+behöver (dyker, girar bort, stannar, saktar, lämnar platsen, också sista sjömilen och mot ett vrak) räknas, med rådet och om en fara pågick. Fartyget
+ordern gäller läses ur sanningen, så att plottets ben om det inte räknas som brott. Tiden räknas också: minuterna utan fara då vi går från platsen
+("bort") av dem då uppgiften där är ogjord, och minuterna på mastdjup med ett fientligt örlogsfartyg inom 5 och 3 nm.
 
 ```bash
 PYTHONHASHSEED=0 uv run python kalibrering/starpom_uppdrag.py [uppdrag=frakt,foto] [läge=ute|hytt|ja] [skede=krig] [frön=1-6] [spara=fil]
 ```
 
-Utloggad kapten (`ute`), 2,5 h, frön 1–6, brott utan fara före ⇒ efter uppdragets steg (`stations/steps.py`): frakt 10 ⇒ 5, linjen 12 ⇒ 2, foto 18 ⇒ 1,
-följ 20 ⇒ 15 och 12 ⇒ 9 (Norska havet), bevakning 14 ⇒ 4 (fyra hav), fyrar 26 ⇒ 1, duell 2 ⇒ 0, gemensamma 8 ⇒ 1; jagad, spaning, inspelning, råken,
-svansen, första uppdraget och överfarten 0 ⇒ 0. Summa 122 ⇒ 38, 0 av 138 förlorade före och efter. I krig (frön 1–5, linjen, foto, spaning, följ,
-bevakning) 49 ⇒ 19, förlorade 1 ⇒ 0 av 30. Kaptenen i hytten 23 ⇒ 6 och en ja-bot med
-befälet 22 ⇒ 7 (sex uppdrag, frön 1–2): samma råd, samma rättelse. Kvar i `följ` är plottets ben om fartygen i den styrka vi ska följa, och på vägen att lyssna akterut i tre minuter.
+Utloggad kapten (`ute`), 2,5 h, frön 1–3, före uppdragets steg ⇒ efter (`stations/steps.py`):
+
+| Uppdrag (3 patruller var) | Brott utan fara | Bort, min | Mast inom 5 nm, min | Jagad, min |
+|---|---|---|---|---|
+| frakt | 3 ⇒ 1 | 1 ⇒ 1 | 0 ⇒ 0 | 0 ⇒ 0 |
+| linjen | 7 ⇒ 0 | 62 ⇒ 23 | 0 ⇒ 0 | 134 ⇒ 131 |
+| foto | 10 ⇒ 0 | 45 ⇒ 21 | 45 ⇒ 12 | 5 ⇒ 43 |
+| spaning (Karibien, Norska havet) | 4 ⇒ 4 | 14 ⇒ 0 | 0 ⇒ 0 | 251 ⇒ 268 |
+| anfall (Karibien, Norska havet) | 12 ⇒ 7 | 31 ⇒ 0 | 22 ⇒ 14 | 171 ⇒ 254 |
+| följ (Karibien, Norska havet) | 19 ⇒ 11 | 1 ⇒ 1 | 5 ⇒ 4 | 214 ⇒ 167 |
+| bevakning (fyra hav) | 7 ⇒ 1 | 35 ⇒ 4 | 0 ⇒ 0 | 6 ⇒ 0 |
+| fyrar | 12 ⇒ 0 | 12 ⇒ 0 | 0 ⇒ 0 | 0 ⇒ 0 |
+| duell | 1 ⇒ 0 | 9 ⇒ 9 | 0 ⇒ 0 | 0 ⇒ 0 |
+| avledningen, vakten | 7 ⇒ 1 | 27 ⇒ 22 | 39 ⇒ 2 | 121 ⇒ 39 |
+| första uppdraget (två hav; utan steg) | 8 ⇒ 8 | 422 ⇒ 422 | 21 ⇒ 21 | 0 ⇒ 0 |
+| jagad, inspelning, råken, svansen, överfarten | 0 ⇒ 0 | 0 ⇒ 0 | 0 ⇒ 0 | 182 ⇒ 182 |
+| Summa av 75 | 90 ⇒ 33 | 659 ⇒ 503 | 132 ⇒ 53 | 1084 ⇒ 1084 |
+
+Inga förluster. I krig (frön 1–4, 2 h, linjen, foto, spaning, anfall, följ, bevakning) brott 53 ⇒ 24, bort 255 ⇒ 34 av cirka 2 450 min, mast inom
+5 nm 49 ⇒ 20 och inom 3 nm 8 ⇒ 1, jagad 383 ⇒ 430, förlorade 0 ⇒ 0 av 24; anfallets brott där 5 ⇒ 8. Den första mätningen (122 ⇒ 38) underskattade: spaning och
+anfall hade ingen plats att bryta, och de sista tre sjömilen och tiden bort räknades inte. Kvar är mest plottets ben, i spaning, anfall och följ, och att lyssna
+akterut i tre minuter. Spelen är få per uppdrag och banorna skiljer sig, så enskilda rader är osäkra (fotots och anfallets jagade minuter).
 
 ## Direktiven
 

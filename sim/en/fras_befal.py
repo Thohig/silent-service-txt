@@ -104,7 +104,7 @@ def _why_not(d: dict) -> str:
 
 LEAVES = {"torpedo": "torpedo in the water", "doors": "someone is opening torpedo doors", "charges": "depth charges are falling",
           "echo": "they have an echo on us", "hunted": "they're hunting us", "damage": "we have damage", "radar": "strong radar close by",
-          "air": "aircraft close by", "ship": "a warship is too close"}
+          "air": "aircraft close by", "ship": "a warship is too close", "close": "a warship is too close"}
 
 
 def _leaves(d: dict) -> str:
@@ -178,7 +178,8 @@ STARPOM = {
     "xo.not_in_command": lambda d: "Captain, you still have the conn. Hand it over to me first.",
     "xo.time_refused": lambda d: "Captain, the watch only goes that fast when I have the conn.",
     "xo.accept": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. Carry it out.{_leaves(d)}",
-    "xo.resume": lambda d: f"The danger is past. We're resuming {tr(d['name'])}.",
+    "xo.resume": lambda d: f"The danger is past. We're resuming {tr(d['name'])}." + (
+        f" Up to mast depth in {minutes(d['minutes'])} at the earliest." if d.get("minutes") else ""),
     "xo.decline": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. No. {_why_not(d)}",
     "xo.report": _report,
     "xo.handback": _handback,

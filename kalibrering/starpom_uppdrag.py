@@ -17,6 +17,10 @@ eller en fara någon station har (`Concern` på nivå 1–2).
     stannar  stilla eller på botten på väg dit
     saktar   minst 2 knop långsammare på väg dit, till under 5
     lämnar   ut ur väntläget, eller bort från posten
+Och minuterna, medan starpom har befälet och uppgiften på platsen är ogjord (enskilda råd säger inte hur länge båten är borta):
+    bort     utan fara, på väg bort från platsen: mer än 90° av från den, längre bort än `ARRIVED`, och inte ett mål
+             som går ifrån oss
+    master   på mastdjup (30 m) med ett fientligt örlogsfartyg inom 5 och 3 sjömil, ur sanningen
 Rådet om det fartyg uppdraget gäller (plottets ben) räknas för sig: `eget mål`."""
 import json
 import random
@@ -43,15 +47,18 @@ from sim.stations.first_mission import FirstMissionOfficer  # noqa: E402
 from sim.stations.navigation import NavigationStation  # noqa: E402
 from sim.stations.officer import OfficerStation  # noqa: E402
 from sim.stations.radio import RadioStation  # noqa: E402
+from sim.stations.freighter import meeting  # noqa: E402
 from sim.stations.sonar_room import SonarRoom  # noqa: E402
 from sim.stations.starpom import FirstOfficer  # noqa: E402
 
 FORE_S, WAIT_S, JA_S, CALM_S = 600, 3 * 3600, 20, 600
 NEAR_NM = 4.0
+ARRIVED = {"foto": 1.0, "fyrar": 1.0}       # så nära platsen spelar kursen ingen roll, annars 2,5 sjömil
 # uppdraget: (havet, metoden i skådeplatsen, skedet)
 KINDS = {"frakt": ("karibien", "_freight_task", "fred"), "linjen": ("karibien", "_line_task", "kris"),
          "jagad": ("karibien", "_hunted_task", "kris"), "foto": ("karibien", ("foto",), "fred"),
          "spaning": ("karibien", ("spaning",), "kris"), "spaning-norska": ("norska", ("spaning",), "kris"),
+         "anfall": ("karibien", ("anfall",), "krig"), "anfall-norska": ("norska", ("anfall",), "krig"),
          "följ": ("karibien", "_follow_task", "fred"), "följ-norska": ("norska", "_follow_task", "kris"),
          "bevakning": ("karibien", "_post_task", "fred"), "bevakning-clyde": ("clyde", "_post_task", "kris"),
          "bevakning-norska": ("norska", "_post_task", "kris"), "bevakning-is": ("nord3", "_post_task", "kris"),
@@ -105,22 +112,24 @@ class Needs:
         k, nav, off = g.knowledge, g.station(NavigationStation), g.station(OfficerStation)
         radio, xo, now = g.station(RadioStation), g.station(FirstMissionOfficer), g.now
         ex, ey = g.own_position_estimate()
-        self.up, self.to, self.stay, self.target, t = "", None, False, set(), k.order_tasks
+        self.up, self.to, self.stay, self.target, self.moves, t = "", None, False, set(), None, k.order_tasks
         wp = k.waypoints.get(k.task_place)
         r = distance(ex, ey, *wp.at(now)) if wp is not None else None
-        fixed = t & {"foto", "linjen", "följ", "bevakning", "fyrar", "råken", "inspelning", "duell", "vakt", "avledning"}
+        fixed = t & {"foto", "linjen", "följ", "bevakning", "fyrar", "råken", "inspelning", "duell", "övningsduell", "avledning", "rapport", "anfall"}
         if "frakt" in t and not off._photographed() and (p := off._freighter_place()) is not None:
             d = distance(ex, ey, p[1], p[2])
             self.target.add(p[0])
             self.to = (p[1], p[2]) if d > 1.0 else None
+            self.moves = p[3], p[4]
             self.up = "titten" if d <= 5.0 else ""
-        elif "foto" in t and r is not None and (k.photo_t is None or k.photo_t < k.order_tasks_t):
-            self.to = wp.at(now) if r > 3.0 else None
-            self.up = "fotot" if r <= 5.0 else ""
-        elif fixed and r is not None:
-            self.to = wp.at(now) if r > 3.0 else None
-            self.stay = r <= 3.0 and bool(t & {"inspelning", "bevakning", "vakt", "fyrar"})
-            self.up = "fyrarna" if "fyrar" in t and r <= 3.0 and not radio._lights_sent() else ""
+        elif fixed and r is not None and not ("foto" in t and k.photo_t is not None and k.photo_t >= k.order_tasks_t) and \
+                not ("fyrar" in t and nav.lights_done()):
+            self.to = wp.at(now) if r > min(ARRIVED.get(x, 2.5) for x in fixed) else None
+            self.moves = wp.motion
+            self.stay = r <= 3.5 and bool(t & {"inspelning", "bevakning", "fyrar", "foto"})
+            self.up = "fotot" if "foto" in t and r <= 5.0 else "fyrarna" if "fyrar" in t and r <= 3.0 else ""
+        elif "fyrar" in t and not radio._lights_sent():
+            self.up = "fyrarna"
         if (best := radio._task_target()) is not None:
             self.up, _ = self.up or "rapporten", self.target.add(best[0])
         if radio.awaits_reply():
@@ -128,6 +137,13 @@ class Needs:
         if xo.step is not None:
             self.up = self.up or ("första" if xo.steps[xo.step] in ("bild", "rapport") else "")
             self.target.add(xo._find())
+
+
+    def off(self, g, course: float) -> float:
+        """Så många grader från vägen till platsen (mot den, eller mötet när den rör sig)."""
+        b = bearing_to(*g.own_position_estimate(), *self.to)
+        ways = [b] + ([float(m[0])] if self.moves is not None and (m := meeting(b, *self.moves, (5, 9))) is not None else [])
+        return min(abs(angle_diff(w, course)) for w in ways)
 
 
 def real_target(g) -> set:
@@ -155,19 +171,31 @@ def breaks(g, order: str, by) -> list[str]:
     if n.up and st.ordered_depth <= 30 and (settle or new.get("depth", 0.0) > 30):
         out.append("dyker")
     if n.to is not None:
-        b = bearing_to(*g.own_position_estimate(), *n.to)
-        if isinstance(c := new.get("course"), float):
-            was, will = abs(angle_diff(b, st.ordered_course)), abs(angle_diff(b, c))
-            if will > 60 and will - was >= 30:
-                out.append("girar")
+        c = new.get("course")
+        if isinstance(c, float) and n.off(g, c) > 60 and n.off(g, c) - n.off(g, st.ordered_course) >= 30 or isinstance(c, str) and "vrak" in c:
+            out.append("girar")
         v = new.get("speed")
         if settle or still or v is not None and v < 1 <= st.ordered_speed:
             out.append("stannar")
         elif v is not None and v <= st.ordered_speed - 2 and v < 5:
             out.append("saktar")
-    elif n.stay and (settle or g.station(NavigationStation).goal in ("wait", "circle") and "course" in new):
+    if n.stay and "girar" not in out and (settle or g.station(NavigationStation).goal in ("wait", "circle") and "course" in new):
         out.append("lämnar")
     return out
+
+
+def minute(g, seen) -> None:
+    """En minut med starpom i befälet: är vi på väg bort från platsen utan fara, och är masterna uppe nära ett örlogsfartyg?"""
+    n, st, w = Needs(g), g.boat.state, g.world
+    seen["ogjord"] += n.to is not None
+    gone = n.moves is not None and n.to is not None and \
+        meeting(bearing_to(*g.own_position_estimate(), *n.to), *n.moves, (5, 9)) is None      # det går ifrån oss: ingen väg att hålla
+    seen["bort"] += n.to is not None and not gone and st.ordered_speed >= 1 and n.off(g, st.ordered_course) > 90 and not danger(g, None)
+    if st.depth <= 30:
+        near = min((w.true_range(v, boat=g.boat) for v in w.contacts if v.kind in ("destroyer", "patrol") and v.side == "enemy" and not v.sunk), default=99.0)
+        seen["mast"] += 1
+        seen["mast5"] += near <= 5.0
+        seen["mast3"] += near <= 3.0
 
 
 def run(job):
@@ -242,6 +270,8 @@ def run(job):
         tick(mode == "ja" or not xo.in_command)
         a.next_at = 10**9
         now = g.now
+        if now % 60 == 0 and xo.in_command:
+            minute(g, seen)
         if k.hunted(now) or k.torpedo_alarm(now):
             calm = now
             seen["jagad_s"] += 1
@@ -268,12 +298,16 @@ def report(rows) -> None:
     by = defaultdict(list)
     for r in rows:
         by[r["jobb"][0], r["jobb"][1]].append(r)
-    total, advice_, danger_ = Counter(), Counter(), Counter()
+    total, advice_, own_, danger_, minutes = Counter(), Counter(), Counter(), Counter(), Counter()
     for (kind, mode), rs in by.items():
         rs = [r for r in rs if r["given"]]
         bad = [b for r in rs for b in r["brott"] if not b["fara"] and not b["eget"] and b["nivå"] > Level.MISSION or
                not b["fara"] and b["nivå"] == Level.ESCAPE]
         own = [b for r in rs for b in r["brott"] if not b["fara"] and b not in bad]
+        for b in own:
+            own_[f"{b['råd']} ({Level(b['nivå']).name}): {'+'.join(b['vad'])}"] += 1
+        m = Counter({x: sum(r["råd"].get(x, 0) for r in rs) for x in ("ogjord", "bort", "mast", "mast5", "mast3")})
+        minutes += m
         for b in bad:
             total[mode] += 1
             for w in b["vad"]:
@@ -284,10 +318,12 @@ def report(rows) -> None:
         hours = sum(r["min"] for r in rs) / 60
         print(f"{kind:17} {mode:4} {len(rs):2} spel {hours:5.1f} h  brott {len(bad):3} i {sum(any(b in bad for b in r['brott']) for r in rs):2} spel "
               f"{dict(Counter(w for b in bad for w in b['vad']))}  uppdragets egna {len(own)}  nej {sum(r['råd'].get('nej', 0) for r in rs)}"
-              f"  sänkta {sum(r['sänkt'] for r in rs)}  jagad {sum(r['råd'].get('jagad_s', 0) for r in rs) // 60} min  {dict(Counter(r['ut'] for r in rs))}")
+              f"  bort {m['bort']} av {m['ogjord']} min  mast {m['mast']} (5 nm {m['mast5']}, 3 nm {m['mast3']})  sänkta {sum(r['sänkt'] for r in rs)}  jagad {sum(r['råd'].get('jagad_s', 0) for r in rs) // 60} min  {dict(Counter(r['ut'] for r in rs))}")
     print("\nbrotten utan fara per råd:")
     for what, n in advice_.most_common():
         print(f"  {n:4} {what}")
+    print("\nuppdragets egna:", ", ".join(f"{n} {what}" for what, n in own_.most_common(12)))
+    print("minuter", dict(minutes))
     print("summa", dict(total), "| med fara", dict(danger_), "| sänkta", sum(r.get("sänkt", False) for r in rows), "av", sum(r["given"] for r in rows))
 
 

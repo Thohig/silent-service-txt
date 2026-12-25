@@ -301,6 +301,9 @@ class BafflesMixin:
             if nav is None or nav.course_safe(c):
                 back = c
                 break
+        step = self.game.step()
+        if back is not None and step is not None and step.breaks(self.game._parts(f"kurs {back:03d}"), st.ordered_depth):
+            back = None             # bort från platsen i ordern: bara farten igen, navigatören har vägen dit
         kn = self._back_speed(old_kn)
         if back is None:
             # ingen kurs nära den gamla går: tillbaka till farten, navigatören tar kursen

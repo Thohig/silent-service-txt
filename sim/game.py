@@ -557,6 +557,10 @@ class Game:
         """Uppdragets pågående steg (`stations/steps.py`), eller None."""
         return next((c.step for c in self.concerns() if c.step is not None), None)
 
+    def mission_step(self) -> Step | None:
+        """Steget också när de har oss (`step` är None då): det faran tar oss från."""
+        return next((s for st in self.stations if (s := st.mission_step()) is not None), None)
+
     def danger_now(self) -> str | None:
         """Den verkliga faran nu, eller None: det som går före uppdraget. Ett fartyg långt borta som inte har oss är ingen."""
         c = min((c for c in self.concerns() if c.level <= Level.ESCAPE), key=lambda c: c.level, default=None)

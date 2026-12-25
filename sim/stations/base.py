@@ -178,6 +178,10 @@ class Station:
         att undkomma. Pågår ett steg i uppdraget (`stations/steps.py`) och ingen verklig fara är det att veta mer: uppdraget går före."""
         return Level.LEARN if self.game.step() is not None and self.game.danger_now() is None else Level.ESCAPE
 
+    def mission_step(self) -> Step | None:
+        """Steget i uppdraget som väntar, också medan de jagar oss: det starpom lämnar för faran och tar upp igen."""
+        return None
+
     def threat_close(self) -> bool:
         """Vet stationen att ett fartyg är så nära att det är en fara i sig, fast det inte har oss?"""
         return False
