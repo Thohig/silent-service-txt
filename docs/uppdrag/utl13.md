@@ -36,3 +36,13 @@ Kaptenen har inte beslutat om inloggning, helikopterns torped och provserver: re
 
 ## Klart
 Varje del egen commit med tester som faller på koden före, granskad av någon annan. Svenska och engelska, telefonen, sparfiler från utläggning 12, hela sviten grön.
+
+## UT6. Fler anfallsuppdrag i krig (kaptenen: ja, 2026-12-25)
+Staben beordrar anfall bara i krig (`sim/uppdrag.py` `_pick`). En liten mätning (ja-boten, 16 krig, 144 speltimmar, 43 uppdrag) gav två: Karibien ett på 36 h, Norska havet
+ett på 41 h, Clyde inget på 19 h, Barents inget på 48 h.
+- **Mål:** ungefär vart fjärde uppdrag i krig i Karibien och Norska havet ett anfall, för en båt som är framme och har torpeder kvar. Ordern vid inträdet är fortfarande aldrig ett
+  anfall, och aldrig två anfall i rad om det går. Clyde och Barents: bara om det finns ett rimligt mål i havet; skapa inget som bryter mot havets regler (packisen, sunden).
+- **Oförändrat:** inget anfall i fred eller kris, aldrig samma mål åt två båtar utom i gemensamma uppdrag, medbåtarna tar inte äran, `begär uppdrag anfall`, vapenavfyring föreslås
+  aldrig som ja-order, scenarierna utanför världen (fingeravtrycket). Gamla sparfiler läses.
+- **Mät** före och efter på samma frön med ja-boten, verktygsboten och starpom i befälet: andelen anfall, utförda, förluster, tid som jagad, luckor. Förlusterna i krig får inte
+  stiga tydligt; gör de det, färre anfall eller lättare eskort, och redovisa siffrorna så att kaptenen kan välja.
