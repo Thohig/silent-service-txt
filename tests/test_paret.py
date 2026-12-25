@@ -3,7 +3,7 @@ import json
 
 import pytest
 from test_samarbete import _on, _pair_sea, _report, _run
-from test_uppdrag import _sea, _telegrams
+from test_uppdrag import W, _sea, _telegrams
 
 from sim import medbatar, samarbete
 from sim.campaign import FriendlyBoat
@@ -503,6 +503,32 @@ def test_the_staff_does_not_ask_the_same_two_right_after_they_parted():
     th.part_ways(sea.world, games[0].boat.id)
     _run(games[:2], 20)
     assert all(th._coop_lately(sea.world, g.boat.id) for g in games[:2])
+
+
+@pytest.mark.parametrize("state", [WAITING, TASKED, ASKED])
+def test_war_breaks_out_in_the_middle(state):
+    """Paret går vidare, konvojen blir möjlig, och ingen av dem står utan order."""
+    sea, games, th, c = STATES[state]()
+    w = sea.world
+    w.epoch.led = True
+    assert th.world_state(w, {"rev": 2, "nummer": 1, "w": W[WAR], "lage": WAR, "steg": [], "nyheter": [], "slut_w": 10**7, "slut_nara": False})
+    assert th.at_war
+    _run(games[:2], 60)
+    assert c.state == state and not c.why
+    if state == WAITING:
+        th._resolve_for(w, th.assignment(games[1].boat), "missad")
+    elif state == TASKED:
+        for g in games[:2]:
+            if th._pair_of(g.boat.id) is not None:
+                _post_done(w, g)
+        _run(games[:2], 30)
+    if c.state == ASKED:
+        for g in games[:2]:
+            g.command("staben ja")
+    _run(games[:2], 30)
+    assert c.state in (TASKED, WAITING) and all(th.assignment(g.boat).told_t is not None for g in games[:2])
+    c.new = []
+    assert CONVOY in th._company_kinds(c)
 
 
 # ------------------------------------------------------------------ de andra
