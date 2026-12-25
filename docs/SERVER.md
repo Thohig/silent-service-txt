@@ -770,17 +770,20 @@ Stryk då "inte installerat" här och i § 3.
 - **Går något fel** startas den förra versionen igen och skälet står i `/opt/k114/lage` ("fel: … byttes inte, kopian av världen: packningen
   misslyckades (full disk?)"): full disk, en trasig kopia, en packning över 45 s, en tjänst som inte går att stoppa, en ny version som inte svarar. Den nya prövas då
   inte igen förrän vid nästa utläggning, så tjänsten stoppas inte varje minut; samma version igen: kör om `pages` i Actions. En ny version som startade men
-  inte svarade kan ha skrivit i världen (lobbyn läser och sparar `varldslaget.json` innan den lyssnar), och den förra får de filerna: läget nämner då kopian från före bytet. Ser
-  haven fel ut, lägg tillbaka den för hand (nedan). Går det inte att skriva i `/opt/k114` stoppas inget alls.
+  inte svarade kan ha skrivit i världen (lobbyn läser och sparar `varldslaget.json` innan den lyssnar), fast ingen kunnat gå in: då läggs kopian från före bytet tillbaka
+  innan den förra startar. Kopian tas inte heller om världen är över 500 MB eller disken har mindre än tre gånger så mycket ledigt. Går det inte att skriva i `/opt/k114` stoppas inget alls.
 - **Dödas bytet mitt i** (systemds gräns, 5 min) startar skriptet själv den förra. Hinner det inte (strömavbrott) gör nästa körning det, inom en minut (`/opt/k114/byter`
   har vägen tillbaka). Svarar tjänsten redan då rörs den inte.
 - **`sudo k114-backa`** visar vilken version och vilken kopia det blir, vad som försvinner, vilka hav som sparats sedan dess och hur många som är inne, och gör
   inget. **`sudo k114-backa --ja`** gör det: tjänsten stoppas, det som går nu packas som en egen kopia, världens filer byts mot kopians, den förra versionen startas, och den
   nya prövas inte igen förrän vid nästa utläggning. Går något fel, eller svarar den gamla inte, läggs allt tillbaka och den nuvarande går som förut. Går filerna inte att
-  lägga tillbaka står tjänsten still, läget säger var världen ligger, och `k114-byt` försöker igen varje minut. Väntar en ännu nyare version stoppas den också, och skriptet säger vilken. Dödas det mitt i gör `k114-byt` det
+  lägga tillbaka står tjänsten still, läget säger vilken kopia som är världen, och `k114-byt` försöker igen varje minut. Väntar en ännu nyare version stoppas den också, och skriptet säger vilken. Dödas det mitt i gör `k114-byt` det
   inom en minut. Skriptet och timern delar ett lås (`/opt/k114/las`), så timern behöver inte stoppas. En gång till backar inte ett steg till: då säger det att ingen förra version finns.
+- **En väg tillbaka:** backningen, ångrandet och ett byte som misslyckats använder samma `lagg_tillbaka` (`k114-gemensamt`): stoppa, packa upp kopian i en mapp som bara root når, ta
+  bort världens filer, flytta in kopians. Går tjänsten inte att stoppa flyttas inget. Medan filerna flyttas finns `/opt/k114/flyttar`, och då startar systemd inte tjänsten
+  (`k114.service`), inte heller om datorn startar om: `k114-byt` gör om steget från början. Går tjänsten redan när `k114-byt` kommer rörs den inte.
 - **Root i tjänstens mapp:** skripten går som root utanför tjänstens lås, och datamappen kan tjänsten skriva i. De tar därför bara vanliga filer med vanliga namn i roten och `omraden/`,
-  säger nej om någon av dem är en länk, och har det undanlagda i `/opt/k114/backning`, aldrig i datamappen.
+  säger nej om någon av de två mapparna är en länk (en länk i en fils ställe tas bort), och packar upp i `/opt/k114/backning`, aldrig i datamappen.
 - **Finns ingen kopia** (före installationen, eller äldre än 15 dygn) säger skriptet nej. Då gäller stegen för hand nedan.
 - **Prövat med riktiga filer** på en egen dator: Karibien sparat av version 6 (`967438b6`), bytet, öppnat och sparat av den nya koden (format 8), `k114-backa --ja`, och version 6
   öppnar havet med samma fyra båtar och ägare. Bytet tog 1,3 s. Inte prövat: på Linux och under systemd, med tjänstens dynamiska användare.
@@ -831,20 +834,6 @@ systemctl start k114-byt.timer
   båt som börjat efter kopian finns inte: kaptenen får en ny. Den som flyttat sin båt till en annan webbläsare sedan dess har den i den förra igen.
 - **Finns ingen kopia** är säkerhetskopiorna i `omraden/kopior/` reserven, och bara de som är från före utläggningen. Backa då inom
   tolv timmar, eller rätta framåt i stället: den nya versionen läser alla äldre filer.
-- **`k114-byt` som backar av sig självt** (den nya svarar inte inom 15 s): inget hav har öppnats av den nya, men lobbyn kan ha skrivit i sina egna filer. Är världen fel (datumet,
-  läget, båtarna på väg) läggs kopian som läget nämner tillbaka, med den förra versionen kvar. Filstegen är prövade på en egen dator, inte på servern:
-
-```bash
-D=/var/lib/private/k114; K=/opt/k114/kopior/<namnet i läget>
-systemctl stop k114-byt.timer k114-byt.service k114
-install -d -m 700 /root/k114-efter /root/k114-efter/omraden
-cd $D && find . -maxdepth 1 -type f ! -name salt ! -name sparrar.json ! -name lobby.lock -exec mv {} /root/k114-efter/ \;
-find omraden -maxdepth 1 -type f -exec mv {} /root/k114-efter/omraden/ \;
-tar -C $D --numeric-owner -xpf "$K"
-chown "$(stat -c %u:%g $D)" $D/*.json $D/omraden $D/omraden/*.json*
-systemctl start k114 k114-byt.timer
-```
-
 - **Sidan** backas inte av det här: Pages har kvar den nya klienten. En push av den gamla koden stoppas av `sparprov` (den läser inte den utlagda
   versionens filer), och det är rätt så: rätta framåt.
 

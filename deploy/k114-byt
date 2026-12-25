@@ -5,7 +5,8 @@
 #
 # Bytet: stoppa tjänsten (haven sparas), packa världen till /opt/k114/kopior (k114-gemensamt; k114-backa lägger tillbaka den),
 # flytta pekaren, starta. Går något fel på vägen, eller svarar den nya versionen inte inom 15 s, startas den förra
-# igen, och skälet står i läget. Dödas skriptet mitt i tar nästa körning, en minut senare, hand om det ($DIR/byter).
+# igen, med världen från före bytet, och skälet står i läget. Dödas skriptet mitt i tar nästa körning, en minut senare, hand om
+# det ($DIR/byter).
 #
 # Allt under utlagg skrivs av k114-deploy, som kör paketets kod: skriptet läser bara därifrån (ett id som
 # kontrolleras, och att versionens mapp finns), och skriver bara i $DIR, som ägs av root (docs/SERVER.md § 5).
@@ -19,20 +20,20 @@ if command -v flock > /dev/null; then
   flock -n 8 || LEDIGT=
 fi
 
-# Den förra versionen igen, med skälet $1.
+# Den förra versionen igen, med skälet $1. Hann den nya starta kan den ha skrivit i världen, fast ingen kunnat gå in: då läggs
+# kopian från före bytet tillbaka. Går det inte ligger byter kvar, och nästa minut försöker igen.
 tillbaka() {
   AKTIV=
   set +e
   trap '' TERM INT HUP
   stada_packningen
-  # Hann den nya starta kan den ha skrivit i världen, och den förra får de filerna: säg vilken kopia som är från före bytet.
   VARLD=
-  if [ -n "$FORRA" ] && [ "$(readlink "$DIR/aktuell" 2> /dev/null)" = "$U/versioner/$ID" ]; then
-    VARLD=$(kopiorna | grep -- "-${FORRA##*/}\.tar\$" | head -n 1)
-    VARLD=${VARLD:+ (den nya kan ha skrivit i världen; kopian från före bytet: $VARLD)}
+  if [ -n "$KOPIA" ] && { [ -e "$DIR/flyttar" ] || [ "$(readlink "$DIR/aktuell" 2> /dev/null)" = "$U/versioner/$ID" ]; }; then
+    lagg_tillbaka "$KOPIA" || { lage "fel: $ID $1, och världen från före bytet är inte tillbaka: $SKAL. Den är $KOPIOR/$KOPIA. Nytt försök varje minut"; return; }
+    VARLD=", med världen från före bytet"
   fi
   if [ -n "$FORRA" ]; then
-    peka aktuell "$FORRA"
+    peka aktuell "$FORRA" || { lage "fel: $ID $1, och pekaren gick inte att byta tillbaka. Nytt försök varje minut"; return; }
     if [ -n "$GAMLA_FORRA" ]; then peka forra "$GAMLA_FORRA"; else rm -f "${DIR:?}/forra"; fi
     starta
     if svarar; then lage "fel: $ID $1; ${FORRA##*/} är tillbaka$VARLD"
@@ -40,10 +41,12 @@ tillbaka() {
   else
     rm -f "${DIR:?}/aktuell"
     $SYSTEMCTL stop k114
+    rm -f "${DIR:?}/flyttar"
     lage "fel: $ID $1, och det finns ingen förra"
   fi
   rm -f "${DIR:?}/byter"
 }
+KOPIA=
 AKTIV=
 trap 's=$?; if [ -n "$AKTIV" ]; then tillbaka "avbröts mitt i bytet"; s=1; fi; exit "$s"' EXIT
 trap 'exit 1' TERM INT HUP
@@ -51,8 +54,9 @@ trap 'exit 1' TERM INT HUP
 if [ -n "$LEDIGT" ]; then
   gallra_aldern || true
   if [ -f "$DIR/byter" ]; then             # det förra bytet dödades
-    { read -r RAD; read -r FORRA; read -r GAMLA_FORRA; } < "$DIR/byter" || true
+    { read -r RAD; read -r FORRA; read -r GAMLA_FORRA; read -r KOPIA; } < "$DIR/byter" || true
     ID=${RAD%% *}
+    [ "${#ID}" -eq 12 ] || { rm -f "${DIR:?}/byter"; lage "fel: $DIR/byter gick inte att läsa; tjänsten rörs inte"; exit 1; }
     if svarar 3; then                      # tjänsten går: rör den inte, någon kan ha gått in
       if [ "$(readlink "$DIR/aktuell" 2> /dev/null || true)" = "$U/versioner/$ID" ]; then
         [ -z "$FORRA" ] || peka forra "$FORRA"      # kan ha dödats mellan de två pekarna
@@ -75,15 +79,10 @@ if [ -n "$LEDIGT" ]; then
   rm -rf "${BACKNING:?}"                   # finns bara om något dödats i sista stund; den har spelarnas text
 fi
 
-RAD=$(las_nasta)
+RAD=$(las_nasta) || { lage "fel: nasta är inget id"; exit 1; }
+[ -n "$RAD" ] || exit 0
 ID=${RAD%% *}
 NR=${RAD#* }
-[ -n "$ID" ] || exit 0
-case "$ID$NR" in
-  *[!0-9a-f]*) lage "fel: nasta är inget id"; exit 1 ;;
-esac
-{ [ "${#ID}" -eq 12 ] && [ "$RAD" = "$ID $NR" ] && [ "${#NR}" -ge 1 ] && [ "${#NR}" -le 20 ]; } \
-  || { lage "fel: nasta är inget id"; exit 1; }
 NY="$U/versioner/$ID"
 FORRA=$(readlink "$DIR/aktuell" 2> /dev/null || true)
 [ "$FORRA" = "$NY" ] && exit 0
@@ -101,14 +100,15 @@ fi
 # Det som behövs för att hitta tillbaka skrivs innan tjänsten stoppas, och bytet räknas som misslyckat tills det gått. Går
 # det inte att skriva stoppas inget.
 GAMLA_FORRA=$(readlink "$DIR/forra" 2> /dev/null || true)
-{ printf '%s\n%s\n%s\n' "$ID $NR" "$FORRA" "$GAMLA_FORRA" > "$DIR/byter.tmp" && echo "$ID $NR" > "$DIR/misslyckad.tmp" \
-    && mv -f "$DIR/misslyckad.tmp" "$DIR/misslyckad" && mv -f "$DIR/byter.tmp" "$DIR/byter"; } \
-  || { rm -f "${DIR:?}/byter.tmp" "${DIR:?}/misslyckad.tmp"; lage "fel: $ID byttes inte, $DIR går inte att skriva i (full disk?)"; exit 1; }
+skriv_byter() { printf '%s\n%s\n%s\n%s\n' "$ID $NR" "$FORRA" "$GAMLA_FORRA" "$KOPIA" | skriv byter; }
+{ echo "$ID $NR" | skriv misslyckad && skriv_byter; } \
+  || { lage "fel: $ID byttes inte, $DIR går inte att skriva i (full disk?)"; exit 1; }
 AKTIV=1
 
 $SYSTEMCTL stop k114 || { tillbaka "byttes inte, tjänsten gick inte att stoppa"; exit 1; }
 GAMMAL=${FORRA##*/}
 ta_kopia "${GAMMAL:-000000000000}" || { tillbaka "byttes inte, kopian av världen: $SKAL"; exit 1; }
+skriv_byter || { tillbaka "byttes inte, $DIR går inte att skriva i (full disk?)"; exit 1; }
 peka aktuell "$NY"
 [ -z "$FORRA" ] || peka forra "$FORRA"
 starta

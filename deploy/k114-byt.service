@@ -4,12 +4,13 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-# Bytet tar några sekunder. Som längst: stoppet 10 s, packningen 50, kopian läst 35, den nya versionens svar 45, stoppet 10 och den
-# förras svar 45. Hänger något annat bryts det här, och nästa körning lägger tillbaka det som gick.
+# Bytet tar några sekunder. Som längst: stoppet 10 s, packningen 50, kopian läst 35, den nya versionens svar 45, stoppet 10,
+# kopian uppackad 65 och den förras svar 45. Hänger något annat bryts det här, och nästa körning lägger tillbaka det som gick.
 TimeoutStartSec=5min
 ExecStart=/usr/local/bin/k114-byt
 # Skriver pekarna, läget och kopiorna av världen i /opt/k114; utlagg (k114-deploy) läses bara. Datamappen läses vid bytet, och
-# skrivs bara när en avbruten backning (k114-backa) läggs tillbaka. Minustecknet: före den första starten finns den inte.
+# skrivs bara när världen läggs tillbaka: den nya svarade inte, eller en backning (k114-backa) avbröts.
+# Minustecknet: före den första starten finns den inte.
 ProtectSystem=strict
 ReadWritePaths=/opt/k114 -/var/lib/private/k114
 ReadOnlyPaths=/opt/k114/utlagg
