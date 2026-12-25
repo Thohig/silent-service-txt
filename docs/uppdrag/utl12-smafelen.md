@@ -25,6 +25,10 @@ större ombyggnad: låt det stå och skriv varför.
 3. Starpoms girar när kaptenen är utloggad i ett anfall: mät, och rätta bara om avståndet till eskorten inte blir sämre (utläggning 11:s siffror).
 4. B-36 som hålls nere: staben säger det varje gång. Glesa telegrammen.
 
+5. Två små fynd ur slutgranskningen av utläggning 11 (`sim/stations/report_ascent.py`): `_note_send_question` räknar rådets typ, inte rapporten, så ett nej
+   om ett fartyg spärrar också rapporten om nästa; ta med beteckningen, men en rapport som byter mål får inte förlänga tiden utan gräns. Och `_note_no`
+   bokför nejet på den senast tillagda rapporten i stället för den kaptenen svarade om.
+
 ## SM4. Resten av de kända felen (kaptenen 2026-12-25: "kolla samtliga", rätta dem som kan verifieras)
 Varje punkt får ett eget besked: **bekräftat** (frö och klockslag, eller ett test som faller) och rättat, **bekräftat men inte rättat** (varför),
 eller **går inte att återskapa** (vad som provats). Rätta aldrig på misstanke.
