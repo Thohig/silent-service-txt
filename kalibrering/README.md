@@ -1320,12 +1320,44 @@ Förlusterna, av 24 per ruta (de andra rutorna 0 ⇒ 0):
 - **Att sända ofta i Clyde i krig är förlust** för ja-boten, 24 av 24, också före RA5. Det kommer av pejlingen i sig, inte av platsen.
 - Frön 1–8 och 9–24 är körda var för sig. Regeln valdes på frön 1–8.
 
+## Språngskiktet över dygnet
+
+UT4 (2026-12-25), världens hav i krig, samma frön före ⇒ efter, på en Mac. Havet börjar tidigt på eftermiddagen, så de korta spelen har
+skiktet grunt (dag); "natt" är samma spel med klockan för skiktet vriden tolv timmar. Jagad är andelen av tiden; ± är medelfelet för
+skillnaden mellan paren, i procentenheter. Råd är `sonar.suggest.layer` per dygn.
+
+| Hav, bot, frön, timmar | förlorade före ⇒ dag, natt | jagad före ⇒ dag, natt | råd före ⇒ dag, natt |
+|---|---|---|---|
+| Karibien, ja, 24, 4 h | 0 ⇒ 0, 0 | 38,2 ⇒ 36,8 (−1,5 ± 3,4), 37,5 (−0,7 ± 3,6) | 1,5 ⇒ 3,0, 3,5 |
+| Norska havet, ja, 24, 4 h | 0 ⇒ 0, 0 | 35,4 ⇒ 37,2 (+1,8 ± 2,3), 35,8 (+0,4 ± 3,3) | 3,5 ⇒ 3,0, 3,5 |
+| Clyde, ja, 12, 4 h | 1 ⇒ 1, 1 | 5,1 ⇒ 5,1, 5,8 (+0,9 ± 1,1) | 0,5 ⇒ 1,5, 1,0 |
+| Björnöpassagen, ja, 24, 4 h | 0 ⇒ 0, 0 | 3,0 ⇒ 3,0, 3,2 | 0 ⇒ 0, 0 |
+| Färö-Islandspassagen, ja, 24, 4 h | 0 ⇒ 0, 0 | 0,6 ⇒ 0,6, 0,6 | 0 ⇒ 0, 0 |
+| Karibien, sänder, 8, 4 h | 0 ⇒ 0, 0 | 64,2 ⇒ 66,4 (+2,2 ± 3,4), 66,9 (+2,7 ± 5,4) | 14,3 ⇒ 15,8, 12,0 |
+| Norska havet, sänder, 8, 4 h | 0 ⇒ 0, 0 | 58,5 ⇒ 66,1 (+7,6 ± 4,5), 64,9 (+6,3 ± 2,9) | 18,0 ⇒ 14,3, 18,0 |
+| Karibien, slump, 8, 4 h | 3 ⇒ 2, 3 | 32,4 ⇒ 30,2 (+1,1 ± 1,9), 43,7 (+9,9 ± 6,0) | 8,6 ⇒ 8,1, 11,5 |
+
+Hela dygn med ja-boten (skiktet går hela vägen):
+
+| Hav, frön | förlorade | jagad | råd per dygn |
+|---|---|---|---|
+| Norska havet, 28 | 4 ⇒ 1 | 28,2 ⇒ 30,5 (+2,2 ± 2,0) | 8,8 ⇒ 9,2 |
+| Karibien, 4 | 1 ⇒ 1 | 40,7 ⇒ 33,7 (−5,6 ± 4,9) | 3,6 ⇒ 6,8 |
+
+- **Varken tydligt svårare eller lättare med ja-boten**, så utslaget står kvar. Norska havets förluster 4 ⇒ 1 är fem frön som skiljer, fyra åt ena
+  hållet (p 0,38); de fyra låg bland frön 1–16, och de tolv nya fröna 17–28 som kördes för att pröva det gav 0 ⇒ 1.
+- **Osäkert:** den som sänder ofta i Norska havet var jagad 6–8 procentenheter mer (åtta frön, ungefär två medelfel, ingen förlorad), och
+  slumpboten i Karibien om natten 10 mer (± 6). Kör om med fler frön om någon klagar på jakten.
+- **Rådet när skiktet flyttat sig** (`sonar.suggest.layer_moved`) kom aldrig för ja-boten på 1 600 timmar: han ligger på 120 meter eller på
+  periskopdjup. En kapten som ligger på 60 meter i fred får det två gånger om dygnet (två frön vardera i Karibien och Norska havet, 24 h).
+- Utan mätningens gräns (skiktet måste ha rört sig) gav en båt som gungar på 60 meter i scenarierna falska besked: fingeravtrycket fann det.
+
 ## Kalibreringen
 
 Flyttad ur CLAUDE.md (2026-12-24): värdena spelet är inställt på, varför, och vad mätningarna visade. Ändra medvetet, kör sedan
 provspel, och uppdatera här. Botarnas utfall står under Siffrorna nedan.
 
-- Språngskikt 60 m, 7 dB (`Thermocline` i `environment.py`). Arktis (`ArcticProfile`):
+- Språngskikt 60 m, 7 dB (`Thermocline` i `environment.py`); i världens hav 60 m ± 4–10 över dygnet (`sim/skiktet.py`). Arktis (`ArcticProfile`):
   inget skikt, sfäriskt till 1 nm sedan cylindriskt, isstudsar 2,4 dB/nm som halveras
   vid 150 m medeldjup. Kavitationsfart `6 + djup/25` kn.
 - Jagare: källnivå `137 + 1,25·fart`, under 3 kn linjärt ned till 12 dB lägre vid stopp (alla fartyg:
