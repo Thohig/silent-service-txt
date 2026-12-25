@@ -12,3 +12,6 @@
   svarar en ny version inte får den förra sin värld från före bytet; en för stor värld eller en nästan full disk packas inte; och `k114-backa` säger om en ännu nyare version stoppas.
 - **Var:** `deploy/k114-gemensamt` och `deploy/k114-backa` (nya), `k114-byt`, `k114.service` (startar inte på en halv värld), `k114-byt.service` (fem minuters gräns, får skriva i datamappen), `installera.sh`. **Tester:**
   `tests/test_deploy.py`. Prövat också med ett hav sparat av version 6: samma båtar och ägare efter bytet, den nya koden och backningen.
+- **Prövat på Linux under systemd** (en behållare; vad som inte gick att pröva står i `docs/SERVER.md` § 5): bytet, full disk, 60 slumpade avbrott, strömavbrott mitt i flytten, backningen och
+  installationen en gång till. **Två fel rättade:** ett hav som öppnats först efter kopian kom tillbaka ur sina egna säkerhetskopior efter en backning, så att en båt kunde finnas på två ställen;
+  och `installera.sh` lägger enheterna före skripten, så att timern aldrig kör det nya bytet utan rätten att skriva i datamappen.

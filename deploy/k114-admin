@@ -3,7 +3,7 @@
 # Körs av root (sudo k114-admin …). Tjänsten har DynamicUser=yes: verktyget får samma användare (User=k114, som
 # tjänsten heter) och samma StateDirectory, och talar med lobbyn genom admin.sock där, aldrig över nätet.
 #
-#   sudo k114-admin batar | logg [-n 50] [--vem HASH] | statistik [karibien] [--dygn 7] | sparka HASH | sparra spelare|adress HASH 7d [--skal TEXT]
+#   sudo k114-admin batar | logg [-n 50] [--vem HASH] | statistik [karibien] [--dygn 7] | last | sparka HASH | sparra spelare|adress HASH 7d [--skal TEXT]
 #   sudo k114-admin hav HASH | sparrar | kopior karibien | starta-om karibien [KOPIA] | rensa-arkiv [--ja]
 set -eu
 [ "$(id -u)" -eq 0 ] || { echo "Kör som root: sudo k114-admin $*" >&2; exit 1; }

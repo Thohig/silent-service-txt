@@ -807,7 +807,7 @@ uv run python kalibrering/sparprov.py                    # den som pages.yml sen
 
 ### Bytet och backningen (ST4, 2026-12-25)
 
-**Inte installerat på servern.** Skripten är byggda och provade på en egen dator (`tests/test_deploy.py`); på servern går `k114-byt` från före
+**Inte installerat på servern.** Skripten är byggda och provade på en egen dator och under systemd i en Linuxbehållare (nedan, Prövat); på servern går `k114-byt` från före
 ST4, utan kopia, tills kaptenen kört det här. Det ändrar inget i spelet och startar inte om tjänsten:
 
 ```bash
@@ -835,7 +835,7 @@ Stryk då "inte installerat" här och i § 3.
   inte igen förrän vid nästa utläggning, så tjänsten stoppas inte varje minut; samma version igen: kör om `pages` i Actions. En ny version som startade men
   inte svarade kan ha skrivit i världen (lobbyn läser och sparar `varldslaget.json` innan den lyssnar), fast ingen kunnat gå in: då läggs kopian från före bytet tillbaka
   innan den förra startar. Kopian tas inte heller om världen är över 500 MB eller disken har mindre än tre gånger så mycket ledigt. Går det inte att skriva i `/opt/k114` stoppas inget alls.
-- **Dödas bytet mitt i** (systemds gräns, 5 min) startar skriptet själv den förra. Hinner det inte (strömavbrott) gör nästa körning det, inom en minut (`/opt/k114/byter`
+- **Dödas bytet mitt i** (systemds gräns, 5 min) startar skriptet själv den förra. Hinner det inte (strömavbrott) gör nästa körning det, inom en minut, eller två efter att datorn startat (`/opt/k114/byter`
   har vägen tillbaka). Svarar tjänsten redan då rörs den inte.
 - **`sudo k114-backa`** visar vilken version och vilken kopia det blir, vad som försvinner, vilka hav som sparats sedan dess och hur många som är inne, och gör
   inget. **`sudo k114-backa --ja`** gör det: tjänsten stoppas, det som går nu packas som en egen kopia, världens filer byts mot kopians, den förra versionen startas, och den
@@ -845,11 +845,19 @@ Stryk då "inte installerat" här och i § 3.
 - **En väg tillbaka:** backningen, ångrandet och ett byte som misslyckats använder samma `lagg_tillbaka` (`k114-gemensamt`): stoppa, packa upp kopian i en mapp som bara root når, ta
   bort världens filer, flytta in kopians. Går tjänsten inte att stoppa flyttas inget. Medan filerna flyttas finns `/opt/k114/flyttar`, och då startar systemd inte tjänsten
   (`k114.service`), inte heller om datorn startar om: `k114-byt` gör om steget från början. Går tjänsten redan när `k114-byt` kommer rörs den inte.
+- **Havens egna kopior** (`omraden/kopior`) följer inte med tillbaka och rörs inte, utom av ett hav som öppnats först efter kopian: de tas bort. Den gamla versionen hade annars öppnat havet
+  ur dem, och en båt som gått dit hade funnits på två ställen.
 - **Root i tjänstens mapp:** skripten går som root utanför tjänstens lås, och datamappen kan tjänsten skriva i. De tar därför bara vanliga filer med vanliga namn i roten och `omraden/`,
   säger nej om någon av de två mapparna är en länk (en länk i en fils ställe tas bort), och packar upp i `/opt/k114/backning`, aldrig i datamappen.
 - **Finns ingen kopia** (före installationen, eller äldre än 15 dygn) säger skriptet nej. Då gäller stegen för hand nedan.
 - **Prövat med riktiga filer** på en egen dator: Karibien sparat av version 6 (`967438b6`), bytet, öppnat och sparat av den nya koden (format 8), `k114-backa --ja`, och version 6
-  öppnar havet med samma fyra båtar och ägare. Bytet tog 1,3 s. Inte prövat: på Linux och under systemd, med tjänstens dynamiska användare.
+  öppnar havet med samma fyra båtar och ägare. Bytet tog 1,3 s.
+- **Prövat under systemd 2026-12-25** (Ubuntu 24.04, systemd 255 i en behållare; `StateDirectory`, `DynamicUser` och tjänstens lås som på servern, utläggningen genom riktig ssh): från den
+  gamla installationen till den nya, med en ändrad `k114.service` som `installera.sh` lade tillbaka utan att starta om tjänsten; bytet med kopia (ungefär en sekund nere), väntan på öppna hav, en trasig
+  version och `k114-backa --ja` (1,3 s), med samma båtar, ägare och filrättigheter; full disk (kopiorna, inoderna och hela `/opt/k114`); en packning som hänger till systemds gräns; 60 dödade byten
+  och backningar på slumpade ställen; och ett strömavbrott medan filerna flyttas, där tjänsten står still tills timern lagt tillbaka världen, två minuter efter starten.
+- **Vad som inte gick att pröva där:** serverns egen dator och Caddy, dess systemd och cgroup v2 (behållaren har v1, så `MemoryMax` och `CPUQuota` är lästa men inte
+  belastade), ARM, och ett verkligt strömavbrott med skivans cache. Är hela `/opt/k114` full går inte heller läget att skriva: tjänsten går, men `lage` säger det gamla.
 
 ### Att backa en utläggning för hand (2026-12-24)
 

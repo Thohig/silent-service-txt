@@ -50,6 +50,12 @@ printf 'restrict,command="/usr/local/bin/k114-deploy" %s\n' "$KEY" > /home/k114-
 chown root:root /home/k114-deploy/.ssh/authorized_keys
 chmod 644 /home/k114-deploy/.ssh/authorized_keys
 
+# Enheterna före skripten: timern kan köra k114-byt mitt i installationen, och det nya skriptet behöver den nya enhetens
+# skrivrätt i datamappen och dess längre tidsgräns. Det gamla skriptet går lika bra under den nya enheten.
+install -m 644 k114.service /etc/systemd/system/k114.service
+install -m 644 k114-byt.service /etc/systemd/system/k114-byt.service
+install -m 644 k114-byt.timer /etc/systemd/system/k114-byt.timer
+systemctl daemon-reload
 install -m 755 k114-deploy /usr/local/bin/k114-deploy
 # Det gemensamma före de två som läser in det: timern kan köra k114-byt mitt i installationen.
 install -m 644 k114-gemensamt /usr/local/bin/k114-gemensamt
@@ -82,11 +88,7 @@ if [ "$(/opt/k114/bin/uv --version 2> /dev/null | cut -d' ' -f2)" != "$UV_VERSIO
 fi
 echo "uv $UV_VERSION i /opt/k114/bin."
 
-# 3. Tjänsten (startar först när en version finns) och bytet varje minut.
-install -m 644 k114.service /etc/systemd/system/k114.service
-install -m 644 k114-byt.service /etc/systemd/system/k114-byt.service
-install -m 644 k114-byt.timer /etc/systemd/system/k114-byt.timer
-systemctl daemon-reload
+# 3. Tjänsten (startar först när en version finns) och bytet varje minut. Enhetsfilerna lades in i steg 1.
 systemctl enable k114 > /dev/null
 systemctl enable --now k114-byt.timer > /dev/null
 

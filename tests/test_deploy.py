@@ -516,6 +516,25 @@ def test_backa_puts_the_version_and_its_world_back(server):
 
 
 @pytest.mark.slow
+def test_a_sea_opened_first_after_the_copy_does_not_come_back_from_its_own_copies(server):
+    """Servern öppnar ett hav utan fil ur dess säkerhetskopior (`sparande.Store.candidates`): båten där hade också funnits i havet
+    den kom från."""
+    now = _play_on(server)
+    kopior = server.data / "omraden" / "kopior"
+    _write(kopior, {"kara-20261225-120000-000.json.gz": "ny", "kara-20261225-130000-000.json.gz": "ny",
+                    "norska-20261220-120000-000.json.gz": "gammal, utan fil", "kara.txt": "något annat"})
+    os.utime(kopior / "norska-20261220-120000-000.json.gz", (time.time() - 5 * 86400,) * 2)
+    for f in ("kara-20261225-120000-000.json.gz", "kara-20261225-130000-000.json.gz", "kara.txt",
+              "barents-20261225-120000-000.json.gz"):
+        os.utime(kopior / f, (time.time() + 5,) * 2)
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "omraden/kara.json.gz" in now and not (server.data / "omraden" / "kara.json.gz").exists()
+    assert sorted(p.name for p in kopior.iterdir()) == ["barents-20261224-120000-000.json.gz", "barents-20261225-120000-000.json.gz",
+                                                        "kara.txt", "norska-20261220-120000-000.json.gz"]
+
+
+@pytest.mark.slow
 @pytest.mark.parametrize("name,body,why", [
     ("tar", 'case "$*" in *-xpf*) "$RIKTIG" "$@"; exit 2 ;; esac; exec "$RIKTIG" "$@"', "packa upp"),
     ("tar", 'case "$*" in *-cf*) exit 2 ;; esac; exec "$RIKTIG" "$@"', "kunde inte packas"),
@@ -791,6 +810,8 @@ def test_the_copies_follow_the_rule_for_the_players_text():
 def test_the_installer_and_the_unit_know_the_new_scripts():
     text = (DEPLOY / "installera.sh").read_text()
     assert text.index("install -m 644 k114-gemensamt /usr/local/bin/") < text.index("install -m 755 k114-byt /usr/local/bin/")
+    # timern kan köra det nya bytet mitt i installationen: då ska enheten med dess skrivrätt redan gälla
+    assert text.index("k114-byt.service /etc/systemd/system/") < text.index("systemctl daemon-reload") < text.index("install -m 755 k114-byt /usr/local/bin/")
     assert "install -m 755 k114-backa /usr/local/bin/k114-backa" in text
     assert "ConditionPathExists=!/opt/k114/flyttar\n" in (DEPLOY / "k114.service").read_text()
     unit = (DEPLOY / "k114-byt.service").read_text()

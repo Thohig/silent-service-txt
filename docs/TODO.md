@@ -47,6 +47,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   - `varld.py takt` med medbåtarnas platser i hav med många frånvarande: jagad tid och förluster är bara mätta i hav med lediga platser.
   - Backas utläggningen: `k114-backa` lägger tillbaka versionen och världen tillsammans (ST4), men **skripten är inte installerade på servern**: på kaptenens ord, med
     kommandona i `docs/SERVER.md` § 5, Bytet och backningen, före utläggning 13. Se efter nästa byte att `/opt/k114/lage` nämner kopian.
+  - **Pythons version på servern** (hittat i Linuxprovet av ST4, 2026-12-25): `k114-deploy` kör uv med `UV_NO_CONFIG=1`, och då läses inte `.python-version`: behållaren fick 3.15.3 i
+    stället för 3.12. Se efter på servern (`/opt/k114/aktuell/.venv/bin/python -V`). Rättningen är `--python "$(cat .python-version)"` i `k114-deploy`, men den byter Python under världen: beslut.
   - Bildprovet av världskartan ombord är ostadigt: 1 av 5 på en belastad Mac (och hyttens första körning). `pageshow` eller `online` väcker klienten,
     provets låtsasserver är tyst, och provets klocka går förbi `VAKNA_S`: "förbindelsen dog medan sidan vilade" står i loggraden på bilden.
 

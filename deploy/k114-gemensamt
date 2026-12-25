@@ -144,6 +144,17 @@ gallra_antalet() {
 # systemd inte tjänsten, inte heller efter en omstart av datorn. starta() tar bort den.
 BACKNING="$DIR/backning"
 
+# Havens egna säkerhetskopior (omraden/kopior) som är nyare än filen $1, av hav som inte har någon fil i världen: ett hav som
+# öppnats först efter kopian. Servern hade annars öppnat havet ur dem, och en båt som gått dit hade funnits på två ställen.
+losa_kopior() {
+  { [ -d "$DATA/omraden/kopior" ] && [ ! -L "$DATA/omraden/kopior" ]; } || return 0
+  ( cd "$DATA/omraden/kopior" && LC_ALL=C find . -type d ! -path . -prune -o -type f ! -name '*[!A-Za-z0-9._-]*' \
+      -name '*-????????-??????-???.json.gz' -newer "$1" -print ) | while IFS= read -r f; do
+    f=${f#./}
+    [ -e "$DATA/omraden/${f%-????????-??????-???.json.gz}.json.gz" ] || printf '%s\n' "$f"
+  done
+}
+
 # Lägg tillbaka världen ur kopior/$1: bort med världens filer, in med kopians. Går att köra om från början, var den än avbröts.
 # Annars 1 och skälet i SKAL; finns flyttar då får tjänsten inte starta.
 lagg_tillbaka() {
@@ -171,6 +182,8 @@ lagg_tillbaka() {
   printf '%s\n' "$lista" | while IFS= read -r f; do
     { rm -rf "${DATA:?}/${f:?}" && mv -f "$UPP/$f" "$DATA/$f"; } || exit 1
   done || return 1
+  lista=$(losa_kopior "$KOPIOR/$1") || return 1
+  printf '%s\n' "$lista" | while IFS= read -r f; do [ -z "$f" ] || rm -f "${DATA:?}/omraden/kopior/${f:?}" || exit 1; done || return 1
   sync || true
   rm -rf "${BACKNING:?}"
 }
