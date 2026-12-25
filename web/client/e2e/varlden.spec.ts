@@ -38,7 +38,7 @@ test("världen ur menyn", async ({ page }) => {
   await haven(page);
   await page.getByRole("option", { name: "Karibien", exact: true }).click();
   await expect(page.locator(".beskrivning")).toContainText("Ni har varit här förut");
-  await expect(page.locator(".beskrivning")).toContainText(/Världen \(epok 1\): fred/);
+  await expect(page.locator(".beskrivning")).toContainText(/Världen \(epok 1\): den 21 oktober/);
   expect(await page.evaluate(() => localStorage.getItem("k114.epoker"))).toContain('"karibien":1');
   expect(fel).toEqual([]);
 });
