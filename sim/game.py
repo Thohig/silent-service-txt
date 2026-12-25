@@ -1023,6 +1023,10 @@ class Game:
                 if t.get("result") in SOLVED]
         name = self.scenario.boat_name if self.scenario is not None else "K-114"
         summary["facit"] = facit.build(self.world, self.boat, name, key, o.get("cause"), self.area_name, self._clock_at, done)
+        if self.world.epoch is not None and self.scenario.theatre is not None and (together := self.scenario.theatre.company_lines(self.world, self.boat.id)):
+            summary["story"] = [*summary["story"], *together]       # två som seglade ihop (BK2, `paret.py`)
+            if summary["facit"] is not None and key != "lost":
+                summary["facit"]["ledde"] += together
         if c.get("own_boats_sunk"):         # en annan spelares båt sänkt med vår torped (7.0)
             summary["own_sunk"] = c["own_boats_sunk"]
         self.log(f"SLUT {summary}")

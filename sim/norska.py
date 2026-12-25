@@ -170,7 +170,8 @@ class NorskaMixin:
 
     def _may_exercise(self, world: World, boat: OwnShip, a: Assignment) -> bool:
         return self._at_sea(world, boat.id) and a.task is None and not a.entry and not a.recalled and not a.recall_queued \
-            and a.transfer is None and a.bound is None and a.asked is None and self._pair_of(boat.id) is None    # (ett gemensamt, frågat eller lovat)
+            and a.transfer is None and a.bound is None and a.asked is None and self._pair_of(boat.id) is None \
+            and self._company(boat.id) is None              # (ett gemensamt, frågat eller lovat)
 
     def _judge_exercise(self, world: World, boat: OwnShip, a: Assignment, new: list[tuple[Any, dict]]) -> None:
         t, o = a.task, self.assignments.get(a.task.rival)

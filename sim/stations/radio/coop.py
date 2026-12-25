@@ -2,13 +2,16 @@
 
 Frågan kommer i ett telegram (`RadioMessage.ask`) och besvaras med stabens ord, `staben ja` eller `staben nej`. Radion föreslår ja, på
 uppdragets nivå och aldrig medan de har oss; ett nej på förslaget är också ett nej till staben. Svaret är ett ord och ingen sändning
-som går att pejla, som i omplaceringen (`moves.py`). Tyst i tio minuter: staben ger ett vanligt uppdrag."""
+som går att pejla, som i omplaceringen (`moves.py`). Tyst i tio minuter: staben ger ett vanligt uppdrag.
+
+Två som seglar ihop (BK2, `sim/paret.py`) får samma fråga om de fortsätter (slaget `GOON`): där är tystnad inget nej."""
 from __future__ import annotations
 
 from ...advice import Level
 from ...geo import distance
 from ...overview import Line
 from ...ownship import PERISCOPE_DEPTH
+from ...samarbete import GOON
 from .common import POST_NEAR_NM, REPORT_SUGGEST_S
 
 DECOY = "avledning"
@@ -28,7 +31,7 @@ class CoopMixin:
         n, mate, kind, *_ = self._coop
         self._coop = None
         self.world.mission.setdefault("coop_answers", []).append({"boat": self.own.id, "n": n, "yes": yes, "t": self.now})
-        self.say("radio.coop.answer", {"mate": mate, "yes": yes}, kind="ack")
+        self.say("radio.company.answer" if kind == GOON else "radio.coop.answer", {"mate": mate, "yes": yes}, kind="ack")
 
     def _coop_watch(self) -> None:
         if self._coop is None or self.now % ASK_STEP_S:
@@ -36,19 +39,23 @@ class CoopMixin:
         _, mate, kind, until, t = self._coop
         if self.now >= until:
             self._coop = None
-            self.say("radio.coop.late", {"mate": mate})
+            self.say("radio.company.late" if kind == GOON else "radio.coop.late", {"mate": mate})
             return
-        if any(m.startswith("radio.suggest.coop") and at >= t for m, _, at in self.game.declined):
+        ask = "radio.suggest.company" if kind == GOON else "radio.suggest.coop"
+        if any(m.startswith(ask) and at >= t for m, _, at in self.game.declined):
             self._coop_answer(False)
             return
         if not self.game.knowledge.hunted(self.now):
-            self.suggest("coop", "radio.suggest.coop", {"mate": mate, "task": kind, "clock": self.game.clock_str(until)[:5]},
+            self.suggest("coop", ask, {"mate": mate, "task": kind, "clock": self.game.clock_str(until)[:5]},
                          order="staben ja om uppdraget", cooldown=ASK_AGAIN_S, level=Level.MISSION, follows="radio.", deadline=until)
 
     def _coop_items(self) -> list:
         if self._coop is None:
             return []
         _, mate, kind, until, _ = self._coop
+        if kind == GOON:
+            return [Line("UPPDRAG", "Staben frågar", f"fortsätta tillsammans med {mate}? staben ja eller staben nej, senast "
+                         f"{self.game.clock_str(until)[:5]}", "varning")]
         return [Line("UPPDRAG", "Staben frågar", f"{kind} med {mate}? staben ja eller staben nej, senast {self.game.clock_str(until)[:5]}", "varning")]
 
     # --- avledningen ----------------------------------------------------------------
