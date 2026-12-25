@@ -142,7 +142,7 @@ class StepMixin:
         r, b = distance(ex, ey, *at), bearing_to(ex, ey, *at)
         ships = [c.designation for c in k.tracks.values() if c.threat and self._near_place(c, wp)] if t & set(HEARS) else \
             [c.designation for c in k.tracks.values() if "ubåt" in c.classification] if t & DUELS else []
-        serves = self._serves(*ships) + LISTEN
+        serves = self._serves(*ships) + LISTEN + ("first.step",)        # genomgångens råd (`first_mission.py`) är uppdraget: "sök råk" är vägen dit
         if nav.goal in ("wait", "lead", "circle") and t & {"inspelning", "råken"}:
             return Step("väntläget" if "inspelning" in t else "råken", stay=True, serves=serves)
         up = "foto" in t and r <= FREIGHT_UP_NM or "fyrar" in t and r <= POST_NEAR_NM
