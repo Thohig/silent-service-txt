@@ -282,6 +282,50 @@ def test_the_same_destroyer_under_a_new_name_is_not_said_again_and_the_words_fit
         assert "sämst" not in text and "över språngskiktet" in text and "Djup 120" in text
 
 
+@pytest.mark.parametrize("lost", ["efter jakten", "under jakten"])
+def test_the_same_destroyer_is_remembered_through_a_long_hunt(monkeypatch, lost):
+    """Granskningen av utläggning 13: medan de hade oss glömdes när plottet senast höll S-7, och efter en jakt på mer än en kvart sades samma jagare igen."""
+    sea, games, th, t = _tail(WAR)
+    g = games[0]
+    _tell(th, sea.world, g, t)
+    off, sonar, k, st, said = g.station(OfficerStation), g.station(SonarRoom), g.knowledge, g.boat.state, []
+    monkeypatch.setattr(off, "say", lambda type_, data=None, **kw: said.append((type_, data)))
+    monkeypatch.setattr(off, "suggest", lambda *a, **kw: True)
+    monkeypatch.setattr(sonar, "layer_depth", lambda: 80.0)
+    monkeypatch.setattr(sonar, "_below_layer", lambda layer: 120.0)
+    monkeypatch.setattr(off, "_destroyers_coming", lambda: {n: (4.0, int(Quality.GOD)) for n, tr in k.tracks.items() if tr.held and n != "S-1"})
+    st.depth = st.ordered_depth = 50.0
+
+    def ship(name, bearing):
+        tr = ContactTrack(designation=name, first_t=g.now, classification="jagare", class_quality=Quality.SAKER)
+        tr.observations.append(BearingObs(g.now, bearing, 1.0, 0.0, 0.0, 0.0))
+        tr.held = True
+        k.tracks[name] = tr
+
+    def names(after, hunted=False):
+        g.world.time += after
+        k.hunt_t = g.now if hunted else -10**9
+        said.clear()
+        off._tail_watch()
+        return [d["designation"] for type_, d in said if type_ == "off.tail_destroyer"]
+
+    ship("S-7", 10.0)
+    assert names(0) == ["S-7"]
+    for _ in range(3):
+        assert not names(60, hunted=True)
+    if lost == "under jakten":
+        k.tracks["S-7"].held = False
+        ship("S-15", 12.0)
+    for _ in range(20):
+        assert not names(60, hunted=True)
+    if lost == "efter jakten":
+        k.tracks["S-7"].held = False
+        ship("S-15", 12.0)
+    assert not names(1)
+    ship("S-16", 200.0)
+    assert names(1) == ["S-16"]
+
+
 def test_the_surface_does_not_end_the_tail_but_time_does():
     sea, games, th, t = _tail()
     w, g = sea.world, games[0]

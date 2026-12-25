@@ -10,10 +10,12 @@ vi är uppe. Där isen finns krävs öppet vatten en längre stund (`OPEN_S`), e
 from __future__ import annotations
 
 from ...advice import Level
+from ...duellen import EXERCISE
 from ...epok import AGREEMENT, CRISIS
 from ...overfart import PASS_AREAS
 from ...kennedy import CLIP_S
 from ...ownship import ANTENNA_DEPTH
+from ...reports import Quality
 from .common import PREWARN_S, VLF_RECEIVE_S
 
 HEARD_S = 90                # antennen eller kabeln uppe så länge: då har vi hört det staben sänder genast
@@ -23,6 +25,7 @@ STEP_S = 10
 BACK_S = 1800               # så länge efter rådet hör lyssnandet ihop med det
 OPEN_S = 1800               # i ett hav med is: så länge har isekolodet bara sett öppet vatten …
 STILL_KN = 0.5              # … eller så stilla ligger vi under det
+DRILL_S = 1800              # så länge efter att övningsduellen slutat ombord kan en torped ännu vara kamratens: han hör beskedet när han hinner
 MARK = "radio.suggest.listen"
 
 
@@ -32,8 +35,10 @@ class ListenMixin:
     _listen_since: int = 0                          # när skälet kom
     _listen_back: tuple[int, float, str | None] | None = None       # rådet är givet: (när, djupet vi hade, `speech` då)
     _listen_up: bool = False                        # … och följt
+    _listen_stay: tuple[int, int, float] | None = None              # vi ligger kvar till sambandstiden: (när vi sade det, vilken, djupet vi hade)
     _listen_news_t: int | None = None               # … och på vägen hörde vi om talet (`president.py`)
     _shot_told: int = 0                             # det senaste skottet som rådet redan gällt
+    _drill_t: int | None = None                     # senast ordern var övningsduellen
     _reach_s: int = 0                               # så länge har staben nått oss nu
     _reached_t: int | None = None                   # när staben senast nådde oss så länge att vi hört den; från början: när vakten började
 
@@ -46,7 +51,14 @@ class ListenMixin:
         self._listen_why, self._listen_since = (why, t), self.now
 
     def _shot_at_t(self) -> int:
-        """När någon senast sköt skarpt på oss, som besättningen vet det: laddningar nära, en torped eller eld i ytläge."""
+        """När någon senast sköt skarpt på oss, som besättningen vet det: laddningar nära som med god säkerhet var skarpa (samma krav som
+        zampolitens), en torped eller eld i ytläge. Torpeden i övningsduellen är kamratens, utan stridsspets."""
+        k = self.game.knowledge
+        torpedo = k.torpedo_t if self._drill_t is None or k.torpedo_t > self._drill_t + DRILL_S else -10**9
+        return max([torpedo, k.shelled_t, *(c.t for c in k.charges if c.real and c.near and c.quality >= Quality.GOD)])
+
+    def _fired_near_t(self) -> int:
+        """När något senast small eller gick i vattnet nära oss, skarpt eller inte: så länge väntar vi med vägen upp."""
         k = self.game.knowledge
         return max([k.torpedo_t, k.shelled_t, *(c.t for c in k.charges if c.real and c.near)])
 
@@ -59,7 +71,11 @@ class ListenMixin:
         if self._reach_s >= HEARD_S:
             self._reached_t, self._listen_why = self.now, None
         k = self.game.knowledge
+        if EXERCISE in k.order_tasks:
+            self._drill_t = self.now
         known = k.at_war()[0] or k.fleet.phase == AGREEMENT
+        if self._listen_stay is not None:
+            self._listen_down()
         if self._listen_back is not None:
             self._listen_after(known)
         if known:
@@ -86,8 +102,12 @@ class ListenMixin:
         """Rådet är givet: följs det, bryter isen vägen upp, och vad hörde vi? Utan ett ja har han inget att berätta."""
         t, back, speech = self._listen_back
         self._listen_up = self._listen_up or any(f.mark == MARK and f.t >= t for f in self.game.followed)
-        if known or self.now - t > BACK_S:
+        if known:
             self._listen_back = None
+        elif self.now - t > BACK_S:
+            self._listen_back = None
+            if self._listen_up and self._reached_t > t and not self.speech_playing():
+                self._listened(back, last=True)     # rådet ned har väntat hela tiden: nu eller aldrig
         elif self._reached_t <= t:
             nav = self._nav()
             if self._listen_up and nav is not None and nav._suggested.get("ice_closing", -1) > t:
@@ -98,19 +118,46 @@ class ListenMixin:
             if self.speech != speech and self._listen_news_t is None:
                 self._listen_news_t = self.now
             if not self.speech_playing() and (self._listen_news_t is None or self.now - self._listen_news_t >= CLIP_S):
-                self._listen_back = None
-                self._listened(back)
+                if self._listened(back):
+                    self._listen_back = None        # annars får rådet ned vänta (rådens ordning): vi prövar igen, och säger beskedet med det
 
-    def _listened(self, back: float) -> None:
+    def _listened(self, back: float, last: bool = False) -> bool:
         """Vi gick upp på hans förslag och har lyssnat: han säger att staben inte sagt något nytt (annars säger telegrammet det), och föreslår
-        djupet vi hade. Behöver något annat antennen säger han bara det; har kaptenen själv valt ett djup sedan dess, ingenting."""
-        if self.own.state.ordered_depth > ANTENNA_DEPTH:
-            return
+        djupet vi hade, eller att vi ligger kvar till sambandstiden när den är nära. Behöver något annat antennen säger han bara det; har
+        kaptenen själv valt ett djup sedan dess, ingenting. Falskt: rådet ned får inte ges än, och inget är sagt (`last`: säg det ändå)."""
+        if self.own.state.ordered_depth > ANTENNA_DEPTH or self._listen_stays(back):
+            return True
         depth = None if self.needs_mast() or self.awaits_reply() or self.tx_done_t is not None else self.dive_depth(round(back))
         data = {"depth": depth, "clock": self._next_window_clock()}
-        if depth is None or not self.suggest("listened", "radio.listened", data, order=f"djup {depth}", cooldown=0, level=Level.LEARN,
-                                             follows="radio."):
-            self.say("radio.listened", {**data, "depth": None})
+        if depth is not None:
+            if self.suggest("listened", "radio.listened", data, order=f"djup {depth}", cooldown=0, level=Level.LEARN, follows="radio."):
+                return True
+            if not last and self.waits is not None and self.waits.rule != "step":
+                return False                        # ett uppdrag som behöver oss uppe tar över; allt annat går över
+        self.say("radio.listened", {**data, "depth": None})
+        return True
+
+    def _listen_stays(self, back: float) -> bool:
+        """Är nästa sambandstid så nära att vi strax skulle upp igen? Då ligger vi kvar till den, och han säger det. Inte om en fara är nära."""
+        if self._stay_said(listened=True):
+            return True                             # uppe i en råk: samma väntan som efter en rapport därifrån
+        i = next((i for i, w in enumerate(self.windows) if i not in self._handled and self.now < w <= self.now + SOON_S), None)
+        if i is None or self._stay_danger():
+            return False
+        self._listen_stay = self.now, i, back
+        self.say("radio.listened", {"depth": None, "clock": self.game.clock_str(self.windows[i])[:5], "stay": True})
+        return True
+
+    def _listen_down(self) -> None:
+        """Vi låg kvar uppe till sambandstiden, och den är avklarad: nu djupet vi hade, om inget annat rått oss ned under tiden."""
+        t, i, back = self._listen_stay
+        if self.own.state.ordered_depth > ANTENNA_DEPTH or self._suggested.get("leave", -1) >= t or self.now - t > SOON_S + BACK_S:
+            self._listen_stay = None
+        elif i in self._handled and not (self.needs_mast() or self.awaits_reply() or self.tx_done_t is not None or self.speech_playing()):
+            depth = self.dive_depth(round(back))
+            if depth is None or self.suggest("listen_down", "radio.suggest.listen_down", {"depth": depth}, order=f"djup {depth}", cooldown=0,
+                                             level=Level.LEARN, follows="radio.") or self.waits is None:
+                self._listen_stay = None
 
     def _open_above(self) -> bool:
         """Kommer vi upp till antenndjup här, enligt navigatörens isekolod? Sant där ingen is lodats."""
@@ -132,6 +179,6 @@ class ListenMixin:
             return False
         if any(w0 - SOON_S <= now < w0 + self.window_len for w0 in self.windows):
             return False
-        return not (k.hunted(now) or k.torpedo_alarm(now) or now - max(k.hunt_t, self._shot_at_t()) < CALM_S
+        return not (k.hunted(now) or k.torpedo_alarm(now) or now - max(k.hunt_t, self._fired_near_t()) < CALM_S
                     or k.air_close_now() or self._attacking() or self._threat_near() is not None
                     or self._threat_lost() is not None or self.game.danger_now() is not None)

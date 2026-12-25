@@ -13,6 +13,8 @@ ord om det trodde kaptenen att ingen sett den. Vakthavande säger en gång per j
 inget: valet är kaptenens. Har den oss gäller jaktens råd som vanligt."""
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from ..advice import Level
 from .. import phrases
 from .. import russian as R
@@ -113,6 +115,7 @@ class TailMixin:
         k, now, s = self.game.knowledge, self.now, self.own.state
         if TAIL not in k.order_tasks:
             return
+        self._tail_held()
         if self._tail_noisy_t < k.order_tasks_t:            # ny order: börja om
             self._tail_noisy_t, self._tail_leg, self._tail_turned_t = k.order_tasks_t, None, -1
         creeping = self.own.sys.propulsion != "turbine"
@@ -135,6 +138,8 @@ class TailMixin:
             self.game.bus.publish(TasksOrdered(now, ("patrull",), "vakthavande"))
             return
         if k.hunted(now) or k.torpedo_alarm(now):
+            if self._tail_told is not None:
+                self._tail_renamed(self._destroyers_coming())       # tappad och funnen igen mitt i jakten: ännu samma jagare
             return                          # då gäller besättningens vanliga undanmanövrar
         self._tail_destroyer(quiet)
         if not quiet:
@@ -156,10 +161,6 @@ class TailMixin:
     def _tail_destroyer(self, quiet: bool) -> None:
         """En jagare närmar sig medan uppdraget håller oss över skiktet: säg det, och vad det kostar att gå ned. En gång per jagare."""
         k, sonar, s = self.game.knowledge, self._sonar(), self.own.state
-        if self._tail_told is not None and self._tail_told[1]:
-            self._tail_told = (self._tail_told[0], tuple(
-                (n, self.now, tr.last_bearing) if (tr := k.track(n)) is not None and tr.held and tr.last_bearing is not None else (n, t, b)
-                for n, t, b in self._tail_told[1]))
         layer = sonar.layer_depth()
         if not self.in_world or layer is None or max(s.depth, s.ordered_depth) >= layer:
             return
@@ -169,13 +170,8 @@ class TailMixin:
             tr = k.track(name)
             if tr is not None and "jagare" in tr.classification and tr.threat and not tr.friendly:
                 coming.setdefault(name, None)
-        names = [n for n, _, _ in told]
-        for n in [n for n in coming if n not in names]:
-            if (old := self._renamed(n, told)) is not None:         # samma jagare, tappad och funnen igen
-                told = tuple((n, t, b) if name == old else (name, t, b) for name, t, b in told)
-                names.append(n)
-                self._tail_told = (t0, told)
-        new = next((n for n in coming if n not in names), None)
+        new = next(iter(self._tail_renamed(coming)), None)
+        told = self._tail_told[1] if told else ()
         depth = sonar._below_layer(layer) if new is not None else None
         if depth is None:                       # ingen ny, eller inget djup under skiktet här: då finns inget val
             return
@@ -184,6 +180,27 @@ class TailMixin:
         self.say("off.tail_destroyer", {"designation": new, "range": None if r is None else round(r, 1), "sol": q, "within": DESTROYER_NM,
                                         "sneak": quiet and abs(s.ordered_depth - SNEAK_DEPTH) <= DEPTH_OFF_M,
                                         "now": round(s.ordered_depth), "depth": round(depth)}, quality=None if q is None else Quality(q))
+
+    def _tail_held(self) -> None:
+        """När plottet senast höll jagarna vi sagt, och bäringen då: också medan de har oss, annars glöms de under en lång jakt."""
+        if self._tail_told is not None and self._tail_told[1]:
+            k = self.game.knowledge
+            self._tail_told = (self._tail_told[0], tuple(
+                (n, self.now, tr.last_bearing) if (tr := k.track(n)) is not None and tr.held and tr.last_bearing is not None else (n, t, b)
+                for n, t, b in self._tail_told[1]))
+
+    def _tail_renamed(self, coming: Iterable[str]) -> list[str]:
+        """Jagarna i `coming` som vi inte sagt i den här ordern. En vi sagt, tappad och funnen igen, får sin nya beteckning."""
+        if self._tail_told is None or self._tail_told[0] != self.game.knowledge.order_tasks_t:
+            return list(coming)
+        t0, told = self._tail_told
+        new = [n for n in coming if n not in [name for name, _, _ in told]]
+        for n in list(new):
+            if (old := self._renamed(n, told)) is not None:
+                told = tuple((n, t, b) if name == old else (name, t, b) for name, t, b in told)
+                new.remove(n)
+        self._tail_told = (t0, told)
+        return new
 
     def _renamed(self, name: str, told: tuple[tuple[str, int, float], ...]) -> str | None:
         """Jagaren vi redan sagt, som plottet nyss tappade åt samma håll: den som `name` troligen är. Hålls den än är de två."""

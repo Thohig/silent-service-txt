@@ -2,12 +2,15 @@
 inte tjatas, och att besättningen inte vet mer än den hört."""
 import pytest
 
+from sim.advice import Wait
+from sim.duellen import EXERCISE
 from sim.epok import CRISIS, CRISIS_W, PEACE, WAR
-from sim.events import Boarded, IceSounded, ReportDelivered
+from sim.events import Boarded, ChargeHeard, IceSounded, ReportDelivered
 from sim.icemap import IceSoundingObs
+from sim.reports import Quality
 from sim.stations.navigation import NavigationStation
 from sim.stations.radio import RadioStation
-from sim.stations.radio.listen import CALM_S, HEARD_S, OPEN_S
+from sim.stations.radio.listen import BACK_S, CALM_S, DRILL_S, HEARD_S, OPEN_S, SOON_S
 from test_epoken import _sea, _step
 
 
@@ -255,3 +258,134 @@ def test_advice_that_the_ice_broke_off_comes_again():
     _run(g, 30)
     assert r._listen_why is not None and r._listen_back is None
     _until_asked(g, out, 2)
+
+
+# --- granskningen av utläggning 13 --------------------------------------------------------------------------------------------
+
+@pytest.mark.slow
+@pytest.mark.parametrize("miss", [False, True])
+def test_a_comrades_practice_torpedo_is_not_sharp_fire(miss):
+    """Övningsduellen i fred: kamratens övningstorped gav "De har skjutit skarpt på oss", efter en träff och mitt i övningen efter en miss."""
+    from test_ovningstorpeder import _drill, _plot
+    sea, games, th, heard = _drill()
+    g, o = games
+    r = o.station(RadioStation)
+    for x in games:
+        x.station(RadioStation)._handled.update(range(len(r.windows)))
+    _plot(g, o.boat)
+    if miss:
+        o.boat.state.x += 0.4
+    t0 = g.now
+    g.command("eld S-9")
+    for _ in range(2400):
+        for x in games:
+            x.tick()
+    assert o.knowledge.torpedo_t > t0 and (EXERCISE in o.knowledge.order_tasks) == miss
+    assert not _asked(heard[1])
+
+
+def test_sharp_fire_during_and_after_the_exercise_still_counts():
+    sea, g, r, out = _boat(PEACE)
+    k = g.knowledge
+    r._reached_t, g.world.time = 0, 1000
+    k.order_tasks = frozenset({"rapport", EXERCISE})
+    r._listen_watch()
+    k.torpedo_t = 1000
+    assert r._shot_at_t() < 0
+    k.charges.append(ChargeHeard(1000, True, Quality.GOD, True, "sonar", 10.0))     # sjunkbomber finns inte i övningen
+    assert r._shot_at_t() == 1000
+    k.charges.clear()
+    k.shelled_t = 1000
+    assert r._shot_at_t() == 1000
+    k.shelled_t = -10**9
+    k.order_tasks = frozenset({"patrull"})
+    k.torpedo_t = 1000 + DRILL_S                # kamraten har kanske inte hört att övningen är slut
+    assert r._shot_at_t() < 0
+    k.torpedo_t += 1
+    assert r._shot_at_t() == k.torpedo_t
+
+
+@pytest.mark.parametrize("quality", list(Quality))
+def test_a_charge_is_sharp_only_when_sonar_is_sure_enough(quality):
+    """Samma krav som zampoliten: en signalladdning med dålig bedömning blev annars ett skarpt anfall."""
+    sea, g, r, out = _boat(PEACE)
+    r._handled.update(range(len(r.windows)))
+    r._reached_t, g.world.time = 0, 1000
+    g.bus.publish(ChargeHeard(g.now, True, quality, True, "sonar", 10.0))
+    _run(g, 700)
+    assert len(_asked(out)) == (1 if quality >= Quality.GOD else 0)
+
+
+def _yes(g, out, seconds):
+    """En kapten som bara följer radion."""
+    n = len(out)
+    for _ in range(seconds):
+        g.tick()
+        for x in out[n:]:
+            if x.kind == "suggest" and x.data.get("order") and x.type.startswith("radio."):
+                g.command("ja")
+        n = len(out)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("key", ["norska", "karibien", "clyde"])
+@pytest.mark.parametrize("starpom", [False, True])
+def test_the_way_down_again_waits_its_turn_from_sixty_metres(key, starpom):
+    """Från 60 meter tog vägen upp och lyssnandet mindre än de två minuter som råd åt motsatt håll väntar: båten blev kvar på antenndjup."""
+    sea, g, r, out = _boat(PEACE, key=key, depth=60.0)
+    r._handled.update(range(len(r.windows)))
+    r._closed.update(range(len(r.windows)))
+    _shot(g, r)
+    if starpom:
+        _run(g, 150)
+        g.command("starpom har befälet")
+        _run(g, 750)
+    else:
+        _yes(g, out, 900)
+    (done,) = [x for x in out if x.type == "radio.listened"]
+    assert done.data["order"] == "djup 60" and g.boat.state.ordered_depth == 60
+
+
+def test_the_answer_comes_at_last_even_if_the_way_down_never_may():
+    sea, g, r, out = _boat(PEACE)
+    r._handled.update(range(len(r.windows)))
+    g.boat.state.depth = g.boat.state.ordered_depth = 28.0
+    g.world.time = 5000
+    said = []
+    r.say = lambda type_, data=None, **kw: said.append((type_, data))
+
+    def waits(*a, **kw):
+        r.waits = Wait("danger", "ship")
+        return False
+    r.suggest = waits
+    r._reached_t, r._listen_up, r._listen_back = 5000, True, (4900, 60.0, r.speech)
+    r._listen_after(False)
+    assert not said and r._listen_back is not None
+    g.world.time = 4900 + BACK_S + 10
+    r._listen_after(False)
+    assert [(t, d["depth"]) for t, d in said] == [("radio.listened", None)] and r._listen_back is None
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("key", ["norska", "karibien", "nord3"])
+def test_he_stays_up_when_the_next_window_is_near(key):
+    """Rådet kom en kvart före en sambandstid: "djup 150 igen", och 84 sekunder senare antenndjup för den."""
+    sea, g, r, out = _boat(PEACE, key=key, depth=60.0 if key == "nord3" else 150.0)
+    r._handled.add(0)
+    r._closed.add(0)
+    w0 = r.windows[1]
+    if key == "nord3":
+        sea.world.env.ice.thickness_at = lambda x, y: 0.0
+        g.boat.state.speed = g.boat.state.ordered_speed = 0.0
+    _shot(g, r, w0 - SOON_S - 5 - 310)
+    _until_asked(g, out)
+    g.command("ja")
+    asked = g.now
+    _yes(g, out, w0 - g.now)
+    assert w0 - asked > SOON_S - 60 and g.boat.state.ordered_depth <= 28
+    (done,) = [x for x in out if x.type in ("radio.listened", "radio.stay")]
+    assert not done.data.get("order") and "ligger kvar" in done.text and "Vi har lyssnat" in done.text and g.clock_str(w0)[:5] in done.text
+    assert "Rapporten är sänd" not in done.text
+    _yes(g, out, 900)                           # tiden är avklarad: ned igen, och bara ett råd om det
+    down = [x for x in out if x.kind == "suggest" and x.type.startswith("radio.") and x.data["order"].startswith("djup")]
+    assert len(down) == 1 and g.boat.state.ordered_depth == (100 if key == "nord3" else 150)

@@ -268,7 +268,7 @@ PHRASES = {
                        else "Vi har ingen öppning loggad, vi behöver hitta öppet vatten."),
     "radio.opening_now": lambda d: f"Kapten, radio. Navigatören har {d['kind']} ovanför oss nu, och "
     f"sambandstillfället kl {d['clock']} är inte avklarat. Föreslår att vi stoppar här.",
-    "radio.stay": lambda d: "Kapten, radio. Rapporten är sänd, och " + (
+    "radio.stay": lambda d: "Kapten, radio. " + ("Vi har lyssnat, staben har inte sagt något nytt om läget än, och " if d.get("listened") else "Rapporten är sänd, och ") + (
         f"nästa sambandstid är kl {d['clock']}, om {minutes(d['minutes'])}" if d["minutes"] else "sambandstiden är öppen")
     + ". Vi ligger kvar i öppningen tills vi tagit emot, och jag säger till när vi kan gå ned."
     + (f" Vill ni ned nu: djup {d['depth']}." if d.get("depth") else ""),
@@ -281,8 +281,9 @@ PHRASES = {
         f"Vi missade sambandstiden kl {d['clock']}, och läget i krisen kan ha ändrats sedan dess.")
     + " Nu är det lugnt. Föreslår antenndjup, så hör vi om staben sänder.",
     "radio.listened": lambda d: "Kapten, radio. Vi har lyssnat, och staben har inte sagt något nytt om läget än."
-    + (f" Nästa sambandstid är kl {d['clock']}." if d.get("clock") else "")
+    + (f" Nästa sambandstid är kl {d['clock']}" + (", så vi ligger kvar på antenndjup till dess." if d.get("stay") else ".") if d.get("clock") else "")
     + (f" Föreslår djup {d['depth']} igen." if d.get("depth") else ""),
+    "radio.suggest.listen_down": lambda d: f"Kapten, radio. Sambandstiden är avklarad. Föreslår djup {d['depth']} igen.",
     "radio.intercept.start": lambda d: "Avlyssnar amerikansk trafik, en minut.",
     "radio.intercept.lost": lambda d: "Avlyssningen avbröts, antennen kom under ytan.",
     "radio.intercept": _intercept_sv,
@@ -408,7 +409,9 @@ RU_PHRASES = {
         "По нам применили боевое оружие. " if d["why"] == "shot" else f"Мы пропустили сеанс связи в {d['clock']}. ")
     + "Обстановка могла измениться. Предлагаю подвсплыть и послушать штаб.",
     "radio.listened": lambda d: f"{R.CAPTAIN}, радист. Прослушали, штаб пока ничего нового не сообщил."
+    + (f" Сеанс связи в {d['clock']}, остаёмся на антенной глубине." if d.get("stay") else "")
     + (f" Предлагаю глубину {R.count(d['depth'], R.METER)}." if d.get("depth") else ""),
+    "radio.suggest.listen_down": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи окончен. Предлагаю глубину {R.count(d['depth'], R.METER)}.",
     "radio.suggest.air_clear": lambda d: f"{R.CAPTAIN}, радист. Самолёт слышали рядом "
     f"{R.count(d['minutes'], R.MINUTE_ACC)} назад, сеанс связи кончается в {d['close']}. Предлагаю "
     "перископную глубину: станция предупреждения покажет, ушёл ли самолёт, и тогда передадим.",
@@ -418,7 +421,7 @@ RU_PHRASES = {
        else "Полыней не отмечено, нужно искать чистую воду."),
     "radio.opening_now": lambda d: f"{R.CAPTAIN}, радист. Над нами {R.ice_kind(d['kind'])}, а сеанс связи в "
     f"{d['clock']} ещё не прошёл. Предлагаю остановиться здесь.",
-    "radio.stay": lambda d: f"{R.CAPTAIN}, радист. Донесение передано, " + (f"сеанс связи в {d['clock']}" if d["minutes"] else "идёт сеанс связи")
+    "radio.stay": lambda d: f"{R.CAPTAIN}, радист. " + ("Прослушали, штаб пока ничего нового не сообщил, " if d.get("listened") else "Донесение передано, ") + (f"сеанс связи в {d['clock']}" if d["minutes"] else "идёт сеанс связи")
     + ". Остаёмся в полынье, пока не примем. Доложу, когда можно погружаться.",
     "radio.ice": lambda d: f"{R.CAPTAIN}, радист. Антенны подо льдом, приёма нет. "
     "Нужна чистая вода над нами.",

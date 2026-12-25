@@ -719,9 +719,9 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
         self._stay = i
         return i is not None
 
-    def _stay_said(self) -> bool:
+    def _stay_said(self, listened: bool = False) -> bool:
         """Säg att vi ligger kvar i öppningen till sambandstiden, om den är nära. Ett besked, inget råd: vi gör inget, och kaptenen kan gå
-        ned när han vill. Det är också förvarningen om sambandstiden."""
+        ned när han vill. Det är också förvarningen om sambandstiden. listened: vi gick upp för att lyssna (`listen.py`), inte för en rapport."""
         if not self._stay_start():
             return False
         i = self._stay
@@ -730,7 +730,7 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
             self._stay_told = i
             left = self.windows[i] - self.now
             self.say("radio.stay", {"clock": self.game.clock_str(self.windows[i])[:5], "minutes": max(1, round(left / 60)) if left > 0 else 0,
-                                    "depth": self.dive_depth(LEAVE_DEPTH)})
+                                    "depth": self.dive_depth(LEAVE_DEPTH), **({"listened": True} if listened else {})})
         return True
 
     def _stay_watch(self) -> None:
