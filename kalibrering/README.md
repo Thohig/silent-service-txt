@@ -247,6 +247,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `barents_uppdrag.py` | världens Barents (9.5) | ja (`bot=botkapten`: medbåtarnas kapten); upp genom isen vid platsen i ordern och rapporten därifrån |
 | `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst, nej; det första uppdraget: hur ofta det ges, klaras, och tiden |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
+| `anfall_i_krig.py` | Karibien och Norska havet i krig, hela pass (UT6) | ja, verktyg och starpom i befälet: hur stor del av stabens uppdrag som är anfall, förluster, jakt och luckor |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
 | `kuba_jakt.py` | kuba | ja över 12 frön: upptäckt, sjunkbomber |
 | `sundet.py` | sundet | besättningens verktyg, `--ja`, `--orakel` |
@@ -609,6 +610,11 @@ tid 1 har tio gånger längre luckor i väggtid.
 Målet (median ≤ 5, p95 ≤ 15) nås i alla sex, men den passiva botens p95 steg i fred och kris: ett uppdrag stänger av trafiken mot båten,
 och den som inte går mot fraktfartyget hör inget. Att ge upp fraktfartyget efter 2 h i stället för 3 tog kris från 10,0 till 8,6
 och ändrade inget i fred.
+
+**Anfallen i krig** (UT6, 2026-12-25; `anfall_i_krig.py`, 9 h, frön 1–6, lokalt, före ⇒ efter): anfall 8 av 96 ⇒ 24 av 99 uppdrag, förlorade 1 ⇒ 0 av
+36, tiden som jagad ja 32 ⇒ 30 %, verktyg 45 ⇒ 47 %, starpom 17 ⇒ 18 %, luckor över 30 min 27 ⇒ 28, 13 ⇒ 12 och 39 ⇒ 42 %. Med två uppdrag mellan
+anfallen också före det första (`ATTACK_FIRST = ATTACK_EVERY = 2`) blev det 9 av 56 på 22 spel: ett pass på 9 h rymmer bara två eller tre uppdrag. Botarna
+sänkte inget i något av fallen, så förlusterna för en kapten som skjuter är inte mätta.
 
 Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`, ja-boten, frön 1–8, lokalt):
 

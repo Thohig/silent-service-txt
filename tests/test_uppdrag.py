@@ -519,3 +519,57 @@ def test_saved_and_continued():
             g.tick()
         out.append((got, repr(g.scenario.theatre.assignment(g.boat).task)))
     assert out[0] == out[1]
+
+
+# ------------------------------------------------------------------ anfallen i krig (UT6)
+def _pick_in_turn(sea, games, th, n, step_s=SETUP_EVERY_S):
+    """Stabens `n` nästa val åt den första båten, vart och ett avgjort före nästa. Slagen, med den första ordern först."""
+    w, b = sea.world, games[0].boat
+    a = th.assignment(b)
+    kinds = [a.task.kind]
+    for _ in range(n):
+        for t in th.tasks:                  # det förra är över
+            t.result = t.result or "borta"
+        a.task = None
+        w.time += step_s
+        t = th._pick(w, b, a)
+        assert t is not None
+        th._give(a, t)
+        kinds.append(t.kind)
+    return kinds
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("key", ["karibien", "norska"])
+def test_attacks_come_in_turn_in_war(key):
+    """Ungefär vart fjärde uppdrag är ett anfall, aldrig det första och aldrig två i rad."""
+    attacks = given = 0
+    for seed in (1, 2, 3, 4):
+        kinds = _pick_in_turn(*_sea(key, seed=seed, phase=WAR), 8)
+        assert kinds[0] != "anfall" and not any(p == q == "anfall" for p, q in zip(kinds, kinds[1:])), kinds
+        assert "anfall" in kinds[:4], kinds
+        attacks, given = attacks + kinds.count("anfall"), given + len(kinds)
+    assert 0.18 <= attacks / given <= 0.35, (attacks, given)
+
+
+@pytest.mark.parametrize("key", ["clyde", "nord3"])
+def test_no_convoy_where_there_is_none(key):
+    sea, games, th = _sea(key, phase=WAR)
+    a = th.assignment(games[0].boat)
+    a.given = [t.n for t in th.tasks][:1] * 3
+    assert th._attack_task(sea.world, games[0].boat, a) is None
+    assert "anfall" not in _pick_in_turn(sea, games, th, 3)
+
+
+def test_no_attack_in_turn_without_torpedoes_or_for_a_staff_boat(monkeypatch):
+    sea, games, th = _sea(phase=WAR)
+    w, b = sea.world, games[0].boat
+    a = th.assignment(b)
+    th.setup_t.clear()
+    with monkeypatch.context() as m:
+        m.setattr(type(th), "_spent", lambda self, boat: True)
+        assert th._attack_task(w, b, a) is None
+    w.mission["staff_boats"] = [b.id]
+    assert th._attack_task(w, b, a) is None
+    w.mission["staff_boats"] = []
+    assert th._attack_task(w, b, a).kind == "anfall"
