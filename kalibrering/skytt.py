@@ -477,7 +477,7 @@ def run_sea(job) -> dict:
         out = (g.world.boat_outcome(g.boat.id) or g.world.outcome or {}).get("outcome") or "pågår"
         larm = _larm(oracle.larm)
         write({"utfall": out, "minuter": (g.now - t0) // 60, "larm": larm})
-    return {**base, "out": out, "mins": (g.now - t0) // 60, "larm": larm}
+    return {**base, "out": out, "mins": (g.now - t0) // 60, "larm": larm, "mått": oracle.measure}
 
 
 def offer(g: Game, kind: str):
@@ -536,7 +536,8 @@ def run_pair(job) -> dict:
         row[name] = bool(x.boat.sunk)
         row["mins"] += (x.now - t0) // 60
         if name == "med":
-            row["larm"] = _larm(oracle.larm)
+            row["larm"], row["mått"] = _larm(oracle.larm), oracle.measure
+            row["mins_med"] = (x.now - t0) // 60
     row["out"] = f"med {'sänkt' if row['med'] else 'kvar'}, utan {'sänkt' if row['utan'] else 'kvar'}"
     return row
 
@@ -604,6 +605,22 @@ def _job(j) -> dict:
                 "larm": _larm([("undantag", "00:00:00", lines[-1], lines[-12:])])}
 
 
+def measures(rows: list[dict]) -> None:
+    """Måtten bredvid larmen (`HavsOrakel.measure`), skede och bot för sig: samma frön före och efter en ändring av råden går att jämföra."""
+    by = defaultdict(list)
+    for r in rows:
+        if "mått" in r:
+            by[" ".join(r["key"].split()[1:]) if "med" not in r else "uppdrag"].append(r)
+    if by:
+        print("\n## måtten: spel, förlorade, jagad andel av tiden, råd per timme, uppdragsråd, undandragna av jakten, klara uppgifter, vraket medan jagad")
+    for key, rs in sorted(by.items()):
+        m = {k: sum(r["mått"][k] for r in rs) for k in rs[0]["mått"]}
+        hours = sum(r.get("mins_med", r["mins"]) for r in rs) / 60 or 1
+        lost = sum(r["med"] if "med" in r else r["out"] in ("lost", "sunk", "grounded", "crushed") for r in rs)
+        print(f"   {key:14} {len(rs):4} {lost:4} {m['jagad'] / hours / 36:6.1f} % {m['råd'] / hours:6.1f} {m['uppdragsråd']:6} {m['undandragna']:4} "
+              f"{m['klara']:4} {m['vrak_jagad']:4}".replace(".", ","))
+
+
 def sea_report(rows: list[dict]) -> int:
     """Sammanfattningen; svarar antalet nya larm (de kända fynden, `KNOWN`, står för sig)."""
     old = Counter(why for r in rows for a in r["larm"] if (why := known(a)))
@@ -614,6 +631,7 @@ def sea_report(rows: list[dict]) -> int:
         print("\n## råden som krockar, par för par")
         for pair, n in crossed.most_common(15):
             print(f"   {n:4} {pair}")
+    measures(rows)
     if old:
         print("\n## kända fynd (`KNOWN`)")
         for why, n in old.most_common():

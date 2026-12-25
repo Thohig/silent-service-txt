@@ -295,7 +295,7 @@ def test_a_danger_may_turn_a_lower_advice_and_a_told_reason_is_a_reason():
         g.world.time += 700
         o.tick()
         _advise(g, o, "nav.suggest.fix", "periskopdjup")
-        o.followed["djup"] = (*o.followed["djup"][:4], 4)
+        o.followed["djup"] = (*o.followed["djup"][:4], 4, o.followed["djup"][5])
         g.world.time += 240
         o.tick()
         data = {"order": "djup 120", "made_t": g.now, "layer": 60, "depth": 120}
@@ -411,3 +411,71 @@ def test_the_way_home_is_played_and_only_in_the_seas():
     g.world.time += skytt.HOME_S
     keep()
     assert g.world.epoch.phase == "avtal" and g.scenario.theatre.world_ending
+
+
+# --- utläggning 12: larmen som var oraklets fel -------------------------------------------------------
+def test_the_captains_own_words_after_did_you_mean_are_not_the_crews_advice():
+    """"Menade ni djup 30?" ja: hans egen order, inte navigatörens "ytläge" från nyss (nord3 stavfel frö 1)."""
+    for asked in (False, True):
+        g, o = _sea()
+        g.command("djup 100")
+        g.world.time += 700
+        o.tick()
+        _advise(g, o, "sonar.suggest.layer", "djup 30", yes=False)
+        g.world.time += 100
+        o.tick()
+        if asked:
+            _deliver(g, "order.did_you_mean", {"order": "djup 30", "text": "djup 3o"}, kind="suggest")
+        g.suggestion = ("djup 30", "", g.now)
+        g.command("ja")
+        o.tick()
+        g.world.time += 30
+        _advise(g, o, "radio.suggest.task_report", "djup 100", yes=False)
+        assert ("råd_vänds" in _kinds(o)) is not asked
+
+
+def test_a_reason_between_the_advice_and_the_captains_yes_counts():
+    """Laddningarna föll två sekunder före hans ja till grundrådet: rådet undan dem har ett skäl (fyrar krig frö 24)."""
+    for between in (False, True):
+        g, o = _sea()
+        g.command("djup 100")
+        g.world.time += 700
+        o.tick()
+        _advise(g, o, "sonar.suggest.layer", "djup 60", yes=False)
+        if between:
+            g.world.time += 10
+            o.reason_t = g.now
+        g.world.time += 10
+        o.tick()
+        g.suggestion = ("djup 60", "", g.now)
+        g.command("ja")
+        o.tick()
+        g.world.time += 5
+        _advise(g, o, "radio.suggest.task_report", "djup 100", yes=False)
+        assert ("råd_vänds" in _kinds(o)) is not between
+
+
+def test_the_low_speed_is_not_left_behind_while_a_threat_is_heard(monkeypatch):
+    """Fyra knop nära ett örlogsfartyg vi hör har ett skäl (karibien kris stavfel frö 2)."""
+    for near in (False, True):
+        g, o = _game()
+        monkeypatch.setattr(g.knowledge, "threat_held", lambda n=near: n)
+        st = g.boat.state
+        st.depth = st.ordered_depth = 60.0
+        st.order_speed(10)
+        _deliver(g, "sonar.suggest.clear_baffles", {"minutes": 11, "course": 65, "speed": 4, "order": "kurs 065, fart 4"}, kind="suggest", role="sonar")
+        st.order_speed(4)
+        for _ in range(SLOW_S // 60 + 3):
+            g.world.time += 60 - g.now % 60
+            o.tick()
+        assert ("låg_fart_kvar" in _kinds(o)) is not near
+
+
+def test_the_cavitation_after_the_captains_own_way_up_and_the_next_steps_are_planned():
+    _, o = _sea()
+    assert not o._planned("fart", "off.suggest.shake", "eng.suggest.cavitation")
+    o.own_up_t = o.g.now
+    assert o._planned("fart", "off.suggest.shake", "eng.suggest.cavitation")
+    for axis, first, then in (("djup", "off.suggest.shake", "passage.suggest.ridge"), ("fart", "nav.suggest.land_astern", "nav.suggest.way"),
+                              ("djup", "nav.suggest.up", "nav.suggest.task_dive"), ("djup", "off.suggest.shake", "off.suggest.shake")):
+        assert o._planned(axis, first, then) and not o._planned(axis, then, "sonar.suggest.slow")

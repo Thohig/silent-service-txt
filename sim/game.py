@@ -495,6 +495,7 @@ class Game:
             self.suggestion_by = r.speaker
             self.suggestion_alarm = r.alarm
             self.suggestion_advice = _advice(r)
+            self._note_lately(r)
             r.data.pop("advice", None)          # nivån är besättningens, inte rapportens
             self.last_suggestion_t = self.now
             self.suggested_at[r.data["order"]] = self.now
@@ -588,7 +589,19 @@ class Game:
         depth = self.boat.state.ordered_depth
         return advice.danger(level, parts, depth, self.concerns(), follows, self.now, deadline, mark) or \
             advice.steady(level, parts, self.followed, self.concerns(), self.now, follows, deadline) or \
-            advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved(), about)
+            advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved(), about) or \
+            advice.apart(level, parts, self.lately, self.concerns(), self.now, follows, deadline, mark)
+
+    lately: tuple[Followed, ...] = ()       # råden som nyss gavs, i världen (regel g; i klassen: ett hav sparat före 2026-12-25 har dem inte)
+
+    def _note_lately(self, r: Report) -> None:
+        """Rådet når kaptenen: ett råd åt ett annat håll väntar en stund (`advice.apart`)."""
+        a = _advice(r)
+        if self.world.epoch is None or a is None or a["level"] in (Level.ORDER, Level.LESSON):
+            return
+        new = advice.settings(self._parts(r.data["order"]))
+        self.lately = (*(f for f in self.lately if f.axis not in new and self.now - f.t < advice.APART_S),
+                       *(Followed(axis, v, self.now, Level(a["level"]), a["mark"]) for axis, v in new.items()))
 
     def _drives_now(self) -> tuple[int, ...]:
         return tuple(t for t in self.drives if self.now - t < advice.DRIVEN_MAX_S)

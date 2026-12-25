@@ -296,7 +296,7 @@ class FreighterMixin:
         r, b = distance(ex, ey, x, y), bearing_to(ex, ey, x, y)
         way = self._freight_way(place)
         data = {"range": r, "bearing": b, **({"designation": d} if d else {})}
-        if way is not None and not (way[1] > APPROACH_KN[1] and self.game.danger_now() is not None):    # ikapp det i hög fart: inte under en fara
+        if way is not None and not (way[1] > APPROACH_KN[1] and self.game.danger_now() is not None) and not self._sonar_listens():    # ikapp i hög fart: inte under en fara
             turbine = "" if way[1] <= APPROACH_KN[0] or self.own.sys.propulsion == "turbine" else "turbin, "
             if self.suggest("freight_course", "off.suggest.freight_course", {**data, "course": way[0], "speed": way[1]},
                             order=f"kurs {way[0]:03d}, {turbine}fart {way[1]}", cooldown=COURSE_EVERY_S,
@@ -316,6 +316,11 @@ class FreighterMixin:
                 self.now - self._periscope().last_look_t >= LOOK_EVERY_S:
             self.suggest("freight_look", "off.suggest.freight_look", data,
                          order=f"periskop {d}" if d else "periskop", cooldown=LOOK_EVERY_S, level=Level.MISSION)
+
+    def _sonar_listens(self) -> bool:
+        """Lyssnar sonar akterut på kaptenens ja? Det tar ett par minuter, och sonar tar oss själv tillbaka till kursen: rådet om samma kurs
+        kom en halv minut in i lyssningen."""
+        return self._sonar().listening_astern() and any(f.axis == "course" and f.mark.startswith("sonar.suggest.clear_baffles") for f in self.game.followed)
 
     def _freight_ship_near(self) -> bool:
         return self.game.knowledge.threat_held() and self._escort_close() is not None

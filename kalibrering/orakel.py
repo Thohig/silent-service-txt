@@ -220,6 +220,8 @@ class Orakel:
                 (self.slow_since is not None or self._slowed_by_advice(o)):
             # bara en låg fart som besättningen föreslog (i Kuba går vi 3 kn från start), inte kaptenens egen
             self.slow_since = self.slow_since if self.slow_since is not None else g.now
+            if g.knowledge.threat_held():
+                self.slow_rest += 60        # ett hot hörs: den tysta farten har ett skäl (sonar väntar också med farten tillbaka)
             slow = g.now - self.slow_since - self.slow_rest
             if slow >= SLOW_S:
                 self.flag("låg_fart_kvar", f"fart {o.ordered_speed:.0f} beordrad i "
@@ -241,6 +243,7 @@ AXIS_STEP = {"kurs": 60.0, "fart": 3.0, "djup": 20.0}     # mindre ändringar ä
 STILL_KN, STILL_S, STILL_DEPTH_M = 0.3, 600, 25.0
 TURNED_S = 600                  # ett följt råd som vänds inom så lång tid
 SAME_N, SAME_S = 3, 3600        # samma råd fler gånger än så på en timme
+WITHDRAWN_S = 120                # ett uppdragsråd som dras undan så snart: jakten hade bara gjort ett uppehåll
 APART_S = 60                    # två råd åt var sitt håll
 DISAGREE_S = 300
 ENTRY_NM, ENTRY_S = 6.0, 300
@@ -280,6 +283,11 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("fart", "nav.suggest.exit", "radio.cable.fast"),                           # också på väg hem: flytkabeln tål inte farten
     ("djup", "radio.", "nav.suggest.resume"), ("djup", "radio.suggest.leave", "nav.suggest.up"),
     ("fart", "eng.suggest.cavitation", "eng.suggest.sprint"),                   # djupare kaviterar vi inte i den farten
+    ("djup", "", "passage.suggest.ridge"),                                      # ryggen i passet är botten, den också
+    ("djup", "off.suggest.shake", "off.suggest.shake"),                         # de fick oss igen på det nya djupet: undan i steg
+    ("fart", "nav.suggest.land_astern", "nav.suggest.way"),                     # stopp i backen, sedan framåt igen
+    ("fart", "nav.suggest.ice_closing", "nav.suggest.resume"), ("djup", "nav.suggest.bumped", "nav.suggest.up"),    # isen: vidare, och nästa öppning
+    ("djup", "nav.suggest.up", "nav.suggest.task_dive"),                        # klara uppe (spelet väntar med rådet medan fixen tas)
 )
 # råden som svarar på en fara (`fara_utan_råd`): undan, ned, tyst eller skenmål. Alla andra råd räknas inte
 ANSWERS = ("sonar.suggest.depth_change", "sonar.suggest.evade", "sonar.suggest.spoil", "sonar.suggest.layer", "off.suggest.evade",
@@ -322,6 +330,10 @@ class HavsOrakel(Orakel):
         self.accepted: dict[tuple[str, str], int] = {}
         self.pending: tuple[str, str] | None = None
         self.pending_level = NO_LEVEL
+        self.pending_t = self.own_up_t = -10**9     # när det rådet gavs, och kaptenens egen order uppåt
+        # måtten bredvid larmen: sekunder jagad, råd, uppdragsråd (nivå 3–5), de som drogs undan när jakten började, klara uppgifter, vraket medan de har oss
+        self.measure = dict.fromkeys(("jagad", "råd", "uppdragsråd", "undandragna", "klara", "vrak_jagad"), 0)
+        self.task_advice_t = -10**9
         self.ids: set[str] = set()
         self.crew_done: tuple[int, int] | None = None       # (uppdragets nummer, tiden) när besättningen sagt klart
         self.staff_done: tuple[int, int, frozenset] | None = None
@@ -404,15 +416,29 @@ class HavsOrakel(Orakel):
                 self.crew_done = (a.n, g.now)
         if r.type == "reactor.scram":           # en ny tryckvåg stoppade den igen: omstarten är ett nytt råd, inte samma
             self.same = {k: ts for k, ts in self.same.items() if k[0] != "eng.suggest.restart"}
+        self._count(r)
         order = r.data.get("order") if r.kind == "suggest" else None
         if order and r.type != "order.did_you_mean":
             self._advice(r, order)
+        elif order:                             # "Menade ni …?": svarar han ja är det hans egen order, inte det förra rådet
+            self.pending = None
+
+    def _count(self, r) -> None:
+        m, g = self.measure, self.g
+        if r.kind == "suggest" and r.data.get("order") and r.type != "order.did_you_mean":
+            m["råd"] += 1
+            self.task_advice_t = g.now if 3 <= self._level(r) <= 5 else -10**9
+            m["uppdragsråd"] += self.task_advice_t == g.now
+            m["vrak_jagad"] += r.type.startswith("nav.suggest.wreck") and g.knowledge.hunted(g.now)
+        elif r.type == "order.suggestion_dropped" and g.knowledge.hunted(g.now) and g.now - self.task_advice_t <= WITHDRAWN_S:
+            m["undandragna"] += 1
+        m["klara"] += r.type in ("radio.task_done", "radio.post_done")
 
     def _advice(self, r, order: str) -> None:
         g, key = self.g, (r.type, order)
         if r.type.startswith(ANSWERS):
             self.answered_t = g.now
-        self.pending, self.pending_level = key, self._level(r)
+        self.pending, self.pending_level, self.pending_t = key, self._level(r), g.now
         self._possible(r, order)
         # samma råd igen fast kaptenen sagt ja till det förra
         ts = [t for t in self.same.get(key, []) if g.now - t <= SAME_S] + [g.now]
@@ -425,11 +451,11 @@ class HavsOrakel(Orakel):
         for axis, (old, new) in self._moves(order).items():
             way = self._way(axis, old, new)
             if (f := self.followed.get(axis)) is not None and way:
-                t, before, after, typ, level = f
+                t, before, after, typ, level, given = f
                 first = self._way(axis, before, after)
                 back = self._way(axis, after, new)
-                if made - t < TURNED_S and first * back < 0 and self.reason_t <= t and not self._planned(axis, typ, r.type) \
-                        and not self._back_again(axis, new) and not self._saves(r, level) and not (r.data.get("change") or {}).get("why"):
+                if made - t < TURNED_S and first * back < 0 and self.reason_t <= given and not self._planned(axis, typ, r.type) \
+                        and not (r.type == "nav.suggest.lead" and r.data.get("outside")) and not self._back_again(axis, new) and not self._saves(r, level) and not (r.data.get("change") or {}).get("why"):
                     self.flag("råd_vänds", f"{typ} ({axis} {_val(before)} ⇒ {_val(after)}), {(made - t) // 60} min senare {r.type} "
                               f"'{order}'", once_key=f"{typ}>{r.type}")
             if (p := self.advice.get(axis)) is not None and way and p[2] != r.type:
@@ -463,6 +489,8 @@ class HavsOrakel(Orakel):
             t, before, after, *_ = self.followed["djup"]
             if self.g.now - t <= TURNED_S and after < before:
                 return True
+        if then == "eng.suggest.cavitation" and self.g.now - self.own_up_t <= TURNED_S:         # … eller på kaptenens egen order
+            return True
         return any(a == axis and first.startswith(f) and then.startswith(t) for a, f, t in PLANNED)
 
     def _possible(self, r, order: str) -> None:
@@ -511,8 +539,10 @@ class HavsOrakel(Orakel):
             new = -new if getattr(e.order, "astern", False) else new
         if followed and self.pending is not None:
             if self._way(name, self.prev.get(name), new):
-                self.followed[name] = (g.now, self.prev.get(name), new, self.pending[0], self.pending_level)
+                self.followed[name] = (g.now, self.prev.get(name), new, self.pending[0], self.pending_level, self.pending_t)
         else:
+            if name == "djup" and self.prev.get(name) is not None and new < self.prev[name]:
+                self.own_up_t = g.now
             self.followed.pop(name, None)           # kaptenens egen order: ett nytt läge
             self.advice.pop(name, None)
 
@@ -521,6 +551,7 @@ class HavsOrakel(Orakel):
         super().tick()
         g, b = self.g, self.g.boat
         now, o = g.now, b.state
+        self.measure["jagad"] += g.knowledge.hunted(now)
         if self.escape is None:
             self.escape = (o.ordered_depth, o.ordered_speed)
         self.prev = {"kurs": o.ordered_course, "fart": o.ordered_speed, "djup": o.ordered_depth, "drivning": b.sys.propulsion}

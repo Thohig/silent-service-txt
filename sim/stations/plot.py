@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import math
 
-from ..advice import Level, MastRisk, hearing
+from ..advice import DECLINED_S, Level, MastRisk, hearing
 from ..chart import LAYER_MARK, LAYER_TRACK, Mark, Ray, Ring
 from ..events import (ContactDetected, ContactLost, ConvoyAssessed, EventSighted, OwnActionLogged, OwnSoundMade,
                       ReportDelivered, SoundHeard)
@@ -34,6 +34,7 @@ LOOK_TURN_MIN_DEG = 20.0        # periskopets kurs så här långt från lösnin
 LOOK_TURN_SIGMAS = 3.0
 SUGGEST_COOLDOWN = 420
 SHIP_NEAR_NM = 6.0          # ett örlogsfartyg så nära: fixen och det andra som kan vänta väntar (`mast_risks`)
+LEG_SAME_DEG, LEG_SAME_S, LEG_SAME_N = 10.0, 3600, 3     # i världen: samma ben igen, för vilken kontakt som helst (`_leg_worn`)
 LEG_GAP_S = 300                 # ett benförslag (för vilken kontakt som helst) högst så här ofta
 LAND_FIRST_S = 300          # så länge efter navigatörens råd om en gir undan land ber plottet inte om ett ben
 SUGGEST_MIN_LEG_S = 300         # rak kurs så här länge innan nytt förslag
@@ -123,6 +124,7 @@ def solution_data(sol: Solution) -> dict:
 
 class PlotTeam(Station):
     role = Role.PLOT
+    _legs_given: tuple = ()         # benen som föreslagits i världen: (när, kursen, vår beordrade då); klassvärde för äldre sparfiler
     _ours_said: tuple = ()          # kontakterna plottet sagt kan vara en av våra båtar
     HELP_GROUP = "spaning"
     COMMANDS = [
@@ -614,7 +616,7 @@ class PlotTeam(Station):
                   and self.now - self._last_suggest.get(tr.designation, -10**9) >= SUGGEST_COOLDOWN
                   and self.now - self._last_leg_t >= self._leg_gap()):
                 course = self._suggest_course(sol, tr)
-                if course is None:
+                if course is None or self._leg_worn(course):
                     self._last_suggest[tr.designation] = self.now
                     continue
                 if self.suggest(f"turn{tr.designation}", "plot.suggest",
@@ -746,6 +748,15 @@ class PlotTeam(Station):
         """Ett benförslag har getts (också på vakthavandes initiativ): nästa först efter LEG_GAP_S."""
         if e.report.type == "plot.suggest":
             self._last_leg_t = e.t
+            if self.in_world and (c := e.report.data.get("course")) is not None:
+                self._legs_given = (*(leg for leg in self._legs_given if e.t - leg[0] < LEG_SAME_S), (e.t, float(c), self.own.state.ordered_course))
+
+    def _leg_worn(self, course: float) -> bool:
+        """I världen: gick kaptenen inte med på samma kurs nyss, för vilken kontakt som helst, eller har benet redan gåtts `LEG_SAME_N` gånger på
+        en timme? Nejet gällde kontakten, och "kurs 165" kom igen för nästa, fyra gånger på en kvart."""
+        same = [(t, had) for t, c, had in self._legs_given if self.now - t < LEG_SAME_S and abs(angle_diff(c, course)) <= LEG_SAME_DEG]
+        return len(same) >= LEG_SAME_N or any(
+            self.now - t < DECLINED_S and abs(angle_diff(had, self.own.state.ordered_course)) <= LEG_SAME_DEG for t, had in same)
 
     def _plots_friends(self) -> bool:
         """Vill vi ha en lösning på en av våra egna? Lyssningsövningen, och övningsduellen (9.6)."""
@@ -771,7 +782,7 @@ class PlotTeam(Station):
             if self._leg_blocked(tr):
                 continue
             course = self._suggest_course(sol, tr)
-            if course is None:
+            if course is None or self._leg_worn(course):
                 continue
             out.append(Proposal(3, f"idle_turn{tr.designation}", "plot.suggest",
                                 f"kurs {round(course) % 360:03d}",

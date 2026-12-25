@@ -277,7 +277,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         wp = self.game.knowledge.waypoints.get(name)
         if wp is None:
             return
-        if self.fix_first():        # kursrådet trängde undan fixen, och båten låg kvar uppe utan den
+        if self.fix_first() or self.in_world and "fix" in self.tasks:       # kursrådet trängde undan fixen, och båten låg kvar uppe utan den
             self._task_name = name
             self.later("_task_course_again", TASK_AGAIN_S)
             return

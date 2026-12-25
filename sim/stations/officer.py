@@ -820,7 +820,8 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
                          needed=True)
             self._say_waits("photo")
         elif st.depth <= PERISCOPE_DEPTH + 0.5 and self._periscope().mode is None and \
-                self.now - self._periscope().last_look_t >= PHOTO_LOOK_S:
+                self.now - self._periscope().last_look_t >= PHOTO_LOOK_S and \
+                not (self.world.epoch is not None and self._too_thick(r)):      # i världen: titten räcker inte fram ännu
             self.suggest("photo_look", "off.suggest.photo_look", d, order="periskop", cooldown=300, level=Level.MISSION)
 
     def _say_waits(self, what: str, why: str | None = None) -> None:

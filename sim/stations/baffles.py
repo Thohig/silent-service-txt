@@ -294,6 +294,8 @@ class BafflesMixin:
         new = [t for d, t in k.tracks.items() if d not in self._clear_known]
         self._clear_new = any(not (t.benign or t.friendly) for t in new)
         if self._clear_new or k.hunted(self.now):
+            if self.in_world and old_kn > CLEAR_KN and round(st.ordered_speed) == CLEAR_KN:
+                self._back_asked = (self.now, old_kn)       # farten: sonar påminner när det är lugnt, annars blev båten kvar i 4 knop
             # något nytt som kan vara ett hot (inte handel eller övningsfartyget): kaptenen beslutar
             return                                      # sonar har redan sagt vad den hört
         self._clear_empty += 1
@@ -308,6 +310,8 @@ class BafflesMixin:
         step = self.game.step()
         if back is not None and step is not None and step.breaks(self.game._parts(f"kurs {back:03d}"), st.ordered_depth):
             back = None             # bort från platsen i ordern: bara farten igen, navigatören har vägen dit
+        if back is not None and self.in_world and nav is not None and nav.turn_asked_t() > self._clear_asked_t:
+            back = None             # navigatören bad om en gir från kanten eller landet medan vi lyssnade: den gamla kursen gäller inte
         kn = self._back_speed(old_kn)
         if back is None:
             # ingen kurs nära den gamla går: tillbaka till farten, navigatören tar kursen
