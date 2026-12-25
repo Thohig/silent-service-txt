@@ -332,6 +332,8 @@ per hav, skede och frö blev en version röd mot sig själv i upp till 29 % av f
 | `utl12-raden-m-efter` | 384 | 1, 2, 3, 4 | 0, 0, 0, 0 % |
 | `utl12-raden-lang` | 96 | 1, 3 | 0, 5 % |
 | `utl12-raden-vrak` | 96 | 1, 3 | 0, 5 % |
+| utläggning 13:s bas (`52d55c1`), frön 1–8 | 368 | 1, 2, 3, 4 | 0, 0, 0, 0 % |
+| övergångarna, alla uppdrag, frön 1–6 | 510 | 1, 2, 3 | 3, 0, 0 % |
 
 `jamforelse.py falska <fil>` räknar om det. Gränserna: ett nytt slag i 5 lägen, en ny fara i 3, tydligt fler med p < 0,01 (faran 0,05), och
 fler spel med p < 0,002 för felet som bara finns i ett hav. Larm som aldrig kom i någon av mätningarna (undantag, sanningens id:n, reglerna
