@@ -65,6 +65,7 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
     news_heard: str = ""            # Moskvas inslag vi senast hörde i världen (E3), och när antennen kom upp
     news_wait: int | None = None
     _reply_t: int | None = None     # när staben svarar på begäran om ett uppdrag (9.2)
+    _posts_noted = False            # antecknar radion när posten är klar (`_note_post`)? False: en sparfil från före det (`_note_old_post`)
     _post_s = 0                     # så länge vi bevakat posten, enligt besticket (9.2)
     # stympad text ⇒ den hela, som den lät då (klockslagen ändras medan den väntar): för engelskan (`en._stympat`)
     _garbled_whole: dict[str, str] = {}
@@ -147,6 +148,7 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         self._cable_said: set[int] = set()
         self._cable_fast: set[int] = set()
         self._garbled: set[int] = set()
+        self._posts_noted = True
 
 
     def attach(self, bus) -> None:
@@ -318,6 +320,9 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         """Bevakningen (9.2) är gjord när vi legat på posten i en timme eller rapporterat därifrån: då är ordern att patrullera,
         och navigatören slutar föreslå kursen dit. Staben ger nästa uppdrag vid sambandstillfället."""
         k = self.game.knowledge
+        if not self._posts_noted:
+            self._posts_noted = True
+            self._note_old_post()
         task = next((t for t in ("frakt", "linjen") if t in k.order_tasks), None)
         if task is not None and self.now % POST_STEP_S == 0 and self._wanted_sent():
             self.say("radio.task_done", {"task": task, "clock": self._next_window_clock()})
@@ -350,9 +355,23 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
             self.say("radio.post_done", {"sent": sent, "clock": self._next_window_clock()})
             self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "posten"))
 
-    def _note_post(self, task: str, sent: bool) -> None:
+    def _note_post(self, task: str, sent: bool, t: int | None = None) -> None:
         """Platsen i ordern är avklarad, som vi räknar: staben avgör uppdraget på det (`uppdrag.post_done`), aldrig på ett eget mått."""
-        self.world.mission.setdefault("posts_done", []).append({"boat": self.own.id, "t": self.now, "task": task, "sent": sent})
+        self.world.mission.setdefault("posts_done", []).append(
+            {"boat": self.own.id, "t": self.now if t is None else t, "task": task, "sent": sent})
+
+    def _note_old_post(self) -> None:
+        """Sparfilen är från före `posts_done`, då staben räknade själv: hade vi redan sagt att platsen är avklarad får staben veta det nu,
+        annars väntade den på ett besked som aldrig kom, och uppdraget blev missat. Tiden är när vi sade det: en senare order rörs inte."""
+        k, heard = self.game.knowledge, self.__dict__.get("_post_order_t")     # utan fältet har vi aldrig haft en post
+        if k.order_tasks != frozenset({"patrull"}):
+            return
+        said, wp = k.order_tasks_t, k.waypoints.get(k.task_place)
+        if any(r.kind == "full" and said - 2 * POST_STEP_S <= r.t <= said and self._decoy_at(r.position) for r in self.sent):
+            self._note_post("avledning", True, said)
+        if heard is not None and heard < said:
+            self._note_post("bevakning", wp is not None and any(
+                r.contacts and heard <= r.t <= said and distance(*r.position[:2], *wp.at(self.now)) <= POST_NEAR_NM for r in self.sent), said)
 
     def _status_data(self) -> dict:
         """Radions läge: ett sambandstillfälle som pågår och inte är avklarat, annars nästa som inte

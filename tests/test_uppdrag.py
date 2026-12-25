@@ -300,6 +300,50 @@ def test_the_staff_and_the_crew_agree_on_the_post():
     assert a.done[-1]["result"] == "genomförd"
 
 
+def test_a_post_done_before_the_crews_word_was_kept_is_not_missed():
+    """En sparfil från utläggning 11: besättningen har sagt att posten är klar, staben räknade själv och var inte framme. Efter
+    uppdateringen väntar staben på besättningens ord, som måste läggas till ur det som redan sagts."""
+    import json
+    from sim.state import load, save
+    from sim.uppdrag import POST_MAX_S
+    for finished in (True, False):
+        sea, games, th = _sea("clyde")
+        w, g, b = sea.world, games[0], games[0].boat
+        _run(games, sea, 20)
+        a, t = _own(th, w, b, POST)
+        radio = g.station(RadioStation)
+        for m in th.deliver(w, b):
+            radio.relayed(m)
+        _run(games, sea, 20)
+        nav = radio._nav()
+        if finished:
+            radio._post_s = POST_S - 10
+            nav.est_x, nav.est_y = t.at
+            for _ in range(20):
+                radio._post_watch()
+                w.time += 1
+                if g.knowledge.order_tasks == frozenset({"patrull"}):
+                    break
+            assert g.knowledge.order_tasks == frozenset({"patrull"})
+        assert a.task is t
+        w.mission.pop("posts_done", None)               # så skrev utläggning 11
+        old = json.loads(json.dumps(save({"games": games, "sea": sea})))
+        for o in old["objects"]:
+            if o["c"] == "sim.stations.radio.station:RadioStation":
+                o["s"].pop("_posts_noted", None)
+        back = load(old)
+        sea, g = back["sea"], back["games"][0]
+        th, w = g.scenario.theatre, sea.world
+        a = th.assignment(g.boat)
+        assert a.task is not None and a.task.kind == POST
+        _run(back["games"], sea, 30)
+        if finished:
+            assert a.done[-1]["result"] == "genomförd"
+            assert len(w.mission["posts_done"]) == 1
+        else:
+            assert a.task is not None and not w.mission.get("posts_done") and a.told_t + POST_MAX_S > w.time
+
+
 def test_follow_is_done_by_a_report_on_that_ship():
     sea, games, th = _sea("clyde")
     w, b = sea.world, games[0].boat
