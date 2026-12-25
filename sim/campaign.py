@@ -753,15 +753,16 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             if not b.sunk:
                 a = self.assignment(b)
                 a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind in ("dag", *LAGEN))]
-                a.queue.append(CrisisNews(phase, text=text))
+                a.queue.insert(0 if phase == WAR else len(a.queue), CrisisNews(phase, text=text))       # kriget läses först
                 if phase == AGREEMENT:
                     self._world_ends(a)
 
     # ------------------------------------------------------------------ krisen dag för dag (E3, `krisdagar.py`)
-    def crisis_day(self, world: World, floor: float, text: str | None) -> None:
+    def crisis_day(self, world: World, floor: float | None, text: str | None) -> None:
         """En av krisens dagar: beredskapen, och telegrammet i kön till alla båtar. Bara den nyaste dagens står där, och den säger
-        det om beredskapen (ingen `Notice` till)."""
-        self._raise_notice(self.readiness.raise_floor(world.time, floor))
+        det om beredskapen (ingen `Notice` till). `floor` None: läget hårdnar (UT7), men fiendens beredskap är dagens."""
+        if floor is not None:
+            self._raise_notice(self.readiness.raise_floor(world.time, floor))
         for b in world.all_boats:
             if text is not None and not b.sunk:
                 a = self.assignment(b)
@@ -773,15 +774,15 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         self.readiness.calm(world.time)
         self.world_ending = True
 
-    def urgent(self, world: World, boat) -> list[RadioMessage]:
-        """Vändpunkten, kriget eller överenskommelsen, att en övning är slut (ÖT) och det gemensamma uppdragets order och rapporter (KM2) sänds genast på långvåg till alla båtar i havet i samma stund
+    def urgent(self, world: World, boat, reach: bool = True) -> list[RadioMessage]:
+        """Vändpunkten, kriget (`reach`: när antennen eller flytkabeln når upp, annars väntar det på nästa sambandstid, UT7) eller överenskommelsen, att en övning är slut (ÖT) och det gemensamma uppdragets order och rapporter (KM2) sänds genast på långvåg till alla båtar i havet i samma stund
         (`stations/passage.py`), med hemkallelsen om den hör till; resten av kön väntar på sambandstillfället."""
         a = self.assignment(boat)
         if a.hurry:
             a.hurry = False
             return self.deliver(world, boat)
         p = self._pair_of(boat.id)
-        turned = [i for i in a.queue if isinstance(i, CrisisNews) and i.kind in (WAR, AGREEMENT)
+        turned = [i for i in a.queue if isinstance(i, CrisisNews) and (i.kind == AGREEMENT or i.kind == WAR and reach)
                   or isinstance(i, (TaskReply, FollowWord, ConfirmAsk)) and i.urgent
                   or isinstance(i, FriendReport) and p is not None and p.state == "pågår" and i.boat_id == p.mate(boat.id)]
         if not turned:

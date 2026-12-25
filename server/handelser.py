@@ -418,5 +418,5 @@ class Watch:
         for name in crisis[self._crisis:]:
             step = next((s for s in reversed(world.epoch.steps) if s["phase"] == name), None) if world.epoch else None
             who = [self._tipped(b) for b in step["boats"]] if step else []
-            log.write("kris", omrade=self.area.key, hav=hav, steg=name, tippad=who or None)
+            log.write("kris", omrade=self.area.key, hav=hav, steg=name, tippad=who or None, orsak=(step or {}).get("why"))
         self._crisis = len(crisis)

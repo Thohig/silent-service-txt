@@ -72,10 +72,10 @@ def pass_scenario(world: World, scenario: Scenario) -> Scenario:
 
 
 def pass_room(rng: random.Random, adef: AreaDef, boats: int = BOATS, led: bool = False,
-              state: dict | None = None) -> list[Scenario]:
+              state: dict | None = None, number: int | None = None) -> list[Scenario]:
     """Passet i världens läge `state` (ordern `varlden`; None: världens första dag), ett `Scenario` per plats."""
     from .varld import _clear_start, _outcomes, _start_state
-    ep = Epoch.begin(adef.key, led=led, state=state)
+    ep = Epoch.begin(adef.key, led=led, state=state, number=number)
     ground, adef = adef, ep.adef
     end = ep.end() if state is None else state["slut_w"] - ep.base_s
     horizon = max(ep.horizon() if ep.phase in (PEACE, CRISIS) else end, 86400)      # som i haven (`world_patrol_room`)

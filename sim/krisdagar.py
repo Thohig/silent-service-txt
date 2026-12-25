@@ -2,8 +2,8 @@
 
 Epoken har lägena (fred, kris, krig, och `avtal` när krisen löstes); här står dagarna i dem. Varje dag har ett klockslag i
 världstid (`Day.w`, UTC), ett kort telegram från staben och fiendens beredskap den dagen (`Day.floor`, golvet i
-`area.Readiness`: fler jagare den 27, den svarta lördagen). Dagarna går bara medan läget är kris: har spelarna tippat kriget är
-de över. Den 22 (karantänen utlyst) och den 28 (överenskommelsen) är lägesbyten och har sina telegram i `epok.PHASE_TEXT`.
+`area.Readiness`: fler jagare den 27, den svarta lördagen). Dagarna går bara medan läget är kris: har kriget kommit (`epok.tips`,
+`utbrottet.py`) är de över. Den 22 (karantänen utlyst) och den 28 (överenskommelsen) är lägesbyten och har sina telegram i `epok.PHASE_TEXT`.
 
 Skådeplatsen lägger telegrammet i kön till båtarna (`campaign.WorldTheatre.crisis_day`), och bara den nyaste dagens står kvar
 där: en båt som varit borta en dag får läget, inte en veckas nyheter. Ett hav som öppnas mitt i krisen börjar på dagens
@@ -20,19 +20,13 @@ from typing import TYPE_CHECKING
 from .bevis import broadcast
 from .broadcasts import BROADCASTS, Broadcast, broadcasts_for
 from .kennedy import MOSCOW_ANSWERS_S
+from .utbrottet import BLAME, CAUSE_S, CAUSES, SILENT_S, WARNINGS, WORLD_UTC_S, utc
+from .utbrottet import BROADCASTS as OUTBREAK_BROADCASTS
 
 if TYPE_CHECKING:
     from .campaign import WorldTheatre
     from .epok import Epoch
     from .world import World
-
-WORLD_DAY = 21                      # världens start: den 21 oktober klockan 19.00 UTC (`epok.py`)
-WORLD_UTC_S = 19 * 3600
-
-
-def utc(day: int, hour: int, minute: int = 0) -> int:
-    """Världstiden W för ett klockslag i UTC den dagen i oktober."""
-    return (day - WORLD_DAY) * 86400 + hour * 3600 + minute * 60 - WORLD_UTC_S
 
 
 @dataclass(frozen=True)
@@ -103,6 +97,13 @@ def step(epoch: Epoch, world: World, theatre: WorldTheatre) -> None:
         theatre.crisis_day(world, new[-1].floor, new[-1].words(epoch.key, theatre.area_name))
 
 
+def warn(epoch: Epoch, world: World, theatre: WorldTheatre, day: int) -> None:
+    """Läget hårdnar (UT7): stabens telegram, i kön som en av krisens dagar: bara det nyaste står där. Fiendens beredskap rörs inte."""
+    epoch.warnings.append((day, world.time))
+    if day in WARNINGS:
+        theatre.crisis_day(world, None, WARNINGS[day].staff)
+
+
 # --------------------------------------------------------------------------- Radio Moskva
 # Dagarna som `broadcasts.BROADCASTS` inte har (scenarierna spelar dem inte), och överenskommelsen
 CRISIS_BROADCASTS = {
@@ -127,7 +128,8 @@ AGREEMENT_BROADCASTS = (
 )
 
 # allt hallåmannen säger i radiohytten, scenariernas dagar och krisens: det som spelas in (web/spela_in_radio.py)
-SPOKEN = tuple(b for b in (*BROADCASTS, *(b for day in CRISIS_BROADCASTS.values() for b in day), *AGREEMENT_BROADCASTS) if b.ru)
+SPOKEN = tuple(b for b in (*BROADCASTS, *(b for day in CRISIS_BROADCASTS.values() for b in day), *AGREEMENT_BROADCASTS,
+                            *OUTBREAK_BROADCASTS) if b.ru)
 
 
 def _utc_day(w: int) -> int:
@@ -152,7 +154,13 @@ def moscow(epoch: Epoch, now: int) -> list[Broadcast]:
     if epoch.phase == AGREEMENT:
         return list(AGREEMENT_BROADCASTS)
     if epoch.phase == WAR:              # krigets egna dagar, räknade från utbrottet: först tiger Moskva
-        return broadcasts_for(28 + max(0, _utc_day(epoch.base_s + now) - _utc_day(epoch.base_s + epoch.phase_t)))
+        n, age = max(0, _utc_day(epoch.base_s + now) - _utc_day(epoch.base_s + epoch.phase_t)), now - epoch.phase_t
+        if (cause := CAUSES.get(epoch.cause() or "")) is not None:      # ingen spelare tippade det (UT7): sedan säger Moskva varför
+            if age < SILENT_S:
+                n = 0
+            elif n == 0 or age < CAUSE_S:
+                return [cause.moscow, BLAME]
+        return broadcasts_for(28 + n)
     if moscow_waits(epoch, now):
         return broadcasts_for(21)
     if epoch.phase == CRISIS:
@@ -160,5 +168,7 @@ def moscow(epoch: Epoch, now: int) -> list[Broadcast]:
         today = list(CRISIS_BROADCASTS.get(day) or broadcasts_for(day))
         if (b := broadcast(epoch, day_began(epoch, now))) is not None:       # bilderna och banden kaptenerna sänt (RA4)
             today = [b, *(x for x in today if x != b)]
+        if epoch.warnings and (d := epoch.warnings[-1])[1] >= day_began(epoch, now) and d[0] in WARNINGS:      # läget hårdnar (UT7)
+            today = [WARNINGS[d[0]].moscow, *today]
         return today
     return broadcasts_for(min(day, 21))

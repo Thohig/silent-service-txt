@@ -118,12 +118,14 @@ def _hear(games):
 
 @pytest.mark.parametrize("phase, said, words", [(WAR, "crisis.war", "KRIG MED USA"), (AGREEMENT, "crisis.relief", "KRISEN ÄR ÖVER")])
 def test_the_turning_point_reaches_every_boat_at_once_deep_down(phase, said, words):
-    """Kriget och överenskommelsen kommer på långvåg till alla båtar i samma stund, också på 200 m; starpom säger ett ord."""
+    """Kriget och överenskommelsen kommer på långvåg till alla båtar i samma stund, överenskommelsen också på 200 m (kriget väntar där på
+    sambandstiden sedan UT7, `test_utbrottet.py`); starpom säger ett ord."""
     sea, games, th = _sea("norska", seed=8)
     w = sea.world
     out = _hear(games)
     for g in games:
-        g.boat.state.depth = g.boat.state.ordered_depth = 200.0
+        g.boat.state.depth = g.boat.state.ordered_depth = 40.0 if phase == WAR else 200.0
+        g.boat.state.speed = g.boat.state.ordered_speed = 3.0
     for i in range(60):
         for g in games:
             g.tick()
@@ -282,6 +284,10 @@ def test_every_broadcast_is_recorded_and_known_to_the_client():
     from ui.menu_audio import recording_path
     ord_ = json.loads((Path(__file__).resolve().parents[1] / "web/client/src/ord.json").read_text())
     known = dict(ord_["ljud"]["moskva"]["inslag"])
+    from sim.utbrottet import BROADCASTS as WAITING
     for b in SPOKEN:
+        if b in WAITING and not recording_path(b.ru).is_file():
+            assert b.sv not in known            # inte inspelad än (UT7): text, som klienten visar utan röst
+            continue
         assert recording_path(b.ru).is_file(), b.sv
         assert known[b.sv] == recording_path(b.ru).stem

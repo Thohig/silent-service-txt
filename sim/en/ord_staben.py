@@ -44,6 +44,40 @@ ORD: dict[str, str] = med_punkt({
     "Chrusjtjovs brev till president Kennedy: robotarna på Kuba monteras ned och förs hem":
         "Khrushchev's letter to President Kennedy: the missiles in Cuba will be dismantled and brought home",
     "USA har lovat att inte anfalla Kuba": "The United States has promised not to attack Cuba", "Freden är bevarad": "Peace is preserved",
+    # ------------------------------------------------------------------ kriget som ingen spelare styr (UT7, `utbrottet.py`)
+    "ETT SOVJETISKT LASTFARTYG HAR SÄNKTS VID KARANTÄNLINJEN": "A SOVIET FREIGHTER HAS BEEN SUNK AT THE QUARANTINE LINE",
+    "AMERIKANSKA ÖRLOGSFARTYG HAR ÖPPNAT ELD MOT ETT SOVJETISKT TANKFARTYG PÅ VÄG TILL KUBA":
+        "AMERICAN WARSHIPS HAVE OPENED FIRE ON A SOVIET TANKER BOUND FOR CUBA",
+    "SOVJETISKA OCH AMERIKANSKA ÖRLOGSFARTYG HAR BESKJUTIT VARANDRA PÅ ATLANTEN":
+        "SOVIET AND AMERICAN WARSHIPS HAVE EXCHANGED FIRE IN THE ATLANTIC",
+    "AMERIKANSKT FLYG HAR ANFALLIT LUFTVÄRNET PÅ KUBA": "AMERICAN AIRCRAFT HAVE ATTACKED THE AIR DEFENSES IN CUBA",
+    "SOVJETISKT OCH AMERIKANSKT FLYG HAR DRABBAT SAMMAN ÖVER KUBA": "SOVIET AND AMERICAN AIRCRAFT HAVE CLASHED OVER CUBA",
+    "SPÄNNINGEN VID KARANTÄNLINJEN ÖKAR": "TENSION AT THE QUARANTINE LINE IS RISING",
+    "AMERIKANSKA ÖRLOGSFARTYG FÖLJER VÅRA HANDELSFARTYG TÄTT": "AMERICAN WARSHIPS ARE SHADOWING OUR MERCHANT SHIPS CLOSELY",
+    "FÖRHANDLINGARNA GÅR TRÖGT": "THE NEGOTIATIONS ARE MAKING LITTLE PROGRESS",
+    "FLOTTORNA LIGGER NÄRA VARANDRA PÅ ATLANTEN": "THE FLEETS ARE CLOSE TO EACH OTHER IN THE ATLANTIC",
+    "USA SAMLAR FLYG OCH TRUPPER MOT KUBA": "THE UNITED STATES IS MASSING AIRCRAFT AND TROOPS AGAINST CUBA",
+    "LÄGET KAN ÄNDRAS PÅ NÅGRA TIMMAR": "THE SITUATION MAY CHANGE WITHIN HOURS",
+    "MISSA INGET SAMBANDSTILLFÄLLE": "DO NOT MISS ANY RADIO SCHEDULE",
+    "Ett sovjetiskt lastfartyg har sänkts i blockadområdet": "A Soviet freighter has been sunk in the blockade area",
+    "Amerikanska örlogsfartyg har öppnat eld mot ett sovjetiskt tankfartyg": "American warships have opened fire on a Soviet tanker",
+    "Strid pågår mellan sovjetiska och amerikanska örlogsfartyg på Atlanten":
+        "Fighting is under way between Soviet and American warships in the Atlantic",
+    "Amerikanskt flyg har anfallit Kuba": "American aircraft have attacked Cuba",
+    "En luftstrid pågår över Kuba": "An air battle is being fought over Cuba",
+    "Sovjetregeringen förklarar: ansvaret för kriget bär USA":
+        "The Soviet government declares: the United States bears the responsibility for the war",
+    "Amerikanska örlogsfartyg hotar sovjetiska fartyg på Atlanten": "American warships are threatening Soviet ships in the Atlantic",
+    "Sovjetregeringen varnar: ett angrepp på sovjetiska fartyg betyder krig":
+        "The Soviet government warns: an attack on Soviet ships means war",
+    "Sovjetunionens väpnade styrkor är i högsta beredskap": "The armed forces of the Soviet Union are at maximum readiness",
+    "Kubas folk är berett att slå tillbaka en invasion": "The Cuban people are ready to repel an invasion",
+    "ett sovjetiskt lastfartyg sänktes vid karantänlinjen": "a Soviet freighter was sunk at the quarantine line",
+    "amerikanska örlogsfartyg öppnade eld mot ett sovjetiskt tankfartyg på väg till Kuba":
+        "American warships opened fire on a Soviet tanker bound for Cuba",
+    "sovjetiska och amerikanska örlogsfartyg besköt varandra på Atlanten": "Soviet and American warships exchanged fire in the Atlantic",
+    "amerikanskt flyg anföll luftvärnet på Kuba": "American aircraft attacked the air defenses in Cuba",
+    "sovjetiskt och amerikanskt flyg drabbade samman över Kuba": "Soviet and American aircraft clashed over Cuba",
     # ------------------------------------------------------------------ kamraterna och medbåtarna
     "STABEN HÖR INTE LÄNGRE AV {} I {}": "THE STAFF NO LONGER HEARS FROM {} IN {}", "{} HAR SÄNKT {} I {}": "{} HAS SUNK {} IN {}",
     "{} HAR SÄNKT {} OCH {} I {}": "{} HAS SUNK {} AND {} IN {}", "{} HAR SÄNKT {}, {} OCH {} I {}": "{} HAS SUNK {}, {} AND {} IN {}",

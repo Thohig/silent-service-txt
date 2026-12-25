@@ -364,19 +364,20 @@ def epoch_outcomes(name: str, boat: str, adef: AreaDef, at_war: bool, agreed: bo
 
 
 def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int = 2, epoch: bool = False,
-                      led: bool = False, state: dict | None = None) -> list[Scenario]:
+                      led: bool = False, state: dict | None = None, number: int | None = None) -> list[Scenario]:
     """Världspatrullen med flera båtar i samma område (ett `Scenario` per båt, samma `World`; `sim/sea.py`).
     Staben ger var och en sina order (`campaign.Assignment`), och patrullen slutar för var och en för sig
     (`goals.PatrolGoal`). Inte i menyn och inte ett rum än (M5): provas i `tests/test_campaign.py`. `epoch` (7.8, haven på
     servern): havet börjar när världen gör det, i fred, och följer epoken (`sim/epok.py`) i stället för områdets dag i
     scenarierna. `led`: lobbyn bestämmer läget (`Epoch.led`). `state` (V2, ordern `varlden`): havet börjar på världens dag,
-    med dess läge och steg, och båtarna får namn som ingen har i världens andra hav."""
+    med dess läge och steg, och båtarna får namn som ingen har i världens andra hav. `number`: ett hav utan
+    lobby drar kriget som ingen spelare styr ur det (`utbrottet.plan`); None: det kommer inte."""
     if adef.key == "kola":                          # hamnen och provturen (7.6): ingen patrull, ingen fiende
         return harbor_room(rng, boats)
     if adef.key in PASS_AREAS:                      # ett pass på vägen (V4): ingen stab, ingen patrull
-        return pass_room(rng, adef, boats, led=led, state=state)
+        return pass_room(rng, adef, boats, led=led, state=state, number=number)
     ground = adef                                   # botten och kortet är desamma i epoken (och byggda en gång)
-    ep = Epoch.begin(adef.key, led=led, state=state) if epoch else None
+    ep = Epoch.begin(adef.key, led=led, state=state, number=number) if epoch else None
     if ep is not None:
         if boats < 2:
             raise ValueError("epoken finns bara i ett hav med flera båtar")

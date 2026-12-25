@@ -432,6 +432,11 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         """Når masten upp och går mottagaren?"""
         return self.own.state.depth <= ANTENNA_DEPTH and self.masts_free and self.own.sys.health["radio"] >= 0.3
 
+    def hears_staff(self) -> bool:
+        """Når stabens långvåg oss nu, utan sambandstid: antennen uppe, eller flytkabeln vid ytan i låg fart?"""
+        s = self.own.state
+        return self._antenna_up() or s.depth <= VLF_DEPTH and s.speed <= VLF_SPEED + 0.1 and self.masts_free and self.own.sys.health["radio"] >= 0.3
+
     def system_items(self) -> list:
         items: list = []
         if self.tx_done_t is not None:
