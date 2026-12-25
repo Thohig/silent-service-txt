@@ -9,7 +9,8 @@ En sparfil bär fälten som de var. Ett fält som kom till senare finns inte i o
 - en migrering (`sim.state.MIGRATIONS`), och då står det under `migrerade` i listan med versionen som ger det.
 
 Listan `klasser` har fälten utan något av detta, i den klass som sätter dem: sådana som alla sparfiler redan har. Ett nytt fält i
-en klass som finns i listan ska alltså få ett av de fyra. Skriptet för aldrig in det: då vore vakten borta.
+en klass som finns i listan ska alltså få ett av de fyra, också när det kommer med en ny mixin eller basklass. Skriptet för aldrig
+in det: då vore vakten borta. Ett fält som klassen redan har genom en basklass i listan är inte nytt.
 
 Fälten läses ur källan: tilldelningarna till `self` i klassens metoder, och dataklassernas fält. Det som sätts utifrån
 (`batens_sak.fält = …`, `setattr`) syns inte där; `test_sparfalt.py` jämför därför också med ett sparat hav, och
@@ -83,6 +84,13 @@ def bare(cls: type, name: str) -> bool:
     return owner is None or name in owner.__dict__.get("__slots__", ())
 
 
+def bearers(found: dict[str, tuple[type, set[str]]], cls: type) -> list[type]:
+    """Klasserna vars objekt får fälten som `cls` sätter: den själv och arvingarna."""
+    heirs = [c for c, _ in found.values() if cls in c.__mro__[1:]]
+    # en mixin står aldrig själv i en fil: värdet får stå i klasserna som använder den
+    return heirs if heirs and "Mixin" in cls.__name__ else [cls, *heirs]
+
+
 def needed() -> dict[str, set[str]]:
     """Klass → fälten som en sparfil måste ha, i den klass som sätter dem."""
     found = classes()
@@ -93,10 +101,22 @@ def needed() -> dict[str, set[str]]:
         if issubclass(cls, tuple) and hasattr(cls, "_fields"):
             out[tag] = set(cls._fields) - set(cls._field_defaults)
             continue
-        heirs = [c for c, _ in found.values() if cls in c.__mro__[1:]]
-        # en mixin står aldrig själv i en fil: värdet får stå i klasserna som använder den
-        who = heirs if heirs and "Mixin" in cls.__name__ else [cls, *heirs]
-        out[tag] = {n for n in names if any(bare(c, n) for c in who)}
+        out[tag] = {n for n in names if any(bare(c, n) for c in bearers(found, cls))}
+    return out
+
+
+def lacking(now: dict[str, set[str]], known: dict[str, set[str]], given: dict[str, set[str]]) -> dict[str, set[str]]:
+    """Klass → fälten som äldre filer saknar: någon klass i listan (`known`) får fältet men har det inte i `given`, inte heller
+    genom en basklass. En ny klass som ingen i listan ärver har inga sådana."""
+    found = classes()
+    tags = {cls: tag for tag, (cls, _) in found.items()}
+    out = {}
+    for tag, names in now.items():
+        cls = found[tag][0]
+        old = [c for c in bearers(found, cls) if tags[c] in known] if names - given.get(tag, set()) else []
+        # en tupels fält ser alltid ut att ha ett värde i klassen
+        out[tag] = {n for n in names for c in old if (issubclass(c, tuple) or bare(c, n))
+                    and not any(n in given.get(tags.get(k), ()) for k in c.__mro__)}
     return out
 
 
@@ -115,17 +135,18 @@ def problems(now: dict[str, set[str]], listed: dict, version: int, migrations: d
     """Det som gör att en äldre sparfil inte går att läsa rätt, eller att listan inte stämmer."""
     import inspect
     known, moved, out = listed["klasser"], listed["migrerade"], []
+    given = {t: known.get(t, set()) | {f.rpartition(".")[2] for f in moved if f.rpartition(".")[0] == t} for t in now}
+    new = lacking(now, known, given)
     for tag in sorted(known.keys() - now.keys()):
         out.append(f"{tag}: klassen är borta eller har bytt namn. En äldre sparfil som har den går inte att läsa: gör en migrering, "
                    "och stryk den sedan med tests/sparfalt.py")
     for tag in sorted(now.keys() - known.keys()):
         out.append(f"{tag}: ny klass, för in den med tests/sparfalt.py")
-    for tag in sorted(now.keys() & known.keys()):
-        for name in sorted(now[tag] - known[tag]):
-            if f"{tag}.{name}" not in moved:
-                out.append(f"{tag}.{name}: nytt fält som saknas i äldre sparfiler. Ge det ett värde i klassen, eller en migrering "
-                           "och en rad under migrerade i tests/sparfalt.json")
-        for name in sorted(known[tag] - now[tag]):
+    for tag in sorted(now):
+        for name in sorted(new[tag]):
+            out.append(f"{tag}.{name}: nytt fält som saknas i äldre sparfiler. Ge det ett värde i klassen, eller en migrering "
+                       "och en rad under migrerade i tests/sparfalt.json")
+        for name in sorted(known.get(tag, set()) - now[tag]):
             out.append(f"{tag}.{name}: fältet är borta eller har fått ett standardvärde, stryk det med tests/sparfalt.py")
     for field, v in sorted(moved.items()):
         tag, _, name = field.rpartition(".")
@@ -140,7 +161,8 @@ def main() -> int:
     from sim.state import FORMAT_VERSION, MIGRATIONS
     now, listed = needed(), read() if FILE.exists() else {"klasser": {}, "migrerade": {}}
     known = listed["klasser"]
-    write({"klasser": {t: known[t] & names if t in known else names for t, names in now.items()},
+    new = lacking(now, known, known)
+    write({"klasser": {t: names - new[t] for t, names in now.items()},
            "migrerade": {f: v for f, v in listed["migrerade"].items() if f.rpartition(".")[2] in now.get(f.rpartition(".")[0], ())}})
     for tag in sorted(known.keys() - now.keys()):
         print(f"{tag}: struken. Kan den stå i en äldre sparfil behövs en migrering")

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 import random
+from typing import NamedTuple
 
 import sparfalt
 
@@ -71,8 +72,17 @@ class Host(GivenMixin):
     x = 0
 
 
-def _needed(monkeypatch, **own):
-    here = {f"t:{c.__name__}": (c, own.get(c.__name__, set())) for c in (Plain, Data, Slots, GivenMixin, Host)}
+class Heir(Plain):
+    pass
+
+
+class Point(NamedTuple):
+    old: int
+    new: int
+
+
+def _needed(monkeypatch, *which, **own):
+    here = {f"t:{c.__name__}": (c, own.get(c.__name__, set())) for c in which or (Plain, Data, Slots, GivenMixin, Host)}
     monkeypatch.setattr(sparfalt, "classes", lambda: here)
     return sparfalt.needed()
 
@@ -87,7 +97,7 @@ def _to_9(state):
 
 
 def test_a_new_field_falls_with_its_name_until_it_has_a_value_or_a_migration(monkeypatch):
-    now = {"t:Plain": {"old", "new"}}
+    now = _needed(monkeypatch, Plain, Plain={"old", "new"})
     listed = {"klasser": {"t:Plain": {"old"}}, "migrerade": {}}
     left = sparfalt.problems(now, listed, 8, {})
     assert len(left) == 1 and left[0].startswith("t:Plain.new: nytt fält")
@@ -102,6 +112,46 @@ def test_a_new_field_falls_with_its_name_until_it_has_a_value_or_a_migration(mon
 def test_the_script_never_puts_a_new_field_in_the_list(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(sparfalt, "FILE", tmp_path / "f.json")
     sparfalt.write({"klasser": {"t:Plain": {"old", "gone"}, "t:Gone": {"x"}}, "migrerade": {}})
-    monkeypatch.setattr(sparfalt, "needed", lambda: {"t:Plain": {"old", "new"}, "t:New": {"a"}})
+    _needed(monkeypatch, Plain, Data, Plain={"old", "new"})
     assert sparfalt.main() == 1 and "t:Plain.new: nytt fält" in capsys.readouterr().out
-    assert sparfalt.read()["klasser"] == {"t:Plain": {"old"}, "t:New": {"a"}}
+    assert sparfalt.read()["klasser"] == {"t:Plain": {"old"}, "t:Data": {"old", "new"}}
+
+
+def _run(monkeypatch, tmp_path, listed, **migrated):
+    """Vaktens svar före skriptet, och listan som skriptet lämnar."""
+    monkeypatch.setattr(sparfalt, "FILE", tmp_path / "f.json")
+    sparfalt.write({"klasser": listed, "migrerade": migrated})
+    left = sparfalt.problems(sparfalt.needed(), sparfalt.read(), 8, {7: _to_9})
+    return [x for x in left if "nytt fält" in x], sparfalt.main(), sparfalt.read()["klasser"]
+
+
+def test_a_new_mixin_or_base_does_not_hide_a_new_field_in_a_known_class(monkeypatch, tmp_path):
+    _needed(monkeypatch, GivenMixin, Host, GivenMixin={"x", "y"})                    # x har ett värde i Host
+    left, code, after = _run(monkeypatch, tmp_path, {"t:Host": set()})
+    assert len(left) == 1 and left[0].startswith("t:GivenMixin.y: nytt fält")
+    assert code == 1 and after == {"t:GivenMixin": set(), "t:Host": set()}
+    _needed(monkeypatch, Plain, Heir, Plain={"new"})                                 # en vanlig basklass
+    left, code, _ = _run(monkeypatch, tmp_path, {"t:Heir": set()})
+    assert len(left) == 1 and left[0].startswith("t:Plain.new: nytt fält") and code == 1
+
+
+def test_a_field_that_only_moved_to_a_new_mixin_is_not_new(monkeypatch, tmp_path):
+    _needed(monkeypatch, GivenMixin, Host, GivenMixin={"y"})
+    assert _run(monkeypatch, tmp_path, {"t:Host": {"y"}}) == ([], 0, {"t:GivenMixin": {"y"}, "t:Host": set()})
+    assert _run(monkeypatch, tmp_path, {}) == ([], 0, {"t:GivenMixin": {"y"}, "t:Host": set()})      # båda är nya
+
+
+def test_a_field_the_base_already_has_is_not_new_in_the_heir(monkeypatch, tmp_path):
+    from sim import state
+    _needed(monkeypatch, Plain, Heir, Plain={"old", "new"}, Heir={"new"})
+    left, code, _ = _run(monkeypatch, tmp_path, {"t:Plain": {"old", "new"}, "t:Heir": set()})
+    assert not left and code == 0
+    monkeypatch.setitem(state.MIGRATIONS, 7, _to_9)                                  # basens migrering ger det
+    left, code, after = _run(monkeypatch, tmp_path, {"t:Plain": {"old"}, "t:Heir": set()}, **{"t:Plain.new": 8})
+    assert not left and code == 0 and after == {"t:Plain": {"old"}, "t:Heir": set()}
+
+
+def test_a_new_field_in_a_tuple_falls(monkeypatch, tmp_path):
+    _needed(monkeypatch, Point)
+    left, code, _ = _run(monkeypatch, tmp_path, {"t:Point": {"old"}})
+    assert len(left) == 1 and left[0].startswith("t:Point.new: nytt fält") and code == 1
