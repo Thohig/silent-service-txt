@@ -127,7 +127,7 @@ class HasBoat(LobbyError):
 
 class LostPlace(LobbyError):
     """Spelarens plats har gått till en annan kapten medan han var borta (7.10). Han får veta det en gång, i menyn, och
-    väljer hav igen."""
+    staben ger honom en ny."""
 
     def __init__(self, post: dict, closed: dict | None = None) -> None:
         """post: `overgivna.Abandoned.of`. closed: havet är stängt för honom en stund (`Server._closed_word`). Med `slut` slutade båten medan han var borta (V4): ingen har tagit den."""
@@ -274,9 +274,10 @@ class Server:
         # en spelare åt gången väljer hav (ägaren → låset och hur många som väntar på det): samma nyckel i två flikar
         # får aldrig två båtar
         self._choosing: dict[str, list] = {}
-        # havet dit staben senast skickade spelaren (ägaren → havet), bara i minnet: klientens ord gäller inte (UT9), och `slut.json` har bara
+        # havet dit staben senast skickade spelaren, eller dit han tog båten (ägaren → havet), bara i minnet: klientens ord gäller inte (UT9), och `slut.json` har bara
         # båtarna som gick förlorade. Efter en omstart gäller den
         self._sent_to: dict[str, str] = {}
+        self._still_new: dict[str, None] = {}       # nya kaptener som inget hav släppt in än: deras första båt är fortfarande den första
         self._refusals: dict[int, str | None] = {}  # anslutningarna där staben väljer hav → områdets nej (`_staff_sends`)
         self.area_conns: dict[int, ServerConnection] = {}
         self.boxes: dict[ServerConnection, Outbox] = {}     # sändkön per anslutning
@@ -849,18 +850,26 @@ class Server:
         båt där: då prövas inget annat hav (hellre ett nej än två båtar)."""
         has = await self._elsewhere(me, intradet.STAFF)
         waits = {p["bag"]["to"] for p in self.crossings.of(me) if p.get("full")}
+        if asked is not None and first.get("igen") is not True:    # en klient från före UT9 har inget annat sätt att lämna en båt som väntar
+            for b in has:
+                if b.has["pavag"] and b.has["omrade"] in waits - leave - {asked}:
+                    raise b
         if any(not b.has["pavag"] or b.has["omrade"] not in waits & leave for b in has):
             return has[0].has["omrade"], None
         if not has and (lost := self.abandoned.of(me)) is not None:
             raise self._lost(me, lost)
         ended = self.ends.last(me)
         last = self._sent_to.get(me, ended)
-        if first.get("igen") is True and ended is not None:      # tillbaka efter ett avbrott, till en båt som slutat: aldrig en ny under slutrapporten
+        if first.get("igen") is True and ended is not None and (ended == last or ended not in world_areas()):      # tillbaka efter ett avbrott, till en båt som slutat: aldrig en ny under slutrapporten
             raise LobbyError(BOAT_ENDED)
         seas = world_areas()
-        new = first.get("ny", asked is not None) is True and last is None and me not in self.world.captains
+        new = first.get("ny", asked is not None) is True and last is None and (me not in self.world.captains or me in self._still_new)
         shown = asked if asked is not None else first.get("forslag")
         no = {b.has["omrade"]: "har ingen ledig plats" for b in has}        # haven som sagt nej → varför
+        if new:                                     # numret får han redan när ordern går, också om havet säger nej
+            self._still_new[me] = None
+            for h in list(self._still_new)[:-SENT_KEPT]:
+                del self._still_new[h]
         crowded: set[str] = set()                   # haven som visade sig bara ha frånvarandes platser
         while True:
             status = self.areas.status()
@@ -880,9 +889,9 @@ class Server:
             area = None
             try:
                 area = await self._new_sea(key, c, player, addr, chart, offers, has, first.get("kvitterar") is True, staff)
-                has = await self.areas.boat_of(key, me)     # svaret kommer efter områdets ja eller nej
+                mine = await self.areas.boat_of(key, me)    # svaret kommer efter områdets ja eller nej
                 refused = self._refusals.get(c)
-                if refused is not None and has is not None:         # processen dog när båten redan var sparad: den är hans
+                if refused is not None and mine is not None:        # processen dog när båten redan var sparad: den är hans
                     raise NoAnswer
             except SeaHangs:                        # inget skickades dit: nästa hav
                 no[key] = "svarar inte"
@@ -907,16 +916,21 @@ class Server:
                 self._refusals.pop(c, None)
             if refused is None:
                 self.areas.turns.sent(key, intradet.phase_of(status))
-                self._sent_to.pop(me, None)
-                self._sent_to[me] = key
-                for h in list(self._sent_to)[:-SENT_KEPT]:
-                    del self._sent_to[h]
+                self._sent(me, key)
                 return key, area
             await self.areas.leave(area, c, False)
             if refused == AREA_FULL and staff["ledig"] and key not in crowded:
                 crowded.add(key)                    # kanske en frånvarandes plats, om inget annat hav har en ledig
             else:
                 no[key] = "hann bli fullt" if refused == AREA_FULL else "tar inte emot er just nu"
+
+    def _sent(self, me: str, key: str) -> None:
+        """Hit skickade staben spelaren, eller hit tog han själv båten: det är havet han sist var i."""
+        self._still_new.pop(me, None)
+        self._sent_to.pop(me, None)
+        self._sent_to[me] = key
+        for h in list(self._sent_to)[:-SENT_KEPT]:
+            del self._sent_to[h]
 
     async def _give_up(self, me: str, leaves: list[HasBoat]) -> None:
         for b in leaves:
@@ -1026,6 +1040,8 @@ class Server:
                 self.world.lost(post["owner"])
             else:
                 self.world.told(post["owner"])      # båten finns kvar, fast världen den lämnade är slut (V1)
+                if post["bag"]["to"] in world_areas():
+                    self._sent(post["owner"], post["bag"]["to"])
         self.crossings.arrived(id)
         for c, (crossing, key, me, leaves) in list(self._leaving.items()):
             if crossing == id:

@@ -15,10 +15,10 @@ from test_omraden import _until, lobby  # noqa: F401  (fixturen)
 from test_overfarter import _bag
 from test_passen_pa_servern import _into
 
-from server import overfarter
+from server import overfarter, sparande
 from server.app import BOAT_ENDED, NO_AREA, Server
 from server.intradet import FILE, STAFF, TASKS, Turns, changed, choose, has_boat, offer, ranked
-from server.omrade import HARBOR_CLOSED, WORLD_AREAS
+from server.omrade import AREA_FULL, BOATS, HARBOR_CLOSED, WORLD_AREAS, AreaFull, area_path
 from server.spelare import new_key, owner
 from sim.overfart import PASS_AREAS
 
@@ -249,3 +249,104 @@ def test_a_boat_in_a_strait_is_found_too(real, monkeypatch):
         with contextlib.ExitStack() as st:
             h = _in(st, addr, key, how)["hello"]
         assert h["area"] == "bjorno" and not h["new_boat"] and h.get("bytt") == (has_boat("bjorno") if how == "clyde" else None)
+
+
+# ---------------------------------------------------------------------- ur den fristående granskningen
+def _refuse(srv, seas: set[str], times: int = 99) -> list[str]:
+    """Haven i `seas` säger nej när spelaren redan är på väg in (två om den sista platsen). Svaret: haven som sagt nej."""
+    said, real_enter = [], srv.areas.enter
+
+    async def enter(key, c, *a, **kw):
+        if key in seas and len(said) < times:
+            said.append(key)
+            raise AreaFull(AREA_FULL)
+        return await real_enter(key, c, *a, **kw)
+    srv.areas.enter = enter
+    return said
+
+
+@pytest.mark.slow
+def test_a_boat_left_at_the_edge_is_gone_though_the_first_sea_says_no(real):
+    """Karibien lovar en ledig plats men säger nej när ordern kommit fram: båten som lämnas ska ändå bort, annars har han två."""
+    addr, srv, root = real
+    with contextlib.ExitStack() as st:
+        for _ in range(BOATS):
+            _in(st, addr, new_key(), STAFF, ny=True)
+    _shut_down(srv)
+    store = sparande.Store(area_path(root, "karibien"), "karibien")
+    state = sparande.read(area_path(root, "karibien"))
+    for seat in state["seats"]:
+        seat["seen"] -= 30 * 3600
+    store.save(iter([json.dumps(state)]))
+    store.write_summary(store.read_summary() | {"plats_fran": 0.0})
+    key = new_key()
+    srv.crossings.add({"id": "x", "owner": owner(key), "bag": _bag("norska", "clyde")})
+    srv.crossings.of(owner(key))[0]["full"] = "area"
+    srv.areas.turns.points = {"karibien": 100}
+    with contextlib.ExitStack() as st:
+        h = _in(st, addr, key, STAFF, lamna=["clyde"], forslag="karibien")["hello"]
+        assert h["new_boat"] and h["area"] != "clyde" and h["bytt"].startswith("Karibien har ingen ledig plats"), h["bytt"]
+        assert _until(lambda: not srv.crossings.posts)
+
+
+@pytest.mark.slow
+def test_the_sea_he_took_the_boat_to_is_the_last_one(real):
+    addr, srv, _ = real
+    key = new_key()
+    srv._sent(owner(key), "karibien")
+    srv.crossings.add({"id": "x", "owner": owner(key), "bag": _bag("clyde", "norska")})
+    srv.crossings.of(owner(key))[0]["due"] = 0.0
+    with contextlib.ExitStack() as st:
+        ws = _ws(st, addr, STAFF, key)
+        while "hello" not in _answer(ws):
+            pass
+        assert srv._sent_to[owner(key)] == "norska"
+
+
+@pytest.mark.slow
+def test_a_new_captain_who_was_refused_is_still_new(real):
+    """Alla hav sa nej första gången, fast han redan fått sitt kaptensnummer: nästa gång är det fortfarande hans första, aldrig Barents."""
+    addr, srv, _ = real
+    key = new_key()
+    said = _refuse(srv, set(WORLD_AREAS), len(WORLD_AREAS) - 1)             # Barents prövas aldrig för en ny
+    with contextlib.ExitStack() as st:
+        assert "error" in _in(st, addr, key, STAFF, ny=True) and "nord3" not in said
+        srv.world.captains[owner(key)] = "K9"
+        srv.areas.turns.points = {"nord3": 100}
+        assert _in(st, addr, key, STAFF, ny=True)["hello"]["area"] == "karibien"
+    with contextlib.ExitStack() as st:                          # men den som haft en båt är inte ny, vad han än säger
+        other = new_key()
+        srv.world.captains[owner(other)] = "K10"
+        assert _in(st, addr, other, STAFF, ny=True)["hello"]["area"] == "nord3"
+
+
+@pytest.mark.slow
+def test_an_older_client_is_asked_about_a_boat_waiting_at_a_full_sea(real):
+    """Klienten från före UT9 har ingen rad "Lämna båten": att välja ett annat hav är dess enda väg, och hytten lovar en. Havet väljer staben."""
+    addr, srv, _ = real
+    key = new_key()
+    srv.crossings.add({"id": "x", "owner": owner(key), "bag": _bag("norska", "clyde")})
+    srv.crossings.of(owner(key))[0]["full"] = "area"
+    srv.areas.turns.points = {"karibien": 100}
+    with contextlib.ExitStack() as st:
+        assert _in(st, addr, key, "norska")["har"]["omrade"] == "clyde"
+        assert _in(st, addr, key, "clyde")["overfart"]["till"] == "clyde"
+        assert _in(st, addr, key, "norska", igen=True)["overfart"]["till"] == "clyde"
+        h = _in(st, addr, key, "norska", lamna=["clyde"])["hello"]
+        assert h["new_boat"] and h["area"] == "karibien" and h["bytt"] == changed("norska", None, "karibien")
+
+
+@pytest.mark.slow
+def test_an_old_end_elsewhere_does_not_stop_a_reconnection(real):
+    """`igen` nekas när hans senaste båt slutade, inte för ett äldre slut i ett annat hav: staben har skickat ut honom sedan dess."""
+    addr, srv, _ = real
+    key = new_key()
+    srv.ends.add(owner(key), "karibien", 10.0, 10.0, "x", srv.world.number)
+    srv._sent(owner(key), "norska")
+    with contextlib.ExitStack() as st:
+        assert _in(st, addr, key, "norska", igen=True)["hello"]["new_boat"]
+    other = new_key()                                           # men en båt som slutade i passet på väg ut är hans senaste
+    srv._sent(owner(other), "norska")
+    srv.ends.add(owner(other), "giuk", 5.0, 5.0, "y", srv.world.number)
+    with contextlib.ExitStack() as st:
+        assert _in(st, addr, other, "norska", igen=True)["error"] == BOAT_ENDED

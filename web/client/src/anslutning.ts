@@ -90,7 +90,7 @@ export interface Lyssnare {
   kastade?(order: readonly Kastad[]): void;
   /** Spelaren har en båt i ett annat hav (H2): fråga om han lämnar den. Utan: `nere` med serverns text. */
   har?(bat: HarBat): void;
-  /** Platsen har gått till en annan kapten medan spelaren var borta (7.10): serverns text, och han väljer hav igen. */
+  /** Platsen har gått till en annan kapten medan spelaren var borta (7.10): serverns text, och staben ger honom en ny båt. */
   borta?(plats: Borta, text: string): void;
   /** Staben har omplacerat spelaren från området (planens A4): menyn säger när han får komma tillbaka. */
   omplacerad?(o: Omplacerad): void;

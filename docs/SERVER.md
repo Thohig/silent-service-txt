@@ -257,8 +257,8 @@ Har tjänsten mindre än 1 GB (`memory.max` i dess cgroup, läst när lobbyn sta
 första som gäller spelaren, och lobbyn väljer på nytt ur samma ordning (`Server._staff_sends`).
 - **Klienten väljer aldrig.** Ber den om ett hav där spelaren inte har sin båt (en äldre sida, en egen websocket) räknas det som `staben`: han kommer in,
   och `bytt` säger varför det blev ett annat. `forslag` ger bara det beskedet, `senast` läses inte, och `ny` gäller bara en spelare som servern inte känner
-  (varken ett slut i `slut.json` eller en plats bland världens kaptener). Den som har en båt, i ett hav, ett pass eller på väg, kommer alltid till den.
-- **Havet sist** vet servern ur `slut.json` och, för den som avbrutit patrullen, ur minnet (`Server._sent_to`, högst 500, borta vid en omstart). Inget nytt
+  (varken ett slut i `slut.json` eller en båt i den här världen; en klient som inte säger något om `ny` räknas då som ny). Den som har en båt, i ett hav, ett pass eller på väg, kommer alltid till den. Ber en äldre klient om ett annat hav medan båten väntar vid ett fullt får den frågan `har` som förut: den har ingen rad för att lämna henne.
+- **Havet sist** vet servern ur `slut.json` och, för den som avbrutit patrullen eller tagit båten till ett annat hav, ur minnet (`Server._sent_to`, högst 500, borta vid en omstart). Inget nytt
   om spelaren skrivs på disk. Då kan menyns förslag, som webbläsaren räknar ut, någon gång bli ett annat hav än serverns: `bytt` säger det.
 - **Turen** mellan lika bra hav (`intradet.Turns`) sparas i `turordning.json`: ett tal per hav.
 - **Proven och verktygen** får välja hav bara när servern startas så: `python -m server --valj-hav` eller `Server(choose_sea=True)`. Med `STATE_DIRECTORY`
