@@ -1021,14 +1021,24 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     anfall, en jakt, en duell, det första uppdraget, ett mål ur en rapport (högst en timme), en bild som väntar på sin rapport eller en inspelning vars ubåt går förbi inom
     en halvtimme. Ett lugnt uppdrag ställs in för det gemensamma, och telegrammet säger det. Medan han väntar på en ny kamrat får den andra
     inget annat uppdrag; väntar han på något annat får han ett lugnt, som går att byta.
-  - **Valet:** är någon ny blir det vakten. Annars det som var längst sedan av konvojen (bara i krig), avledningen och vakten; går det inte
-    att lägga ut prövas nästa. Huvudrollen växlar. Vaktens post ligger minst 4,5 nm bort där det går, för inom 3,5 räknas båten som framme.
+  - **Kriget först:** telegrammet om kriget läses alltid före parets order, och inget läggs ut åt paret förrän båda hört om det (en djup båt hör det vid nästa sambandstid).
+  - **Valet:** vakten är alltid det första. Sedan det som var längst sedan av vakten, avledningen och konvojen; går det inte att lägga ut prövas nästa. Huvudrollen växlar.
+    **Konvojen** ges bara i krig, och bara när ingen av dem var ny när de möttes: botarna löser den inte (`kalibrering/README.md`). Den och avledningen läggs bara ut när
+    huvudrollen hinner fram i 6 knop (`MAIN_KN`) på 75 min, och konvojen aldrig om någon av dem missade sin förra order eller ska hem inom två timmar (`_attack_barred`).
+  - **Posten** ligger minst 4,5 nm bort där det går, för inom 3,5 räknas båten som framme. Nästa post är alltid en annan än den förra, helst minst 6 nm från den, och
+    både avståndet och ordern räknas från posten båten höll (`Company.posts`), inte från ett timmar gammalt läge.
   - **Går inget att lägga ut** får båda veta det och ett vanligt, lugnt uppdrag genast, och staben försöker igen vid nästa sambandstillfälle.
-  - **Efteråt** frågar staben båda om de vill fortsätta (`staben ja|nej`, tio minuter). Ett nej skiljer dem åt. Utan svar fortsätter de: tystnad är inget nej. Den
-    som är klar med sin del före den andra får veta det, och ett eget uppdrag vid nästa sambandstillfälle om det dröjer mer än en halvtimme.
-  - **Slut:** ett nej, brutet, borta i 15 min, förlorad, hemkallad eller på väg till ett annat hav. Den som är kvar får veta att de inte längre
-    opererar tillsammans, aldrig varför eller vem som sade nej, och har ett uppdrag: det han hade eller ett nytt. Ett gemensamt uppdrag som pågår löper vidare.
-  - Slutrapporten och facit säger vem de seglade med, hur länge och vad de löste. Mät med `kalibrering/segla_tillsammans.py`; tester: `tests/test_paret.py`.
+  - **Väntan:** den som är klar med sin del får veta att kamraten har sin kvar, och väntar högst 40 min (`WAIT_S`). Då avslutas vakten för båda, och frågan kommer. Är det
+    huvudrollen i konvojen eller avledningen som dröjer får den göra klart, och den som väntar får ett eget, lugnt uppdrag genast. När anfallet på konvojen är avgjort ställs
+    spanarens del in, med skälet. Radion ombord säger inget klockslag för nästa order medan paret har ett uppdrag: staben hör av sig på långvåg.
+  - **Efteråt** frågar staben båda om de vill fortsätta (`staben ja|nej`, tio minuter från att frågan nått var och en). Ett nej skiljer dem åt. Utan svar fortsätter de.
+    **En passiv kamrat** håller aldrig den andra: den som två gånger i rad varken blir klar med sin del eller svarar, eller lät postens fyra timmar gå ut och tiger,
+    är inte längre med i paret. Andra gången är väntan en kvart. Telegrammet säger vad tystnad betyder för just den båten.
+  - **Slut:** ett nej, en passiv kamrat, brutet, borta i 15 min, förlorad, hemkallad eller på väg till ett annat hav. Den som är kvar får veta att de inte längre
+    opererar tillsammans, aldrig varför eller vem som sade nej, och har ett uppdrag: det han hade (samma telegram säger om han har det ensam) eller ett nytt.
+  - **Det staben inte vet** får kamraten inte höra: hemkallelsen efter en skada bryter paret först när den skadade båten hört den, och en förlorad båt har bara
+    tystnat i 15 min. Loggar en kapten ut medan andra spelar för starpom båten i 15 min innan den vilar (`REST_AFTER_S`): för den som väntar tar det ungefär en halvtimme.
+  - Slutrapporten och facit säger vem de seglade med, hur länge och vad de löste (inte om paret bröts inom en halvtimme utan ett uppdrag). Mät med `kalibrering/segla_tillsammans.py`; tester: `tests/test_paret.py`.
 
 - **Vad en rapport leder till** (RA1 och RA2, 2026-12-24; `sim/svaret.py`, `AnswerMixin` i `WorldTheatre`, bara med `World.epoch`): staben
   läser spelarnas fulla rapporter och rapporter om en kontakt var 10:e s. Högst en följd per rapport, delat med de andra delarna genom

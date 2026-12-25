@@ -223,6 +223,10 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   servern om just då står det "den platsen" eller "…" i svaret. I övrigt går havet vidare likadant. Hav från före utläggning 8 rensas när de öppnas.
 - **Signalerna** mellan kaptenerna (KM3) är åtta färdiga ord, aldrig fri text. Områdets sparfil har vilken båt som sände vilken signal till vilken
   båt, när och från vilket bestick (`World.mission["signals"]`), och vad som blinkats de senaste sekunderna (`["lamp"]`); det följer med till arkivet.
+- **Paret** (BK2, `sim/paret.py`): har två kaptener valt att segla ihop sparas i havets fil vilka två båtar det är, vem som bjöd in, när det började och slutade och
+  varför, vem av dem som var ny, uppdragen de haft och posterna de senast höll (`WorldTheatre.companies`), och varje båts svar till staben, ja eller nej, med tiden
+  (`World.mission["coop_answers"]`, som för stabens egna gemensamma uppdrag). Båtarnas id och ord ur spelet, aldrig nyckeln, ett avtryck eller fri text. Det följer
+  med havet till arkivet. Vem som sade nej och varför paret tog slut sägs aldrig till den andra. Koden (BK1) får sin egen rad här när den byggs.
 - **Arkivet** har ingen text: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
   ersatta hav), och i filer från före utläggning 8 också orden som havet mindes (`sim/own_words.py`; de gamla arkiven med `rensa-arkiv --ja` igen).
   Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna

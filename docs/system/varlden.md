@@ -85,12 +85,14 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   och vad som händer när en går bort. Bara här får två båtar ha samma mål (`mates`). Mät med `kalibrering/samarbete.py`.
 - **Paret** (BK2, `sim/paret.py`, `CompanyMixin`; frågan ombord i `stations/radio/coop.py`): två kaptener som valt att segla ihop. Reglerna står i
   `scenarier.md`. **Gränssnittet**, som servern (BK1) ska anropa mellan två steg i havet; tills dess når bara tester och mätningar det:
-  - `theatre.sail_together(world, host, guest, new=())`: para ihop två båtar som är inne i samma hav (id:n; för den som just kommit efter `Sea.wake`).
+  - `paret.sail_together(theatre, world, host, guest, new=())`: para ihop två båtar som är inne i samma hav (id:n; för den som just kommit efter `Sea.wake`).
     `new`: de vars kapten är ny. Svaret är None, eller varför det inte går, och då är inget ändrat: "samma båt", "inte inne", "medbåt",
-    "redan i ett par", "på väg bort" (`REFUSALS`).
+    "redan i ett par", "på väg bort", "inte i det här havet" (passen, och hamnen som inte har någon stab: `theatre` None) (`REFUSALS`). "På väg bort" kan bero på en
+    skada som båten inte sagt något om: visa den andra kaptenen bara att det inte går just nu.
   - `theatre.part_ways(world, boat_id)`: bryt paret. Falskt om båten inte är i något. Ett uppdrag som pågår får de slutföra.
   - `theatre.together(world, boat_id)`: läget som en `dict` (`med`, `skede`, `vantar_pa`, `uppdrag`, `uppdragen`, `losta`, `sedan`, `slut`, `skal`), None om båten aldrig
-    varit i ett par. Bara namn och ord, aldrig ett id eller ett läge. `skal` (varför det tog slut) är för servern: visa det aldrig för den andra kaptenen.
+    varit i ett par. Bara namn och ord, aldrig ett id eller ett läge. `uppdrag` är None tills båten själv hört sin order: konvojen finns bara
+    i krig, och den som ligger djupt har kanske inte hört om kriget. `skal` (varför det tog slut) är för servern: visa det aldrig för den andra kaptenen.
   - Paret bor i `WorldTheatre.companies` och sparas med havet. En båt som omplaceras lämnar paret. När havet byggs om på världens dag (bara när ingen är
     inne) följer det inte med.
 - **Signalerna** (KM3, `sim/signaler.py`: orden, staben `SignalsMixin`, lampans räckvidd; ombord `stations/radio/signals.py` och bryggans lampa
