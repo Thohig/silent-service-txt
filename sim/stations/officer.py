@@ -78,6 +78,7 @@ PHOTO_TASK_NM = 3.5         # så nära den meddelade ankarplatsen föreslår va
 PHOTO_SAFE_NM = 3.0         # ett örlogsfartyg så nära: inte uppe för bilderna (radions gräns för spaningens rapport, SCOUT_SAFE_NM)
 WAITS_AGAIN_S = 1800        # varför titten eller bilderna väntar på djupet sägs högst så ofta
 PHOTO_LOOK_S = 180          # och en ny titt så här ofta
+PHOTO_AGAIN_S, PHOTO_MOVED_NM = 1200, 0.5      # i världen: samma titt igen så snart bara om vi kommit så mycket närmare
 HUSH_SPEED_KN = 6          # tystnad i båten: jagade och högst så här fort (eller smygmotorn)
 HUSH_LIFT_S = 60           # tystnaden hävs när det varit lugnt eller fort så här länge
 ESCORT_CLOSE_NM = 3.0      # en jagare så nära: föreslå inte att gå upp
@@ -394,6 +395,7 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
     # klassvärden för äldre sparfiler
     _air_since: int = -10**9
     _radar_since: int = -10**9
+    _photo_look: tuple[float, float] = (-10**9, 0.0)      # när vakthavande bad om titten mot ankarplatsen, och avståndet dit då
     _waits_said: int = -10**9       # vakthavande sade varför vägen upp väntar (klassens värde: äldre sparfiler)
     HELP_GROUP = "spaning"
     COMMANDS = [
@@ -820,9 +822,15 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
                          needed=True)
             self._say_waits("photo")
         elif st.depth <= PERISCOPE_DEPTH + 0.5 and self._periscope().mode is None and \
-                self.now - self._periscope().last_look_t >= PHOTO_LOOK_S and \
+                self.now - self._periscope().last_look_t >= PHOTO_LOOK_S and not self._looked_here(r) and \
                 not (self.world.epoch is not None and self._too_thick(r)):      # i världen: titten räcker inte fram ännu
-            self.suggest("photo_look", "off.suggest.photo_look", d, order="periskop", cooldown=300, level=Level.MISSION)
+            if self.suggest("photo_look", "off.suggest.photo_look", d, order="periskop", cooldown=300, level=Level.MISSION):
+                self._photo_look = (self.now, r)
+
+    def _looked_here(self, r: float) -> bool:
+        """I världen: bad vi nyss om samma titt, och har avståndet inte ändrats? Samma svep var femte minut visade inget nytt."""
+        t, seen = self._photo_look
+        return self.in_world and self.now - t < PHOTO_AGAIN_S and abs(r - seen) < PHOTO_MOVED_NM
 
     def _say_waits(self, what: str, why: str | None = None) -> None:
         """Målet är här, men vägen upp får vänta (rådens ordning e): vakthavande säger varför, en gång. Tystnaden gick inte att förstå."""

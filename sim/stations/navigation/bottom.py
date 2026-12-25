@@ -440,7 +440,7 @@ class BottomMixin:
         """Ett vrak på kortet nära, på ett djup vi kan ligga på: kurs dit, och vid det botten (vårt eko
         smälter ihop med vrakets)."""
         chart = self.game.knowledge.bathymetry
-        if chart is None or not chart.wrecks:
+        if chart is None or not chart.wrecks or self.game.knowledge.hunted(self.now):
             return None
         w = min(chart.wrecks, key=lambda w: distance(self.est_x, self.est_y, w.x, w.y))
         r = distance(self.est_x, self.est_y, w.x, w.y)

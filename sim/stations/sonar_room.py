@@ -1131,7 +1131,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         if self.own.surfaced or self.own.bridge_open:
             return True             # i ytläge med folk på bryggan: att dyka är vakthavandes och bryggans sak
         if env.layer_depth is not None and st.ordered_depth < env.layer_depth \
-                and not self._up_for_radio():
+                and not (self._up_for_radio() and not self._cable_waits()):
             d = self._below_layer(env.layer_depth)
             if d is None:
                 return True
@@ -1143,6 +1143,11 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                          follows="" if self.mast_errand() else after) or \
                 self.waits is None
         return True
+
+    def _cable_waits(self) -> bool:
+        """I världen: pingar någon inom tre sjömil får flytkabeln på 30–40 meter vänta till nästa sambandstid. Med masterna uppe går ärendet klart."""
+        return self.world.epoch is not None and self._layer_for == "ping" and self.own.state.ordered_depth > MASTS_M and \
+            self.ping_within(NEAR_LAYER_NM, NEAR_LAYER_S)
 
     def _dedupe(self, key: str, window: int) -> bool:
         if self.now - self._last_sound.get(key, -10**9) < window:
