@@ -347,7 +347,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   (`crisis_story.FACTS`) till den dag vi senast hörde något, och kriget när ordern eller ett telegram sagt det
   (`Knowledge.at_war`), aldrig epokens läge ur världen. En inspelad
   sändning hörs i klienten (`ljud/moskva.ts`, `docs/system/granssnitt.md`). Tester: `tests/test_radiohytten.py`.
-  *Musiken* (SU1, raden `radio.music`): varje inslag är 180 s, och de sista 90 (`MUSIC_FROM_S`) spelar Moskva Suliko, utan kortvågsbruset, som kommer tillbaka med nästa röst. Bara raden och bruset byts: nyheten är densamma, och
+  *Musiken* (SU1, raden `radio.music`): varje inslag är 180 s, och de sista 90 (`MUSIC_FROM_S`) spelar Moskva Suliko, utan kortvågsbruset. Bruset ligger kvar i läget (`Cue`) och klienten tystar det bara medan klippet går, så det kommer tillbaka när ett larm bryter musiken och när den är slut. Bara raden byts: nyheten är densamma, och
   Moskva räknas som hörd, så inget i spelet rörs. Ingen musik jagade, vid torpedlarm, i krig, medan Kennedy talar eller från den 27 oktober (utom efter överenskommelsen).
   *Kennedys tal* (KT1, `sim/kennedy.py`, `stations/radio/president.py`; bara i världens hav, `World.epoch`): när krisen kommer i havet
   (`Epoch.phase_t`, 22 oktober 23.00 UTC) talar han i 18 min. Med antennen uppe i 20 s (`SPEECH_UP_S`) säger radiomannen till

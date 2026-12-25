@@ -125,13 +125,10 @@ def test_music_between_the_news():
     assert "radio.moscow" in _view(g)[0] and "radio.music" not in _view(g)[0] and "kortvagsbrus" in _view(g)[1]
     _at(g, st, cabin.MUSIC_FROM_S)
     lines, cues = _view(g)
-    assert "musik: Suliko" in lines["radio.music"] and "radio.moscow" not in lines and "kortvagsbrus" not in cues     # inget brus om musiken
+    assert "musik: Suliko" in lines["radio.music"] and "radio.moscow" not in lines
+    assert "kortvagsbrus" in cues                       # klienten tystar det medan klippet går, så att det är kvar när musiken bryts
     assert cabin.hears_moscow(st) and news.ru
     assert not saknas(lines["radio.music"])
-    _at(g, st, 0)                                       # bruset kommer tillbaka med rösten
-    lines, cues = _view(g)
-    assert "radio.moscow" in lines and "kortvagsbrus" in cues
-    _at(g, st, cabin.MUSIC_FROM_S)
     _open(g, st)                                        # sambandet går före
     assert "radio.music" not in _view(g)[0]
 

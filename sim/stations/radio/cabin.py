@@ -99,14 +99,15 @@ def _sending(st: RadioStation) -> list:
 
 
 def _set(st: RadioStation) -> list:
-    """Mottagaren när inget annat pågår: Moskva på antenndjup, brus längre ned. Medan musiken går är det tyst om den, utan brus."""
+    """Mottagaren när inget annat pågår: Moskva på antenndjup, brus längre ned. Bruset ligger på raden också under musiken: klienten
+    tystar det medan klippet går (`musikenGar`), så att det är kvar när ett larm bryter musiken och när den är slut."""
     if st.own.state.depth > ANTENNA_DEPTH:
         return [rooms.line("radio.deaf"), rooms.Cue("kortvagsbrus", 0.2)]
     if not st.masts_free:
         return [rooms.line("radio.ice"), rooms.Cue("kortvagsbrus", 0.2)]
     b = _on_air(st)
     if _music(st, b):
-        return [rooms.line("radio.music")]
+        return [rooms.line("radio.music"), rooms.Cue("kortvagsbrus", 0.4)]
     return [rooms.line("radio.moscow", {"text": b.sv}) if b.ru else rooms.line("radio.moscow.silent"), rooms.Cue("kortvagsbrus", 0.4)]
 
 

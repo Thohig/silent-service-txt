@@ -126,11 +126,11 @@ export class Ljudbord {
     this.klocka(s);
     const mal: Record<string, Mal> = {};
     for (const [k, m] of Object.entries(bakgrund(s, sparen, plottetsFarter(oversikt)))) mal[k] = { ...m, ljud: `ombord/${m.ljud}` };
+    if (this.pa) this.radion.hogtalaren(rum, this.nu(), s.hunted);        // före lagren: bruset tystnar när musiken börjar
     const lager = this.rumsljuden.lager(mal, rum, s);
     if (this.radion.musikenGar(this.nu())) delete lager["rum:kortvagsbrus"];
     this.mixer.satt(lager);
     if (this.pa) this.rumsljuden.slag(rum, takt ?? s.time_scale, t, this.nu());
-    if (this.pa) this.radion.hogtalaren(rum, this.nu(), s.hunted);
   }
 
   /** Vid varje hel och halv timme slår klockan glasen, utom vid tyst gång och jakt. */

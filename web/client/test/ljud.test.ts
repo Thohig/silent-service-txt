@@ -231,20 +231,45 @@ describe("ljudbordet (SoundBoard)", () => {
     const { b, ctx } = await bord({ "meny/static": { slinga: true } });
     const rad = (key: string, cues: unknown[]) => ({ _typ: "RoomsView", at: "radiohytt", captain_at: "radiohytt", glows: [], senses: [], cues,
       call: null, lines: [{ _typ: "RoomLine", key, text: "Text.", tone: "" }] }) as unknown as RoomsView;
-    const nyhet = rad("radio.moscow", [{ _typ: "Cue", name: "kortvagsbrus", level: 0.4, t: null }]);
+    const cue = [{ _typ: "Cue", name: "kortvagsbrus", level: 0.4, t: null }];
+    const nyhet = rad("radio.moscow", cue), musik = rad("radio.music", cue);
     const brus = () => "rum:kortvagsbrus" in b.mixer.lagerNu;
     b.lage(status(), [], undefined, nyhet);
     await vanta();                                           // bruset hämtas
     b.lage(status(), [], undefined, nyhet);
     expect(brus()).toBe(true);
-    b.lage(status(), [], undefined, rad("radio.music", []));
-    expect([ctx.spelar(`radio/${ORD.ljud.moskva.musik}`).length, brus()]).toEqual([1, false]);
+    b.lage(status(), [], undefined, musik);
+    expect([ctx.spelar(`radio/${ORD.ljud.moskva.musik}`).length, brus()]).toEqual([1, false]);       // genast
     ctx.currentTime = 30;
     b.lage(status(), [], undefined, nyhet);
     expect(brus()).toBe(false);
     ctx.currentTime = 64;                                    // klippet är slut
     b.lage(status(), [], undefined, nyhet);
     expect(brus()).toBe(true);
+  });
+
+  it("kortvågsbruset i radiohytten: kvar medan Suliko hämtas, borta medan den går, tillbaka efter larm, jakt och slutet", async () => {
+    const hytten = { _typ: "RoomsView", at: "radiohytt", captain_at: "radiohytt", glows: [], senses: [], call: null,
+      cues: [{ _typ: "Cue", name: "kortvagsbrus", level: 0.4, t: null }],
+      lines: [{ _typ: "RoomLine", key: "radio.music", text: "Musik.", tone: "" }] } as unknown as RoomsView;
+    for (const stanna of ["larm", "jakt", "slutet"]) {
+      const { ljud, ctx } = fejkljud({ ...ALLT, "meny/static": { slinga: true } });       // inget är hämtat än
+      const b = new Ljudbord(ljud.mixer(), null, () => ctx.currentTime);
+      const nu = (s = status()) => {
+        b.lage(s, [], undefined, hytten);
+        return [ctx.spelar(`radio/${ORD.ljud.moskva.musik}`).length, "rum:kortvagsbrus" in b.mixer.lagerNu];
+      };
+      b.lage(status(), [], undefined, { ...hytten, lines: [] });          // bruset hämtas, musiken är inte begärd
+      await vanta();
+      expect(nu(), stanna).toEqual([0, true]);
+      await vanta();
+      expect(nu(), stanna).toEqual([1, false]);
+      if (stanna === "larm") b.rapport(rapport({ alarm: true, role: "sonar" }));
+      if (stanna === "jakt") nu(status({ hunted: true }));
+      if (stanna === "slutet") ctx.currentTime = 64;
+      expect(nu()[1], stanna).toBe(true);
+      expect(nu()[1], stanna).toBe(true);
+    }
   });
 
   it("musiken i radiohytten (SU1) tystnar vid larm och jakt", async () => {
