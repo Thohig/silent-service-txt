@@ -23,7 +23,7 @@
   söker navigatören vidare på kabelns djup i stället för att ta båten ned till 60 meter: sakta, i 3 knop, för de djupaste kölarna når dit. När radion är klar
   föreslår han 5 knop på 60 meter.
 - **Starpoms uppgång för en rapport:** två rapporter samtidigt håller nu var sin räkning, frågan kan inte hålla båten uppe hur länge som helst, och kaptenens nej gäller
-  den rapport som han svarade på.
+  den rapport som han svarade på. Tar starpom befälet medan en fråga står obesvarad räknas gränsen från överlämnandet, också för nästa fartyg.
 - **B-36 som hålls nere:** staben säger det högst en gång på sex timmar per båt.
 - Allt utom starpoms uppgång gäller bara i världen (`Station.in_world`); scenarierna är som förut.
 - **Provköraren** räknar nu också jagad tid, råd per timme, råd som jakten drar undan och klara uppgifter, så att samma frön går att jämföra före och efter.

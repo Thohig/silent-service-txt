@@ -108,6 +108,7 @@ class ReportAscentMixin:
         waits = self._send_asked_t is not None and self._send_asked_t >= self.game.knowledge.order_tasks_t and \
             self.own.state.ordered_depth <= MASTS_M
         self._send_asked_t, self._deep_m, self._captains_depth = self.now if waits else None, None, False
+        self._send_first_t = self._send_asked_t     # också taket för nästa fartyg: annars räknades det från frågan i centralen
         self._task_up_t = self._report_ask = self._told_t = None
 
     def _note_send_question(self, report: Report) -> bool:
