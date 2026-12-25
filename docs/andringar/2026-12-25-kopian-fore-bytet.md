@@ -15,3 +15,5 @@
 - **Prövat på Linux under systemd** (en behållare; vad som inte gick att pröva står i `docs/SERVER.md` § 5): bytet, full disk, 60 slumpade avbrott, strömavbrott mitt i flytten, backningen och
   installationen en gång till. **Två fel rättade:** ett hav som öppnats först efter kopian kom tillbaka ur sina egna säkerhetskopior efter en backning, så att en båt kunde finnas på två ställen;
   och `installera.sh` lägger enheterna före skripten, så att timern aldrig kör det nya bytet utan rätten att skriva i datamappen.
+- **Efter granskningen på Linux:** en halv värld byts aldrig ut, packas aldrig och startas aldrig (förut kunde en förlorad anteckning ge det); den nytagna kopian är aldrig den som gallras, också om
+  klockan gått bakåt; en ångrad backning lägger tillbaka havens egna kopior; bytet frågar efter rum en gång till precis före stoppet; och en enda missad fråga ångrar inte en lyckad backning.

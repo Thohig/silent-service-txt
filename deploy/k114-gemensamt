@@ -126,12 +126,16 @@ gallra_aldern() {
   [ -d "$KOPIOR" ] || return 0
   stada_packningen
   find "$KOPIOR" -type f -name '*.tar' -mtime "+$((KOPIA_DYGN - 1))" | while IFS= read -r f; do rm -f "${f:?}"; done
+  [ ! -d "$LOSA" ] || find "$LOSA" -type f -mtime "+$((KOPIA_DYGN - 1))" | while IFS= read -r f; do rm -f "${f:?}"; done
 }
 # En kopia per version (den nyaste: ett byte som misslyckas flera gånger tränger inte ut den förra versionens), högst tre.
+# KOPIA, den som just tagits, räknas som nyast av alla: har klockan gått bakåt kan en äldre kopia ha en senare tid i namnet.
 gallra_antalet() {
   sedda=
   n=0
-  for f in $(kopiorna); do
+  for f in ${KOPIA:-} $(kopiorna); do
+    if [ -n "$sedda" ] && [ "$f" = "${KOPIA:-}" ]; then continue; fi
+    [ -e "$KOPIOR/$f" ] || continue
     v=${f##*-}
     case " $sedda " in *" $v "*) rm -f "${KOPIOR:?}/${f:?}"; continue ;; esac
     sedda="$sedda $v"
@@ -143,6 +147,7 @@ gallra_antalet() {
 # ---- Vägen tillbaka. BACKNING är en mapp som bara root når. $DIR/flyttar finns medan datamappen är en halv värld: då startar
 # systemd inte tjänsten, inte heller efter en omstart av datorn. starta() tar bort den.
 BACKNING="$DIR/backning"
+LOSA="$DIR/losa"                # lika låst: havens egna kopior som en backning flyttat undan, tills den gått igenom eller ångrats
 
 # Havens egna säkerhetskopior (omraden/kopior) som är nyare än filen $1, av hav som inte har någon fil i världen: ett hav som
 # öppnats först efter kopian. Servern hade annars öppnat havet ur dem, och en båt som gått dit hade funnits på två ställen.
@@ -153,6 +158,25 @@ losa_kopior() {
     f=${f#./}
     [ -e "$DATA/omraden/${f%-????????-??????-???.json.gz}.json.gz" ] || printf '%s\n' "$f"
   done
+}
+
+# Tillbaka med dem när backningen ångras: hela filer, ägda av tjänsten, och aldrig över en som finns. Tjänsten är stoppad.
+lagg_tillbaka_losa() {
+  [ -d "$LOSA" ] || return 0
+  K="$DATA/omraden/kopior"
+  { [ -d "$K" ] && [ ! -L "$K" ] && [ ! -L "$DATA/omraden" ]; } || return 1
+  AGARE=$(ls -ldn "$DATA" | awk '{print $3 ":" $4}')
+  for f in "$LOSA"/*.json.gz; do
+    [ -f "$f" ] || continue
+    n=${f##*/}
+    if [ ! -e "$K/$n" ] && [ ! -L "$K/$n" ]; then
+      rm -rf "${K:?}/.$n.tmp" && cp -p "$f" "$K/.$n.tmp" || return 1
+      [ "$(id -u)" -ne 0 ] || chown -h "$AGARE" "$K/.$n.tmp" || return 1
+      mv -f "$K/.$n.tmp" "$K/$n" || return 1
+    fi
+  done
+  sync || true
+  rm -rf "${LOSA:?}"
 }
 
 # Lägg tillbaka världen ur kopior/$1: bort med världens filer, in med kopians. Går att köra om från början, var den än avbröts.
@@ -170,7 +194,7 @@ lagg_tillbaka() {
   AGARE=$(ls -ldn "$DATA" | awk '{print $3 ":" $4}')
   [ "$(id -u)" -ne 0 ] || chown -Rh "$AGARE" "$UPP" || return 1
   SKAL="filerna gick inte att flytta"
-  { : > "$DIR/flyttar" && sync; } || return 1
+  { printf '' > "$DIR/flyttar" && sync; } || return 1          # inte `:`: i dash avslutar ett fel där hela skriptet
   lista=$(filer "$DATA") || return 1
   printf '%s\n' "$lista" | while IFS= read -r f; do [ -z "$f" ] || rm -f "${DATA:?}/$f" || exit 1; done || return 1
   if [ -d "$UPP/omraden" ] && [ ! -d "$DATA/omraden" ]; then
@@ -183,7 +207,10 @@ lagg_tillbaka() {
     { rm -rf "${DATA:?}/${f:?}" && mv -f "$UPP/$f" "$DATA/$f"; } || exit 1
   done || return 1
   lista=$(losa_kopior "$KOPIOR/$1") || return 1
-  printf '%s\n' "$lista" | while IFS= read -r f; do [ -z "$f" ] || rm -f "${DATA:?}/omraden/kopior/${f:?}" || exit 1; done || return 1
+  if [ -n "$lista" ]; then
+    [ -d "$LOSA" ] || mkdir -m 700 "$LOSA" || return 1
+    printf '%s\n' "$lista" | while IFS= read -r f; do mv -f "$DATA/omraden/kopior/$f" "$LOSA/$f" || exit 1; done || return 1
+  fi
   sync || true
   rm -rf "${BACKNING:?}"
 }
@@ -195,6 +222,7 @@ lagg_tillbaka() {
 avsluta_backningen() {
   lage "$1"
   rm -f "${DIR:?}/backar"
+  rm -rf "${LOSA:?}"
   gallra_antalet
 }
 
@@ -203,6 +231,10 @@ avsluta_backningen() {
 # tillbaka ligger backar kvar, och nästa minut försöker igen.
 angra_backningen() {
   { read -r GICK; read -r MISS; read -r KOPIA; } < "$DIR/backar" || true
+  if [ "${GICK%/*}" = "$U/versioner" ] && [ ! -d "$GICK" ] && [ -e "$DIR/flyttar" ]; then
+    lage "fel: backningen $1, och ${GICK##*/} finns inte kvar. Dess värld är $KOPIOR/$KOPIA. Tjänsten står still tills den versionen är utlagd igen"
+    return 1
+  fi
   if [ "${GICK%/*}" != "$U/versioner" ] || [ ! -d "$GICK" ]; then
     rm -f "${DIR:?}/backar"
     lage "fel: backningen $1, och $DIR/backar gick inte att läsa; tjänsten rörs inte"
@@ -210,12 +242,13 @@ angra_backningen() {
   fi
   stada_packningen
   NU=$(readlink "$DIR/aktuell" 2> /dev/null)
-  if [ -e "$DIR/flyttar" ] || ! svarar 1; then
+  if [ -e "$DIR/flyttar" ] || ! svarar 3; then
     # Världen är orörd om inget flyttats och pekaren står kvar.
     if [ -e "$DIR/flyttar" ] || [ "$NU" != "$GICK" ]; then
       lagg_tillbaka "$KOPIA" || { lage "fel: backningen $1, och ${GICK##*/} är inte tillbaka: $SKAL. Dess värld är $KOPIOR/$KOPIA. Nytt försök varje minut"; return 1; }
     fi
     peka aktuell "$GICK" || { lage "fel: backningen $1, och ${GICK##*/} är inte tillbaka: pekaren gick inte att byta. Nytt försök varje minut"; return 1; }
+    lagg_tillbaka_losa || echo "havens egna kopior i $LOSA gick inte att lägga tillbaka"      # bara reserver: världen är hel
     starta
   elif [ "$NU" != "$GICK" ]; then
     avsluta_backningen "backad: ${NU##*/} (backningen $1, men den svarar)"

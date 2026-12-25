@@ -854,10 +854,13 @@ Stryk då "inte installerat" här och i § 3.
 - **En väg tillbaka:** backningen, ångrandet och ett byte som misslyckats använder samma `lagg_tillbaka` (`k114-gemensamt`): stoppa, packa upp kopian i en mapp som bara root når, ta
   bort världens filer, flytta in kopians. Går tjänsten inte att stoppa flyttas inget. Medan filerna flyttas finns `/opt/k114/flyttar`, och då startar systemd inte tjänsten
   (`k114.service`), inte heller om datorn startar om: `k114-byt` gör om steget från början. Går tjänsten redan när `k114-byt` kommer rörs den inte.
-- **Havens egna kopior** (`omraden/kopior`) följer inte med tillbaka och rörs inte, utom av ett hav som öppnats först efter kopian: de tas bort. Den gamla versionen hade annars öppnat havet
+- **Havens egna kopior** (`omraden/kopior`) följer inte med tillbaka och rörs inte, utom av ett hav som öppnats först efter kopian: de flyttas till `/opt/k114/losa` (bara root läser) och tas bort när backningen gått igenom; ångras den läggs de tillbaka. Den gamla versionen hade annars öppnat havet
   ur dem, och en båt som gått dit hade funnits på två ställen.
 - **Root i tjänstens mapp:** skripten går som root utanför tjänstens lås, och datamappen kan tjänsten skriva i. De tar därför bara vanliga filer med vanliga namn i roten och `omraden/`,
   säger nej om någon av de två mapparna är en länk (en länk i en fils ställe tas bort), och packar upp i `/opt/k114/backning`, aldrig i datamappen.
+- **En halv värld** (läget säger det, och tjänsten står still): filerna flyttades när datorn dog, och anteckningen om vilken kopia som gäller gick förlorad, eller så är versionen som världen hör
+  till borttagen. Inget byte görs ovanpå den. Saknas versionen: lägg ut den igen, så gör nästa minut klart. Saknas anteckningen: `ls -l /opt/k114/kopior` och `readlink /opt/k114/aktuell`; med
+  `k114-byt.timer` stoppad, packa upp den nyaste kopian av den versionen enligt *Att backa en utläggning för hand* (steg 2, men med den kopian), ta bort `/opt/k114/flyttar`, starta `k114` och sedan timern.
 - **Finns ingen kopia** (före installationen, eller äldre än 15 dygn) säger skriptet nej. Då gäller stegen för hand nedan.
 - **Prövat med riktiga filer** på en egen dator: Karibien sparat av version 6 (`967438b6`), bytet, öppnat och sparat av den nya koden (format 8), `k114-backa --ja`, och version 6
   öppnar havet med samma fyra båtar och ägare. Bytet tog 1,3 s.

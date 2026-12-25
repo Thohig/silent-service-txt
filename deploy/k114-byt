@@ -45,6 +45,7 @@ tillbaka() {
     lage "fel: $ID $1, och det finns ingen förra"
   fi
   rm -f "${DIR:?}/byter"
+  rm -rf "${LOSA:?}"                       # ett hav som bara den nya versionen öppnat: ingen hann gå in där
 }
 KOPIA=
 AKTIV=
@@ -76,7 +77,12 @@ if [ -n "$LEDIGT" ]; then
     angra_backningen "avbröts"
     exit
   fi
-  rm -rf "${BACKNING:?}"                   # finns bara om något dödats i sista stund; den har spelarnas text
+  # Datamappen är en halv värld, och anteckningen som sade vilken kopia som gäller är borta: aldrig ett byte ovanpå den.
+  if [ -e "$DIR/flyttar" ]; then
+    lage "fel: världen är halv ($DIR/flyttar) och ingen anteckning säger vilken kopia som gäller. Tjänsten står still: docs/SERVER.md § 5, En halv värld"
+    exit 1
+  fi
+  rm -rf "${BACKNING:?}" "${LOSA:?}"       # finns bara om något dödats i sista stund; de har spelarnas text
 fi
 
 RAD=$(las_nasta) || { lage "fel: nasta är inget id"; exit 1; }
@@ -91,11 +97,11 @@ FORRA=$(readlink "$DIR/aktuell" 2> /dev/null || true)
 { [ -d "$NY" ] && [ ! -L "$NY" ] && [ -x "$NY/.venv/bin/python" ]; } || { lage "fel: version $ID saknas"; exit 1; }
 [ -n "$LEDIGT" ] || { lage "väntar: $ID, en backning pågår"; exit 0; }
 
-R=$(curl -fsS -m 3 "$HALSA" 2> /dev/null || true)
-if [ -n "$R" ] && ! printf '%s' "$R" | grep -Eq '"alla_rum": ?0[,}]'; then
-  lage "väntar: $ID, det finns rum ($(ren "$R"))"
-  exit 0
-fi
+rum() {
+  R=$(curl -fsS -m 3 "$HALSA" 2> /dev/null || true)
+  [ -n "$R" ] && ! printf '%s' "$R" | grep -Eq '"alla_rum": ?0[,}]'
+}
+if rum; then lage "väntar: $ID, det finns rum ($(ren "$R"))"; exit 0; fi
 
 # Det som behövs för att hitta tillbaka skrivs innan tjänsten stoppas, och bytet räknas som misslyckat tills det gått. Går
 # det inte att skriva stoppas inget.
@@ -103,6 +109,11 @@ GAMLA_FORRA=$(readlink "$DIR/forra" 2> /dev/null || true)
 skriv_byter() { printf '%s\n%s\n%s\n%s\n' "$ID $NR" "$FORRA" "$GAMLA_FORRA" "$KOPIA" | skriv byter; }
 { echo "$ID $NR" | skriv misslyckad && skriv_byter; } \
   || { lage "fel: $ID byttes inte, $DIR går inte att skriva i (full disk?)"; exit 1; }
+if rum; then                               # någon gick in medan disken skrevs
+  rm -f "${DIR:?}/byter" "${DIR:?}/misslyckad"
+  lage "väntar: $ID, det finns rum ($(ren "$R"))"
+  exit 0
+fi
 AKTIV=1
 
 $SYSTEMCTL stop k114 || { tillbaka "byttes inte, tjänsten gick inte att stoppa"; exit 1; }
@@ -112,7 +123,7 @@ skriv_byter || { tillbaka "byttes inte, $DIR går inte att skriva i (full disk?)
 peka aktuell "$NY"
 [ -z "$FORRA" ] || peka forra "$FORRA"
 starta
-svarar || { gallra_antalet; tillbaka "svarade inte"; exit 1; }
+svarar || { tillbaka "svarade inte"; gallra_antalet; exit 1; }
 
 AKTIV=
 rm -f "${DIR:?}/byter" "${DIR:?}/misslyckad"
