@@ -46,6 +46,9 @@ uv run python kalibrering/sok.py haven --larm                                   
 - **Uppdraget mot utan**: staben ger uppdraget i ett sparat läge (`Game.to_state`), och samma läge spelas också utan. Larmet
   `uppdraget_förlorar` kommer när förlusterna skiljer mer än slumpen gör (parvis teckentest, p < 0,01).
 
+- **Övergångarna mitt i uppdraget** (`övergång=`, ST7) och **jämförelsen med den utlagda versionen** (`ihop … ute=`, ST6) har egna
+  avsnitt nedan.
+
 **Beviset (2026-12-23, i Actions, ja-boten, samma frön före och efter rättelsen):**
 
 | fel | prov | före | efter |
@@ -297,6 +300,64 @@ hand gav nödblåsningen under is och sonar mot land i Clyde), `skytt.py lyssna 
 
 Provkörda 2026-11-15 med ett frö var. Alla gick utan fel. `konvoj.py` och `kuba_jakt.py`
 kördes bara 45 s utan fel, eftersom de har fasta frön och tar lång tid.
+
+## Övergångarna mitt i ett uppdrag
+
+`overgangar.py` (ST7, 2026-12-25) prövar det granskarna annars hittar sent: kaptenen går till hytten, loggar ut, låter båten vila, eller
+servern sparar och läser in havet, mitt i ett uppdrag. `varldsorakel.py` gör också allt det, men när fröet säger det. Här är skedet valt.
+
+```bash
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven övergång=alla                          # alla uppdrag, en övergång per skede
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven övergång=vila uppdrag=följ steg=råd    # en enda
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven övergång=alla läge=fullt frön=2        # alla fyra i varje skede
+```
+
+Ett spel är ett uppdrag. Stammen spelas utan övergång, havet sparas i minnet vid varje skede, och varje övergång spelas på en egen kopia
+därifrån, så ett spel ger upp till sexton prov. Vid `spara` ska kopian säga ord för ord detsamma som stammen i 40 minuter, och havet vara
+detsamma tecken för tecken efteråt. Reglerna står i modulens text. Skeden som uppdraget aldrig nådde räknas upp i rapporten: de är inte prövade.
+
+Uppdrag som följer av en annan båts rapport (`foljder.py`) prövas inte för sig, bara slaget de har.
+
+## Kandidaten mot den utlagda versionen
+
+`jamforelse.py` (ST6, 2026-12-25) läser två körningar av samma spel och säger vad kandidaten gör värre. Kommandona står i `docs/ARBETSSATT.md`.
+
+**Varför inte varje nytt larm är rött.** En ändring kastar om slumpen, och då är frö 3 ett annat spel. Samma version (`2e4b790`, haven, fyra
+botar, tre skeden, frön 21–28, 384 spel ur mätningen `utl12-raden-m-fore`) delad i två högar med olika frön, i alla uppdelningar: ett slags
+larm som bara fanns i den ena högen kom i 80–93 % av jämförelserna, och ett nytt par av råd i alla. Den regeln hade alltid varit röd.
+
+**Lägen, inte larm.** De larm som följer med fröet kommer i klump: samma jagare möter alla botarna, i fred som i krig. Räknat per spel eller
+per hav, skede och frö blev en version röd mot sig själv i upp till 29 % av fallen. Räknat per hav och frö blev det högst 5 %:
+
+| samma version, olika frön | spel | frön per sida | röda |
+|---|---|---|---|
+| `utl12-raden-m-fore` | 384 | 1, 2, 3, 4 | 0, 0, 1, 1 % |
+| `utl12-raden-m-efter` | 384 | 1, 2, 3, 4 | 0, 0, 0, 0 % |
+| `utl12-raden-lang` | 96 | 1, 3 | 0, 5 % |
+| `utl12-raden-vrak` | 96 | 1, 3 | 0, 5 % |
+| utläggning 13:s bas (`52d55c1`), frön 1–8 | 368 | 1, 2, 3, 4 | 0, 0, 0, 0 % |
+| övergångarna, alla uppdrag, frön 1–6 | 510 | 1, 2, 3 | 3, 0, 0 % |
+
+`jamforelse.py falska <fil>` räknar om det. Gränserna: ett nytt slag i 5 lägen, en ny fara i 3, tydligt fler med p < 0,01 (faran 0,05), och
+fler spel med p < 0,002 för felet som bara finns i ett hav. Förlusterna och de andra
+utfallen (`neutral_sunk`, `nuclear` …) prövas spel mot samma spel med teckentestet, p < 0,01; tabellen ovan mättes innan de andra utfallen och
+den ena båten av två i `borta` räknades. Larm som aldrig kom i någon av mätningarna (undantag, sanningens id:n, reglerna
+för övergångarna) är röda vid det första.
+
+**Vad den ser och inte ser.** Med sex hav och två frön är lägena tolv: där syns ett fel som kommer ofta, inte ett som kommer en gång på hundra
+timmar. Fler frön ger skarpare svar. Det som inte är rött skrivs ut och ska läsas.
+
+**Provet på utläggning 13** (2026-12-25, `läge=snabbt`):
+
+| kandidat | utlagd | spel | svar |
+|---|---|---|---|
+| utläggning 13:s bas (`52d55c1`) | utläggning 11 (`9dd53a7`) | 184 mot 184, frön 1–4 | grönt åt båda håll |
+| ST6 och ST7 (`8329cb7`) | utläggning 12 (`f03f9bb`) | 184 mot 184, frön 1–4 | grönt, alla spel lika |
+| planterat: maskin vill ha farten tillbaka för tidigt | basen | samma frön | rött, sex slag (`råd_mot_varandra` i 28 spel mot 0) |
+| planterat: havets klocka stannar efter vilan (foto, frö 1) | – | tre övergångar | rött, `havet_står`, inget prövat |
+| planterat: staben kan inte ge uppdraget (följ, frö 1) | – | ett uppdrag | rött, inget prövat |
+
+Övergångarna på samma version, frön 1–6: 397 prövade, 32 nya larm på 779 speltimmar, inget i `spara`. Fynden står i `docs/TODO.md`.
 
 ## Lägesbyggaren
 
