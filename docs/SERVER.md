@@ -922,6 +922,10 @@ per båt med det fasta kortet, 24 verkliga minuter i tid 10 (3,1–3,9 h speltid
   (`seabed._firth_grid`): förut fanns det två gånger till efter en omstart.
 - **Kvar:** ~100 MB läggs på när Clydes kort räknas ut (tillfälliga fält), och toppen när filen läses in. En klient utan det fasta kortet (en äldre sida)
   får tabellen för sig som förut. Hamnen (verkstad) hann inte mätas färdigt, ~140 MB när den avbröts. Servergränserna är orörda, och inget är mätt på servern.
+- **Innan någon gräns sänks:** räkna med toppen, inte slutvärdet, och läs `MemoryPeak` på servern efter utläggningen eller kör `havsminne.py` på Linux.
+  Siffrorna efter är en körning per hav, bara Clyde och Karibien, och RSS på macOS visade i granskningens körning i Clyde 23–27 MB mer än
+  processens fysiska fotavtryck (före 309 mot 286 MB, efter 133 mot 106).
+
 ## 7. Ordning
 
 Varje steg committas för sig; inget av dem ändrar spelet för den som spelar ensam (fingeravtrycket).
