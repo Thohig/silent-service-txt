@@ -612,6 +612,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     sedan väntar, också när det rådet är obesvarat eller hör till ett annat steg i planen. En fara (nivå 1–2), en frist, `förslag` och `follows=ANY` väntar inte, men
     det gör nästa steg i en plan (`follows` med rådets typ), utom när det är samma slags råd (nästa ben). `FLEETING` ("stanna här" under en öppning i isen) väntar inte,
     och medan en verklig fara pågår (`Game.danger_now`) väntar vägen bort från havets kant (`EDGE`) inte på råden på nivå 3–5, bara på grundet och undanmanövern.
+    *Kanten:* sonars lyssningsgir, vägen tillbaka efter den, giren om en tappad kontakt och plottets ben går aldrig ut ur havet (`NavigationStation.leg_ok`, `inside`: 1,5 nm kvar
+    till linjen där navigatören ber oss vända, bara i världen). Går ingen sida blir det inget råd.
     Under isen på flytkabelns djup, bland kölarna, söker navigatören vidare i 3 knop och föreslår vägen ned när radion är klar (`_search_deeper`).
     Plottets ben: samma kurs kommer inte tillbaka för nästa kontakt sedan kaptenen låtit bli den (`_leg_worn`, 30 min), och högst tre gånger i timmen.
     Pingar någon inom tre sjömil medan vi ligger över skiktet föreslår sonar det igen (`_near_pinger_watch`); flytkabeln får vänta, ett ärende vid masterna inte.

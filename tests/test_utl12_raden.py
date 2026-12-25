@@ -418,3 +418,52 @@ def test_the_edge_still_waits_on_the_advice_that_saves_us(monkeypatch):
     for level, waits in ((Level.SAVE, True), (Level.ESCAPE, True), (Level.MISSION, False), (Level.LEARN, False), (Level.ROUTINE, False)):
         g.lately = (_gave(180.0, g.now - 5, mark="nav.suggest.land", level=level),)
         assert (g.advice_wait("kurs 000", Level.MISSION, mark="nav.suggest.area") is not None) == waits, level
+
+
+def _at(g, x, y, course):
+    nav, st = g.station(NavigationStation), g.boat.state
+    nav.est_x, nav.est_y = st.x, st.y = x, y
+    st.course = st.ordered_course = float(course)
+    return nav
+
+
+def test_sonars_listening_turn_and_the_plots_leg_stay_inside_the_sea(monkeypatch):
+    """Vid östra kanten på väg norrut: giren åt väster, vilken sida sonar och plottet än börjar med, och mitt i havet båda sidorna."""
+    from types import SimpleNamespace
+    g = _sea_game(speed=8.0)
+    size = g.station(NavigationStation).area_nm
+    monkeypatch.setattr(NavigationStation, "course_safe", lambda self, c: True)
+    sonar, plot, asked = g.station(SonarRoom), g.station(PlotTeam), []
+    monkeypatch.setattr(sonar, "suggest", lambda key, type, data, **kw: asked.append(data["course"]) or True)
+
+    def turns(x):
+        _at(g, x, size / 2, 0)
+        asked.clear()
+        t0 = g.world.time
+        for i in range(2):                          # sonar börjar med var sin sida
+            g.world.time = (t0 // CLEAR_COOLDOWN_S + 4 + i) * CLEAR_COOLDOWN_S
+            sonar._clear_plan, sonar._straight_course, sonar._straight_since = None, 0.0, 0
+            sonar._baffles_watch()
+        legs = [plot._suggest_course(SimpleNamespace(own_maneuvered=False, bearing=b), SimpleNamespace(observations=[])) for b in (90.0, 270.0)]
+        return asked[:], legs
+    sides, legs = turns(size / 2)
+    assert set(sides) == {60, 300} == {round(c) for c in legs}
+    sides, legs = turns(size - 1.0)
+    assert set(sides) == {300} == {round(c) for c in legs}
+    nav = _at(g, 0.2, 0.2, 0)                       # redan ute i hörnet: bara inåt
+    assert nav.inside(45.0) and not nav.inside(135.0) and not nav.inside(270.0)
+    monkeypatch.setattr(type(g), "escape_nm", property(lambda self: 2.0))      # hemkallade: ut är rätt väg
+    assert nav.inside(270.0)
+
+
+def test_the_way_back_after_listening_does_not_lead_out(monkeypatch):
+    g = _sea_game()
+    size = g.station(NavigationStation).area_nm
+    monkeypatch.setattr(NavigationStation, "course_safe", lambda self, c: True)
+    sonar, asked = g.station(SonarRoom), []
+    monkeypatch.setattr(sonar, "suggest", lambda key, type, data, **kw: asked.append(data) or True)
+    nav = _at(g, size - 1.0, size / 2, 30)
+    sonar._clear_plan, sonar._clear_asked_t, sonar._clear_t = (30.0, 90.0, 8), g.now - 200, g.now - 130
+    sonar._clear_known = set(g.knowledge.tracks)
+    sonar._clear_listen(g.boat.state)
+    assert len(asked) == 1 and nav.inside(asked[0].get("course", 0))

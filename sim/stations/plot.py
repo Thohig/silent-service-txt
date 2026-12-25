@@ -891,7 +891,7 @@ class PlotTeam(Station):
             return LEG_GAP_S
 
     def _suggest_course(self, sol: Solution, tr: ContactTrack) -> float | None:
-        """Nästa ben. Navigatören säger om kortet har land åt det hållet; då giren åt andra
+        """Nästa ben. Navigatören säger om kortet har land, eller havet tar slut, åt det hållet; då giren åt andra
         hållet, och går ingen av dem föreslår plottet inget."""
         own_course = self.own.state.course
         window = [o for o in tr.observations if o.t >= self.now - NEXT_LEG_WINDOW_S]
@@ -907,7 +907,7 @@ class PlotTeam(Station):
         from .navigation import NavigationStation
         nav = next((st for st in self.game.stations if isinstance(st, NavigationStation)), None)
         for c in (norm360(own_course + turn), norm360(own_course - turn)):
-            if nav is None or nav.course_safe(c):
+            if nav is None or nav.leg_ok(c):
                 return c
         return None
 
