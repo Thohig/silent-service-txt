@@ -11,6 +11,7 @@ from sim.sea import Sea
 from sim.stations import FirstOfficer
 from sim.stations.officer import OfficerStation
 from sim.stations.navigation.tasks import NavTask
+from sim.stations.periscope import PeriscopeWatch
 from sim.stations.radio import RadioStation
 from sim.stations.report_ascent import UNANSWERED_S
 from sim.stations.starpom import REPEAT_S, reason_text
@@ -111,6 +112,7 @@ def _asked(out=False):
     """Båten är uppe, och radion har frågat om sändningen."""
     sea, games, g, seen, radio, xo = _deep(out)
     g.boat.state.depth = g.boat.state.ordered_depth = 17.0
+    g.station(PeriscopeWatch).last_look_t = 10**6       # inget svep mitt i de tio minuterna: under det väntar han med att gå ned
     _run(games, sea, 5)
     _ask(radio)
     _run(games, sea, 10)
@@ -298,9 +300,10 @@ def test_a_sent_report_is_not_said_to_be_unsent():
     g.command("sänd kort rapport")
     _run(games, sea, 120)
     assert radio.sent
+    n = len(seen)                               # det han sade före sändningen var sant då
     g.command("lägesrapport")
     _run(games, sea, 10)
-    assert not any("Rapporten är inte sänd" in r.text for r in seen if r.type.startswith("xo."))
+    assert not any("Rapporten är inte sänd" in r.text for r in seen[n:] if r.type.startswith("xo."))
 
 
 def test_with_ring_only_in_danger_the_question_is_said_once():
@@ -464,8 +467,10 @@ def test_a_new_ship_every_other_minute_does_not_keep_the_boat_up():
         _run(games, sea, 120)
         if g.boat.state.ordered_depth > 30:
             break
+    down = g.now
+    _run(games, sea, 10)                        # beskedet ska hinna fram
     assert any(r.type == "xo.unanswered" for r in seen)
-    assert UNANSWERED_S + 60 < g.now - t <= 2 * UNANSWERED_S + 150      # längre än för en enda rapport, men inte utan gräns
+    assert UNANSWERED_S + 60 < down - t <= 2 * UNANSWERED_S + 150      # längre än för en enda rapport, men inte utan gräns
 
 
 def test_the_next_ship_after_the_handover_gets_its_ten_minutes():
