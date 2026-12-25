@@ -94,24 +94,14 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   måste vänta in den. Pröva i ordning: gallra profilens och sonarvyns gamla pingar (`HeardEvent`, `HeardMark`, ~4 MB av 30 på dygn 4,5), packa
   och skriv filen i en tråd när texten är klar, och koda i en gren av processen (`os.fork`), som får en kopia av havet gratis.
 
-- **Provkörarens fynd** (VK1, 2026-12-23, `skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat.
-  - **Råden som ännu krockar med rådens nya ordning** (version 6, frön 80–84 och 91–92; hav skede bot frö, kl. i spelet). Varje par är en rad i `KNOWN`:
-    - Kanten av havet: navigatören tar oss tillbaka, 23 s senare vill sonar ha den gamla kursen: nord3 fred ja 81 21.02.50.
-    - `sök råk` på 60 m medan båten trycker sig upp genom nyisen: nord3 fred borta 83 20.52.02, krig 20.22.02.
-    - `fart 4` för att höra, strax tillbaka till marschfart, eller mot den fart mötesplatsen behöver: karibien fred ja 81 15.12.18, norska
-      fred borta 83 20.20.48, krig borta 84 20.13.15, kris borta 81 21.59.26 och 22.00.04, clyde kris borta 83 21.30.04.
-    - Under skiktet, och två minuter senare upp för titten på lasten: karibien kris borta 80 14.55.34, fred slump 82 15.31.04.
-    - Plottets ben på väg till fraktfartyget, och kursen dit tillbaka inom minuten: karibien fred ja och borta 261. Utan benen missades fler (18 av 24
-      rapporterade mot 21).
-    - Radion föreslår `fart 8`, och 20 s senare `fart 3` för kabeln: karibien fred borta 83 15.16.17.
-    - Upp för rapporten fem minuter efter att vakthavande tagit oss ned för helikoptern: karibien krig borta 84 15.45.35.
-  - Samma råd om och om igen fast kaptenen sagt ja: rapporten uppe (karibien krig borta 84 15.45.35).
-  - Fart 4 kvar i 30 min efter att sonar hört klart: norska fred borta 83 21.16.00. Inget undantag.
-  - Nya i frön 91–92, inget undantag: plottets ben och 29 s senare passets kurs åt andra hållet (bjorno fred och kris borta 91 21.53.04); upp i en
-    öppning och 52 s senare ned till 60 m för nästa post (nord3 krig och kris ja 91 22.07.04); `anfall S-2` fem gånger på 56 min, ja varje gång
-    (norska krig borta 91 20.19.02).
+- **Provkörarens fynd** (`skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat. Råden som krockade är genomgångna
+  (utläggning 12, 2026-12-25, `docs/andringar/2026-12-25-radens-krockar.md`). Kvar:
+  - Upp för rapporten några minuter efter att vakthavande tagit oss ned, eller efter sonars skikt för en avlägsen pingare (karibien krig ja 1, norska krig borta 1 och slump 1):
+    plottets lösning är ny och åldras, och rapporten väntar bara 3 min efter jakt och radar (`SIGN_REPORT_S`). Rådet säger själv vad det bryter. Ett kaptensbeslut.
+  - `radio.suggest.leave` och fem minuter senare upp för nästa fyr (fyrarna frö 22); `radio.clear` "inga hot nära längre" en halv minut efter nära pingar (linjen frö 11);
+    `trim.heave` mot djup 25 medan radion sänder (duellen frö 6). Radions och trimmens filer.
+  - Svansen: på 50 m mitt i det uppdraget föreslår ingen skiktet när en jagare närmar sig (`_layer_unwanted`, frö 7). Med avsikt, men ingen säger att det är så.
   - Posten (`bevakning`): staben räknar 5 nm från båtens sanna läge, radion 3,5 nm efter besticket. De är oense i upp till 20 min.
-  - Väntläget, `sänd kort rapport` och plottets ben kommer tätt efter kaptenens nej.
   - Inträdet: en jagare 5–6 nm bort när ingen prövad plats uppfyller båda kraven (`entry.place`).
 - **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): radion ber om fart 3 för flytkabeln när båten bara
   passerar 43 m på väg upp till antenndjup (`_receive` ser djupet, inte det beordrade), och fyra minuter senare vill navigatören ha 7 knop igen. Och
@@ -119,9 +109,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
   protokollet, och `tal ryska` i verkstaden. Ordlistan (`WORDS`, `ru()`), all rysk text och Radio Moskvas `ru` ska stå kvar.
-- B-36 som hålls nere i världspatrullen (M3b 3.12): i två spel av 32 hölls den nere 7 gånger på ett dygn, och staben
-  säger det varje gång. Pröva för hand om telegrammen blir tjat (en gång per nedhållning, eller bara den första på
-  några timmar) och om B-36 borde gå ifrån platsen där den hölls innan den snorklar igen.
+- B-36 som hålls nere i världspatrullen (M3b 3.12): staben säger det nu högst en gång på sex timmar per båt. Kvar att pröva för hand: borde B-36 gå ifrån platsen
+  där den hölls innan den snorklar igen?
 
 - Flerspelsklientens loggbok efter en omladdad sida (M4.14): bara ordern kommer tillbaka, för `hello` bär ingen
   historik och loggen bor i sidan. Minst telegrammen (`Knowledge.telegrams`, utan våra egna rapporter) kunde gå genom
@@ -133,12 +122,10 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   platsen stämmer med ordern, eller så säger ordern också "osäkert". Vänta tills M2 (spara världen) är inne, eftersom
   den rör `sim/`.
 
-- **Starpom utloggad i ett anfall girar ännu ofta** (`sim/stations/keep_off.py`, 2026-12-25, 36 spel à högst 2 timmar, frö 41–58, Karibien och Norska havet): 84 girar
-  på minst 90 grader på 66 timmar (62 på main, 103 före `GAIN_NM`), och 22 kursorder ändrade inom en minut (inga på main, 112 före). De som är kvar är mest nya lösningar i
-  plottet som gör den egna kursen farlig, och råd som sonars lyssning. Och säger han nej till vägen tillbaka efter en lyssning akterut kan båten ligga kvar i 4 knop en
-  stund. Utred om det märks i spel innan mer görs.
-  Samtidigt: `GAIN_NM` jämför det minsta avståndet över 90 minuter, så nära en jagare kan han hålla en sämre kurs i högst fem minuter (anfall-norska frö 68).
-  Tiden som jagad ökade 2,6 min per spel över 58 spel (medelfel 1,4), oklart om det är slump.
+- **Starpom utloggad i ett anfall girar ofta** (`sim/stations/keep_off.py`, 2026-12-25, 36 spel à högst 2 timmar, frö 41–58, Karibien och Norska havet): 68 girar på minst
+  90 grader på 66 timmar, en i timmen, sonars lyssning och plottets ben inräknade. Två ändringar prövade på samma frön, ingen rättad: tio minuter mellan hans girar (`TURN_S` 600) ger 69,
+  och ett förbud att vända om i 40 minuter (`FLIP_S` 2400) ger 56 men mer tid inom 3 sjömil från eskorten (408 minuter mot 381) och 0,1 sjömil närmare i snitt.
+  Pröva på nytt bara om det märks i spel.
 
 ## Beslut som väntar på kaptenen
 

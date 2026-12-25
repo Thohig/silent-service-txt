@@ -248,7 +248,6 @@ KNOWN = (
     ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten fem minuter efter jakten"),
     ("tjatar", r"nav\.suggest\.record_wait|radio\.suggest\.report|plot\.suggest", "samma förslag tätt efter kaptenens nej"),
     ("samma_råd", r"nav\.suggest\.record_wait|plot\.suggest|radio\.suggest\.task_report", "samma råd om och om igen fast kaptenen sagt ja"),
-    ("fara_utan_råd", r"sjunkbomb.*fart [0-5],", "bombad i smygfart eller stilla utan råd"),
     ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "ingen prövad plats uppfyller båda kraven (`entry.place` tar den närmaste)"),
     ("oense_om_uppdraget", r"\(bevakning: genomförd\)", "posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),

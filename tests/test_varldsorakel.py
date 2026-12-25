@@ -139,3 +139,17 @@ def test_a_boat_that_was_already_at_sea_has_not_entered_now():
     assert not near()
     room.games[0].bus.publish(Boarded(1800))        # … men den som går in nu prövas
     assert near()
+
+
+@pytest.mark.slow
+def test_the_time_at_rest_is_not_time_lying_still():
+    """Kaptenen utloggad i 85 minuter under en öppning i isen, och larmet kom när båten väcktes (nord3 borta frö 2)."""
+    room, orakel = _room()
+    g, o = room.games[1], orakel.orakel[room.games[1].boat.id]
+    _go(room, orakel, 5)
+    g.sea.rest(1)
+    _go(room, orakel, 5)
+    o.still_t = g.now - 5000
+    g.sea.wake(1)
+    _go(room, orakel, 1)
+    assert o.still_t is None or o.still_t >= g.now - 1

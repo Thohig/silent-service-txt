@@ -6,8 +6,9 @@ from test_spaning import _game as _task_game
 
 from sim.advice import ANY, APART_S, DECLINED_S, HOLD_S, Concern, Followed, Level, Step, apart
 from sim.stations.baffles import CLEAR_COOLDOWN_S, CLEAR_KN
-from sim.stations.navigation import NavigationStation
+from sim.stations.navigation import NavigationStation, SetSpeed
 from sim.stations.officer import OfficerStation
+from sim.stations.officer import PHOTO_AGAIN_S
 from sim.stations.plot import PlotTeam
 from sim.stations.sonar_room import NEAR_LAYER_EVERY_S, SonarRoom
 from sim.subpatrol import HELD_AGAIN_S, HELD_NEWS_S, HoldDown
@@ -250,3 +251,67 @@ def test_the_way_to_the_next_post_waits_until_the_fix_is_taken():
     assert not _types(nav, lambda: nav._suggest_task_course("posten 3", 0))
     nav.tasks.clear()
     assert _types(nav, lambda: nav._suggest_task_course("posten 3", 0))
+
+
+def test_the_cable_waits_when_a_destroyer_pings_within_three_miles(monkeypatch):
+    """På 40 meter för långvågen, och jagaren hördes genom skrovet: ingen sade något (linjen frö 11). Med masterna uppe går ärendet klart."""
+    for depth, near, asks in ((40.0, True, True), (40.0, False, False), (17.0, True, False)):
+        g = _sea_game(depth=depth)
+        sonar = g.station(SonarRoom)
+        monkeypatch.setattr(sonar, "_up_for_radio", lambda: True)
+        sonar._ping_levels = [(g.now - 5, 160.0)] if near else []
+        assert _types(sonar, lambda: sonar._suggest_layer("ping")) == ["sonar.suggest.layer"] * asks
+
+
+def test_a_damaged_boat_goes_as_fast_as_she_can_on_the_crews_advice(monkeypatch):
+    """Högst 3,7 knop: ja till "kurs 180, fart 4" gav bara "högsta fart just nu", och rådet kom igen var tjugonde minut (fyrarna frö 12)."""
+    g = _sea_game(speed=2.0)
+    nav, st = g.station(NavigationStation), g.boat.state
+    monkeypatch.setattr(g.boat, "max_speed", lambda: 3.7)
+    monkeypatch.setattr(g.scenario, "escape_task", "hem", raising=False)
+    assert nav.exit_order(180.0, 2.0) == ("kurs 180, fart 3", 3)
+    g.accepting = True                              # kaptenen har sagt ja till rådet
+    nav.on_order(SetSpeed(4.0))
+    assert st.ordered_speed == 3
+    st.ordered_speed = 3.0
+    assert nav.exit_order(180.0, 2.0) == ("kurs 180", None)
+    st.ordered_speed, g.accepting = 2.0, False
+    g.command("fart 5")
+    assert st.ordered_speed == 2                    # kaptenens egen order: han får veta gränsen och väljer själv
+
+
+def test_the_old_speed_waits_while_the_cable_is_out(monkeypatch):
+    """Sonar bad om 7 knop, och en minut senare bad radion om 3 för flytkabeln (clyde krig frö 1, norska kris frö 2)."""
+    g = _sea_game(depth=40.0)
+    sonar, st, asked = _listened(monkeypatch, g)
+    monkeypatch.setattr(sonar, "_navigator", lambda: None)
+    monkeypatch.setattr(sonar, "_up_for_radio", lambda: True)
+    sonar._clear_listen(st)
+    assert asked == ["kurs 000, fart 4"] and sonar._back_asked == (g.now, 9)
+    g.world.time += CLEAR_COOLDOWN_S
+    assert not sonar._back_again(st)
+    monkeypatch.setattr(sonar, "_up_for_radio", lambda: False)      # radion är klar
+    monkeypatch.setattr(g.knowledge, "threat_held", lambda: False)
+    assert sonar._back_again(st) and asked[-1].startswith("fart ")
+
+
+def test_the_turbine_is_not_asked_for_right_after_the_creeping_motor(monkeypatch):
+    for ago, order in ((130, "kurs mot rutan"), (HOLD_S, "kurs mot rutan, turbin, fart 8")):
+        g = _sea_game(depth=120.0, speed=3.0)
+        off, asked = g.station(OfficerStation), []
+        g.knowledge.order_tasks_t = g.now - 5000
+        g.followed = [Followed("propulsion", "electric", g.now - ago, Level.LEARN, "eng.suggest.creep")]
+        monkeypatch.setattr(off, "_suggest_task", lambda key, type, data, **kw: asked.append(kw["order"]))
+        off._duel_go("rutan", 12.0, 90.0, False)
+        assert asked == [order]
+
+
+def test_the_same_look_is_not_asked_for_again_from_the_same_place():
+    """Fyra svep på en kvart mot en ankarplats som inte syntes (karibien fred frö 1)."""
+    g = _sea_game(depth=17.0)
+    off = g.station(OfficerStation)
+    assert not off._looked_here(2.1)
+    off._photo_look = (g.now, 2.1)
+    assert off._looked_here(2.0) and not off._looked_here(1.5)
+    g.world.time += PHOTO_AGAIN_S
+    assert not off._looked_here(2.1)
