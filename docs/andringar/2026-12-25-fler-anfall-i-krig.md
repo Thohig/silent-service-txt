@@ -15,6 +15,6 @@
 - **Valda men inte hörda:** staben valde 33 anfall, och 20 nådde båten. Resten missades vid sambandstillfället eller valdes sist i passet. Konvojen
   som lagts ut går då kvar i havet.
 - **Förlusterna är inte mätta för en kapten som skjuter:** botarna här förlorade 1 ⇒ 0 båtar, men de genomförde inget anfall, så talet säger inget om
-  risken och är inget skäl för hur stark eskorten är. Granskningens grova bot som går in och skjuter (24 anfall) förlorade 2 båtar, båda i Karibien. Eskorten
+  risken och är inget skäl för hur stark eskorten är. Granskningens grova bot som går in för att skjuta (24 försök, 16 sköt) förlorade 2 båtar, båda i Karibien. Eskorten
   och andelen ska inte ändras förrän en skjutande bot mätts i Actions, minst 50 anfall per hav.
 - **Var:** `sim/uppdrag.py` (`_attack_turn`, `_attack_task`, `ATTACK_FIRST`, `ATTACK_EVERY`, `ATTACK_LEFT_S`), `sim/campaign.py` (`_staff`, `Assignment.unheard`), mätningen `kalibrering/anfall_i_krig.py`. **Tester:** `tests/test_uppdrag.py`.
