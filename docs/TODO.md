@@ -14,7 +14,10 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Uppdragsråd mellan två jaktlarm** (prövat 2026-12-25, ingen ändring): 13 av 3 382 uppdragsråd drogs undan av jakten på 552 timmar. Lät vi faran "hunted" hålla nivå 3–5 i
   åtta minuter till blev det 21, och 87 klara uppgifter mot 90 (96 spel, frön 11–16). Ta inte upp det igen utan en ny idé.
 - **Målrapporten och det vanliga sambandet i duellen** (2026-12-25): går ja-boten upp för sambandstiden före rapporten om ubåten rapporterar den i 40 av 87 spel,
-  annars i 37 av 41. Så var det också före rådens ordning (41 av 78, 46 av 50). Ska sambandet vänta när plottet snart har målet? Kaptenens beslut.
+  annars i 37 av 41. Siffrorna 87 och 40 gick inte att återskapa ("Radion efter klockan" i `kalibrering/README.md`). Så var det också före
+  rådens ordning (41 av 78, 46 av 50). Att låta sambandet vänta högst 15 min när plottet har en möjlig ubåt är prövat (UT8) och borttaget: 63 ⇒ 62 rapporterade av 128. Ta inte upp det igen utan en ny idé.
+- **Färre rapporterade ubåtar i duellen efter rådens ändringar till utläggning 12?** (2026-12-25, 2e4b790 ⇒ 8e3905a7, Norska havet i krig): 71 ⇒ 63 av 128 (p 0,08), på 128 nya
+  frön 70 ⇒ 67 (p 0,65). Inte visat och inte uteslutet. Mät 256 nya frön till (2256–2511, i Actions) innan någon letar orsaken bland d73e5613, 876de578 och 63158199.
 - **`kontroll.py` mot baslinjen** efter rådens ordning och rättelserna: inte kört efter de sista ändringarna (~30 min).
 - **Mobilvyn på en riktig telefon** (MV1, 2026-12-23; provad bara i emulerad telefon): iPhone med Safari och helst en Android med
   Chrome. Tangentbordet mot orderfältet (också med förslagsraden), urtaget och hemstrecket stående och liggande, drag och
@@ -176,5 +179,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 - **Packisen, det som är kvar** (2026-12-25, 72 spel på 5 h): slingan med fixen är borta (13 ⇒ 0), vägarna upp 280 ⇒ 266. Kvar:
   - 27 gånger på 72 spel säger radion "djup 100" efter rapporten ur råken och fem minuter senare "stoppa här" för nästa sambandstid. `vak` bär inget djup, så regeln
-    om tio minuter ser det inte. Att låta den gälla tar bort 16 av de 27 och kostar sambandstider (missade 38 ⇒ 54): kaptenens beslut.
+    om tio minuter ser det inte. Att låta den gälla tar bort 16 av de 27 och kostar sambandstider (missade 38 ⇒ 54). Att ligga kvar bara när
+    sambandstiden är närmare än 15 min (UT8) tar bort nästan alla (24 ⇒ 3) men gav 44 missade mot 38, över kravet; på 120 nya spel 72 ⇒ 67. Tillsammans
+    110 ⇒ 111 missade av 576 och vändorna 38 ⇒ 5 (192 spel). Inte infört: kaptenens beslut.
   - Ungefär var sjätte väg upp bryts av att isen driver in under de fyra minuterna. Navigatören mäter inte isens drift och kan inte räkna på den.
