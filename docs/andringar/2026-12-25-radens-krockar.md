@@ -16,6 +16,8 @@
 - **Skadad båt:** föreslår besättningen en fart båten inte längre orkar går hon så fort hon kan. Förut blev det nej, och samma råd igen.
 - **Stilla båt:** plottet ber inte om ett mätben när båten ligger stilla (det ger inget, och trängde undan navigatörens råd om fart); turbinen till duellens ruta
   föreslås inte strax efter smygmotorn; och samma titt mot ankarplatsen kommer inte igen förrän båten flyttat sig en halv sjömil eller tjugo minuter gått.
+- **Duellen och öppningen som drivit iväg:** har kaptenen just gått mot den tappade ubåten väntar nästa sökben tio minuter; och är flytkabeln ute när en öppning saknas
+  söker navigatören vidare på kabelns djup i stället för att ta båten ned till 60 meter.
 - **Starpoms uppgång för en rapport:** två rapporter samtidigt håller nu var sin räkning, frågan kan inte hålla båten uppe hur länge som helst, och kaptenens nej gäller
   den rapport som han svarade på.
 - **B-36 som hålls nere:** staben säger det högst en gång på sex timmar per båt.
@@ -23,7 +25,11 @@
 - **Provköraren** räknar nu också jagad tid, råd per timme, råd som jakten drar undan och klara uppgifter, så att samma frön går att jämföra före och efter.
   Oraklet skiljer på besättningens råd och kaptenens egna order efter "Menade ni …?", räknar skälet också mellan rådet och kaptenens ja, och larmar inte om bomber när båten
   varken kan gå djupare eller fortare.
-- **Mätningen:** MÄTNINGEN
+- **Mätningen** (provköraren i fullt läge i Actions, samma frön före och efter, 3 138 speltimmar): 60 nya larm före, SLUTLARM efter; `fara_utan_råd` 10 ⇒ SLUTFARA. Förlorade båtar
+  12 av 384 både före och efter i haven och uppdragen. Råd per timme, tiden som jagad och klara uppgifter är i stort sett oförändrade.
+  Sju av de gamla farorna larmar än på den gamla koden med det nya oraklet, så rättelserna i oraklet döljer dem inte.
+- **Prövat och lämnat:** att låta jakten hålla uppdragsråden åtta minuter till (fler undandragna råd, inte färre), att ta bort rådet om vraket under jakt (ingen skillnad i
+  förluster), och två sätt att få starpom utloggad att gira mindre (närmare eskorten). Siffrorna står i `docs/TODO.md`.
 - **Var:** `sim/advice.py` (`apart`), `Game.lately`, `stations/sonar_room.py` (`_near_pinger_watch`), `baffles.py`, `plot.py` (`_leg_worn`), `duel.py`, `officer.py`,
-  `freighter.py`, `passage.py`, `report_ascent.py`, `sim/subpatrol.py`, `kalibrering/orakel.py`, `skytt.py`. **Tester:** `tests/test_utl12_raden.py`, `test_starpom_rapport.py`,
+  `freighter.py`, `passage.py`, `navigation/` (`station.py`, `exit_route.py`, `ice.py`), `report_ascent.py`, `sim/subpatrol.py`, `kalibrering/orakel.py`, `skytt.py`. **Tester:** `tests/test_utl12_raden.py`, `test_starpom_rapport.py`,
   `test_orakel.py`.
