@@ -22,6 +22,7 @@ import math
 import sys
 from functools import cache
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
@@ -46,10 +47,12 @@ LOW_HZ, TOP_HZ = 45, 12000
 COMPRESSION = 0.7           # libsndfile: 0 bäst kvalitet … 1 minst fil; med 0,8 försvinner allt över 10 kHz
 TOP = 0.65                  # stereo hörs starkare än röstens mono i radiohytten (klientens panorering): därför inte 0,8
 PEAK = 3.6                  # toppar över så många gånger medelnivån tas ned
-REED, SECOND, BOW, PAD, PLUCK = 0.36, 0.10, 0.22, 0.05, 0.23     # styrkorna i rummet: melodin överst
-SING, UNDER, HUM = 0.47, 0.100, 0.064     # kören: tenorernas melodi, var och en av stämmorna under dem, och nynnandet i versen
-BACK = 0.55                  # så långt drar sig strängarna och stråkmattan tillbaka när kören har melodin
-OCTAVE = 0.075              # dragspelet eller fiolerna en oktav över kören, som en skugga
+REED, SECOND, BOW, PAD, PLUCK = 0.36, 0.10, 0.235, 0.05, 0.20     # styrkorna i rummet: melodin överst
+SING, UNDER = 0.49, 0.104                 # kören: tenorernas melodi, och var och en av stämmorna under dem
+HUM = (0.056, 0.064, 0.110, 0.110)        # nynnandet i versen, stämma för stämma: de ljusa mest, så att det hörs som röster också i en telefon
+BACK = 0.75                  # så långt drar sig strängarna och stråkmattan tillbaka när kören har melodin
+OCTAVE = 0.075              # dragspelet eller fiolerna en oktav över kören, som en skugga …
+FIRST_SHADE = 0.6           # … svagare i det första omkvädet, där kören tar över
 
 # Melodin, 4/4: (tonen, slag) per takt; None är paus.
 VERSE = [
@@ -347,7 +350,7 @@ def _strings(line: list[tuple[float, float, int]], n: int, player: int, violin: 
             pitch_[a:b] = aim - 0.12 * np.exp(-t / 0.035)
             which[a:b] = names.index(m)
         rise = (0.22 if slow else 0.085) * rng.uniform(0.85, 1.2)
-        floor = 0.0 if not joined else 0.62 if m != before[1] else 0.34               # stråkbytet hörs mer på samma ton
+        floor = 0.0 if not joined else 0.62 if m != before[1] else 0.42               # stråkbytet hörs mer på samma ton
         swell = 1 + 0.16 * np.sin(np.pi * np.clip(t / max(seconds, 0.3), 0, 1)) * (seconds > 0.7)
         level = 10 ** (rng.normal(0, 0.7) / 20)
         amp[a:b] = np.where(t < seconds, 1.0, np.exp(-(t - seconds) / 0.075)) * swell * level * (floor + (1 - floor) * _smooth(t / rise))
@@ -435,37 +438,57 @@ def _pluck(m: int, seconds: float, force: float, seed: int) -> np.ndarray:
 
 # ------------------------------------------------------------- kören
 SINGERS = (5, 5, 5, 8)                              # i varje stämma; tenorerna, som har melodin, är flest
-# Munnens resonanser (Hz, bredd i Hz): sluten mun, o, å och a, var med samma formanter hos alla sångare men i var sin storlek (`tract`).
+# Munnens resonanser (Hz, bredd i Hz): sluten mun, o, å och a. Ingen sångare har precis de här (`_voice`).
 VOWELS = (((255, 60), (1020, 160), (2150, 220), (2900, 260), (3500, 320)),
           ((400, 65), (760, 85), (2450, 130), (2830, 150), (3350, 220)),
-          ((520, 75), (900, 90), (2480, 130), (2850, 150), (3350, 220)),
-          ((640, 85), (1070, 95), (2500, 130), (2880, 150), (3400, 220)))
+          ((540, 75), (960, 100), (2480, 130), (2850, 150), (3350, 220)),
+          ((680, 90), (1180, 110), (2450, 140), (2880, 150), (3400, 220)))
 # Var fras: munnen (0 sluten … 3 a) när den börjar, mitt i den och när den slutar, och styrkan mitt i.
-SHAPE = ((0.0, 0.5, 0.2, 0.72), (0.3, 1.1, 0.4, 0.85),                                  # versen: nynnat under dragspelet
-         (1.2, 2.0, 1.3, 0.92), (1.2, 1.9, 1.0, 0.86), (1.4, 2.6, 1.5, 1.05), (1.4, 2.2, 1.0, 0.92),
-         (0.0, 0.6, 0.2, 0.74), (0.3, 1.2, 0.5, 0.90), (1.6, 2.9, 1.8, 1.10), (1.5, 2.3, 0.7, 0.95))
+SHAPE = ((0.5, 1.2, 0.7, 0.76), (0.7, 1.6, 0.9, 0.87),                                  # versen: nynnat under dragspelet
+         (2.0, 2.8, 2.1, 0.97), (2.0, 2.7, 1.7, 0.92), (2.1, 3.0, 2.2, 1.05), (2.0, 2.8, 1.7, 0.94),
+         (0.5, 1.3, 0.7, 0.68), (0.7, 1.7, 1.0, 0.90), (2.2, 3.0, 2.3, 1.10), (2.0, 2.8, 1.3, 0.97))
 HAND_HZ = 1000                                      # så tätt räknas det som rör sig långsamt: tonhöjd, styrka, vokal
-SLOPES = (1.75, 1.35, 1.05)                         # stämbandens övertoner: svagt, vanligt och starkt
+SLOPES = (1.50, 1.12, 0.88)                         # stämbandens övertoner: svagt, vanligt och starkt
+FILL = 0.8                                          # så mycket ljuder 1,3–2 kHz utöver resonanserna
 BREATH_S = 0.55                                     # så lång tid före frasen tystnar den förra, och de andas
 
 
-def _mouth(f: np.ndarray, vowel: int, tract: float) -> np.ndarray:
+class Throat(NamedTuple):
+    """Det som skiljer två röster i samma stämma."""
+    tract: np.ndarray                               # var resonans mot tabellens (`VOWELS`)
+    slope: float                                    # stämbanden: mer (mörkare) eller mindre lutning än `SLOPES`
+    ring: float                                     # glansen vid 2,8 kHz
+    tune: float                                     # intonationen, i cent från stämmans mitt
+
+
+def _voice(voice: int, singer: int) -> Throat:
+    """En sångares egen hals. Stämmans sångare delar ut avvikelserna mellan sig, jämnt spridda kring mitten: ingen är lik en annan,
+    och stämman som helhet är ren och har sin egen klang."""
+    rng, count = _rng(9, voice), SINGERS[voice]
+    apart = np.linspace(-1.5, 1.5, count)
+    size, slope, ring, tune, *own = (rng.permutation(apart)[singer] for _ in range(4 + len(VOWELS[0])))
+    size = (0.94, 0.96, 0.99, 1.03)[voice] * (1 + 0.025 * size)
+    return Throat(size * (1 + np.array((0.06, 0.06, 0.05, 0.04, 0.04)) * own), 0.17 * slope, 2.1 + 0.8 * ring, 8.0 * tune)
+
+
+def _mouth(f: np.ndarray, vowel: int, throat: Throat) -> np.ndarray:
     """Vägen genom munnen: resonanserna efter varandra, med fas, som i ett rör. Styrkan jämnas i `_carry`."""
-    out = np.sqrt(1 + (f / 3000) ** 2) * (1 + 1.2 * np.exp(-((f - 2800) / 900) ** 2)) + 0j      # glansen vid 2,8 kHz, som en skolad röst har
-    f = f / (1 + (f / 3700) ** 8) ** 0.125                                            # ovanför dem faller det inte brantare
+    out = np.sqrt(1 + (f / 3000) ** 2) * (1 + throat.ring * np.exp(-((f - 2800) / 900) ** 2)) + 0j       # glansen, som en skolad röst har
+    out *= 1 + FILL * np.exp(-((f - 1650) / 450) ** 2)                                # dalen mellan andra och tredje resonansen är grund
+    f = f / (1 + (f / 3300) ** 8) ** 0.125                                            # ovanför dem faller det inte brantare
     s = 1j * f
-    for c, w in VOWELS[vowel]:
-        c, w = c * tract, w * 1.15
+    for (c, w), own in zip(VOWELS[vowel], throat.tract):
+        c, w = c * own, w * 1.15
         out *= c * c / (c * c + s * s + s * w)
     if vowel == 0:                                                                    # näsan: ett hål där munnen är stängd
         out *= (1 - (f / 720) ** 2 + 1j * f * 260 / 720 ** 2) / (1 + (f / 720) ** 2)
     return out
 
 
-def _carry(m: float, vowel: float, tract: float, slope: float) -> float:
+def _carry(m: float, vowel: float, throat: Throat) -> float:
     """Hur stark tonen blir genom munnen, så att en ton nära en resonans inte sticker ut."""
     h = _harmonics(_hz(m))[:30]
-    a = [np.sum((h ** -slope * np.abs(_mouth(h * _hz(m), v, tract))) ** 2) for v in range(4)]
+    a = [np.sum((h ** -(SLOPES[1] + throat.slope) * np.abs(_mouth(h * _hz(m), v, throat))) ** 2) for v in range(4)]
     return float(np.sqrt(np.interp(vowel, range(4), a)))
 
 
@@ -476,8 +499,8 @@ def _singer(phrases: list[list[Sung]], n: int, voice: int, singer: int) -> tuple
     rng = _rng(8, voice, singer)
     at = _clock()
     f_mid = (41, 48, 54, 60)[voice]
-    tract = (0.94, 0.96, 0.99, 1.03)[voice] * rng.normal(1, 0.025)
-    tune, late, rate = rng.normal(0, 5), rng.normal(0.012, 0.016), rng.uniform(4.7, 5.7)
+    throat = _voice(voice, singer)
+    late, rate = rng.normal(0.012, 0.016), rng.uniform(4.7, 5.7)
     depth = (15, 17, 20, 23)[voice] * rng.uniform(0.75, 1.25)
     whole, n = n, n * HAND_HZ // RATE + 1
     pitch_, amp, vib, air = np.full(n, float(f_mid)), np.zeros(n), np.zeros(n), np.zeros(n)
@@ -510,8 +533,8 @@ def _singer(phrases: list[list[Sung]], n: int, voice: int, singer: int) -> tuple
             i = a if k == 0 else int((at(b) + go + rng.normal(0, 0.009) - 0.03) * HAND_HZ)
             t = np.arange(tail - i) / HAND_HZ
             length = at(b + beats) - at(b)
-            aim = m + (tune + rng.normal(0, 3.5)) / 100
-            even = 10 ** (rng.normal(0, 0.5) / 20) / _carry(m, float(mouth[min(n - 1, i + int(0.5 * length * HAND_HZ))]), tract, SLOPES[1])
+            aim = m + (throat.tune + rng.normal(0, 3.5)) / 100
+            even = 10 ** (rng.normal(0, 0.5) / 20) / _carry(m, float(mouth[min(n - 1, i + int(0.5 * length * HAND_HZ))]), throat)
             if before is None:
                 pitch_[i:tail] = aim - rng.uniform(0.2, 0.7) * np.exp(-t / 0.05)      # han söker sig upp till tonen
                 gains[i - a:] = even
@@ -546,7 +569,7 @@ def _singer(phrases: list[list[Sung]], n: int, voice: int, singer: int) -> tuple
     hz, amp, air, mouth, loud = (np.interp(when, slow, y) for y in (_hz(pitch_ + cents / 100), amp, air, mouth, loud))
     phase = np.cumsum(hz) / RATE + rng.uniform()
     h = _harmonics(_hz(f_mid + 6))                                                    # inget över `TOP_HZ` ens på stämmans höga toner
-    cords = np.array([_table(h ** -s, np.full(len(h), -np.pi / 2)) for s in SLOPES])
+    cords = np.array([_table(h ** -(s + throat.slope), np.full(len(h), -np.pi / 2)) for s in SLOPES])
     x = amp * _read(cords, loud, phase)
     x += np.convolve(rng.standard_normal(whole), [0.25, 0.5, 0.25], "same") * (0.006 * amp * (phase % 1.0) ** 2 + 0.20 * air)
     size = _size(whole)
@@ -555,7 +578,7 @@ def _singer(phrases: list[list[Sung]], n: int, voice: int, singer: int) -> tuple
     for v in range(4):                                                                # två grannvokaler i taget, i samma fas
         share = np.maximum(0, 1 - np.abs(mouth - v))
         if share.any():
-            total += np.fft.rfft(x * share, size) * np.interp(f, coarse, _mouth(coarse, v, tract))
+            total += np.fft.rfft(x * share, size) * np.interp(f, coarse, _mouth(coarse, v, throat))
     return np.fft.irfft(total * f ** 2 / (f ** 2 + 60 ** 2), size)[:whole], want
 
 
@@ -695,10 +718,10 @@ def players() -> tuple[Stage, Stage, int]:
         last = i == len(tune) - 1
         length = END_S if last else length
         bar = int(np.searchsorted(times, at + 1e-6) - 1) // 4
-        if who == "kör":                                                              # först ensam; sedan dragspelet, sist fiolerna
+        if who == "kör":                                                              # i vers ett dragspelet, svagast först; sist fiolerna
             if bar > 16:
                 bowed.append((at, length, m + 12))
-            if 8 < bar <= 12 or last:
+            if bar <= 12 or last:
                 shade.append((at, length * 0.93, m + 12))
             continue
         low = second(m - KEY, chords[int(np.searchsorted(times, at + 1e-6)) - 1]) + KEY
@@ -713,9 +736,10 @@ def players() -> tuple[Stage, Stage, int]:
     right, away = 0.0, 2.6                                                            # mitt i, där melodin hör hemma
     even = _even(right, away, REED_ROOM)
     boxes = (_accordion(notes, pressure, even, k) for k, notes in enumerate((lead, under, shade)))
+    faint = np.interp(np.arange(n) / RATE, [times[36] - 0.35, times[36] - 0.08], [FIRST_SHADE, 1.0])      # andra omkvädet börjar i takt 9
     for x, y, z, side in zip(*boxes, (0.0, -0.35, 0.35)):
         stage.append((REED * x, right + side, away, REED_ROOM))
-        comp.append((SECOND * y + OCTAVE * z, right + side, away, REED_ROOM))
+        comp.append((SECOND * y + OCTAVE * faint * z, right + side, away, REED_ROOM))
     back = _ramp(n, 1.0, BACK)
     soft = _ramp(n, 1.0, 0.0)                                                         # fiolerna: melodin i versen, skuggan i omkvädet
     for p in range(6):                                                                # sex fioler i en båge till vänster om mitten
@@ -723,16 +747,15 @@ def players() -> tuple[Stage, Stage, int]:
         place = (-1.35 + 0.45 * p, 3.2 + 0.35 * (p % 2), 0.20)
         stage.append((BOW * soft * x, *place))
         comp.append((0.75 * OCTAVE * (1 - soft) * x, *place))
-    murmur = _ramp(n, HUM, UNDER)
     # kören bakom dem: tenorerna mitt i, de djupa på var sida, två grupper i varje stämma
     for v, (phrases, count) in enumerate(zip(parts(), SINGERS)):
         places = [(side, *((4.0, 0.24) if v == 3 else (4.6, 0.30))) for side in ((-2.6, -1.2), (1.3, 2.7), (-1.9, 2.0), (-0.35, 0.4))[v]]
         for x, place in zip(_together([_singer(phrases, n, v, q) for q in range(count)], places), places):
             if v < 3:
-                comp.append((murmur * x, *place))
+                comp.append((_ramp(n, HUM[v], UNDER) * x, *place))
             else:                                                                     # i versen är tenorerna en stämma bland de andra
                 stage.append((SING * (1 - soft) * x, *place))
-                comp.append((HUM * soft * x, *place))
+                comp.append((HUM[v] * soft * x, *place))
     # en matta av djupare stråkar i första versens omkväde och hela den andra, alltid under melodin
     lines: list[list[tuple[float, float, int]]] = [[], [], []]
     for i, (verse, _, cs) in enumerate(bars[:-1]):
