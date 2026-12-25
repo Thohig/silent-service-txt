@@ -200,7 +200,7 @@ def trip_lines(bag: dict, waiting: str | None = None) -> list[str]:
         out.insert(0, f"Staben har omplacerat {bag['name']} från {AREA_NAMES[bag['from']]}.")
     if waiting == AREA:
         out.append(f"Alla platser i {to} är tagna: båten väntar vid kanten, och vi går in så snart en blir ledig. "
-                   "Vill ni inte vänta kan ni lämna båten och välja ett annat hav i menyn.")
+                   "Vill ni inte vänta kan ni lämna båten i menyn, så ger staben er en ny i ett annat hav.")
     elif waiting == WORLD:
         out.append("Världen är full just nu: båten väntar vid kanten, och vi går in så snart en kapten går i land.")
     else:

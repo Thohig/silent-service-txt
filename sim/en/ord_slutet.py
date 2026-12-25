@@ -119,7 +119,7 @@ ORD: dict[str, str] = med_punkt({
     # ------------------------------------------------------------------ världskartan
     **_VAG, "Världskartan": "The world map", "världskartan": "world map", "världskarta": "world map", "VÄRLDSKARTAN": "THE WORLD MAP", "ej i skala": "not to scale",
     "Världskartan finns bara i världen": "The world map exists only in the world", "världskartan (i världen)": "world map (in the world)",
-    "← → väljer hav": "← → select sea", "← → välj hav": "← → select sea", "Enter till havet i listan": "Enter to the sea in the list",
+    "← → visar ett hav": "← → show a sea",
     "Haven, vägarna mellan dem och våra båtar, som staben ser dem nu": "The seas, the routes between them and our boats, as the staff sees them now",
     "Enter öppnar kartan": "Enter opens the map",
     "Servern svarar inte just nu: båtarna syns när den gör det": "The server isn't answering right now: the boats will show when it does",
@@ -133,7 +133,7 @@ ORD: dict[str, str] = med_punkt({
     "Ingen båt här nu": "No boat here now", "Härifrån går vägen till {}": "From here the way leads to {}", "{} och till {}": "{} and to {}",
     "{}, {} och till {}": "{}, {} and to {}",
     "Karta över världens fyra hav": "Map of the world's four seas",
-    "Pilarna väljer hav, och texten under kartan säger vad som finns där": "The arrows select a sea, and the text below the map says what is there",
+    "Pilarna går mellan haven, och texten under kartan säger vad som finns där": "The arrows select a sea, and the text below the map says what is there",
     "haven och våra båtar": "the seas and our boats",
     "I världen öppnar världskartan kartan över haven och våra andra båtar":
         "In the world, world map opens the map of the seas and our other boats",

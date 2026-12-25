@@ -46,6 +46,7 @@ def test_the_staff_locks_nobody_out_and_keeps_thirty_miles_in_the_big_sea(lobby,
     srv.ends.add(owner(key), "clyde", 20.0, 20.0, "x", srv.world.number)
     srv.ends.add(owner(other), "karibien", 30.0, 30.0, "y", srv.world.number)
     with contextlib.ExitStack() as st:
+        _in(st, addr, new_key(), "karibien")                # sällskap: annars ett annat hav än det han nyss förlorade en båt i
         sent = []
         real = srv.areas.enter
 

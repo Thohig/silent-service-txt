@@ -52,7 +52,7 @@ test("webbläsaren nekar sidan sitt minne: menyn säger det, och havet går att 
     }
   });
   // servern utan gränser: den andra släpper in tre nya spelare i timmen från samma adress, och de andra proven tar dem
-  await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
+  await page.goto(`/?utveckling=1&server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
   await page.keyboard.press("Escape");                       // inledningen: den här webbläsaren minns inte att den är läst
   await expect(page.locator(".fel")).toContainText("Webbläsaren låter inte sidan spara något");
   // ett eget hav: havet väntar två minuter på en kapten som går (`GRACE_S`), och slutets prov skjuter i Karibien på samma server
@@ -138,7 +138,7 @@ test("gå in i världen: staben väljer havet, säger varför, och skälet står
   await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
   const rad = page.getByRole("option", { name: "Gå in i världen" });
   await expect(rad).toHaveClass(/markerad/);
-  await expect(page.getByRole("option", { name: "Karibien", exact: true })).toBeHidden();
+  await expect(page.locator("[data-id^=_omrade_]")).toHaveCount(0);                // spelaren väljer aldrig hav (UT9)
   await expect(page.locator(".beskrivning")).toContainText("I Karibien börjar nya kaptener.");
   await page.keyboard.press("Enter");
   await expect(page.locator(".fjarrskrivare")).toContainText("I KARIBIEN BÖRJAR NYA", { timeout: 60_000 });

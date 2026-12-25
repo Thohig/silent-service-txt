@@ -95,14 +95,14 @@ export class Inledning implements Sida {
   }
 }
 
-/** Frågan när spelaren har en båt i ett hav och väljer ett annat (H2): lämna den, eller gå tillbaka till den. Servern
- *  håller reda på båten; frågan ställs när den svarat att han har en (server/app.py HasBoat). */
+/** Lämna båten? `hit` null (UT9): hon väntar vid ett fullt hav, och staben ger honom en ny. Annars frågan när servern svarat att han har
+ *  en båt i ett annat hav än det han bad om (H2, server/app.py HasBoat): nu bara utvecklingens, och den som har två båtar sedan före H2. */
 export class LamnaBaten implements Sida {
   readonly el = el("div", "sida inledning");
   readonly tangentRad = "← → välj · Enter gör det · Esc tillbaka till menyn";
   private knappar: HTMLButtonElement[] = [];
 
-  constructor(o: { bat: string; dar: string; hit: string; pavag: boolean; stanna: () => void; lamna: () => void; tillbaka: () => void }) {
+  constructor(o: { bat: string; dar: string; hit: string | null; pavag: boolean; stanna: () => void; lamna: () => void; tillbaka: () => void }) {
     this.el.tabIndex = -1;
     const knapp = (text: string, f: () => void, klass = "liten") => {
       const k = el("button", klass, text);
@@ -111,10 +111,12 @@ export class LamnaBaten implements Sida {
       return k;
     };
     this.el.append(el("h2", "", `Lämna ${o.bat}?`),
-      el("p", "", (o.pavag ? `${o.bat} är på väg till ${o.dar}, och en kapten har en båt åt gången.` : `${o.bat} är i ${o.dar}, och en kapten har en båt åt gången.`)
+      ...(o.hit === null ? [el("p", "", `${o.bat} väntar på en plats i ${o.dar}, och en kapten har en båt åt gången. Lämnar ni båten går `
+        + `${o.bat} hem med starpom, och staben ger er en ny i ett annat hav. Det går inte att ångra.`)] : [el("p", "", (o.pavag ? `${o.bat} är på väg till ${o.dar}, och en kapten har en båt åt gången.` : `${o.bat} är i ${o.dar}, och en kapten har en båt åt gången.`)
         + ` Går ni in i ${o.hit} går ${o.bat} hem med starpom, och platsen blir ledig för en annan kapten. Det går inte att ångra.`),
-      el("p", "dim", "Vill ni ta med båten går ni tillbaka till den: när staben skickar er till nästa hav börjar `överfart` resan."),
-      el("div", "rad", knapp(`Fortsätt i ${o.dar}`, o.stanna, "stor"), knapp(`Lämna båten och gå in i ${o.hit}`, o.lamna),
+      el("p", "dim", "Vill ni ta med båten går ni tillbaka till den: när staben skickar er till nästa hav börjar `överfart` resan.")]),
+      el("div", "rad", knapp(o.hit === null ? "Vänta på en plats" : `Fortsätt i ${o.dar}`, o.stanna, "stor"),
+        knapp(o.hit === null ? "Lämna båten" : `Lämna båten och gå in i ${o.hit}`, o.lamna),
         knapp("Tillbaka till menyn", o.tillbaka)));
   }
 

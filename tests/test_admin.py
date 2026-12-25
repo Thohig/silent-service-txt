@@ -371,7 +371,7 @@ def lobby(tmp_path):
     box = {}
     ready = threading.Event()
     sock_dir = Path(tempfile.mkdtemp(prefix="k114a", dir="/tmp"))          # en unix-socket har en kort väg (macOS 104)
-    srv = Server(data=tmp_path, admin_socket=sock_dir / "a.sock")
+    srv = Server(data=tmp_path, admin_socket=sock_dir / "a.sock", choose_sea=True)
 
     def go():
         loop = asyncio.new_event_loop()

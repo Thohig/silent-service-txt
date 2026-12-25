@@ -415,7 +415,7 @@ def main() -> int:
              f"V.LEAD_CAP = {max(10, scale)}\n"               # mätningens takt gäller, också i det främsta havet (V2)
              "from pathlib import Path\n"
              "from server.app import run\n"
-             f"asyncio.run(run('127.0.0.1', {port}, ready=lambda p: print('lyssnar', flush=True), data=Path({data!r})))\n")
+             f"asyncio.run(run('127.0.0.1', {port}, ready=lambda p: print('lyssnar', flush=True), data=Path({data!r}), choose_sea=True))\n")
     env = {**os.environ, PROV_ENV: str(len(per_area) - 1) if "kopior" in flags else "0"}
 
     def served(run) -> dict:

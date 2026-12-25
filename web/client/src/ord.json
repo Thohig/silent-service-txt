@@ -2398,8 +2398,7 @@
    "ombord": "Gå ombord",
    "starta": "Starta",
    "oppna": "Öppna",
-   "visa_haven": "Visa haven",
-   "dolj_haven": "Dölj haven",
+   "lamna": "Lämna båten",
    "byt": "Byt",
    "tillbaka": "Tillbaka till menyn",
    "farger": "Spelets vyer i ljusa eller mörka färger. Orden färger, sjökort ljust och sjökort mörkt gör samma sak i spelet."
@@ -2415,8 +2414,8 @@
   "rubrik": "VÄRLDSKARTAN",
   "skala": "ej i skala",
   "utanfor": "Världskartan finns bara i världen.",
-  "fot": "← → väljer hav · Esc tillbaka",
-  "fot_meny": "← → välj hav · Enter till havet i listan · Esc tillbaka",
+  "fot": "← → visar ett hav · Esc tillbaka",
+  "fot_meny": "← → visar ett hav · Esc tillbaka",
   "i_menyn": "Haven, vägarna mellan dem och våra båtar, som staben ser dem nu.",
   "meny": "Världskartan",
   "i_menyn_enter": "Enter öppnar kartan.",
@@ -2445,7 +2444,7 @@
   ],
   "gar_till": "Härifrån går vägen till {haven}.",
   "genom": "{hav} genom {passet}",
-  "beskrivning": "Karta över världens fyra hav. Pilarna väljer hav, och texten under kartan säger vad som finns där.",
+  "beskrivning": "Karta över världens fyra hav. Pilarna går mellan haven, och texten under kartan säger vad som finns där.",
   "hav": [
    {
     "nyckel": "nord3",

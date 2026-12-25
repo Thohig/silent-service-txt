@@ -105,7 +105,7 @@ MOBIL = {
                "rummet": "Avdelningarna", "kartan": "Världskartan",
                "almanackan": "Almanackan: {datum}.", "overfart": "Överfarten", "pavag": "{bat} är på väg", "tak": "Högst {tak}×: ni ligger främst i världen.",
                "vantar": "{bat} väntar vid kanten"},
-    "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "visa_haven": "Visa haven", "dolj_haven": "Dölj haven", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
+    "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "lamna": "Lämna båten", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
              "farger": "Spelets vyer i ljusa eller mörka färger. Orden färger, sjökort ljust och sjökort mörkt gör samma "
                        "sak i spelet."},
 }
@@ -115,7 +115,7 @@ VARLDSKARTA = {
     "namn": "världskarta", "ord": ["världskarta", "världskartan", "världen"],
     "rubrik": "VÄRLDSKARTAN", "skala": "ej i skala",
     "utanfor": "Världskartan finns bara i världen.",
-    "fot": "← → väljer hav · Esc tillbaka", "fot_meny": "← → välj hav · Enter till havet i listan · Esc tillbaka",
+    "fot": "← → visar ett hav · Esc tillbaka", "fot_meny": "← → visar ett hav · Esc tillbaka",
     "i_menyn": "Haven, vägarna mellan dem och våra båtar, som staben ser dem nu.", "meny": "Världskartan",
     "i_menyn_enter": "Enter öppnar kartan.",
     "lage": "{datum} 1962 · {lage}", "fragar": "Frågar servern om läget …",
@@ -129,7 +129,7 @@ VARLDSKARTA = {
     "enligt": "enligt staben {nar}", "borta": "kaptenen är borta",
     "ingen": "Staben har inte sagt något om någon annan båt här.", "ingen_nu": "Ingen båt här nu.",
     "antal": ["1 båt", "{n} båtar"], "gar_till": "Härifrån går vägen till {haven}.", "genom": "{hav} genom {passet}",
-    "beskrivning": "Karta över världens fyra hav. Pilarna väljer hav, och texten under kartan säger vad som finns där.",
+    "beskrivning": "Karta över världens fyra hav. Pilarna går mellan haven, och texten under kartan säger vad som finns där.",
 }
 
 # Bäringsdriftens provvärden (sim/sonar_view.py drift_words), grader per minut; None: okänd.

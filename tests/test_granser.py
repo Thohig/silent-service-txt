@@ -238,7 +238,7 @@ def test_without_grace_starpom_takes_the_boat_at_once_while_others_play(tmp_path
 def lobby(tmp_path):
     box = {}
     ready = threading.Event()
-    srv = Server(data=tmp_path)
+    srv = Server(data=tmp_path, choose_sea=True)
 
     def go():
         loop = asyncio.new_event_loop()

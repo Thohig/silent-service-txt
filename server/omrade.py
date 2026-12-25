@@ -173,10 +173,10 @@ PASS_MENU = {
 }
 AREA_FULL = "området är fullt"
 NO_AREA = "det finns inget sådant område"
-# början är en av klientens slutgiltiga (`anslutning.ts`): den som inte har någon båt i passet väljer ett hav i menyn
-NOT_HERE = f"{NO_AREA} att börja i: ni har ingen båt i {{}}. Välj ett hav i menyn"
+# början är en av klientens slutgiltiga (`anslutning.ts`): den som inte har någon båt i passet går in i världen i menyn
+NOT_HERE = f"{NO_AREA} att börja i: ni har ingen båt i {{}}. Gå in i världen i menyn"
 # en klientsida från före H2 frågar efter hamnen (dess `SLUTGILTIGA` känner början: den försöker inte igen)
-HARBOR_CLOSED = f"{NO_AREA}: hamnen är stängd. Ladda om sidan och välj ett hav i menyn"
+HARBOR_CLOSED = f"{NO_AREA}: hamnen är stängd. Ladda om sidan och gå in i världen"
 LEFT_BOAT = "servern tog er ur spelet: ni har lämnat båten för ett annat hav"      # en annan flik (`Area.give_up`)
 NO_ANSWER = "servern hann inte svara, försök igen om en stund"
 ON_ITS_WAY = "båten är på väg till ett annat hav, försök igen om en stund"      # klienten försöker igen av sig själv
@@ -190,8 +190,8 @@ WORLD_FULL = "världen är full, försök senare"
 # med samma början (`SLUTGILTIGA` i `web/client/src/anslutning.ts`: klienten går inte in igen av sig själv)
 SEA_OVER = "epoken är slut: en ny epok börjar, gå in igen i menyn"
 SEA_ENDING = "epoken är slut: kaptenerna i havet läser slutrapporten, och världen börjar om inom {n} min"
-OLD_WORLD = ("epoken är slut: kaptenerna i det här havet är kvar i den förra världen, högst {n} min till. Välj ett annat hav så "
-             "länge")
+OLD_WORLD = ("epoken är slut: kaptenerna i det här havet är kvar i den förra världen, högst {n} min till. Gå in i "
+             "världen i menyn, så skickar staben er till ett annat hav")
 # hur epoken slutade (`forra`, `former`): utfallet i sanningen → skälet; annars "havet" (ett hav utan epok, från före 7.8)
 ENDS = {"epoch_over": "krigsslut"}
 RESTARTING = "området startas om: gå in igen om en stund"          # `k114-admin starta-om` (klienten försöker igen)
@@ -1066,7 +1066,7 @@ class Area:
         ended: varför kaptenens förra båt är borta när området inte vet det (lobbyn: hamnen stängde, `server/hamnen.py`).
         offers: det starpom inte erbjudit spelaren förut (klienten minns, H2).
         same: spelarna (nycklarnas SHA-256) som gått in från samma nät, för epoken en och samma kapten (`_captain`).
-        staff: staben valde havet (IN1, `intradet.py`): `skal` står i en ny båts order, `bytt` säger att menyns hav inte gick,
+        staff: staben valde havet (IN1, `intradet.py`): `skal` står i en ny båts order, `bytt` varför det inte är havet i menyn,
         `ledig` att han aldrig får en frånvarande kaptens plats här (ett annat hav har kanske en ledig): då är svaret `AREA_FULL`.
         sprak: språket kaptenen valt (`net.Seat.speak`).
         captain: kaptenens nummer i den gemensamma världen (lobbyn, V1); utan det räknar området själv.
@@ -1153,7 +1153,7 @@ class Area:
                           adress=short(addr), ny=True if new else None)
         self.stays[c] = Stay(g)
         ended = self.former.pop(h, None) or ended
-        if staff and new and not g.over:
+        if staff and staff.get("skal") and new and not g.over:
             self.room.sent_here(n, str(staff["skal"]))
         if offers and not g.over:
             self.room.offer(n, offers)
@@ -2404,6 +2404,7 @@ class Areas:
         self.finished: Callable[[str, dict], None] | None = None
         self.avoid: Callable[[str, str], list[float] | None] | None = None
         self.rng = rng or random.Random()
+        self.turns = intradet.Turns(self.root)      # havet som står på tur för en ny båt (UT9)
         self.open: dict[str, AreaProcess] = {}
         self.sprak: dict[int, str] = {}             # anslutningens språk när det inte är svenska (lobbyn)
         # ett lås per hav: ett som hänger, startar eller stänger stoppar aldrig dem som vill in i de andra
@@ -2801,9 +2802,8 @@ class Areas:
         return self._with_staff({"omraden": out, "kaptener": self.boats(), "max": self.max_boats, "varlden": self.world.status(),
                                  "pa_vag": sailing, **({"i_pass": passes} if passes else {})})
 
-    @staticmethod
-    def _with_staff(status: dict[str, Any]) -> dict[str, Any]:
-        return status | {"staben": intradet.offer(status)}
+    def _with_staff(self, status: dict[str, Any]) -> dict[str, Any]:
+        return status | {"staben": intradet.offer(status, self.turns)}
 
     def health(self) -> dict[str, Any]:
         live = [p for p in self.open.values() if not p.done.is_set()]
