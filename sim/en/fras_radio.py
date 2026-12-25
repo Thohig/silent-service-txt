@@ -249,7 +249,7 @@ PHRASES = {
         "go there." if d.get("no") else "We have no opening logged; we need to find open water."),
     "radio.opening_now": lambda d: f"Captain, radio. The navigator has {tr(d['kind'])} overhead now, and the {d['clock']} "
     "radio schedule isn't done. Recommend we stop here.",
-    "radio.stay": lambda d: "Captain, radio. The report is sent, and " + (
+    "radio.stay": lambda d: "Captain, radio. " + ("We've listened, the staff hasn't said anything new about the situation yet, and " if d.get("listened") else "The report is sent, and ") + (
         f"the next radio schedule is at {d['clock']}, in {minutes(d['minutes'])}" if d["minutes"] else "the radio schedule is open")
     + ". We're staying in the opening until we've received, and I'll report when we can go down."
     + (f" If you want to go down now: depth {d['depth']}." if d.get("depth") else ""),
@@ -262,8 +262,9 @@ PHRASES = {
         f"We missed the radio schedule at {d['clock']}, and the crisis may have moved on since then.")
     + " It's quiet now. Recommend antenna depth, so we hear if the staff is transmitting.",
     "radio.listened": lambda d: "Captain, radio. We've listened, and the staff hasn't said anything new about the situation yet."
-    + (f" The next radio schedule is at {d['clock']}." if d.get("clock") else "")
+    + (f" The next radio schedule is at {d['clock']}" + (", so we're staying at antenna depth until then." if d.get("stay") else ".") if d.get("clock") else "")
     + (f" Recommend depth {d['depth']} again." if d.get("depth") else ""),
+    "radio.suggest.listen_down": lambda d: f"Captain, radio. The radio schedule is done. Recommend depth {d['depth']} again.",
     "radio.intercept.start": lambda d: "Monitoring American traffic, one minute.",
     "radio.intercept.lost": lambda d: "Intercept broken off, the antenna went under.",
     "radio.intercept": _intercept,

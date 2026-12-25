@@ -10,6 +10,7 @@ from ...geo import angle_diff, bearing_to, distance, norm360, offset_starboard
 from ...moteskurs import AREA, AWAY, GAIN_NM, LATE, MEET_MAX_H, TIME, Meet, passing_on, within
 from ...reports import Quality
 from ..engineering import CREEP_AFTER_HUNT_S, ReactorOrder, SetPropulsion
+from .bottom import EDGE_NM
 from .common import (
     ATTACK_IN_POSITION_H,
     ATTACK_IN_POSITION_NM,
@@ -45,7 +46,6 @@ PEACE_TASKS = frozenset({"patrull", "foto"})       # … och de som är det för
 MOVES_KN = 0.5            # går målet långsammare än så ligger det stilla
 MEET_TOLD_DEG = 3         # en ny fart som flyttar möteskursen mindre än så ändrar inget, och navigatören tiger
 THERE_NM = 1.0            # så nära målet är vi framme: mötet räknas inte om för en ny fart
-EDGE_NM = 0.5             # så nära områdets kant ber navigatören oss vända (`nav.suggest.area`): dit räknar han en möteskurs
 ATTACK_UNHELD_S = 300     # anfallet styr så länge på lösningen efter att kontakten tappats
 
 class SteeringMixin:

@@ -95,13 +95,21 @@ def mission_day(title: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+# världens hav och pass (`server.omrade`, rummets namn): ordern är densamma överallt, och stämpeln med den
+SEAS = ("karibien", "clyde", "nord3", "norska", "bjorno", "giuk")
+PLAIN_ORDERS = ("duell-ovning", "provtur")          # ordern säger inte "STRÄNGT HEMLIGT"
+
+
 def stamp_for(key: str, title: str) -> Stamp:
-    """Ju närmare den 28 oktober, desto hemligare. Övningen är bara för tjänstebruk."""
+    """Stämpeln säger det ordern säger: är den strängt hemlig är stämpeln det, och de sista dagarna före den 28 oktober också av
+    särskild vikt (utom i världens hav, där samma order gäller varje dag). Övningen är bara för tjänstebruk."""
     if key.split("-")[0] == "ovning":
         return STAMP_TRAINING
-    day = mission_day(title)
-    if day is None or day < 22:
+    if key in PLAIN_ORDERS:
         return STAMP_SECRET
+    day = mission_day(title)
+    if key in SEAS or day is None:
+        return STAMP_TOP_SECRET
     if day < 27:
         return STAMP_TOP_SECRET
     return STAMP_SPECIAL

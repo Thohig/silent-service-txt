@@ -509,7 +509,7 @@ def data() -> dict:
             "staber": [[k, ru, sv] for k, (ru, sv) in telegram.STAFFS],
             "standard_stab": list(telegram.DEFAULT_STAFF),
             "stamplar": {n: [st.ru, st.sv] for st, n in stamps.items()},
-            "stampel": {k: stamps[menutext.stamp_for(k, t)] for k, t in sorted(titles.items())},
+            "stampel": {k: stamps[menutext.stamp_for(k, titles.get(k, ""))] for k in sorted({*titles, *menutext.SEAS})},
         },
         # utsikten (ui/lookout.py, ui/periscope*.py, ui/bridge*.py, ui/silhouettes.py, sim/periscope.py): synfälten,
         # stegen, ögonhöjderna, horisonten, sjögången, isen, händelserna, fartygens höjder och profiler (silhuetterna)

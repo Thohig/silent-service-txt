@@ -20,7 +20,7 @@ import { Kortkant } from "../src/vyer/kortkant";
 import { rita } from "../src/vyer/kortritning";
 import type { Omgivning } from "../src/sjokortsdata";
 import { Ram } from "../src/vyer/sjokort";
-import { orderhuvud, slutrader, slutrapport } from "../src/vyer/remsor";
+import { orderhuvud, slutrader, slutrapport, stampel } from "../src/vyer/remsor";
 import { PANELVYER, VYER } from "../src/vyer/vy";
 import { decode, type Json } from "../src/wire";
 
@@ -294,6 +294,17 @@ it("havens namn och beskrivningar börjar med stor bokstav: ::first-letter gäll
   const css = readFileSync(join(process.cwd(), "src", "stil.css"), "utf8");
   expect(css).toMatch(/:lang\(en\) \.startmeny \.val \.etikett, [^{]*\{ display: inline-block; \}/);
   expect(css).toMatch(/:lang\(en\) \.startmeny \.beskrivning p::first-letter/);
+});
+
+it("stämpeln säger det ordern säger i alla hav, på båda språken (UT5)", () => {
+  const forst = "STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN";
+  expect(T(forst)).toMatch(/^TOP SECRET/);
+  for (const hav of ["karibien", "clyde", "nord3", "norska", "bjorno", "giuk"]) {
+    const huvud = orderhuvud(hav, `${forst}\nFRÅN: MARINENS HUVUDSTAB, MOSKVA`, 1);
+    expect(huvud.querySelector(".stampel")!.textContent, hav).toBe("СОВЕРШЕННО СЕКРЕТНО");
+    expect(stampel(hav).sv, hav).toBe("strängt hemligt");
+    expect(T(stampel(hav).sv)).toBe("top secret");
+  }
 });
 
 it("orderns huvud, stab för stab, på engelska", () => {

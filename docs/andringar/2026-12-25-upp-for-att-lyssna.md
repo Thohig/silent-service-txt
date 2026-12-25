@@ -23,4 +23,8 @@
   Rådet gör en liten skillnad för helheten: femton båtar hörde kriget tidigare och fyra senare, eller inte alls inom tre timmar (den som gått upp på rådet kan ligga djupt när
   kriget kommer). De som ändå inget hört var oftast jagade eller hade ett örlogsfartyg nära, och då ska ingen gå upp.
 - **Isen:** i den första versionen bröt isen vägen upp i 10 av 12 råd i Barents, för rådet kom under en råk som båten gled förbi. Nu gavs 3 råd på samma frön, och alla tre hann lyssna.
+- **Efter slutgranskningen:** kamratens övningstorped i övningsduellen gav "De har skjutit skarpt på oss" i fred, både efter en träff och efter en miss; nu räknas den inte. Laddningar räknas bara
+  när sonar med minst god säkerhet bedömt dem som skarpa. Från ungefär 60 meter kom aldrig rådet ned igen efter lyssnandet, och båten blev kvar på antenndjup, också med starpom i befälet: nu väntar
+  radion de två minuterna och föreslår det gamla djupet. Är nästa sambandstid inom en kvart säger han att vi ligger kvar till den, i stället för ned och genast upp igen, och föreslår djupet efteråt.
+  Mätningen ovan är gjord före de här rättelserna.
 - **Tester:** `tests/test_lyssna.py`.
