@@ -1,0 +1,74 @@
+
+=== haven: 46 spel
+inga larm
+
+## utfall
+   clyde kris borta {'pågår': 1}
+   clyde kris passiv {'pågår': 1}
+   clyde krig sänder {'lost': 1}
+   karibien krig borta {'pågår': 1}
+   norska fred passiv {'pågår': 1}
+   norska kris sänder {'pågår': 1}
+   karibien kris nej {'pågår': 1}
+   karibien kris stavfel {'pågår': 1}
+   nord3 krig borta {'pågår': 1}
+   nord3 fred ja {'pågår': 1}
+   nord3 fred slump {'pågår': 1}
+   nord3 hem ja  {'patrol_done': 1}
+   bjorno fred passiv {'pågår': 1}
+   bjorno kris sänder {'pågår': 1}
+   giuk kris passiv {'pågår': 1}
+   giuk krig sänder {'pågår': 1}
+   clyde krig ja {'pågår': 1}
+   clyde krig slump {'pågår': 1}
+   clyde hem ja  {'patrol_done': 1}
+   norska kris ja {'pågår': 1}
+   norska kris slump {'pågår': 1}
+   norska hem ja {'patrol_done': 1}
+   karibien krig passiv {'pågår': 1}
+   karibien fred sänder {'pågår': 1}
+   bjorno fred borta {'pågår': 1}
+   nord3 kris nej {'pågår': 1}
+   nord3 kris stavfel {'pågår': 1}
+   bjorno kris ja {'pågår': 1}
+   bjorno kris slump {'pågår': 1}
+   giuk krig ja  {'pågår': 1}
+   giuk krig slump {'pågår': 1}
+   clyde fred nej {'pågår': 1}
+   clyde fred stavfel {'pågår': 1}
+   norska fred borta {'pågår': 1}
+   norska krig nej {'pågår': 1}
+   norska krig stavfel {'pågår': 1}
+   karibien fred ja {'pågår': 1}
+   karibien fred slump {'pågår': 1}
+   karibien hem ja {'patrol_done': 1}
+   giuk kris borta {'pågår': 1}
+   nord3 krig passiv {'pågår': 1}
+   nord3 fred sänder {'pågår': 1}
+   bjorno krig nej {'pågår': 1}
+   bjorno krig stavfel {'pågår': 1}
+   giuk fred nej {'pågår': 1}
+   giuk fred stavfel {'pågår': 1}
+
+## måtten: spel, förlorade, jagad andel av tiden, råd per timme, uppdragsråd, undandragna av jakten, klara uppgifter, vraket medan jagad
+   fred ja           2    0   22,2 %   10,3     47    0    2    0
+   fred nej          2    0    0,0 %    9,3     22    0    0    0
+   fred passiv       2    0    4,4 %    6,2     23    0    0    0
+   fred slump        2    0   20,6 %   12,2     46    1    1    0
+   fred stavfel      2    0    7,9 %   10,0     41    1    1    0
+   fred sänder       2    0   23,8 %   13,2     50    0    1    0
+   hem ja            4    0    0,0 %    8,5     64    0    0    0
+   krig ja           2    0    0,0 %    5,7     29    0    1    0
+   krig nej          2    0   14,1 %    6,8     21    0    0    0
+   krig passiv       2    0    1,7 %    5,3     30    0    0    0
+   krig slump        2    0    8,5 %    8,2     25    0    1    0
+   krig stavfel      2    0   19,6 %   13,2     37    2    0    0
+   krig sänder       2    1   44,7 %   14,9     31    0    0    1
+   kris ja           2    0   16,6 %    5,2     26    0    0    0
+   kris nej          2    0   28,0 %    8,0     28    0    0    0
+   kris passiv       2    0    0,0 %    6,2     24    0    0    0
+   kris slump        2    0   18,0 %    7,7     33    1    0    0
+   kris stavfel      2    0   14,5 %   13,8     57    0    0    0
+   kris sänder       2    0   33,5 %   11,8     43    0    0    0
+
+0 nya larm på 151 speltimmar: 0,00 per 20 h
