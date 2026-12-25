@@ -34,6 +34,7 @@ class ReportAscentMixin:
     """Del av `FirstOfficer`. Klassens värden gäller också båtar ur äldre sparfiler."""
     _send_asked_t: int | None = None    # sedan när frågan om sändningen står obesvarad med båten uppe
     _send_asked: tuple[str, ...] = ()   # rapporterna den tiden gäller: rådets typ, eller sambandstiden som väntar lägesrapporten
+    _send_no: tuple[str, ...] = ()      # rapporterna kaptenen sagt nej till sedan båten kom upp: påminnelsen är ingen ny fråga
     _deep_m: float | None = None        # det senast beordrade djupet under masterna, sedan han tog befälet
     _task_up_t: int | None = None       # när uppgiften senast behövde masterna för annat än rapporten
     _report_ask: tuple[str, str, str, dict[str, Any] | None, int] | None = None     # frågan han väntar svar på: order, text, vem, rådet, när
@@ -115,6 +116,8 @@ class ReportAscentMixin:
             return False
         window = self._report_window()
         what = report.type if window is None else f"window:{window}"
+        if what in self._send_no:
+            return False
         asked = () if self._send_asked_t is None else self._send_asked
         if what in asked:
             return False
@@ -135,17 +138,20 @@ class ReportAscentMixin:
         """Kaptenens svar på frågan, och vems djupet är."""
         if isinstance(order, SendReport):
             self._send_asked_t = self._report_ask = None
+            self._send_no = ()                  # nästa rapport är en ny fråga
         elif isinstance(order, (SetDepth, SettleOnBottom, Hover)):
             self._captains_depth = by == "captain" and not self.game.accepting
             if self._captains_depth:
                 self._report_ask = None         # kaptenen har själv sagt vilket djup vi ska ha
             if not isinstance(order, SetDepth) or order.depth > MASTS_M:
-                self._send_asked_t = None       # på väg ned: uppe väntar ingen fråga längre
+                self._send_asked_t, self._send_no = None, ()        # på väg ned: uppe väntar ingen fråga längre
 
     def _note_no(self) -> None:
         """Kaptenen säger nej: gäller det sändningen är frågan besvarad."""
         s = self.game.active_suggestion() if self.game.active_question() is None else None
         if s is not None and self._sends(s[0]):
+            if self._send_asked_t is not None:
+                self._send_no = (*self._send_no, *self._send_asked[-1:])
             self._send_asked_t = None
 
     def _unanswered_watch(self) -> None:
@@ -156,7 +162,7 @@ class ReportAscentMixin:
         if self._officer().masts_for_task():
             self._task_up_t = self.now
         if deep > MASTS_M:
-            self._deep_m, self._send_asked_t = deep, None
+            self._deep_m, self._send_asked_t, self._send_no = deep, None, ()
             return
         if self._send_asked_t is None or self.now - self._send_asked_t < UNANSWERED_S or self._captains_depth or self._stays_up():
             return

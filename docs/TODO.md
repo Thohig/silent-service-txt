@@ -137,6 +137,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   på minst 90 grader på 66 timmar (62 på main, 103 före `GAIN_NM`), och 22 kursorder ändrade inom en minut (inga på main, 112 före). De som är kvar är mest nya lösningar i
   plottet som gör den egna kursen farlig, och råd som sonars lyssning. Och säger han nej till vägen tillbaka efter en lyssning akterut kan båten ligga kvar i 4 knop en
   stund. Utred om det märks i spel innan mer görs.
+  Samtidigt: `GAIN_NM` jämför det minsta avståndet över 90 minuter, så nära en jagare kan han hålla en sämre kurs i högst fem minuter (anfall-norska frö 68).
+  Tiden som jagad ökade 2,6 min per spel över 58 spel (medelfel 1,4), oklart om det är slump.
 
 ## Beslut som väntar på kaptenen
 

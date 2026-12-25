@@ -394,6 +394,29 @@ def test_a_schedule_that_opens_gets_its_own_ten_minutes(out):
     assert g.boat.state.ordered_depth == 60     # obesvarad också den: ned, fast tiden ännu är öppen
 
 
+def test_a_no_in_an_open_schedule_is_not_asked_again_and_not_called_unanswered():
+    """Radion påminner var tredje minut i en öppen sambandstid. Efter kaptenens nej räknades varje påminnelse som en ny fråga: telefonen ringde
+    fem till sju gånger, och den som inte svarade igen fick höra att ingen svarat."""
+    sea, games, g, seen, radio, xo = _asked()
+    _opens(radio, g.now + 60)
+    _run(games, sea, 100)
+    assert xo._send_asked_t is not None and xo._send_asked[-1].startswith("window:")
+    g.command("svara")
+    g.command("nej")
+    _run(games, sea, 5)
+    rings, wake = [], xo._wake
+    xo._wake = lambda level, reason, fresh=False: (rings.append((reason["kind"], fresh)), wake(level, reason, fresh=fresh))
+    for _ in range(12):                         # radions påminnelser, arton minuter
+        _ask(radio, f"again{g.now}")
+        _run(games, sea, 90)
+        assert xo._send_asked_t is None
+    assert ("suggestion", True) not in rings    # telefonen får ringa om annat (telegram), och om samma fråga högst var tionde minut
+    assert not any(r.type == "xo.unanswered" for r in seen) and g.boat.state.ordered_depth == 17
+    g.command("djup 60")                        # nere är nejet förbrukat: nästa gång är det en ny fråga
+    _run(games, sea, 5)
+    assert xo._send_no == ()
+
+
 def test_he_waits_for_the_radio_to_ask_about_the_schedule():
     sea, games, g, seen, radio, xo = _asked()
     t = g.now + UNANSWERED_S - 60
