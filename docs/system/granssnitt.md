@@ -44,7 +44,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   ändras). Order och ordlista (`ui/manual.py`) hämtar orderna ur stationernas `COMMANDS` per roll. Nytt scenario hamnar
   i menyn av sig självt om nyckel och titel följer mönstret (avdelningen `section`, standard krisen). Stämningen (`ui/menutext.py`): sidhuvud som
   hemlig handling på ett dovt fält (`BANNER`; rött före 7.6; ryska med svensk översättning), stämpel per uppdrag (det ordern säger, och efter datumet; i världens hav alltid "strängt hemligt")
-  (`stamp_for`: övning ДСП, före 22 okt СЕКРЕТНО, 22–26 СОВ. СЕКРЕТНО, 27– ОСОБОЙ ВАЖНОСТИ), fjärrskrivarremsa
+  (`stamp_for`: övningarna ДСП, `duell-ovning` och `provtur` СЕКРЕТНО, allt annat före den 27 okt, titlar utan dag och världens hav СОВЕРШЕННО СЕКРЕТНО, från den 27 i scenarierna ОСОБОЙ ВАЖНОСТИ), fjärrskrivarremsa
   (`DISPATCHES`, `ticker_at(t)`: kalendern 1–28 okt, 24 tecken/s, börjar om) och stridsberedskapen i
   sidhuvudet efter meddelandet (ständig, höjd, krigsfara, full; de två sista blinkar). Den 28 okt följer
   spelets historia: kriget har börjat. Färger ockra/flaggrött (`BG`, `INK`, `RED` …), även inställningar och

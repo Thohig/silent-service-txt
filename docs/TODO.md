@@ -27,6 +27,9 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   din SSH: du gör det, eller jag på din uttryckliga order. Klientens storlek och starttid på Pages mättes om samtidigt
   med `cd web/client && node mat_pages.mjs`.
 
+- **Bildjämförelsen av sig själv** (V4, 2026-12-20): jobbet `bilder` i `tester.yml` går bara när det begärs (`tests/ci.py bilder=1`; inte med `alla=1`). Att bilderna är gröna före en
+  utläggning är ett villkor i `docs/KO.md` som någon måste minnas. Förslag: låt `alla=1` ta med dem (`tests/ci.py`, `tests/urval.py`), eller kör dem vid varje push.
+
 - **Vraket under jakt** (`nav.suggest.wreck`; mätt 2026-12-25, 96 spel): rådet skadar inte, 6 båtar förlorade med det och 6 utan, jagade 34 % mot 35 % av tiden. Kvar: det kan
   komma några sekunder efter vakthavandes undanmanöver, och då gäller kaptenens ja vraket; och fyra gånger på en timme fast han sagt ja (clyde kris sänder 14).
 
@@ -132,7 +135,7 @@ Allt här fungerar som det är. Säger kaptenen inget händer inget.
   *Rekommendation:* nej, skälet är skrivet för den som sköter servern.
 - **Ska `k114-admin sparka` hålla spelaren ute en stund?** I dag kan han ladda om sidan och gå in igen; `sparra` håller honom ute så länge man vill.
   *Rekommendation:* nej, två kommandon för två saker.
-- **Får en ensam kapten ändra världens läge?** Tre händelser inom ett dygn räcker, med minst 30 minuter emellan, också från en och samma kapten med tre båtar efter varandra. Spelare på samma
+- **Får en ensam kapten ändra världens läge?** Tre händelser inom ett dygn räcker, två om den ena är en kärnladdning eller ett skott mot jagare som bara signalerat, med minst 30 minuter emellan, också från en och samma kapten med tre båtar efter varandra. Spelare på samma
   nät räknas som en kapten.
   *Rekommendation:* behåll, den som skjuter utan att vara angripen kallas hem och får vänta på en ny båt.
 - **Får en kapten gå in när världen snart är slut?** I dag får han det, med en kortare patrull, och staben kallar hem honom med de andra.
