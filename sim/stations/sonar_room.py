@@ -1561,6 +1561,12 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
         db = dict(PING_RANGE_DB)[nm]
         return any(self.now - t < seconds and level >= db for t, level in self._ping_levels)
 
+    def pingers_within(self, nm: float, seconds: int) -> list[str]:
+        """Kontakterna vars pingar de senaste `seconds` är så starka att de är inom `nm` (3 eller 5), samma tumregel som `ping_within`."""
+        db = dict(PING_RANGE_DB)[nm]
+        return [d for d, p in self._pings.items() if not d.startswith("okänd") and p["last"] is not None and self.now - p["last"] < seconds
+                and p.get("rl", 0.0) >= db]
+
     def pinger_bearing(self) -> float | None:
         """Bäringen till den starkaste pingaren de senaste två minuterna, None om ingen hörs."""
         heard = [p for p in self._pings.values() if p["last"] is not None and self.now - p["last"] <= PINGER_FRESH_S and "bearing" in p]

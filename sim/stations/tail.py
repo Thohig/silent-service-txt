@@ -6,7 +6,11 @@ efter hörs den; annars en andra gir efter `SECOND_S`, för den kan ligga i den 
 
 **Fria** är vi när vi smugit utan avbrott så länge (`FREE_S`, i krig `FREE_WAR_S`: den söker längre då) utan att höra den och
 utan jakttecken, och girat under tiden. Allt ur kunskapen. Staben räknar uppdraget som löst på vakthavandes besked
-(`mission["shaken"]`, `norska.py`), så de kan aldrig tycka olika. Om den hade oss ändå vet ingen ombord."""
+(`mission["shaken"]`, `norska.py`), så de kan aldrig tycka olika. Om den hade oss ändå vet ingen ombord.
+
+**En jagare på väg mot oss** (UT10, bara i världens hav): sonar föreslår inte skiktet under uppdraget (`SonarRoom._layer_unwanted`), och utan ett
+ord om det trodde kaptenen att ingen sett den. Vakthavande säger en gång per jagare varför vi ligger kvar och vad det kostar att gå ned, och föreslår
+inget: valet är kaptenens. Har den oss gäller jaktens råd som vanligt."""
 from __future__ import annotations
 
 from ..advice import Level
@@ -14,8 +18,9 @@ from .. import phrases
 from .. import russian as R
 from ..duellen import TAIL
 from ..events import TasksOrdered
-from ..fmt import fmt_course
+from ..fmt import fmt_course, nm
 from ..geo import angle_diff, norm360
+from ..reports import Quality
 
 SNEAK_KN = 3                    # så fort föreslås vi smyga …
 QUIET_KN = 4.0                  # … och så fort räknas som tyst, på smygmotorn
@@ -30,6 +35,8 @@ FREE_WAR_S = 35 * 60
 SUGGEST_S = 5 * 60
 AWAY_EVERY_S = 10 * 60
 PLAN = "off.suggest.tail"       # `follows`: smyget, nästa gir och kursen undan är en plan
+DESTROYER_NM, DESTROYER_S = 5, 60     # utan lösning: en jagare vars pingar är så starka (`PING_RANGE_DB`), nyss hörda, är på väg in
+RENAMED_S, RENAMED_DEG = 15 * 60, 40.0      # tappade plottet jagaren vi sagt, och kommer en ny beteckning så snart och åt samma håll: samma jagare
 UNHEEDED_MAX_S = 2 * 3600        # längsta väntan mellan förslag som kaptenen inte följer
 
 PHRASES = {
@@ -46,6 +53,12 @@ PHRASES = {
         f"Vi har inte hört skuggaren på {d['minutes']} minuter." if d["heard"] else
         f"Vi har smugit i {d['minutes']} minuter och lyssnat akterut utan att höra någon.")
     + " Jag bedömer att vi är fria. Uppgiften är löst.",
+    "off.tail_destroyer": lambda d: f"Kapten, vakthavande. Jagaren {d['designation']} "
+    + (f"pingar starkt, den är troligen inom {d['within']} sjömil" if d.get("range") is None else
+       f"är på väg mot oss, cirka {nm(d['range'])} sjömil ({Quality(d['sol']).label} lösning)")
+    + (f". Vi ligger kvar över språngskiktet för uppgiftens skull: på {d['now']} meter hör ubåten akterut oss sämst, men jagarens sonar når oss här. "
+       if d["sneak"] else ". Vi är över språngskiktet, och där når jagarens sonar oss. ") +
+    f"Djup {d['depth']} är under skiktet. Där når jagaren oss sämre, men ubåten hör oss bättre, och vi kan få svårare att bli av med den.",
 }
 phrases.register(PHRASES)
 
@@ -59,6 +72,9 @@ RU_PHRASES = {
     "off.suggest.tail_away": lambda d: f"{_OFF} {R.contact(d['designation']).capitalize()}, пеленг {R.course(d['bearing'])}, возможно, "
     f"следит за нами. Предлагаю отойти, курс {R.course(d['course'])}.",
     "off.tail_free": lambda d: f"{_OFF} Лодку не слышим {R.count(d['minutes'], _MIN)}. Считаю, что мы оторвались. Задание выполнено.",
+    "off.tail_destroyer": lambda d: f"{_OFF} Эсминец, {R.contact(d['designation'])}, "
+    + ("близко, работает активным" if d.get("range") is None else f"идёт на нас, решение {R.QUALITY_RU[d['sol']]}")
+    + (". Мы над слоем скачка из-за задания. " if d["sneak"] else ". Мы над слоем скачка. ") + "Под слоем эсминцу труднее, но лодке за кормой легче нас слышать.",
 }
 phrases.register_ru(RU_PHRASES)
 
@@ -74,6 +90,8 @@ class TailMixin:
     _tail_leg: tuple[int, float] | None = None      # sedan när, och vilken kurs, vi går nu
     _tail_turned_t = -1             # senast vi girade minst `TURNED_DEG`
 
+    # (ordern, jagarna vi sagt till om: beteckningen, när plottet senast höll den, bäringen då)
+    _tail_told: tuple[int, tuple[tuple[str, int, float], ...]] | None = None
     _unheeded: tuple[int, dict[str, int]] | None = None     # (ordern, förslag → gånger givet utan att vi gjort så)
 
     def _suggest_task(self, key: str, type_: str, data: dict, order: str, cooldown: int, *, level: Level, follows: str) -> None:
@@ -118,6 +136,7 @@ class TailMixin:
             return
         if k.hunted(now) or k.torpedo_alarm(now):
             return                          # då gäller besättningens vanliga undanmanövrar
+        self._tail_destroyer(quiet)
         if not quiet:
             self._suggest_sneak(turbine=not creeping)
             return
@@ -133,6 +152,54 @@ class TailMixin:
         elif now - self._tail_leg[0] >= SECOND_S and (course := self._tail_course(s.course, TURN_DEG)) is not None:
             self._suggest_task("tail_turn", "off.suggest.tail_turn", {"minutes": (now - self._tail_leg[0]) // 60, "course": course},
                          order=f"kurs {course:03d}", cooldown=SECOND_S, level=self._tail_level(), follows=PLAN)
+
+    def _tail_destroyer(self, quiet: bool) -> None:
+        """En jagare närmar sig medan uppdraget håller oss över skiktet: säg det, och vad det kostar att gå ned. En gång per jagare."""
+        k, sonar, s = self.game.knowledge, self._sonar(), self.own.state
+        if self._tail_told is not None and self._tail_told[1]:
+            self._tail_told = (self._tail_told[0], tuple(
+                (n, self.now, tr.last_bearing) if (tr := k.track(n)) is not None and tr.held and tr.last_bearing is not None else (n, t, b)
+                for n, t, b in self._tail_told[1]))
+        layer = sonar.layer_depth()
+        if not self.in_world or layer is None or max(s.depth, s.ordered_depth) >= layer:
+            return
+        t0, told = self._tail_told if self._tail_told is not None and self._tail_told[0] == k.order_tasks_t else (k.order_tasks_t, ())
+        coming = self._destroyers_coming()
+        for name in sonar.pingers_within(DESTROYER_NM, DESTROYER_S):
+            tr = k.track(name)
+            if tr is not None and "jagare" in tr.classification and tr.threat and not tr.friendly:
+                coming.setdefault(name, None)
+        names = [n for n, _, _ in told]
+        for n in [n for n in coming if n not in names]:
+            if (old := self._renamed(n, told)) is not None:         # samma jagare, tappad och funnen igen
+                told = tuple((n, t, b) if name == old else (name, t, b) for name, t, b in told)
+                names.append(n)
+                self._tail_told = (t0, told)
+        new = next((n for n in coming if n not in names), None)
+        depth = sonar._below_layer(layer) if new is not None else None
+        if depth is None:                       # ingen ny, eller inget djup under skiktet här: då finns inget val
+            return
+        self._tail_told = (t0, (*told, (new, self.now, k.track(new).last_bearing)))
+        r, q = coming[new] or (None, None)
+        self.say("off.tail_destroyer", {"designation": new, "range": None if r is None else round(r, 1), "sol": q, "within": DESTROYER_NM,
+                                        "sneak": quiet and abs(s.ordered_depth - SNEAK_DEPTH) <= DEPTH_OFF_M,
+                                        "now": round(s.ordered_depth), "depth": round(depth)}, quality=None if q is None else Quality(q))
+
+    def _renamed(self, name: str, told: tuple[tuple[str, int, float], ...]) -> str | None:
+        """Jagaren vi redan sagt, som plottet nyss tappade åt samma håll: den som `name` troligen är. Hålls den än är de två."""
+        k = self.game.knowledge
+        b = k.track(name).last_bearing
+        return next((n for n, t, at in told if self.now > t and self.now - t <= RENAMED_S and None not in (b, at)
+                     and abs(angle_diff(b, at)) <= RENAMED_DEG), None)
+
+    def _destroyers_coming(self) -> dict[str, tuple[float, int] | None]:
+        """Jagarna som plottet räknar som på väg mot oss (beredskapens regel, `alert.py`): avståndet nu och lösningens kvalitet."""
+        k, out = self.game.knowledge, {}
+        for _, _, why, d in self._plot_threats():
+            tr = k.track(d["designation"])
+            if why == "destroyer" and "jagare" in tr.classification and (found := self._usable(tr)) is not None:
+                out[tr.designation] = self._placed(found[0])[2], d["sol"]
+        return out
 
     def _tail_level(self) -> Level:
         """I krig anfaller den om den får ha oss: då är det att undkomma, annars uppdraget."""

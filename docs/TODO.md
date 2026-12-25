@@ -88,9 +88,12 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   (utläggning 12, 2026-12-25, `docs/andringar/2026-12-25-radens-krockar.md`). Kvar:
   - Upp för rapporten några minuter efter att vakthavande tagit oss ned, eller efter sonars skikt för en avlägsen pingare (karibien krig ja 1, norska krig borta 1 och slump 1):
     plottets lösning är ny och åldras, och rapporten väntar bara 3 min efter jakt och radar (`SIGN_REPORT_S`). Rådet säger själv vad det bryter. Ett kaptensbeslut.
+    **Tio lugna minuter i stället för tre är prövat och inte infört** (UT10 punkt 3, 2026-12-25, `docs/andringar/2026-12-25-rapporten-efter-jakten.md`): väntan spelade roll i 3 av 84 spel,
+    och tiden som jagad blev kortare i ett, längre i ett och densamma i det tredje. **Beslut för kaptenen:** vill han ha det ändå, för att slippa råd som strax avbryts? Då behövs två
+    saker: ordrar med sluttid (duellen, övningen) får inte missa den, och spaningens titt mot styrkan ska ha kvar sina tre minuter. Och ska pingar från flyg i närheten också hålla rapporten
+    (karibien krig ja 212: upp medan helikoptern doppar, ned igen 80 s senare)?
   - `radio.suggest.leave` och fem minuter senare upp för nästa fyr (fyrarna frö 22); `radio.clear` "inga hot nära längre" en halv minut efter nära pingar (linjen frö 11);
     `trim.heave` mot djup 25 medan radion sänder (duellen frö 6). Radions och trimmens filer.
-  - Svansen: på 50 m mitt i det uppdraget föreslår ingen skiktet när en jagare närmar sig (`_layer_unwanted`, frö 7). Med avsikt, men ingen säger att det är så.
   - Fler frön (21–28, alla fyra haven, 384 spel): 71 larm före rättelserna och 56 efter, mest i isen, och de flesta fanns redan före. Flytkabelns 40 m och en halv till två minuter
     senare vägen ned till 60 m för nästa post eller råk (nord3 fred och kris ja 28, sänder 25, slump 27; `nav.vak.search` är rättad, och `task_dive` ber inte om 60 m när vi redan
     är på väg djupare; kvar är `lead` och `task_dive` från kabelns djup). Kölarna tar oss

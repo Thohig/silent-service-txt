@@ -39,6 +39,7 @@ from .president import PresidentMixin
 from .coop import CoopMixin
 from .signals import RadioSignalsMixin
 from .spot import SpotMixin
+from .listen import ListenMixin
 from .sending import SendingMixin
 
 
@@ -53,7 +54,7 @@ def _task_word(text: str | None) -> str | None:
     return word if word == "" or word in TASK_WORDS else None
 
 
-class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, ConfirmMixin, RadioSignalsMixin, PresidentMixin, Station):
+class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, ConfirmMixin, RadioSignalsMixin, PresidentMixin, Station):
     REACHES_WORLD = True        # sändningar (pejlbara emissioner), stabens meddelanden och krigsskådeplatsen
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
@@ -901,6 +902,7 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
             self._watch_answer()
         self._spot_watch()
         self._clear_watch()
+        self._listen_watch()
         now = self.now
         for i, w0 in enumerate(self.windows):
             if w0 <= now < w0 + self.window_len:
@@ -963,6 +965,7 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
             elif self.now >= w0 + self.window_len:
                 self._handled.add(i)
                 self.cable = False
+                self._missed_window(w0)
                 if self._next_msg <= i and self._next_msg < len(self.messages) or \
                         self.theatre is not None and self.theatre.pending(self.world, self.own):
                     self.say("radio.missed", {"next": self._next_window_clock()}, alarm=False)

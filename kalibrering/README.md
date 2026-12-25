@@ -1280,6 +1280,12 @@ Fyra av tolv hörde det genast (antennen eller flytkabeln uppe), fyra inom drygt
 sambandstiden gå på 200 m (`radio.wait`, `radio.missed`). Ordningen var alltid varningen, telegrammet, starpoms ord, Moskvas tystnad och sedan orsaken. Moskva säger orsaken nästa
 gång antennen är uppe, 84–155 min efter utbrottet. En falsk varning (Karibien, frö 1): Moskva och staben sade den, och inget mer hände.
 
+**Radions råd att gå upp och lyssna** (UT10, 2026-12-25, `sim/stations/radio/listen.py`), före ⇒ efter på samma frön, samma upplägg som ovan, slutkoden. Ovanstående tolv båtar:
+okunniga efter 3 h 0 ⇒ 0 (de fyra ovan hördes redan av ändringarna sedan UT7), sena över 90 min 4 ⇒ 2, förlorade 0 ⇒ 0. Frön 11–14 i alla fyra haven (48 båtar): okunniga 3 ⇒ 2,
+sena 6 ⇒ 6, median 8 ⇒ 10 min, förlorade 1 ⇒ 1, jagade 2 279 ⇒ 2 253 min. Frön 21–23 i Karibien, Norska havet och Barents (27 båtar): okunniga 4 ⇒ 4, sena 6 ⇒ 5, förlorade 0 ⇒ 0,
+jagade 1 378 ⇒ 1 393 min. 19 råd på 87 båtar. De okunniga är oftast jagade eller har ett örlogsfartyg nära: gränserna (`CALM_S`, `_listen_calm`) ska inte lättas för deras skull.
+I isen (Barents) bröts 10 av 12 råd av `nav.suggest.ice_closing` inom två minuter innan `_open_above` krävde öppet vatten en halvtimme eller att vi ligger stilla; sedan 0 av 3.
+
 ## Vart staben skickar båtarna
 
 UT9 (2026-12-25): `uv run python kalibrering/intradet_fordelning.py`, reglerna i `server/intradet.py` med tjugo inträden per spelare och 200 frön, i fred.
@@ -1368,6 +1374,16 @@ gränser. Spel av 48 med minst en bild:
 Bara 30 av 270 rapporter med en kapten och 43 av 358 med sex hade med något som kan vara fiendens; i Barents 1 av 138 och i Clyde 5 av 156. Ingen av gränserna ger en
 bild där. Med 25 nm och 6 h är ett område nästan hela havet och bygger på upp till sex timmar gamla rapporter, så de står kvar. En kapten som rapporterar det han har i plottet ger fler bilder än
 ja-boten; hur många är inte mätt.
+
+## Rapporten efter jakten
+
+UT10 punkt 3 (2026-12-25), **prövat och inte infört**: rapporten om ett fartyg väntar tio lugna minuter i stället för tre (`SIGN_REPORT_S`). Ja-boten, 4 h, samma frön med 3 ⇒ 10 min.
+Kravet var inte fler förlorade och mindre tid som jagad.
+- Karibien krig och kris, Norska havet krig och kris, Clyde krig, frön 201–212 (60 spel): förlorade 0 ⇒ 0, jagad tid 276 950 ⇒ 276 773 s, råd om rapporten 39 ⇒ 35, sända rapporter med
+  kontakter 17 ⇒ 17. Två spel skilde sig (Karibien i krig, 209 och 212), och hela vinsten, tre minuter, kom i ett av dem.
+- Granskarens nya frön 221–228 (Karibien, Norska havet och Clyde i krig, 24 spel): ett spel skilde sig (Karibien 226), och där blev den jagade tiden längre, 8 089 ⇒ 8 157 s. Förlorade 1 ⇒ 1 (Clyde 226, lika).
+
+Jakten själv håller rådet i fem minuter (`HUNTED_WINDOW_S`), och radion har sedan sällan något att rapportera: därför spelar väntan nästan aldrig roll.
 
 ## Sändningarna och jagarna
 
