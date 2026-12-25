@@ -1,7 +1,8 @@
 # Kön: det som återstår
 
-Läget 2026-12-24 kl. 16: utläggning 1–8 är gjorda (den senaste `8ccd67bb`), och utläggning 9 är hopslagen och slutgranskad: sjökortet (SK1–SK3),
-småfelen, hängda hav, råden i passen och på vägen hem, 28 knop i passen (17 % förlorade i krig) och snabbare testkörning (TK1–TK3). Uppdragen till den som bygger står i `docs/uppdrag/`. Varje steg byggs, granskas på
+Läget 2026-12-25: utläggning 1–9 är gjorda (den senaste `16febe43`), och utläggning 10 är hopslagen: den tydligare översikten (GR1), det första
+uppdraget (FU1–FU2), rapporternas följder (RA1–RA5), Kennedys tal (KT1), starpom som håller fast vid uppdraget och fotograferar när ordern kräver det,
+navigatörens möteskurs, tidsgränsen som står still under vilan och de kortade arbetsreglerna. Uppdragen till den som bygger står i `docs/uppdrag/`. Varje steg byggs, granskas på
 nya frön, rättas och provas med hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. Tiderna är
 uppskattningar.
 
@@ -9,15 +10,9 @@ Main pushas bara på kaptenens ord, ett ja per utläggning. Villkor: hela sviten
 `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, säkerhetskopia av sparfilerna, och ingen sparad värld börjar om (annars
 frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 % och ändras inte.
 
-## Efter utläggning 9
+## Efter utläggning 10
 
-| Ordning | Steg | Uppdrag | Tid |
-|---|---|---|---|
-| 1 | **GR1** en tydligare översikt (lokalt, byggs) | `uppdrag/oversikten.md` | 3–5 h |
-| 2 | **FU1–FU2** "Första kontakten": ett första uppdrag för nya kaptener, starpom leder i sex steg (lokalt, efter utläggning 9) | `uppdrag/forsta-uppdraget.md` | 5–8 h |
-| 3 | **RA1–RA5** vad rapporterna leder till: en annan båt skickas, följdfrågan, lägesbilden, krisen, fienden (lokalt, efter FU) | `uppdrag/rapporterna.md` | 10–15 h |
-| utl. 10 | **KT1** Kennedys tal till nationen och krisens början 23.00 UTC (byggt 2026-12-24; kaptenen lyssnar på klippet före utläggningen) | `uppdrag/kennedy.md` | |
-| klart i utläggning 10 | Starpom och uppdraget: ett pågående steg i ordern står fast mot råd av lägre rang (`andringar/2026-12-24-starpom-och-uppdraget.md`) | | |
+Inget är beställt än. Beslut som väntar på kaptenen: ska starpom hålla avstånd till eskorten när kaptenen är utloggad under ett anfall?
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
 
