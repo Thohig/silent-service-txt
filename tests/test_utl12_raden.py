@@ -317,6 +317,21 @@ def test_the_old_speed_waits_while_the_cable_is_out(monkeypatch):
     assert sonar._back_again(st) and asked[-1].startswith("fart ")
 
 
+def test_the_old_speed_is_remembered_with_the_cable_out_and_no_course_back(monkeypatch):
+    """Kabeln ute, och navigatören hade bett om en gir medan sonar lyssnade: inget råd, farten glömd och båten kvar i 4 knop."""
+    g = _sea_game(depth=40.0)
+    sonar, st, asked = _listened(monkeypatch, g)
+    monkeypatch.setattr(sonar, "_up_for_radio", lambda: True)
+    g.station(NavigationStation)._suggested["area"] = g.now - 60
+    sonar._clear_listen(st)
+    assert not asked and sonar._back_asked == (g.now, 9)
+    g.world.time += CLEAR_COOLDOWN_S
+    assert not sonar._back_again(st)
+    monkeypatch.setattr(sonar, "_up_for_radio", lambda: False)      # radion är klar
+    monkeypatch.setattr(g.knowledge, "threat_held", lambda: False)
+    assert sonar._back_again(st) and asked[-1].startswith("fart ")
+
+
 def test_the_turbine_is_not_asked_for_right_after_the_creeping_motor(monkeypatch):
     for ago, order in ((130, "kurs mot rutan"), (HOLD_S, "kurs mot rutan, turbin, fart 8")):
         g = _sea_game(depth=120.0, speed=3.0)

@@ -319,6 +319,8 @@ class BafflesMixin:
             if kn is not None and self.suggest("baffles_back", "sonar.baffles.clear", {"speed": kn},
                                                order=f"fart {kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
                 self._back_t, self._back_asked = self.now, (self.now, kn)
+            elif cable and old_kn > CLEAR_KN:
+                self._back_asked = (self.now, old_kn)       # ingen kurs och ingen fart nu: farten när radion är klar
             return
         kn = round(st.ordered_speed) if kn is None else kn
         if self.suggest("baffles_back", "sonar.baffles.clear", {"course": back, "speed": kn},
