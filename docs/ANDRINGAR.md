@@ -123,6 +123,24 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `sim/entry.py` (`place` med `firm`, `_sweep`, `enemy_nm`), `sim/undan.py` (`make_way`, `unnoticed`), `AreaDef.clear_firm`,
   `WorldTheatre.entry_place`. `entry.FLOOR_NM`. Tester: `test_entry.py`.
 
+<!-- 2026-12-25-jagaren-under-svansen.md -->
+## 2026-12-25 – Vakthavande säger till när en jagare närmar sig medan Svansen håller oss över skiktet (UT10 punkt 4)
+
+- **I spel:** i uppdraget att skaka av ubåten akterut smyger vi på 50 meter, över språngskiktet, och då föreslår ingen att vi går under det när en jagare kommer. Det är med
+  avsikt, men ingen sa det. Nu säger vakthavande till: "Jagaren S-4 pingar starkt, den är troligen inom 5 sjömil. Vi ligger kvar över språngskiktet för uppgiftens
+  skull", och vad det kostar att gå ned: där når jagaren oss sämre, men ubåten hör oss bättre och kan bli svårare att bli av med.
+- **En gång per jagare**, och inget förslag: valet är kaptenens. Har de oss gäller jaktens råd som förut. Finns inget djup under skiktet där vi är sägs inget.
+  Tappar plottet jagaren och finner den igen under en ny beteckning, inom en kvart och åt samma håll, sägs den inte en gång till. Orden om att ubåten akterut hör oss sämst
+  sägs bara när vi smyger på 50 meter: på 28 meter, eller på turbinen, stämmer de inte.
+- **När:** plottet räknar jagaren som på väg mot oss (samma regel som beredskapen, med lösningens kvalitet i ordet), eller dess pingar är så starka att den troligen är inom fem sjömil.
+  Bara i världens hav.
+- **Var:** `TailMixin._tail_destroyer` i `sim/stations/tail.py`, `SonarRoom.pingers_within`, frasen `off.tail_destroyer`. Ingen migrering.
+- **Mätningen** (uppdraget i Norska havet, krig och kris, frön 1–12, ja-kapten, tre timmar, bestämt i förväg): det sades i 3 av 24 spel, fyra gånger, för fyra olika
+  jagare. I krig frö 7 kom det 11 och 3 minuter före stridslarmet, med jagarna 2,8 och 4,1 sjömil bort. I frö 12 (krig och kris) trodde plottet på en
+  osäker lösning att jagaren var 0,6 och 1,3 sjömil bort, när den var 11: därför står lösningens kvalitet i orden, som i stridslarmet strax före. Utfallet var detsamma med och utan i alla
+  24 spelen: 23 klarade uppdraget, 1 förlorades. Boten följer bara förslag, så vad en kapten vinner på att veta det säger mätningen inget om.
+- **Tester:** `tests/test_norska_uppdrag.py`.
+
 <!-- 2026-12-25-kanten-fore-benet.md -->
 ## 2026-12-25 – Plottet väntar när navigatören vänder oss från havets kant
 
@@ -317,6 +335,38 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `freighter.py`, `passage.py`, `navigation/` (`station.py`, `exit_route.py`, `ice.py`), `report_ascent.py`, `sim/subpatrol.py`, `kalibrering/orakel.py`, `skytt.py`. **Tester:** `tests/test_utl12_raden.py`, `test_starpom_rapport.py`,
   `test_orakel.py`.
 
+<!-- 2026-12-25-radion-efter-klockan.md -->
+## 2026-12-25 – Radion väntar i råken på sambandstiden
+
+Två förslag ur UT8 (del 1 och 3) byggdes och mättes. Inget av dem klarade sitt krav. Kaptenen beslutade att ta med det första ändå; det andra är inte infört.
+Siffrorna i `kalibrering/README.md` ("Radion efter klockan").
+
+- **Radion i råken** (packisen, införd): radion sade "djup 100" efter rapporten ur råken, och fem minuter senare ville den stoppa i samma råk för sambandet. Är nästa sambandstid
+  närmare än 15 minuter säger den nu att vi ligger kvar i öppningen tills vi tagit emot, och föreslår djupet därefter. Vill kaptenen ned genast ger han djupet själv, och
+  beskedet säger vilket. En fara går före: jakt, flyg, radar, torped, eller ett örlogsfartyg eller en okänd ubåt nära eller nyss tappad. Då är väntan slut, och rådet att gå
+  ned kommer ändå, också om kaptenen sagt nej till vakthavandes eller om radion går sönder. Väntan är inget skäl att vända på ett råd han följt, eller att fråga igen efter ett nej.
+  - På 192 spel föll vändorna från 39 till 7. Missade sambandstider 108 ⇒ 111 av 576, och ingen båt förlorad. **Kravet föll:** på dess 72 spel blev de missade 44, och gränsen var 38
+    (36 utan ändringen). På de 120 andra spelen gick de åt andra hållet, 72 ⇒ 67. Ingen sambandstid som båten låg kvar för missades (0 av 62).
+  - Båtarna blev aldrig jagade i de spelen, så det som händer vid en fara är prövat i testerna, inte i mätningen.
+  - Koden: `RadioStation._stay_window`, `_stay_danger`, `_stay_watch`, `_leave_after_radio`; `Concern.waits` i `sim/advice.py`.
+- **Sambandet i duellen** (inte infört): arbetade plottet på en kontakt som kunde vara ubåten i ordern fick sambandet vänta, högst 15 minuter. Ubåten rapporterades då i 62 av
+  128 spel mot 63. Väntan kom bara i 20 av 128 spel: oftast finns ingen kontakt när sambandstiden förvarnas.
+
+<!-- 2026-12-25-rapporten-efter-jakten.md -->
+## 2026-12-25 – Prövat och inte infört: tio lugna minuter före rapporten efter en jakt (UT10 punkt 3)
+
+- **I spel:** ingen ändring. Radion föreslår rapporten om ett fartyg tidigast tre minuter efter jakt, stark radar eller flyg nära (efter en jakt i praktiken fem), som förut.
+- **Försöket:** tio minuter i världens hav. Kravet var inte fler förlorade och mindre tid som jagad. Ja-kapten, 4 h, samma frön före och efter:
+
+  | | spel | som skilde sig | förlorade | tid som jagad |
+  |---|---|---|---|---|
+  | frön 201–212 (Karibien och Norska havet i krig och kris, Clyde i krig) | 60 | 2 | 0 ⇒ 0 | 276 950 ⇒ 276 773 s |
+  | granskarens frön 221–228 (de tre haven i krig) | 24 | 1 | 1 ⇒ 1 | 68 s mer i det spel som skilde sig |
+
+  Den första omgången klarade kravet med tre minuter i ett enda spel. På nya frön höll det inte, så ändringen togs bort. Sända rapporter var lika många (17 ⇒ 17 i den första omgången).
+- **Granskningen fann också** att väntan kunde få rapporten att missa stabens klockslag i duellen och övningen, och att den höll tillbaka vakthavandes titt mot styrkan i spaningen.
+- **Kvar för kaptenen:** `docs/TODO.md` (Provkörarens fynd). Siffrorna: `kalibrering/README.md` (Rapporten efter jakten).
+
 <!-- 2026-12-25-siffror-per-hav.md -->
 ## 2026-12-25 – Lasten syns per hav på servern (ST5)
 
@@ -356,6 +406,21 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `sim/telegrammen.py` (ny), `Seat` i `sim/net.py`, `web/client/src/vyer/logg.ts` och `kortritning.ts`, `RadioStation._after_rest` och
   `_deeper_ordered`, `ReceptionMixin._receive`, `NavigationStation._lying`, `sim/scenario/duell_ovning.py`. **Tester:** `tests/test_telegrammen.py`,
   `tests/test_samband_botten.py`, `tests/test_smafelen.py`, `loggbok.test.ts`, `sjokortsgrund.test.ts`, `oversikt.spec.ts`.
+
+<!-- 2026-12-25-skiktet-over-dygnet.md -->
+## 2026-12-25 – Språngskiktet går upp och ned över dygnet
+
+- **I spel:** i världens hav stiger språngskiktet på eftermiddagen och sjunker på natten, långsamt och olika i varje hav: tio meter åt vardera hållet i
+  Karibien, fyra i Clyde, inget under packisen. Den som ligger på 60 meter är gömd på dagen men inte på natten. Scenarierna är som förut.
+- **Sonar vet bara det han mätt:** djupet i profilen och svaret på `under skiktet` är från när båten senast var i skiktet. Går det förbi oss medan
+  vi ligger på samma djup säger han det och föreslår ett nytt: under det igen, eller strax över det när inget hot är i plottet. Med ett hot i
+  plottet är vi gömda där vi ligger, och då är han tyst. Har vi inte varit i skiktet säger han bara att det ligger grundare eller djupare än ett visst
+  djup, och föreslår ett djup med marginal. Han ger ett råd om skiktet i taget, och den som ligger kvar får det inte varje halvtimme. Ingen ny order, och samma i telefonen.
+- **Mätt** (`kalibrering/README.md`, Språngskiktet över dygnet): ingen stor skillnad för ja-boten i förluster och tid som jagad
+  (Norska havet, 28 dygn: 4 förlorade före, 1 efter; jagad 28 mot 30 procent). Rådet om det flyttade skiktet kommer två gånger om dygnet för den
+  som ligger på 60 meter och nästan aldrig annars. Inte mätt: jakt och förlust för den som håller 60 meter. Osäkert: den som sänder ofta i Norska havet var jagad något mer, på bara åtta frön.
+- **Var:** `sim/skiktet.py` (sanningen), `sim/stations/layer.py` (mätningen och rådet), stegen i `campaign.py` och `passteatern.py`. En sparfil från före
+  ändringen läses som förut, och havet i den får sitt dygn. Tester: `test_skiktet.py`.
 
 <!-- 2026-12-25-slutgranskningen-utlaggning-10.md -->
 ## 2026-12-25 – Slutgranskningen av utläggning 10: sjutton små fynd
@@ -421,6 +486,68 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   säger det när kaptenen är tillbaka. Lyssningen akterut och plottets mätben får löpa klart, och han vänder inte fram och tillbaka: sin egen gir ändrar han inom fem minuter bara om det ger minst en halv sjömil. I hytten är det som förut.
 - **Var:** `sim/stations/report_ascent.py` (ny) och `FirstOfficer.on_suggestion` i `starpom.py`, `masts_for_task` i
   `steps.py`, `sim/stations/keep_off.py` (ny). **Tester:** `tests/test_starpom_rapport.py`, `tests/test_starpom_avstand.py`.
+
+<!-- 2026-12-25-suliko.md -->
+## 2026-12-25 – Suliko på Radio Moskva
+
+- **Musik mellan nyheterna:** Radio Moskva spelar Suliko i startmenyn, efter första, tredje och femte sändningen, och i radiohytten i andra halvan av varje
+  inslag. Remsan i menyn och raden i radiohytten säger vad det är, på svenska och engelska.
+- **Spelets egen version:** dragspel, stråkar, knäppta strängar och en ordlös manskör, långsamt, 75 sekunder. Det ska låta som musiker i ett rum: dragspelets tungor svävar
+  och bälgen formar fraserna, fiolerna är sex spelare med eget vibrato, strängarna klingar ut som strängar, och allt hörs i stereo. Egen syntes: ingen
+  inspelning, inga samplingar och ingen verklig röst. Melodin är Varinka Tseretelis och fri; källan står i `web/README.md`.
+- **Kören:** andra basar, basar, barytoner och tenorer, 23 räknade sångare, var och en med sin egen röst, som andas mellan fraserna. De nynnar lågt under dragspelet och stråkarna i verserna;
+  i omkvädena tar tenorerna över melodin med de andra stämmorna under, och instrumenten drar sig tillbaka. Alla slutar tillsammans. Satsen är spelets egen.
+- **Inget brus om musiken:** kortvågsbruset tystnar medan Suliko går, i menyn och i radiohytten, och kommer tillbaka när den är slut eller bryts.
+- **När det är allvar är det tyst:** ingen musik när ni är jagade, vid larm, i krig, medan Kennedy talar eller från den 27 oktober, utom efter överenskommelsen.
+  Sambandstillfället går före. Bryts musiken av jakten börjar nyheten inte tala i stället, och kommer kriget medan den går i menyn tystnar den.
+- Klippet är 0,63 MB och hämtas först när det ska spelas. Inget i spelet ändras av det: ingen ny order, och nyheterna är desamma.
+- **Var:** `web/suliko.py`, `sim/stations/radio/cabin.py`, klientens `ljud/moskva.ts`, `ljud/ljudbord.ts`, `ljud/menyljud.ts` och `menytext.ts`. **Tester:** `tests/test_suliko.py`,
+  `tests/test_radiohytten.py`, klientens `test/moskva.test.ts`, `test/ljud.test.ts` och `test/menytext.test.ts`.
+
+<!-- 2026-12-25-tre-sma-andringar.md -->
+## 2026-12-25 – Menyn säger bara datumet, havet väntar inte på hytten, och telefonen säger vem vi väntar på
+
+- **Menyn när kriget döljs:** har ni en båt ute som inte hört om något krig säger menyn bara världens datum, "Världen (epok 3): den 27 oktober.", och
+  inget om läget. Så är det i fred, kris, krig och avtal, så det tomma säger inget heller. Förut stod det "kris", och efter den 28 oktober gick det att räkna ut
+  att det var krig. Fjärrskrivaren, beredskapen och världskartan följer samma regel. Har båten hört om kriget, eller har ni ingen båt ute, står läget som förut.
+- **Det datumet säger:** en värld utan krig slutar ett dygn efter överenskommelsen den 28. Står det den 30 oktober är det alltså krig, också när bara datumet syns.
+- **Tappat nät i hytten:** har starpom redan befälet när en kapten i hytten tappar nätet går havet vidare för de andra. Förut stod det stilla i upp till två
+  minuter. Han kommer tillbaka till sin båt, kvar i hytten om det gick på två minuter. Ropar högtalaren medan han är borta behåller starpom båten, utan att de andra läser att vi väntar, och
+  kaptenen är i centralen när han är tillbaka. Den som hade befälet själv väntas in som förut.
+- **På telefonen:** medan havet väntar in en kapten som försvann står det "B-59: kaptenen borta, vi väntar" över flikarna, i alla flikar. Förut stod det bara
+  på datorn, och på telefonen såg det ut som att spelet hängt sig.
+- **Var:** `utanKriget` och `varldsrad` i `web/client/src/meny.ts`, `menykarta.ts`. `Seat.covered`, `Room.manned` och `Room.tend` i `sim/net.py`; inget nytt sparas. `visaVantan` i
+  `web/client/src/mobil/skarm.ts`.
+  **Tester:** `web/client/test/kriget_i_menyn.test.ts`, `tests/test_i_hytten.py`,
+  `web/client/test/mobil.test.ts`, `web/client/e2e/signaler.mobil.spec.ts`.
+
+<!-- 2026-12-25-upp-for-att-lyssna.md -->
+## 2026-12-25 – Radion föreslår att gå upp och lyssna när vi kan ha missat att det blivit krig (UT10 punkt 2)
+
+- **I spel:** kriget sägs genast för den som har antennen eller flytkabeln uppe. Den som jagats ned hör det först vid en sambandstid han hinner med. Nu föreslår radion
+  antenndjup när faran är över, och säger varför: "De har skjutit skarpt på oss, och staben har inte sagt att det är krig: läget kan ha ändrats utan att vi hört det", eller
+  "Vi missade sambandstiden kl 12:20, och läget i krisen kan ha ändrats sedan dess". Har staben inte sagt något nytt än säger han det och föreslår det gamla djupet igen, om rådet följdes, och aldrig mitt i Kennedys tal.
+- **Vad han vet:** bara det båten själv märkt. Orden är desamma vare sig kriget kommit eller inte.
+- **Inget tjat, ingen fara:** en gång per skäl, inte igen efter ett nej, och samma skott är ett skäl bara en gång. Aldrig under jakt eller med ett örlogsfartyg eller flyg nära, och först efter fem lugna minuter. Inte strax
+  före en sambandstid, inte i passen. I ett hav med is bara i öppet vatten som varat en halvtimme, eller när vi ligger stilla under det. Gäller bara i världens hav.
+- **Var:** `sim/stations/radio/listen.py` (`ListenMixin`), fraserna `radio.suggest.listen` och `radio.listened`. Nya fält har klassvärden: ingen migrering.
+- **Mätningen** (tre ja-kaptener per hav, 2,5 h före utbrottet och 3 h efter, samma frön före och efter, bestämda i förväg; omräknad på slutkoden efter granskningen, med granskarens
+  nya frön till):
+
+  | | okunniga 3 h efter | hörde det efter mer än 90 min | median | förlorade | jagade efter utbrottet | råd |
+  |---|---|---|---|---|---|---|
+  | kravets 12 båtar, före | 0 | 4 | 22 min | 0 | 499 min | |
+  | kravets 12 båtar, efter | 0 | 2 | 22 min | 0 | 507 min | 3 |
+  | 48 båtar till (alla fyra haven, frön 11–14), före | 3 | 6 | 8 min | 1 | 2 279 min | |
+  | 48 båtar till, efter | 2 | 6 | 10 min | 1 | 2 253 min | 10 |
+  | 27 båtar till (Karibien, Norska havet, Barents, frön 21–23), före | 4 | 6 | 9 min | 0 | 1 378 min | |
+  | 27 båtar till, efter | 4 | 5 | 9 min | 0 | 1 393 min | 6 |
+
+  Kravet (färre än 4 av 12 okunniga, inte fler förlorade) är uppfyllt, men **det var det redan före ändringen**: UT7 mätte 4 av 12, och ändringarna sedan dess hade tagit det till 0.
+  Rådet gör en liten skillnad för helheten: femton båtar hörde kriget tidigare och fyra senare, eller inte alls inom tre timmar (den som gått upp på rådet kan ligga djupt när
+  kriget kommer). De som ändå inget hört var oftast jagade eller hade ett örlogsfartyg nära, och då ska ingen gå upp.
+- **Isen:** i den första versionen bröt isen vägen upp i 10 av 12 råd i Barents, för rådet kom under en råk som båten gled förbi. Nu gavs 3 råd på samma frön, och alla tre hann lyssna.
+- **Tester:** `tests/test_lyssna.py`.
 
 <!-- 2026-12-25-var-i-koden.md -->
 ## 2026-12-25 – Servern skriver var i koden ett fel uppstod (ST2)
