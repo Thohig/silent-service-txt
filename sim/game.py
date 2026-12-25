@@ -219,6 +219,25 @@ class Game:
             self.logbook.start_t = t
         self._recall_world()
         self._forget_own_words()
+        self._recouple()
+
+    def _couple(self, bus: EventBus) -> None:
+        """Kunskapen, stationerna och spelet självt på bussen: kunskapen före stationerna, se events.py."""
+        self.knowledge.attach(bus)
+        for st in self.stations:
+            st.attach(bus)
+        bus.subscribe(Boarded, self._on_boarded)
+
+    def _recouple(self) -> None:
+        """Bussens prenumerationer sparas som de var: det som kommit till sedan en äldre sparfil skrevs läggs sist. En ny
+        prenumeration behöver alltså ingen migrering. Den som annars lyssnar (en medbåts botkapten) får också sina, men
+        loggboken rörs inte: den kopplas på när kaptenen tar befälet."""
+        now = EventBus()
+        self._couple(now)
+        for who in self.bus.listeners():
+            if who is not self.logbook and hasattr(who, "attach"):
+                who.attach(now)
+        self.bus.add_missing(now)
 
     def own_words(self, text: str) -> str:
         """Ordern som spelet minns den och frågar om den: utan ord som bara är kaptenens (SP1, `CommandRegistry.own_words`)."""
@@ -332,14 +351,10 @@ class Game:
                                    order_tasks=frozenset(scenario.tasks),
                                    almanac=Almanac.of(self.world.env),
                                    lights=tuple(scenario.light_list))
-        self.knowledge.attach(self.bus)          # före stationerna, se events.py
-
         station_classes = stations if stations is not None else DEFAULT_STATIONS
         self.stations: list[Station] = [cls(self) for cls in station_classes]
-        for st in self.stations:
-            st.attach(self.bus)
+        self._couple(self.bus)
         self.registry = build_registry(station_classes)
-        self.bus.subscribe(Boarded, self._on_boarded)
         for name, x, y, sigma, t, *rest in scenario.known_positions:   # (…[, (kurs, fart), uppgift])
             self.bus.publish(PositionReported(0, name, x, y, sigma, t, "order",
                                               motion=rest[0] if rest else None,

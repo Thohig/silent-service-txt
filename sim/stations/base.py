@@ -114,6 +114,8 @@ class Station:
 
     # --- koppling -----------------------------------------------------------
     def attach(self, bus: EventBus) -> None:
+        """Bara prenumerationer, alltid desamma: inläsningen kör om den mot en tom buss och lägger till det som en äldre
+        sparfil saknar (`Game._recouple`)."""
         bus.subscribe(OrderIssued, self._on_order_issued)
 
     def _on_order_issued(self, e: OrderIssued) -> None:

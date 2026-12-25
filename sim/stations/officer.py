@@ -417,12 +417,11 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
         self._hunt_seen = -10**9    # senast stridslarmets hot gällde (`alert.py`)
         self.hushed = False         # tystnad i båten: jagade och vi smyger
         self._hush_off_t: int | None = None
-
+        game.queue.filters.append(self._hush_filter)        # inte i `attach`: den körs om vid varje inläsning
 
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(Handover, self._on_handover)
-        self.game.queue.filters.append(self._hush_filter)
 
     def vetoes(self, order: str) -> bool:
         """Har fienden oss föreslår ingen att gå upp: periskop- och antenndjup, ytläge, fix,

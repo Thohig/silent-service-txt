@@ -942,3 +942,127 @@ def test_a_boat_saved_before_the_signal_lamp_hears_that_it_is_followed():
         assert g.knowledge.followed(g.now)
     for x in Sea.from_state(new.to_state()).games:              # sparat och läst igen: en gång, inte två
         assert [h.__self__ for h in x.bus._handlers[LampSeen]] == [x.knowledge]
+
+
+# ------------------------------------------------------------------ prenumerationerna (ST1)
+def _heard(g: Game) -> list[tuple[str, list[str]]]:
+    """Spelets egna prenumerationer i bussens ordning: händelsen och metoderna, med objektet de hör till."""
+    from sim.events import _saved_handler
+    return [(t.__name__, [f"{type(h.__self__).__name__}.{h.__func__.__qualname__}" for h in hs if _saved_handler(h)])
+            for t, hs in g.bus._handlers.items() if any(map(_saved_handler, hs))]
+
+
+def _strip(state: dict, gone) -> dict:
+    """Sparfilen utan prenumerationerna som `gone(händelsen, metoden)` säger, som om de kommit till senare."""
+    old = json.loads(json.dumps(state))
+    for o in old["objects"]:
+        if o["c"] == "sim.events:EventBus":
+            pairs = [[k, [h for h in hs if not gone(k["$c"].split(":")[1], h["f"].split(":")[1])]]
+                     for k, hs in o["s"]["handlers"]["$d"]]
+            o["s"]["handlers"]["$d"] = [p for p in pairs if p[1]]
+    return old
+
+
+def _world_with_a_staff_boat():
+    """Ett rum i världen: en kapten på engelska, en båt med starpom i befälet och en medbåt med botkaptenen."""
+    from sim.net import Room
+    from sim.scenario.varld import world_patrol_room
+    from sim.sea import Sea
+    scs = world_patrol_room(random.Random(2), boats=3)
+    sea = Sea(scs[0].world)
+    room = Room("varld", 2, games=[Game(sc, seed=2, sea=sea) for sc in scs])
+    room.seats[0].connect()
+    room.seats[0].speak("en")
+    room.seats[1].hand_over()
+    room.rest(2)
+    room.staff_in(2, "st1")
+    for _ in range(5):
+        for g in sea.games:
+            g.tick()
+    return sea, room
+
+
+def test_a_new_game_saved_and_loaded_has_the_same_subscriptions_in_the_same_order():
+    """Ingen kommer till, ingen dubbleras och ordningen är densamma, hur många gånger havet än sparas och läses."""
+    from sim.net import Room
+    from sim.sea import Sea
+    sea, room = _world_with_a_staff_boat()
+    before = [_heard(g) for g in sea.games]
+    assert room.seats[1].starpom and "Botkapten.Botkapten.hor" in dict(before[2])["ReportDelivered"]
+    for _ in range(3):
+        sea = Sea.from_state(json.loads(json.dumps(sea.to_state())))
+        assert [_heard(g) for g in sea.games] == before
+        again = Room("varld", 2, games=sea.games)           # platserna kopplar på sig själva igen, och sparas inte
+        again.seats[0].connect()
+        again.seats[0].speak("en")
+        assert set(again.bots) == {2} and [_heard(g) for g in sea.games] == before
+
+
+def test_a_boat_from_an_older_file_hears_what_came_later():
+    """Hav sparade före utläggning 10 (sparformat 7) saknar stabens lägesbild, och före utläggning 9 det `PassageStation` hör:
+    prenumerationerna sparas som de var, och ingen migrering lade till dem."""
+    from sim.events import SituationReported
+    from sim.sea import Sea
+    from sim.stations.passage import PassageStation
+    sea, _ = _world_with_a_staff_boat()
+    late = {("SituationReported", "Knowledge._on_situation"), ("ReportDelivered", "PassageStation._on_delivered")}
+    old = _strip(sea.to_state(), lambda event, method: (event, method) in late)
+    assert "_on_situation" not in json.dumps(old) and "_on_delivered" in json.dumps(old)        # plottets, kvar
+    old["version"] = 7
+    new = Sea.from_state(old)
+    for _ in range(2):
+        for g in new.games:
+            assert g.bus._handlers[SituationReported] == [g.knowledge._on_situation]
+            assert g.bus._handlers[ReportDelivered].count(g.station(PassageStation)._on_delivered) == 1
+            assert g.bus._handlers[ReportDelivered][-1] == g.station(PassageStation)._on_delivered      # sist
+        new = Sea.from_state(json.loads(json.dumps(new.to_state())))
+
+
+def test_every_subscription_missing_in_a_file_comes_back_but_the_logbook():
+    """Vilken som helst av kunskapens, stationernas, spelets och botkaptenens får saknas. Loggboken kopplas på när kaptenen
+    tar befälet, så den läggs aldrig till vid en inläsning. (Botkaptenen känns igen på att han lyssnar på rapporterna.)"""
+    from sim.sea import Sea
+    sea, _ = _world_with_a_staff_boat()
+    want = [{t: sorted(hs) for t, hs in _heard(g)} for g in sea.games]
+    state = sea.to_state()
+    for odd in (0, 1):
+        n = iter(range(10**6))
+        new = Sea.from_state(_strip(state, lambda event, method: not method.startswith("Logbook.") and method != "Botkapten.hor"
+                                      and next(n) % 2 == odd))
+        assert [{t: sorted(hs) for t, hs in _heard(g)} for g in new.games] == want
+    bare = Sea.from_state(_strip(state, lambda event, method: method.startswith("Logbook.")))
+    assert not any("Logbook" in m for g in bare.games for _, hs in _heard(g) for m in hs)
+
+
+def test_a_game_saved_during_the_watch_before_the_captain_has_no_logbook_yet():
+    g = Game(build_scenario("kuba-kort", random.Random(1)), seed=1, warm_up=False)
+    assert g.warmup_pending
+    new = roundtrip(g)
+    assert _heard(new) == _heard(g) and not any("Logbook" in m for _, hs in _heard(new) for m in hs)
+    new.warm_up()
+    assert sum(m.startswith("Logbook.") for _, hs in _heard(new) for m in hs) == 2
+
+
+def test_a_method_overridden_since_the_file_is_not_heard_twice():
+    """En station som fått en egen version av en ärvd metod: dagens metod på samma plats, inte båda."""
+    from sim.events import EventBus, OrderIssued
+    from sim.stations.base import Station
+    from sim.stations.starpom import FirstOfficer
+    xo = object.__new__(FirstOfficer)
+    assert FirstOfficer._on_order_issued is not Station._on_order_issued
+    bus, fresh = EventBus(), EventBus()
+    bus.subscribe(OrderIssued, Station._on_order_issued.__get__(xo))
+    bus.subscribe(OrderIssued, xo._on_issued)
+    fresh.subscribe(OrderIssued, xo._on_order_issued)
+    bus.add_missing(fresh)
+    assert bus._handlers[OrderIssued] == [xo._on_order_issued, xo._on_issued]
+
+
+def test_coupling_the_stations_changes_nothing_but_the_bus():
+    """Inläsningen kopplar dem på en tom buss för att se vad som saknas: `attach` får bara prenumerera."""
+    from sim.events import EventBus
+    sea, _ = _world_with_a_staff_boat()
+    before = json.dumps(sea.to_state())
+    for g in sea.games:
+        g._couple(EventBus())
+    assert json.dumps(sea.to_state()) == before

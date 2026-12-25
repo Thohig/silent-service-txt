@@ -398,6 +398,26 @@ class EventBus:
     def subscribe(self, event_type: type[E], handler: Callable[[E], None]) -> None:
         self._handlers[event_type].append(handler)
 
+    def listeners(self) -> list[Any]:
+        """Objekten vars metoder prenumererar, vart och ett en gång."""
+        return list({id(o): o for hs in self._handlers.values() for h in hs
+                     if (o := getattr(h, "__self__", None)) is not None}.values())
+
+    def add_missing(self, want: EventBus) -> None:
+        """Prenumerationerna på `want` som saknas här läggs sist, i sin ordning. Samma metod på samma objekt räknas som
+        densamma också när klassen fått en egen version av den sedan sparfilen skrevs: då gäller dagens, på samma plats."""
+        for event, handlers in want._handlers.items():
+            mine = self._handlers[event]
+            for h in handlers:
+                if h in mine:
+                    continue
+                same = next((i for i, old in enumerate(mine) if getattr(old, "__self__", None) is h.__self__
+                             and old.__name__ == h.__name__), None)
+                if same is None:
+                    mine.append(h)
+                else:
+                    mine[same] = h
+
     def unsubscribe(self, event_type: type[E], handler: Callable[[E], None]) -> None:
         if handler in self._handlers.get(event_type, []):
             self._handlers[event_type].remove(handler)

@@ -13,6 +13,7 @@ from .lage import Lage, las
 from .uppdrag import (EFTER_SKOTT_S, MARSCH_NM, NED_M, SKOTT_HOGST, SKOTT_MELLAN_S, VAGEN_S, VAJ_MAL_NM, Uppdrag, tolka)
 
 if TYPE_CHECKING:
+    from ..events import EventBus
     from ..overview import ContactRow
     from ..protocol import GameView
 
@@ -101,8 +102,11 @@ class Botkapten:
         self.fraga_sedd_t = self.skott_t = self.vagen_t = self.vaj_t = self.lage_t = self.titt_t = self.dyk_t = LANGE_SEDAN
         self.forslag = self.fraga = self.fraga_t = self.uppe_t = self.ytan_t = self.stilla_t = None
         self.undan, self.ping, self.mot_botten = "", None, False
+        self.attach(game.bus)
+
+    def attach(self, bus: EventBus) -> None:
         for typ, hor in self._lyssnar():
-            game.bus.subscribe(typ, hor)
+            bus.subscribe(typ, hor)
 
     def lamna(self, game: GameView) -> None:
         for typ, hor in self._lyssnar():
