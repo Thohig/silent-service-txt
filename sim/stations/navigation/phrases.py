@@ -146,9 +146,14 @@ def _where(d: dict) -> str:
 _FIX_WHY = {"shoal": "Vi närmar oss grunt vatten och måste veta var vi är. ", "blind": "Vi har gått länge utan fix. "}
 _FIX_WHY_RU = {"shoal": "Впереди мелководье, нужно знать место. ", "blind": "Давно идём без обсервации. "}
 
+def _lying(d: dict) -> str:
+    """Kursen är beordrad medan vi ligger på botten (`NavigationStation._lying`)."""
+    return " Vi ligger på botten, kapten, och blir kvar tills vi får fart eller ett nytt djup." if d.get("bottom") else ""
+
+
 PHRASES = {
     "nav.course.ack": lambda d: f"{ru('Jest')}, kurs {fmt_course(d['course'])}."
-    + (" Vi ligger på den." if d.get("already") else ""),
+    + (" Vi ligger på den." if d.get("already") and not d.get("bottom") else "") + _lying(d),
     "nav.speed.ack": _speed_ack,
     "nav.depth.ack": lambda d: (f"{ru('Jest')}, upp till ytan." if d["depth"] == 0 else
                                 f"{ru('Jest')}, djup {d['depth']:.0f} meter.")
@@ -211,7 +216,7 @@ PHRASES = {
     + f". Föreslår djup {d['depth']:.0f}.",
     "nav.follow": lambda d: f"Följer {d['designation']} i kölvattnet, kurs "
     f"{fmt_course(d['course'])}" + (f", fart {d['speed']} knop" if d.get("speed") else
-                                      ", farten håller vi tills plottet har en lösning") + ".",
+                                      ", farten håller vi tills plottet har en lösning") + "." + _lying(d),
     "nav.follow.none": lambda d: f"Kapten, vi har ingen bäring på {d['designation']}.",
     "nav.follow.lost": lambda d: f"Kapten, vi har tappat {d['designation']}. Slutar följa.",
     "nav.suggest.wait": lambda d: f"Kapten, navigatören. Grinden i nätet öppnas bara för fartyg. "
@@ -275,10 +280,10 @@ PHRASES = {
     "Föreslår att vi stoppar här.",
     "nav.attack": lambda d: f"Anfall mot {_att_what(d)}. Skjutläge {nm(d['offset'])} sjömil om "
     f"{_att_side(d)} om {_att_path(d)}. Kurs {fmt_course(d['course'])}, framme om "
-    f"{_minutes(d['minutes'])} i {kn(d['speed'])} knop.",
+    f"{_minutes(d['minutes'])} i {kn(d['speed'])} knop." + _lying(d),
     "nav.attack.speed": lambda d: f"Anfall mot {_att_what(d)}. I {kn(d['speed'])} knop hinner vi "
     f"inte. I {d['need']} knop är vi i skjutläge om {_minutes(d['minutes'])}, kurs "
-    f"{fmt_course(d['course'])}." + (" Det kräver turbinen." if d.get("turbine") else ""),
+    f"{fmt_course(d['course'])}." + (" Det kräver turbinen." if d.get("turbine") else "") + _lying(d),
     "nav.suggest.attack_speed": lambda d: f"Kapten, navigatören. Föreslår fart {d['need']} "
     f"för att hinna till skjutläget.",
     "nav.attack.cannot": lambda d: f"Kapten, vi hinner inte till skjutläge framför {_att_what(d)}, "
@@ -314,7 +319,7 @@ PHRASES = {
     "nav.steer": lambda d: f"Kurs {fmt_course(d['course'])} mot {d['name']}, "
     + (f"{nm(d['range'])} sjömil, ± {nm(d['sigma'])}." if "way" not in d else
        f"som nu ligger i bäring {fmt_course(d['bearing'])}, {nm(d['range'])} sjömil, ± {nm(d['sigma'])}. "
-       + ("Vi ligger stilla. " if d.get("still") else "") + _way(d)),
+       + ("Vi ligger stilla. " if d.get("still") else "") + _way(d)) + _lying(d),
     "nav.steer.speed": lambda d: f"Kapten, navigatören. Vi håller kurs {fmt_course(d['course'])}, men möter inte {d['name']}. {_way(d)}"
     if d.get("held") else f"Kapten, navigatören. Ny kurs {fmt_course(d['course'])} mot {d['name']}. {_way(d)}",
     "nav.suggest.task": lambda d: f"Kapten, navigatören. Enligt staben ligger {d['name']} "
@@ -327,7 +332,7 @@ PHRASES = {
     "nav.steer.none": lambda d: f"Kapten, vi har ingen position för {'den platsen' if d['name'] == UNREADABLE else d['name']}."
     + (f" Vi känner till: {', '.join(d['known'])}." if d["known"] else ""),
     "nav.steer.bank": lambda d: f"Kurs {fmt_course(d['course'])} mot banken, {nm(d['range'])} sjömil "
-    f"till {d['depth']:.0f} meter enligt kortet, ± {nm(d['sigma'])}.",
+    f"till {d['depth']:.0f} meter enligt kortet, ± {nm(d['sigma'])}." + _lying(d),
     "nav.steer.bank_here": lambda d: f"Kapten, vi är redan över banken. Kortet visar cirka "
     f"{d['depth']:.0f} meter här.",
     "nav.suggest.shoal_turn": lambda d: f"Kapten, navigatören. Sjökortet visar {d['shoal']:.0f} meter "
@@ -362,7 +367,7 @@ PHRASES = {
     "nav.depth.blowing": lambda d: "Kapten, nödblåsningen pågår, vi går rakt upp till ytan. Nytt djup när vi "
     "är uppe.",
     "nav.fairway": lambda d: f"{ru('Jest')}, följer farleden ut, kurs {fmt_course(d['course'])}. "
-    f"{d['legs']} ben, {nm(d['dist'])} sjömil. Vi håller styrbords sida.",
+    f"{d['legs']} ben, {nm(d['dist'])} sjömil. Vi håller styrbords sida." + _lying(d),
     "nav.fairway.leg": lambda d: f"Girpunkt i farleden, ny kurs {fmt_course(d['course'])}."
     + (" Sista benet ut." if d["legs"] == 1 else ""),
     "nav.fairway.done": lambda d: "Kapten, vi är ute ur farleden"

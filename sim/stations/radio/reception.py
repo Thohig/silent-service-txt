@@ -85,6 +85,8 @@ class ReceptionMixin:
             if self._listen >= RECEIVE_S:
                 self._handled.add(i)
                 self._deliver(upto=i)
+        elif st.depth <= VLF_DEPTH and working and st.speed > VLF_SPEED + 0.1 and not ANTENNA_DEPTH < st.ordered_depth <= VLF_DEPTH:
+            self.cable = False          # vi passerar bara kabelns djup, till masten eller ned: ingen fart 3 för den
         elif st.depth <= VLF_DEPTH and working:
             if not self.cable:
                 self.cable = True

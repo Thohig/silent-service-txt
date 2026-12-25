@@ -48,8 +48,23 @@ DRILL_SIZE_NM = 16.0
 DRILL_LIMIT_S = 50 * 60
 DRILL_APART_NM = (3.0, 4.5)        # båtarna så långt isär vid start (5 kn hörs ~1,3 nm, kavitation ~6)
 DRILL_DEPTH_M = 80.0
-DRILL_SIGMA_NM = 1.5               # övningsplanens startplats för den andra båten
+DRILL_SIGMA_NM = 1.5               # övningsplanens startplats för den andra båten …
+OTHER_OFF_NM = 1.0                 # … som stämmer med ordern: så här nära avståndet där, och i samma väderstreck
 DRILL_ARMAMENT = {"tubes": {1: "övning", 2: "övning"}, "inventory": {"övning": 2}}
+
+
+def _staff_place(rng: random.Random, me: tuple[float, float], other: tuple[float, float]) -> tuple[float, float]:
+    """Stabens startplats för den andra båten: det sanna läget med övningsplanens fel, draget om tills det stämmer med ordern
+    (avståndet och väderstrecket). Förut kunde platsen hamna nästan på oss, och navigatören föreslog kurs mot vårt eget läge."""
+    def way(x: float, y: float) -> tuple[float, str]:
+        dx, dy = x - me[0], y - me[1]
+        return math.hypot(dx, dy), _compass(math.degrees(math.atan2(dx, dy)))
+    dist, wind = way(*other)
+    while True:
+        x, y = other[0] + rng.gauss(0, DRILL_SIGMA_NM), other[1] + rng.gauss(0, DRILL_SIGMA_NM)
+        d, w = way(x, y)
+        if w == wind and abs(d - round(dist)) <= OTHER_OFF_NM:
+            return x, y
 
 
 def duel_drill_room(rng: random.Random) -> list[Scenario]:
@@ -78,7 +93,7 @@ def duel_drill_room(rng: random.Random) -> list[Scenario]:
         name, other = NAMES[k], NAMES[1 - k]
         (x, y), (ox, oy) = pts[k], pts[1 - k]
         r2 = random.Random(rng.random())
-        kx, ky = ox + r2.gauss(0, DRILL_SIGMA_NM), oy + r2.gauss(0, DRILL_SIGMA_NM)
+        kx, ky = _staff_place(r2, (x, y), (ox, oy))
         order = DUEL_DRILL_ORDER.format(
             name=name, other=other, area=AREA, dist=round(math.hypot(ox - x, oy - y)),
             dir=_compass(math.degrees(math.atan2(ox - x, oy - y))),

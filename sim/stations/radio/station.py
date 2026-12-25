@@ -25,6 +25,7 @@ from ...duellen import TAIL, awaits_answer
 from ...uppdrag import POST_S
 from ..base import Proposal, Station
 from ..navigation import NavigationStation
+from ..navigation.common import SetDepth
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
     ANSWER_S, ANSWERS, CoopAnswer, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, PlaySpeech, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
@@ -39,6 +40,11 @@ from .coop import CoopMixin
 from .signals import RadioSignalsMixin
 from .spot import SpotMixin
 from .sending import SendingMixin
+
+
+# det radion säger om en sambandstid: har den stängt medan båten vilade sägs det inte (`_after_rest`)
+WINDOW_WORDS = ("radio.prewarn", "radio.window_open", "radio.opening_now", "radio.wait", "radio.clear", "radio.closing", "radio.missed",
+                "radio.cable", "radio.ice", "radio.suggest.report", "radio.suggest.look", "radio.suggest.air_clear")
 
 
 def _task_word(text: str | None) -> str | None:
@@ -185,6 +191,8 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
 
     def on_order(self, order: Order) -> None:
         match order:
+            case SetDepth(depth=d):
+                self._deeper_ordered(d)
             case SendSignal():
                 self._signal(order)
             case RequestMove():
@@ -597,6 +605,7 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
 
     _leave_t: int | None = None     # djupet föreslaget ur råken: farten när vi är nere
     _leave_kn: int = 4
+    _leave_again: bool = False      # rådet att lämna platsen görs om efter kaptenens djuporder
 
     def _leave_deep(self) -> None:
         """Under kölarna efter rapporten ur råken: nu farten därifrån, om ingen annan redan satt den."""
@@ -652,12 +661,46 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
             return False
         return layer is not None and depth > layer
 
+    def _after_rest(self, since: int) -> None:
+        """Båten har vilat sedan `since` (`Sea.wake`): sambandstiderna som stängde under tiden var inte våra. De sägs inte, och staben
+        saknar ingen rapport från dem; det den ville oss kommer vid nästa. En som ännu är öppen hinner vi ta emot på, men
+        den räknas inte som missad."""
+        gone = False
+        for i, w0 in enumerate(self.windows):
+            if w0 + self.window_len <= since or w0 >= self.now:
+                continue
+            self._closed.add(i)
+            if w0 + self.window_len <= self.now:
+                gone = True
+                for book in (self._handled, self._prewarned, self._opened):
+                    book.add(i)
+                self._waiting.discard(i)
+                if self._wait_open == i:
+                    self._wait_open = None
+        if gone:
+            self.cable = False
+            self.game.queue.drop(lambda r: r.type.startswith(WINDOW_WORDS))
+
+    def _deeper_ordered(self, depth: int) -> None:
+        """Kaptenen beordrade ett större djup än det i rådet att lämna platsen, innan rådet hunnit sägas: då är rådet bara farten
+        (`_leave_advice`). Annars tog ett ja oss upp igen."""
+        if self.game.queue.drop(lambda r: r.type == "radio.suggest.leave" and (r.data.get("depth") or depth) < depth
+                                and not r.data.get("ice")):
+            self._leave_again = True
+            for book in (self._suggested, self._unanswered):
+                book.pop("leave", None)         # det nådde aldrig kaptenen
+
     def update(self) -> None:
         if self.moscow_t is not None and self._awake_t is not None and self.now > self._awake_t + 1:
             self.moscow_t += self.now - self._awake_t       # båten vilade (`Sea.rest`): den tiden är ingen tystnad
+        if self._awake_t is not None and self.world.mission.get("woke_t", {}).get(self.own.id, -1) > self._awake_t:
+            self._after_rest(self._awake_t)
         self._awake_t = self.now
         if self._leave_t is not None:
             self._leave_deep()
+        if self._leave_again:               # hela raden är verkställd: gav den farten också är inget kvar att råda
+            self._leave_again = False
+            self._leave_advice()
         if self._antenna_up():
             self.air_t = self.now
             if cabin.hears_moscow(self):

@@ -64,7 +64,7 @@ Uppdatera här när det ändras.
   ordningen inom menyns avdelning `section`) och väljs i gränssnittets väljare eller med `--scenario`. Scenariot bär områdesnamn
   och sluttexter; `Game` ska inte känna till enskilda scenarier. Scenarier för flera spelare (en båt var i samma
   värld) står i `ROOMS` (`register_room`, `build_room` ger ett `Scenario` per båt; `sim.sea.open_room`), inte i
-  menyn: `duell-ovning` (övningsduellen).
+  menyn: `duell-ovning` (övningsduellen; stabens startplats för den andra båten stämmer med ordern, `_staff_place`).
 - **Korta varianter** (`Scenario.warmup`, `Warmup(seconds, pilot)`): `Game` kör vakten före kaptenen
   med en fast plan (`pilot(game, t)` ger order via `game.command`) innan spelaren tar befälet, så att
   plott, sonar och bestick byggs av sensorerna (aldrig inskrivet). Rapporterna syns inte: gränssnittet

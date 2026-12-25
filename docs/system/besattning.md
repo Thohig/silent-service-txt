@@ -23,7 +23,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Mottagning (`_receive`): på antenndjup (≤ 30 m) med masten på 60 s (`RECEIVE_S`), eller på djupet på
   långvåg med flytkabeln, ≤ 50 m (`VLF_DEPTH`) och ≤ 5 kn (`VLF_SPEED`), på 300 s (`VLF_RECEIVE_S`).
   Radiomannen sköter kabeln själv (`radio.cable.out`, `RadioStation.cable`); fortare dras den under och
-  mottagningen står still (`radio.cable.fast`, förslag `fart 3`); under is flyter den inte (`radio.ice`).
+  mottagningen står still (`radio.cable.fast`, förslag `fart 3`), men passerar vi bara djupet på väg till masten eller ned
+  under 50 m sägs inget och kabeln går inte ut (det beordrade djupet avgör); under is flyter den inte (`radio.ice`).
   Förvarningen `radio.prewarn_vlf` föreslår `djup 40` och/eller `fart 3` (det som behövs, `_up_order`) i
   stället för antenndjup; går vi beordrat fortare än 5 kn (följer, anfaller) föreslås antenndjup, eftersom
   masten tar emot i vilken fart som helst; kräver ordern en rapport (`report_required`) föreslås
@@ -34,7 +35,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `position`: den korta rapporten, `radio.closing`), förvarningen försöks igen om ett veto (2 min efter en order nedåt)
   stoppade den, och den
   säger vad som kom efter förra sändningen (`after`), en sänd rapport ⇒ förslaget att lämna platsen
-  (`radio.suggest.leave`, `LEAVE_DEPTH` eller så djupt kortet tillåter, `LEAVE_KN`), och missad sambandstid ⇒ `Headquarters.schedule_missed`. `up_depth()` säger hur grunt radion behöver oss (30 eller 50 m); sonar föreslår inte
+  (`radio.suggest.leave`, `LEAVE_DEPTH` eller så djupt kortet tillåter, `LEAVE_KN`; beordrar kaptenen ett större djup innan rådet hunnit sägas är det bara farten, `_deeper_ordered`), och missad sambandstid ⇒ `Headquarters.schedule_missed`. `up_depth()` säger hur grunt radion behöver oss (30 eller 50 m); sonar föreslår inte
   skiktet och starpom säger nej till djupare under tiden. Långvågens kvalitet (`_vlf_quality`, fasta
   regler): mörker, fart ≤ 3 kn och djup ≤ 40 m ger var sitt plus, två ⇒ hel; annars stympad: remsan
   med nummer "?" och oläsbara grupper (`garble`, 45 % ░, `rng_for("radio")`), `radio.garbled` en gång per
@@ -374,7 +375,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   återkomsten) och ingen inmatning (`last_command_t`). Målen och staben räknar båtarna med de vilande
   (`World.all_boats`): världspatrullen slutar inte medan en båt som inte kallats hem vilar, duellens utfall gäller båda,
   och stabens telegram och beredskapens meddelanden väntar på den som vilar (inga uppgifter avgörs eller ges medan den
-  vilar). Uppdragets frist står still så länge, eller så är målet borta när kaptenen kommer tillbaka: starpom säger vilket när han lämnar
+  vilar). Sambandstiderna som stängde medan båten vilade säger radion inget om, det hon hade i kö om dem släpps, och staben saknar ingen
+  lägesrapport från dem, inte heller från en som ännu är öppen när hon väcks (`RadioStation._after_rest`). Uppdragets frist står still så länge, eller så är målet borta när kaptenen kommer tillbaka: starpom säger vilket när han lämnar
   över (`sim/vilan.py`, `PassageStation.back`, `docs/system/scenarier.md`, Uppdraget och vilan). Kunskapen som blivit gammal får sämre kvalitet av sig själv. Platsraden i klienten säger «kaptenen borta,
   båten vilar» (`net.SEAT_WORDS`, ord.json). Tester: `tests/test_vila.py`. Genom servern med botar som tappar
   anslutningen, loggar ut och byter nyckel: `kalibrering/anslutningsprov.py` (V6). Känt fel (`docs/TODO.md`): ett larm
