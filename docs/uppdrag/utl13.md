@@ -46,3 +46,22 @@ ett på 41 h, Clyde inget på 19 h, Barents inget på 48 h.
   aldrig som ja-order, scenarierna utanför världen (fingeravtrycket). Gamla sparfiler läses.
 - **Mät** före och efter på samma frön med ja-boten, verktygsboten och starpom i befälet: andelen anfall, utförda, förluster, tid som jagad, luckor. Förlusterna i krig får inte
   stiga tydligt; gör de det, färre anfall eller lättare eskort, och redovisa siffrorna så att kaptenen kan välja.
+
+## UT7. Kriget kan bryta ut av händelser som ingen spelare styr (kaptenen, 2026-12-25)
+Kaptenens ord: "krig bör också utlösas av icke-spelarstyrda händelser ofta, spelarna får reda på det via radion". Det ändrar E3 (kriget kom bara av spelarna, `sim/epok.py`,
+`sim/krisdagar.py`, `server/varldslaget.py`). Spelarnas egna händelser kan fortfarande tippa läget, tidigare, med samma regel som förut.
+- **Hur ofta:** ungefär 60 % av världarna går till krig av sig själva under krisen; resten löses den 28 oktober som i dag. Fördelningen är en konstant på ett ställe, lätt att
+  ändra: omkring den 24 (karantänlinjen) 15 %, den 25 10 %, den 26 10 %, den 27 (den svarta lördagen) 25 %. Klockslaget varierar några timmar inom dagen.
+- **Vem som avgör:** lobbyn, för alla hav på en gång, lottat ur världens nummer med en egen seedad ström, så att utfallet är bestämt från början och samma efter omstart, backning
+  och inläsning. Ett ensamt hav utan lobby (testerna, `snabbvarld.py`) använder samma funktion. Medbåtar och spelare påverkar inte lottningen. Världen som går på servern nu
+  ska följa med utan omstart: `EPOCH` höjs inte, sparfiler läses.
+- **Händelserna** växer ur krisens dagar, inte ur tomma intet: vid karantänlinjen, i luften över Kuba, mellan flottorna på Atlanten. De är spelets påhitt och sägs så: inga namngivna
+  verkliga personer får göra eller säga något de inte gjorde. Ingen spelares båt pekas ut.
+- **Radion berättar.** Före: Radio Moskva och staben låter läget hårdna några timmar i förväg i de världar där det blir krig, men också ibland där det inte blir det, så att varningen
+  inte avslöjar utfallet. Vid utbrottet: stabens telegram på långvåg (når båten på antenndjup med flytkabeln), sedan Radio Moskva. Besättningen vet inget förrän båten hört det
+  (sanning och kunskap isär); den som ligger djupt får veta det nästa sambandstid, och staben sänder om. Telegrammet säger varför, och att vapnen är fria. Menyn visar läget som i dag.
+  Nya sändningar har text på ryska, svenska och engelska; rösten spelas in senare på Macen (`web/spela_in_radio.py`), tills dess bara text.
+- **Slutrapporten** säger varför kriget kom, också när ingen spelare tippade det. Världens slut (en vecka efter utbrottet) och `avtal` fungerar som förut.
+- **Kanter:** utbrottet när ett hav ligger efter eller är stängt, när en båt är på väg mellan två hav, i passen, mitt i övningsduellen, ett gemensamt uppdrag eller vilan, samma
+  minut som spelarna tippar läget, och strax före överenskommelsen.
+- **Mät** 1 000 världar utan spel (andelen krig och dagen), och ett par genomspelningar över utbrottet i alla fyra haven: vad kaptenen hör, i vilken ordning och hur sent.

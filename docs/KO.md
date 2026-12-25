@@ -16,7 +16,7 @@ frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 
 |---|---|---|
 | 11 | starpom ringer före rapporten, går ned efter tio minuter och håller avstånd till eskorten; kalibreringen på sex jobb | godkänd |
 | 12 | de kända felen, alla kontrolleras och de bekräftade rättas, SM1–SM5 (`docs/uppdrag/utl12-smafelen.md`); de färdiga delarna av 13: äldre båtars prenumerationer (ST1), snabbkontrollerna (ST3), lokal tid, takten och kaptenen i hytten (UT1, UT2), dokumentationen | godkänd 2026-12-25; felen byggs i tre molnsessioner (`docs/uppdrag/utl12-moln-*.md`) |
-| 13 | mindre minne på servern, djurljuden och skiktet över dygnet, arbetslistan, fler anfallsuppdrag i krig, UT3–UT6 (`docs/uppdrag/utl13.md`); serverns fel med plats i koden, kopian före bytet, siffror per hav, provköraren mot det utlagda, övergångar mitt i uppdrag, ST2 och ST4–ST7 (`docs/uppdrag/utl13-strukturen.md`) | beställd 2026-12-25; ST4, UT3 och UT4 byggs nu, resten efter 12; utläggningen är inte godkänd |
+| 13 | mindre minne på servern, djurljuden och skiktet över dygnet, arbetslistan, fler anfallsuppdrag i krig, krig av händelser utanför spelarna, UT3–UT7 (`docs/uppdrag/utl13.md`); serverns fel med plats i koden, kopian före bytet, siffror per hav, provköraren mot det utlagda, övergångar mitt i uppdrag, ST2 och ST4–ST7 (`docs/uppdrag/utl13-strukturen.md`) | beställd 2026-12-25; ST4, UT3 och UT4 byggs nu, resten efter 12; utläggningen är inte godkänd |
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
 
