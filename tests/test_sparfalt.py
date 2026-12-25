@@ -34,6 +34,7 @@ def test_a_saved_sea_has_no_field_the_source_does_not_show():
         if o["c"] in found and "s" in o and o["c"] != "sim.events:EventBus":        # bussen sparas i en egen form
             cls = found[o["c"]][0]
             known = set().union(*(listed["klasser"][tags[k]] for k in cls.__mro__ if k in tags))
+            known |= set().union(*(sparfalt.packed(k) for k in cls.__mro__ if k in tags))
             odd |= {f"{o['c']}.{name}" for name in o["s"] if name not in known and sparfalt.bare(cls, name)
                     and f"{o['c']}.{name}" not in listed["migrerade"]}
         else:
@@ -63,6 +64,34 @@ class Slots:
     given: int = 0
 
 
+class Packs:
+    """Som `SonarRoom`: ett namn som bara står i filen."""
+    def save_state(self):
+        return {"old": 1}
+
+    def load_state(self, state):
+        self.__dict__.update(state)
+
+
+class Reads(Packs):
+    def save_state(self):
+        return {**super().save_state(), "old": [], "tight": {"inner": 1}}
+
+    def load_state(self, state):
+        tight = state.pop("tight", {})
+        super().load_state(state)
+        self.old = tight
+
+
+class Forgets(Packs):
+    def save_state(self):
+        return {**super().save_state(), "tight": 1, "strict": 2}
+
+    def load_state(self, state):
+        state.pop("strict")
+        super().load_state(state)
+
+
 class GivenMixin:
     def step(self):
         self.x = self.y = 1
@@ -90,6 +119,16 @@ def _needed(monkeypatch, *which, **own):
 def test_only_fields_without_a_value_are_needed(monkeypatch):
     now = _needed(monkeypatch, Plain={"old", "new", "given"}, GivenMixin={"x", "y"})
     assert now == {"t:Plain": {"old", "new"}, "t:Data": {"old", "new"}, "t:Slots": {"old"}, "t:GivenMixin": {"y"}, "t:Host": set()}
+
+
+def test_a_name_only_in_the_file_is_known_when_the_loading_takes_it_out_with_a_default():
+    assert sparfalt.packed(Reads) == {"tight"} and sparfalt.packed(Packs) == set()
+    assert sparfalt.written(Forgets) == {"tight", "strict"} and sparfalt.packed(Forgets) == set()    # blir ett fält, eller fattas i en äldre fil
+
+
+def test_the_sonar_room_is_the_one_that_packs():
+    from sim.stations.sonar_room import SonarRoom
+    assert {cls: sparfalt.packed(cls) for cls, _ in sparfalt.classes().values() if sparfalt.packed(cls)} == {SonarRoom: {"packed_sounds"}}
 
 
 def _to_9(state):

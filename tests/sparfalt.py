@@ -12,6 +12,9 @@ Listan `klasser` har fälten utan något av detta, i den klass som sätter dem: 
 en klass som finns i listan ska alltså få ett av de fyra, också när det kommer med en ny mixin eller basklass. Skriptet för aldrig
 in det: då vore vakten borta. Ett fält som klassen redan har genom en basklass i listan är inte nytt.
 
+En station kan också lägga till ett namn i filen som aldrig är ett fält (`SonarRoom.save_state`, ljuden packade). Det är inte nytt i
+objektet, men en äldre fil saknar det: `load_state` ska ta bort det med ett standardvärde, `state.pop("namn", …)` (`packed`).
+
 Fälten läses ur källan: tilldelningarna till `self` i klassens metoder, och dataklassernas fält. Det som sätts utifrån
 (`batens_sak.fält = …`, `setattr`) syns inte där; `test_sparfalt.py` jämför därför också med ett sparat hav, och
 `kalibrering/sparprov.py` läser den utlagda versionens filer.
@@ -21,9 +24,11 @@ from __future__ import annotations
 import ast
 import dataclasses
 import importlib
+import inspect
 import json
 import pkgutil
 import sys
+import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,6 +74,25 @@ def classes() -> dict[str, tuple[type, set[str]]]:
             module = importlib.import_module(m.name)
             walk(module, module, ast.parse(Path(module.__file__).read_text(encoding="utf-8")), "")
     return out
+
+
+def _method(cls: type, name: str) -> ast.AST:
+    f = cls.__dict__.get(name)
+    return ast.parse(textwrap.dedent(inspect.getsource(f)) if f is not None else "")
+
+
+def written(cls: type) -> set[str]:
+    """Namnen som klassens egen `save_state` själv skriver i filen, utöver fälten den får av `super()`."""
+    return {k.value for n in ast.walk(_method(cls, "save_state")) if isinstance(n, ast.Dict)
+            and any(x is None and "save_state" in ast.dump(v) for x, v in zip(n.keys, n.values))
+            for k in n.keys if isinstance(k, ast.Constant)}
+
+
+def packed(cls: type) -> set[str]:
+    """De av dem som klassens egen `load_state` tar bort ur filens fält med ett standardvärde: de blir aldrig fält, och får fattas."""
+    popped = {n.args[0].value for n in ast.walk(_method(cls, "load_state")) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+              and n.func.attr == "pop" and len(n.args) == 2 and isinstance(n.args[0], ast.Constant)}
+    return written(cls) & popped
 
 
 def bare(cls: type, name: str) -> bool:
@@ -133,7 +157,6 @@ def write(listed: dict) -> None:
 
 def problems(now: dict[str, set[str]], listed: dict, version: int, migrations: dict) -> list[str]:
     """Det som gör att en äldre sparfil inte går att läsa rätt, eller att listan inte stämmer."""
-    import inspect
     known, moved, out = listed["klasser"], listed["migrerade"], []
     given = {t: known.get(t, set()) | {f.rpartition(".")[2] for f in moved if f.rpartition(".")[0] == t} for t in now}
     new = lacking(now, known, given)
