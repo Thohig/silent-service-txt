@@ -51,7 +51,7 @@ from .tasks import Lead
 from .tasks import Station as StationSteer
 
 VAK_TRIES = 2                   # så många gånger lägger vi om mot mitten innan vi tar det vi har
-SEARCH_KN = 5                   # sök vidare efter en öppning, under kölarna
+SEARCH_KN = 5                   # sök vidare efter en öppning, under kölarna (frasens fart när inget annat sägs)
 SEARCH_WAIT_S = 3600            # så länge väntar vägen ned från flytkabelns djup på att radion blir klar
 NARROW_STATION_S = 600          # så länge efter "för smal vid stationen" föreslås inget nytt stopp där
 
@@ -365,7 +365,7 @@ class IceMixin:
         """Öppningen är borta och ingen annan är loggad: sök vidare."""
         depth = self._search_depth()
         kn = SEARCH_KN if depth >= SAFE_ICE_DEPTH else int(VAK_SPEED)       # bland kölarna går vi aldrig fortare än mot en öppning
-        self.suggest("vak_search", "nav.vak.search", {"depth": depth, "speed": kn},
+        self.suggest("vak_search", "nav.vak.search", {"depth": depth, **({"speed": kn} if kn != SEARCH_KN else {})},
                      order=f"fart {kn}, djup {depth}", cooldown=0, level=Level.MISSION, follows=ANY)
         if depth < SAFE_ICE_DEPTH:
             self.later("_search_deeper", SEARCH_WAIT_S)
@@ -391,7 +391,7 @@ class IceMixin:
             return False
         if s.ordered_speed == 0:
             return True             # stilla: `_still_watch` och `nav.suggest.resume`
-        return self.suggest("vak_search", "nav.vak.search", {"depth": SAFE_ICE_DEPTH, "speed": SEARCH_KN},
+        return self.suggest("vak_search", "nav.vak.search", {"depth": SAFE_ICE_DEPTH},
                             order=f"fart {SEARCH_KN}, djup {SAFE_ICE_DEPTH}", cooldown=0, level=Level.MISSION, follows=("nav.", "radio."))
 
     # --- stöten i isen ---------------------------------------------------------------
