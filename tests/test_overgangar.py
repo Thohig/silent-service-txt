@@ -231,3 +231,55 @@ def test_a_short_rest_drops_nothing_and_what_is_said_once_waits():
     assert {"sonar.torpedo", "plot.maybe_ours", "sonar.record.done"} <= waiting()
     assert not {"sonar.lost", "nav.suggest.fix", "nav.depth.ack", "xo.accept"} & waiting()
     assert "fix" not in nav._suggested                       # rådet nådde ingen: spärren gäller inte
+
+
+def test_a_task_that_was_never_tried_is_red(capsys, monkeypatch):
+    import skytt
+    row = {"key": "följ karibien kris", "seed": 1, "out": "gick inte att ge", "saknas": "gick inte att ge", "mins": 0, "shots": [], "larm": [], "över": True}
+    assert skytt.sea_report([row]) == 1 and "INGET PRÖVAT" in capsys.readouterr().out
+    assert skytt.sea_report([row, {**row, "key": "följ karibien kris order ut", "saknas": "nåddes inte"}]) == 1
+    ok = {k: v for k, v in row.items() if k != "saknas"} | {"key": "följ karibien kris order ut", "out": "pågår"}
+    assert skytt.sea_report([row, ok]) == 0
+    monkeypatch.setitem(ov.OPRÖVADE, "följ", "skälet")
+    assert skytt.sea_report([row]) == 0
+
+
+def test_the_night_takes_a_new_seed_and_the_way_home_has_no_transitions(monkeypatch):
+    import skytt
+    blank = dict.fromkeys(("hav", "skede", "bot", "frön", "timmar", "uppdrag"), "") | {"läge": "fullt"}
+    seeds = lambda **a: {j[5 - 1] for j in skytt.sea_plan({**blank, **a}) if j[0] == "över"}       # noqa: E731
+    monkeypatch.setattr(skytt, "night_seed", lambda: 7)
+    assert seeds() == {7} and seeds(frön="2-3") == {2, 3}
+    assert not seeds(skede=skytt.HOME) and seeds(skede="fred")
+
+
+def test_what_is_still_true_after_the_rest_is_not_old():
+    assert "torp.loaded".startswith(ov.ONCE)
+
+
+@pytest.mark.slow
+def test_a_clock_that_stops_is_told_and_nothing_counts_as_tried(saved, monkeypatch):
+    """Planterat fel: havets klocka stannar efter vilan. Förut räknades övergången som prövad, utan larm."""
+    snap = saved
+    real, state = ov.Room.advance, {"stop": False}
+    monkeypatch.setattr(ov.Room, "advance", lambda self, dt: None if state["stop"] else real(self, dt))
+    w = _watch(snap)
+    assert w.after(3) == "" and not w.larm
+    state["stop"] = True
+    assert w.after(60) == "havets klocka stod"
+    assert _kinds(w) == ["havet_står"]
+    trunk = ov.Trunk(ov.Play.load(snap), "bevakning")
+    trunk.run(("svar",))
+    assert [a["typ"] for a in trunk.larm] == ["havet_står"]
+    state["stop"] = False
+    take = ov.Room.take
+    monkeypatch.setattr(ov.Room, "take", lambda self, **k: (state.update(stop=True), take(self, **k))[1])
+    r = ov.branch(trunk, snap, "vila")
+    assert r["why"] == "havets klocka stod" and "havet_står" in [a["typ"] for a in r["larm"]]
+
+
+@pytest.mark.slow
+def test_a_boat_that_is_lost_is_not_a_clock_that_stops(saved):
+    w = _watch(saved)
+    w.play.game().over = True
+    assert w.after(60) == "" and not w.larm

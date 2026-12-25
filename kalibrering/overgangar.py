@@ -25,8 +25,9 @@ Ett skede som uppdraget aldrig nådde, och ett uppdrag som staben inte kunde ge,
 
 Reglerna utöver havens (`orakel.HavsOrakel`) och rummets (`varldsorakel.WorldOrakel`):
 
-- gammal_rad: en rapport som skulle ha sagts mer än `OLD_S` tidigare (den låg i kön när båten gick till vila). Inte telegrammen och det som
-  bara sägs en gång (`ONCE`): det är sant också efteråt.
+- gammal_rad: en rapport som skulle ha sagts mer än `OLD_S` tidigare (den låg i kön när båten gick till vila). Inte telegrammen, det som
+  bara sägs en gång och det som gäller båten själv (`ONCE`, "djup 40 meter", "tub 7 laddad"): det är sant också efteråt.
+- havet_står: havets klocka går inte fast båten är med. Då är övergången inte prövad.
 - gammalt_samband: ett ord om en sambandstid (`WINDOW_WORDS`) när ingen är öppen eller nära, strax efter att kaptenen är tillbaka.
 - råd_om_slut: ett råd om ett uppdrag som ordern ombord inte har längre.
 - uppdraget_oense: staben har brutit uppdraget under vilan och besättningen har det kvar, eller staben har det kvar och ordern ombord
@@ -65,6 +66,7 @@ UPPDRAG = {
 }
 # rörelserna i havet som har ett namn men aldrig blir ett uppdrag (`campaign.NAME`)
 INGA_UPPDRAG = ("ssbn", "jagare", "jaktubåt")
+OPRÖVADE: dict[str, str] = {}   # uppdrag som får gå utan en enda prövad övergång → skälet
 FRAMME_NM = {"bevakning": 1.5, "fyrar": 1.5, "råken": 2.0, "avledning": 2.5, "inspelning": 1.5, "duell": 4.0, "övningsduell": 3.0,
              "jagad": 4.0, "svansen": 1.5, "spanaren": 7.0}
 NEAR_NM = 6.0                   # … och för de andra
@@ -84,7 +86,8 @@ REST_S = 2 * 3600
 AFTER_S = 40 * 60
 SAME_S = 40 * 60
 OLD_S = 60
-ONCE = ("radio.message", "plot.maybe_ours", "sonar.record.done", "off.flag", "bridge.lamp.")
+# det som är sant också efter vilan: posten, det som sägs en gång, och båtens eget (hon stod still i tiden)
+ONCE = ("torp.loaded", "repaired", "radio.message", "plot.maybe_ours", "sonar.record.done", "off.flag", "bridge.lamp.")
 BACK_S = 10 * 60                # så länge efter återkomsten prövas orden om sambandet
 AGREE_S = 5 * 60                # … och när staben och besättningen ska vara ense
 PAIR_NM = 12.0                  # kamraten läggs så långt bort i uppdragen för två
@@ -110,6 +113,7 @@ class Play:
     def __init__(self, room: Room, bots: list, now: float = 0.0):
         self.room, self.bots, self.now = room, bots, now
         self.oracle: rum.WorldOrakel | None = None
+        self.stopped = ""                           # varför `step` gav falskt: "över", "kamraten" eller "står" (`_halted`)
         for n in (0, 1):
             self.game(n).bus.subscribe(ReportDelivered, rum._Feed(bots[n], room.seats[n], self.game(n)))
 
@@ -145,10 +149,11 @@ class Play:
         return self.staff.assignment(self.game().boat)
 
     def step(self) -> bool:
-        """En sekund i havet. Falskt: det går inte längre."""
+        """En sekund i havet. Falskt: det går inte längre, och `stopped` säger varför."""
         w, room = self.world, self.room
         t = w.time
-        for _ in range(int(GRACE_S) + 20):          # havet väntar på den som nyss försvann
+        limit = self.now + GRACE_S + 20             # havet väntar på den som nyss försvann
+        while self.now < limit:
             room.tend(self.now)
             dt = 1.0 / max(1, room.scale())
             self.now += dt
@@ -156,9 +161,9 @@ class Play:
             if w.time != t:
                 break
             if room.manned and self._stuck():
-                return False
+                return self._halted()
         else:
-            return False
+            return self._halted()
         for n, seat in enumerate(room.seats):
             g = self.game(n)
             if seat.connected and not g.over:
@@ -166,7 +171,12 @@ class Play:
                 self.bots[n].step(g)
         if self.oracle is not None:
             self.oracle.after_step()
-        return not self.game().over
+        return not self.game().over or self._halted()
+
+    def _halted(self) -> bool:
+        """Båten är slut, kamraten är slut medan kaptenen är borta (då har havet ingen kvar), eller klockan står fast någon spelar."""
+        self.stopped = "över" if self.game().over else "kamraten" if self.game(1).over and not self.room.seats[0].connected else "står"
+        return False
 
     def _stuck(self) -> bool:
         sea = self.game().sea
@@ -293,6 +303,12 @@ def about(kind: str, name: str, r) -> bool:
     return r.type.startswith(EGNA_RÅD.get(kind, ("\0",))) or f"mot {name}".lower() in r.data["order"].lower()
 
 
+def stands(play: Play, said: list[tuple], where: str) -> dict:
+    """Larmet när havets klocka stannat fast båten är med: inget efteråt är prövat."""
+    return {"typ": "havet_står", "klocka": play.game().clock_str(), "text": f"havets klocka står {where}",
+            "sammanhang": [f"{t} {typ}: {(txt or '')[:140]}" for t, typ, txt in said[-8:]]}
+
+
 # ---------------------------------------------------------------------- skedet
 class Trunk:
     """Stammen: uppdraget utan övergång. `reached`: skedet → det sparade havet; `said`: båtens rapporter, till jämförelsen."""
@@ -306,6 +322,7 @@ class Trunk:
         self.said: list[tuple] = []
         self.later: dict[int, str] = {}             # klockslagen `SAME_S` efter skedena → havet då, till jämförelsen med det inlästa
         self.advice = ""                            # rådet som just kom, om det duger för skedet `råd`
+        self.larm: list[dict] = []
         self.closest = 999.0                        # så nära platsen eller målet båten varit (sjömil)
         play.game().bus.subscribe(ReportDelivered, self._heard)
 
@@ -349,6 +366,8 @@ class Trunk:
                 if not left:
                     end = play.world.time + SAME_S
             if not play.step():
+                if play.stopped == "står":
+                    self.larm.append(stands(play, self.said, "i stammen"))
                 break
             self.keep()
         self.keep(last=True)
@@ -398,7 +417,7 @@ class Watch:
             self.called = True
         made = r.data.get("made_t", r.t_due) if r.kind == "suggest" else r.t_due
         # ett råd får vänta på sin tur (`game.HELD_MAX_S`), en rapport inte
-        if not r.type.startswith(ONCE) and now - made > (OLD_S + 180 if r.kind == "suggest" else OLD_S):
+        if not r.type.startswith(ONCE) and not r.type.endswith(".done") and now - made > (OLD_S + 180 if r.kind == "suggest" else OLD_S):
             self.flag("gammal_rad", f"{r.type}, {(now - made) // 60} min gammal: {(r.text or '')[:140]}", key=r.type)
         if self.back_t is not None and now - self.back_t <= BACK_S and r.type.startswith(WINDOW_WORDS) and not self._window_near(now):
             self.flag("gammalt_samband", f"{r.type} {now - self.back_t} s efter återkomsten: {(r.text or '')[:140]}", key=r.type)
@@ -444,38 +463,48 @@ class Watch:
             return f"staben har kvar uppdrag {t['n']} ({t['kind']}), ordern ombord är {', '.join(sorted(k.order_tasks)) or 'ingen'}"
         return ""
 
-    def after(self, seconds: int) -> None:
+    def stands(self, where: str) -> str:
+        """Varför spelet slutade, till raden (`saknas`): inget när båten är slut, och ett larm när klockan står."""
+        if self.play.stopped == "står":
+            self.larm.append(stands(self.play, self.said, where))
+            return "havets klocka stod"
+        return "kamraten är slut, och havet står still" if self.play.stopped == "kamraten" else ""
+
+    def after(self, seconds: int) -> str:
+        """Tiden efter återkomsten. Svarar varför den inte spelades (tomt: den spelades, eller båten är slut)."""
         for _ in range(seconds):
             if not self.play.step():
-                return
+                return self.stands("efter återkomsten")
             if self.back_t is not None and self.play.world.time - self.back_t in (AGREE_S, AGREE_S + 60):
                 now = self.agree()                  # två gånger: blev uppdraget klart just nu får båda en minut på sig
                 if now and self.disagreed:
                     self.flag("uppdraget_oense", now)
                 self.disagreed = bool(now)
+        return ""
 
 
 def _away(play: Play, watch: Watch, way: str) -> str:
     """Kaptenen går, och kommer tillbaka. Svarar varför övergången inte blev av (tomt: den blev det)."""
+    lost = lambda: watch.stands("medan kaptenen är borta") or "förlorad"       # noqa: E731
     room, g, seat = play.room, play.game(), play.room.seats[0]
     if way == "hytten":
         g.command("gå hytten")
         if not play.go(15):                         # så att överlämningen hinner sägas om stridslarmet kallar tillbaka honom direkt
-            return "förlorad"
+            return lost()
         watch.command(away=True)
         if not play.go(CABIN_S):
-            return "förlorad"
+            return lost()
         if g.station(FirstOfficer).captain_at != "central":     # kallad i högtalaren är han där redan
             g.command("gå centralen")
     else:
         room.release(seat, now=play.now)
         if not play.go(5):
-            return "förlorad"
+            return lost()
         watch.command(away=True)
         limit = OUT_S if way == "ut" else REST_AFTER_S + 60
         for _ in range(limit):
             if not play.step():
-                return "förlorad"
+                return lost()
             if seat.resting:
                 break
         if way == "vila":
@@ -485,11 +514,12 @@ def _away(play: Play, watch: Watch, way: str) -> str:
                 t = play.world.time
                 play.step()
                 if play.world.time == t:
-                    return "kamraten är slut, och havet står still"
+                    return watch.stands("medan båten vilar")
         room.take(token=seat.token)
     play.bots[0].due[:] = [play.world.time + 20]       # rådet som står när han kommer in svarar han på
     watch.back()
-    play.go(3)
+    if not play.go(3):
+        return watch.stands("när kaptenen är tillbaka") or "förlorad"
     watch.command(away=False)
     return ""
 
@@ -505,8 +535,11 @@ def _saved_again(trunk: Trunk, snap: dict, watch: Watch) -> str:
     until = min(t0 + SAME_S, trunk.play.world.time)
     if until - t0 < 60:
         return "stammen slutade"
-    while play.world.time < until and play.step():
-        pass
+    while play.world.time < until:
+        if not play.step():
+            if why := watch.stands("efter inläsningen"):
+                return why
+            break
     mine = [x for x in watch.said if x[0] <= until]
     trunk_said = [x for x in trunk.said if t0 < x[0] <= until]
     for x, y in zip(trunk_said + [None], mine + [None]):
@@ -551,7 +584,7 @@ def branch(trunk: Trunk, snap: dict, way: str, log=None) -> dict:
         try:
             why = _away(play, watch, way)
             if not why:
-                watch.after(AFTER_S)
+                why = watch.after(AFTER_S)
         except Exception:
             _exception(watch)
         play.oracle.boat_larm()
@@ -590,14 +623,15 @@ def run(job: tuple) -> list[dict]:
             break
         _hold(play)
     if not given:
-        return [{**base, "key": head, "out": "gick inte att ge", "saknas": "gick inte att ge", "mins": play.world.time // 60}]
+        larm = [stands(play, [], "innan uppdraget givits")] if play.stopped == "står" else []
+        return [{**base, "key": head, "out": "gick inte att ge", "saknas": "gick inte att ge", "mins": play.world.time // 60, "larm": larm}]
     for g in play.room.games[:2]:                   # nästa uppdrag kommer som det brukar
         a = play.staff.assignment(g.boat)
         a.next_at = None if a.next_at == 10**9 else a.next_at
     trunk = Trunk(play, kind)
     trunk.run(steps)
     _log(f"{kind}-{area}-{phase}-stammen-{seed}", trunk.said, [])
-    rows = [{**base, "key": f"{head} stammen", "out": "pågår", "mins": play.world.time // 60}]
+    rows = [{**base, "key": f"{head} stammen", "out": "pågår", "mins": play.world.time // 60, "larm": trunk.larm}]
     for step in (s for s in STEG if s in steps):
         if step not in trunk.reached:
             why = "nåddes inte" + (f", som närmast {trunk.closest:.1f} nm" if step == "framme" else "")
@@ -617,13 +651,23 @@ def plan(kinds: list[str], areas: list[str], phases: list[str], steps: list[str]
             if not areas or UPPDRAG[k][0] in areas for ph in phases or [UPPDRAG[k][1]] for s in seeds]
 
 
-def missing(rows: list[dict]) -> None:
-    """Det som aldrig prövades: skedet nåddes inte, eller uppdraget gick inte att ge."""
+def tried(r: dict) -> bool:
+    """Är raden en övergång som verkligen prövades?"""
+    return bool(r.get("över")) and "saknas" not in r and not r["key"].endswith("stammen")
+
+
+def missing(rows: list[dict]) -> int:
+    """Skriver det som aldrig prövades: skedet nåddes inte, eller uppdraget gick inte att ge. Svarar antalet uppdrag där inget alls prövades
+    (rött: provet säger då inget om uppdraget), utom dem i `OPRÖVADE`."""
     rows = [r for r in rows if r.get("över")]
     if not rows:
-        return
-    did = [r for r in rows if "saknas" not in r and not r["key"].endswith("stammen")]
+        return 0
+    did = [r for r in rows if tried(r)]
     print(f"\n## övergångarna: {len(did)} prövade")
     for r in rows:
         if "saknas" in r:
             print(f"   inte prövad: {r['key']} frö {r['seed']}: {r['saknas']}")
+    none = sorted({r["key"].split()[0] for r in rows} - {r["key"].split()[0] for r in did})
+    for k in none:
+        print(f"   {k}: " + (f"inget prövat, och det är väntat: {OPRÖVADE[k]}" if k in OPRÖVADE else "INGET PRÖVAT (rött)"))
+    return len([k for k in none if k not in OPRÖVADE])

@@ -119,10 +119,14 @@ def test_a_task_lost_more_often_or_never_given_is_red():
 
 def test_a_transition_no_longer_reached_is_red():
     row = {"seed": 1, "out": "pågår", "mins": 60, "shots": [], "larm": [], "över": True}
-    old = [{**row, "key": f"följ karibien kris {s}"} for s in ("stammen", "order ut", "råd vila")]
+    old = [{**row, "key": f"följ karibien kris {s}"} for s in ("stammen", *(f"{a} {b}" for a in ("order", "råd", "framme", "svar")
+                                                                           for b in ("ut", "vila", "hytten", "spara")))]
     new = [old[0], *({**r, "saknas": "nåddes inte"} for r in old[1:])]
     assert j.report(old, old) == 0
     assert j.report(new, old) == 1
+    assert j.report([*old[:2], *({**r, "saknas": "nåddes inte"} for r in old[2:])], old) == 1       # 1 av 16 kvar
+    assert j.report([{**r, "saknas": "x"} if r["key"].endswith("vila") else r for r in old], old) == 1       # ett sätt borta
+    assert j.report([{**r, "saknas": "x"} if "framme" in r["key"] else r for r in old], old) == 1       # ett skede borta
 
 
 def test_every_rule_of_the_oracle_that_varies_exists():
@@ -147,3 +151,40 @@ def test_ihop_takes_the_deployed_result_and_gives_its_verdict(tmp_path):
     assert skytt.sea_main(["ihop", ny, f"ute={ute}"]) == 1
     assert skytt.sea_main(["ihop", ute]) == 1            # utan jämförelsen är varje larm rött …
     assert skytt.sea_main(["ihop", ute, f"ute={ute}"]) == 0     # … med den bara de nya
+
+
+def test_boats_lost_everywhere_is_red_and_the_losses_are_always_told(capsys):
+    lost = [{**r, "out": "lost"} for r in _rows()]
+    assert j.report(lost, _rows()) == 1 and "förlorade båtar" in capsys.readouterr().out
+    assert j.report(_rows(), lost) == 0
+    assert j.report(lost, lost) == 0
+    one = _rows()
+    one[0]["out"] = "lost"
+    assert j.report(one, _rows()) == 0                       # en båt är slump
+    assert "1 mot 0" in capsys.readouterr().out
+
+
+def test_games_that_stop_early_are_red():
+    new = _rows()
+    for r in new[::5]:
+        r["mins"] = 0
+    assert j.report(new, _rows()) == 1
+    gone = _rows()
+    for r in gone[::5]:
+        r["mins"], r["out"] = r["mins"] // 2, "patrol_done"        # hemma: ett spel med utfall får vara kort
+    assert "spelet_slutar_i_förtid" not in {x[0][0] for x in j.played(gone, _rows())}
+
+
+def test_every_increase_of_what_never_varies_is_red():
+    assert j.verdict(("sanningsid", None), 9, 2, (9, 2))
+    assert j.verdict(("sanningsid", None), 3, 2, (3, 2))
+    assert j.verdict(("sanningsid", None), 2, 2, (20, 2))
+    assert j.verdict(("sanningsid", None), 2, 2, (2, 2)) is None
+
+
+def test_few_seeds_are_warned_about_and_a_new_danger_is_shown_first(capsys):
+    new, old = ([r for r in _rows() if r["seed"] == 1] for _ in range(2))
+    new[0]["larm"].append({"typ": "fara_utan_råd", "klocka": "20:00:00", "text": "torped, inget råd på 61 s", "sammanhang": []})
+    assert j.report(new, old) == 0
+    out = capsys.readouterr().out
+    assert "VARNING: bara 1 frön" in out and out.index("LÄS: fler faror") < out.index("förlorade båtar")

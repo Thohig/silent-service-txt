@@ -559,6 +559,11 @@ def pair_larm(rows: list[dict]) -> list[str]:
     return out
 
 
+def night_seed() -> int:
+    """Övergångarnas frö i fullt läge: dagen på året (UTC), så att varje natt prövar ett nytt. Med `frön=` väljer man själv."""
+    return time.gmtime().tm_yday
+
+
 def sea_plan(a: dict) -> list[tuple]:
     """Spelen: ("spel", hav, skede, bot, frö, timmar), ("par", uppdrag, skede, bot, frö, timmar) eller ("över", …) (`overgangar.plan`)."""
     words = lambda k: [x for x in a[k].split(",") if x]       # noqa: E731
@@ -578,8 +583,9 @@ def sea_plan(a: dict) -> list[tuple]:
         if a["bot"]:
             return plan
         import overgangar
-        return plan + [("par", k, ph, "ja", s, 4.0) for k, (ar, _, ph) in TASKS.items() if ar in areas for s in range(1, 25)] + \
-            overgangar.plan([], areas, [x for x in phases if x != HOME], [], [], seeds or [1], True)
+        way = [x for x in phases if x != HOME]
+        walks = overgangar.plan([], areas, way, [], [], seeds or [night_seed()], True) if way or not phases else []     # inte för vägen hem
+        return plan + [("par", k, ph, "ja", s, 4.0) for k, (ar, _, ph) in TASKS.items() if ar in areas for s in range(1, 25)] + walks
     plan = []
     for i, ar in enumerate(areas):
         for j, b in enumerate(bots):
@@ -636,9 +642,10 @@ def sea_report(rows: list[dict]) -> int:
         print("\n## kända fynd (`KNOWN`)")
         for why, n in old.most_common():
             print(f"   {n:4} {why}")
+    untried = 0
     if any(r.get("över") for r in rows):
         import overgangar
-        overgangar.missing(rows)
+        untried = overgangar.missing(rows)
     hours = sum(r["mins"] for r in rows) / 60
     n = sum(len(r["larm"]) for r in rows)
     pairs = []
@@ -649,7 +656,7 @@ def sea_report(rows: list[dict]) -> int:
             print(f"## larm uppdraget_förlorar: {text}")
     if hours:
         print(f"\n{n} nya larm på {hours:.0f} speltimmar: {n / hours * FALSE_PER_H:.2f} per {FALSE_PER_H} h".replace(".", ","))
-    return n + len(pairs)
+    return n + len(pairs) + untried
 
 
 def against(commit: str, argv: list[str]) -> int:

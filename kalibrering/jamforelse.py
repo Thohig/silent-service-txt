@@ -9,8 +9,9 @@ En ändring i spelet kastar om slumpen, så samma frö blir ett annat spel och e
 och rött blir det bara av:
 
 - ett larm som variationen aldrig ger (allt som inte står i `VARIES`: undantag, sanningens id:n, trasig text, reglerna för övergångarna)
-  och som den utlagda inte har, om så bara en gång; ett annat undantag är ett annat slag (`sort_of`);
-- ett uppdrag som förloras tydligt oftare, eller som inte längre går att ge eller nå med övergångarna;
+  och som den utlagda har färre av, om så bara ett; ett annat undantag är ett annat slag (`sort_of`);
+- fler förlorade båtar (teckentest över spelen som skiljer, per hav, per bot och tillsammans), och spel som slutar för tidigt utan utfall;
+- ett uppdrag som förloras tydligt oftare, eller vars övergångar inte längre prövas (per uppdrag, skede och sätt: `tried_less`);
 - ett slag som den utlagda inte har alls i minst `NEW` lägen;
 - en fara utan råd (torped, sjunkbomb, jagare) som den utlagda inte har i minst `NEW_DANGER` lägen, eller fler än förut (`P_DANGER`);
 - tydligt fler lägen än i den utlagda (`P`), eller så många fler spel att det inte är ett enda läge som går igen (`P_GAMES`: felet som
@@ -39,6 +40,9 @@ DANGER = "fara_utan_råd"
 NEW, P = 5, 0.01
 NEW_DANGER, P_DANGER = 3, 0.05
 P_GAMES = 0.002                 # inget på nio spel, eller 5 på 21
+P_LOST = 0.01
+FEW_SEEDS = 3                   # med färre frön kan ett fel i ett enda hav inte bli rött: varningen skrivs ut
+LOST = ("lost", "sunk", "grounded", "crushed")
 _REPORT = re.compile(r"\b[a-z]+\.[a-z_.]*[a-z_]")
 
 
@@ -79,7 +83,7 @@ def situations(rows: list[dict]) -> tuple[dict, dict, Counter]:
                 continue
             typ, detail = sort_of(a)
             for k in {(typ, None), (typ, detail)} if detail else {(typ, None)}:
-                where[k][game_of(r)].add(r["key"])
+                where[k][game_of(r)].add("över" if r.get("över") else r["key"])        # grenarna ur en stam delar larmen: ett spel
                 example.setdefault(k, f"{r['key']} {r['seed']} {a['klocka']}: {a['text']}")
     return where, example, old
 
@@ -93,18 +97,83 @@ def chance(new: int, old: int) -> float:
 def verdict(kind: tuple[str, str | None], new: int, old: int, games: tuple[int, int] = (0, 0)) -> str | None:
     """Varför slaget är rött, eller None. `new`, `old`: lägena, `games`: spelen."""
     typ, p = kind[0], chance(new, old)
-    if games[0] > games[1] and typ in VARIES and chance(*games) < P_GAMES:
+    if typ not in VARIES:
+        if new <= old and games[0] <= games[1]:
+            return None
+        return "nytt slag, som variationen aldrig ger" if not old else "fler än i den utlagda, och variationen ger det aldrig"
+    if games[0] > games[1] and chance(*games) < P_GAMES:
         return f"tydligt fler spel ({games[0]} mot {games[1]})"
     if new <= old:
         return None
-    if typ not in VARIES:
-        return "nytt slag, som variationen aldrig ger" if not old else "fler än i den utlagda" if p < P else None
     danger = typ == DANGER
     if not old and new >= (NEW_DANGER if danger else NEW):
         return "ny fara utan råd" if danger else "nytt slag"
     if p < (P_DANGER if danger else P):
         return f"tydligt fler (p {p:.3f})".replace(".", ",")
     return None
+
+
+def _by_game(rows: list[dict]) -> dict[tuple, dict]:
+    return {(r["key"], r["seed"]): r for r in rows if not r.get("över") and "med" not in r and not r.get("ej_givet")}
+
+
+def outcomes(new: list[dict], old: list[dict]) -> list[tuple[str, int, int, int, int, float]]:
+    """(hav, bot eller "alla", spelen, förlorade nu, förut, bara i den nya, sannolikheten att det är slump): samma spel mot samma spel."""
+    a, b = _by_game(new), _by_game(old)
+    groups = defaultdict(list)
+    for k in a.keys() & b.keys():
+        now, was = (x[k]["out"] in LOST for x in (a, b))
+        area, bot = k[0].split()[0], k[0].split()[-1]
+        for g in (f"havet {area}", f"boten {bot}", "alla"):
+            groups[g].append((now, was))
+    from overgangar import tried
+    walks = [defaultdict(bool), defaultdict(bool)]                  # övergångarna: ett uppdrag och frö är ett spel, som i larmen
+    for rows, got in ((new, walks[0]), (old, walks[1])):
+        for r in rows:
+            if tried(r):
+                got[r["key"].split()[0], r["seed"]] |= r["out"] in LOST
+    if both := walks[0].keys() & walks[1].keys():
+        groups["övergångarna"] = [(walks[0][k], walks[1][k]) for k in both]
+    out = []
+    for g, xs in sorted(groups.items()):
+        worse, better = sum(n and not w for n, w in xs), sum(w and not n for n, w in xs)
+        out.append((g, len(xs), sum(n for n, _ in xs), sum(w for _, w in xs), worse, chance(worse, better)))
+    return out
+
+
+def played(new: list[dict], old: list[dict]) -> list[tuple]:
+    """Det röda om utfallen: fler förlorade båtar, och spel som slutade i förtid utan utfall (ett spel som pågår ska ha gått tiden ut)."""
+    red = [(("förlorade_båtar", g), now, was, f"fler förlorade (p {p:.4f})".replace(".", ","), f"{worse} av {n} spel bara i den nya")
+           for g, n, now, was, worse, p in outcomes(new, old) if now > was and p < P_LOST]
+    a, b = _by_game(new), _by_game(old)
+    short = [k for k in a.keys() & b.keys() if a[k]["out"] not in LOST and b[k]["out"] == "pågår" and a[k]["mins"] < 0.9 * b[k]["mins"] - 1
+             and a[k]["out"] == "pågår"]
+    if short:
+        k = min(short)
+        red.append((("spelet_slutar_i_förtid", None), len(short), 0, "spel som pågår men inte gått tiden ut",
+                    f"{k[0]} {k[1]}: {a[k]['mins']} min mot {b[k]['mins']}"))
+    return red
+
+
+def _tried(rows: list[dict]) -> dict[str, Counter]:
+    """Prövade övergångar per uppdrag, per uppdrag och skede, och per sätt."""
+    from overgangar import tried
+    by = {"uppdraget": Counter(), "skedet": Counter(), "sättet": Counter()}
+    for r in rows:
+        if tried(r):
+            kind, _, _, step, way = r["key"].split()
+            by["uppdraget"][kind] += 1
+            by["skedet"][f"{kind} {step}"] += 1
+            by["sättet"][way] += 1
+    return by
+
+
+def tried_less(new: list[dict], old: list[dict]) -> list[tuple]:
+    """Övergångarna som försvunnit: mindre än hälften kvar av minst fyra. Ett skede som nås på något frö i den utlagda och inget nu räknas
+    bara från fyra prov och uppåt: att nå fram är delvis tur."""
+    a, b = _tried(new), _tried(old)
+    return [((f"{what}_prövas_mindre", k), a[what][k], m, "övergångarna prövas inte längre", k) for what in b for k, m in b[what].items()
+            if m >= 4 and a[what][k] < m / 2]
 
 
 def tasks(new: list[dict], old: list[dict]) -> list[tuple]:
@@ -121,13 +190,7 @@ def tasks(new: list[dict], old: list[dict]) -> list[tuple]:
     for k, m in given_old.items():
         if m >= 4 and given[k] < m / 2:
             out.append((("uppdraget_ges_inte", k), given[k], m, "staben kan sällan ge det nu", k))
-    # övergångarna: uppdraget, och varje skede av det
-    reached = [Counter(w for r in rows if r.get("över") and "saknas" not in r and not r["key"].endswith("stammen")
-                       for w in (r["key"].split()[0],)) for rows in (new, old)]
-    for k, m in reached[1].items():
-        if not reached[0][k]:
-            out.append((("övergången_prövas_inte", k), 0, m, "inget skede av uppdraget nås längre", k))
-    return out
+    return out + tried_less(new, old)
 
 
 def compare(new: list[dict], old: list[dict]) -> tuple[list[tuple], list[tuple]]:
@@ -136,7 +199,7 @@ def compare(new: list[dict], old: list[dict]) -> tuple[list[tuple], list[tuple]]
 
     def games(places) -> int:
         return sum(map(len, places.values()))
-    red, rest = tasks(new, old), []
+    red, rest = played(new, old) + tasks(new, old), []
     for k in sorted({*a, *b}, key=lambda k: (k[0], k[1] or "")):
         x, y = a.get(k, {}), b.get(k, {})
         n, m = len(x), len(y)
@@ -172,14 +235,31 @@ def report(new: list[dict], old: list[dict]) -> int:
         return 2
     red, rest = compare(new, old)
     rest.sort(key=lambda x: x[0][0] in VARIES)              # det variationen aldrig ger står överst
+    fresh = [x for x in rest if x[0][0] == DANGER and x[1] > x[2]]
+    rest = [x for x in rest if x not in fresh]
     print(f"\n## mot den utlagda, {len(new)} spel mot {len(old)} (lägen: nu mot förut)")
 
     def row(k, n, m, why, example):
         print(f"   {n:4} mot {m:<4} {k[0]}{' ' + k[1] if k[1] else ''}{': ' + why if why else ''}")
         return example
+    seeds = {r["seed"] for r in new if not r.get("över")} or {r["seed"] for r in new}
+    if len(seeds) < FEW_SEEDS:
+        print(f"## VARNING: bara {len(seeds)} frön. Ett fel som finns i ett enda hav, eller hos en enda bot, kan inte bli rött. Kör frön=1-4.")
     for x in red:
         print(f"## rött {x[0][0]}: {x[3]}")
         print(f"        {row(*x)[:230]}")
+    if fresh:
+        print("\n## LÄS: fler faror utan råd än i den utlagda, men för få för att vara säkra (ger inte rött)")
+        for x in fresh:
+            print(f"        {row(*x)[:230]}")
+    print("\n## förlorade båtar, samma spel (nu mot förut)")
+    for g, n, now, was, _, _ in outcomes(new, old):
+        print(f"   {now:4} mot {was:<4} av {n:<4} {g}")
+    b = _tried(new), _tried(old)
+    if b[0]["sättet"] or b[1]["sättet"]:
+        print("\n## prövade övergångar (nu mot förut)")
+        for k in sorted({*b[0]["uppdraget"], *b[1]["uppdraget"]}):
+            print(f"   {b[0]['uppdraget'][k]:4} mot {b[1]['uppdraget'][k]:<4} {k}")
     if rest:
         print("\n## inom variationen (läs, ger inte rött)")
         for x in rest:
@@ -196,9 +276,10 @@ def report(new: list[dict], old: list[dict]) -> int:
 def false_reds(rows: list[dict], k: int) -> tuple[int, int, Counter]:
     """En version mot sig själv: `k` frön mot `k` andra, alla sätt (högst 600). (röda, jämförelser, slagen som blev röda)."""
     seeds, n, red, why = sorted({r["seed"] for r in rows}), 0, 0, Counter()
+    order = lambda rs, chosen: [{**r, "seed": chosen.index(r["seed"])} for r in rs if r["seed"] in chosen]       # noqa: E731
     ways = [(a, b) for a in itertools.combinations(seeds, k) for b in itertools.combinations([s for s in seeds if s not in a], k)]
     for a, b in ways[::max(1, len(ways) // 600)]:
-        got, _ = compare([r for r in rows if r["seed"] in a], [r for r in rows if r["seed"] in b])
+        got, _ = compare(order(rows, a), order(rows, b))
         n, red = n + 1, red + bool(got)
         why.update({x[0][0] for x in got})
     return red, n, why
