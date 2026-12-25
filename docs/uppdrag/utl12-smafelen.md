@@ -25,9 +25,25 @@ större ombyggnad: låt det stå och skriv varför.
 3. Starpoms girar när kaptenen är utloggad i ett anfall: mät, och rätta bara om avståndet till eskorten inte blir sämre (utläggning 11:s siffror).
 4. B-36 som hålls nere: staben säger det varje gång. Glesa telegrammen.
 
+## SM4. Resten av de kända felen (kaptenen 2026-12-25: "kolla samtliga", rätta dem som kan verifieras)
+Varje punkt får ett eget besked: **bekräftat** (frö och klockslag, eller ett test som faller) och rättat, **bekräftat men inte rättat** (varför),
+eller **går inte att återskapa** (vad som provats). Rätta aldrig på misstanke.
+1. Havet står stilla medan det sparas (S10): mät längden först, sedan TODO:s ordning. En fil som inte går ihop är värre än en paus.
+2. Uppdragsråd som kommer och dras undan mellan två jaktlarm.
+3. Färre rapporter om fartygen efter rådens ordning (53 av 128 mot 60): fler frön, och orsaken.
+4. Torpeder utan beredskap före, från en ubåt sonar inte är säker på (`duell-kort`, 6 av 16).
+5. Vraket under jakt: skadar rådet att lägga sig där?
+6. `direktiv posten`: starpom hinner sällan ikapp styrkorna i Norska havet. Han ska åtminstone säga det.
+7. Packisen: upp och ned för ofta.
+8. Staben och radion oense om båten är framme vid posten (5 nm från det sanna läget mot 3,5 nm efter besticket).
+9. En jagare 5–6 nm bort vid inträdet i ett hav.
+10. Väntläget, `sänd kort rapport` och plottets ben tätt efter kaptenens nej.
+
+Ändrar en rättning spelets svårighet eller ett tidigare beslut av kaptenen: mät, låt bli att ändra och fråga.
+
 ## Inte med
-Sparandet i flera varv, städningen av de ryska replikerna, mobilprovet på en riktig telefon, serverns last (tidigast 27 december), beredskapen för
-ubåten, vraket under jakt, uppdragsråden mellan två jaktlarm och "Beslut som väntar på kaptenen".
+Städningen av de ryska replikerna (inget fel), mobilprovet på en riktig telefon (kräver en telefon), serverns last (tidigast 27 december) och
+"Beslut som väntar på kaptenen".
 
 ## Klart
 Granskat av någon annan än byggaren, inga öppna stora fynd. Hela sviten grön (`alla=1 bilder=1`), `kontroll` som baslinjen, provköraren utan nya
