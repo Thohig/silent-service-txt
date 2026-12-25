@@ -2,12 +2,13 @@
 inte tjatas, och att besättningen inte vet mer än den hört."""
 import pytest
 
-from sim.epok import CRISIS, PEACE, WAR
-from sim.events import Boarded, ReportDelivered
+from sim.epok import CRISIS, CRISIS_W, PEACE, WAR
+from sim.events import Boarded, IceSounded, ReportDelivered
+from sim.icemap import IceSoundingObs
+from sim.stations.navigation import NavigationStation
 from sim.stations.radio import RadioStation
-from sim.stations.radio.listen import CALM_S, HEARD_S
+from sim.stations.radio.listen import CALM_S, HEARD_S, OPEN_S
 from test_epoken import _sea, _step
-from sim.epok import CRISIS_W
 
 
 def _boat(phase=CRISIS, key="norska", depth=150.0):
@@ -55,7 +56,7 @@ def test_a_missed_window_in_the_crisis_is_a_reason_to_go_up_and_listen():
     _run(g, 900)
     assert g.boat.state.depth < 31 and len(_asked(out)) == 1
     (done,) = [x for x in out if x.type == "radio.listened"]
-    assert "inget nytt" in done.text and done.data["depth"] == 150
+    assert "inte sagt något nytt" in done.text and done.data["depth"] == 150
 
 
 def test_not_in_peace_and_not_once_the_war_is_known():
@@ -69,6 +70,7 @@ def test_not_in_peace_and_not_once_the_war_is_known():
 
 def test_sharp_fire_is_a_reason_also_in_peace_but_not_until_it_is_over():
     sea, g, r, out = _boat(PEACE)
+    r._reached_t = 0
     g.world.time = 1000
     g.knowledge.torpedo_t = g.knowledge.hunt_t = g.now
     _run(g, CALM_S - 20)
@@ -128,3 +130,128 @@ def test_it_never_happens_in_a_pass_or_in_a_scenario():
     g.world.time = 1000
     r._listen_watch()
     assert r._listen_why is None
+
+
+# --- granskningen av UT10 punkt 2 ---------------------------------------------------------------------------------------------
+
+def _shot(g, r, t=1000):
+    r._reached_t = 0
+    g.world.time = t
+    g.knowledge.torpedo_t = g.knowledge.hunt_t = g.now
+
+
+def _until_asked(g, out, n=1, seconds=2400):
+    for _ in range(seconds):
+        g.tick()
+        if len(_asked(out)) >= n:
+            return
+    raise AssertionError("rådet kom aldrig")
+
+
+def test_one_shot_is_not_asked_about_again_after_every_missed_window():
+    """Skott, nej, missad sambandstid: rådet om samma skott kom igen efter varje, fyra timmar i sträck, och den missade tiden nämndes aldrig."""
+    sea, g, r, out = _boat()
+    r._handled.update(range(len(r.windows)))
+    _shot(g, r)
+    _until_asked(g, out)
+    g.command("nej")
+    for w0 in r.windows[1:3]:
+        g.world.time = w0 + r.window_len + 10
+        r._missed_window(w0)
+        _run(g, 2400)
+        g.command("nej")
+    assert [x.data["why"] for x in _asked(out)] == ["shot", "missed", "missed"]
+
+
+def test_a_new_shot_is_a_new_reason():
+    sea, g, r, out = _boat(PEACE)
+    r._handled.update(range(len(r.windows)))
+    _shot(g, r)
+    _until_asked(g, out)
+    g.command("nej")
+    _run(g, 2000)
+    g.knowledge.torpedo_t = g.knowledge.hunt_t = g.now
+    _until_asked(g, out, 2)
+
+
+def test_a_boat_from_an_older_save_does_not_ask_about_an_old_shot():
+    """`_reached_t` finns inte i filen: antennen kan ha varit uppe flera gånger sedan skottet."""
+    sea, g, r, out = _boat(PEACE)
+    r._handled.update(range(len(r.windows)))
+    g.world.time = 12_000
+    g.knowledge.torpedo_t = g.knowledge.hunt_t = 1000
+    _run(g, 600)
+    assert not _asked(out)
+
+
+def test_he_says_nothing_about_listening_when_the_advice_was_not_followed():
+    """Kaptenen sade nej och gick senare upp för något annat: "vi har lyssnat" hörde inte dit."""
+    sea, g, r, out = _boat(PEACE)
+    r._handled.update(range(len(r.windows)))
+    _shot(g, r)
+    _until_asked(g, out)
+    g.command("nej")
+    _run(g, 60)
+    g.command("antenndjup")
+    _run(g, 900)
+    assert g.boat.state.depth < 31 and r._reached_t > 1000 and not [x for x in out if x.type == "radio.listened"]
+
+
+def test_he_waits_until_the_speech_is_over():
+    """Krisen kom medan vi låg djupt: Kennedys tal hörs i högtalaren, och mitt i det föreslog radion djup 150."""
+    from sim.kennedy import CLIP_S
+    sea, g, r, out = _boat(PEACE)
+    r._handled.update(range(len(r.windows)))
+    _shot(g, r)
+    _run(g, 200)
+    sea.world.epoch._begin(sea.world, sea.world.spawners[0], CRISIS, [])
+    _until_asked(g, out)
+    g.command("ja")
+    _run(g, 900)
+    (speech,) = [x for x in out if x.type.startswith("radio.kennedy")]
+    (done,) = [x for x in out if x.type == "radio.listened"]
+    assert done.t_due - speech.t_due >= CLIP_S - 5 and "inte sagt något nytt" in done.text
+
+
+def _ice(g, t, thickness):
+    """En lodning vid t."""
+    nav = g.station(NavigationStation)
+    g.bus.publish(IceSounded(t, IceSoundingObs(t, nav.est_x, nav.est_y, thickness, 5.0 * thickness)))
+
+
+def test_among_the_ice_only_in_open_water_or_still_under_it():
+    """nord3: rådet kom under en råk vi gled förbi, och tio av tolv gånger tog navigatören ned oss inom två minuter."""
+    sea, g, r, out = _boat(depth=60.0)
+    g.world.time = now = 10_000
+    st = g.boat.state
+    assert r._open_above()                      # inget isekolod har sett is: som i de andra haven
+    _ice(g, now - 600, 2.0)
+    _ice(g, now, 0.0)
+    assert not r._open_above()                  # en råk, och vi går vidare
+    st.speed = st.ordered_speed = 0.0
+    assert r._open_above()                      # stilla under den
+    _ice(g, now, 0.2)
+    assert not r._open_above()                  # nyis: antennen går inte igenom
+    st.speed = st.ordered_speed = 6.0
+    g.knowledge.ice.soundings.clear()
+    for t in range(now - OPEN_S, now + 1, 60):
+        _ice(g, t, 0.0)
+    assert r._open_above()                      # öppet vatten en halvtimme
+    g.knowledge.ice.soundings.pop(0)
+    assert not r._open_above()
+
+
+def test_advice_that_the_ice_broke_off_comes_again():
+    """Vi följde rådet och navigatören tog ned oss för isen: vi har inte lyssnat, och skälet står kvar."""
+    sea, g, r, out = _boat(PEACE)
+    r._handled.update(range(len(r.windows)))
+    _shot(g, r)
+    _until_asked(g, out)
+    g.command("ja")
+    _run(g, 20)
+    nav = g.station(NavigationStation)
+    nav.suggest("ice_closing", "nav.suggest.ice_closing", {"depth": 60}, order="djup 60", cooldown=120, alarm=True, level=1)
+    g.command("djup 150")
+    _run(g, 30)
+    assert r._listen_why is not None and r._listen_back is None
+    _until_asked(g, out, 2)

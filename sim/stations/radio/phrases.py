@@ -276,7 +276,7 @@ PHRASES = {
         if d["why"] == "shot" else
         f"Vi missade sambandstiden kl {d['clock']}, och läget i krisen kan ha ändrats sedan dess.")
     + " Nu är det lugnt. Föreslår antenndjup, så hör vi om staben sänder.",
-    "radio.listened": lambda d: "Kapten, radio. Vi har lyssnat, och staben sänder inget nytt om läget."
+    "radio.listened": lambda d: "Kapten, radio. Vi har lyssnat, och staben har inte sagt något nytt om läget än."
     + (f" Nästa sambandstid är kl {d['clock']}." if d.get("clock") else "")
     + (f" Föreslår djup {d['depth']} igen." if d.get("depth") else ""),
     "radio.intercept.start": lambda d: "Avlyssnar amerikansk trafik, en minut.",
@@ -403,7 +403,7 @@ RU_PHRASES = {
     "radio.suggest.listen": lambda d: f"{R.CAPTAIN}, радист. " + (
         "По нам применили боевое оружие. " if d["why"] == "shot" else f"Мы пропустили сеанс связи в {d['clock']}. ")
     + "Обстановка могла измениться. Предлагаю подвсплыть и послушать штаб.",
-    "radio.listened": lambda d: f"{R.CAPTAIN}, радист. Прослушали, нового от штаба нет."
+    "radio.listened": lambda d: f"{R.CAPTAIN}, радист. Прослушали, штаб пока ничего нового не сообщил."
     + (f" Предлагаю глубину {R.count(d['depth'], R.METER)}." if d.get("depth") else ""),
     "radio.suggest.air_clear": lambda d: f"{R.CAPTAIN}, радист. Самолёт слышали рядом "
     f"{R.count(d['minutes'], R.MINUTE_ACC)} назад, сеанс связи кончается в {d['close']}. Предлагаю "

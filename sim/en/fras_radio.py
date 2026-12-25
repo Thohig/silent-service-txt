@@ -257,7 +257,7 @@ PHRASES = {
         if d["why"] == "shot" else
         f"We missed the radio schedule at {d['clock']}, and the crisis may have moved on since then.")
     + " It's quiet now. Recommend antenna depth, so we hear if the staff is transmitting.",
-    "radio.listened": lambda d: "Captain, radio. We've listened, and the staff has nothing new on the situation."
+    "radio.listened": lambda d: "Captain, radio. We've listened, and the staff hasn't said anything new about the situation yet."
     + (f" The next radio schedule is at {d['clock']}." if d.get("clock") else "")
     + (f" Recommend depth {d['depth']} again." if d.get("depth") else ""),
     "radio.intercept.start": lambda d: "Monitoring American traffic, one minute.",
