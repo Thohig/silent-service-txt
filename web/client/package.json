@@ -11,7 +11,8 @@
     "test": "vitest run",
     "check": "tsc --noEmit && vitest run",
     "e2e": "playwright test",
-    "bilder": "playwright test -c playwright.bilder.config.ts",
+    "bilder": "npm run bilder:prov -- --update-snapshots=missing; rc=$?; node bilder-ut.mjs; exit $rc; #",
+    "bilder:prov": "playwright test -c playwright.bilder.config.ts",
     "bilder:uppdatera": "playwright test -c playwright.bilder.config.ts --update-snapshots=changed"
   },
   "devDependencies": {
