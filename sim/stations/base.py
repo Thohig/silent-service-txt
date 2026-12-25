@@ -28,7 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from ..advice import ANY, ASKED, HOLD_S, Concern, Level, MastRisk, Wait, mark
+from ..advice import ANY, ASKED, HOLD_S, Concern, Level, MastRisk, Step, Wait, mark
 from ..crew import CrewMember, Role
 from ..events import EventBus, OrderIssued
 from ..orders import CommandSpec, Order
