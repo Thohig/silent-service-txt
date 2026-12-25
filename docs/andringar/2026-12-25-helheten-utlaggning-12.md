@@ -6,5 +6,8 @@
   posten" och fem minuter senare "som närmast 4 sjömil" i samma fart. Nu gäller det han sagt tills farten ändras eller målet har gått förbi.
 - **Sparfilens ljud** (`sim/ljudminnet.py`) kommer tillbaka precis som de var, också None, tider med decimaler och `True` för sig från `1`. Filerna är desamma för
   det spelet skriver i dag.
-- **Var:** `RadioStation._note_old_post`, `DirectiveMixin._no_closer` och `_way_said`, `ljudminnet._column`. **Tester:** `test_uppdrag.py`, `test_hytten.py`,
-  `test_sonar_view.py`.
+- **Namnen i sjökortets kant** letar bara efter en plats längre in när den intill är upptagen. Förut byggdes alla platser på kortet vid varje ritning: på en
+  5K-skärm kastade ritningen fel, och på en stor skärm tog den tiotals millisekunder.
+- **Var:** `RadioStation._note_old_post`, `DirectiveMixin._no_closer` och `_way_said`, `ljudminnet._column`, `inat` i
+  `vyer/kortritning.ts`. **Tester:** `test_uppdrag.py`, `test_hytten.py`,
+  `test_sonar_view.py`, `sjokortsgrund.test.ts`.
