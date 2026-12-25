@@ -161,6 +161,7 @@ class Seat:
         self.hold_since: float | None = None
         self.lifted = False
         self.cabin_real = -math.inf         # när kaptenen senast var i hytten (`gone_idle`), i `Room.real_s`
+        self.cabin_seen = False             # var han i hytten när rummet senast såg honom (`Room._judge`)?
         self.scale_seen = room.games[n].time_scale  # båtens takt när rummet senast såg den (ett larm som sänker den)
 
     def hello(self) -> str:
@@ -667,6 +668,12 @@ class Room:
         båt (takten 1) räknas som hans önskan och som en order: en jagad kapten håller havet i tid 1 högst 10 min för
         de andra, också om han tiger. De andra är alla anslutna kaptener i havet, också de som inte gett någon order på
         `IDLE_SCALE_S`: den som tiger håller inte havet nere, men vill han högre räknas det mot den som håller det."""
+        for s in self.seats:
+            cabin = s.connected and s.in_cabin
+            # kallad till centralen (hans egen order har redan satt `order_real`): ett larm, också om telefonen redan sänkt tiden till 1
+            if s.cabin_seen and not cabin:
+                s.order_real = self.real_s
+            s.cabin_seen = cabin
         live = self._live()
         for s, g in live:
             if g.time_scale < s.scale_seen:         # sänkt utan hans order (ordern har redan satt `order_real`): ett larm
