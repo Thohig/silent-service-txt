@@ -16,7 +16,8 @@ frågar före det första: koden är jaet. Utan ett par räknar inget här, och 
 - `TASKED`: det gemensamma uppdraget (det sista i `Company.missions`), med `samarbete`s regler. Den vars del är klar får veta att den andra har sin kvar,
   och väntar högst `WAIT_S` på honom (`_company_waited`): vakten avslutas då för båda; är det huvudrollen som dröjer får han ett eget uppdrag genast.
 - `ASKED`: staben frågar båda om de fortsätter (`staben ja|nej`), och var och en har `ANSWER_S` från att frågan nått honom. Ett nej bryter paret. Tystnad är
-  inget nej, utom av den som inte heller gjorde sin del (`Company.idle`): en passiv kamrat håller aldrig den andra.
+  inget nej, utom av den som lät tiden för sin del gå ut, eller andra gången i rad varken blev klar med den eller svarade (`Company.idle`, `strikes`):
+  en passiv kamrat håller aldrig den andra, men den som bara hade längre väg får inte paret brutet för det.
 - `OVER`: någon sade nej, svarade inte (ovan), bröt det, var borta i `AWAY_S`, förlorades, kallades hem eller skickades till ett annat hav (`Company.why`).
   Båda får veta att de inte längre är ett par, aldrig varför.
 
@@ -61,9 +62,10 @@ READY_S = 27 * 60               # så länge väntar den andra utan uppdrag på 
 # posten så långt från båten som ska dit, i den ordningen: längre bort än de 3,5 sjömil där radion räknar båten som framme (annars räcker det ofta att
 # rapportera det som redan hörs), sedan som i de gemensamma uppdragen, och för två som är långt isär längre bort
 GUARD_REACHES = ((4.5, 10.0), GUARD_REACH_NM, (2.0, 18.0))
-# … och nästa post, räknad från den båten just höll: helst så långt att den som låg i kanten av den förra (3,5 sjömil) inte redan är framme
-NEXT_REACHES = ((7.5, 12.0), *GUARD_REACHES)
+# … och nästa post, räknad från den båten just höll: helst så långt att den som ligger vid den förra inte är framme (3,5 sjömil) genast
+NEXT_REACHES = ((6.0, 11.0), *GUARD_REACHES)
 WAIT_S = 40 * 60                # den vars del är klar väntar högst så länge på den andra (med frågan efteråt ungefär 45 min)
+WAIT_AGAIN_S = 15 * 60          # … och så länge på den som förra gången varken blev klar eller svarade
 POST_KNOWN_NM = 2.0             # stabens osäkerhet om båten som just hållit sin post …
 POST_NEWS_S = 10 * 60           # … när den inte sänt sitt läge så nyss
 MAIN_KN = 6.0                   # i så många knop ska huvudrollen i konvojen och avledningen hinna …
@@ -88,7 +90,8 @@ class Company:
     owed: list[str] = field(default_factory=list)           # de som ska ha ett vanligt uppdrag genast om det inte blir ett gemensamt
     part_t: dict[str, int] = field(default_factory=dict)    # båten → när dess del av uppdraget var klar
     heard: dict[str, int] = field(default_factory=dict)     # båten → när frågan om att fortsätta nådde den
-    idle: list[str] = field(default_factory=list)           # de som inte gjorde sin del av det senaste: tiger de också om frågan är paret slut
+    idle: list[str] = field(default_factory=list)           # de vars tystnad om frågan betyder att paret är slut
+    strikes: list[str] = field(default_factory=list)        # de som förra gången varken blev klara med sin del eller svarade
     cut: list[str] = field(default_factory=list)            # de vars del avslutades för att den andra väntat länge nog
     posts: dict[str, tuple[float, float]] = field(default_factory=dict)      # båten → posten den senast höll
     met: list[str] = field(default_factory=list)            # de som läst att de seglar ihop
@@ -230,8 +233,13 @@ class CompanyMixin:
         if c.state == ASKED:
             return world.time - c.asked_at < 2 * ANSWER_S   # den andra kanske inte hört frågan än: så länge väntar ingen
         if c.state == TASKED:
-            return world.time - c.part_t.get(boat_id, world.time) < WAIT_S
+            return world.time - c.part_t.get(boat_id, world.time) < self._company_wait_s(c, boat_id)
         return self._due_in(world, c.mate(boat_id)) is not None and any(b.id == c.mate(boat_id) for b in world.boats)
+
+    @staticmethod
+    def _company_wait_s(c: Company, boat_id: str) -> int:
+        """Så länge väntar båten på den andra när dess egen del är klar."""
+        return WAIT_AGAIN_S if c.mate(boat_id) in c.strikes else WAIT_S
 
     def _company_pick(self, world: World, boat: OwnShip, a: Assignment, c: Company) -> Task | None:
         """Ett vanligt uppdrag medan paret väntar: ett lugnt, som går att byta mot det gemensamma."""
@@ -265,7 +273,10 @@ class CompanyMixin:
         if c.state == TASKED and self._mission(c).state == "slut":
             p = self._mission(c)
             c.state, c.asked_at, c.said, c.new, c.part_t, c.heard = ASKED, world.time, {}, [], {}, {}
-            c.idle, c.cut = [b for b in c.boats if b in c.cut or self._coop_result(p, b) == "missad"], []
+            late = [b for b in c.boats if b in c.cut or self._coop_result(p, b) == "missad"]
+            # ett anfall som missade är ingen passiv båt: bara en post som ingen gick till på fyra timmar
+            c.idle = [b for b in late if b in c.strikes or b not in c.cut and self._company_post(p, b)]
+            c.strikes, c.cut = late, []
             for b in c.boats:
                 self.assignments[b].free = False
                 self.assignments[b].queue.append(CompanyWord(c.n, "fråga"))
@@ -276,6 +287,7 @@ class CompanyMixin:
                 if any(b in c.heard and b not in c.said for b in c.idle):
                     self._company_end(world, c, SILENT)
                     return
+                c.strikes = [b for b in c.strikes if b in c.heard and b not in c.said]
                 c.state, c.try_t, c.owed = WAITING, world.time, list(c.boats)
                 for b in c.boats:                           # den som aldrig hörde frågan får den inte i efterhand
                     a = self.assignments[b]
@@ -366,11 +378,16 @@ class CompanyMixin:
                     self.assignments[b].free = False
                     self.assignments[b].queue.append(CompanyWord(c.n, "del"))
 
+    def _company_post(self, p: Pair, boat_id: str) -> bool:
+        """Var båtens del av uppdraget en post att hålla?"""
+        from .uppdrag import POST
+        return any(t.n == p.tasks.get(boat_id) and t.kind == POST for t in self.tasks)
+
     def _company_waited(self, world: World, c: Company) -> None:
         """Den som väntat i `WAIT_S`: vakten är slut för båda, för den som är kvar på sin post håller ingen spärr ensam. Dröjer huvudrollen i konvojen
         eller avledningen får den göra klart, och den som väntar får ett eget, lugnt uppdrag genast."""
         p = self._mission(c)
-        for b in [b for b in c.boats if b in c.part_t and world.time - c.part_t[b] >= WAIT_S and p.state == "pågår"]:
+        for b in [b for b in c.boats if b in c.part_t and world.time - c.part_t[b] >= self._company_wait_s(c, b) and p.state == "pågår"]:
             other, a = c.mate(b), self.assignments[b]
             if p.kind == GUARD:
                 c.cut.append(other)
@@ -408,7 +425,7 @@ class CompanyMixin:
 
     def _company_kinds(self, c: Company) -> list[str]:
         """Slagen att pröva, i ordning."""
-        if c.new or not c.missions:
+        if c.new or not c.missions or c.strikes:        # inte en huvudroll åt den som tigit och inte gjort sin del
             return [GUARD]
         had = [self.pairs[n - 1].kind for n in c.missions]
         kinds = [CONVOY, DIVERT, GUARD] if self.at_war and not c.novice else [DIVERT, GUARD]
@@ -514,7 +531,7 @@ class CompanyMixin:
             if c.state != ASKED or boat.id in c.said or boat.id in c.heard:
                 return None
             how = "LÖST" if c.missions[-1] in self._solved_ones(world) else "AVSLUTAT"
-            mine = f" UPPGIFT {self.assignments[boat.id].n} GÄLLER INTE LÄNGRE." if boat.id in c.idle and self._coop_result(self._mission(c), boat.id) == "inställd" else ""
+            mine = f" UPPGIFT {self.assignments[boat.id].n} GÄLLER INTE LÄNGRE." if boat.id in c.strikes and self._coop_result(self._mission(c), boat.id) == "inställd" else ""
             silent = "UTAN SVAR OPERERAR NI INTE LÄNGRE TILLSAMMANS." if boat.id in c.idle else "UTAN SVAR FORTSÄTTER NI TILLSAMMANS."
             return RadioMessage(head + f"DET GEMENSAMMA UPPDRAGET ÄR {how}.{mine} VILL NI FORTSÄTTA TILLSAMMANS MED {mate}? SVARA STABEN JA ELLER STABEN NEJ "
                                 f"SENAST KL {self._clock(until)}. {silent}", {"tasks": ("patrull",)} if mine else {}, ask=(-c.n, mate, GOON, until))

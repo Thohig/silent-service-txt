@@ -17,7 +17,7 @@ from sim.game import Game
 from sim.geo import distance
 from sim.ownship import boat_name
 from sim.paret import (ASKED, AWAY, BROKEN_UP, LEAVING, LOST, NO, NOT_HERE, NOT_IN, OVER, REPORT_KEPT_S, SAME, SENT_OFF, SILENT, STAFFED, TAKEN, TASKED,
-                       WAIT_S, WAITING, CompanyWord, sail_together)
+                       WAIT_AGAIN_S, WAIT_S, WAITING, CompanyWord, sail_together)
 from sim.samarbete import ANSWER_S, AWAY_S, CONVOY, DECOY, DIVERT, GUARD, SPOT, CoopAsk
 from sim.stations.harbor_officer import HarborOfficer
 from sim.stations.passage import ORDERS_S, SHOWN_S, PassageStation
@@ -365,26 +365,44 @@ def test_the_one_who_is_done_first_is_told_and_waits_forty_minutes_at_most():
     _run([g, o], 25)
     assert c.state == ASKED and th.assignment(o.boat).task is None
     assert any("UPPDRAGET ÄR LÖST. VILL NI" in t and "UTAN SVAR FORTSÄTTER NI" in t for t in _texts(g))
-    assert any("UPPGIFT 2 GÄLLER INTE LÄNGRE" in t and "UTAN SVAR OPERERAR NI INTE LÄNGRE TILLSAMMANS" in t for t in _texts(o))
+    assert any("UPPGIFT 2 GÄLLER INTE LÄNGRE" in t and "UTAN SVAR FORTSÄTTER NI" in t for t in _texts(o))
     assert o.knowledge.order_tasks == {"patrull"}
     g.command("staben ja")
     o.command("staben ja")
     _run([g, o], 25)
-    assert c.state == TASKED and len(c.missions) == 2
+    assert c.state == TASKED and len(c.missions) == 2 and c.strikes == []
 
 
 def test_a_passive_mate_never_holds_the_other():
-    """Varken posten eller ett svar: paret är slut, och den andra har ett eget uppdrag inom en timme från sin del."""
+    """Varken posten eller ett svar två gånger i rad: paret är slut, och den andra har ett eget uppdrag. Andra gången väntar han en kvart."""
+    sea, games, th, c = _tasked()
+    g, o = games[:2]
+    for wait in (WAIT_S, WAIT_AGAIN_S):
+        assert c.state == TASKED and not c.why
+        _run([g, o], 25)
+        _post_done(sea.world, g)
+        _run([g, o], 25)
+        assert th._company_wait_s(c, g.boat.id) == wait
+        c.part_t[g.boat.id] -= wait
+        _run([g, o], 25)
+        assert c.state == ASKED
+        g.command("staben ja")
+        _run([g, o], ANSWER_S + 40)
+    assert any("UTAN SVAR OPERERAR NI INTE LÄNGRE TILLSAMMANS" in t for t in _texts(o))
+    assert (c.state, c.why) == (OVER, SILENT)
+    assert th.assignment(g.boat).told_t is not None and any("INTE LÄNGRE TILLSAMMANS" in t for t in _texts(g))
+
+
+def test_the_part_that_ran_out_and_no_answer_ends_it_at_once():
     sea, games, th, c = _tasked()
     g, o = games[:2]
     _post_done(sea.world, g)
+    th._resolve_for(sea.world, th.assignment(o.boat), "missad")
     _run([g, o], 25)
-    c.part_t[g.boat.id] -= WAIT_S
-    _run([g, o], 25)
+    assert c.state == ASKED and c.idle == [o.boat.id]
     g.command("staben ja")
     _run([g, o], ANSWER_S + 40)
     assert (c.state, c.why) == (OVER, SILENT)
-    assert th.assignment(g.boat).told_t is not None and any("INTE LÄNGRE TILLSAMMANS" in t for t in _texts(g))
 
 
 def test_a_silent_mate_who_did_his_part_goes_on():
