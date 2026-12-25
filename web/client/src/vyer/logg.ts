@@ -1,6 +1,6 @@
 // Loggen som maskinskriven remsa (ui/widgets.py ReportLog): klockslaget, vem, texten och kvaliteten i
 // ord. Ryskan i texten får den kyrilliska och betydelsen som titel, aldrig ensam (beslut 9, regel 6).
-import type { Report } from "../kontrakt";
+import type { Report, Telegram } from "../kontrakt";
 import { medNamn, el, type Barn } from "../dom";
 import { kvalitet } from "../format";
 import { fraser } from "../ryska";
@@ -43,12 +43,17 @@ function tabell(huvud: string[] | null, rader: string[][]): HTMLElement {
   return t;
 }
 
+/** Numret räcker inte: startar servern om havet ur en äldre fil kan ett nytt telegram få ett gammalt nummer. */
+const nyckel = (nr: unknown, text: unknown) => `${String(nr)} ${String(text)}`;
+
 export class Logg {
   readonly el = el("section", "logg");
   /** Loggbokens rubrik och det tomma filtrets text: syns bara när lagret är nere (loggbok.ts). */
   readonly rubrik = el("div", "loggbok-rubrik");
   readonly tomt = el("div", "tomt", ORD.loggbok.tomt);
   private remsa = el("div", "remsa");
+  /** De mottagna telegrammen som står i loggen. */
+  private mottagna = new Set<string>();
   /** Efter varje ny rad eller remsa (loggboken räknar remsorna). */
   andrad: () => void = () => {};
 
@@ -87,7 +92,7 @@ export class Logg {
 
   /** Den senaste raden (inte en remsa eller slutrapporten), eller null. */
   get sista(): HTMLElement | null {
-    return this.remsa.querySelector<HTMLElement>(":scope > .rad:last-child");
+    return this.remsa.querySelector<HTMLElement>(":scope > .rad:last-child:not(.rubrik)");
   }
 
   /** Remsorna i loggen: ordern, stabens telegram, våra rapporter och Radio Moskva. */
@@ -128,8 +133,21 @@ export class Logg {
     this.skriv(rapportRad(klocka, r));
     const d = r.data as Record<string, unknown>;
     if (d["telegram"]) {
+      if (d["telegram_kind"] !== "outgoing") this.mottagna.add(nyckel(d["telegram"], d["text"]));
       this.skriv(remsa(d["telegram"] as number | string, d["telegram_kind"] ?? "telegram", klocka.slice(0, 5),
         String(d["text"] ?? "")));
+    }
+  }
+
+  /** Telegrammen från före anslutningen (SM1): de som inte redan står här, utan radiomannens rad.
+   *  nu: klockslaget på rubriken före dem; null utan rubrik. Rubriken är aldrig `sista` (telefonens rad under de andra flikarna). */
+  gamla(telegram: Omit<Telegram, "_typ">[], klocka: (t: number) => string, nu: string | null): void {
+    const nya = telegram.filter((m) => !this.mottagna.has(nyckel(m.number, m.text)));
+    if (nya.length && nu !== null)
+      this.skriv(el("div", "rad system rubrik", el("span", "tid", nu), el("span", "text", "De senaste telegrammen under patrullen:")));
+    for (const m of nya) {
+      this.mottagna.add(nyckel(m.number, m.text));
+      this.skriv(remsa(m.number, m.kind, klocka(m.t).slice(0, 5), m.text));
     }
   }
 

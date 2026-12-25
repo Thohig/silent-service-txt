@@ -5,7 +5,7 @@
 import { GA_IN } from "./menyn";
 import { expect, test } from "@playwright/test";
 import ORD from "../src/ord.json" with { type: "json" };
-import { DOD_SERVER, felPaSidan } from "./hjalp";
+import { DOD_SERVER, felPaSidan, vantaOrdern } from "./hjalp";
 
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
 
@@ -22,11 +22,12 @@ test("startsidan är klienten", async ({ page }) => {
 
 test("flerspel/ skickar vidare till startsidan med frågan och #", async ({ page }) => {
   test.setTimeout(240_000);
+  const ordern = vantaOrdern(page);
   await page.goto(`/flerspel/?scenario=kuba&seed=3&${NERE}#x`);
   await expect(page).toHaveURL((u) => u.pathname === "/" && u.searchParams.get("scenario") === "kuba"
     && u.searchParams.get("seed") === "3" && u.searchParams.get("server") === DOD_SERVER && u.hash === "#x");
-  // uppdraget ur adressen startar i workern
-  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
+  // uppdraget ur adressen startar i workern (föll en gång i webkit i Actions, körning 51764519450: `vantaOrdern` säger varför nästa gång)
+  await ordern();
   // utan fråga: menyn; flerspel/index.html också
   await page.goto(`/flerspel/index.html?${NERE}`);
   await expect(page).toHaveURL((u) => u.pathname === "/");

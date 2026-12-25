@@ -1,7 +1,7 @@
 // Spelet som klienten ser det: hälsningen, läget och vyerna ur serverns sändningar (som sim/remote.py PushGame).
 import type {
   ChartView, GameEnded, HeardContact, OverviewView, MapBoat, OwnSoundMade, PeriscopePicture, ProfileView, RoomsView,
-  ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, TimeScaleChanged, WorldMapView,
+  ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, Telegram, TimeScaleChanged, WorldMapView,
 } from "./kontrakt";
 import type { Kortfil } from "./kortfil";
 import { ChartTable, type ChartPacket, ProfileTable, type ProfilePacket, SonarTable, type SonarPacket } from "./tabeller";
@@ -116,6 +116,9 @@ export class Spel {
   stangt: Omplacerad | null = null;
   /** Kaptenens `fel` som rummet antecknat i den senaste sändningen (sim/net.py `Seat.noted`, planens V3). */
   antecknat = 0;
+  /** Telegrammen från före anslutningen, i det här meddelandet (SM1, sim/telegrammen.py): en gång, i den första sändningen. En äldre
+   *  server skickar dem inte. */
+  telegram: Omit<Telegram, "_typ">[] = [];
   /** Bredvid `hello` och `push` (server/forbindelse.py; `nr` null från en äldre server och i ensamspelet): sändningens
    * nummer, förbindelsens namn, löpnumren på orderna som är verkställda, och orderna som kom för sent och kastades
    * (löpnumret, ordern och hur många sekunder sedan). */
@@ -134,6 +137,7 @@ export class Spel {
     const msg = JSON.parse(text) as { [k: string]: Json };
     this.senast = null;
     this.antecknat = 0;
+    this.telegram = [];
     this.nr = (msg["nr"] as number | undefined) ?? null;
     this.forb = (msg["forb"] as string | undefined) ?? null;
     this.kvitto = (msg["kvitto"] as number[] | undefined) ?? [];
@@ -171,6 +175,7 @@ export class Spel {
       if (k === "chart") this.vyer.chart = this.chart.unpack(v as unknown as ChartPacket);
       else if (k === "sonar") this.vyer.sonar = this.sonar.unpack(v as unknown as SonarPacket);
       else if (k === "profile") this.vyer.profile = this.profil.unpack(v as unknown as ProfilePacket);
+      else if (k === "telegrams") this.telegram = v as unknown as Spel["telegram"];
       else (this.vyer as Record<string, unknown>)[k] = decode(v);
     }
     return push.ev.map((e) => decode(e) as Handelse);

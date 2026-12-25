@@ -35,6 +35,7 @@ from .events import EventBus
 from .fmt import clock
 from .logbook import citerbar
 from .protocol import UI_EVENTS
+from .telegrammen import Telegram
 from .world_map import WorldMapView
 
 if TYPE_CHECKING:
@@ -125,6 +126,9 @@ class GameHost:
 
     def op_world_map(self):
         return self.game.world_map()
+
+    def op_telegrams(self) -> tuple:
+        return self.game.telegrams()
 
     def op_pictures(self) -> tuple:
         g = self.game
@@ -243,6 +247,9 @@ class RemoteGame:
     def world_map(self):
         return self._cached("world_map")
 
+    def telegrams(self) -> tuple:
+        return self._cached("telegrams")
+
     @property
     def bridge_picture(self):
         return self._cached("pictures")[0]
@@ -260,6 +267,7 @@ class RemoteGame:
 
 
 # ---------------------------------------------------------------------- push (servern äger klockan)
+# (telegrammen är ingen vy som skickas om: de går en gång per anslutning, `net.Seat.connect`)
 VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "rooms", "pictures", "heard", "world_map")
 PROTOCOL = 6                    # höjs när servern och sidan inte längre förstår varandra
 
@@ -672,6 +680,10 @@ class PushGame:
     def world_map(self):
         plain = self._views.get("world_map")    # skickas bara i världen, och bara när den ändrats, som ren JSON
         return WorldMapView.from_plain(plain) if plain is not None else None
+
+    def telegrams(self) -> tuple:
+        """De som kommit före anslutningen: servern skickar dem en gång, som ren JSON (`net.Seat.push`). Sedan kommer de som rapporter."""
+        return tuple(Telegram(**d) for d in self._views.get("telegrams", ()))
 
     @property
     def bridge_picture(self):

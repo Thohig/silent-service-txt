@@ -538,6 +538,15 @@ export interface TargetTurn {
   bearing: number;
 }
 
+/** sim.telegrammen:Telegram */
+export interface Telegram {
+  _typ: "Telegram";
+  t: number;
+  kind: string;
+  number: number;
+  text: string;
+}
+
 /** sim.events:TimeScaleChanged */
 export interface TimeScaleChanged {
   _typ: "TimeScaleChanged";
@@ -640,6 +649,7 @@ export const KLASSER: Record<string, string> = {
   "sim.game:StatusSnapshot": "StatusSnapshot",
   "sim.systems:SystemsView": "SystemsView",
   "sim.sonar_view:TargetTurn": "TargetTurn",
+  "sim.telegrammen:Telegram": "Telegram",
   "sim.events:TimeScaleChanged": "TimeScaleChanged",
   "sim.sonar_view:TorpedoTrace": "TorpedoTrace",
   "sim.chart:Track": "Track",

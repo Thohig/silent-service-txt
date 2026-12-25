@@ -145,6 +145,7 @@ class Seat:
         self._sent_seats: list | None = None
         self._sent_takt: dict = {}
         self._sent_map = None                   # världskartan som den senast skickades (V3)
+        self._telegrams: tuple = ()             # telegrammen från före anslutningen, i nästa sändning (SM1)
         self._views_t = -1e9
         self.tolk: Tolk | None = None       # kaptenen har valt engelska (`speak`, sim/en/)
         self.fixed: chartfile.FixedChart | None = None      # områdets fasta kort som anslutningen redan har (7.5)
@@ -240,6 +241,8 @@ class Seat:
         self._sonar = SonarItems()
         self._profile = ProfileItems()
         self.host.drain()
+        # sidan kan vara omladdad, och loggen bor i den: telegrammen kommer tillbaka. Inte åt den som nyss fick båten
+        self._telegrams = () if fresh else game.telegrams()
 
     def speak(self, sprak: object) -> None:
         """Språket kaptenen valt (`sprak` i klientens första meddelande); okänt eller inget är svenska. Rör bara
@@ -305,6 +308,10 @@ class Seat:
                 self._sent_map = world
                 views["world_map"] = dataclasses.asdict(world)
             self._sent_v, self._views_t = v, now
+        if self._telegrams:             # en gång, och ren JSON: en äldre sida känner inte klassen och låter dem vara
+            tr = self.tolk.text if self.tolk is not None else str
+            views["telegrams"] = [{**dataclasses.asdict(m), "text": tr(m.text)} for m in self._telegrams]
+            self._telegrams = ()
         state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats,
                  **({"tak": self.room.world_cap} if self.room.world_cap is not None else {}),
                  **({"takt": takt} if takt else {})}
