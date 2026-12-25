@@ -1669,6 +1669,34 @@ att rapportera kommer lika ofta (30 och 31 av 32 spel).
 I Karibien finns inget tapp, och i duellen är det inte visat. Där skillnaden uppstår går båten upp för det vanliga sambandet först (20 av de 23 som bara
 rapporterades före): hon hörs, jagas eller tappar kontakten, och målrapporten kommer sent eller aldrig. Så var det också före rådens ordning.
 
+**Radion efter klockan (UT8, 2026-12-25): två förslag, båda borttagna.** Mätta på en Mac med ja-boten, före = 8e3905a7. Jämför inte med siffrorna från Linux.
+
+*Radion i råken:* norra Barents i fred och krig, två båtar, 5 h, 72 spel per rad och version. Är nästa sambandstid närmare än 15 min efter rapporten föreslår radion att vi
+ligger kvar, annars att vi går ned. Vända = ned efter rapporten och "öppet vatten ovanför oss" inom 15 min.
+
+| före ⇒ efter | vändor | missade sambandstider (av 216) | spel med fler, färre missade | råken rapporterad | förlorade |
+|---|---|---|---|---|---|
+| frön 700–711, 720–743 (kravets) | 24 ⇒ 3 | 38 ⇒ 44 | 9, 5 (p 0,42) | 78 ⇒ 79 | 0, 0 |
+| … ett första utkast, med en annan regel för hur väntan tar slut | 24 ⇒ 4 | 38 ⇒ 43 | | 78 ⇒ 88 | 0, 0 |
+| frön 800–835 (nya, spelade efter att kravet fallit) | 10 ⇒ 2 | 43 ⇒ 38 | 4, 8 (p 0,39) | 75 ⇒ 76 | 0, 0 |
+
+Kravet var högst 38 på de första fröna, och det klarades inte. Tillsammans är det 81 ⇒ 82. Sambandstiden vi låg kvar för missades aldrig (50 av 50); de missade är senare
+tider, när båten är någon annanstans i isen än i jämförelsen. Det talar för slump men visar den inte.
+
+*Sambandet i duellen:* Norska havet i krig, 3 h, frön 2000–2127. Håller plottet en möjlig ubåt vid platsen i ordern när sambandstiden förvarnas väntar sambandet, högst 15 min.
+Före-siffrorna i tabellen ovan gick inte att återskapa: här kommer sambandet först i 127 av 128 spel (62 rapporterade), inte i 87 (40). Förspel på 0 och 62 min (32 spel var) och
+version 2e4b790 (24 spel, förspel 0 och 20 min) gav det inte heller. Jämförelsen är därför före mot efter på samma spel.
+
+| | före | efter |
+|---|---|---|
+| rapporterade, av de 127 där sambandet kom först före | 62 | 61 |
+| rapporterade, av de 20 där sambandet fick vänta | 14 | 13 |
+| missade sambandstider (av 256) | 67 | 68 |
+| stabens anmärkningar | 5 | 5 |
+| förlorade | 0 | 0 |
+
+Av de 20 kom rapporten tidigare i 7, senare i 3, bara efter ändringen i 1 och bara före i 2. I de övriga 108 väntade sambandet aldrig, och rapporten kom på samma sekund.
+
 Samma elva lägen som ovan på nya frön, 400–415 (haven 400–407), 300 h, före ⇒ efter:
 
 | | före | efter |
