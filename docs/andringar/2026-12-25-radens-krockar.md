@@ -4,7 +4,8 @@
   och båten låg kvar på 25–40 meter mitt bland dem utan att någon sade något. Ligger vi uppe för flytkabeln avbryts den. Ett ärende vid masterna får gå klart.
   Också sjunkbomber som faller nära utan att sonar hört plaskat ger vakthavandes råd.
 - **Två minuter mellan råd åt var sitt håll** (regel *g* i Rådens ordning): ett nytt råd på nivå 3–5 som vänder djupet, farten eller kursen i ett råd som gavs för
-  mindre än två minuter sedan väntar, också när det rådet inte är besvarat. Faror, frister och nästa steg i samma plan väntar inte.
+  mindre än två minuter sedan väntar, också när det rådet inte är besvarat. Faror och frister väntar inte, inte heller navigatörens "stanna här" under en öppning
+  i isen, och inte hans väg bort från havets kant när en fara är nära.
 - **Samma mätben tjatas inte:** säger kaptenen nej till plottets kurs, eller gör något annat, kommer samma kurs inte tillbaka för nästa kontakt på en halvtimme, och
   aldrig mer än tre gånger på en timme.
 - **Efter lyssningen akterut:** hörde sonar något nytt, eller fick de oss, påminner sonar om den gamla farten när det är lugnt. Förut blev båten kvar i 4 knop.

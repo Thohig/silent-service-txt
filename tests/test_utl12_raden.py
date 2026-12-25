@@ -50,6 +50,25 @@ def test_an_opposite_advice_waits_a_moment_whatever_its_place_in_the_plan():
     assert apart(Level.MISSION, south, [_gave(10.0)], [step], 1004, mark="nav.suggest.task") is not None
 
 
+def test_the_edge_of_the_sea_does_not_wait_when_a_danger_is_near(monkeypatch):
+    """Sonar bad om en lyssningsgir mot kanten, och navigatören teg i 106 s med ett örlogsfartyg nära (norska krig frö 1)."""
+    g = _sea_game()
+    g.lately = (_gave(180.0, g.now - 5, mark="sonar.suggest.clear_baffles"),)
+    for why, waits in ((None, True), ("ship", False), ("hunted", False)):
+        monkeypatch.setattr(g, "danger_now", lambda deep=False, why=why: why)
+        assert (g.advice_wait("kurs 000", Level.MISSION, mark="nav.suggest.area") is not None) == waits
+        assert g.advice_wait("kurs 000", Level.MISSION, mark="off.suggest.duel_search").rule == "apart"
+
+
+def test_the_opening_overhead_does_not_wait_for_the_way_just_advised():
+    """"Stanna här, öppet vatten ovanför" väntade på navigatörens egen fart, och öppningen var förbi (nord3 krig frö 2)."""
+    g = _sea_game()
+    g.lately = (_gave(5.0, g.now - 31, "speed", "nav.suggest.still"), _gave("råkplatsen 1", g.now - 31, mark="nav.suggest.still"))
+    for mark, level in (("nav.suggest.stop_here", Level.LEARN), ("nav.suggest.station_stop", Level.MISSION)):
+        assert g.advice_wait("vak", level, mark=mark) is None
+    assert g.advice_wait("vak", Level.LEARN, mark="nav.suggest.fix_vak").rule == "apart"
+
+
 def test_the_game_remembers_the_advice_just_given_only_in_the_world():
     from sim.reports import Report
     for g, kept in ((_sea_game(), True), (_task_game(), False)):
