@@ -5,6 +5,21 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 <!-- posterna ur docs/andringar/, byggda av docs/andringar/bygg.py: ändra i filerna, inte här -->
 
+<!-- 2026-12-25-djurljuden.md -->
+## 2026-12-25 – Djuren vid bankerna
+
+- **I spel:** i gryningen och skymningen kan sonar höra ett svagt ljud utan propellrar och maskin nära en bank: valar, eller i Karibien räkor som
+  knäpper med klorna. Han säger att han lyssnar, och en stund senare vad det är: "Inget fartyg, jag släpper det." Tystnar
+  det innan han vet säger han det, och ligger en kontakt åt samma håll säger han att den är något annat. Högst två gånger på en patrull,
+  med minst åtta timmar emellan, och aldrig medan de jagar oss eller en fara pågår. Ljudet blir ingen kontakt i plottet och ger aldrig stridslarm,
+  råd eller en rad till staben. I vattenfallet står `≈` (djur, i teckenförklaringen) medan han lyssnar, och det hörs i hydrofonen: två nya ljud, syntetiserade som de andra.
+- **Gamla frön:** djuren drar ur egna slumpströmmar. Alla 24 scenarier i 30 minuter (ett frö) och sex av dem i tre timmar (två frön) ger samma
+  rapporter, lägen och vyer som före, utom djurens egna rader, som kom i ett av de tolv längre spelen.
+- **Sparfiler** från före går att läsa. Ett hav som redan pågår får inga djur förrän det byggs om.
+- **Struken idé:** stjärnfix i skymningen, som redan finns (`navigation/fixes.py`).
+- **Var:** `sim/wildlife.py`, `SonarStation._animal`, `sim/stations/animals.py`, `synth_whale` och `synth_shrimp` i `ui/audio.py`, `web/ljud.py`,
+  klientens `klang.ts` och `transienter.ts`. Beskrivet i `docs/system/hav.md`, Djurljuden. Tester: `test_wildlife.py`.
+
 <!-- 2026-12-25-dokumentationen-mot-koden.md -->
 ## 2026-12-25 – Dokumentationen beskriver spelet som det är byggt nu
 
@@ -45,6 +60,28 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Prövat och förkastat:** att radion väntar tio minuter innan den vill upp igen i råken (missade sambandstider 38 ⇒ 54). Kvar som fråga, liksom avståndet till
   patrullbåtarna vid inträdet i Clyde i krig (`docs/TODO.md`).
 
+<!-- 2026-12-25-intradet-i-clyde.md -->
+## 2026-12-25 – I Clyde går avståndet till fienden först när en båt går in
+
+- **I spel:** den som går in i Clyde i krig har minst 5 sjömil till närmaste fientliga fartyg, också när havet gått några timmar och är fullt.
+  Undantaget är när jagare täcker hela mynningen: då finns ingen sådan plats, och båten tar den som ligger längst bort (4,6 sjömil i ett uppställt läge).
+  Förut vägdes gränsen mot avståndet till de andra båtarna, och i ett trångt hav blev det en patrullbåt eller en jagare på 3,5 till 5 sjömil.
+- **Så går det till:** gränsen går före avståndet till de andra båtarna. Räcker inte försöken på måfå prövas hela det djupa vattnet kring
+  inträdesplatserna, och båten tar platsen längst från de andra. Finns ingen plats alls går patrullbåten i vägen hem i hamn, som när beredskapen
+  sjunker, men bara om den varken söker eller har någon, inte är med i ett uppdrag och ingen spelare kan se den, höra den eller ha dess radar på
+  radarvarnaren. I krig pingar patrullbåtarna ofta när jagare är ute, och då går de sällan hem. Inget av detta hände i mätningen.
+- **Efter en förlust:** två kaptener som förlorat var sin båt i Clyde kunde få exakt samma plats och kollidera, för bara avståndet till den förra
+  båtens slut räknades. Nu räknas de andra båtarna också: 26 inträden, under 1 sjömil 14 ⇒ 0 (närmast 0,0 ⇒ 4,5). Slutade båten så långt upp i
+  firthen att 30 sjömil går att nå gäller det fortfarande först (24 av 26), men aldrig inom 1,5 sjömil från en annan båt.
+- **Mätt**, åtta krigshav med fyra botar, 47 lägen efter 1 till 4 timmar, fyra båtar in efter varandra i varje läge, samma lägen före och efter:
+  inträden under 5 sjömil 70 av 188 ⇒ 0 av 188 (närmast 3,5 ⇒ 5,0). Den första in i varje läge: 2 av 47 ⇒ 0.
+- **Priset:** i det trängsta kan två båtar börja närmare varandra. Under 3 sjömil 1 ⇒ 13 av 188, närmast 2,9 ⇒ 1,6; medianen 4,8 ⇒ 4,7. Bara när
+  minst fyra båtar redan är ute och jaktgrupper ligger i mynningen; för den första in i varje läge är det som minst 4,1 ⇒ 4,6.
+- **Oförändrat:** de andra haven och passen (samma platser i 40 hav med fienden utspridd, `entry.FIRM` är bara Clyde) och scenarierna (fingeravtrycket). Hav som
+  sparats före ändringen har regeln direkt.
+- **Var:** `sim/entry.py` (`place` med `firm`, `_sweep`, `enemy_nm`), `sim/undan.py` (`make_way`, `unnoticed`), `AreaDef.clear_firm`,
+  `WorldTheatre.entry_place`. `entry.FLOOR_NM`. Tester: `test_entry.py`.
+
 <!-- 2026-12-25-kanten-fore-benet.md -->
 ## 2026-12-25 – Plottet väntar när navigatören vänder oss från havets kant
 
@@ -77,6 +114,46 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   (felkod 2). Söndagarnas `kalibrering.yml` är som förut, ett jobb.
 - **Provat:** samma siffror i tre delar som i en körning (`tests/test_kontroll_delar.py` och tre korta scenarier).
 
+<!-- 2026-12-25-kopian-fore-bytet.md -->
+## 2026-12-25 – Bytet på servern tar en kopia av världen, och backningen är ett skript (ST4)
+
+- **Vad det betyder:** måste en utläggning backas får kaptenerna tillbaka sina båtar som de var före den. Förut skulle kopian tas för hand, fast bytet sker av sig
+  självt när ingen spelar. **Inte installerat på servern:** det gör kaptenen med kommandona i `docs/SERVER.md` § 5, Bytet och backningen.
+- **Bytet** (`deploy/k114-byt`) stoppar tjänsten, packar haven, båtarna på väg och världens läge till `/opt/k114/kopior` (bara root läser), byter och startar. Går något fel på
+  vägen startas den förra versionen och skälet står i läget: full disk, en trasig kopia, en packning som hänger, en tjänst som inte startar, ett skript som dödas mitt i.
+- **Kopiorna** är högst tre, en per version, och högst 15 dygn gamla: med ordernas 15 dygn i filerna blir det de 30 som gäller för spelarnas text (§ 3). Sidan
+  **Det servern sparar** och README säger det.
+- **`k114-backa`** visar vad som försvinner och gör inget; med `--ja` packar det först det som går nu, lägger tillbaka den förra versionen med dess värld, och ångrar allt om något går fel.
+- **Efter granskningen:** skripten går som root i en mapp som tjänsten skriver i. De följer inga länkar där, tar bara världens egna filer, och packar upp i `/opt/k114/backning`. En
+  backning som dödas i sista stund förblir gjord; går världen inte att lägga tillbaka står tjänsten still i stället för att gå på en halv, också om datorn startar om (`/opt/k114/flyttar`);
+  svarar en ny version inte får den förra sin värld från före bytet; en för stor värld eller en nästan full disk packas inte; och `k114-backa` säger om en ännu nyare version stoppas.
+- **Var:** `deploy/k114-gemensamt` och `deploy/k114-backa` (nya), `k114-byt`, `k114.service` (startar inte på en halv värld), `k114-byt.service` (fem minuters gräns, får skriva i datamappen), `installera.sh`. **Tester:**
+  `tests/test_deploy.py`. Prövat också med ett hav sparat av version 6: samma båtar och ägare efter bytet, den nya koden och backningen.
+- **Prövat på Linux under systemd** (en behållare; vad som inte gick att pröva står i `docs/SERVER.md` § 5): bytet, full disk, 120 slumpade avbrott, strömavbrott mitt i flytten, backningen och
+  installationen en gång till. **Två fel rättade:** ett hav som öppnats först efter kopian kom tillbaka ur sina egna säkerhetskopior efter en backning, så att en båt kunde finnas på två ställen;
+  och `installera.sh` lägger enheterna före skripten, så att timern aldrig kör det nya bytet utan rätten att skriva i datamappen.
+- **Efter granskningen på Linux:** en halv värld byts aldrig ut, packas aldrig och startas aldrig (förut kunde en förlorad anteckning ge det); den nytagna kopian är aldrig den som gallras, också om
+  klockan gått bakåt; en ångrad backning lägger tillbaka havens egna kopior; bytet frågar efter rum en gång till precis före stoppet; och en enda missad fråga ångrar inte en lyckad backning.
+
+<!-- 2026-12-25-kriget-utan-spelarna.md -->
+## 2026-12-25 – Kriget kan bryta ut av händelser som ingen spelare styr
+
+- **Oftare krig:** i ungefär sex världar av tio bryter kriget ut av sig självt under krisen: den 24 i 15 %, den 25 i 10 %, den 26 i 10 % och den 27 i 25 %.
+  Resten löses den 28 som förut. Händelserna är spelets påhitt: ett lastfartyg som sänks vid karantänlinjen, eld mot ett tankfartyg, strid på
+  Atlanten, ett anfall mot luftvärnet eller en luftstrid över Kuba. Spelarnas skott kan fortfarande tippa läget tidigare, med samma regel.
+- **Bestämt från början:** utfallet dras ur världens nummer och ett hemligt tal på servern (det går inte att räkna ut i förväg), är detsamma i alla hav och efter en omstart, och påverkas inte av spelare eller medbåtar. Världen som
+  går på servern fortsätter; bara det i dess öde som ligger framför den kommer. Andelarna står på ett ställe (`WAR_ODDS`).
+- **Radion varnar:** två till fem timmar före hårdnar läget i stabens telegram och på Radio Moskva, men lika ofta de dagar det inte blir krig: hälften av varningarna stämmer.
+  Varningen och dagens telegram tar inte bort varandra ur kön.
+- **Den som ligger djupt vet inget:** telegrammet om kriget, med orsaken och att fiendens fartyg får angripas, når den som har antennen uppe eller flytkabeln vid ytan genast,
+  och den som ligger djupare vid nästa sambandstid eller så fort den kommer upp. Det gäller också ett krig som spelarna tippat; förut nådde det alla på en gång på alla djup.
+  Översiktens "Tiden ut" avslöjar det inte heller. I passen, som inte har några sambandstider, kommer det genast. Moskva tiger i en timme och säger sedan varför.
+- **Slutrapporten** säger vad som utlöste kriget, och att krisen i verkligheten löstes den 28 oktober.
+- **Mätt:** 1 000 världar utan spel gav krig i 60,2 %. Siffrorna och genomspelningarna: `kalibrering/README.md`, Kriget som ingen spelare styr.
+- **Rösten saknas:** de tio nya sändningarna är text tills de spelats in på Macen (`web/spela_in_radio.py`, `docs/TODO.md`).
+- **Var:** `sim/utbrottet.py` (ny), `epok.py`, `krisdagar.py`, `server/varldslaget.py`, `WorldTheatre.urgent`, `RadioStation.hears_staff`. **Tester:** `tests/test_utbrottet.py`.
+  **Mätning:** `kalibrering/utbrottet.py`.
+
 <!-- 2026-12-25-lokal-tid-och-takten.md -->
 ## 2026-12-25 – Tiden i er egen klocka, och varför havet går fortare
 
@@ -90,6 +167,34 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **`staben ja` och `staben nej`** fanns redan i omplaceringen och de gemensamma uppdragen: frågan är struken ur `docs/TODO.md`.
 - **Var:** `server/app.py` (`Until`), `web/client/src/besked.ts` (ny), `sim/taktfragan.py` (`Tempo.faster`), `vyer/takt.ts`. **Tester:**
   `tests/test_nej_med_tid.py`, `tests/test_taktfragan.py`, klientens `test/besked.test.ts` och `test/takt.test.ts`.
+
+<!-- 2026-12-25-menyn-och-kriget.md -->
+## 2026-12-25 – Menyn röjer inte kriget för den som har en båt ute
+
+- **I spel:** kriget når en båt på djupet först vid nästa sambandstid, men menyn sade det genast. Har du en båt ute visar menyn nu kris tills båten själv hört om
+  kriget: stridsberedskapen, fjärrskrivaren, raderna om havet och världskartan, på dator och telefon och på båda språken. Inget säger att något fattas. Det gäller också när
+  du vilar eller har lämnat befälet till starpom, och när båten är på väg mellan två hav.
+- **Den som inte har en båt ute,** eller vars båt har slutat, ser kriget genast.
+- **Också slutet:** menyn säger inte heller att världen snart är slut, för det räknas från utbrottet, och spelar båten klart en gammal värld säger den inte att den slutade i krig.
+- **Gränsen:** servern vet inte vem som frågar efter läget, så klienten avgör på det den sett ombord. Hör båten om kriget medan du är borta säger menyn det
+  först när du varit ombord igen. I en annan webbläsare, där spelet inte känner till båten, syns kriget. En båt från före ändringen räknas som ovetande tills du går ombord.
+- **Rättat på vägen:** havens beskrivning sade att bara kaptenerna kan skjuta krisen till krig. Sedan UT7 kan kriget komma av sig självt.
+- **Var:** `utanKriget` i `web/client/src/meny.ts` (allt i menyn läser läget efter den), `k114.hort` i `minbat.ts`, `Klient.minnsKriget` i `main.ts`. Servern är orörd.
+  **Tester:** `web/client/test/kriget_i_menyn.test.ts`.
+
+<!-- 2026-12-25-minnet-i-clyde.md -->
+## 2026-12-25 – Mindre minne på servern: båtarna i samma hav delar sjökortet
+
+- **För spelaren** ändras ingenting: vyerna, orderna och sparfilerna är desamma. Servern får mer luft när Clyde är fullt.
+- **Mätt först** (åtta båtar, ~3 h speltid, en körning per hav på Macen): Clyde 384 MB, Karibien 154, Norska havet 185, Nord-3 139, passen 76 och 81.
+  Clyde var alltså fortfarande mer än dubbelt så tungt. **Efter:** Clyde 136 MB, Karibien 144.
+  Toppen i Clyde, som avgör mot serverns gräns, sjunker mindre: 402 ⇒ 204 MB i drift och 332 ⇒ 258 MB vid en omstart ur filen.
+  Bara Clyde och Karibien är mätta efteråt, och inget på servern.
+- **Vad det var:** varje båt hade en egen tabell med numren på kortets ~32 000 fasta delar, och det som fallit ur vyn glömdes först när det var fler än dem.
+  Nu delar båtarna kortets delar och nummer, och varje båts gamla delar glöms efter vad den själv har. Klienten får beskedet att glömma (`pruned`)
+  oftare i Clyde, som den redan fick i de andra haven. Bottnens rutnät i Clyde delas också mellan lika kort.
+- **Var:** `remote.ChartItems`, `chartfile.FixedChart.by_object`, `seabed._firth_grid`; mätningen `kalibrering/havsminne.py`, siffrorna i `docs/SERVER.md` § 6.
+  **Tester:** `tests/test_chartfile.py`.
 
 <!-- 2026-12-25-moteskursen.md -->
 ## 2026-12-25 – Navigatören räknar möteskursen
@@ -164,6 +269,17 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `freighter.py`, `passage.py`, `navigation/` (`station.py`, `exit_route.py`, `ice.py`), `report_ascent.py`, `sim/subpatrol.py`, `kalibrering/orakel.py`, `skytt.py`. **Tester:** `tests/test_utl12_raden.py`, `test_starpom_rapport.py`,
   `test_orakel.py`.
 
+<!-- 2026-12-25-siffror-per-hav.md -->
+## 2026-12-25 – Lasten syns per hav på servern (ST5)
+
+- **Vad det betyder:** `k114-admin last` visar för varje hav processorn, eftersläpningen, minnet, hur länge sparandet tog och hur stor filen är, det senaste och dygnets
+  högsta. Förut gick bara tjänstens summa att läsa. Inget i spelet ändras, inget om spelarna är med och inget syns på nätet.
+- **I händelseloggen:** raden `last` en gång i timmen per öppet hav och när det stänger, och `sparning_lang` när ett sparande höll havet stilla över en sekund (högst en i timmen medan havet är öppet).
+- **Kostnaden, mätt:** pulsen var femte sekund tar 14 µs mot 4 förut, ett sparande 1 µs mer av 60–110 ms och timraden 30 µs. Talen stämmer med `ps` och processens egen tid, också
+  under systemd. På Mac är minnet tomt: det går inte att läsa på samma sätt.
+- **Gränserna är orörda** (minne, processor, platser).
+- **Var:** `server/last.py` (ny), pulsen och `Area.save` i `server/omrade.py`, `server/admin.py`, och ett svar på adminsocketen i `server/app.py`. **Tester:** `tests/test_last.py`.
+
 <!-- 2026-12-25-skarmen-och-sambandet.md -->
 ## 2026-12-25 – Småfelen på skärmen och i sambandet (utläggning 12, SM1, SM2 och SM5 punkt 1)
 
@@ -215,6 +331,29 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `first_mission.py`, `svaret.py`, `ice.py`, `plot.py`, `epok.py` (`Epoch.speech_t`), `radio/president.py`, `navigation/phrases.py`,
   `lagesbilden.py`, `stil.css`. Varje rättelse har ett prov som föll på den gamla koden, i samma delars testfiler och `e2e/oversikt.spec.ts`.
 
+<!-- 2026-12-25-staben-valjer-havet.md -->
+## 2026-12-25 – Staben väljer havet, inte spelaren (UT9)
+
+- **I menyn:** "Välj hav själv" och de fyra havsraderna är borta, på dator och telefon. Kvar är "Fortsätt i …" för den som har en båt ute, annars "Gå in i
+  världen" med havet och skälet. Världskartan har en egen rad och är bara till att titta på. Texterna som bad spelaren välja hav säger nu att staben ger er en ny
+  båt, på båda språken. "Ny båt" efter slutrapporten går också genom staben.
+- **Servern avgör:** ber klienten om ett hav (en äldre sida, en egen websocket) kommer spelaren in ändå, dit staben vill, och får veta varför. Den som har en båt
+  ute kommer alltid till den, också i ett pass eller på väg mellan två hav. Det klienten säger om sig själv (ny, senaste havet) väger inte mer än det servern vet.
+- **Ett undantag, för båten som väntar:** är havet fullt när båten kommer fram kan spelaren lämna den i menyn ("Lämna B-59"), och staben ger en ny i ett
+  annat hav. Förut gjorde han det genom att välja ett annat hav, och hytten lovar det.
+  En klient från före ändringen får frågan om den väntande båten när den ber om ett annat hav, som förut.
+- **Granskat:** en fristående granskare fann att den som lämnade en väntande båt fick två, när havet staben valde först sa nej i sista stund. Rättat,
+  och servern minns nu också havet dit spelaren själv tog båten, så att nästa båt inte hamnar där igen.
+- **Turordning mellan lika bra hav:** staben hade alltid flest uppdrag i samma två hav, så Clyde och Barents kom nästan aldrig. Nu får haven båtar i tur och
+  ordning, i samma mån som staben har uppdrag där. Med tjugo inträden såg en ensam spelare förut aldrig alla fyra haven, nu alltid; med tolv spelare
+  73 %. Sällskap går fortfarande först, Barents aldrig första gången, och aldrig samma hav igen när ett annat är lika bra. Tabellen: `kalibrering/README.md`
+  (Vart staben skickar båtarna).
+- **Proven och verktygen** får välja hav med `python -m server --valj-hav`, som inte går att starta på den riktiga servern. Provet efter utläggningen går in som
+  en spelare, dit staben skickar det.
+- **Det servern sparar:** en ny fil, `turordning.json`, med ett tal per hav. Inget nytt om spelaren på disk; havet han sist skickades till står bara i minnet.
+- **Var:** `server/intradet.py` (`Turns`), `Server._staff_sends`, `_his_sea`, `web/client/src/meny.ts`, `kalibrering/intradet_fordelning.py`. **Tester:**
+  `tests/test_staben_valjer.py`, `web/client/test/intradet.test.ts`.
+
 <!-- 2026-12-25-starpom-ringer-forst.md -->
 ## 2026-12-25 – Starpom ringer innan han går upp för en rapport
 
@@ -234,6 +373,21 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   säger det när kaptenen är tillbaka. Lyssningen akterut och plottets mätben får löpa klart, och han vänder inte fram och tillbaka: sin egen gir ändrar han inom fem minuter bara om det ger minst en halv sjömil. I hytten är det som förut.
 - **Var:** `sim/stations/report_ascent.py` (ny) och `FirstOfficer.on_suggestion` i `starpom.py`, `masts_for_task` i
   `steps.py`, `sim/stations/keep_off.py` (ny). **Tester:** `tests/test_starpom_rapport.py`, `tests/test_starpom_avstand.py`.
+
+<!-- 2026-12-25-var-i-koden.md -->
+## 2026-12-25 – Servern skriver var i koden ett fel uppstod (ST2)
+
+- **Vad det betyder:** faller klockan i ett hav stängs det för alla ombord, och loggen sade bara felets sort och text. Nu står filen, raden och de sista sex
+  anropen där, så att felet går att rätta efter första gången. Inget i spelet ändras.
+- **Fallet är en händelse:** raden `fallen` i händelseloggen (havet, havets tid, felets sort och platsen), och `k114-admin statistik` räknar dem per hav.
+- **Aldrig spelarnas text:** felets egen text skrivs inte längre alls. Den kunde bära något ur en order (`invalid literal for int(): '…'`). Kvar är systemets ord om en fil
+  och sparandets ord om en klass, ett fält eller en version. Pythons egen spårning när en process dör, och asyncios och websockets varningar, går samma väg: de
+  hade annars skrivit texten.
+- **Inte med:** fel i spelarnas webbläsare. Det kräver ett eget beslut (`docs/SERVER.md` § 3).
+- **Var:** `server/felplats.py` (ny), där klockan faller, en order kastar, sparandet misslyckas och i lobbyn (`_oops`, `_close_broken`). **Tester:** `tests/test_felplats.py`,
+  med planterade fel i klockan, i en order, i sparandet och vid starten av havets process.
+- **Efter granskningen:** en trasig byte i händelseloggen fäller inte längre havets klocka, och fallet minns innan det skrivs i loggen. Också fel i `__del__`, avbrott med ett fel bakom sig,
+  Pythons varningar och en skadad `varldslaget.json` skrivs utan sin text.
 
 <!-- 2026-12-24-avbrotten.md -->
 ## 2026-12-24 – Avbrotten där något hänt under tiden: resan mellan haven, och världen som börjat om
