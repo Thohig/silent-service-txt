@@ -3,6 +3,7 @@ import type {
   ChartView, GameEnded, HeardContact, OverviewView, MapBoat, OwnSoundMade, PeriscopePicture, ProfileView, RoomsView,
   ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, TimeScaleChanged, WorldMapView,
 } from "./kontrakt";
+import { type Besked, lasBesked } from "./besked";
 import type { Kortfil } from "./kortfil";
 import { ChartTable, type ChartPacket, ProfileTable, type ProfilePacket, SonarTable, type SonarPacket } from "./tabeller";
 import { decode, type Json } from "./wire";
@@ -65,6 +66,8 @@ export interface Taktlage {
   skal?: "jagad" | "vald" | "delat" | "framst"; batar?: string[]; fragbar?: boolean;
   fraga?: { bat: string; tid: number };
   svar?: { lage: "vantar" | "ja" | "nej" | "tyst"; batar: string[] };
+  /** Varför havet går fortare än vi valt: vi har ensamma hållit det nere för länge, eller inte gett någon order på ett tag. */
+  fortare?: "lyft" | "tyst";
 }
 
 export interface Vyer {
@@ -99,7 +102,7 @@ export interface Omplacerad { omrade: string; till: number; bat?: string; vart?:
 
 export class ServerFel extends Error {
   constructor(text: string, readonly har: HarBat | null = null, readonly borta: Borta | null = null,
-    readonly omplacerad: Omplacerad | null = null, readonly stangt: Omplacerad | null = null) {
+    readonly omplacerad: Omplacerad | null = null, readonly stangt: Omplacerad | null = null, readonly besked: Besked | null = null) {
     super(text);
   }
 }
@@ -140,7 +143,7 @@ export class Spel {
     this.kastade = (msg["kastade"] as [number | null, string, number?][] | undefined) ?? [];
     if ("error" in msg) throw new ServerFel(String(msg["error"]), (msg["har"] as unknown as HarBat | undefined) ?? null,
       (msg["borta"] as unknown as Borta | undefined) ?? null, (msg["omplacerad"] as unknown as Omplacerad | undefined) ?? null,
-      (msg["stangt"] as unknown as Omplacerad | undefined) ?? null);
+      (msg["stangt"] as unknown as Omplacerad | undefined) ?? null, lasBesked(msg));
     this.stangt = (msg["stangt"] as unknown as Omplacerad | undefined) ?? null;
     if ("overfart" in msg) {
       this.overfart = msg["overfart"] as unknown as Overfart;

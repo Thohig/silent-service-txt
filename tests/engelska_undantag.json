@@ -738,6 +738,9 @@
   "inget hav har plats",
   "ni har redan en båt i"
  ],
+ "web/client/src/besked.ts": [
+  "den 7 7 kl"
+ ],
  "web/client/src/kortfil.ts": [
   "Mark",
   "Track",

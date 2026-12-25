@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+import math
 import queue
 import secrets
 import socket
@@ -62,6 +63,9 @@ IDLE_SCALE_S = 300.0           # en kapten utan order så länge räknas inte n�
 HOLD_FLOOR = 5                 # ingen enskild håller havet under tid 5 …
 HOLD_MAX_S = 600.0             # … i mer än 10 min när de andra kaptenerna vill högre (`Seat.lifted`)
 IDLE_LEAVE_S = 1200.0          # en kapten som inte rört något så länge lämnar befälet åt starpom (`server/omrade.py`)
+CABIN_LEAVE_S = 3600.0         # … och i hytten, där starpom redan har befälet, så här länge: i tid 10 är det tio timmar i havet, mer än
+                               # det längsta mellan två lägesrapporter (sex), men en glömd flik håller inte platsen och havet över natten
+CABIN_WAKE_S = GRACE_S         # kallas han till centralen så här länge efter att han borde ha gått får han på sig att svara
 PRESENCE_OP = "narvaro"        # klientens tecken på att kaptenen är vid skärmen (en tangent, ett klick): ingen order
 
 
@@ -155,6 +159,7 @@ class Seat:
         self.order_real = self.touch_real = room.real_s
         self.hold_since: float | None = None
         self.lifted = False
+        self.cabin_real = -math.inf         # när kaptenen senast var i hytten (`gone_idle`), i `Room.real_s`
         self.scale_seen = room.games[n].time_scale  # båtens takt när rummet senast såg den (ett larm som sänker den)
 
     def hello(self) -> str:
@@ -273,6 +278,37 @@ class Seat:
     def untouched_s(self) -> float:
         """Verkliga sekunder sedan kaptenen senast rörde något."""
         return self.room.real_s - self.touch_real
+
+    @property
+    def in_cabin(self) -> bool:
+        """Kaptenen har lämnat över befälet och är i hytten."""
+        from .stations.starpom import FirstOfficer
+        game = self.room.games[self.n]
+        if game.over:
+            return False
+        xo = game.station(FirstOfficer)
+        return xo.in_command and xo.captain_at == "cabin"
+
+    @property
+    def dozing(self) -> bool:
+        """Han är kvar bara för att han är i hytten (UT2): en annan hade fått lämna plats. Han räknas då inte när takten bestäms,
+        varken som den som håller havet eller som den som vill fortare (`Room._live`)."""
+        return self.untouched_s >= IDLE_LEAVE_S and self.in_cabin
+
+    def gone_idle(self, crowded: bool = False) -> bool:
+        """Har kaptenen varit borta så länge att han lämnar plats (planens A3, UT2)? Efter `IDLE_LEAVE_S`; i hytten först efter
+        `CABIN_LEAVE_S`, om inte någon kan behöva platsen (`crowded`). Väcks han ur hytten till centralen, med befälet, har han
+        `CABIN_WAKE_S` på sig, också när timmen går ut under tiden: annars togs han till menyn i samma ögonblick som högtalaren
+        ropade. Bara `crowded` går före."""
+        if self.in_cabin:
+            self.cabin_real = self.room.real_s
+        if self.untouched_s < IDLE_LEAVE_S:
+            return False
+        if crowded:
+            return True
+        if self.in_cabin:
+            return self.untouched_s >= CABIN_LEAVE_S
+        return self.room.real_s - self.cabin_real >= CABIN_WAKE_S
 
     def push(self, min_gap: float = 0.0) -> str | None:
         """Det som hänt sedan förra sändningen, eller None om inget hänt. Vyerna följer med när versionen
@@ -603,8 +639,10 @@ class Room:
         return sum(1 for n in self.bots if not self.games[n].over and not self.seats[n].resting)
 
     def _live(self) -> list[tuple[Seat, Any]]:
-        """De anslutna kaptenerna med en båt i havet."""
-        return [(s, g) for s, g in zip(self.seats, self.games) if s.connected and not g.over and not s.resting]
+        """De anslutna kaptenerna med en båt i havet; inte de som bara är kvar för att de är i hytten (`Seat.dozing`), om det finns
+        någon annan."""
+        live = [(s, g) for s, g in zip(self.seats, self.games) if s.connected and not g.over and not s.resting]
+        return [x for x in live if not x[0].dozing] or live
 
     def _captains(self) -> list[tuple[Seat, Any]]:
         """Kaptenerna som räknas när takten bestäms: de anslutna med en båt i havet, och av dem bara de som gett en

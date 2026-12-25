@@ -611,20 +611,36 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   nyckeln ett dygn i spärrlistan (A2; `sparr` med `auto` i loggen; en längre spärr som administratören redan satt står kvar), och den spärrade ser skälet: «spärrad från servern
   till … (UTC): två egna båtar sänkta på ett dygn» (skälet bara när servern själv spärrat). Klienten visar beskedet i
   menyn och försöker inte igen. Den som är kvar i området när han kallas hem ser slutet som förut.
+- **Tiden i spelarens egen klocka** (UT1, 2026-12-25): nejet till den som väntar eller är spärrad har `kod` (`hemkallad`, `sparrad`),
+  `till` (unix-tid) och `mall` (texten med `{tid}`) bredvid `error` (`server/app.py`, `Until`). Klienten skriver tidpunkten i webbläsarens
+  tid, uppåt till hel minut (`web/client/src/besked.ts`), och känner igen koden, inte bara textens början. En äldre sida visar `error`,
+  i UTC som förut, och mot en äldre server visar den nya sidan samma text, liksom i timmen som upprepas när sommartiden slutar.
 - **Takten** (`sim/net.py`, `Room.scale`, i rummets verkliga tid `Room.real_s`): en kapten som inte gett någon order på
   5 min (`IDLE_SCALE_S`; `fel` och närvaron räknas inte) räknas inte när havets takt bestäms; har ingen gett en order
   räknas alla, som förut; ett larm som sänker båtens takt räknas som en order. Och ingen enskild håller havet under tid
   5 (`HOLD_FLOOR`) i mer än 10 min (`HOLD_MAX_S`) när de andra kaptenerna vill högre (alla anslutna i havet, också de
   som inte gett en order på 5 min: den som bett om tid 10 och sedan väntar räknas mot den som håller havet): sedan räknas han som tid 5 (`Seat.lifted`, raden `lyft` i rummets journal) tills han
   själv vill 5 eller mer eller ingen annan vill högre. Hans båt går då i havets takt; ett larm i hans båt sänker den
-  inte längre under 5. Två kaptener tillsammans kan hålla havet, och den som är ensam i havet styr takten som förut.
+  inte längre under 5. Klienten säger varför på raden om takten (UT1, `sim/taktfragan.py` `Tempo.faster`, `s.takt.fortare`: `lyft` eller
+  `tyst`), så länge havet går fortare än han valt och utan att nämna någon annan. Två kaptener tillsammans kan hålla havet, och den som är ensam i havet styr takten som förut.
 - **Borta i 20 minuter** (`server/omrade.py`, `Area._idle`, `IDLE_LEAVE_S`): en kapten som inte rört något på 20 min i
   verklig tid (ingen order, inget `fel` och ingen närvaro: klienten skickar `{"op": "narvaro"}` när kaptenen rör en
   tangent eller musen, högst en gång i minuten och bara i världen; lobbyn tar den ur samma hink som orderna och
   skickar den till området som `touch`) lämnar befälet åt starpom genast, samma väg som en utloggning utan väntan
   (`Area.leave`, raden `ut` med `skal` `overksam`), och anslutningen stängs: «ingen order och ingen tangent på 20
   minuter: starpom har befälet, och båten väntar på er». Platsen blir ledig, båten är kvar hans, och han får den
-  tillbaka när han går in igen.
+  tillbaka när han går in igen. Felet har `kod` `overksam` bredvid texten.
+- **I hytten är han inte borta** (UT2, 2026-12-25; `sim/net.py`, `Seat.gone_idle`): har kaptenen lämnat över till starpom och är i
+  hytten får han vara kvar i 60 min (`CABIN_LEAVE_S`) utan att röra något, så att telefonen kan väcka honom. I tid 10 är det tio timmar i
+  havet: mer än det längsta mellan två lägesrapporter, sex timmar, men en glömd flik håller inte platsen och havet över natten. Är havet eller
+  världen full av kaptener gäller 20 min som för alla andra; lobbyn säger till haven när världen är full (ordern `fullt`,
+  `AreaProcess.tell_full`, vid pulsen var 5:e sekund). Kallar högtalaren honom till centralen är befälet hans igen, och då har han minst 2 min
+  (`CABIN_WAKE_S`) på sig innan starpom tar det tillbaka, också om de 60 minuterna går ut under tiden. Undantaget är ett hav eller en värld
+  som är full: där gäller 20 min utan påslag. Under de två minuterna räknas larmet som hans order, som för alla andra: båten är i fara, och
+  havet går i tid 1 tills han svarat eller tagits till menyn. Efter 20 min utan att röra något räknas han inte när takten bestäms, varken som den som
+  håller havet eller som den som vill fortare (`Seat.dozing`, `Room._live`), om det finns någon annan kapten i havet. Hans båt är inte övergiven medan han
+  är inne: dygnet räknas från när han gått. Han kan omplaceras och frågas som de andra; svarar han inte räknas han inte, och
+  efter 20 min är han inte heller en av de tre kaptener som en begäran kräver, om han inte själv är den utpekade eller den som begärt.
 - **Krisen tippar inte på ett enda skott** (epoken, 7.8, `sim/epok.py`): det krävs två kaptener eller tre händelser, i vilka hav det än är, och spelarna tippar högst ett steg per dygn (världstid). Nycklar
   som gått in från samma nät de senaste sju dygnen är samma kapten (`Guard.same`, i lobbyns minne: glöms när lobbyn startas om). Den
   som skjuter skarpt i fred eller kris utan att vara angripen kallas hem och väntar som den som sänkt en egen båt, också om
@@ -636,7 +652,7 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   som inget annat än närvaro; borta i 20 min till starpom och samma båt tillbaka; hemkallelsen från området till lobbyn
   en gång, väntan och spärren andra gången (som aldrig kortar en längre spärr av administratören), beskedet, klientens
   slutgiltiga fel, bara overksamheten utan väntan; över nätet mot en lokalt startad server: närvaron stänger inget, den
-  hemkallade får beskedet, och en egen båt sänkt i områdets process ger lobbyns väntan), och klientens `test/anslutning.test.ts`.
+  hemkallade får beskedet, och en egen båt sänkt i områdets process ger lobbyns väntan), och klientens `test/anslutning.test.ts`. Hytten: `tests/test_i_hytten.py`.
 
 ### Omplacering genom omröstning (A4, 2026-12-22)
 
@@ -644,7 +660,7 @@ Kaptenerna i ett område kan be staben skicka en annan spelares båt till ett an
 (`server/omplacering.py`, `Moves`, ägs av `Area`), orden är radions (`sim/stations/radio/moves.py`), spärren lobbyns.
 
 - **Begäran:** `begär omplacering B-130`. `Area.message` frågar reglerna innan ordern når rummet och lämnar beskedet till
-  radion (`Room.move_rule`), som säger nej med skälet: färre än tre kaptener inne, ingen sådan båt med sin kapten ombord, den
+  radion (`Room.move_rule`), som säger nej med skälet: färre än tre kaptener inne (den som sover i hytten räknas inte, se UT2), ingen sådan båt med sin kapten ombord, den
   egna båten, mindre än 15 min i området, en egen begäran den senaste timmen, båten prövad den senaste timmen, eller själv
   omplacerad. Annars sänds den vid nästa sambandstid som en rapport med vanlig pejlrisk. När den är framme prövas reglerna
   igen; faller den då hör kaptenen inget (loggen: `nekad`).

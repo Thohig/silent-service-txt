@@ -7,7 +7,9 @@ import { Mobilskarm } from "../src/mobil/skarm";
 import { Spelskarm } from "../src/skarm";
 import { Spel, type Taktlage } from "../src/spel";
 import { Tal } from "../src/tal";
-import { skal, svar } from "../src/vyer/takt";
+import ORD_EN from "../src/ord.en.json";
+import { Ordbok } from "../src/ordbok";
+import { fortare, skal, svar } from "../src/vyer/takt";
 
 const tyst = { speak() {}, cancel() {}, getVoices: () => [] as SpeechSynthesisVoice[] };
 
@@ -31,6 +33,26 @@ describe("tiden i ett delat hav", () => {
     expect(skal({ skal: "framst", batar: [] }, 10)).toContain("främst i världen");
     expect(skal({}, 1)).toBeNull();
     expect(svar({ svar: { lage: "nej", batar: ["B-4"] } })).toContain("B-4 säger nej");
+  });
+
+  it.each([["datorn", Spelskarm], ["mobilen", Mobilskarm]] as const)("säger varför havet går fortare på %s, utan namn och utan knapp", (_, Skarm) => {
+    const { skarm, med } = spela(Skarm);
+    const rad = skarm.el.querySelector<HTMLElement>(".taktrad")!;
+    med({ fortare: "lyft" });
+    expect(rad.textContent).toContain("En kapten får hålla tiden under 5× i högst tio minuter");
+    med({ fortare: "tyst" });
+    expect(rad.textContent).toContain("Ge en order, så räknas den igen.");
+    expect(rad.hidden).toBe(false);
+    expect(rad.querySelector("button")).toBeNull();
+    med({});
+    expect(rad.hidden).toBe(true);
+  });
+
+  it("raderna om fortare tid finns på engelska", () => {
+    const bok = new Ordbok(ORD_EN as Record<string, string>);
+    for (const f of ["lyft", "tyst"] as const) expect(bok.tr(fortare({ fortare: f }, 10)!)).not.toMatch(/[åäö]/);
+    expect([...bok.saknade]).toEqual([]);
+    expect(fortare({}, 10)).toBeNull();
   });
 
   it("ber om fortare tid med ett klick, en gång", () => {

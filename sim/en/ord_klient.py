@@ -1,5 +1,7 @@
 """Klientens egna texter (web/client/src: menyn, vyerna, knapparna, slutrapporten, mobilvyn) och serverns besked
 (server/app.py, omrade.py, granser.py, överfarten och de hemkallade)."""
+MANADER = "januari februari mars april maj juni juli augusti september oktober november december".split()
+MONTHS_EN = "January February March April May June July August September October November December".split()
 ORD: dict[str, str] = {
     "syns helt": "fully visible",
     # menyn: världen och havens läge
@@ -269,42 +271,16 @@ ORD: dict[str, str] = {
     "▸{n} m": "▸{} m", "▸ B {n}": "▸ BK {}", "~ {n} ton vatten": "~ {} tons of water", "≈ {n} ton vatten": "≈ {} tons of water",
     "~ 1 ton vatten": "~ 1 ton of water", "≈ 1 ton vatten": "≈ 1 ton of water",
     "ja (upprepa)": "yes (repeat)", "… och {n} till": "… and {} more", "kaptenens hytt": "the captain's cabin",
-    "spärrad från servern till den {n} januari kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} January at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} februari kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} February at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} mars kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} March at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} april kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} April at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} maj kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} May at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} juni kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} June at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} juli kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} July at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} augusti kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} August at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} september kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} September at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} oktober kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} October at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} november kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} November at {} (UTC): recalled twice in one day",
-    "spärrad från servern till den {n} december kl. {n} (UTC): hemkallad två gånger på ett dygn":
-        "barred from the server until {} December at {} (UTC): recalled twice in one day",
+    # serverns tidpunkter: i UTC till en äldre sida, i webbläsarens egen tid i klienten (src/besked.ts)
+    **{f"{sv}den {{n}} {m} kl. {{n}}{utc}{skal}": f"{en}{{}} {e} at {{}}{utc}{why}" for m, e in zip(MANADER, MONTHS_EN) for utc in ("", " (UTC)")
+       for sv, en, skal, why in (("", "", "", ""), ("spärrad från servern till ", "barred from the server until ",
+                                                 ": hemkallad två gånger på ett dygn", ": recalled twice in one day"))},
     "(staben, Norra flottan, Severomorsk)": "(Staff, Northern Fleet, Severomorsk)",
     "fart back {n} kn": "speed astern {} kn", "amerikanskt": "American", "sovjetiskt": "Soviet", "trålare med antenner": "trawler with antennas",
     "Eld ges alltid som skriven order": "Firing is always a typed order",
     "för många anslutningar från samma adress": "too many connections from the same address",
     "servern är full, försök senare": "the server is full, try again later",
     "för många nya rum från samma adress, försök om en stund": "too many new rooms from the same address, try again in a while",
-    "den {n} oktober kl. {n} (UTC)": "{} October at {} (UTC)", "den {n} november kl. {n} (UTC)": "{} November at {} (UTC)",
-    "den {n} december kl. {n} (UTC)": "{} December at {} (UTC)", "den {n} januari kl. {n} (UTC)": "{} January at {} (UTC)",
-    "den {n} februari kl. {n} (UTC)": "{} February at {} (UTC)", "den {n} mars kl. {n} (UTC)": "{} March at {} (UTC)",
-    "den {n} april kl. {n} (UTC)": "{} April at {} (UTC)", "den {n} maj kl. {n} (UTC)": "{} May at {} (UTC)",
-    "den {n} juni kl. {n} (UTC)": "{} June at {} (UTC)", "den {n} juli kl. {n} (UTC)": "{} July at {} (UTC)",
-    "den {n} augusti kl. {n} (UTC)": "{} August at {} (UTC)", "den {n} september kl. {n} (UTC)": "{} September at {} (UTC)",
     "hemkallad till Poljarnyj för skott mot stabens order: en ny båt i världen tidigast {}. "
     "Två gånger på ett dygn spärrar er från servern ett dygn":
         "recalled to Polyarny for firing against the staff's orders: a new boat in the world {} at the earliest. "

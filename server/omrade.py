@@ -66,7 +66,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Container, Iterable, Iterator
 
 from sim.epok import AGREEMENT, INCIDENT_GAP_S
-from sim.net import IDLE_LEAVE_S, MARK_CHARS, SHARED_SCALE_CAP, Clock, Room, Seat
+from sim.net import CABIN_LEAVE_S, IDLE_LEAVE_S, MARK_CHARS, SHARED_SCALE_CAP, Clock, Room, Seat
 from sim.overfart import AREA_NAMES, PASS_AREAS
 from sim.ownship import boat_name
 from sim.sea import Sea
@@ -197,6 +197,7 @@ ENDS = {"epoch_over": "krigsslut"}
 RESTARTING = "området startas om: gå in igen om en stund"          # `k114-admin starta-om` (klienten försöker igen)
 # planens A3: en kapten som inte rört något på `IDLE_LEAVE_S` (klienten försöker inte igen: `web/client/src/anslutning.ts`)
 IDLE_LEFT = f"ingen order och ingen tangent på {int(IDLE_LEAVE_S // 60)} minuter: starpom har befälet, och båten väntar på er"
+CABIN_LEFT = IDLE_LEFT.replace(f"{int(IDLE_LEAVE_S // 60)} minuter", f"{int(CABIN_LEAVE_S // 60)} minuter")       # … och i hytten (UT2)
 # havet öppnas ur en äldre kopia när klockan fallit så många gånger i rad (S2) …
 FALLS_BACK = 2
 FALL_NEAR_S = 120                       # … inom så många spelsekunder från förra gången, eller från att det öppnades
@@ -217,7 +218,8 @@ def next_fall(old: dict | None, t: float, opened: float | None, now: float) -> d
 
 
 # till den som inte går in igen genast (V2): när staben flyttar båten (`Area._behind`)
-IDLE_LEFT += (f". Är alla borta i {int(REBUILD_AWAY_S // 3600)} timmar kan staben flytta den till världens dag")
+_MOVED = f". Är alla borta i {int(REBUILD_AWAY_S // 3600)} timmar kan staben flytta den till världens dag"
+IDLE_LEFT, CABIN_LEFT = IDLE_LEFT + _MOVED, CABIN_LEFT + _MOVED
 
 # det som kan gå fel i en sparfil som går att läsa men har fel form (en bugg i det som skrev den)
 SHAPE_ERRORS = (ValueError, KeyError, TypeError, AttributeError)
@@ -459,6 +461,7 @@ class Area:
         self._saved_real_t = time.monotonic()
         self._mark_saved_t = -1e9
         self._new_boat = False                      # en helt ny båt som inte är sparad än (`save_due`)
+        self.world_full = False                     # världen har så många kaptener som den tar (lobbyn, ordern `fullt`)
         self._save_tried_t = -1e9                   # när havet senast sparades eller försöktes (det öppna: inte än)
         self._write_summary()
         self.watch = Watch(self)
@@ -1497,11 +1500,13 @@ class Area:
 
     def _idle(self) -> list[tuple[int, str, str]]:
         """Kaptenerna som inte rört något på `IDLE_LEAVE_S` (planens A3) lämnar befälet åt starpom genast, samma väg
-        som en utloggning utan väntan (`leave`), och anslutningen stängs med `IDLE_LEFT`. Båten är kvar hans."""
+        som en utloggning utan väntan (`leave`), och anslutningen stängs med `IDLE_LEFT`. Båten är kvar hans. Den som är i
+        hytten får vara kvar till `CABIN_LEAVE_S` (UT2, `Seat.gone_idle`), om inte havet eller världen är full av kaptener."""
         out = []
+        crowded = self.world_full or len(self.conns) >= boats_of(self.key)
         for c, seat in list(self.conns.items()):
-            if seat.untouched_s >= IDLE_LEAVE_S:
-                out.append((c, "e", IDLE_LEFT))
+            if seat.gone_idle(crowded):
+                out.append((c, "e", CABIN_LEFT if seat.untouched_s >= CABIN_LEAVE_S else IDLE_LEFT))
                 self.leave(c, grace=False, why="overksam")
         return out
 
@@ -1939,6 +1944,8 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                         emit(area.world_state(msg))
                     elif op == "varldstakt":        # taket för takten (V2)
                         area.pace(msg["tak"])
+                    elif op == "fullt":             # är världen full av kaptener (UT2)?
+                        area.world_full = bool(msg["ja"])
                     elif op == "medbatar":          # taket för medbåtarna när lasten är hög (M10.3)
                         area.crew.cap = msg["tak"]
                     elif op == "kvitto_handelser":  # lobbyn har händelserna
@@ -2050,6 +2057,7 @@ class AreaProcess:
         world (`varldslaget.WorldState`), heard(området, ramen `v`): den gemensamma världen (V1); None: havet är för sig."""
         self.world, self.heard = world, heard
         self.cap: int | None = None                 # taket för takten som processen fick det senast (V2)
+        self.full = False                           # … och om världen är full (`tell_full`)
         self.beat: Callable[[str, dict], None] | None = None    # pulsens innehåll: lasten och medbåtarna (M10.3)
         self.staff = 0                              # medbåtarna i havet, som pulsen senast sade det
         self.loaded = asyncio.Event()               # processen har läst eller byggt sitt hav (V2), eller är borta
@@ -2096,6 +2104,12 @@ class AreaProcess:
         if cap != self.cap:
             self.cap = cap
             self._send({"op": "varldstakt", "tak": cap})
+
+    def tell_full(self, full: bool) -> None:
+        """Ordern `fullt`, bara när det ändrats: då får en kapten som somnat i hytten lämna plats (`Area._idle`)."""
+        if full != self.full:
+            self.full = full
+            self._send({"op": "fullt", "ja": full})
 
     def tell_staff(self, cap: int | None) -> None:
         """Ordern `medbatar`: taket för dem (`medbatar.Governor`), None: inget."""
@@ -2492,7 +2506,10 @@ class Areas:
         return self.world if self.world is not None and key in self.world.areas else None
 
     def _beat(self, key: str, row: dict) -> None:
-        """Ett havs puls (M10.3): lasten, och ett nytt tak för medbåtarna till alla när det ändras."""
+        """Ett havs puls (M10.3): lasten, och ett nytt tak för medbåtarna till alla när det ändras. Och till det havet om världen är
+        full av kaptener (UT2)."""
+        if (p := self.open.get(key)) is not None and not p.done.is_set():
+            p.tell_full(self.boats() >= self.max_boats)
         for k in [k for k in self.governor.load if not self._is_open(k)]:
             self.governor.closed(k)
         self.governor.heard(key, row)

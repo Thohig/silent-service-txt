@@ -384,7 +384,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   gett en order, skrivit `fel` eller rört en tangent eller musen (klientens närvaro, `{"op": "narvaro"}` högst en gång i
   minuten) på 20 minuter i verklig tid lämnar befälet åt starpom genast, utan `GRACE_S` (`Area._idle`, `IDLE_LEAVE_S`),
   och klienten säger «ingen order och ingen tangent på 20 minuter: starpom har befälet, och båten väntar på er» och går
-  inte in igen av sig själv. Båten är kvar hans. En kapten utan order på 5 min räknas inte när havets takt bestäms
+  inte in igen av sig själv. Båten är kvar hans. Den som lämnat över och är i hytten är inte borta (UT2, `Seat.gone_idle`): han får vara
+  kvar i 60 min (`CABIN_LEAVE_S`), eller 20 som de andra när havet eller världen är full, och kallas han till centralen har han minst 2 min på sig att
+  svara innan starpom tar befälet igen (inte när havet eller världen är full). En kapten utan order på 5 min räknas inte när havets takt bestäms
   (`Room.scale`, `IDLE_SCALE_S`), och ingen ensam håller havet under tid 5 i mer än 10 min när de andra vill högre
   (`Seat.lifted`, `HOLD_MAX_S`; också en jagad kapten i tid 1): `docs/SERVER.md`, Mot sabotage i spelet.
 - **Trim och flytkraft** (`sim/trim.py`, sanning; `TrimState` i `own.sys.trim`): båten är trimmad för

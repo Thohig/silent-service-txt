@@ -376,7 +376,7 @@ export class Klient {
           };
           this.skarm.vidErbjudet = (vad) => harErbjudits(this.m.forvaring, this.m.adress, vad);
         }
-        // planens A3: en tangent eller ett klick är närvaro i världen (servern lämnar befälet åt starpom efter 20 min utan)
+        // planens A3: en tangent eller ett klick är närvaro i världen (servern lämnar befälet åt starpom efter 20 min utan, i hytten 60)
         const narvaro = () => { if (this.anslutning === a) a.narvaro(); };
         this.skarm.el.addEventListener("keydown", narvaro);
         this.skarm.el.addEventListener("pointerdown", narvaro);

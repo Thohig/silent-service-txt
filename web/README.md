@@ -142,6 +142,9 @@ sändning hörts på 5 s medan rummet går skickas ingen order. Medan havet vän
 livstecken var 10:e sekund (`LIV_S`), och då är gränsen 15 s; vakten byter förbindelsen efter 20 s tystnad. Också under en överfart. Är båten ny eller epoken en annan
 när klienten är tillbaka (`spel.ts` `nyBatEfterAvbrott`) gör `main.ts` en ny skärm: beskedet, den nya ordern och en ny logg.
 
+**Serverns nej** (`besked.ts`): gäller det till en tid har svaret `kod`, `till` och `mall`, och klienten skriver tidpunkten i webbläsarens
+egen tid (`tidpunkt`). Koden (`SLUTKODER`) eller textens början (`SLUTGILTIGA`, för en äldre server) säger att den inte ska försöka igen.
+
 **Order som inte kom fram i tid** (`server/forbindelse.py`, `docs/SERVER.md` § 3): ordern bär numret på den senaste sändningen
 klienten fått (`sedd`) och ett löpnummer (`lop`). Servern kvitterar löpnumren (`kvitto`); de okvitterade när förbindelsen dör står i
 loggen som osäkra. En order som legat i nätets buffert kastar servern (`kastade`), och loggen säger det en gång, också på nästa

@@ -4,7 +4,7 @@ import json
 import pytest
 
 from sim import wire
-from sim.net import Room
+from sim.net import HOLD_FLOOR, HOLD_MAX_S, IDLE_SCALE_S, Room
 from sim.taktfragan import ANSWER_S, ASK, ASK_GAP_S, NO, SHOWN_S, YES, tempo_text
 
 
@@ -178,3 +178,39 @@ def test_the_line_never_says_where_or_who(phase):
     if phase == "hunted":
         _hunt(room, 1)
     assert set(room.tempo.view(0)) <= {"skal", "batar", "fragbar", "svar", "fraga"} and "K7" not in json.dumps(room.tempo.view(0))
+
+
+# ---------------------------------------------------------------------- varför havet går fortare (UT1)
+def test_the_one_lifted_after_ten_minutes_hears_why_the_sea_runs_faster_and_nobody_is_named():
+    room, (a, b) = _room()
+    room.games[0].time_scale, room.games[1].time_scale = 1, 10
+    a.lifted = True
+    assert room.scale() == HOLD_FLOOR
+    assert room.tempo.view(0) == {"fortare": "lyft"}
+    assert "fortare" not in room.tempo.view(1)
+    room.games[0].time_scale = 5                    # han vill själv 5: inget att förklara
+    assert room.tempo.view(0) == {}
+
+
+def test_the_one_without_orders_hears_that_his_tempo_does_not_count_until_he_gives_one():
+    room, (a, b) = _room()
+    room.games[0].time_scale, room.games[1].time_scale = 1, 10
+    a.order_real = room.real_s - IDLE_SCALE_S
+    assert room.scale() == 10 and room.tempo.view(0) == {"fortare": "tyst"} and room.tempo.view(1) == {}
+    _say(a, "läget")
+    assert room.scale() == 1 and "fortare" not in room.tempo.view(0)
+
+
+def test_alone_or_with_the_same_tempo_there_is_nothing_to_explain():
+    room, (a,) = _room(1)
+    a.order_real = room.real_s - 2 * IDLE_SCALE_S
+    assert room.tempo.view(0) == {}
+    room, (a, b) = _room()
+    a.order_real = b.order_real = room.real_s - IDLE_SCALE_S         # ingen har gett någon order: alla räknas
+    room.games[1].time_scale = 10
+    assert room.scale() == 1 and "fortare" not in room.tempo.view(0)
+
+
+def test_the_client_says_the_limits_of_the_server():
+    """Raderna i `web/client/src/vyer/takt.ts` har gränserna i ord: tid 5, tio minuter och fem minuter."""
+    assert (HOLD_FLOOR, HOLD_MAX_S, IDLE_SCALE_S) == (5, 600.0, 300.0)

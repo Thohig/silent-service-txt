@@ -198,5 +198,9 @@ ORD: dict[str, str] = med_punkt({
     "Ni är flera i havet": "There are several of you in the sea", "Ni ligger främst i världen": "You are furthest ahead in the world",
     "{} ber om tid {n}×": "{} asks for time {}×", "Går det bra?": "Is that all right?",
     "Ni har bett om fortare tid": "You have asked for faster time", "Väntar på {}": "Waiting for {}", "De andra säger ja": "The others say yes",
+    "En kapten får hålla tiden under {n}× i högst tio minuter när de andra vill gå fortare":
+        "One captain may hold time below {}× for ten minutes at most when the others want to go faster",
+    "Ni har inte gett någon order på fem minuter, så er takt räknas inte": "You have given no order for five minutes, so your rate does not count",
+    "Ge en order, så räknas den igen": "Give an order and it counts again",
     "{} säger nej": "{} says no", "Tiden går som förut": "Time runs as before", "{} svarade inte": "{} did not answer",
 })

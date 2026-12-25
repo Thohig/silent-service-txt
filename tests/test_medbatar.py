@@ -632,6 +632,9 @@ def test_d_the_menu_and_the_health_have_them_for_themselves(tmp_path):
 
         def tell_staff(self, cap):
             self.said.append(cap)
+
+        def tell_full(self, full):
+            assert not full
     areas.open["karibien"] = p = P()
     row = next(o for o in areas.status()["omraden"] if o["nyckel"] == "karibien")
     assert row["kaptener"] == 1 and row["medbatar"] == 3 and areas.status()["kaptener"] == 1
