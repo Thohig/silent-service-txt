@@ -781,6 +781,7 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Stati
             self._ambient_watch()
         self._recording_watch()
         self._baffles_watch()
+        self._animals_watch()
         if self.world.epoch is not None and self.now % CONTACT_NOTE_S == 0 and self.has_contact():
             self.world.mission.setdefault("contact_t", {})[self.own.id] = self.now
         own_xy = self.game.own_position_estimate()

@@ -3,13 +3,15 @@ import random
 
 import pytest
 
-from sim.events import ReportDelivered, SoundHeard
+from sim import en
+from sim.events import BearingObserved, ContactDetected, ReportDelivered, SoundHeard
 from sim.game import Game
 from sim.reports import Quality
 from sim.scenario import build_scenario
 from sim.state import load, save
-from sim.stations.animals import APART_S, PER_PATROL
-from sim.stations.sonar_room import SonarRoom
+from sim.stations.animals import APART_S, PER_PATROL, SILENT_S
+from sim.stations.sonar_room import ANIMAL_SYMBOL, SonarRoom
+from sim.tma import BearingObs
 from sim.wildlife import BANK_M, SHRIMP, SUN_HI, SUN_LO, WHALE, Pod, Wildlife
 
 
@@ -65,6 +67,61 @@ def test_the_animals_are_never_a_contact_an_alarm_or_a_word_to_the_staff():
     assert not g.knowledge.tracks and not g.station(SonarRoom).held_designations()
     assert g.danger_now() is None and not g.knowledge.hunted(g.now)
     assert not any("DJUR" in repr((r.data, r.text)) for r in reports)
+
+
+def test_he_says_so_when_the_sound_stops_before_he_knows_what_it_is():
+    g, reports, sounds = _game()
+    _pod(g, off=4.0, last=1800)
+    life = next(sp for sp in g.world.spawners if isinstance(sp, Wildlife))
+    while not _told(reports):
+        g.tick()
+        assert g.now < 1800
+    life.pods.clear()                                   # flocken tystnar medan han lyssnar
+    _run(g, SILENT_S + 60)
+    first, gone = _told(reports)
+    assert (first.type, gone.type) == ("sonar.animal", "sonar.animal.gone")
+    assert "tystnat" in gone.text and "djur" in gone.text and gone.quality < Quality.GOD
+    assert not gone.alarm and gone.rank == 0 and sounds
+    assert g.station(SonarRoom)._animal is None
+    _run(g, 600)
+    assert len(_told(reports)) == 2                     # en gång
+
+
+def test_the_answer_waits_until_the_danger_is_over(monkeypatch):
+    g, reports, _ = _game()
+    _pod(g, off=4.0)
+    life = next(sp for sp in g.world.spawners if isinstance(sp, Wildlife))
+    while not _told(reports):
+        g.tick()
+        assert g.now < 1800
+    monkeypatch.setattr(g, "danger_now", lambda deep=False: "ship")
+    life.pods.clear()
+    _run(g, SILENT_S + 60)
+    assert len(_told(reports)) == 1
+    monkeypatch.undo()
+    _run(g, 30)
+    assert [r.type for r in _told(reports)] == ["sonar.animal", "sonar.animal.gone"]
+
+
+@pytest.mark.parametrize("off, named", [(4.0, True), (40.0, False)])
+def test_a_contact_in_the_same_direction_is_kept_apart_from_the_animals(monkeypatch, off, named):
+    g, reports, _ = _game()
+    _pod(g)                                             # rakt österut
+    room = g.station(SonarRoom)
+    g.bus.publish(ContactDetected(g.now, "S-1", 90.0 + off, "okänd kontakt", Quality.DALIG))
+    g.bus.publish(BearingObserved(g.now, BearingObs(g.now, 90.0 + off, 1.0, 0.0, 0.0, 0.0, 10.0, "S-1")))
+    monkeypatch.setattr(room, "held_designations", lambda: ["S-1"])
+    _run(g, 900)
+    told = _told(reports)
+    assert [r.type for r in told] == ["sonar.animal", "sonar.animal.classified"]
+    for r in told:
+        assert ("S-1 åt samma håll är något annat" in r.text) is named
+        assert ("S-1 in the same direction" in en.fraser()[r.type](r.data)) is named
+
+
+def test_the_sign_in_the_waterfall_is_explained():
+    from ui.sonar import LEGEND
+    assert (*ANIMAL_SYMBOL, "djur") in LEGEND
 
 
 def test_faint_animals_give_poor_quality_and_nothing_is_said():

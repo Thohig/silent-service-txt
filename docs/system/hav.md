@@ -250,9 +250,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `World.contacts`, och låter med `Transient("whale")` (172 dB) och `Transient("shrimp")` (166 dB). `SonarStation._animal` samlar
   lyssningen med kontakternas trösklar (varje läte räknas som 3 s) och ger kvaliteten; bäringsbruset har strömmen `sonar:animals`.
   Sonar säger att något låter utan maskin (`sonar.animal`, osäker) och sedan vad det är (`sonar.animal.classified`, god), båda rutin.
+  Tystnar flocken innan han vet säger han det efter 3 min (`sonar.animal.gone`, `SILENT_S`), efter faran om en pågår. Håller han en
+  kontakt inom 10° från ljudet (`SAME_DEG`) nämns den i raden som något annat, så att "inget fartyg" inte tas för den.
   Ljudet är ingen kontakt i plottet (inget S-nummer, inget i `Knowledge.tracks`), så det kan inte ge larm, råd eller en rad till staben.
   Högst två flockar på en patrull (`PER_PATROL`, packningens `animals` över haven), 8 h emellan, tyst under jakt och fara
-  (`Game.danger_now`). I vattenfallet står `≈` medan han lyssnar; i klienten hörs `hydrofon/whale` och `hydrofon/shrimp`.
+  (`Game.danger_now`). I vattenfallet står `≈` medan han lyssnar ("djur" i sonarvyns teckenförklaring); i klienten hörs `hydrofon/whale` och `hydrofon/shrimp`.
   Ett hav ur en äldre sparfil har inga djur förrän det byggs om.
 - **Vrak** (`seabed.Wreck`, `Seabed.wrecks`, `place_wrecks`; 2026-11-25): tre vrak på Karibiens västra banken och ett
   på bankkanten i nordost (tankfartyg och fraktfartyg sänkta 1942; på Karibiens fasta kort sedan 7.3, i kvadrat 7 det i

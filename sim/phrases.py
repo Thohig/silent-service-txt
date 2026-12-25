@@ -222,7 +222,8 @@ def _plot_rows(d: Data, clock: Callable[[int], str]) -> list[list[str]]:
 ROUTINE_KINDS = frozenset({"done"})
 ROUTINE_TYPES = frozenset({
     "sonar.bearing", "sonar.regained", "sonar.regained.many", "sonar.ambient", "sonar.ping.slow",
-    "sonar.convoy.count", "sonar.animal", "sonar.animal.classified", "off.esm.same", "off.hush.end", "trim.done", "trim.auto", "nav.current",
+    "sonar.convoy.count", "sonar.animal", "sonar.animal.classified", "sonar.animal.gone",
+    "off.esm.same", "off.hush.end", "trim.done", "trim.auto", "nav.current",
     "nav.fairway.leg", "light.dawn", "light.sunrise", "light.sunrise_soon", "dc.remanned", "dc.bulkheads_open",
     "plot.convoy.turn"})
 NOT_ROUTINE_TYPES = frozenset({"bridge.shut", "train.step.done"})     # "done" som ska höras

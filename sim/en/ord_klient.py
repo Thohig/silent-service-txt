@@ -245,7 +245,7 @@ ORD: dict[str, str] = {
     "julgranen": "Christmas tree", "tornluckan": "sail hatch", "akt": "aft", "SB": "STBD", "BB": "PORT", "F": "F", "B": "A", "upp": "up", "ned": "down", "nu": "now", "vi": "us", "ingen": "none", "tung {n} %": "heavy {} %", "lätt {n} %": "light {} %",
     "{n}° upp": "{}° up", "{n}° ned": "{}° down", "◀ {} m": "◀ {} m", "▸ {} m": "▸ {} m", "↑ {} m": "↑ {} m", "» {}": "» {}", "▸ {}": "▸ {}", "◀ {}": "◀ {}", "kortet {}": "chart {}", "kortet": "chart", "skikt": "layer", "prov": "test", "kross": "crush",
     "lösning": "solution", "[god]": "[good]", "[säker]": "[firm]", "[osäker]": "[fair]", "[dålig]": "[poor]", "(dålig)": "(poor)", "(osäker)": "(fair)", "(god)": "(good)", "(säker)": "(firm)",
-    "{} eko": "{} echo", "bäring {n} min": "bearing {} min", "avfyring": "launch", "beordrat": "ordered", "boj": "buoy", "brytljud": "breaking-up noises", "detonation": "detonation", "djupkurva": "depth contour", "eget": "own", "fara": "danger", "jagare/ubåt": "destroyer/submarine", "normalt": "normal", "ping": "ping", "tappad": "lost", "telefon": "telephone", "varning": "warning",
+    "{} eko": "{} echo", "bäring {n} min": "bearing {} min", "avfyring": "launch", "beordrat": "ordered", "boj": "buoy", "brytljud": "breaking-up noises", "detonation": "detonation", "djupkurva": "depth contour", "djur": "animals", "eget": "own", "fara": "danger", "jagare/ubåt": "destroyer/submarine", "normalt": "normal", "ping": "ping", "tappad": "lost", "telefon": "telephone", "varning": "warning",
     "djup automatiskt": "depth automatic", "N↑": "N↑", "PERISKOP   inget svep än": "PERISCOPE   no sweep yet", "stridsberedskap: {}": "combat readiness: {}",
     "krigsfara": "military danger",
     # orderraden och loggen
