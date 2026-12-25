@@ -45,7 +45,6 @@ tillbaka() {
     lage "fel: $ID $1, och det finns ingen förra"
   fi
   rm -f "${DIR:?}/byter"
-  rm -rf "${LOSA:?}"                       # ett hav som bara den nya versionen öppnat: ingen hann gå in där
 }
 KOPIA=
 AKTIV=
@@ -82,7 +81,7 @@ if [ -n "$LEDIGT" ]; then
     lage "fel: världen är halv ($DIR/flyttar) och ingen anteckning säger vilken kopia som gäller. Tjänsten står still: docs/SERVER.md § 5, En halv värld"
     exit 1
   fi
-  rm -rf "${BACKNING:?}" "${LOSA:?}"       # finns bara om något dödats i sista stund; de har spelarnas text
+  rm -rf "${BACKNING:?}"                   # finns bara om något dödats i sista stund; den har spelarnas text
 fi
 
 RAD=$(las_nasta) || { lage "fel: nasta är inget id"; exit 1; }

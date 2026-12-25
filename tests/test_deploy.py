@@ -814,6 +814,44 @@ def test_half_a_world_without_a_note_is_never_switched_or_packed(server):
 
 
 @pytest.mark.slow
+def test_backa_never_goes_from_half_a_world(server):
+    now = _play_on(server)
+    (server.d / "flyttar").write_text("")
+    before, _ = server.copies(), server.calls.write_text("")
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 1 and "Världen är halv" in r.stderr and server.calls.read_text() == ""
+    assert server.copies() == before and _world(server.data) == now
+
+
+@pytest.mark.slow
+def test_the_seas_own_copies_that_cannot_come_back_are_kept_and_said(server):
+    _play_on(server)
+    kopior = server.data / "omraden" / "kopior"
+    (kopior / "kara-20261225-120000-000.json.gz").write_text("reserv")
+    os.utime(kopior / "kara-20261225-120000-000.json.gz", (time.time() + 5,) * 2)
+    server.broken.write_text(OLD + "\n")
+    server.fake("cp", 'for m; do :; done; printf halv > "$m"; exit 1')
+    server.run("k114-backa", "--ja")
+    server.run("k114-byt")
+    assert "ligger kvar i" in (server.d / "lage").read_text() and server.health.exists()
+    assert (server.d / "losa" / "kara-20261225-120000-000.json.gz").read_text() == "reserv"
+    assert not list(kopior.glob(".*")) and not (server.d / "backar").exists()
+
+
+@pytest.mark.slow
+def test_a_sea_only_the_old_version_opened_is_gone_when_the_rollback_is_undone(server):
+    _play_on(server)
+    now = _world(server.data)
+    server.broken.write_text(OLD + "\n")
+    ny = server.data / "omraden" / "kopior" / "laptev-20261225-120000-000.json.gz"
+    ctl = server.tmp / "systemctl"
+    ctl.write_text(ctl.read_text().replace("  restart)", f"  restart) [ -e {server.tmp}/en ] || {{ touch {server.tmp}/en; echo x > {ny}; touch -d '+9 sec' {ny}; }};"))
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 1 and f"{OLD} svarade inte" in r.stdout and (server.tmp / "en").exists(), r.stdout + r.stderr
+    assert _world(server.data) == now
+
+
+@pytest.mark.slow
 def test_a_rollback_whose_version_is_gone_waits_for_it(server):
     """Ångrandet föll, och versionen världen hör till är borttagen: tjänsten står still tills den lagts ut igen."""
     now = _play_on(server)

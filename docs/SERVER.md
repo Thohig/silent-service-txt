@@ -854,7 +854,7 @@ Stryk då "inte installerat" här och i § 3.
 - **En väg tillbaka:** backningen, ångrandet och ett byte som misslyckats använder samma `lagg_tillbaka` (`k114-gemensamt`): stoppa, packa upp kopian i en mapp som bara root når, ta
   bort världens filer, flytta in kopians. Går tjänsten inte att stoppa flyttas inget. Medan filerna flyttas finns `/opt/k114/flyttar`, och då startar systemd inte tjänsten
   (`k114.service`), inte heller om datorn startar om: `k114-byt` gör om steget från början. Går tjänsten redan när `k114-byt` kommer rörs den inte.
-- **Havens egna kopior** (`omraden/kopior`) följer inte med tillbaka och rörs inte, utom av ett hav som öppnats först efter kopian: de flyttas till `/opt/k114/losa` (bara root läser) och tas bort när backningen gått igenom; ångras den läggs de tillbaka. Den gamla versionen hade annars öppnat havet
+- **Havens egna kopior** (`omraden/kopior`) följer inte med tillbaka och rörs inte, utom av ett hav som öppnats först efter kopian: de flyttas till `/opt/k114/losa` (bara root läser) och tas bort när backningen gått igenom; ångras den läggs de tillbaka (går det inte ligger de kvar där i högst 15 dygn, och läget säger det). Den gamla versionen hade annars öppnat havet
   ur dem, och en båt som gått dit hade funnits på två ställen.
 - **Root i tjänstens mapp:** skripten går som root utanför tjänstens lås, och datamappen kan tjänsten skriva i. De tar därför bara vanliga filer med vanliga namn i roten och `omraden/`,
   säger nej om någon av de två mapparna är en länk (en länk i en fils ställe tas bort), och packar upp i `/opt/k114/backning`, aldrig i datamappen.
@@ -866,7 +866,7 @@ Stryk då "inte installerat" här och i § 3.
   öppnar havet med samma fyra båtar och ägare. Bytet tog 1,3 s.
 - **Prövat under systemd 2026-12-25** (Ubuntu 24.04, systemd 255 i en behållare; `StateDirectory`, `DynamicUser` och tjänstens lås som på servern, utläggningen genom riktig ssh): från den
   gamla installationen till den nya, med en ändrad `k114.service` som `installera.sh` lade tillbaka utan att starta om tjänsten; bytet med kopia (ungefär en sekund nere), väntan på öppna hav, en trasig
-  version och `k114-backa --ja` (1,3 s), med samma båtar, ägare och filrättigheter; full disk (kopiorna, inoderna och hela `/opt/k114`); en packning som hänger till systemds gräns; 60 dödade byten
+  version och `k114-backa --ja` (1,3 s), med samma båtar, ägare och filrättigheter; full disk (kopiorna, inoderna och hela `/opt/k114`); en packning som hänger till systemds gräns; 90 dödade byten
   och backningar på slumpade ställen; och ett strömavbrott medan filerna flyttas, där tjänsten står still tills timern lagt tillbaka världen, två minuter efter starten.
 - **Vad som inte gick att pröva där:** serverns egen dator och Caddy, dess systemd och cgroup v2 (behållaren har v1, så `MemoryMax` och `CPUQuota` är lästa men inte
   belastade), ARM, och ett verkligt strömavbrott med skivans cache. Är hela `/opt/k114` full går inte heller läget att skriva: tjänsten går, men `lage` säger det gamla.

@@ -26,6 +26,7 @@ fi
 if [ -f "$DIR/byter" ] || [ -f "$DIR/backar" ]; then
   fel "Ett byte eller en backning pågår eller avbröts. k114-byt.timer reder ut det inom en minut: kör igen sedan. Inget är gjort."
 fi
+[ ! -e "$DIR/flyttar" ] || fel "Världen är halv ($DIR/flyttar): docs/SERVER.md § 5, En halv värld. Inget är gjort."
 
 GAR=$(readlink "$DIR/aktuell" 2> /dev/null || true)
 TILL=$(readlink "$DIR/forra" 2> /dev/null || true)
@@ -67,6 +68,7 @@ VARFOR="avbröts"
 trap 's=$?; if [ -n "$AKTIV" ]; then AKTIV=; set +e; trap "" TERM INT; angra_backningen "$VARFOR"; s=$?; fi; exit "$s"' EXIT
 trap 'VARFOR="avbröts"; exit 1' TERM INT
 MISS=$(cat "$DIR/misslyckad" 2> /dev/null || true)
+rm -rf "${LOSA:?}"                         # efter en tidigare backning som inte fick tillbaka dem
 printf '%s\n%s\n' "$GAR" "$MISS" | skriv backar || fel "$DIR går inte att skriva i (full disk?). Inget är gjort."
 AKTIV=1
 steg() { VARFOR="misslyckades: $1"; }
@@ -77,7 +79,7 @@ ta_kopia "${GAR##*/}" || { steg "det som gick kunde inte packas, $SKAL"; exit 1;
 [ -n "$KOPIA" ] || { steg "det som gick har ingen värld att spara"; exit 1; }
 steg "$DIR gick inte att skriva i"
 printf '%s\n%s\n%s\n' "$GAR" "$MISS" "$KOPIA" | skriv backar
-lagg_tillbaka "$KOPIAN" || { steg "$SKAL"; exit 1; }
+lagg_tillbaka "$KOPIAN" spara || { steg "$SKAL"; exit 1; }
 steg "versionen gick inte att byta"
 # Versionen som väntar i nasta (den som backas, eller en ännu nyare) prövas inte förrän vid nästa utläggning.
 vantar
