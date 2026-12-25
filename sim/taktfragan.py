@@ -1,4 +1,4 @@
-"""Tiden i ett delat hav (KM4): varför havet går långsammare än kaptenen valt, och frågan om fortare tid.
+"""Tiden i ett delat hav (KM4): varför havet går långsammare eller fortare än kaptenen valt, och frågan om fortare tid.
 
 Takten är rummets (`net.Room.scale`): den lägsta någon kapten valt. Här står bara vem som håller den, med båtens namn och ett av
 skälen `jagad`, `vald`, `delat` (taket med flera båtar) och `framst` (havet ligger främst i världen). Aldrig var båten är.
@@ -24,6 +24,7 @@ ANSWER_S = 60.0         # så länge står frågan
 SHOWN_S = 20.0          # … och så länge står svaret för den som frågade
 MOST = 10               # fortare än så ber ingen om
 HUNTED, CHOSEN, SHARED, LEADS = "jagad", "vald", "delat", "framst"
+LIFTED, SILENT = "lyft", "tyst"     # varför havet går fortare än kaptenen valt (planens A3, `net.Room.scale`)
 
 
 def tempo_text(order: str) -> str | None:
@@ -92,6 +93,16 @@ class Tempo:
         cap = self._cap()
         return {"skal": cap[1], "batar": []} if cap is not None and scale == cap[0] else None
 
+    def faster(self, n: int) -> str | None:
+        """Varför havet går fortare än kaptenen på plats n valt, eller None: han har ensam hållit det nere för länge (`LIFTED`), eller
+        räknas inte, för att han inte gett någon order på ett tag (`SILENT`). Aldrig vem som vill gå fortare."""
+        room, g = self.room, self.room.games[n]
+        if g.over or room.seats[n].resting or not room.seats[n].connected or g.time_scale >= room.scale():
+            return None
+        if room.seats[n].lifted:
+            return LIFTED
+        return SILENT if all(s.n != n for s, _ in room._captains()) else None
+
     # ------------------------------------------------------------------ frågan
     def _wait_s(self) -> float:
         return max(0.0, self.last_t + ASK_GAP_S - self.room.real_s)
@@ -139,10 +150,12 @@ class Tempo:
             a.done_t = now
 
     def view(self, n: int) -> dict[str, Any]:
-        """Det plats n ser, i sändningens `s.takt`: varför, om hon kan fråga, frågan till henne, och svaret på hennes egen."""
+        """Det plats n ser, i sändningens `s.takt`: varför (långsammare: `skal`, fortare: `fortare`), om hon kan fråga, frågan till henne, och svaret på hennes egen."""
         out: dict[str, Any] = {}
         if (why := self.why(n)) is not None:
             out = {**why, "fragbar": self.can_ask(n)}
+        elif (faster := self.faster(n)) is not None:
+            out = {"fortare": faster}
         a = self.asked
         if a is None:
             return out

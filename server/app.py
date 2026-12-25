@@ -4,7 +4,8 @@ Vägar (bakom Caddys `handle /k114*`):
 - `/k114`: websocket. Första meddelandet är `{"op": "create", "room": "duell-ovning"}` (nytt rum, koden kommer i
   hälsningen) eller `{"op": "join", "code": "ACDE", "token": …}` (gå med; med platsens nyckel tillbaka till sin båt).
   Svaret är `{"hello": …}` och sedan sändningarna (`sim.net.Seat.push`); därefter skickar klienten bara order
-  (`{"op": "command", "a": [text]}`). Ett nej är `{"error": "…"}`, på svenska, och anslutningen stängs.
+  (`{"op": "command", "a": [text]}`). Ett nej är `{"error": "…"}`, på svenska, och anslutningen stängs. Gäller det till en tid
+  finns `kod`, `till` och `mall` bredvid (`Until`): klienten skriver då tiden i webbläsarens egen klocka.
   Världens områden: `{"op": "enter", "area": "karibien", "player": …}` går in i området (`server/omrade.py`, en process
   per område som startas här och sparas och stängs när den sista båten gått); hälsningen har då `"area"`, ingen kod och
   spelarens nyckel i `"player"` (`server/spelare.py`, M5.2: klienten skapar den och sparar den innan den går in; utan
@@ -146,6 +147,16 @@ SETTLE_S = 8.0          # så länge väntar den som kommer tillbaka på beskede
 BOAT_ENDED = "servern tog er ur spelet: er båts patrull är slut"
 
 
+class Until(LobbyError):
+    """Ett nej som gäller till en tid. `more` går med i felet, bredvid texten som en äldre klient visar: `kod` säger vad det är
+    (klienten känner igen den, inte bara textens början), `till` tiden (unix-tid) och `mall` texten med `{tid}` där klienten skriver
+    tidpunkten i webbläsarens egen tid (`web/client/src/besked.ts`)."""
+
+    def __init__(self, kod: str, mall: str, until: float) -> None:
+        super().__init__(mall.replace("{tid}", _when(until)))
+        self.more = {"kod": kod, "till": until, "mall": mall}
+
+
 class ClosedAfterEnd(LobbyError):
     """Spelarens båt slutade nyss här, och havet är för litet för att den nya ska gå in långt därifrån (SF1, `server/nybat.py`)."""
 
@@ -183,18 +194,28 @@ def leave_areas(value) -> set[str]:
     return {n for n in names if isinstance(n, str)}
 
 
-def banned_text(ban: Ban) -> str:
+def banned(ban: Ban) -> Until:
     """Spelarens nej när en spärr gäller (klienten försöker inte igen: `spärrad`). Skälet bara när servern själv
     spärrat (planens A3): det administratören skriver är hans."""
     why = f": {BAN_REASON}" if ban.skal == BAN_REASON else ""
-    return f"spärrad från servern till {_when(ban.till)}{why}"
+    return Until("sparrad", f"spärrad från servern till {{tid}}{why}", ban.till)
+
+
+def recalled(until: float) -> Until:
+    """Nejet åt en spelare som kallats hem (planens A3 och 7.8: en egen båt sänkt, skarpa skott i fred, kärnladdningen;
+    klienten försöker inte igen)."""
+    return Until("hemkallad", "hemkallad till Poljarnyj för skott mot stabens order: en ny båt i världen tidigast {tid}. "
+                 "Två gånger på ett dygn spärrar er från servern ett dygn", until)
+
+
+def banned_text(ban: Ban) -> str:
+    """Texten i `banned`, som en äldre klient visar den."""
+    return str(banned(ban))
 
 
 def recalled_text(until: float) -> str:
-    """Nejet åt en spelare som kallats hem (planens A3 och 7.8: en egen båt sänkt, skarpa skott i fred, kärnladdningen;
-    klienten försöker inte igen)."""
-    return (f"hemkallad till Poljarnyj för skott mot stabens order: en ny båt i världen tidigast {_when(until)}. "
-            "Två gånger på ett dygn spärrar er från servern ett dygn")
+    """Texten i `recalled`, som en äldre klient visar den."""
+    return str(recalled(until))
 
 
 def client_ip(ws: ServerConnection) -> str:
@@ -450,7 +471,8 @@ class Server:
             return
         if (ban := self.bans.match("adress", ip)) is not None:
             self._refused(ban.slag, ban.hash, ip)
-            await self._error(ws, banned_text(ban))
+            no = banned(ban)
+            await self._error(ws, str(no), **no.more)
             return
         try:
             self.lobby.connect(ip)
@@ -512,7 +534,8 @@ class Server:
         except LobbyError as e:
             release()
             more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": e.lost} if isinstance(e, LostPlace) else \
-                {"omplacerad": e.moved} if isinstance(e, Moved) else {"stangt": e.closed} if isinstance(e, ClosedAfterEnd) else {}
+                {"omplacerad": e.moved} if isinstance(e, Moved) else {"stangt": e.closed} if isinstance(e, ClosedAfterEnd) else \
+                e.more if isinstance(e, Until) else {}
             read = await self._error(ws, str(e), **more)
             if isinstance(e, LostPlace) and read and first.get("kvitterar") is not True:
                 self.abandoned.told(owner(first["player"]))     # en äldre klient; den nya säger till när han läst det (`sett`)
@@ -568,7 +591,7 @@ class Server:
         me = owner(player)
         if (ban := self.bans.match("spelare", me)) is not None:
             self._refused(ban.slag, ban.hash, addr, me, key)
-            raise LobbyError(banned_text(ban))
+            raise banned(ban)
         read = first.get("sett") is True                # han har läst beskedet om sin förra båt till sista bladet (SF1)
         if read:
             self.abandoned.told(me)
@@ -579,7 +602,7 @@ class Server:
             if (lost := self.abandoned.of(me)) is not None and lost.get("facit"):     # först vad som hände, sedan väntan
                 raise self._lost(me, lost)
             self._refused("hemkallad", short(me) or "", addr, me, key)
-            raise LobbyError(recalled_text(until))
+            raise recalled(until)
         self.guard.player(addr, me, net)
         self.links.replace(first.get("ersatter"), me)
         leave = leave_areas(first.get("lamna"))         # haven där spelaren sagt att han lämnar sin båt (H2)

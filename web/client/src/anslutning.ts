@@ -1,6 +1,7 @@
 // Förbindelsen med servern (server/app.py): skapa ett rum, gå med med kod eller gå in i världens område, sedan bara
 // order. Platsens nyckel sparas så att en tappad förbindelse (eller en omladdad sida) tar tillbaka samma båt. I världen
 // är det spelarens nyckel (M5.2, server/spelare.py): anonym, ingen inloggning, och båten hör till den.
+import { beskedText, SLUTKODER } from "./besked";
 import type { Kortfil } from "./kortfil";
 import { engelska } from "./sprak";
 import { type Borta, type HarBat, type Omplacerad, type Overfart, ServerFel, Spel, type Handelse } from "./spel";
@@ -264,6 +265,7 @@ export class Anslutning {
     this.sedd = null;
     this.halsad = false;
     let slutSkal = "";
+    let kod: string | null = null;            // serverns kod för felet; en äldre server har bara texten
     let har: HarBat | null = null;
     let tagen: Borta | null = null;
     let omplacerad: Omplacerad | null = null;
@@ -286,8 +288,9 @@ export class Anslutning {
       try {
         handelser = this.spel.ta(String(e.data));
       } catch (err) {
-        slutSkal = err instanceof ServerFel ? err.message : `oläsligt meddelande: ${String(err)}`;
+        slutSkal = err instanceof ServerFel ? beskedText(err.besked, err.message) : `oläsligt meddelande: ${String(err)}`;
         if (!(err instanceof ServerFel)) this.olasta = [...this.olasta.filter((t) => this.nu() - t < OLASTA_S), this.nu()];
+        kod = err instanceof ServerFel ? err.besked?.kod ?? null : null;
         har = err instanceof ServerFel ? err.har : null;
         tagen = err instanceof ServerFel ? err.borta : null;
         omplacerad = err instanceof ServerFel ? err.omplacerad : null;
@@ -358,7 +361,7 @@ export class Anslutning {
         return;
       }
       const borta = RUMMET_BORTA.some((s) => skal.startsWith(s));
-      const slut = SLUTGILTIGA.some((s) => skal.startsWith(s))
+      const slut = SLUTGILTIGA.some((s) => skal.startsWith(s)) || (kod !== null && SLUTKODER.has(kod))
         || (!this.haftHello && this.oppning.op === "create")                 // ett nytt rum: försök inte igen
         || (!this.haftHello && !o && this.start !== null && this.nu() - this.start > FORSTA_S);       // aldrig kommit in (på väg: båten finns)
       if (slut) {

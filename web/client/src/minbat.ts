@@ -1,6 +1,7 @@
 // Det menyn minns om spelarens båt i världen (H2; förut hamnens rad, 7.6): var den var senast, om den slutat, och vad
 // starpom redan har erbjudit. Sparas bara i webbläsaren, per server; servern får bara veta vad som inte erbjudits.
 import type { Forvaring } from "./anslutning";
+import { klockan } from "./besked";
 import type { Omplacerad } from "./spel";
 
 /** Nyckeln är från 7.6: båten i den som spelade före H2 syns också i den nya menyn. */
@@ -69,12 +70,6 @@ export function sparaOmplacerad(f: Forvaring, adress: string | null, o: Omplacer
 export function omplacerad(f: Forvaring, adress: string | null, nu = Date.now() / 1000, nyckel = OMPLACERAD_NYCKEL): Omplacerad | null {
   const o = adress ? alla(f, nyckel)[adress] as Omplacerad | undefined : undefined;
   return o && typeof o.omrade === "string" && typeof o.till === "number" && nu < o.till ? o : null;
-}
-
-function klockan(till: number): string {
-  const t = new Date(Math.ceil(till / 60) * 60_000);
-  const tva = (n: number) => String(n).padStart(2, "0");
-  return `${tva(t.getHours())}.${tva(t.getMinutes())}`;
 }
 
 /** Menyns besked, med klockslaget i spelarens egen tid. */

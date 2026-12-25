@@ -143,8 +143,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 ## Beslut som väntar på kaptenen
 
 - **Omplaceringen** (A4, 2026-12-22, `docs/SERVER.md` § 3; ja från två nätadresser är beslutat och byggt samma dag): (1) den som begärt
-  räknas som ett ja, för med tre kaptener går det annars aldrig; (2) orden `staben ja` och `staben nej` i
-  stället för `ja` och `nej`; (3) "fullt överallt" är grannområdena, för överfarterna går bara dit (från Karibien bara till
+  räknas som ett ja, för med tre kaptener går det annars aldrig; (2) "fullt överallt" är grannområdena, för överfarterna går bara dit (från Karibien bara till
   Firth of Clyde).
 
 - **Missbruk som gränserna per adress inte stoppar** (A1, 2026-12-20, `docs/SERVER.md` § 3): många adresser (ett
@@ -152,16 +151,12 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   eller ett IPv6-nät /48 själv bara 3 under en vecka, sedan granskningen av A1). Sedan 7.10 blir en båt vars nyckel
   inte kommit tillbaka på ett dygn ledig när havet är fullt; en angripare måste alltså in med varje nyckel varje dygn.
   Resten av vägen är en inloggning (personuppgifter: ett beslut). Takten som en kapten höll i tid 1 för alla är löst i A3 (2026-12-21).
-- **Mot sabotage i spelet** (A3, 2026-12-21, `docs/SERVER.md` § 3): (1) det spelarna ser på ett nytt sätt: «hemkallad
-  till Poljarnyj … tidigast … (UTC)», «spärrad … : två egna båtar sänkta på ett dygn» och «ingen order och ingen tangent
-  på 20 minuter …», i UTC som A2:s spärr: lokal tid i klienten i stället? (2) Takten: när en kapten lyfts till tid 5
-  (eller inte räknas för att han inte gett order) säger inget honom varför havet går fortare än han bett om; en rad i
-  loggen eller i platsraden? (3) En kapten i hytten (starpom har befälet) och inte rör något på 20 min tas
+- **Mot sabotage i spelet** (A3, 2026-12-21, `docs/SERVER.md` § 3): (1) En kapten i hytten (starpom har befälet) och inte rör något på 20 min tas
   också till menyn, och väcks då inte av telefonen; ska den som är i hytten undantas? (Han håller inte takten: han räknas
-  inte efter 5 min utan order.) (4) `hemkallade.json` håller ägarens hela SHA-256 i ett dygn, som områdets sparfil.
+  inte efter 5 min utan order.) (2) `hemkallade.json` håller ägarens hela SHA-256 i ett dygn, som områdets sparfil.
 
 - **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) Det
-  spelarna ser på ett nytt sätt: "spärrad från servern till den … (UTC)" och "servern tog er ur spelet: starpom har
+  spelarna ser på ett nytt sätt: "spärrad från servern till den …" (tiden i spelarens egen klocka sedan UT1) och "servern tog er ur spelet: starpom har
   befälet"; ska skälet visas för den spärrade? (2) `sparka` håller ingen ute (en omladdad sida går in igen): ska den
   ge en kort spärr av sig själv? (3) `deploy/k114-admin` (systemd-run med
   tjänstens dynamiska användare) installerades för hand på servern 2026-12-21: är kommandot provat där?

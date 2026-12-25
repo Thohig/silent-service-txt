@@ -26,7 +26,7 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   den 28 (läget `avtal`, `LAGEN`), eller kriget, som bara spelarna tippar (`tips`: aldrig på ett enda skott), och slutet (`end_at`). Vändpunkten når alla på en gång (`WorldTheatre.urgent`). `World.epoch` är None i scenarierna: allt nytt i
   epoken villkoras med det. Omstarten av ett slutat hav bor i `server/omrade.py` (`Area._ending`, `RESTART_AFTER_S`).
 - **Kamraterna och tiden** (KM1, KM4): `sim/kamrater.py` (stabens nyheter om de andra båtarna, bara det staben kan veta; bara båtnamnen) och
-  `sim/taktfragan.py` (`Room.tempo`: varför havet går långsammare, och frågan om fortare tid; orden når rummet, aldrig båten).
+  `sim/taktfragan.py` (`Room.tempo`: varför havet går långsammare eller fortare än kaptenen valt, och frågan om fortare tid; orden når rummet, aldrig båten).
 - **Slutet** (SF1): `sim/facit.py` (sanning) antecknar vem som fann, sköt på och träffade varje båt (`note`, `found`, i `World.mission["facit"]`) och skriver
   slutrapportens `summary["facit"]` (`build`, bara i `Game._end`; `Knowledge` når det aldrig). Aldrig id:n, bäringar eller var någon annan är nu. Nytt
   vapen, ny sensor eller nytt utfall: anteckna där det händer och ge det ord i `facit.py`. Klienten: `vyer/slutet.ts`. En ny båt efter slutet: `server/nybat.py`.

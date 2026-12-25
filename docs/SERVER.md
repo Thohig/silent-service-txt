@@ -575,13 +575,18 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   nyckeln ett dygn i spärrlistan (A2; `sparr` med `auto` i loggen; en längre spärr som administratören redan satt står kvar), och den spärrade ser skälet: «spärrad från servern
   till … (UTC): två egna båtar sänkta på ett dygn» (skälet bara när servern själv spärrat). Klienten visar beskedet i
   menyn och försöker inte igen. Den som är kvar i området när han kallas hem ser slutet som förut.
+- **Tiden i spelarens egen klocka** (UT1, 2026-12-25): nejet till den som väntar eller är spärrad har `kod` (`hemkallad`, `sparrad`),
+  `till` (unix-tid) och `mall` (texten med `{tid}`) bredvid `error` (`server/app.py`, `Until`). Klienten skriver tidpunkten i webbläsarens
+  tid, uppåt till hel minut (`web/client/src/besked.ts`), och känner igen koden, inte bara textens början. En äldre sida visar `error`,
+  i UTC som förut, och mot en äldre server visar den nya sidan samma text.
 - **Takten** (`sim/net.py`, `Room.scale`, i rummets verkliga tid `Room.real_s`): en kapten som inte gett någon order på
   5 min (`IDLE_SCALE_S`; `fel` och närvaron räknas inte) räknas inte när havets takt bestäms; har ingen gett en order
   räknas alla, som förut; ett larm som sänker båtens takt räknas som en order. Och ingen enskild håller havet under tid
   5 (`HOLD_FLOOR`) i mer än 10 min (`HOLD_MAX_S`) när de andra kaptenerna vill högre (alla anslutna i havet, också de
   som inte gett en order på 5 min: den som bett om tid 10 och sedan väntar räknas mot den som håller havet): sedan räknas han som tid 5 (`Seat.lifted`, raden `lyft` i rummets journal) tills han
   själv vill 5 eller mer eller ingen annan vill högre. Hans båt går då i havets takt; ett larm i hans båt sänker den
-  inte längre under 5. Två kaptener tillsammans kan hålla havet, och den som är ensam i havet styr takten som förut.
+  inte längre under 5. Klienten säger varför på raden om takten (UT1, `sim/taktfragan.py` `Tempo.faster`, `s.takt.fortare`: `lyft` eller
+  `tyst`), så länge havet går fortare än han valt och utan att nämna någon annan. Två kaptener tillsammans kan hålla havet, och den som är ensam i havet styr takten som förut.
 - **Borta i 20 minuter** (`server/omrade.py`, `Area._idle`, `IDLE_LEAVE_S`): en kapten som inte rört något på 20 min i
   verklig tid (ingen order, inget `fel` och ingen närvaro: klienten skickar `{"op": "narvaro"}` när kaptenen rör en
   tangent eller musen, högst en gång i minuten och bara i världen; lobbyn tar den ur samma hink som orderna och

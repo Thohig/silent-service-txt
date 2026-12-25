@@ -1,4 +1,5 @@
-// Tiden i ett delat hav (KM4, sim/taktfragan.py): en rad som säger varför havet går långsammare än kaptenen valt och för vem, knappen
+// Tiden i ett delat hav (KM4, sim/taktfragan.py): en rad som säger varför havet går långsammare än kaptenen valt och för vem, eller varför
+// det går fortare (utan att peka ut någon), knappen
 // att be om fortare tid, och frågan när någon annan ber om det. Bara båtens namn, aldrig var den är.
 import { el, medNamn } from "../dom";
 import type { Lage, Taktlage } from "../spel";
@@ -15,6 +16,15 @@ export function skal(t: Taktlage | undefined, takt: number): string | null {
     case "vald": return `${och(b)} går i ${takt}×. Då gör havet det också.`;
     case "delat": return `Ni är flera i havet. Tiden går högst i ${takt}×.`;
     case "framst": return `Ni ligger främst i världen. Tiden går högst i ${takt}×.`;
+    default: return null;
+  }
+}
+
+/** Varför havet går fortare än kaptenen valt (sim/net.py HOLD_FLOOR, HOLD_MAX_S, IDLE_SCALE_S), eller null. */
+export function fortare(t: Taktlage | undefined, takt: number): string | null {
+  switch (t?.fortare) {
+    case "lyft": return `En kapten får hålla tiden under 5× i högst tio minuter när de andra vill gå fortare. Tiden går i ${takt}×.`;
+    case "tyst": return `Ni har inte gett någon order på fem minuter, så er takt räknas inte. Tiden går i ${takt}×. Ge en order, så räknas den igen.`;
     default: return null;
   }
 }
@@ -61,7 +71,7 @@ export class Taktrad {
     if (t?.fraga) {
       delar.push(el("span", "taktfraga", ...medNamn(taktfraga(t.fraga))), knapp("Ja", TID_JA, "ja"), knapp("Nej", TID_NEJ));
     } else {
-      const s = skal(t, l.room_scale), v = svar(t);
+      const s = skal(t, l.room_scale) ?? fortare(t, l.room_scale), v = svar(t);
       if (s) delar.push(el("span", "taktskal", ...medNamn(s)));
       if (v && !(s && t?.svar?.lage === "ja")) delar.push(el("span", "taktsvar", ...medNamn(v)));
       if (!v && t?.fragbar) delar.push(knapp("Be om fortare tid", BE_OM_TID));
