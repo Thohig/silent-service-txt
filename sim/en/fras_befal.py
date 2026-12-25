@@ -577,6 +577,12 @@ HUNTERS = {
         f"We haven't heard our shadow for {d['minutes']} minutes." if d["heard"] else
         f"We've been creeping for {d['minutes']} minutes and listening astern without hearing anyone.")
     + " In my judgment we're clear. The task is done.",
+    "off.tail_destroyer": lambda d: f"Captain, officer of the watch. Destroyer {d['designation']} "
+    + (f"is pinging hard, probably within {d['within']} miles" if d.get("range") is None else
+       f"is heading for us, about {nm(d['range'])} miles off ({quality(d['sol'])} solution)")
+    + f". We're staying above the layer for the sake of the task: at {d['now']} meters the submarine astern hears us worst, but the "
+    f"destroyer's sonar reaches us here. Depth {d['depth']} is below the layer. There the destroyer has a harder time reaching us, but the "
+    "submarine hears us better, and we may find it harder to shake off.",
     "off.suggest.duel_go": lambda d: f"Captain, officer of the watch. The {'rendezvous' if d['exercise'] else 'square'} in the order "
     f"lies {nm(d['range'])} miles off on {fmt_course(d['course'])}. Recommend we go there and leave the rest be"
     + (f", {d['speed']} knots on the turbine." if d.get("speed") else "."),

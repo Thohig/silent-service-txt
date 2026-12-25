@@ -937,6 +937,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     jagade, och girat minst 45° sedan ordern. Staben går efter det beskedet (`mission["shaken"]`) och räknar inget själv; missat efter 3 h.
     I krig anfaller den om den har oss 40–50 min efter att ordern nått båten (eller efter krigsutbrottet), i fred och kris aldrig.
     Medan ordern gäller väntar ingen en lägesrapport.
+    Närmar sig en jagare medan vi ligger över skiktet (plottet säger att den är på väg mot oss, eller pingarna är så starka att den troligen är inom 5 sjömil) säger
+    vakthavande det en gång per jagare, med priset för att gå ned: under skiktet når den oss sämre, men ubåten akterut hör oss bättre. Han föreslår inget.
   - *Duellen* (`duell`; fred, kris och krig, aldrig som första order: den som just gått in ska hinna orientera sig): en amerikansk atomubåt vaktar en ruta på ± 2 nm (scenariots är ± 4: den hörs på ~1,5). Vakthavande
     föreslår vägen dit, sökben runt platsen på smygmotorn under skiktet, och kursen till en ubåt vi tappat; radion föreslår rapporten, också på en
     dålig lösning om läget är känt på 2 nm, och på ett fynd som är högst 2 h gammalt. Klart (`rapporterad`) när rapporten bär en ubåt klassad "atomdriven", inte sovjetisk,

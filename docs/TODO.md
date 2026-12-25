@@ -87,7 +87,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
     plottets lösning är ny och åldras, och rapporten väntar bara 3 min efter jakt och radar (`SIGN_REPORT_S`). Rådet säger själv vad det bryter. Ett kaptensbeslut.
   - `radio.suggest.leave` och fem minuter senare upp för nästa fyr (fyrarna frö 22); `radio.clear` "inga hot nära längre" en halv minut efter nära pingar (linjen frö 11);
     `trim.heave` mot djup 25 medan radion sänder (duellen frö 6). Radions och trimmens filer.
-  - Svansen: på 50 m mitt i det uppdraget föreslår ingen skiktet när en jagare närmar sig (`_layer_unwanted`, frö 7). Med avsikt, men ingen säger att det är så.
   - Fler frön (21–28, alla fyra haven, 384 spel): 71 larm före rättelserna och 56 efter, mest i isen, och de flesta fanns redan före. Flytkabelns 40 m och en halv till två minuter
     senare vägen ned till 60 m för nästa post eller råk (nord3 fred och kris ja 28, sänder 25, slump 27; `nav.vak.search` är rättad, och `task_dive` ber inte om 60 m när vi redan
     är på väg djupare; kvar är `lead` och `task_dive` från kabelns djup). Kölarna tar oss

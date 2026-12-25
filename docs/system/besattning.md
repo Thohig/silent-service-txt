@@ -655,7 +655,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   - *Ärendet uppe* (`SonarRoom.mast_errand`): medan fixen, titten eller sambandet pågår är en ny kontakt inget skäl att gå ned, och botten
     föreslås inte. Stabens svar håller oss uppe (`RadioStation.concerns`, "answer").
   - *Duellen och Svansen:* sökbenen väntar på sambandet, fixen och plottets ben (10 min); ubåten som ska rapporteras är inget hot för
-    radion förrän den är rapporterad (`_sought`); under Svansen föreslår sonar inte skiktet om vi inte är jagade (`_layer_unwanted`).
+    radion förrän den är rapporterad (`_sought`); under Svansen föreslår sonar inte skiktet om vi inte är jagade (`_layer_unwanted`), men vakthavande säger en gång per
+    jagare att den är på väg, varför vi ligger kvar på 50 m och vad det kostar att gå ned (`off.tail_destroyer`, `TailMixin._tail_destroyer`, UT10; bara i världen, inget förslag).
   - *(d) Säg varför:* bryts ett följt råd bär rapporten `data["change"]`, och `phrases.render` lägger till vad som avbryts och skälet.
   - *Ett råd som väntar* förbrukar ingen cooldown (`Station.waits` säger varför), inte heller ett som släpps i kön för att ett annat
     gick före (`Station.put_back`). De flesta prövas ändå varje sekund; de som bara ges en gång prövas igen med `Station.later`.

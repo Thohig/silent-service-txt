@@ -13,13 +13,16 @@ from sim.epok import CRISIS, PEACE, WAR
 from sim.events import TasksOrdered
 from sim.game import Game
 from sim.geo import distance
+from sim.knowledge import ContactTrack
 from sim.norska import DUEL_MAX_S, EXERCISE_MAX_S, RIVAL_AWAY_S, TAIL_ATTACK_MIN, TAIL_EVERY_S, TAIL_MAX_S
 from sim.ownship import boat_name
 from sim.reports import Quality
 from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
+from sim.stations.sonar_room import SonarRoom
 from sim.stations.tail import FREE_S
 from sim.theatre import PREP_S, STEP_S
+from sim.tma import Solution
 from sim.uppdrag import TaskReply
 
 PHASES = [PEACE, CRISIS, WAR]
@@ -164,6 +167,60 @@ def test_the_crew_decides_when_we_are_free_and_the_staff_agrees():
     assert k.order_tasks == {"patrull"} and w.mission["shaken"][-1]["boat"] == g.boat.id
     _judge(th, w, g)
     assert _result(th, g) == "undkom" and out is not None
+
+
+def test_a_destroyer_on_its_way_while_the_tail_keeps_us_above_the_layer_is_said_once(monkeypatch):
+    """UT10 punkt 4: sonar föreslår inte skiktet under uppdraget, och ingen sa varför. En gång per jagare, med priset, och inget förslag."""
+    sea, games, th, t = _tail(WAR)
+    w, g = sea.world, games[0]
+    _tell(th, w, g, t)
+    off, sonar, said = g.station(OfficerStation), g.station(SonarRoom), []
+    monkeypatch.setattr(off, "say", lambda type_, data=None, **kw: said.append((type_, data)))
+    monkeypatch.setattr(off, "suggest", lambda key, type_, data=None, **kw: said.append((type_, data)) or True)
+    monkeypatch.setattr(sonar, "layer_depth", lambda: 80.0)
+    monkeypatch.setattr(sonar, "_below_layer", lambda layer: 120.0)
+    k, st = g.knowledge, g.boat.state
+    st.depth = st.ordered_depth = 50.0
+    x, y = g.own_position_estimate()
+
+    def ship(name, label="jagare", nm=4.0, course=180.0):
+        tr = ContactTrack(designation=name, first_t=g.now, classification=label, class_quality=Quality.SAKER)
+        tr.solution = Solution(t=g.now, t_ref=g.now, state=(x, y + nm, 0.0, -20.0 if course == 180.0 else 20.0), x=x, y=y + nm, course=course,
+                               speed=20.0, range_nm=nm, bearing=0.0, range_sigma=0.3, course_sigma=5.0, speed_sigma=1.0, quality=Quality.GOD,
+                               n_obs=50, span_s=600, own_maneuvered=True, rms_residual=0.5)
+        k.tracks[name] = tr
+
+    def words():
+        off._tail_watch()
+        out = [d for type_, d in said if type_ == "off.tail_destroyer"]
+        said.clear()
+        return out
+
+    ship("S-7", course=0.0)
+    assert not words()                          # på väg bort
+    ship("S-7")
+    (d,) = words()
+    assert d["designation"] == "S-7" and d["depth"] == 120 and d["now"] == 50 and abs(d["range"] - 4.0) < 0.3 and d["sol"] == Quality.GOD
+    assert not words()
+    ship("S-8", "handelsfartyg")
+    assert not words()
+    ship("S-9")
+    st.ordered_depth = st.depth = 120.0         # vi är redan under
+    assert not words()
+    st.ordered_depth = st.depth = 50.0
+    k.hunt_t = g.now                            # de har oss: jaktens råd
+    assert not words()
+    k.hunt_t = -10**9
+    assert [d["designation"] for d in words()] == ["S-9"]
+    k.tracks.pop("S-9")
+    ship("S-10", nm=30.0)                       # långt bort enligt plottet, men pingarna är starka
+    monkeypatch.setattr(sonar, "pingers_within", lambda nm, s: ["S-10"])
+    assert [d["range"] for d in words()] == [None] and not words()
+    k.tracks.pop("S-10")
+    ship("S-11")
+    w.epoch, epoch = None, w.epoch
+    assert not words()                          # i scenarierna är det som förut
+    w.epoch = epoch
 
 
 def test_the_surface_does_not_end_the_tail_but_time_does():
@@ -532,6 +589,8 @@ CASES = [
     ("off.suggest.duel_chase", {"exercise": False, "designation": "S-5", "solution": False, "course": 193}),
     *(("off.task_time_out", {"task": t}) for t in (TAIL, DUEL, EXERCISE)),
     ("off.tail_free", {"minutes": 21, "heard": True}), ("off.tail_free", {"minutes": 21, "heard": False}),
+    ("off.tail_destroyer", {"designation": "S-7", "range": 4.2, "sol": 1, "within": 5, "now": 50, "depth": 120}),
+    ("off.tail_destroyer", {"designation": "S-7", "range": None, "sol": None, "within": 5, "now": 50, "depth": 120}),
 ]
 
 
