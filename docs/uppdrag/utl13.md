@@ -65,3 +65,16 @@ Kaptenens ord: "krig bör också utlösas av icke-spelarstyrda händelser ofta, 
 - **Kanter:** utbrottet när ett hav ligger efter eller är stängt, när en båt är på väg mellan två hav, i passen, mitt i övningsduellen, ett gemensamt uppdrag eller vilan, samma
   minut som spelarna tippar läget, och strax före överenskommelsen.
 - **Mät** 1 000 världar utan spel (andelen krig och dagen), och ett par genomspelningar över utbrottet i alla fyra haven: vad kaptenen hör, i vilken ordning och hur sent.
+
+## UT8. Tre frågor ur molnets SM4 (kaptenen: ja till alla tre, 2026-12-25)
+Var del står för sig. Klarar en del inte sitt krav lämnas den som den är, och siffrorna redovisas för kaptenen.
+1. **Radion i råken** (Barents, packisen): radion säger "djup 100" och vill fem minuter senare stoppa i samma råk. Förslaget ska titta på klockan: är det mindre än 15 min till
+   nästa sambandstid föreslår radion att vi stannar i öppningen, annars att vi går ned. Faror går före som i dag (rådens ordning). En fast väntan på tio minuter är prövad och
+   ska inte in: vändorna 27 ⇒ 11, men missade sambandstider 38 ⇒ 54. **Krav:** färre vändor på samma 72 spel, inte fler missade sambandstider än 38, inte fler förlorade.
+2. **Inträdet i Clyde i krig:** gränsen 5 nm (`start_clear_nm`) ska alltid hålla. I hav som gått några timmar med flera båtar blir det i dag ibland mindre (närmast 3,5 nm).
+   Finns ingen plats som uppfyller kravet flyttas inträdet eller patrullbåten, aldrig inom synhåll för en annan spelare och aldrig så att någon märker flytten. Gränsen höjs inte.
+   **Krav:** 0 inträden under 5 nm av minst 180 i begagnade hav, och de andra haven oförändrade.
+3. **Sambandet i duellen:** har plottet snart målet föreslår besättningen att det vanliga sambandet väntar, högst 15 min, och säger varför. Kaptenen kan alltid gå upp ändå. Staben
+   ska inte anmärka på ett samband som väntat av det skälet och sedan hållits. **Krav:** fler rapporterade än 40 av 87 när sambandet kommer först, inte fler förlorade; missade
+   sambandstider redovisas.
+Del 1 och 3 rör radion och råden och byggs när molnets råd är inne i samlingsgrenen. Del 2 kan byggas genast.
