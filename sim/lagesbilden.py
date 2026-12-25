@@ -35,6 +35,8 @@ NEAR_NM = 15.0                  # så nära varandra är två rapporter om samma
 TOGETHER_S = 4 * 3600           # … och så nära i tiden
 AGAIN_S = 3600                  # utan något nytt sägs samma område högst så ofta
 RADIUS_NM = (2.0, 20.0)         # områdets storlek på kortet
+ONE = {"konvoj": "en konvoj", "jagare": "en jagare", "tankfartyg": "ett tankfartyg",
+       "transportfartyg": "ett transportfartyg"}       # … så som de står i telegrammet
 NAMED = {"ubåt": "en ubåt", "patrullbåt": "en patrullbåt"}      # en ensam "UBÅT" kunde vara vilken båt som helst
 COUNT = {2: "TVÅ", 3: "TRE", 4: "FYRA", 5: "FEM", 6: "SEX", 7: "SJU", 8: "ÅTTA"}
 
@@ -66,6 +68,7 @@ class PictureNews:
 
 
 def _words(words: tuple[str, ...]) -> str:
+    words = tuple(ONE.get(w, w) for w in words)
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} OCH {words[-1]}"
 
 

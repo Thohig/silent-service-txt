@@ -73,6 +73,7 @@ ALL_S = 100 * 60            # så länge pågår genomgången som mest
 RESUME_S = 20 * 60          # ordern är så ny: ta upp genomgången, inget nytt fartyg
 MASTS_S = 10 * 60           # masterna uppe längre än så: värt att säga
 SLOW_MIN = 40
+KEPT_S = 30 * 60            # ett tappat fartyg: så gammal lösning är ännu något för staben (`svaret.CONTACT_MAX_S`)
 # larm som hör till uppdraget: telegrammet, kontakten vi väntar på, isen som driver in medan vi letar råk, och sjön på periskopdjup
 NO_DANGER = ("radio.message", "sonar.new_contact", "nav.suggest.ice_closing", "ice.bump", "trim.heave",
              # … och grundet framför oss: navigatörens djup eller gir är svaret. Så länge det väntar tiger starpom (`_warned`)
@@ -177,7 +178,7 @@ class FirstMissionOfficer(Station):
     def overview_items(self) -> list:
         if self.step is None:
             return []
-        return [Line("UPPDRAG", "Första uppdraget", f"{NAMES[self.steps[self.step]]}, {self.step + 1} av {len(self.steps)}", "info")]
+        return [Line("UPPDRAG", "Genomgång", f"{NAMES[self.steps[self.step]]}, {self.step + 1} av {len(self.steps)}", "info")]
 
     def concerns(self) -> list[Concern]:
         """En sak i taget: de andras råd om att veta mer och om rutinen väntar medan starpom går igenom uppdraget."""
@@ -191,6 +192,10 @@ class FirstMissionOfficer(Station):
             return None
         d = self._find()
         return (d, k.tracks[d].solution.quality) if d is not None and contacts_of(k, d) else None
+
+    def _gone(self, tr) -> bool:
+        """Hörs fartyget inte längre, och är lösningen för gammal för en rapport?"""
+        return not tr.held and (tr.solution is None or self.now - tr.solution.t > KEPT_S)
 
     def _sent(self) -> bool:
         """Har vi sedan ordern sänt en rapport om ett fartyg (under isen: om isen)?"""
@@ -449,8 +454,8 @@ class FirstMissionOfficer(Station):
             return "fart"
         if self.leg_t is None:
             return "ben"
-        if self.photo is None or self.photo < Quality.GOD:
-            pic = self.game.knowledge.periscope
+        pic = self.game.knowledge.periscope
+        if self.photo is not None and self.photo < Quality.GOD or self.photo is None and pic is not None and not pic.day:
             return "bild" if pic is None or pic.day else "natt"
         return "master" if self.masts_s > MASTS_S else "tid" if minutes > SLOW_MIN else "själv"
 
@@ -466,10 +471,11 @@ class FirstMissionOfficer(Station):
         return bearing_to(*self.game.own_position_estimate(), *wp.at(self.now)) if wp is not None else None
 
     def _find(self) -> str | None:
-        """Kontakten som ligger åt det håll staben sagt: den vi följer redan, annars den som passar bäst."""
+        """Kontakten som ligger åt det håll staben sagt: den vi följer redan, annars den som passar bäst. Utan genomgången glöms den
+        som är borta sedan länge: ett annat spår åt samma håll kan vara den."""
         k, b = self.game.knowledge, self._place_bearing()
         tr = k.tracks.get(self.target) if self.target is not None else None
-        if tr is not None and tr.sunk_t is None and not tr.warship:
+        if tr is not None and tr.sunk_t is None and not tr.warship and (self.step is not None or not self._gone(tr)):
             return self.target
         best = None
         for tr in k.tracks.values():
@@ -545,6 +551,11 @@ class FirstMissionOfficer(Station):
         if pic is None or pic.t < self.step_t:
             return None
         return next((o.range_nm for o in pic.ships() if o.designation == self.target), None)
+
+    def _looked(self) -> bool:
+        """Såg vi fartyget den senaste titten, i det här steget eller det förra? Då är det bara plottet som inte är klart."""
+        pic = self.game.knowledge.periscope
+        return pic is not None and pic.t >= self.begun_t and any(o.designation == self.target for o in pic.ships())
 
     def _camera(self, r: float) -> bool:
         return r <= PHOTO_NM[self.game.knowledge.periscope.day]
@@ -642,7 +653,7 @@ class FirstMissionOfficer(Station):
             if name == "rapport" and self.now - self.asked_t >= LOOK_S:
                 self._stop("first.lost")        # vi vet inte var det är
             return None
-        return "titt", f"periskop {self.target}", {**d, "again": self.looks > 0}
+        return "titt", f"periskop {self.target}", {**d, "again": self.looks > 0, **({"seen": True} if self.looks > 0 and self._looked() else {})}
 
     def _ask(self, part: str, order: str | None, data: dict) -> None:
         """Säg det, en gång, och igen när det dröjer eller ordern blivit en annan."""
@@ -695,7 +706,8 @@ PART_PHRASES = {
         "Vi rättar kursen så att vi möts." if d.get("again") else "Nu vet vi nog för att gå och möta den. Vi siktar framför den, inte på den.")),
     "upp": lambda d: "Upp till periskopdjup igen: antennen måste över ytan för att staben ska höra oss." if d.get("send") else
     "Nära nog. Vi går upp och tittar. Däruppe kan andra se oss också, så vi stannar inte längre än vi måste.",
-    "titt": lambda d: f"Vi såg den inte. En titt till mot {_about(d)}." if d.get("again") else
+    "titt": lambda d: f"Vi såg den. En titt till mot {_about(d)}, så kan plottet räkna ut kursen." if d.get("seen") else
+    f"Vi såg den inte. En titt till mot {_about(d)}." if d.get("again") else
     f"Periskopet upp mot {_about(d)}. En kort titt räcker, och den ger avståndet säkrare än sonar.",
     "foto": lambda d: f"Där är den, cirka {nm(d['range'])} sjömil bort. En bild visar vad det är.",
     "sänd": lambda d: "Nu vet vi det staben frågade om. Rapporten är kort, för sändaren går att pejla.",

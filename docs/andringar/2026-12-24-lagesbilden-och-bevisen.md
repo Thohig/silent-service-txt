@@ -2,7 +2,8 @@
 
 - **Lägesbilden (RA3):** har minst två båtar rapporterat ur samma område inom fyra timmar får alla i havet en sammanfattning från staben vid nästa
   sambandstillfälle, och området ritas på sjökortet: en ring med vad och när, som bleknar i tre steg och är borta efter fyra timmar. Den ersätter de
-  enskilda rapporterna. Staben säger hur många båtar, aldrig vilka eller var de är. Dator och telefon.
+  enskilda rapporterna. Telegrammet säger hur många båtar, aldrig vilka eller var de är; kortet
+  märker de rapporter vars båt kaptenen redan hört om med dess namn. Dator och telefon.
 - **Bilder och bevis (RA4):** ett foto av en ankarplats eller ett fraktfartyg lugnar krisen lite, ett band med en Polarisbåt skärper den. Det följer med nästa
   rapport, och staben svarar. Pekar flera åt samma håll samma dag hörs det på Radio Moskva, med inslag som redan fanns. Kriget tippas bara av
   skotten: bilderna kan skjuta upp det, högst ett skott per dygn, aldrig orsaka det.

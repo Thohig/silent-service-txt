@@ -139,3 +139,24 @@ test("kontakterna rullar i hela rader, och knapparna som fällts ut stannar när
   await expect(knapp).toBeInViewport({ ratio: 0.9 });
   expect(fel).toEqual([]);
 });
+
+test("klassningen ligger aldrig på vattenfallets spår, också i ett lågt fönster", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const { stega } = await konvojen(page);
+  await stega(60);
+  const fall = page.locator(".oversikt [data-panel=VATTENFALL]");
+  await expect(fall.locator("td.klass").first()).toBeVisible();
+  for (const [width, height, syns] of [[1024, 768, true], [1024, 700, false], [1024, 640, false], [1280, 640, false], [1280, 720, true]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    // en ensam kontakt med lång klassning: är de flera tar vattenfallet själv bort raderna när de inte ryms
+    const m = await fall.evaluate((e) => {
+      const b = (x: Element) => x.getBoundingClientRect();
+      e.querySelector(".sonarrader")!.innerHTML = `<tr><td class="namn">S-1</td><td class="klass">ytfartyg, en skruv, trolig jagare av en okänd klass, amerikansk, i en grupp på tre fartyg (god)</td></tr>`;
+      const rad = b(e.querySelector("td.klass")!);
+      return { spar: b(e.querySelector(".sonarskarm svg")!).bottom, rad: rad.height ? rad.top : null };
+    });
+    expect(m.rad !== null, `raden vid ${width}×${height}`).toBe(syns);
+    if (m.rad !== null) expect(m.spar, `${width}×${height}`).toBeLessThanOrEqual(m.rad + 1);
+  }
+});

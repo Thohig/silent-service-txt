@@ -25,6 +25,28 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `sim/moteskurs.py` (`rendezvous`, `within`; `meeting` och `passing` flyttade dit från `freighter.py`), `navigation/steering.py` (`_steer_to`,
   `course_to`, `_meet_again`, `_room_h`, `_to_meeting`), `Game.rest_of_line`, `directives.py`, `botkapten/uppdrag.py`. Tester: `test_moteskurs.py`, `test_hytten.py`, `test_svaret.py`.
 
+<!-- 2026-12-25-slutgranskningen-utlaggning-10.md -->
+## 2026-12-25 – Slutgranskningen av utläggning 10: sjutton små fynd
+
+- **Första uppdraget:** ett fartyg som är tappat sedan över en halvtimme är inget att rapportera. Gick kaptenen till hytten mitt i genomgången sade radion i
+  timmar att plottet hade en lösning på det, och starpom låg kvar på periskopdjup för en rapport han inte får sända. Starpom säger "Vi såg den. En titt
+  till …" när periskopet såg fartyget, förut "Vi såg den inte". Rådet om en bättre bild ges bara när en bild tagits. Raden i översikten heter
+  "Genomgång" och ryms på en rad.
+- **Stabens följdfråga:** besvaras den med samma fartyg under en annan beteckning får radion ombord veta det med stabens svar. Förut sade radion efter en timme
+  "Staben räknar inte med den längre" om ett svar staben tagit emot.
+- **Isen:** hinner nyisen bli för tjock medan båten trycker på säger maskin att den inte gav vika. Förut avbröts uppstigningen utan ett ord.
+- **Plottet** föreslår inga nya ben när båten ligger på botten eller är på väg dit.
+- **Kennedys tal:** i ett hav där krisen kom klockan 19.00 UTC (före den här utläggningen) sägs inget klockslag, i stället för ett som är fyra timmar för tidigt.
+- **Navigatören:** "som nu ligger i bäring 068" (förut "som går i bäring", som lät som målets kurs), och när vi inte hinner fram säger förslaget att
+  kursen är till för att inte komma längre ifrån än vi måste.
+- **Lägesbilden:** telegrammet säger "en jagare", "en konvoj" och "ett tankfartyg", så att engelskan får sin artikel.
+- **Översikten i låga fönster:** sonars klassning låg ovanpå vattenfallets spår. Den kortas till en rad, och i de lägsta fönstren utgår den (den står
+  hos kontakten).
+- **Inte ändrat**, i `docs/TODO.md`: starpom som går upp för en rapport han inte får sända (kaptenens beslut), sambandsraderna efter vilan, kursen på
+  botten, lutningen i instrumentbandet och namnen i sjökortets kant.
+- **Var:** `first_mission.py`, `svaret.py`, `ice.py`, `plot.py`, `epok.py` (`Epoch.speech_t`), `radio/president.py`, `navigation/phrases.py`,
+  `lagesbilden.py`, `stil.css`. Varje rättelse har ett prov som föll på den gamla koden, i samma delars testfiler och `e2e/oversikt.spec.ts`.
+
 <!-- 2026-12-24-avbrotten.md -->
 ## 2026-12-24 – Avbrotten där något hänt under tiden: resan mellan haven, och världen som börjat om
 
@@ -293,7 +315,8 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 - **Lägesbilden (RA3):** har minst två båtar rapporterat ur samma område inom fyra timmar får alla i havet en sammanfattning från staben vid nästa
   sambandstillfälle, och området ritas på sjökortet: en ring med vad och när, som bleknar i tre steg och är borta efter fyra timmar. Den ersätter de
-  enskilda rapporterna. Staben säger hur många båtar, aldrig vilka eller var de är. Dator och telefon.
+  enskilda rapporterna. Telegrammet säger hur många båtar, aldrig vilka eller var de är; kortet
+  märker de rapporter vars båt kaptenen redan hört om med dess namn. Dator och telefon.
 - **Bilder och bevis (RA4):** ett foto av en ankarplats eller ett fraktfartyg lugnar krisen lite, ett band med en Polarisbåt skärper den. Det följer med nästa
   rapport, och staben svarar. Pekar flera åt samma håll samma dag hörs det på Radio Moskva, med inslag som redan fanns. Kriget tippas bara av
   skotten: bilderna kan skjuta upp det, högst ett skott per dygn, aldrig orsaka det.

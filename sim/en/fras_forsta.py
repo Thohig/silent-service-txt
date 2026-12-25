@@ -25,7 +25,8 @@ PART = {
         "Now we know enough to go and meet it. We aim ahead of it, not at it."),
     "upp": lambda d: "Up to periscope depth again: the antenna has to be above the surface for the staff to hear us." if d.get("send") else
     "Close enough. We go up and look. Up there others can see us too, so we stay no longer than we must.",
-    "titt": lambda d: f"We didn't see it. One more look at {_about(d)}." if d.get("again") else
+    "titt": lambda d: f"We saw it. One more look at {_about(d)}, and plot can work out the course." if d.get("seen") else
+    f"We didn't see it. One more look at {_about(d)}." if d.get("again") else
     f"Up periscope toward {_about(d)}. A short look is enough, and it gives us a surer range than sonar.",
     "foto": lambda d: f"There it is, about {nm(d['range'])} miles off. A picture shows what it is.",
     "sänd": lambda d: "Now we know what the staff asked about. The report is short, because the transmitter can be located.",

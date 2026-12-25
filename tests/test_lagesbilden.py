@@ -1,6 +1,10 @@
 """Lägesbilden (RA3, `sim/lagesbilden.py`): flera båtars rapporter om samma område blir en sammanfattning på allas sjökort."""
+import itertools
 import json
 import math
+import re
+
+import pytest
 
 from sim import foljder
 from sim.campaign import FRIEND_REPORT_WORDS, FriendReport
@@ -8,7 +12,7 @@ from sim.chart import Mark, Ring
 from sim.dispatch import ReportedContact, SentReport
 from sim.en import tr
 from sim.events import SituationReported
-from sim.lagesbilden import AGAIN_S, FOLLOW_UP, TOGETHER_S, PictureNews
+from sim.lagesbilden import AGAIN_S, FOLLOW_UP, TOGETHER_S, PictureNews, _words
 from sim.lagesomrade import FADE_S, MOST, ORDER, STYLES, SituationArea, label
 from sim.ownship import boat_name
 from sim.reports import Quality
@@ -62,8 +66,15 @@ def test_two_boats_in_the_same_area_become_one_picture_for_everybody():
     assert area.boats == 2 and abs(area.x - 21.5) < 1e-9 and area.what == ("jagare", "transportfartyg")
     assert foljder.taken(w, b.id, 1) == FOLLOW_UP and foljder.taken(w, a.id, 1) != FOLLOW_UP
     text = next(m.text for m in th.pending(w, c) if "LÄGESBILD" in m.text)
-    assert "TVÅ BÅTAR HAR RAPPORTERAT JAGARE OCH TRANSPORTFARTYG I SAMMA OMRÅDE" in text
+    assert "TVÅ BÅTAR HAR RAPPORTERAT EN JAGARE OCH ETT TRANSPORTFARTYG I SAMMA OMRÅDE" in text
     assert not any(boat_name(x.id) in text for x in (a, b))
+
+
+@pytest.mark.parametrize("what", [c for n in range(1, len(ORDER) + 1) for c in itertools.combinations(ORDER, n)])
+def test_the_telegram_has_its_articles_in_english(what):
+    text = tr(f"TVÅ BÅTAR HAR RAPPORTERAT {_words(what).upper()} I SAMMA OMRÅDE, SENAST KL 20.11.")
+    said = text.removeprefix("TWO BOATS HAVE REPORTED ").removesuffix(" IN THE SAME AREA, LAST AT 20.11.")
+    assert all(re.fullmatch("AN? [A-Z ]+", w) for w in re.split(", | AND ", said)), text
 
 
 def test_one_boat_or_two_places_or_too_long_apart_is_no_picture():

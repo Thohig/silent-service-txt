@@ -82,6 +82,12 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Utreda
 
+- **Kvar från slutgranskningen av utläggning 10** (2026-12-25; finns också i utläggning 9):
+  - **Sambandet efter vilan:** kaptenen som kommer tillbaka får gamla sambandsrader ur kön ("Sambandstillfälle kl 20:08" sagt 22:33), och staben
+    anmärker på lägesrapporten från tiden då båten vilade. Töm raderna när båten väcks (`Sea.wake`), och räkna inte de tiderna som missade.
+  - **Kursen på botten:** navigatören kvitterar en kurs ("Kurs 194 mot fartyget 3") medan båten ligger på botten. Han borde säga att vi ligger still.
+    Plottet föreslår inga ben där längre.
+
 - **Sparandet i flera varv av klockan** (S10, andra delen, inte gjord): `Area.save` körs rakt i områdets klocka, så havet står still medan filen
   kodas. De tappade spårens bäringar gallras nu, men tiden följer ändå med hur mycket som finns i havet. Att koda på flera varv kräver att havet
   står still eller kopieras under tiden (en halv sekund blandad med nästa ger en fil som inte går ihop), och SIGTERM, utloggning och omstart
@@ -128,6 +134,12 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   den rör `sim/`.
 
 ## Beslut som väntar på kaptenen
+
+- **Starpom och en rapport han inte får sända** (slutgranskningen av utläggning 10, 2026-12-25, inte ändrat): har starpom befälet går han upp på
+  periskopdjup när en rapport är färdig, också fem minuter efter en jakt (norska havet i krig, frö 57 båt 1: upp från 220 m, mycket stark radar, ned
+  och upp igen), men sända får bara kaptenen. Välj: (a) som nu; (b) ring kaptenen först och gå upp när han svarat. Och ska starpom gå ned igen när
+  frågan om sändning stått obesvarad en stund, till exempel tio minuter? Båten har legat på 17 m i upp till två timmar. Ett fartyg som är tappat sedan
+  över en halvtimme håller honom inte längre uppe i första uppdraget.
 
 - **Omplaceringen** (A4, 2026-12-22, `docs/SERVER.md` § 3; ja från två nätadresser är beslutat och byggt samma dag): (1) den som begärt
   räknas som ett ja, för med tre kaptener går det annars aldrig; (2) orden `staben ja` och `staben nej` i
@@ -187,6 +199,11 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   ett system (batteriet laddas på snorkeldjup när reaktorn står; hörs och syns), en order.
 
 ## Små brister i bilden
+
+- **Lutningen i instrumentbandet** klipps i breda fönster (1600 och 1920 punkter: "LUTNING 13,2°" utan ordet, "ANGLE 13.2° stern"):
+  `.instrumentband .avlasning` i `stil.css`. Bredare mätare eller kortare ord.
+- **Namnen i sjökortets kant** (det som ligger utanför kortet) skrivs över skalstrecket och rutnätets siffror, och ett långt namn klipps i högerkanten
+  ("submarine (B-105) ±1.7 nm" vid 1024 punkter). Håll dem inom kortet och ifrån skalstrecket.
 
 - **En kapten som nyss försvunnit:** platsraden säger "kaptenen borta, starpom för" också medan havet väntar in honom (`GRACE_S`, två
   minuter) och står still. Den borde säga att vi väntar (`sim/net.py` `SEAT_WORDS`, `ord.json`, engelskan).

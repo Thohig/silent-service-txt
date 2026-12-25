@@ -126,7 +126,7 @@ class FollowWord:
     text: str
     report: FriendReport | None = None
     urgent: bool = True
-    over: bool = False                  # följdfrågan är besvarad av en annan båt
+    over: bool = False                  # följdfrågan är avgjord: radion ombord väntar inte på något mer svar
 
 
 def same(a: Sighting, b: Sighting) -> bool:
@@ -363,7 +363,7 @@ class AnswerMixin:
         what = {"anfall": "ANFALLA DEN", "bevakning": "BEVAKA DESS VÄG"}.get(kind, "FÖLJA DEN")
         head = f"ER RAPPORT NR {report} BEKRÄFTAR {THE[s.what]}." if confirmed else f"ER RAPPORT NR {report} OM {THE[s.what]} ÄR VIKTIG."
         self.assignment(boat).queue.append(
-            FollowWord(f"FRÅN HUVUDSTABEN. {head} {self._coop_name(world, other.id)} HAR FÅTT ORDER ATT {what}. NI FÅR VETA HUR DET GÅR."))
+            FollowWord(f"FRÅN HUVUDSTABEN. {head} {self._coop_name(world, other.id)} HAR FÅTT ORDER ATT {what}. NI FÅR VETA HUR DET GÅR.", over=confirmed))
         return True
 
     def _sent_task(self, world: World, boat: OwnShip, report: int, s: Sighting, kind: str, other: OwnShip,
@@ -588,13 +588,13 @@ class AnswerMixin:
         f.report = r.number
         note(world, boat.id, r.number, "bekräftad")
         a.queue.append(FollowWord(f"FRÅN HUVUDSTABEN. ER RAPPORT NR {r.number} BEKRÄFTAR {the}. " + (
-            f"UPPGIFT {a.n} GÄLLER FÖRST. {the} KAN BLI ER NÄSTA." if a.task is not None else "INGEN BÅT NÅR DIT I TID.")))
+            f"UPPGIFT {a.n} GÄLLER FÖRST. {the} KAN BLI ER NÄSTA." if a.task is not None else "INGEN BÅT NÅR DIT I TID."), over=True))
         return True
 
     def _settle(self, world: World, f: FollowUp, boat: OwnShip, report: int, result: str, text: str) -> None:
         note(world, boat.id, report, result)
         self._close(world, f, result)
-        self.assignment(boat).queue.append(FollowWord(f"FRÅN HUVUDSTABEN. {text}"))
+        self.assignment(boat).queue.append(FollowWord(f"FRÅN HUVUDSTABEN. {text}", over=True))
 
     def _confirmed_task(self, world: World, boat: OwnShip, a: Assignment, report: int | None = None) -> Task | None:
         """Uppgiften som båtens eget svar gav den: målet den bekräftat, om den når det."""
@@ -658,8 +658,8 @@ class AnswerMixin:
         from .uppdrag import FOLLOW, POST, POST_SIGMA_NM
         by, report, what, *_, course, speed, sigma, _ = t.origin
         own = by == boat.id
-        head = f"FRÅN HUVUDSTABEN. UPPGIFT {a.n}. " + ("" if not own else f"ER RAPPORT NR {report} BEKRÄFTAR {THE[what]}. " if any(
-            f.task == t.n and f.confirmed for f in self.followups) else f"ER RAPPORT NR {report} OM {THE[what]} ÄR VIKTIG. ")
+        confirmed = own and any(f.task == t.n and f.confirmed for f in self.followups)
+        head = f"FRÅN HUVUDSTABEN. UPPGIFT {a.n}. " + ("" if not own else f"ER RAPPORT NR {report} BEKRÄFTAR {THE[what]}. " if confirmed else f"ER RAPPORT NR {report} OM {THE[what]} ÄR VIKTIG. ")
         ox, oy, words = self._origin(world, boat, a)
 
         def at(x: float, y: float) -> str:
@@ -670,16 +670,16 @@ class AnswerMixin:
             fire = "FIENDENS ÖRLOGSFARTYG FÅR ANGRIPAS." if self.at_war else "ANFALL FÅR INTE SKE."
             return RadioMessage(head + seen + f"GÅ TILL EN POST PÅ DESS VÄG {at(*t.at)} OCH BEVAKA DEN EN TIMME, SENAST KL "
                                 f"{self._clock(t.t_done)}. LYSSNA EFTER UBÅTEN OCH RAPPORTERA DEN. {fire}",
-                                {"tasks": ("rapport", POST)}, (t.name, *t.at, POST_SIGMA_NM, world.time))
+                                {"tasks": ("rapport", POST)}, (t.name, *t.at, POST_SIGMA_NM, world.time), confirm_over=confirmed)
         x, y = self._origin_seen(t).at(world.time)
         where = f"BERÄKNAT LÄGE KL {clock} {at(x, y)}, KURS CIRKA {c10:03d}, FART {kn} KNOP. "
         seen = "" if own else f"{name} HAR RAPPORTERAT {A[what]}. "
         wp, motion = (t.name, x, y, sigma, world.time), (float(c10), float(kn))
         if t.kind == "anfall":
-            return RadioMessage(head + seen + where + "SÖK UPP MÅLET OCH ANFALL.", {"tasks": TASK_ORDER["anfall"]}, wp, motion)
+            return RadioMessage(head + seen + where + "SÖK UPP MÅLET OCH ANFALL.", {"tasks": TASK_ORDER["anfall"]}, wp, motion, confirm_over=confirmed)
         fire = "MÅLET FÅR ANGRIPAS NÄR RAPPORTEN ÄR SÄND." if self.at_war else "ANFALL FÅR INTE SKE."
         follow = "FÖLJ MÅLET UTAN ATT UPPTÄCKAS OCH RAPPORTERA LÄGE, KURS OCH FART IGEN OM EN HALVTIMME." if own else \
             "FÖLJ MÅLET UTAN ATT UPPTÄCKAS OCH RAPPORTERA LÄGE, KURS OCH FART."
         return RadioMessage(head + seen + where + f"{follow} {fire}",
                             {"tasks": ("rapport", FOLLOW) if t.kind == FOLLOW else TASK_ORDER["spaning"], "report_requested": True}, wp, motion,
-                            again=AGAIN_S if own else 0)
+                            again=AGAIN_S if own else 0, confirm_over=confirmed)

@@ -294,7 +294,7 @@ PHRASES = {
     "radio.moscow": lambda d: f"Captain, radio. Radio Moscow coming in, broadcast number {d['telegram']}.",
     "radio.kennedy": lambda d: "Captain, radio. President Kennedy is addressing the nation, on all their stations. I'm putting him on the "
     "loudspeaker. The text is in the log.",
-    "radio.kennedy.short": lambda d: f"Captain, radio. President Kennedy addressed the nation at {d['clock']}. "
+    "radio.kennedy.short": lambda d: f"Captain, radio. President Kennedy addressed the nation{f" at {d['clock']}" if d.get('clock') else ''}. "
     "The missiles in Cuba have been discovered, the United States is imposing a quarantine on the island, and a nuclear missile launched "
     "from there will be regarded as a Soviet attack. We have the speech on tape in the radio room.",
     "radio.kennedy.again": lambda d: "The tape of Kennedy's speech, on the loudspeaker.",

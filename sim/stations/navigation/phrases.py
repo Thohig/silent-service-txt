@@ -313,7 +313,7 @@ PHRASES = {
     + (f", {d['classification']}" if d.get("classification") else "") + ".",
     "nav.steer": lambda d: f"Kurs {fmt_course(d['course'])} mot {d['name']}, "
     + (f"{nm(d['range'])} sjömil, ± {nm(d['sigma'])}." if "way" not in d else
-       f"som går i bäring {fmt_course(d['bearing'])}, {nm(d['range'])} sjömil, ± {nm(d['sigma'])}. "
+       f"som nu ligger i bäring {fmt_course(d['bearing'])}, {nm(d['range'])} sjömil, ± {nm(d['sigma'])}. "
        + ("Vi ligger stilla. " if d.get("still") else "") + _way(d)),
     "nav.steer.speed": lambda d: f"Kapten, navigatören. Vi håller kurs {fmt_course(d['course'])}, men möter inte {d['name']}. {_way(d)}"
     if d.get("held") else f"Kapten, navigatören. Ny kurs {fmt_course(d['course'])} mot {d['name']}. {_way(d)}",
@@ -323,7 +323,7 @@ PHRASES = {
     f"Föreslår kurs mot {d['name']}"
     + (f", på turbinen i {d['speed']} knop, så är vi där om "
        f"{round(d['range'] / d['speed'] * 60 / 10) * 10} minuter." if d.get("speed") else
-       f", {d['slow']} knop." if d.get("slow") else "."),
+       (f", {d['slow']} knop" if d.get("slow") else "") + (", så kommer vi inte längre ifrån än vi måste." if d.get("way") == AWAY else ".")),
     "nav.steer.none": lambda d: f"Kapten, vi har ingen position för {'den platsen' if d['name'] == UNREADABLE else d['name']}."
     + (f" Vi känner till: {', '.join(d['known'])}." if d["known"] else ""),
     "nav.steer.bank": lambda d: f"Kurs {fmt_course(d['course'])} mot banken, {nm(d['range'])} sjömil "

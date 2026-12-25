@@ -349,5 +349,16 @@ def test_the_words_in_three_languages(way):
         assert "через 0" not in ru and "kvadrat" not in eng
 
 
+def test_what_the_navigator_says_about_a_target_that_draws_away():
+    """"som går i bäring 068" lät som konvojens kurs, och rådet om kursen sade inte vad den är till för när vi ändå inte hinner fram."""
+    d = {"name": "konvoj 1", "course": 68, "bearing": 68.0, "range": 14.2, "sigma": 2.1, "speed": 3.0, "way": AWAY}
+    assert "som nu ligger i bäring 068" in phrases.PHRASES["nav.steer"](d)
+    for slow in ({}, {"slow": 4}):
+        t = {**d, "kn": 3.0, "speed": None, **slow}
+        assert phrases.PHRASES["nav.suggest.task"](t).endswith(", så kommer vi inte längre ifrån än vi måste.")
+        assert en.fraser()["nav.suggest.task"](t).endswith(", so that we fall no farther behind than we must.")
+    assert phrases.PHRASES["nav.suggest.task"]({**d, "kn": 8.0, "speed": None, "way": MEET, "minutes": 30.0}).endswith("kurs mot konvoj 1.")
+
+
 def test_the_medbat_leaves_the_course_to_the_navigator():
     assert not hasattr(Botkapten, "moteskurs")

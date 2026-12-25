@@ -4,6 +4,7 @@ import random
 import numpy as np
 import pytest
 
+from sim import en, phrases
 from sim.environment import ArcticProfile, Environment
 from sim.events import ReportDelivered
 from sim.game import Game
@@ -185,3 +186,31 @@ def test_depth_order_during_an_emergency_blow_is_not_acknowledged():
         g.tick()
     assert any(r.type == "nav.depth.blowing" for r in reports)
     assert not any(r.type == "nav.depth.ack" for r in reports)
+
+
+def test_the_ice_that_does_not_give_way_is_told():
+    """Nyisen hann bli för tjock medan vi tryckte på: uppstigningen avbröts utan ett ord (nord3, frö 55)."""
+    f = _flat(0.9)
+    w = _world(f, depth=14.0)
+    w.own.state.order_depth(0.0)
+    for _ in range(60):
+        w.tick()
+        if w.own.sys.ice_press > 10:
+            break
+    assert w.own.sys.ice_press > 10 and "ice.bump" not in _alerts(w)
+    f.thickness[:] = 1.1
+    _run(w, 3)
+    (d,) = [a[1] for a in w.own.sys.alerts if a[0] == "ice.bump"]
+    assert d["pressed"] and not d["thin"] and w.own.state.ordered_depth > 14
+    assert phrases.PHRASES["ice.bump"](d).startswith("Isen gav inte vika, kapten. Den är för tjock")
+    assert en.fraser()["ice.bump"](d).startswith("The ice didn't give way") and "не поддался" in phrases.RU_PHRASES["ice.bump"](d)
+
+
+def test_a_dive_ordered_while_pressing_is_no_failure():
+    w = _world(_flat(0.9), depth=14.0)
+    w.own.state.order_depth(0.0)
+    _run(w, 30)
+    assert w.own.sys.ice_press > 0
+    w.own.state.order_depth(60.0)
+    _run(w, 5)
+    assert "ice.bump" not in _alerts(w)

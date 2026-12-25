@@ -303,7 +303,7 @@ PHRASES = {
     + (f"{_way({**d, 'speed': d['kn']})} " if "way" in d else "") + f"Recommend course for {tr(d['name'])}"
     + (f", on the turbine at {d['speed']} knots; that puts us there in "
        f"{round(d['range'] / d['speed'] * 60 / 10) * 10} minutes." if d.get("speed") else
-       f", {d['slow']} knots." if d.get("slow") else "."),
+       (f", {d['slow']} knots" if d.get("slow") else "") + (", so that we fall no farther behind than we must." if d.get("way") == AWAY else ".")),
     "nav.suggest.task_dive": lambda d: f"Captain, navigator. According to the staff, {tr(d['name'])} lies {nm(d['range'])} "
     f"miles off on course {fmt_course(d['course'])}. Recommend depth {d['depth']} first, below the ice keels; then we go there.",
     "nav.steer.none": lambda d: f"Captain, we have no position for {'that place' if d['name'] == UNREADABLE else _name(d['name'])}."

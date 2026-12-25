@@ -338,7 +338,7 @@ PHRASES = {
     "radio.moscow.silent": lambda d: "Kapten, radio. Moskva tiger, bara bärvågen.",
     "radio.kennedy": lambda d: "Kapten, radio. USA:s president Kennedy talar till nationen, på alla deras stationer. Jag lägger honom i "
     "högtalaren. Översättningen står i loggen.",
-    "radio.kennedy.short": lambda d: f"Kapten, radio. USA:s president Kennedy har talat till nationen, kl {d['clock']}. "
+    "radio.kennedy.short": lambda d: f"Kapten, radio. USA:s president Kennedy har talat till nationen{f", kl {d['clock']}" if d.get('clock') else ''}. "
     "Robotarna på Kuba är upptäckta, USA inför karantän mot ön, och en kärnvapenrobot därifrån räknas som ett sovjetiskt angrepp. "
     "Vi har talet på band i radiohytten.",
     "radio.kennedy.again": lambda d: "Bandet med Kennedys tal, i högtalaren.",

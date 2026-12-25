@@ -31,7 +31,7 @@ ORD: dict[str, str] = {
     "framme i övningsområdet": "arrival in the exercise area", "smygmotorn": "the creep motor", "lyssning": "listening",
     "uppstigning": "surfacing",
     # det första uppdraget (stations/first_mission.py): stegens namn i översikten
-    "Första uppdraget": "First mission", "första kontakten": "first contact", "ett ben till": "one more leg", "närma oss": "close in",
+    "Första uppdraget": "First mission", "Genomgång": "Walkthrough", "första kontakten": "first contact", "ett ben till": "one more leg", "närma oss": "close in",
     "bilden": "the picture", "vägen dit": "the way there", "leta råk": "look for a lead", "upp genom isen": "up through the ice",
     # manöverprovet: momentens namn i översikten, orden om varje moment, och varför det får vänta
     "farten": "speed", "gir": "turn", "back i maskin": "engine astern", "nytt djup": "new depth",

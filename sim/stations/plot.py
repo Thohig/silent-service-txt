@@ -825,9 +825,11 @@ class PlotTeam(Station):
 
     def _leg_blocked(self, tr: ContactTrack) -> bool:
         """Föreslås inget nytt ben på kontakten, varken i update() eller på vakthavandes initiativ
-        (idle_proposals)? Vi eller den har nyss girat, den är ett konvojfartyg efter det första, bandets
+        (idle_proposals)? Vi eller den har nyss girat, vi ligger på botten, den är ett konvojfartyg efter det första, bandets
         mål, eller navigatören styr. Inte heller medan navigatörens eller sonars egen gir väntar på svar."""
         from .officer import OfficerStation
+        if self.own.sys.on_bottom or self.own.sys.settle:
+            return True                     # vi ligger på botten: en kurs ger inget ben
         off = self.game.station(OfficerStation)
         return (self._maneuvered_recently(tr) or self._convoy_sibling(tr) or off.freight_course_due() or off.photo_waits(tr)
                 or self._navigator_steers() or self._recording_target(tr) or self._land_ahead() or self._sonar_turns())

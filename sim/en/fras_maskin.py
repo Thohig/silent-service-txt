@@ -115,7 +115,7 @@ def _clatter(d: dict) -> str:
 
 
 def _ice_bump(d: dict) -> str:
-    txt = "We're bumping the ice above us, Captain. "
+    txt = "The ice didn't give way, Captain. " if d.get("pressed") else "We're bumping the ice above us, Captain. "
     if not d.get("thin"):
         txt += "It's too thick to break through. "
     elif d.get("too_fast"):

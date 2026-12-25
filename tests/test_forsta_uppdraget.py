@@ -7,11 +7,13 @@ from types import SimpleNamespace
 
 import pytest
 
+from sim import en
 from sim.area import AREAS
 from sim.events import ReportDelivered
 from sim.game import Game
 from sim.geo import distance
 from sim.medbatar import is_staff
+from sim.reports import Quality
 from sim.scenario import SCENARIOS, build_scenario
 from sim.scenario.varld import world_patrol_room
 from sim.sea import Sea
@@ -19,6 +21,7 @@ from sim.stations import first_mission as F
 from sim.stations.first_mission import FirstMission, FirstMissionOfficer
 from sim.stations.harbor_officer import OFFERS, HarborOfficer
 from sim.stations.passage import PassageStation
+from sim.stations.radio import RadioStation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 import forsta_uppdraget  # noqa: E402
@@ -464,3 +467,68 @@ def test_the_last_words_do_not_say_the_staff_answered_when_it_has_not():
     assert xo._good(False) == "sänt" and xo._good(True) == "rapport"
     d = {"good": "sänt", "better": "själv", "minutes": 20, "reply": False, "ice": False}
     assert "fick svaret" not in F.PHRASES["first.done"](d)
+
+
+def _stopped_with_a_solution():
+    """Genomgången stannade (kaptenen gick till hytten) när plottet hade en lösning på fartyget: (spelet, spåret)."""
+    g, _ = _started()
+    xo = _xo(g)
+    _run(g, 3600, _yes(g), until=lambda: xo.target is not None and bool(F.contacts_of(g.knowledge, xo.target)))
+    tr = g.knowledge.tracks[xo.target]
+    xo._stop(None)
+    return g, tr
+
+
+@pytest.mark.slow
+def test_a_ship_lost_long_ago_is_nothing_to_report():
+    """Radion sade i timmar att plottet hade en lösning på S-1, tappad för tre timmar sedan, och starpom höll båten uppe för den."""
+    g, tr = _stopped_with_a_solution()
+    xo = _xo(g)
+    assert xo.to_report()[0] == tr.designation
+    tr.held = False
+    g.world.time = tr.solution.t + F.KEPT_S
+    assert xo.to_report()[0] == tr.designation               # nyss tappat: det går ännu att rapportera
+    g.world.time += 1
+    assert xo.to_report() is None and g.station(RadioStation)._task_target() is None
+    tr.held = True
+    assert xo.to_report()[0] == tr.designation
+
+
+def _picture(t, *seen, day=False):
+    return SimpleNamespace(t=t, day=day, ships=lambda: [SimpleNamespace(designation=d, range_nm=2.9) for d in seen])
+
+
+def test_a_ship_we_saw_is_not_called_unseen(monkeypatch):
+    """Clyde, frö 52: periskopet såg S-4, och tolv sekunder senare sade starpom "Vi såg den inte" (steget hade bytts emellan)."""
+    g, _ = _sea()
+    xo = _xo(g)
+    xo.step, xo.step_t, xo.begun_t, xo.target, xo.looks = 5, g.now, g.now - 600, "S-4", 1
+    g.boat.state.depth = g.boat.state.ordered_depth = 17.0
+    monkeypatch.setattr(F, "contacts_of", lambda *a: ())
+    for ships, words, english in ((("S-4",), "Vi såg den. En titt till", "We saw it."), ((), "Vi såg den inte.", "We didn't see it."),
+                                  (("S-9",), "Vi såg den inte.", "We didn't see it.")):
+        g.knowledge.periscope = _picture(g.now - 14, *ships)
+        part, order, d = xo._masts("rapport", {"designation": "S-4"})
+        assert (part, order) == ("titt", "periskop S-4")
+        d = {**d, "part": part, "n": 6, "of": 6}
+        assert words in F.PHRASES["first.step"](d) and english in en.fraser()["first.step"](d)
+
+
+def test_no_picture_no_advice_about_a_better_picture():
+    xo = _xo(_sea()[0])
+    xo.leg_t = 1
+    k = xo.game.knowledge
+    k.periscope = _picture(0, day=True)
+    assert xo._better(20) == "själv"                         # ingen bild togs: förut "två sjömil eller närmare ger en bättre bild"
+    k.periscope = _picture(0)
+    assert xo._better(20) == "natt"                          # i mörkret är det skälet till att ingen togs
+    k.periscope, xo.photo = _picture(0, day=True), Quality.DALIG
+    assert xo._better(20) == "bild"
+
+
+def test_the_overview_row_fits_its_column():
+    """Etikettens spalt är 104 punkter (`stil.css`, `.lage`), omkring 13 tecken: "First mission" gick ihop med steget, "Första uppdraget" bröts."""
+    xo = _xo(_sea()[0])
+    xo.step = 4
+    (line,) = xo.overview_items()
+    assert line.text == "bilden, 5 av 6" and all(len(w) <= 12 for w in (line.label, en.tr(line.label))) and en.tr(line.label) != line.label

@@ -266,6 +266,12 @@ class Epoch:
         tipped = any(s["phase"] == CRISIS and s["boats"] for s in self.steps)
         return self.phase == CRISIS and not tipped and self.day(now) > CRISIS_DAY
 
+    def speech_t(self) -> int | None:
+        """När Kennedy talade, i havets tid: när krisen kom. None: krisen kom av kalendern före hans tal (hav från version 9, där den
+        började klockan 19.00 UTC), och då säger ingen klockslaget."""
+        tipped = any(s["phase"] == CRISIS and s["boats"] for s in self.steps)
+        return self.phase_t if tipped or self.phase_t >= self.at_phase(CRISIS) - 3600 else None
+
     def open(self, world: World, theatre: WorldTheatre) -> None:
         """Havet börjar (innan båtarna läggs ut): i kris och krig är beredskapen höjd, det av lägenas händelser som redan skett
         är gjort, tyst (`WorldTheatre.already`), och resten kommer på sin tid. Dagarna räknas från när läget började, som i

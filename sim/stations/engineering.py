@@ -220,7 +220,7 @@ PHRASES = {
     "bottom.pressed": lambda d: f"Kapten, vi står fast med {d['where']} mot botten och kommer "
     + ("inte akterut." if d.get("astern") else "inte framåt. Föreslår en annan kurs, bort från land."),
     "ice.touch": lambda d: "Vi tog i en isköl, kapten. Långsam fart, inga skador. Maskinen stoppad.",
-    "ice.bump": lambda d: ("Vi stöter i isen ovanför, kapten. "
+    "ice.bump": lambda d: (("Isen gav inte vika, kapten. " if d.get("pressed") else "Vi stöter i isen ovanför, kapten. ")
                            + ("Den är tunn, men vi har för hög fart för att bryta igenom. "
                               if d.get("thin") and d.get("too_fast")
                               else "Den är för tjock att bryta igenom. " if not d.get("thin")
@@ -350,7 +350,7 @@ def _ru_status(d: dict) -> str:
 
 
 def _ru_bump(d: dict) -> str:
-    txt = f"{R.CAPTAIN}, упираемся в лёд над нами. "
+    txt = f"{R.CAPTAIN}, лёд не поддался. " if d.get("pressed") else f"{R.CAPTAIN}, упираемся в лёд над нами. "
     if d.get("thin") and d.get("too_fast"):
         txt += "Лёд тонкий, но ход слишком большой, чтобы проломить. "
     elif not d.get("thin"):

@@ -58,7 +58,8 @@ class PresidentMixin:
             self._play_speech("radio.kennedy")
         else:
             self.speech = "brief"
-            self.say("radio.kennedy.short", {"clock": self.game.clock_str(self.world.epoch.phase_t)[:5]}, kind="info")
+            at = self.world.epoch.speech_t()
+            self.say("radio.kennedy.short", {"clock": self.game.clock_str(at)[:5]} if at is not None else {}, kind="info")
 
     def _captain_away(self) -> bool:
         """Har starpom befälet medan kaptenen är i hytten eller utloggad (`Seat.hand_over`)? Då hör han inte centralens rapporter."""

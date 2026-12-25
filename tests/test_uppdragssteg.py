@@ -217,6 +217,17 @@ def test_the_captains_own_course_away_is_his():
     assert g.step() is not None
 
 
+@pytest.mark.parametrize("how", ["on_bottom", "settle"])
+def test_on_the_bottom_plot_asks_for_no_leg(how):
+    """Clyde, frö 52: "ett nytt ben, kurs 254" och "Jest" medan båten låg på botten."""
+    _, _, g, _ = _placed("patrull", 4.0)
+    plot = g.station(PlotTeam)
+    tr = ContactTrack("S-9", g.now, "jagare, amerikansk", Quality.GOD)
+    assert not plot._leg_blocked(tr)
+    setattr(g.boat.sys, how, True)
+    assert plot._leg_blocked(tr)
+
+
 def test_the_ships_at_the_anchorage_get_no_leg():
     _, _, g, _ = _placed("foto", 4.0)
     plot = g.station(PlotTeam)

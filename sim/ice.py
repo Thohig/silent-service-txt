@@ -301,9 +301,10 @@ def ice_contact(world: World, own, prev: tuple[float, float, float], dt: int = 1
         return
     # en beordrad dykning djupare än så gäller: annars försvann kaptenens djup 60, och båten blev kvar under isen
     back_to = max(st.ordered_depth, st.depth + BUMP_BACKOFF_M)
-    if not sys.ice_contact:
+    gave_up = wants_up and sys.ice_press > 0        # vi tryckte på, och isen gav inte vika: förut avbröts det utan ett ord
+    if not sys.ice_contact or gave_up:
         own.alert("ice.bump", thin=thickest <= BREAK_MAX_M, too_fast=st.speed > BREAK_MAX_SPEED,
-                  back_to=round(back_to), blow=sys.blowing)
+                  back_to=round(back_to), blow=sys.blowing, **({"pressed": True} if gave_up else {}))
     sys.ice_contact = True
     sys.ice_press = 0
     # nödblåsningen tar slut mot isen som inte går att bryta: luften är ute, tankarna vädras och

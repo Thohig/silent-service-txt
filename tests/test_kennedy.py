@@ -4,7 +4,7 @@ import random
 import pytest
 
 from sim import kennedy, rooms
-from sim.en import saknas, tr
+from sim.en import formulera, saknas, tr
 from sim.en.ord_radio import KENNEDY
 from sim.epok import CRISIS, CRISIS_W, PEACE, WAR
 from sim.events import Boarded, ReportDelivered
@@ -86,6 +86,23 @@ def test_the_deep_boat_gets_it_in_brief_when_the_aerial_comes_up_and_can_play_th
         _run(games, 5)
     again = _said(deep, "radio.kennedy.again")
     assert [r.data.get("text") for r in again] == [kennedy.TEXT, None] and all(r.data["clip"] for r in again)
+
+
+@pytest.mark.parametrize("early, boats, clock", [(4 * 3600, [], False), (4 * 3600, [["norska", "K-1"]], True), (0, [], True)])
+def test_the_time_of_the_speech_is_never_a_time_before_it(early, boats, clock):
+    """Ett hav från version 9, där krisen kom klockan 19.00 UTC: han talade klockan 23.00. Tippade spelarna krisen är det när den kom."""
+    sea, games, th, (_, deep) = _world([UP, DEEP])
+    _run(games, 60)
+    ep = sea.world.epoch
+    ep.phase_t -= early
+    ep.steps = [{"phase": CRISIS, "t": ep.phase_t, "boats": boats, "shots": 0, "sunk": 0}]
+    sea.world.time += kennedy.SPEECH_S
+    _depth(games[1], UP)
+    _run(games, 60)
+    (r,) = _said(deep)
+    assert r.type == "radio.kennedy.short" and (", kl " in r.text) == clock and ("clock" in r.data) == clock
+    formulera(r)
+    assert ("addressed the nation at " in r.text) == clock and "None" not in r.text
 
 
 def test_the_one_who_comes_up_while_he_speaks_hears_him():

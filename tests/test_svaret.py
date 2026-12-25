@@ -928,6 +928,35 @@ def test_a_good_report_that_crossed_the_question_settles_it():
     _english(ms)
 
 
+@pytest.mark.parametrize("case", ["egen", "annan båt", "bekräftad", "avskriven", "läget stämmer inte"])
+def test_the_radio_lets_the_question_go_when_the_staff_has_its_answer(case):
+    """Svaret kom under en annan beteckning: staben tog det, men radion väntade ännu och sade efter en timme "Staben räknar inte med den längre"."""
+    sea, games, th, at, m = _asked()
+    w, (g, o) = sea.world, games[:2]
+    radio, a = g.station(RadioStation), th.assignment(g.boat)
+    radio.relayed(m)
+    if case in ("annan båt", "bekräftad"):              # kaptenen har ett uppdrag redan
+        th._give(a, th._own(w, g.boat, FOLLOW, [], w.time + 9999, (0.0, 0.0)))
+        a.told_t, a.queue = w.time, []
+        if case == "bekräftad":
+            sea.rest(1)
+    w.time += 900
+    c = _contact(w, (at[0] + 2.0, at[1]), name="S-9")
+    if case == "avskriven":
+        c = _contact(w, at, "handelsfartyg, diesel, en axel")
+    elif case == "läget stämmer inte":
+        c = _contact(w, (at[0] - 25.0, at[1]), q=OSAKER)
+    r = _report(th, w, g, [c])
+    want = {"annan båt": "skickad", "läget stämmer inte": "avskriven"}.get(case, case)
+    assert foljder.taken(w, g.boat.id, r.number) == want
+    radio.sent.clear()                                  # bara stabens ord, inte det radion själv räknat ut
+    ms = _urgent(th, w, g)
+    assert radio._confirm is not None and ms
+    for x in ms:
+        radio.relayed(x)
+    assert radio._confirm is None and not radio._confirm_items()
+
+
 @pytest.mark.parametrize("q", [OSAKER, GOD])
 def test_the_same_contact_is_not_asked_about_twice(q):
     """Målet har girat, eller den första lösningen var fel: samma beteckning ger ingen ny fråga, men en god lösning en följd."""

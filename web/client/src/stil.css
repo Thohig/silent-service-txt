@@ -384,6 +384,11 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 /* det mindre fönstret: klassningen under vattenfallet; bäringen, driften och lösningen står i kontakttabellen bredvid (GR1) */
 .oversikt .sonarrader :is(.baring, .drift, .losning) { display: none; }
 .oversikt .sonarrader td.klass { white-space: normal; }
+/* … i ett lågt fönster en rad som kortas, och när vattenfallet får mindre än ett par rader ingen alls: den låg ovanpå spåren
+   (klassningen står också hos kontakten när den fälls ut) */
+.oversikt:not(.bred) .sonar { container-type: size; }
+@container (max-height: 110px) { .oversikt .sonarrader td.klass { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; } }
+@container (max-height: 75px) { .oversikt .sonar .sonarrader { display: none; } }
 /* sonar i översikten (Ö3): klassningen i kontakttabellen när översikten är bred (STOR_PX), annars under vattenfallet */
 .kontakter .klassrad { display: none; font-weight: 400; color: var(--blek); white-space: normal; max-width: 24ch; }
 .oversikt.bred .kontakter .klassrad { display: inline; margin-left: 1ch; }
