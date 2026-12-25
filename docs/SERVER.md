@@ -426,7 +426,7 @@ filen med journalen som servern spelade den; kommandot som hämtar filerna står
 
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`), och
 världen (`varlden`: numret, datumet, läget (`skede`; `lage` säger kris i stället för avtal, för äldre sidor), om slutet är nära och hur den förra slutade; läget är det sanna,
-detsamma till alla, för svaret vet inte vem som frågar. Klienten visar kris tills spelarens båt hört om kriget, `utanKriget` i `meny.ts`, UT10; varningen och orsaken står aldrig här):
+detsamma till alla, för svaret vet inte vem som frågar. Har spelaren en båt ute visar klienten bara datumet tills båten hört om ett krig, `utanKriget` i `meny.ts`, UT10 och UT11; varningen och orsaken står aldrig här):
 per område epoken, om världen börjar om (`borjar_om`: `havet` eller `driftsattning`; ett hav som är slut med kaptener
 inne har `borjar_om_kl`, unix-tiden då det senast börjar om, och menyn visar klockslaget), läget (`lage`: fred, kris, krig, avtal),
 hur den förra epoken slutade (`forra`: epoken, skälet, datumet), hur en ny värld börjar (`nasta`: datumet och läget), havets tid, dygn (`dygn`, `dygn_av`,

@@ -15,7 +15,7 @@ ORD: dict[str, str] = {
     "havets tid var slut": "the sea's time was up", "spelet hade ändrats, och staben kallade hem alla båtar":
         "the game had changed, and the staff recalled all boats",
     "Epok {n} slutade: {}": "Epoch {} ended: {}", "Epok {n} slutade den {}: {}": "Epoch {} ended on {}: {}",
-    "Världen (epok {n}): {}, den {}": "The world (epoch {}): {}, on {}", "Läget är detsamma i alla hav": "The situation is the same in all seas",
+    "Världen (epok {n}): {}, den {}": "The world (epoch {}): {}, on {}", "Världen (epok {n}): den {}": "The world (epoch {}): {}", "Läget är detsamma i alla hav": "The situation is the same in all seas",
     "Världen är snart slut: staben kallar hem alla båtar": "The world is nearly over: the staff is recalling all boats",
     "Ingen har varit i det här havet i den här världen än": "Nobody has been in this sea in this world yet",
     "En ny värld (epok {n}): ingen har varit här än": "A new world (epoch {}): nobody has been here yet",
