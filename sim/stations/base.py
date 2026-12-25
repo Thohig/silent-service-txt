@@ -314,6 +314,11 @@ class Station:
         return self.game.world.boat_patrol_end(self.own.id)
 
     @property
+    def in_world(self) -> bool:
+        """Är vi i ett av världens hav på servern (`World.epoch`), inte i ett scenario? Det säger ordern."""
+        return self.game.world.epoch is not None
+
+    @property
     def on_world_patrol(self) -> bool:
         """Ordern är världspatrullens (staben väntar lägesrapporter vid sambandstiderna), inte ett scenarios."""
         return bool(getattr(self.game.scenario, "report_windows", ()))
