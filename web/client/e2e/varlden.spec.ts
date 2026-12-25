@@ -55,8 +55,9 @@ test("webbläsaren nekar sidan sitt minne: menyn säger det, och havet går att 
   await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
   await page.keyboard.press("Escape");                       // inledningen: den här webbläsaren minns inte att den är läst
   await expect(page.locator(".fel")).toContainText("Webbläsaren låter inte sidan spara något");
+  // ett eget hav: havet väntar två minuter på en kapten som går (`GRACE_S`), och slutets prov skjuter i Karibien på samma server
   await haven(page);
-  await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();
+  await page.getByRole("option", { name: "Firth of Clyde", exact: true }).dblclick();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
   const order = page.getByRole("textbox", { name: "Order" });
   await order.press("Enter");
@@ -66,7 +67,7 @@ test("webbläsaren nekar sidan sitt minne: menyn säger det, och havet går att 
   await expect(page.locator("section.logg")).toContainText("Jest, kurs 100", { timeout: 15_000 });
   await page.getByRole("button", { name: "Till menyn" }).click();
   await haven(page);
-  await page.getByRole("option", { name: "Karibien", exact: true }).click();
+  await page.getByRole("option", { name: "Firth of Clyde", exact: true }).click();
   await expect(page.locator(".beskrivning")).toContainText("Ni har varit här förut");     // så länge sidan är öppen
   expect(fel).toEqual([]);
 });

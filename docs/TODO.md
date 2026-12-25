@@ -188,7 +188,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Små brister i bilden
 
-Inget just nu.
+- **En kapten som nyss försvunnit:** platsraden säger "kaptenen borta, starpom för" också medan havet väntar in honom (`GRACE_S`, två
+  minuter) och står still. Den borde säga att vi väntar (`sim/net.py` `SEAT_WORDS`, `ord.json`, engelskan).
 
 ### Efter omprovet av rådens ordning (2026-12-23, frön 600–619, 654 h per sida)
 
