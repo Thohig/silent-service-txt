@@ -268,6 +268,10 @@ PHRASES = {
                        else "Vi har ingen öppning loggad, vi behöver hitta öppet vatten."),
     "radio.opening_now": lambda d: f"Kapten, radio. Navigatören har {d['kind']} ovanför oss nu, och "
     f"sambandstillfället kl {d['clock']} är inte avklarat. Föreslår att vi stoppar här.",
+    "radio.stay": lambda d: "Kapten, radio. Rapporten är sänd, och " + (
+        f"nästa sambandstid är kl {d['clock']}, om {minutes(d['minutes'])}" if d["minutes"] else "sambandstiden är öppen")
+    + ". Vi ligger kvar i öppningen tills vi tagit emot, och jag säger till när vi kan gå ned."
+    + (f" Vill ni ned nu: djup {d['depth']}." if d.get("depth") else ""),
     "radio.suggest.air_clear": lambda d: f"Kapten, radio. Flygradarn hördes nära för "
     f"{minutes(d['minutes'])} sedan, och sambandstillfället stänger kl {d['close']}. Föreslår "
     "periskopdjup: radarvarnaren säger om flyget gått, och då sänder vi.",
@@ -401,6 +405,8 @@ RU_PHRASES = {
        else "Полыней не отмечено, нужно искать чистую воду."),
     "radio.opening_now": lambda d: f"{R.CAPTAIN}, радист. Над нами {R.ice_kind(d['kind'])}, а сеанс связи в "
     f"{d['clock']} ещё не прошёл. Предлагаю остановиться здесь.",
+    "radio.stay": lambda d: f"{R.CAPTAIN}, радист. Донесение передано, " + (f"сеанс связи в {d['clock']}" if d["minutes"] else "идёт сеанс связи")
+    + ". Остаёмся в полынье, пока не примем. Доложу, когда можно погружаться.",
     "radio.ice": lambda d: f"{R.CAPTAIN}, радист. Антенны подо льдом, приёма нет. "
     "Нужна чистая вода над нами.",
     "radio.status": lambda d: (

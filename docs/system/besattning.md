@@ -649,6 +649,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     `nav.suggest.fix_now` är då nivå 3 och kursen mot uppgiften väntar på fixen. Flyget, en ping och jakten avbryter den.
   - *Ärendet uppe* (`SonarRoom.mast_errand`): medan fixen, titten eller sambandet pågår är en ny kontakt inget skäl att gå ned, och botten
     föreslås inte. Stabens svar håller oss uppe (`RadioStation.concerns`, "answer").
+  - *Väntan i råken* (`RadioStation.stays`, 2026-12-25): är vi uppe i en råk när rapporten är sänd (eller stabens svar kommit) och nästa sambandstid börjar inom 15 min
+    (`ICE_STAY_S`) eller pågår, säger radion att vi ligger kvar tills vi tagit emot (`radio.stay`). Det är ett besked, inte ett råd att svara på: det nämner djupet för den som
+    vill ned nu, kommer en gång per sambandstid och räknas som förvarningen. Under tiden väntar råden på nivå 4–5 om djupet nedåt, kursen och farten, och navigatörens väg till
+    nästa plats (`_radio_stays`). Väntan är bara en spärr (`Concern.waits`): inget skäl att vända på ett följt råd (c), och den häver inget nej.
+    *Den tar slut* när vi tagit emot eller tiden stängt, när kaptenen går ned, eller när en fara kommer (`_stay_danger`): jakt, flyg, radar, torped, eller ett örlogsfartyg eller
+    en okänd ubåt inom radions 5 nm eller nyss tappad. Finns faran redan från början blir det ingen väntan. Också en trasig radio och is över antennen bryter den. Är vi då kvar
+    uppe kommer "djup 100" (`_leave_after_radio`, prövas i upp till två timmar, `ICE_LEAVE_S`); under jakt, flyg och torped är rådet ned vakthavandes, och radions väntar tills
+    det är över. Är tiden fortfarande nära när faran gått över fortsätter väntan, utan nytt besked.
   - *Duellen och Svansen:* sökbenen väntar på sambandet, fixen och plottets ben (10 min); ubåten som ska rapporteras är inget hot för
     radion förrän den är rapporterad (`_sought`); under Svansen föreslår sonar inte skiktet om vi inte är jagade (`_layer_unwanted`).
   - *(d) Säg varför:* bryts ett följt råd bär rapporten `data["change"]`, och `phrases.render` lägger till vad som avbryts och skälet.

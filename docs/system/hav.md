@@ -135,6 +135,8 @@ isen (`ice.py`), vädret (`weather.py`) och himlen (`sky.py`). Ett hav beskrivs 
   vidare" (`nav.suggest.resume`) inte medan någon annan öppning föreslagits.
   Uppe i en råk med osäkert bestick går fixen före vägen till nästa uppgift (`ice_fix_first`, 2 min på svaret): förut trängde "djup 60 först,
   sedan går vi dit" undan den, och båten stoppade för samma fix i nästa råk, upp till fyra gånger på 45 minuter (2026-12-25).
+  Är nästa sambandstid närmare än 15 min när rapporten ur råken är sänd ligger vi kvar i den tills vi tagit emot, i stället för att gå ned och upp i samma råk
+  (`RadioStation.stays`; gränserna och hur den tar slut: *Väntan i råken* i `docs/system/besattning.md`).
 - **Havsbotten:** `seabed.py` är sanning (`Environment.bottom_at`; bara ekolodet läser den).
   Scenariot ger också `chart_seabed`, det gamla sjökortets bild (`Seabed.chart_copy`:
   formerna flyttade, ingen ojämnhet, ibland utan berg) som blir `Knowledge.bathymetry`.

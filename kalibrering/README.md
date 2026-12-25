@@ -1781,9 +1781,9 @@ Under isen (norra Barents i krig, frön 180–195): råken, annan kurs, råken i
 **konvoj-mot, 112 frön (180–291):** anfallen och undan 71 (före rådens ordning) ⇒ 59, ingen förlorad. Med ett kort steg (sonars djup, ingen sprint) när jakten börjar över
 skiktet: 62, men 2 förlorade. Vakthavandes sprint står kvar.
 
-**Radion efter klockan (UT8, 2026-12-25): två förslag, båda borttagna.** Mätta på en Mac med ja-boten, före = 8e3905a7. Jämför inte med siffrorna från Linux.
+**Radion efter klockan (UT8, 2026-12-25): två förslag. Radion i råken är införd på kaptenens beslut fast kravet föll; sambandet i duellen är inte infört.** Mätta på en Mac med ja-boten, före = 8e3905a7. Jämför inte med siffrorna från Linux.
 
-*Radion i råken:* norra Barents i fred och krig, två båtar, 5 h, 72 spel per rad och version (48 på den sista raden). Är nästa
+*Radion i råken* (införd): norra Barents i fred och krig, två båtar, 5 h, 72 spel per rad och version (48 på den sista raden). Är nästa
 sambandstid närmare än 15 min efter rapporten föreslår radion att vi ligger kvar, annars att vi går ned. Vända = ned efter rapporten och "öppet vatten ovanför oss" inom 15 min.
 
 | före ⇒ efter | vändor | missade sambandstider (av 216, sista raden 144) | spel med fler, färre missade | råken rapporterad | förlorade |
@@ -1797,7 +1797,21 @@ Kravet var högst 38 på de första fröna, och det klarades inte. Tillsammans (
 vändorna 38 ⇒ 5. Sambandstiden vi låg kvar för missades aldrig (0 av 64); de missade är senare
 tider, när båten är någon annanstans i isen än i jämförelsen. Det talar för slump men visar den inte.
 
-*Sambandet i duellen:* Norska havet i krig, 3 h, frön 2000–2127. Håller plottet en möjlig ubåt vid platsen i ordern när sambandstiden förvarnas väntar sambandet, högst 15 min.
+Så långt försöket. *Som det infördes*, efter granskningen (väntan bryts också av ett örlogsfartyg eller en okänd ubåt nära eller nyss tappad, av radarn och av en trasig radio, och
+rådet att gå ned kommer alltid efteråt), mätt på samma frön, Mac och ja-bot; före = cea49216:
+
+| före ⇒ efter | vändor | missade sambandstider | spel med fler, färre missade | råken rapporterad | bevakningen klar | förlorade |
+|---|---|---|---|---|---|---|
+| frön 700–711, 720–743 (kravets), 72 spel | 25 ⇒ 4 | 36 ⇒ 44 av 216 | 10, 5 (p 0,30) | 77 ⇒ 79 | 54 ⇒ 52 | 0, 0 |
+| frön 800–835, 72 spel | 10 ⇒ 3 | 44 ⇒ 38 av 216 | 3, 8 (p 0,23) | 75 ⇒ 76 | 56 ⇒ 57 | 0, 0 |
+| frön 900–923, 48 spel | 4 ⇒ 0 | 28 ⇒ 29 av 144 | 5, 4 (p 1) | 49 ⇒ 48 | 31 ⇒ 30 | 0, 0 |
+| alla, 192 spel | 39 ⇒ 7 | 108 ⇒ 111 av 576 | 18, 17 (p 1) | 201 ⇒ 203 | 141 ⇒ 139 | 0, 0 |
+
+**Kravet (högst 38 missade på de första 72) föll också här, med 44.** Båten väntade i råken 62 gånger, och ingen av de sambandstiderna missades; i jämförelsen utan ändringen missades 7 av dem.
+De 23 missade som bara finns efter ändringen är andra sambandstider i spel där båten väntat, mot 20 som bara fanns före. Ingen båt var jagad
+en enda minut i de 192 spelen, före eller efter: farorna under väntan är prövade i `tests/test_barents_uppdrag.py`, inte här.
+
+*Sambandet i duellen* (inte infört): Norska havet i krig, 3 h, frön 2000–2127. Håller plottet en möjlig ubåt vid platsen i ordern när sambandstiden förvarnas väntar sambandet, högst 15 min.
 "Sambandet först" är här spel där radions första förslag om sambandet kom före förslaget om målrapport, medan båten låg under 30 m: 127 av 128 (62 rapporterade). Tabellen under
 "Resten, utredd" räknar i stället spel där båten *gick upp* för sambandstiden före målrapporten: 87 (40). Måtten är alltså olika. Räknat på uppgångar, det närmaste vi kan komma den
 tabellen, kom en annan uppgång före rapporten i 117 spel (52 rapporterade), och i 11 gav den första uppgången målrapporten; efter ändringen 113 (47) och 15. Inte heller det ger 87 och

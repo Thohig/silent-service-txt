@@ -141,6 +141,12 @@ class Concern:
     answers: tuple[str, ...] = ()
     eases: int = 0
     step: Step | None = None        # uppdragets pågående steg (nivå 3): det det behöver, inte en nyhet
+    waits: bool = False             # vi väntar bara på något (radion i råken): spärrar, men är ingen nyhet och häver inget nej
+
+    @property
+    def new(self) -> bool:
+        """Kan det vara ett skäl att ändra ett råd?"""
+        return self.step is None and not self.waits
 
     def news_t(self, f: Followed) -> int:
         """När det blev något nytt för det följda rådet `f`."""
@@ -237,7 +243,7 @@ def differs(axis: str, a: float | str, b: float | str) -> bool:
 def _news(c: Concern, level: Level) -> bool:
     """Är det som hänt ett skäl för ett råd på den här nivån? En fara för råden som räddar eller undkommer, stabens nya
     order för uppdraget (inte att ett steg i det börjat)."""
-    return c.step is None and (c.level <= level <= Level.ESCAPE or c.level == level == Level.MISSION)
+    return c.new and (c.level <= level <= Level.ESCAPE or c.level == level == Level.MISSION)
 
 
 def danger(level: Level, orders: Iterable[Any], ordered_depth: float, concerns: Iterable[Concern],
