@@ -21,6 +21,7 @@ from .. import russian as R
 from ..russian import ru
 from ..geo import angle_diff, circular_mean, norm360
 from ..orders import CommandSpec, Order
+from ..ljudminnet import pack, unpack
 from ..profile import EVENT_PRIO, HeardEvent
 from ..profile import Level as DepthLine
 from ..reports import Quality
@@ -552,6 +553,19 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         self._regained_t = self._regained_last = 0
         self._lost_t = self._lost_last = 0
         self._convoy_said_t = -10**9            # senaste raden om hur många av konvojen vi hör
+
+    # --- sparat ------------------------------------------------------------------
+    def save_state(self) -> dict:
+        """Ljuden packade (`sim/ljudminnet.py`), i egna fält: `heard` och `marks` står tomma, så att också en äldre version läser filen."""
+        return {**super().save_state(), "heard": [], "marks": [], "packed_sounds": {"heard": pack(self.heard), "marks": pack(self.marks, ("bearing",))}}
+
+    def load_state(self, state: dict) -> None:
+        state = dict(state)
+        packed = state.pop("packed_sounds", {})
+        super().load_state(state)
+        # ljud i listorna: en fil från före packningen, eller från en äldre version som läst en packad och hört mer sedan dess
+        self.heard = unpack(HeardEvent, packed.get("heard", {})) + self.heard
+        self.marks = unpack(HeardMark, packed.get("marks", {}), ("bearing",)) + self.marks
 
     def attach(self, bus) -> None:
         super().attach(bus)

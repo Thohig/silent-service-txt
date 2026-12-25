@@ -255,26 +255,49 @@ def _own(th, w, b, kind):
     return a, t
 
 
-def test_post_is_done_after_an_hour_or_a_report():
+def test_post_is_done_when_the_crew_says_so():
     for how in ("hour", "report", "away"):
         sea, games, th = _sea("clyde")
         w, b = sea.world, games[0].boat
         a, t = _own(th, w, b, POST)
         assert t is not None and not t.vessels and th.pending(w, b)
         th.deliver(w, b)
-        b.state.x, b.state.y = t.at[0] + (10.0 if how == "away" else 0.0), t.at[1]
-        if how == "report":
-            w.mission.setdefault("report_truth", []).append(
-                {"t": w.time, "boat": b.id, "pos": [*t.at, 0.2], "contacts": [{"id": "H1"}]})
+        # ett besked om en tidigare post, eller från en annan båt, räknas inte
+        done = w.mission.setdefault("posts_done", [])
+        done += [{"boat": b.id, "t": w.time - 60, "task": POST, "sent": True}, {"boat": "annan", "t": w.time + 60, "task": POST, "sent": True}]
+        if how != "away":
+            done.append({"boat": b.id, "t": w.time + 60, "task": POST, "sent": how == "report"})
+        b.state.x, b.state.y = t.at[0], t.at[1]             # var båten är på riktigt spelar ingen roll
         steps = 0
         while a.task is t and steps < 5000:
             th._judge_for(w, b, a)
             w.time += 10
             steps += 1
-        want = {"hour": "genomförd", "report": "rapporterad", "away": "missad"}[how]
-        assert a.done[-1]["result"] == want == t.result
-        if how == "hour":
-            assert steps * 10 == pytest.approx(POST_S, abs=20)
+        assert a.done[-1]["result"] == {"hour": "genomförd", "report": "rapporterad", "away": "missad"}[how] == t.result
+
+
+def test_the_staff_and_the_crew_agree_on_the_post():
+    """Fyra sjömil från posten: staben (5 nm från det sanna läget) räknade timmen dit, radion (3,5 nm efter besticket) inte."""
+    sea, games, th = _sea("clyde")
+    w, g, b = sea.world, games[0], games[0].boat
+    a, t = _own(th, w, b, POST)
+    radio = g.station(RadioStation)
+    for m in th.deliver(w, b):
+        radio.relayed(m)
+    nav = radio._nav()
+    for off, over in ((4.0, False), (0.0, True)):
+        t0 = w.time
+        while w.time - t0 < POST_S + 60:
+            b.state.x, b.state.y = t.at[0] + 4.0, t.at[1]
+            nav.est_x, nav.est_y = t.at[0] + off, t.at[1]
+            w.time += 1
+            radio._post_watch()
+            if w.time % 10 == 0 and a.task is t:
+                th._judge_for(w, b, a)
+            crew_done = g.knowledge.order_tasks == frozenset({"patrull"})
+            assert w.time % 10 or crew_done == (a.task is not t)
+        assert (a.task is not t) == over
+    assert a.done[-1]["result"] == "genomförd"
 
 
 def test_follow_is_done_by_a_report_on_that_ship():

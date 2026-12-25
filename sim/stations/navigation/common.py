@@ -12,6 +12,7 @@ FIX_MUST_SHOAL_NM = 1.2     # farligt vatten inom räckhåll: så osäkert får 
 FIX_MUST_NM = 3.0           # … och på öppet djupt vatten
 FIX_MUST_LOOK_S = 2700      # så långt fram räknas farligt vatten
 FIX_ASK_S = 60              # … uppe på periskopdjup: så länge på att fixen börjar, sedan gäller radarn som vanligt
+ICE_FIX_ASK_S = 120         # uppe i en råk: så länge väntar vägen mot uppgiften på kaptenens svar om fixen (`ice_fix_first`)
 FIX_FIRST_S = 420           # fixen som inte får vänta: så länge tar vi den före fartygsradarn, vars risk redan är sagd
 IDLE_FIX_SIGMA_NM = 0.5     # vid tystnad: föreslå fix redan vid denna osäkerhet
 SEARCH_LEG_S = 1800         # utan kontakt: nytt sökben efter så här lång rak kurs

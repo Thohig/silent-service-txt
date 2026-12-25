@@ -23,7 +23,7 @@ from sim.svaret import ANSWER_S, KEPT_S, SENT_MAX_S, SILENT_S, ConfirmAsk
 from sim.theatre import STEP_S
 from sim.stations.officer import SIGHTED
 from sim.sonar import _CLASS_STAGES
-from sim.uppdrag import FOLLOW, LINE, POST, POST_S
+from sim.uppdrag import FOLLOW, LINE, POST
 
 GOD, OSAKER = Quality.GOD, Quality.OSAKER
 
@@ -602,7 +602,7 @@ def test_the_post_is_over_without_the_submarine(seen):
         w.mission["report_truth"][-1]["contacts"] = [{"id": "x"}]
     else:
         _report(th, w, o, kind="short")
-        a.post_s = POST_S
+    w.mission.setdefault("posts_done", []).append({"boat": o.boat.id, "t": w.time, "task": POST, "sent": seen})
     th._judge_for(w, o.boat, a)
     assert a.done[-1]["result"] == ("rapporterad" if seen else "genomförd")
     th._reads_reports(w)
