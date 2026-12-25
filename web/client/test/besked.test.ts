@@ -53,6 +53,15 @@ describe("nejet med en tid", () => {
     expect(tidpunkt(TILL)).toBe("den 31 december kl. 18.35");
   });
 
+  it("timmen som upprepas när sommartiden slutar: serverns text i UTC, annars vore två tider lika", () => {
+    const text = (till: number) => beskedText({ kod: "sparrad", till, mall: SPARR }, "i UTC");
+    const om = (h: number) => Date.UTC(2026, 9, 25, h, 30) / 1000;       // 25 oktober: 02.30 både 00.30 och 01.30 UTC
+    expect([om(0), om(1)].map(text)).toEqual(["i UTC", "i UTC"]);
+    expect(text(om(-1))).toContain("den 25 oktober kl. 01.30");
+    expect(text(om(2))).toContain("den 25 oktober kl. 03.30");
+    expect(text(Date.UTC(2026, 2, 29, 1, 30) / 1000)).toContain("den 29 mars kl. 03.30");      // våren har ingen timme två gånger
+  });
+
   it("menyn visar spärren och hemkallelsen med spelarens klocka", () => {
     const text = nej({ error: utc(SPARR), kod: "sparrad", till: TILL, mall: SPARR });
     expect(text).toContain("Det gick inte: spärrad från servern till den 1 januari kl. 00.35: hemkallad två gånger på ett dygn.");

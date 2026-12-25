@@ -134,10 +134,12 @@ class Moves:
 
     def _target_reason(self, h: str, boat: str) -> str | None:
         """Varför staben inte prövar båten nu, eller None."""
-        captains = self._captains()
+        n = self._named(boat)
+        # Den som sover i hytten (`Seat.dozing`) svarar inte och är ingen av de tre, om han inte är den utpekade eller den som begär.
+        seats = self.area.room.seats
+        captains = [m for m in self._captains() if m == n or self.area.owners[m] == h or not seats[m].dozing]
         if len(captains) < MIN_CAPTAINS:
             return "fa"
-        n = self._named(boat)
         if n is None:
             return "okand"
         target = self.area.owners[n]

@@ -578,7 +578,7 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
 - **Tiden i spelarens egen klocka** (UT1, 2026-12-25): nejet till den som väntar eller är spärrad har `kod` (`hemkallad`, `sparrad`),
   `till` (unix-tid) och `mall` (texten med `{tid}`) bredvid `error` (`server/app.py`, `Until`). Klienten skriver tidpunkten i webbläsarens
   tid, uppåt till hel minut (`web/client/src/besked.ts`), och känner igen koden, inte bara textens början. En äldre sida visar `error`,
-  i UTC som förut, och mot en äldre server visar den nya sidan samma text.
+  i UTC som förut, och mot en äldre server visar den nya sidan samma text, liksom i timmen som upprepas när sommartiden slutar.
 - **Takten** (`sim/net.py`, `Room.scale`, i rummets verkliga tid `Room.real_s`): en kapten som inte gett någon order på
   5 min (`IDLE_SCALE_S`; `fel` och närvaron räknas inte) räknas inte när havets takt bestäms; har ingen gett en order
   räknas alla, som förut; ett larm som sänker båtens takt räknas som en order. Och ingen enskild håller havet under tid
@@ -599,9 +599,12 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   havet: mer än det längsta mellan två lägesrapporter, sex timmar, men en glömd flik håller inte platsen och havet över natten. Är havet eller
   världen full av kaptener gäller 20 min som för alla andra; lobbyn säger till haven när världen är full (ordern `fullt`,
   `AreaProcess.tell_full`, vid pulsen var 5:e sekund). Kallar högtalaren honom till centralen är befälet hans igen, och då har han minst 2 min
-  (`CABIN_WAKE_S`) på sig innan starpom tar det tillbaka. Efter 20 min utan att röra något räknas han inte när takten bestäms, varken som den som
+  (`CABIN_WAKE_S`) på sig innan starpom tar det tillbaka, också om de 60 minuterna går ut under tiden. Undantaget är ett hav eller en värld
+  som är full: där gäller 20 min utan påslag. Under de två minuterna räknas larmet som hans order, som för alla andra: båten är i fara, och
+  havet går i tid 1 tills han svarat eller tagits till menyn. Efter 20 min utan att röra något räknas han inte när takten bestäms, varken som den som
   håller havet eller som den som vill fortare (`Seat.dozing`, `Room._live`), om det finns någon annan kapten i havet. Hans båt är inte övergiven medan han
-  är inne: dygnet räknas från när han gått. Han kan omplaceras och frågas som de andra; svarar han inte räknas han inte.
+  är inne: dygnet räknas från när han gått. Han kan omplaceras och frågas som de andra; svarar han inte räknas han inte, och
+  efter 20 min är han inte heller en av de tre kaptener som en begäran kräver, om han inte själv är den utpekade eller den som begärt.
 - **Krisen tippar inte på ett enda skott** (epoken, 7.8, `sim/epok.py`): det krävs två kaptener eller tre händelser, i vilka hav det än är, och spelarna tippar högst ett steg per dygn (världstid). Nycklar
   som gått in från samma nät de senaste sju dygnen är samma kapten (`Guard.same`, i lobbyns minne: glöms när lobbyn startas om). Den
   som skjuter skarpt i fred eller kris utan att vara angripen kallas hem och väntar som den som sänkt en egen båt, också om
@@ -621,7 +624,7 @@ Kaptenerna i ett område kan be staben skicka en annan spelares båt till ett an
 (`server/omplacering.py`, `Moves`, ägs av `Area`), orden är radions (`sim/stations/radio/moves.py`), spärren lobbyns.
 
 - **Begäran:** `begär omplacering B-130`. `Area.message` frågar reglerna innan ordern når rummet och lämnar beskedet till
-  radion (`Room.move_rule`), som säger nej med skälet: färre än tre kaptener inne, ingen sådan båt med sin kapten ombord, den
+  radion (`Room.move_rule`), som säger nej med skälet: färre än tre kaptener inne (den som sover i hytten räknas inte, se UT2), ingen sådan båt med sin kapten ombord, den
   egna båten, mindre än 15 min i området, en egen begäran den senaste timmen, båten prövad den senaste timmen, eller själv
   omplacerad. Annars sänds den vid nästa sambandstid som en rapport med vanlig pejlrisk. När den är framme prövas reglerna
   igen; faller den då hör kaptenen inget (loggen: `nekad`).

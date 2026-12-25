@@ -96,6 +96,30 @@ def test_woken_just_before_the_twenty_minutes_he_gets_the_same_moment(tmp_path):
     assert not _errors(a, 0.2)
 
 
+def test_woken_just_before_the_hour_he_gets_the_same_moment(tmp_path):
+    a, _ = _area(tmp_path, 2)
+    s = _cabin(a, 0)
+    _still(s, CABIN_LEAVE_S - 1)
+    assert not _errors(a, 0.1)
+    a.room.games[s.n].station(FirstOfficer)._wake("danger", {"kind": "hunted"})
+    a.room.real_s += CABIN_WAKE_S - 5                           # timmen har gått, men han är nyss kallad
+    assert not _errors(a, 0.2) and s.who == "kapten"
+    a.room.real_s += 6
+    assert _errors(a, 0.3) == [(0, CABIN_LEFT)] and s.who == "starpom"
+
+
+def test_in_a_full_world_the_one_called_gets_no_extra_moment(tmp_path):
+    """Undantaget i docs/SERVER.md: någon kan behöva platsen, och starpom tar båten genast."""
+    a, _ = _area(tmp_path, 2)
+    s = _cabin(a, 0)
+    _still(s, IDLE_LEAVE_S - 1)
+    a.world_full = True
+    assert not _errors(a, 0.1)
+    a.room.games[s.n].station(FirstOfficer)._wake("danger", {"kind": "hunted"})
+    a.room.real_s += 2
+    assert _errors(a, 0.2) == [(0, IDLE_LEFT)] and s.who == "starpom"
+
+
 def test_a_walk_through_the_boat_is_not_the_cabin(tmp_path):
     a, _ = _area(tmp_path, 2)
     a.message(0, _cmd("gå radiohytten"))
@@ -160,6 +184,24 @@ def test_the_captain_asleep_in_the_cabin_neither_holds_the_sea_nor_drives_it():
     assert room._live() == [(a, ga)]                            # ensam är han den som finns
 
 
+def test_the_captain_called_from_the_cabin_holds_the_sea_while_he_has_his_moment(tmp_path):
+    """Båten är i fara: larmet räknas som hans order, också om han sovit, tills han svarat eller tagits till menyn."""
+    a, _ = _area(tmp_path, 2)
+    s, other = _cabin(a, 0), a.conns[1]
+    for g in a.room.games[:2]:
+        g.time_scale = 10
+    a.frame(0.05)
+    _still(s, IDLE_LEAVE_S + 300)
+    a.frame(0.1)
+    assert a.room.scale() == 10
+    a.room.games[s.n].station(FirstOfficer)._wake("danger", {"kind": "hunted"})
+    a.frame(0.2)
+    assert a.room.scale() == 1
+    a.room.real_s += CABIN_WAKE_S + 1
+    other.touch()
+    assert _errors(a, 0.3) == [(0, IDLE_LEFT)] and a.room.scale() == 10
+
+
 # ---------------------------------------------------------------------- övergivna båtar och omplaceringen
 def test_the_boat_of_a_captain_in_the_cabin_is_not_abandoned(tmp_path):
     a, keys = _area(tmp_path, BOATS)
@@ -191,6 +233,29 @@ def test_the_captain_in_the_cabin_can_be_relocated_and_does_not_block_a_vote(tmp
     s.a.moves.go(owner(s.keys[1]), "barents", s.clock.now + 3600)
     s.steps()
     assert s.a.conns[1].in_cabin and s.a.room.games[n].status().command == "starpom"
+
+
+def test_the_one_asleep_is_not_one_of_the_three_a_relocation_takes(tmp_path):
+    """Han svarar inte: med bara honom att fråga kan det inte bli ja, och begäran hade kostat den som begärde hans timme."""
+    s = Sea(tmp_path, 3)
+    s.say(2, "gå hytten")
+    assert s.refusal(0, 1) is None                              # nyss i hytten: han kan svara
+    _still(s.a.conns[2], IDLE_LEAVE_S + 60)
+    assert s.refusal(0, 1) == "fa"
+    s.request(0, 1)
+    assert s.asked(2) is None and not s.a.moves.asked and not s.a.moves.tried
+    assert s.refusal(0, 2) is None                              # han själv kan pekas ut: kapten 1 är vaken och svarar
+    _still(s.a.conns[2], 0)
+    s.request(0, 1)
+    assert s.asked(2) == s.name(1)
+
+
+def test_the_one_who_asked_counts_also_when_he_sleeps_as_the_request_arrives(tmp_path):
+    s = Sea(tmp_path, 3)
+    s.say(0, "gå hytten")
+    _still(s.a.conns[0], IDLE_LEAVE_S + 60)                     # hans ja är redan givet
+    s.request(0, 1)
+    assert s.asked(2) == s.name(1)
 
 
 # ---------------------------------------------------------------------- beskedet

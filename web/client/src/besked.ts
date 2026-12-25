@@ -25,6 +25,11 @@ export function tidpunkt(till: number): string {
   return `den ${t.getDate()} ${MANADER[t.getMonth()]!} kl. ${klockan(till)}`;
 }
 
+/** Timmen som upprepas när sommartiden slutar: samma klockslag en timme före eller efter. */
+function tvetydig(till: number): boolean {
+  return [-3600, 3600].some((s) => tidpunkt(till + s) === tidpunkt(till));
+}
+
 /** Beskedet ur serverns meddelande, eller null (en äldre server, eller ett annat fel). */
 export function lasBesked(msg: { [k: string]: unknown }): Besked | null {
   const { kod, till, mall } = msg;
@@ -32,7 +37,7 @@ export function lasBesked(msg: { [k: string]: unknown }): Besked | null {
   return typeof till === "number" && Number.isFinite(till) && typeof mall === "string" ? { kod, till, mall } : { kod };
 }
 
-/** Texten som spelaren ser: `text` är serverns egen. */
+/** Texten som spelaren ser: `text` är serverns egen, i UTC, och den gäller också när klockslaget här vore tvetydigt. */
 export function beskedText(b: Besked | null, text: string): string {
-  return b?.mall !== undefined && b.till !== undefined ? b.mall.replace("{tid}", tidpunkt(b.till)) : text;
+  return b?.mall !== undefined && b.till !== undefined && !tvetydig(b.till) ? b.mall.replace("{tid}", tidpunkt(b.till)) : text;
 }

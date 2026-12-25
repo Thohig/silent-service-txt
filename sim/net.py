@@ -298,13 +298,16 @@ class Seat:
     def gone_idle(self, crowded: bool = False) -> bool:
         """Har kaptenen varit borta så länge att han lämnar plats (planens A3, UT2)? Efter `IDLE_LEAVE_S`; i hytten först efter
         `CABIN_LEAVE_S`, om inte någon kan behöva platsen (`crowded`). Väcks han ur hytten till centralen, med befälet, har han
-        `CABIN_WAKE_S` på sig: annars togs han till menyn i samma ögonblick som högtalaren ropade."""
+        `CABIN_WAKE_S` på sig, också när timmen går ut under tiden: annars togs han till menyn i samma ögonblick som högtalaren
+        ropade. Bara `crowded` går före."""
         if self.in_cabin:
             self.cabin_real = self.room.real_s
         if self.untouched_s < IDLE_LEAVE_S:
             return False
-        if crowded or self.untouched_s >= CABIN_LEAVE_S:
+        if crowded:
             return True
+        if self.in_cabin:
+            return self.untouched_s >= CABIN_LEAVE_S
         return self.room.real_s - self.cabin_real >= CABIN_WAKE_S
 
     def push(self, min_gap: float = 0.0) -> str | None:
