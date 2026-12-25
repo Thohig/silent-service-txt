@@ -35,17 +35,27 @@ TILL=$(readlink "$DIR/forra" 2> /dev/null || true)
 KOPIAN=$(kopiorna | grep -- "-${TILL##*/}\.tar\$" | head -n 1 || true)
 [ -n "$KOPIAN" ] || fel "Det finns ingen kopia av världen från ${TILL##*/} (de tas bort efter $KOPIA_DYGN dygn). Inget är gjort."
 hel "$KOPIOR/$KOPIAN" || fel "Kopian $KOPIAN går inte att läsa. Inget är gjort."
-{ [ -d "$DATA" ] && [ ! -L "$DATA/omraden" ]; } || fel "Datamappen $DATA är inte som den ska. Inget är gjort."
+riktig "$DATA" || fel "Datamappen $DATA är inte som den ska. Inget är gjort."
 
 TID=$(echo "$KOPIAN" | sed -E 's/^(....)(..)(..)-(..)(..).*/\1-\2-\3 kl. \4.\5 UTC/')
 HAV=$(cd "$DATA" && find omraden -maxdepth 1 -type f -name '*.json.gz' -newer "$KOPIOR/$KOPIAN" 2> /dev/null \
   | sed 's|.*/||; s|\.json\.gz$||' | sort | tr '\n' ' ' || true)
+# Versionen som väntar på att läggas ut, om det är en annan än den som går: den stoppas också av backningen.
+vantar() {
+  RAD=$(las_nasta)
+  V=${RAD%% *}
+  [ -n "$V" ] && [ "$V" != "${GAR##*/}" ] && [ "$V" != "${TILL##*/}" ] \
+    && [ "$RAD" != "$(cat "$DIR/misslyckad" 2> /dev/null || true)" ] || V=
+  V=$(ren "$V")
+}
+vantar
 R=$(curl -fsS -m 3 "$HALSA" 2> /dev/null || true)
 echo "Går nu:      ${GAR##*/}"
 echo "Backar till: ${TILL##*/}, med världen från $TID ($KOPIAN)"
 echo "Försvinner:  allt i världen sedan dess: resor, rapporter, träffar och nya båtar. Båtar som sänkts sedan dess lever igen."
 echo "             Haven som sparats sedan dess: ${HAV:-inga}"
 echo "Rörs inte:   loggen, saltet, spärrarna, havens egna kopior och arkivet. Klientens sida backas inte."
+[ -z "$V" ] || echo "Väntar också: $V, en nyare version. Den prövas inte heller förrän vid nästa utläggning (kör om pages i Actions)."
 echo "Servern nu:  $(ren "${R:-svarar inte}")"
 echo "             De som är inne tappar förbindelsen."
 echo "Det som går nu sparas först som en egen kopia i $KOPIOR."
@@ -55,10 +65,10 @@ echo "Det som går nu sparas först som en egen kopia i $KOPIOR."
 trap '' HUP PIPE
 AKTIV=
 VARFOR="avbröts"
-trap 's=$?; if [ -n "$AKTIV" ]; then AKTIV=; set +e; trap "" TERM INT; angra_backningen "$VARFOR"; s=1; fi; exit "$s"' EXIT
+trap 's=$?; if [ -n "$AKTIV" ]; then AKTIV=; set +e; trap "" TERM INT; angra_backningen "$VARFOR"; s=$?; fi; exit "$s"' EXIT
 trap 'VARFOR="avbröts"; exit 1' TERM INT
-{ printf '%s\n%s\n' "$GAR" "$(cat "$DIR/misslyckad" 2> /dev/null || true)" > "$DIR/backar.tmp" && mv -f "$DIR/backar.tmp" "$DIR/backar"; } \
-  || { rm -f "${DIR:?}/backar.tmp"; fel "$DIR går inte att skriva i (full disk?). Inget är gjort."; }
+rm -rf "${BACKNING:?}"
+skriv_backar "$GAR" "$(cat "$DIR/misslyckad" 2> /dev/null || true)" || fel "$DIR går inte att skriva i (full disk?). Inget är gjort."
 AKTIV=1
 steg() { VARFOR="misslyckades: $1"; }
 
@@ -66,31 +76,28 @@ steg "tjänsten gick inte att stoppa"
 $SYSTEMCTL stop k114
 ta_kopia "${GAR##*/}" || { steg "det som gick kunde inte packas, $SKAL"; exit 1; }
 steg "kopian gick inte att packa upp (full disk?)"
-stada_backningen
-mkdir -m 700 "$DATA/.backa-ny"
-timeout --foreground -k 5 60 tar -C "$DATA/.backa-ny" -xpf "$KOPIOR/$KOPIAN"
+mkdir -m 700 "$BACKNING" "$BACKNING/ny" "$EFTER"
+timeout --foreground -k 5 60 tar -C "$BACKNING/ny" -xpf "$KOPIOR/$KOPIAN"
 AGARE=$(ls -ldn "$DATA" | awk '{print $3 ":" $4}')
-[ "$(id -u)" -ne 0 ] || chown -Rh "$AGARE" "$DATA/.backa-ny"
+[ "$(id -u)" -ne 0 ] || chown -Rh "$AGARE" "$BACKNING/ny"
 steg "filerna gick inte att flytta"
-mkdir -m 700 "$EFTER"
 flytta "$DATA" "$EFTER"
-: > "$DATA/.backa-in"
-flytta "$DATA/.backa-ny" "$DATA"
+: > "$BACKNING/in"
+flytta "$BACKNING/ny" "$DATA"
 [ "$(id -u)" -ne 0 ] || [ ! -d "$DATA/omraden" ] || chown -h "$AGARE" "$DATA/omraden"
 sync || true
 steg "versionen gick inte att byta"
 # Versionen som väntar i nasta (den som backas, eller en ännu nyare) prövas inte förrän vid nästa utläggning.
-RAD=$(las_nasta)
+vantar
 [ -z "$RAD" ] || echo "$RAD" > "$DIR/misslyckad"
 peka aktuell "$TILL"
 starta
 steg "${TILL##*/} svarade inte"
 svarar
 
-mv "$EFTER" "$DATA/.backa-klar"
+SLUT="backad: ${TILL##*/}, med världen från $TID (det som gick: ${KOPIA:-ingen kopia})${V:+; $V väntade också och prövas vid nästa utläggning}"
+steg "$DIR gick inte att skriva i"
+skriv_backar klar "$SLUT"                # härifrån ångras inget: dödas skriptet nu städar k114-byt bara
 AKTIV=
-rm -f "${DIR:?}/backar"
-stada_backningen
-gallra_antalet
-lage "backad: ${TILL##*/}, med världen från $TID (det som gick: ${KOPIA:-ingen kopia})"
+avsluta_backningen "$SLUT"
 echo "Se att haven öppnas när någon gått in: journalctl -u k114 -n 50 | grep -E 'nyare än koden|epok .* slut' ska inte ge något." || true

@@ -51,12 +51,14 @@ svarar() {
 
 # Filerna som hör till världen i mappen $1: haven, båtarna på väg, datumet och läget, hemkallelserna. Inte loggen, saltet och
 # spärrarna (de gäller också efter en backning), och inte havens egna kopior och arkiv (de har äldre text, och backas inte).
-# Bara vanliga filer, aldrig länkar: mappen är tjänstens, och root läser och skriver här.
+# Mappen är tjänstens, men root läser och skriver här: bara vanliga filer med vanliga namn (listan är en fil per rad, och tar
+# läser rader som börjar med - som flaggor), aldrig länkar, och bara i roten och omraden, där världen ligger.
 filer() {
-  ( cd "$1" && find . \( -name '.backa-*' -o -path ./logg -o -path ./salt -o -path ./sparrar.json -o -path ./lobby.lock \
-      -o -path './fore-varlden*' -o -path ./omraden/arkiv -o -path ./omraden/kopior -o -path ./omraden/fel \) -prune \
-      -o -type f ! -name '*.tmp' ! -name '*.olasbar-*' -print )
+  ( cd "$1" && LC_ALL=C find . \( -type d ! -path . ! -path ./omraden -o -path ./salt -o -path ./sparrar.json -o -path ./lobby.lock \) -prune \
+      -o -type f ! -name '*[!A-Za-z0-9._-]*' ! -name '*.tmp' ! -name '*.olasbar-*' -print )
 }
+# Är datamappen och omraden riktiga mappar? En länk där hade tagit root till en annan mapp. Gäller bara med tjänsten stoppad.
+riktig() { [ -d "$1" ] && [ ! -L "$1" ] && [ ! -L "$1/omraden" ] && { [ ! -e "$1/omraden" ] || [ -d "$1/omraden" ]; }; }
 
 # Packa världen, med tjänsten stoppad, till kopior/<tid>-<id>.tar; $1 är id:t på versionen som skrev den. Kopian får sitt
 # namn först när den är hel och läst tillbaka, så en halv ersätter aldrig en gammal. --foreground: den som avbryter
@@ -66,6 +68,7 @@ ta_kopia() {
   KOPIA=
   SKAL=
   [ -d "$DATA" ] || return 0
+  riktig "$DATA" || { SKAL="datamappen är inte som den ska (en länk?)"; return 1; }
   if packa "$1"; then return 0; fi
   stada_packningen
   return 1
@@ -122,39 +125,64 @@ gallra_antalet() {
 }
 
 # ---- Backningen (k114-backa). Den ligger här för att k114-byt ska kunna avsluta en som dödats mitt i.
-# I datamappen: .backa-efter (det som gick, undanlagt; finns den är backningen inte klar), .backa-in (finns den kommer
-# datamappens filer ur kopian), .backa-ny (kopian uppackad) och .backa-klar (det undanlagda, att ta bort).
-EFTER="$DATA/.backa-efter"
+# $DIR/backar finns så länge den pågår: versionen som gick och raden som stod i misslyckad, eller, när den gått igenom, "klar"
+# och läget. Filerna ligger så länge i en mapp som bara root når, aldrig i datamappen: efter (det som gick, undanlagt),
+# in (finns den kommer datamappens filer ur kopian) och ny (kopian uppackad).
+BACKNING="$DIR/backning"
+EFTER="$BACKNING/efter"
 
-# Flytta världens filer från $1 till $2.
+# Skriv $DIR/backar i ett enda steg.
+skriv_backar() {
+  { printf '%s\n%s\n' "$1" "$2" > "$DIR/backar.tmp" && mv -f "$DIR/backar.tmp" "$DIR/backar"; } 2> /dev/null \
+    || { rm -f "${DIR:?}/backar.tmp"; return 1; }
+}
+
+# Flytta världens filer från $1 till $2. Ligger en länk eller en mapp där en fil ska ligga hade mv gått in i den: då är det ett fel.
 flytta() {
+  { riktig "$1" && riktig "$2"; } || return 1
   lista=$(filer "$1") || return 1
   [ -n "$lista" ] || return 0
   printf '%s\n' "$lista" | while IFS= read -r f; do
-    { mkdir -p "$2/${f%/*}" && mv -f "$1/$f" "$2/$f"; } || exit 1
+    { [ ! -L "$2/$f" ] && [ ! -d "$2/$f" ] && mkdir -p "$2/${f%/*}" && mv -f "$1/$f" "$2/$f"; } || exit 1
   done
 }
-stada_backningen() { rm -rf "${DATA:?}/.backa-ny" "${DATA:?}/.backa-klar"; rm -f "${DATA:?}/.backa-in"; }
 
-# Allt som det var före backningen: filerna, pekaren och tjänsten; $1 är skälet. Går att köra om, var den än avbröts.
-# $DIR/backar har versionen som gick och raden som stod i misslyckad.
+# Datamappens filer som de var före backningen. Går att köra om, var den än avbröts.
+aterstall() {
+  [ -d "$EFTER" ] || return 0
+  if [ -e "$BACKNING/in" ]; then
+    riktig "$DATA" || return 1
+    lista=$(filer "$DATA") || return 1
+    printf '%s\n' "$lista" | while IFS= read -r f; do [ -z "$f" ] || rm -f "${DATA:?}/${f:?}" || exit 1; done || return 1
+    rm -f "${BACKNING:?}/in" || return 1
+  fi
+  flytta "$EFTER" "$DATA"
+}
+
+# Backningen har gått igenom: bort med det undanlagda (det har spelarnas text). $1 är läget.
+avsluta_backningen() {
+  rm -rf "${BACKNING:?}"
+  gallra_antalet
+  lage "$1"
+  rm -f "${DIR:?}/backar"
+}
+
+# Allt som det var före backningen: filerna, pekaren och tjänsten; $1 är skälet. 0 om backningen redan gått igenom, annars 1.
+# Går filerna inte att lägga tillbaka står tjänsten still (den hade gått på en halv värld), och nästa minut försöker igen.
 angra_backningen() {
   { read -r GICK; read -r MISS; } < "$DIR/backar" || true
+  if [ "$GICK" = klar ]; then avsluta_backningen "$MISS"; return 0; fi
   stada_packningen
   $SYSTEMCTL stop k114 || true
-  if [ -d "$EFTER" ]; then
-    if [ -e "$DATA/.backa-in" ]; then
-      lista=$(filer "$DATA")
-      printf '%s\n' "$lista" | while IFS= read -r f; do [ -z "$f" ] || rm -f "${DATA:?}/${f:?}"; done
-      rm -f "${DATA:?}/.backa-in"
-    fi
-    flytta "$EFTER" "$DATA" && rm -rf "${DATA:?}/.backa-efter"
+  if ! aterstall || ! peka aktuell "$GICK"; then
+    lage "fel: backningen $1, och ${GICK##*/} gick inte att lägga tillbaka. Tjänsten står still; världen ligger i $EFTER och $DATA. Nytt försök varje minut"
+    return 1
   fi
-  stada_backningen
-  peka aktuell "$GICK"
+  rm -rf "${BACKNING:?}"
   if [ -n "$MISS" ]; then echo "$MISS" > "$DIR/misslyckad"; else rm -f "${DIR:?}/misslyckad"; fi
   starta
   if svarar; then lage "fel: backningen $1; ${GICK##*/} går som förut"
   else lage "fel: backningen $1; ${GICK##*/} är tillbaka men svarar inte"; fi
-  [ -d "$EFTER" ] || rm -f "${DIR:?}/backar"
+  rm -f "${DIR:?}/backar"
+  return 1
 }

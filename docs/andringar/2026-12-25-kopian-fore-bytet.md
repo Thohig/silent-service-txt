@@ -7,5 +7,8 @@
 - **Kopiorna** är högst tre, en per version, och högst 15 dygn gamla: med ordernas 15 dygn i filerna blir det de 30 som gäller för spelarnas text (§ 3). Sidan
   **Det servern sparar** och README säger det.
 - **`k114-backa`** visar vad som försvinner och gör inget; med `--ja` packar det först det som går nu, lägger tillbaka den förra versionen med dess värld, och ångrar allt om något går fel.
+- **Efter granskningen:** skripten går som root i en mapp som tjänsten skriver i. De följer inga länkar där, tar bara världens egna filer, och har det undanlagda i `/opt/k114/backning`. En
+  backning som dödas i sista stund förblir gjord; går världen inte att lägga tillbaka står tjänsten still i stället för att gå på en halv; läget nämner kopian när en ny version inte
+  svarade, och `k114-backa` säger om en ännu nyare version stoppas.
 - **Var:** `deploy/k114-gemensamt` och `deploy/k114-backa` (nya), `k114-byt`, `k114-byt.service` (fem minuters gräns, får skriva i datamappen), `installera.sh`. **Tester:**
   `tests/test_deploy.py`. Prövat också med ett hav sparat av version 6: samma båtar och ägare efter bytet, den nya koden och backningen.

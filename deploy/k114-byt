@@ -25,12 +25,18 @@ tillbaka() {
   set +e
   trap '' TERM INT HUP
   stada_packningen
+  # Hann den nya starta kan den ha skrivit i världen, och den förra får de filerna: säg vilken kopia som är från före bytet.
+  VARLD=
+  if [ -n "$FORRA" ] && [ "$(readlink "$DIR/aktuell" 2> /dev/null)" = "$U/versioner/$ID" ]; then
+    VARLD=$(kopiorna | grep -- "-${FORRA##*/}\.tar\$" | head -n 1)
+    VARLD=${VARLD:+ (den nya kan ha skrivit i världen; kopian från före bytet: $VARLD)}
+  fi
   if [ -n "$FORRA" ]; then
     peka aktuell "$FORRA"
     if [ -n "$GAMLA_FORRA" ]; then peka forra "$GAMLA_FORRA"; else rm -f "${DIR:?}/forra"; fi
     starta
-    if svarar; then lage "fel: $ID $1; ${FORRA##*/} är tillbaka"
-    else lage "fel: $ID $1; ${FORRA##*/} är tillbaka men svarar inte"; fi
+    if svarar; then lage "fel: $ID $1; ${FORRA##*/} är tillbaka$VARLD"
+    else lage "fel: $ID $1; ${FORRA##*/} är tillbaka men svarar inte$VARLD"; fi
   else
     rm -f "${DIR:?}/aktuell"
     $SYSTEMCTL stop k114
@@ -49,6 +55,7 @@ if [ -n "$LEDIGT" ]; then
     ID=${RAD%% *}
     if svarar 3; then                      # tjänsten går: rör den inte, någon kan ha gått in
       if [ "$(readlink "$DIR/aktuell" 2> /dev/null || true)" = "$U/versioner/$ID" ]; then
+        [ -z "$FORRA" ] || peka forra "$FORRA"      # kan ha dödats mellan de två pekarna
         rm -f "${DIR:?}/misslyckad"
         lage "utlagd: $ID (bytet avbröts, men den svarar)"
       else
@@ -63,8 +70,9 @@ if [ -n "$LEDIGT" ]; then
   if [ -f "$DIR/backar" ]; then            # k114-backa dödades
     set +e
     angra_backningen "avbröts"
-    exit 1
+    exit
   fi
+  rm -rf "${BACKNING:?}"                   # finns bara om något dödats i sista stund; den har spelarnas text
 fi
 
 RAD=$(las_nasta)
