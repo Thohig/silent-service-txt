@@ -57,6 +57,9 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Beredskapen för ubåten** (2026-12-24): 6 av 16 torpeder i `duell-kort` kommer utan beredskap före, för att sonar inte är säker på klassen.
 - **`direktiv posten` mot styrkorna i Norska havet** (2026-12-24): de går fortare än vi, och starpom når dem i 4 av 48. Han säger det inte.
 
+- **Slutproven som ändå faller** (ST3, 2026-12-25): räkna under de två utläggningar som följer på förkontrollen (`tests/forkontroll.py`) hur många
+  slutprov som faller och på vad. Är något av det synligt på några sekunder hör det hemma där.
+
 ## Prova för hand (klienten)
 
 Handproven i terminalen och i den gamla webben (Textual i Pyodide) är strukna i M8.5: klienten är spelet, och Textual

@@ -15,7 +15,8 @@ def test_documentation_needs_no_tests():
 
 
 def test_the_fast_tests_always_run_for_code():
-    assert names(["kalibrering/README.md", "sim/fmt.py"])[0] == "de snabba testerna"
+    assert names(["kalibrering/README.md", "sim/fmt.py"])[:2] == ["odefinierade namn (ruff)", "de snabba testerna"]
+    assert names(["web/client/src/main.ts"])[0] == "de snabba testerna"         # ingen Python: ingen ruff
 
 
 def test_interface_changes_run_the_slow_interface_tests_only():
@@ -30,7 +31,7 @@ def test_game_changes_ask_the_fingerprint_and_the_net_its_own_tests():
 
 
 def test_dependencies_or_test_settings_run_everything():
-    assert names(["uv.lock", "ui/app.py"]) == ["alla tester (beroenden eller testernas inställning ändrade)"]
+    assert names(["uv.lock", "ui/app.py"]) == ["odefinierade namn (ruff)", "alla tester (beroenden eller testernas inställning ändrade)"]
 
 
 def test_the_web_client_runs_its_own_tests_not_the_textual_ones():
