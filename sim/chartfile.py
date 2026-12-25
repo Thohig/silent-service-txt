@@ -22,7 +22,7 @@ import json
 import random
 import re
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
@@ -48,7 +48,12 @@ class FixedChart:
     size_nm: float
     items: tuple
     text: str                                   # filens innehåll
-    ids: dict[Any, int] = field(repr=False)     # delen → numret (`ChartItems` börjar med en kopia)
+    ids: dict[Any, int] = field(repr=False)     # delen → numret: delas av alla båtar (`ChartItems.base`), ändras aldrig
+
+    @cached_property
+    def by_object(self) -> dict[int, tuple[Any, int]]:
+        """Samma nummer efter objektet självt (`remote._ById`): båtarnas kort är samma objekt (`bottom.contour_items`)."""
+        return {id(item): (item, i) for i, item in enumerate(self.items)}
 
 
 def valid_name(name: Any) -> str | None:

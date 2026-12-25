@@ -26,7 +26,7 @@ import bisect
 import dataclasses
 import json
 from collections import deque
-from typing import TYPE_CHECKING, Any, Callable, Iterator, Protocol
+from typing import TYPE_CHECKING, Any, Callable, Iterator, Mapping, Protocol
 
 from . import events as ev_mod
 from . import wire
@@ -299,13 +299,14 @@ class ChartItems:
     blocket och huvudet går. `new` i paketet: [nummer, del] eller [nummer, huvud, blockens sträckor].
 
     Numren tas ur räknare och återanvänds aldrig. Delar som fallit ur vyn (egen position, etiketterna, lösningarna,
-    bestickets gamla bitar) glöms när tabellen blivit mer än dubbelt så stor som vyn (`PRUNE_SLACK` därtill), och
-    blocken som inget kvarvarande spår pekar på med dem: `pruned` i paketet säger att bara paketets delar (och deras
-    block) finns kvar, och klienten glömmer då resten, som `SonarItems`. `reset` när numren nått `LIMIT`: båda
-    tömmer och numren börjar om från 0.
+    bestickets gamla bitar) glöms när tabellen blivit mer än dubbelt så stor som vyn (`PRUNE_SLACK` därtill; kortet ur
+    `fixed` räknas inte), och blocken som inget kvarvarande spår pekar på med dem: `pruned` i paketet säger att bara
+    paketets delar (och deras block) finns kvar, och klienten glömmer då resten, som `SonarItems`. `reset` när numren
+    nått `LIMIT`: båda tömmer och numren börjar om från 0.
 
     `fixed` (planens 7.5): klienten har områdets fasta kort ur en statisk fil (`sim/chartfile.py`), så dess delar har
-    redan numren 0, 1, 2 … och skickas aldrig; det gäller också efter `reset`."""
+    redan numren 0, 1, 2 … och skickas aldrig; det gäller också efter `reset`. Numren (`base`) och genvägen dit (`shared`)
+    är kortets egna och delas av alla båtar i havet: de ändras aldrig här, och `ids` har bara det som är båtens (UT3)."""
     LIMIT = 200_000
     PRUNE_SLACK = 256
     BLOCK = 32
@@ -316,7 +317,10 @@ class ChartItems:
         self._start()
 
     def _start(self) -> None:
-        self.ids: dict[Any, int] = {} if self.fixed is None else dict(self.fixed.ids)
+        self.base: Mapping[Any, int] = {} if self.fixed is None else self.fixed.ids             # delas, bara till läsning
+        self.shared: Mapping[int, tuple[Any, int]] = {} if self.fixed is None else self.fixed.by_object
+        self.ids: dict[Any, int] = {}                       # båtens egna delar
+        self.looked = 0                                     # så många delar i förra paketet som inte stod i `shared`
         # nästa nummer, aldrig ett som använts
         self.next = 0 if self.fixed is None else len(self.fixed.items)
         self.blocks: dict[tuple, int] = {}                  # punkterna → blockets nummer
@@ -328,15 +332,24 @@ class ChartItems:
         reset = self.next + len(chart.items) > self.LIMIT or self.bnext > self.LIMIT
         if reset:
             self._start()
-        ids, new, blocks, used = [], [], [], set()
-        by_id = self.by_id
-        by_id.trim(len(self.ids) + self.PRUNE_SLACK)
-        known = by_id.map                               # `_ById.number` utan anropet: sjökortets ~1700 delar
+        ids, new, blocks, used, of_chart = [], [], [], set(), set()       # båtens egna nummer, och kortets, i paketet
+        by_id, shared, base = self.by_id, self.shared, self.base
+        by_id.trim(max(len(self.ids), self.looked) + self.PRUNE_SLACK)
+        self.looked = 0
+        known = by_id.map                               # `_ById.number` utan anropet: sjökortets ~1700 delar (Clyde ~32 000)
         for item in chart.items:
+            hit = shared.get(id(item))
+            if hit is not None and hit[0] is item:
+                of_chart.add(hit[1])
+                ids.append(hit[1])
+                continue
+            self.looked += 1
             hit = known.get(id(item))
             if hit is not None and hit[0] is item:
                 i = hit[1]
             elif (i := self.ids.get(item)) is not None:
+                by_id.put(item, i)
+            elif (i := base.get(item)) is not None:     # kortets del i ett annat objekt (vraken, fyrarna)
                 by_id.put(item, i)
             else:
                 i = self.ids[item] = self.next
@@ -349,11 +362,14 @@ class ChartItems:
                 else:
                     new.append([i, item])
                 by_id.put(item, i)
-            used.add(i)
+            (of_chart if i < len(base) else used).add(i)
             ids.append(i)
         pruned = len(self.ids) > 2 * len(used) + self.PRUNE_SLACK
         if pruned:
             by_id.clear()
+            if len(of_chart) < len(base):                   # klienten glömmer också kortets delar som inte är med
+                self.ids = {**base, **self.ids}
+                self.base, self.shared, used = {}, {}, used | of_chart
             for item in [item for item, i in self.ids.items() if i not in used]:
                 del self.ids[item]                          # bara de gamla hashas om
             self.track_blocks = {i: b for i, b in self.track_blocks.items() if i in used}
