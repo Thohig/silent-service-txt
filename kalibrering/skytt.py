@@ -237,7 +237,7 @@ TASKS = {"svansen": ("norska", "_tail_task", "krig"), "duell": ("norska", "_duel
 # (typ, texten, varför). Stryk raden när felet är rättat
 # Råd som krockar står par för par, i den ordning de kom, med fallen i `docs/TODO.md` (Provkörarens fynd): ett annat par är nytt
 KNOWN = (
-    ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten några minuter efter jakten (`SIGN_REPORT_S`: lösningen åldras)"),
+    ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten tio minuter efter jakten (`REPORT_CALM_S`: lösningen åldras, och pingar långt bort räknas inte)"),
     ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "inom kravet vid inträdet (Clyde: 5 nm, `entry.FIRM`), eller på väg förbi strax efter"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
 )

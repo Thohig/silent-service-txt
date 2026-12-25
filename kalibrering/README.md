@@ -1374,6 +1374,13 @@ Bara 30 av 270 rapporter med en kapten och 43 av 358 med sex hade med något som
 bild där. Med 25 nm och 6 h är ett område nästan hela havet och bygger på upp till sex timmar gamla rapporter, så de står kvar. En kapten som rapporterar det han har i plottet ger fler bilder än
 ja-boten; hur många är inte mätt.
 
+## Rapporten efter jakten
+
+UT10 punkt 3 (2026-12-25): rapporten om ett fartyg väntar tio lugna minuter i världen (`advice.REPORT_CALM_S`) i stället för tre (`SIGN_REPORT_S`, scenarierna). Karibien krig och
+kris, Norska havet krig och kris, Clyde krig, frön 201–212, ja-boten, 4 h, 60 spel, samma frön före ⇒ efter: förlorade 0 ⇒ 0, tid som jagad 276 950 ⇒ 276 773 s (4 616 ⇒ 4 613 min),
+råd om rapporten 39 ⇒ 35, sända rapporter med kontakter 17 ⇒ 17. Bara två spel skilde sig (Karibien i krig, frö 209 och 212); de andra 58 är lika, eftersom jakten själv håller rådet i
+fem minuter (`HUNTED_WINDOW_S`) och radion sedan sällan har något att rapportera. Vinsten i jagad tid är tre minuter i ett enda spel: den går inte att skilja från slump.
+
 ## Sändningarna och jagarna
 
 `sandningar.py` (RA5, 2026-12-24, i Actions): 24 frön × fyra hav × kris och krig × tre kaptener, 8 h, 1 152 spel. Före ⇒ efter är samma kod och
