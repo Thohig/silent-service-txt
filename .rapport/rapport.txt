@@ -1,0 +1,4 @@
+hav      skede kapten   fiende  frön  förl  sänt  pejl plats grupp   kom   min   jag   ute  har % anfall  varn förkl
+norska   kris  ofta     efter     24     0   3.0   3.4   0.3  1.25  2.92   325   660   401   67.0   2.75   0.6  0.21
+norska   krig  ofta     efter     24     0   3.6   4.2   0.1  2.33  3.58   304   575   332   62.8   3.79   0.5  0.21
+alla           ofta     efter     48     0   3.3   3.8   0.2  1.79  3.25   315   617   366   64.9   3.27   0.5  0.21
