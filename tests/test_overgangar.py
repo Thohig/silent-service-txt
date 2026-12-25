@@ -209,7 +209,7 @@ def test_a_short_rest_drops_nothing_and_what_is_said_once_waits():
     for x in games[:2]:
         x.tick()
     def put():
-        for typ in ("sonar.lost", "nav.depth.ack", "xo.accept", "sonar.torpedo", "plot.maybe_ours", "sonar.record.done"):
+        for typ in ("sonar.uwt", "torp.loaded", "sonar.lost", "nav.depth.ack", "xo.accept", "sonar.torpedo", "plot.maybe_ours", "sonar.record.done"):
             g.queue.submit(Report(g.now + 5, "Besättningen", typ, {}, kind="contact"))
         nav = g.station(NavigationStation)
         nav._suggested.pop("fix", None)
@@ -228,8 +228,8 @@ def test_a_short_rest_drops_nothing_and_what_is_said_once_waits():
     sea.rest(0)
     w.time += 3600
     sea.wake(0)
-    assert {"sonar.torpedo", "plot.maybe_ours", "sonar.record.done"} <= waiting()
-    assert not {"sonar.lost", "nav.suggest.fix", "nav.depth.ack", "xo.accept"} & waiting()
+    assert {"plot.maybe_ours", "sonar.record.done", "torp.loaded"} <= waiting()
+    assert not {"sonar.torpedo", "sonar.uwt", "sonar.lost", "nav.suggest.fix", "nav.depth.ack", "xo.accept"} & waiting()
     assert "fix" not in nav._suggested                       # rådet nådde ingen: spärren gäller inte
 
 

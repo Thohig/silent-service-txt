@@ -87,7 +87,7 @@ AFTER_S = 40 * 60
 SAME_S = 40 * 60
 OLD_S = 60
 # det som är sant också efter vilan: posten, det som sägs en gång, och båtens eget (hon stod still i tiden)
-ONCE = ("torp.loaded", "repaired", "radio.message", "plot.maybe_ours", "sonar.record.done", "off.flag", "bridge.lamp.")
+ONCE = ("torp.loaded", "repaired", "radio.message", "plot.maybe_ours", "sonar.record.", "sonar.nuclear", "off.flag", "bridge.lamp.")
 BACK_S = 10 * 60                # så länge efter återkomsten prövas orden om sambandet
 AGREE_S = 5 * 60                # … och när staben och besättningen ska vara ense
 PAIR_NM = 12.0                  # kamraten läggs så långt bort i uppdragen för två
@@ -411,7 +411,7 @@ class Watch:
         r, now = e.report, self.play.world.time
         k = self.play.game().knowledge
         self.said.append((now, r.type, r.text))
-        if r.type in ("radio.task_done", "radio.post_done"):
+        if r.type in ("radio.task_done", "radio.post_done", "off.shaken"):
             self.crew_done = True
         if r.type == "xo.handback":
             self.called = True
