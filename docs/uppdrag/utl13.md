@@ -108,3 +108,9 @@ Bygg 1 när UT7 och UT9 är hopslagna, 2–4 när UT8 del 1 och 3 är klara (sam
    jakt, larm, krig eller Kennedys tal. Ingen annans inspelning eller arrangemang.
 2. ~~Körstycket i startmenyn (MM1)~~: byggt och avböjt av kaptenen efter lyssning 2026-12-25; dagens menymusik är kvar.
 **Kaptenen lyssnar på och godkänner klippet** före utläggningen. Är det inte godkänt i tid går utläggning 13 utan det.
+
+## UT11. Tre små ändringar (kaptenen: ja, alla tre, 2026-12-25)
+1. **Menyn när kriget döljs** (UT10 del 1): den som har en båt ute, och vars radio inte berättat om kriget, ser bara datumet på raden om världen. Det gäller också efter
+   den 28 oktober och i en värld med avtal: raden får inte genom det den utelämnar eller säger avslöja att det är krig.
+2. **Tappat nät i hytten:** har starpom redan befälet när kaptenen i hytten tappar nätet väntar havet inte in honom (120 s) för de andra. Han kommer tillbaka till sin båt som förut.
+3. **"Kaptenen borta, vi väntar"** visas också i telefonens vy medan havet väntar in den som försvann, på svenska och engelska.
