@@ -34,6 +34,10 @@ först och klienten under "I klienten".
   rad ur `Report.data`, ordern skrivs först ut på fjärrskrivaren (Enter, Esc, Tab eller en order stänger, inte när en
   sparad båt tas tillbaka) och slutrapporten är донесение och `ending_rows` sist i loggen, med boken öppen
   (fjärrskrivaren stängs först, så att ordern blir en remsa före). Stämplarna och staberna ur `ord.json loggbok`.
+  Efter en omladdad sida är loggen tom: servern skickar då de 60 senaste mottagna telegrammen en gång per anslutning (`Seat.connect`,
+  `sim/telegrammen.py`, vyn `telegrams` som ren JSON), under raden "De senaste telegrammen under patrullen:". Aldrig våra egna rapporter, aldrig ett
+  telegram radiomannen ännu inte sagt till om, och inget till den som nyss fått båten. Efter ett avbrott fylls bara det som fattas i (`Logg.gamla`,
+  numret och texten). En äldre sida låter vyn vara, en äldre server skickar den inte. Terminalen (`PushGame.telegrams`) visar dem inte.
 - **Slutet** i webbklienten (SF1, `web/client/src/vyer/slutet.ts`, dator och mobil): ett mörkt blad över skärmen när slutrapporten har facit. De sista
   sekunderna (bara förluster på djupt vatten; aldrig rök), beskedet, facit; Enter, mellanslag, Esc eller ett tryck går vidare (tangenterna låsta 1,5 s per blad, mellanslag bara med tom orderrad). Lugn skärm
   (`prefers-reduced-motion`): allt står på en gång och inget går av sig själv. Den som var borta får bladet i menyn, från beskedet.
@@ -171,6 +175,7 @@ först och klienten under "I klienten".
 - **Takten i huvudraden** (klienten, M5.4): i ett rum eller område med flera båtar står havets takt (den lägsta önskan,
   på servern högst 10× med mer än en båt i havet) och kaptenens egen önskan efter pilen när de skiljer sig
   (`TAKT 10× ▸ 60×`). Platsraden visar båtarna och vem som för dem; i ett område inte de lediga.
+  "Kaptenen borta, vi väntar" står bara medan havet väntar in den som nyss försvann (`GRACE_S`); sedan står det starpom.
 - **Huvudraden och sjögången:** kontakterna hot först i sitt slags färg (`StatusSnapshot.contact_kinds`,
   `track_kind`), hot blinkar när vi är jagade, resten `+n`; sonarpanelen räknar (`contacts_text`).
   Sjögången `Environment.sea_state` (Beaufort; Kuba 3, konvoj 5, sundet och övningen 2, Arktis 1) syns
@@ -410,6 +415,8 @@ först och klienten under "I klienten".
     på grundare vatten än 200 m, vid land eller tätt intill ramen: där vet källan för lite. I Karibien möter havets 2 600 m över 5 000 m; botten i spelet ändras inte.
   - **Namn och gradtal** (`namnen`, `ledigt`): ett namn skrivs helt eller inte alls, aldrig över ramen, bladets kant eller bilden; en ort vänds till vänster om det
     behövs. Gradtalen viker för namnen, kontakterna och rosen. Rosen och skalstocken ligger under det rörliga, helt på bladet eller helt utanför.
+    Namnet på det som ligger utanför bilden (pilen i kanten, `Etikett.kant`) hålls inom bilden och viker för rosen, skalstocken och rutnätets tal, med en
+    tunn linje till pilen när det flyttats.
   - **Engelskan** (`sim/en/ord_sjokortet.py`): filerna är svenska, klienten översätter innan bredden räknas (`Etikett.klar`: slås inte upp igen). Ett nytt namn i
     `web/kortnamn.json` läggs där, annars faller `tests/test_sjokortsfiler.py`.
   - **Uppdragens kvadrater** (en ruta ur ett större hav, `sjokortsdata.ts`) får kust och djup men inte världens vägar och banker.

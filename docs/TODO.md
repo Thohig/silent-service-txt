@@ -109,9 +109,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   säger det varje gång. Pröva för hand om telegrammen blir tjat (en gång per nedhållning, eller bara den första på
   några timmar) och om B-36 borde gå ifrån platsen där den hölls innan den snorklar igen.
 
-- Flerspelsklientens loggbok efter en omladdad sida (M4.14): bara ordern kommer tillbaka, för `hello` bär ingen
-  historik och loggen bor i sidan. Minst telegrammen (`Knowledge.telegrams`, utan våra egna rapporter) kunde gå genom
-  `GameView`; hela loggboken hör ihop med att patrullens loggbok sparas (M5).
+- Loggboken efter en omladdad sida (M4.14): ordern och de senaste telegrammen kommer tillbaka (SM1, `sim/telegrammen.py`), resten inte. Hela
+  loggboken hör ihop med att patrullens loggbok sparas (M5).
 
 - **Starpom utloggad i ett anfall girar ännu ofta** (`sim/stations/keep_off.py`, 2026-12-25, 36 spel à högst 2 timmar, frö 41–58, Karibien och Norska havet): 84 girar
   på minst 90 grader på 66 timmar (62 på main, 103 före `GAIN_NM`), och 22 kursorder ändrade inom en minut (inga på main, 112 före). De som är kvar är mest nya lösningar i
@@ -180,14 +179,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   ett system (batteriet laddas på snorkeldjup när reaktorn står; hörs och syns), en order.
 
 ## Små brister i bilden
-
-- **Lutningen i instrumentbandet** klipps i breda fönster (1600 och 1920 punkter: "LUTNING 13,2°" utan ordet, "ANGLE 13.2° stern"):
-  `.instrumentband .avlasning` i `stil.css`. Bredare mätare eller kortare ord.
-- **Namnen i sjökortets kant** (det som ligger utanför kortet) skrivs över skalstrecket och rutnätets siffror, och ett långt namn klipps i högerkanten
-  ("submarine (B-105) ±1.7 nm" vid 1024 punkter). Håll dem inom kortet och ifrån skalstrecket.
-
-- **En kapten som nyss försvunnit:** platsraden säger "kaptenen borta, starpom för" också medan havet väntar in honom (`GRACE_S`, två
-  minuter) och står still. Den borde säga att vi väntar (`sim/net.py` `SEAT_WORDS`, `ord.json`, engelskan).
 
 ### Efter omprovet av rådens ordning (2026-12-23, frön 600–619, 654 h per sida)
 

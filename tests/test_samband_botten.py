@@ -35,9 +35,9 @@ def _both(games, n):
             g.tick()
 
 
-def _rested(before_s, after_s):
+def _rested(before_s, after_s, key="karibien"):
     """Båten vilar från `before_s` före en tid med lägesrapport till `after_s` efter att den stängt."""
-    sea, games, _ = _two()
+    sea, games, _ = _two(key)
     g, w = games[0], sea.world
     radio = g.station(RadioStation)
     for x in games[:2]:                         # långt från allt, stilla nog för kabeln men för djupt
@@ -52,9 +52,10 @@ def _rested(before_s, after_s):
     return g, games, radio, log
 
 
-def test_no_old_radio_times_after_the_rest():
+@pytest.mark.parametrize("key", ["karibien", "clyde", "nord3", "norska"])
+def test_no_old_radio_times_after_the_rest(key):
     """"Sambandstillfälle kl 20:08" sagt 22:33, och staben saknade lägesrapporten från tiden då båten vilade."""
-    g, games, radio, log = _rested(before_s=2 * HOUR, after_s=HOUR)
+    g, games, radio, log = _rested(before_s=2 * HOUR, after_s=HOUR, key=key)
     _both(games[:2], 60)
     old = [r.type for r in log if r.type.startswith(("radio.prewarn", "radio.window_open", "radio.missed", "radio.wait", "radio.closing"))]
     assert old == [] and radio.window_pending() is None
