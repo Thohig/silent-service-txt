@@ -329,6 +329,7 @@ class HavsOrakel(Orakel):
         self.advice: dict[str, tuple] = {}      # axeln → (tid, åt vilket håll, typ, order) för det senast givna rådet
         self.answered_t = -10**9                # när ett råd som svarar på en fara (`ANSWERS`) senast kom
         self.escape: tuple[float, float] | None = (-1.0, -1.0)      # (djup, fart) beordrade på ett sådant råd: undanmanövern som pågår
+        self.escape_t = -10**9                  # när det rådet följdes
         self.evaded_t = -10**9                  # när båten senast fick order djupare eller upp i språngfart
         self.reason_t = -10**9                  # när något senast hände som kan ändra ett råd
         self.same: dict[tuple[str, str], list[int]] = {}
@@ -535,7 +536,7 @@ class HavsOrakel(Orakel):
             self.same.clear()                       # kaptenen gör något annat: samma råd igen är då inget tjat
             self.suggested.clear()
         if followed and self.pending is not None and self.pending[0].startswith(ANSWERS):
-            self.escape = None                      # det beordrade läget läses när ordern är verkställd (`tick`)
+            self.escape, self.escape_t = None, g.now    # det beordrade läget läses när ordern är verkställd (`tick`)
         if axis is None:
             return
         name, new = axis[0], getattr(e.order, axis[1])
@@ -681,9 +682,9 @@ class HavsOrakel(Orakel):
 
     def _cornered(self) -> bool:
         """Inget kvar att föreslå mot bomberna: så djupt som botten eller skrovet tillåter, och båten kan inte springa (reaktorn nere) eller gör redan
-        det besättningen föreslog."""
-        return self._deepest() and (self.g.boat.max_speed() <= CRAWL_KN or
-                                    self.escape is not None and 0 < self.escape[1] <= self.g.boat.state.ordered_speed)
+        det besättningen nyss föreslog, fortare än smygfarten (i den har den ett råd, `evasion._bombed_slow`)."""
+        return self._deepest() and (self.g.boat.max_speed() <= CRAWL_KN or self.g.now - self.escape_t <= TURNED_S and
+                                    self.escape is not None and CRAWL_KN < self.escape[1] <= self.g.boat.state.ordered_speed)
 
     def _deepest(self) -> bool:
         """Ligger vi så djupt som botten tillåter här?"""
