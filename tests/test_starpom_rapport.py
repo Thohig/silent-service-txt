@@ -7,9 +7,12 @@ from test_uppdragssteg import _placed
 from sim.advice import Level
 from sim.en.fras_befal import reason_text as reason_en
 from sim.events import BY_ROOM
+from sim.sea import Sea
 from sim.stations import FirstOfficer
 from sim.stations.officer import OfficerStation
+from sim.stations.navigation.tasks import NavTask
 from sim.stations.radio import RadioStation
+from sim.stations.report_ascent import UNANSWERED_S
 from sim.stations.starpom import REPEAT_S, reason_text
 
 
@@ -101,3 +104,85 @@ def test_every_ascent_for_a_report_is_asked_first(type, data):
     _run(games, sea, 15)
     assert g.boat.state.ordered_depth == 60 and xo.ring_t is not None
     assert reason_text(xo.pending[-1]).endswith("sändningen är ert beslut.")
+
+
+# --- ned igen när ingen svarat ------------------------------------------------------------------------------------------------
+def _asked(out=False):
+    """Båten är uppe, och radion har frågat om sändningen."""
+    sea, games, g, seen, radio, xo = _deep(out)
+    g.boat.state.depth = g.boat.state.ordered_depth = 17.0
+    _run(games, sea, 5)
+    _ask(radio)
+    _run(games, sea, 10)
+    return sea, games, g, seen, radio, xo
+
+
+def _ask(radio):
+    return radio.suggest("task_report", "radio.suggest.task_report", {"now": True, "designation": "S-9", "seconds": 20, "risk": "liten"},
+                         order="sänd rapport", cooldown=180, level=Level.MISSION)
+
+
+@pytest.mark.parametrize("out", (False, True))
+def test_unanswered_for_ten_minutes_he_goes_down_again_and_says_so(out):
+    sea, games, g, seen, radio, xo = _asked(out)
+    _run(games, sea, UNANSWERED_S - 30)
+    assert g.boat.state.ordered_depth == 17 and xo._send_asked_t is not None
+    _ask(radio)                                 # påminnelsen börjar inte om tiden
+    _run(games, sea, 40)
+    assert g.boat.state.ordered_depth == 60     # djupet han kom ifrån
+    assert any(r.type == "xo.unanswered" for r in seen) != out
+    g.command("jag har befälet")
+    _run(games, sea, 5)
+    back = next(r for r in seen if r.type == "xo.handback")
+    assert "obesvarad i 10 minuter, och jag gick ned till 60 meter" in back.text
+    assert any("went unanswered for 10 minutes" in reason_en(r) for r in back.data["reasons"])
+
+
+def test_down_he_does_not_come_up_again_for_the_same_report():
+    sea, games, g, seen, radio, xo = _asked()
+    _run(games, sea, UNANSWERED_S + 10)
+    for _ in range(25):                         # sedan kommer en sambandstid, och den är ett annat skäl
+        _up(radio)
+        _run(games, sea, 60)
+        assert g.boat.state.ordered_depth == 60
+
+
+@pytest.mark.parametrize("why", ("phone", "fix", "window", "task", "no", "sending"))
+def test_another_reason_keeps_the_boat_up(why, monkeypatch):
+    sea, games, g, seen, radio, xo = _asked()
+    if why == "phone":
+        g.command("djup 16")                    # kaptenens egen order
+    elif why == "fix":
+        xo._nav().tasks["fix"] = NavTask()
+    elif why == "window":
+        radio.window_pending = lambda: 0
+    elif why == "task":
+        monkeypatch.setattr(OfficerStation, "masts_for_task", lambda self: True)
+    elif why == "no":
+        g.command("svara")
+        g.command("nej")
+    else:
+        radio.tx_done_t = g.now + 5000
+    _run(games, sea, UNANSWERED_S + 60)
+    assert g.boat.state.ordered_depth <= 18
+    assert not any(r.type == "xo.unanswered" for r in seen)
+
+
+def test_the_captains_yes_to_go_up_is_not_an_order_to_stay_up():
+    sea, games, g, seen, radio, xo = _deep()
+    assert _up(radio)
+    _run(games, sea, 15)
+    g.command("svara")
+    g.command("ja")
+    _run(games, sea, 200)
+    assert g.boat.state.depth < 19
+    _ask(radio)
+    _run(games, sea, UNANSWERED_S + 20)
+    assert g.boat.state.ordered_depth == 60
+
+
+def test_the_clock_is_saved():
+    sea, _, g, _, radio, xo = _asked()
+    del radio.window_pending                    # provets, inte båtens
+    h = Sea.from_state(sea.to_state()).games[0]
+    assert xo._send_asked_t is not None and h.station(FirstOfficer)._send_asked_t == xo._send_asked_t

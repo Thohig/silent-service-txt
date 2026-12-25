@@ -127,6 +127,15 @@ class StepMixin:
             return None
         return Step("rapporten", up=True, serves=self._serves(best[0]))
 
+    def masts_for_task(self) -> bool:
+        """Behöver uppgiften masterna för något annat än rapporten: titten, bilden eller fyrarna? Då går starpom inte ned för att ingen svarat om
+        sändningen (`report_ascent.py`)."""
+        t = self.game.knowledge.order_tasks
+        if not t & (PLACED | {"frakt"}) or FIRST in t or self.game.recalled():
+            return False
+        step = self._freight_step() if "frakt" in t else self._place_step()
+        return step is not None and step.up and not self.threat_close()
+
     def _freight_step(self) -> Step | None:
         if self._photographed() or (place := self._freighter_place()) is None:
             return None

@@ -256,7 +256,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   till masterna (`REPORT_UP`: uppgiftens rapport, fyrarna, bekräftelsen, avledningen, rapporten när mottagningen är klar; före ovädret när fixen inte
   behövs) ringer han före uppgången, och båten stannar på djupet tills kaptenen sagt ja. Samma fråga högst var tionde minut (`REPEAT_S`), och efter
   ett nej en halvtimme. Är kaptenen utloggad går han inte upp, och det står alltid i lägesrapporten (`_stays`). En sambandstid som väntar eller pågår är
-  också mottagning: då går han upp som förut, liksom för bilden, titten, fixen och sambandet. Tester: `tests/test_starpom_rapport.py`.
+  också mottagning: då går han upp som förut, liksom för bilden, titten, fixen och sambandet.
+  *Ned igen*: har frågan om sändningen stått obesvarad i tio minuter med båten uppe (`UNANSWERED_S`, räknat från den första frågan) går han ned till
+  djupet båten kom ifrån, annars 60 m (`dive_depth`), och säger det (`xo.unanswered`; utloggad i lägesrapporten). Inte om något annat håller båten
+  uppe (`_stays_up`: sambandet, fixen, periskopet, ventilationen, uppgiftens titt eller bild), inte efter ett nej, och inte när djupet är kaptenens egen order
+  per telefon (`_captains_depth`; ett ja till ett råd räknas inte). Tester: `tests/test_starpom_rapport.py`.
 - **Kaptenens hytt** (H1–H4, 2026-12-23; avdelning 2, `captain_at` = `cabin`): här leder kaptenen patrullen, i centralen manövrerar han
   båten. `gå hytten` (`gå 2`, `starpom har befälet`): starpom har alltid befälet. `gå centralen` (`jag har befälet`): kaptenen har det.
   *Tiden* (`stations/cabin.py`, `CabinMixin`, `Spool`): `tid till samband`, `målet`, `kontakt` eller `04:30`. 60× (`SPOOL_SCALE`), 10× de sista

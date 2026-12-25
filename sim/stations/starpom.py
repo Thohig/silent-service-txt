@@ -217,6 +217,8 @@ def reason_text(d: dict) -> str:
         if (r := d.get("report")) is not None:      # vägen upp bara för en rapport (`report_ascent.py`)
             return f"{d['who']} föreslår {d['proposed']}.{_quoted(d)} " + REPORT_UP_WORDS[r]
         return f"{d['who']} föreslår {d['proposed']}.{_quoted(d)}{step} Det beslutet är ert."
+    if k == "unanswered":
+        return f"Frågan om rapporten stod obesvarad i {minutes(d['minutes'])}, och jag gick ned till {d['depth']} meter. Rapporten är inte sänd."
     if k == "phone_order":
         return (f"{d['who']} föreslår {d['proposed']}.{_quoted(d)} Ni beordrade {d['ordered']} "
                 f"klockan {d['clock']}. Det beslutet är ert.")
@@ -292,7 +294,7 @@ def _resumes(d: dict) -> str:
 
 def _stays(reason: dict) -> bool:
     """Lappen som alltid står i lägesrapporten till en kapten som varit utloggad: det starpom lät bli för att han inte var här."""
-    return reason.get("report") is not None
+    return reason.get("report") is not None or reason["kind"] == "unanswered"
 
 
 def _why_of(report) -> dict:
@@ -382,6 +384,8 @@ PHRASES = {
     "xo.not_in_command": lambda d: "Kapten, ni har befälet själv. Lämna över till mig först.",
     "xo.time_refused": lambda d: "Kapten, så fort går vakten bara när jag har befälet.",
     "xo.accept": lambda d: f"{d['who']} föreslår {d['proposed']}. Verkställ.{_leaves(d)}",
+    "xo.unanswered": lambda d: f"Kapten, starpom. Ingen har svarat om rapporten på {minutes(d['minutes'])}. Vi går ned till {d['depth']} meter. "
+    "Upp igen för den går vi när ni säger till.",
     "xo.resume": _resumes,
     "xo.decline": lambda d: f"{d['who']} föreslår {d['proposed']}. Nej. {_why_not(d)}",
     "xo.report": _report,
@@ -405,6 +409,7 @@ RU_PHRASES = {
     "xo.time_refused": lambda d: f"{XO} Так быстро только когда вахту несу я.",
     "xo.accept": lambda d: "Добро. Исполнять.",
     "xo.decline": lambda d: "Нет. Отставить.",
+    "xo.unanswered": lambda d: f"{XO} Ответа по донесению нет. Уходим на глубину.",
     "xo.resume": lambda d: "Опасность миновала, но транспорт ушёл. Не догнать." if d.get("gone") else "Опасность миновала. Продолжаем выполнять задачу.",
     "xo.report": lambda d: f"{XO} Докладываю обстановку." + _friends_ru(d),
     "xo.handback": lambda d: f"{XO} Командование сдал." + _friends_ru(d),
@@ -514,6 +519,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, St
     def _on_issued(self, e: OrderIssued) -> None:
         """Kaptenens order per telefon: starpom ändrar dem inte själv på ett förslag."""
         self._note_stop(e.order, e.by == "captain" and not self.game.accepting)
+        self._note_answer(e.order, e.by)
         if self.in_command and e.by == "captain":
             for slot in order_slots(e.order):
                 self.phone_orders[slot] = (e.t, _canon(self.game.own_words(e.text)))
@@ -591,6 +597,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, St
         if isinstance(order, (AcceptSuggestion, DeclineSuggestion)) and self.in_command and \
                 self.ring_t is not None:
             self._answer()                  # ja eller nej: kaptenen lyfter luren först
+        if isinstance(order, DeclineSuggestion) and self.in_command:
+            self._note_no()
         return False
 
     def on_order(self, order: Order) -> None:
@@ -649,6 +657,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, St
         self.scale_before = self.called_t = self.call_data = self.call_order = None
         self.entered = None
         self.phone_orders = {}
+        self._new_watch()
         self.decisions = []
         self.pending = []
         self.asking = None
@@ -842,6 +851,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, St
                     "rapport" in self.game.knowledge.order_tasks:
                 self._wake("question", {"kind": "window", "clock": report.data.get("clock", "")})
             return True
+        self._note_send_question(order)
         self._wake("danger" if report.alarm else "question",
                    {"kind": "suggestion", "who": report.speaker.split(" (")[0],
                     "proposed": order, "why": _why_of(report)})
@@ -1002,6 +1012,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, St
         if self.now % WATCH_S == 0:
             self._watch()
             self._resume_watch()
+            self._unanswered_watch()
         if self.now % DIRECT_S == 0 and not self._passing():     # ett direktiv från förra gången väntar tills han stannat
             self._direct()
         self._cabin_update()

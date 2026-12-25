@@ -56,6 +56,8 @@ def reason_text(d: dict[str, Any]) -> str:
     if k == "suggestion":
         return f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)}" + \
             (f" That means leaving {STEPS.get(d['step']) or tr(d['step'])}." if d.get("step") else "") + " That decision is yours."
+    if k == "unanswered":
+        return f"The question about the report went unanswered for {minutes(d['minutes'])}, and I went down to {d['depth']} meters. The report has not been sent."
     if k == "phone_order":
         return (f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)} You ordered {tr(d['ordered'])} "
                 f"at {d['clock']}. That decision is yours.")
@@ -209,6 +211,8 @@ STARPOM = {
     "xo.not_in_command": lambda d: "Captain, you still have the conn. Hand it over to me first.",
     "xo.time_refused": lambda d: "Captain, the watch only goes that fast when I have the conn.",
     "xo.accept": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. Carry it out.{_leaves(d)}",
+    "xo.unanswered": lambda d: f"Captain, starpom. No answer about the report for {minutes(d['minutes'])}. We're going down to {d['depth']} meters. "
+    "We'll come up for it again when you say so.",
     "xo.resume": _resumes,
     "xo.decline": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. No. {_why_not(d)}",
     "xo.report": _report,
