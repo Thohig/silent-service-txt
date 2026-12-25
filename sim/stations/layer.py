@@ -45,7 +45,7 @@ class LayerMixin:
     REACHES_WORLD = True        # badytermografen (sensor): vattnet där båten är
     _layer_m: float | None = None                       # skiktet som vi mätt det
     _layer_t: int = -10**9                              # senaste steget
-    _layer_side: tuple[float, bool] | None = None       # det beordrade djupet, och om det var under skiktet när vi mätte
+    _layer_side: tuple[float, bool, float] | None = None    # det beordrade djupet, om det var under skiktet, och skiktet då
     _layer_wrong: str = ""                              # rådet som väntar: "above" eller "below" är sidan vi hamnat på
 
     def layer_depth(self) -> float | None:
@@ -77,14 +77,14 @@ class LayerMixin:
             return
         want = st.ordered_depth
         if self._layer_side is None or self._layer_side[0] != want:
-            self._layer_side, self._layer_wrong = (want, want >= layer), ""
+            self._layer_side, self._layer_wrong = (want, want >= layer, layer), ""
             return
         if abs(st.depth - want) > SETTLED_M or abs(st.depth - layer) < 1.0 or self.own.surfaced or self.own.bridge_open:
             return
         below = st.depth > layer
-        if below == self._layer_side[1]:
-            return
-        self._layer_side = (want, below)
+        if below == self._layer_side[1] or layer == self._layer_side[2]:
+            return                                      # samma sida, eller bara båten som gungar i skiktet
+        self._layer_side = (want, below, layer)
         self._layer_wrong = "below" if below else "above"
         if not self._suggest_layer_moved():
             self.later("_suggest_layer_moved")

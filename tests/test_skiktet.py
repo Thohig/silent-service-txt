@@ -148,6 +148,15 @@ def test_when_the_boat_moves_it_is_not_the_layer():
     assert not _of(reports, "sonar.suggest.layer_moved") and not _of(reports, "sonar.layer.moved")
 
 
+def test_a_boat_rocking_in_a_still_layer_says_nothing():
+    """Djup 60 med skiktet på 60 (konvoj-kort): båten gungar någon meter, och skiktet har inte rört sig."""
+    g, reports = _game(60)
+    for depth in (58.0, 62.0, 58.0, 62.0):
+        g.boat.state.depth = depth
+        _run(g, 3)
+    assert not _of(reports, "sonar.suggest.layer_moved") and not _of(reports, "sonar.layer.moved")
+
+
 def test_the_advice_waits_for_a_higher_one(monkeypatch):
     """Rådens ordning: under en fara väntar rådet, och kommer när den är över."""
     g, reports = _game(64)
