@@ -754,6 +754,8 @@ class PlotTeam(Station):
     def _leg_worn(self, course: float) -> bool:
         """I världen: gick kaptenen inte med på samma kurs nyss, för vilken kontakt som helst, eller har benet redan gåtts `LEG_SAME_N` gånger på
         en timme? Nejet gällde kontakten, och "kurs 165" kom igen för nästa, fyra gånger på en kvart."""
+        if self.in_world and self.own.state.ordered_speed < 1:
+            return True         # stilla ger ett ben inget nytt, och det trängde undan navigatörens råd om fart (nord3 krig frö 1)
         same = [(t, had) for t, c, had in self._legs_given if self.now - t < LEG_SAME_S and abs(angle_diff(c, course)) <= LEG_SAME_DEG]
         return len(same) >= LEG_SAME_N or any(
             self.now - t < DECLINED_S and abs(angle_diff(had, self.own.state.ordered_course)) <= LEG_SAME_DEG for t, had in same)

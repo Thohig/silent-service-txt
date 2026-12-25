@@ -659,6 +659,7 @@ def test_the_course_to_a_post_from_the_ice_goes_down_first():
     wp.x, wp.y = nav.est_x + 15.0, nav.est_y
     seen = _reports(g)
     _run(games, sea, 11)
+    g.lately = ()                       # råden medan läget ställdes upp är inte nyss givna
     nav._suggest_task_course(k.task_place, cooldown=0)
     _run(games, sea, 20)
     orders = [r.data.get("order") for r in seen if r.type.startswith("nav.suggest.task")]
@@ -693,6 +694,7 @@ def test_a_course_from_a_standstill_under_the_ice_always_has_a_speed(away):
     wp = k.waypoints[k.task_place]
     wp.x, wp.y = nav.est_x + away, nav.est_y
     _run(games, sea, 11)
+    g.lately = ()                       # råden medan läget ställdes upp är inte nyss givna
     seen = _reports(g)
     nav._suggest_task_course(k.task_place, cooldown=0)
     _run(games, sea, 20)

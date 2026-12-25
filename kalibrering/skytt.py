@@ -237,18 +237,7 @@ TASKS = {"svansen": ("norska", "_tail_task", "krig"), "duell": ("norska", "_duel
 # (typ, texten, varför). Stryk raden när felet är rättat
 # Råd som krockar står par för par, i den ordning de kom, med fallen i `docs/TODO.md` (Provkörarens fynd): ett annat par är nytt
 KNOWN = (
-    ("råd_", r"plot\.suggest .*passage\.suggest\.course", "plottets ben strax före passets kurs"),
-    ("råd_", r"plot\.suggest .*off\.suggest\.freight_course", "plottets ben på väg till fraktfartyget (utan benen missas fler: 18 av 24 mot 21)"),
-    ("råd_", r"nav\.suggest\.area .*sonar\.baffles\.clear", "sonar tillbaka mot kanten av havet"),
-    ("råd_", r"nav\.suggest\.up .*nav\.suggest\.lead", "ned igen medan vi bryter nyisen"),
-    ("råd_", r"sonar\.suggest\.slow .*(sonar\.baffles\.|off\.suggest\.duel_go)|off\.suggest\.duel_go .*sonar\.suggest\.slow",
-     "farten sonar vill ha mot den båten behöver, fram och tillbaka"),
-    ("råd_", r"sonar\.suggest\.layer .*off\.suggest\.freight_up", "under skiktet strax före titten på lasten"),
-    ("råd_", r"radio\.suggest\.leave .*radio\.cable\.fast", "radion vill bort och strax därefter ha kabeln ute"),
-    ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten fem minuter efter jakten"),
-    ("tjatar", r"nav\.suggest\.record_wait|radio\.suggest\.report|plot\.suggest", "samma förslag tätt efter kaptenens nej"),
-    ("samma_råd", r"nav\.suggest\.record_wait|plot\.suggest|radio\.suggest\.task_report", "samma råd om och om igen fast kaptenen sagt ja"),
-    ("fara_utan_råd", r"sjunkbomb.*fart [0-5],", "bombad i smygfart eller stilla utan råd"),
+    ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten några minuter efter jakten (`SIGN_REPORT_S`: lösningen åldras)"),
     ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "ingen prövad plats uppfyller båda kraven (`entry.place` tar den närmaste)"),
     ("oense_om_uppdraget", r"\(bevakning: genomförd\)", "posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
