@@ -1,0 +1,96 @@
+#!/bin/sh
+# k114-backa: den förra versionen av servern igen, med världen som den var när den byttes ut (docs/SERVER.md § 5, Att backa
+# en utläggning). En äldre version läser inte nyare sparfiler, så koden och världen backas tillsammans.
+#
+#   sudo k114-backa          visa vad som skulle hända och vad som försvinner; gör inget
+#   sudo k114-backa --ja     gör det
+#
+# Kopian tog k114-byt vid bytet. Det som går nu packas först som en egen kopia. Går något fel läggs allt tillbaka, och
+# den nuvarande versionen startas igen; dödas skriptet gör k114-byt det inom en minut. Läget står i /opt/k114/lage.
+set -eu
+. "${0%/*}/k114-gemensamt"
+fel() { echo "$1" >&2; exit 1; }
+
+JA=
+case "$#:${1:-}" in
+  0:) ;;
+  1:--ja) JA=1 ;;
+  *) fel "Så här: k114-backa [--ja]" ;;
+esac
+[ -n "${K114_DIR:-}" ] || [ "$(id -u)" -eq 0 ] || fel "Kör som root: sudo k114-backa"
+
+if [ -n "$JA" ] && command -v flock > /dev/null; then       # ett byte som pågår får bli klart, och timern väntar på oss
+  exec 8> "$DIR/las"
+  flock -w 400 8 || fel "Ett byte pågår (k114-byt). Inget är gjort."
+fi
+if [ -f "$DIR/byter" ] || [ -f "$DIR/backar" ]; then
+  fel "Ett byte eller en backning pågår eller avbröts. k114-byt.timer reder ut det inom en minut: kör igen sedan. Inget är gjort."
+fi
+
+GAR=$(readlink "$DIR/aktuell" 2> /dev/null || true)
+TILL=$(readlink "$DIR/forra" 2> /dev/null || true)
+[ -n "$GAR" ] || fel "Ingen version är utlagd ($DIR/aktuell). Inget är gjort."
+{ [ -n "$TILL" ] && [ "$TILL" != "$GAR" ]; } || fel "Det finns ingen förra version att backa till. Inget är gjort."
+[ -x "$TILL/.venv/bin/python" ] || fel "Den förra versionen (${TILL##*/}) finns inte kvar. Inget är gjort."
+KOPIAN=$(kopiorna | grep -- "-${TILL##*/}\.tar\$" | head -n 1 || true)
+[ -n "$KOPIAN" ] || fel "Det finns ingen kopia av världen från ${TILL##*/} (de tas bort efter $KOPIA_DYGN dygn). Inget är gjort."
+hel "$KOPIOR/$KOPIAN" || fel "Kopian $KOPIAN går inte att läsa. Inget är gjort."
+{ [ -d "$DATA" ] && [ ! -L "$DATA/omraden" ]; } || fel "Datamappen $DATA är inte som den ska. Inget är gjort."
+
+TID=$(echo "$KOPIAN" | sed -E 's/^(....)(..)(..)-(..)(..).*/\1-\2-\3 kl. \4.\5 UTC/')
+HAV=$(cd "$DATA" && find omraden -maxdepth 1 -type f -name '*.json.gz' -newer "$KOPIOR/$KOPIAN" 2> /dev/null \
+  | sed 's|.*/||; s|\.json\.gz$||' | sort | tr '\n' ' ' || true)
+R=$(curl -fsS -m 3 "$HALSA" 2> /dev/null || true)
+echo "Går nu:      ${GAR##*/}"
+echo "Backar till: ${TILL##*/}, med världen från $TID ($KOPIAN)"
+echo "Försvinner:  allt i världen sedan dess: resor, rapporter, träffar och nya båtar. Båtar som sänkts sedan dess lever igen."
+echo "             Haven som sparats sedan dess: ${HAV:-inga}"
+echo "Rörs inte:   loggen, saltet, spärrarna, havens egna kopior och arkivet. Klientens sida backas inte."
+echo "Servern nu:  $(ren "${R:-svarar inte}")"
+echo "             De som är inne tappar förbindelsen."
+echo "Det som går nu sparas först som en egen kopia i $KOPIOR."
+[ -n "$JA" ] || { echo "Inget är gjort. Kör k114-backa --ja för att göra det."; exit 2; }
+
+# Härifrån ångras allt vid minsta fel. En bruten ssh-förbindelse avbryter inget.
+trap '' HUP PIPE
+AKTIV=
+VARFOR="avbröts"
+trap 's=$?; if [ -n "$AKTIV" ]; then AKTIV=; set +e; trap "" TERM INT; angra_backningen "$VARFOR"; s=1; fi; exit "$s"' EXIT
+trap 'VARFOR="avbröts"; exit 1' TERM INT
+{ printf '%s\n%s\n' "$GAR" "$(cat "$DIR/misslyckad" 2> /dev/null || true)" > "$DIR/backar.tmp" && mv -f "$DIR/backar.tmp" "$DIR/backar"; } \
+  || { rm -f "${DIR:?}/backar.tmp"; fel "$DIR går inte att skriva i (full disk?). Inget är gjort."; }
+AKTIV=1
+steg() { VARFOR="misslyckades: $1"; }
+
+steg "tjänsten gick inte att stoppa"
+$SYSTEMCTL stop k114
+ta_kopia "${GAR##*/}" || { steg "det som gick kunde inte packas, $SKAL"; exit 1; }
+steg "kopian gick inte att packa upp (full disk?)"
+stada_backningen
+mkdir -m 700 "$DATA/.backa-ny"
+timeout --foreground -k 5 60 tar -C "$DATA/.backa-ny" -xpf "$KOPIOR/$KOPIAN"
+AGARE=$(ls -ldn "$DATA" | awk '{print $3 ":" $4}')
+[ "$(id -u)" -ne 0 ] || chown -Rh "$AGARE" "$DATA/.backa-ny"
+steg "filerna gick inte att flytta"
+mkdir -m 700 "$EFTER"
+flytta "$DATA" "$EFTER"
+: > "$DATA/.backa-in"
+flytta "$DATA/.backa-ny" "$DATA"
+[ "$(id -u)" -ne 0 ] || [ ! -d "$DATA/omraden" ] || chown -h "$AGARE" "$DATA/omraden"
+sync || true
+steg "versionen gick inte att byta"
+# Versionen som väntar i nasta (den som backas, eller en ännu nyare) prövas inte förrän vid nästa utläggning.
+RAD=$(las_nasta)
+[ -z "$RAD" ] || echo "$RAD" > "$DIR/misslyckad"
+peka aktuell "$TILL"
+starta
+steg "${TILL##*/} svarade inte"
+svarar
+
+mv "$EFTER" "$DATA/.backa-klar"
+AKTIV=
+rm -f "${DIR:?}/backar"
+stada_backningen
+gallra_antalet
+lage "backad: ${TILL##*/}, med världen från $TID (det som gick: ${KOPIA:-ingen kopia})"
+echo "Se att haven öppnas när någon gått in: journalctl -u k114 -n 50 | grep -E 'nyare än koden|epok .* slut' ska inte ge något." || true

@@ -1,29 +1,73 @@
 #!/bin/sh
 # Byter till den version som väntar (id:t och utläggningens nummer i /opt/k114/utlagg/nasta), men bara när inget rum finns: hälsan visar
 # "alla_rum": 0 (också rum där starpom väntar på en kapten som tappat anslutningen), eller tjänsten svarar inte
-# alls. Körs som root av k114-byt.timer varje minut och av k114-deploy direkt. Svarar den nya versionen inte inom
-# 15 s läggs den förra tillbaka. Läget står i /opt/k114/lage.
+# alls. Körs som root av k114-byt.timer varje minut och av k114-deploy direkt. Läget står i /opt/k114/lage.
+#
+# Bytet: stoppa tjänsten (haven sparas), packa världen till /opt/k114/kopior (k114-gemensamt; k114-backa lägger tillbaka den),
+# flytta pekaren, starta. Går något fel på vägen, eller svarar den nya versionen inte inom 15 s, startas den förra
+# igen, och skälet står i läget. Dödas skriptet mitt i tar nästa körning, en minut senare, hand om det ($DIR/byter).
 #
 # Allt under utlagg skrivs av k114-deploy, som kör paketets kod: skriptet läser bara därifrån (ett id som
 # kontrolleras, och att versionens mapp finns), och skriver bara i $DIR, som ägs av root (docs/SERVER.md § 5).
-# K114_DIR, K114_HALSA och K114_SYSTEMCTL är till för att prova skriptet på en egen dator.
 set -eu
-DIR="${K114_DIR:-/opt/k114}"
-U="$DIR/utlagg"
-HALSA="${K114_HALSA:-http://127.0.0.1:8802/k114/halsa}"
-SYSTEMCTL="${K114_SYSTEMCTL:-systemctl}"
+. "${0%/*}/k114-gemensamt"
 
-lage() {
-  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%MZ)" "$1" > "$DIR/lage.tmp"
-  mv -f "$DIR/lage.tmp" "$DIR/lage"
-  echo "$1"
+# Ett byte eller en backning i taget. Håller k114-backa låset väntar bytet till nästa minut.
+LEDIGT=1
+if command -v flock > /dev/null; then
+  exec 8> "$DIR/las"
+  flock -n 8 || LEDIGT=
+fi
+
+# Den förra versionen igen, med skälet $1.
+tillbaka() {
+  AKTIV=
+  set +e
+  trap '' TERM INT HUP
+  stada_packningen
+  if [ -n "$FORRA" ]; then
+    peka aktuell "$FORRA"
+    if [ -n "$GAMLA_FORRA" ]; then peka forra "$GAMLA_FORRA"; else rm -f "${DIR:?}/forra"; fi
+    starta
+    if svarar; then lage "fel: $ID $1; ${FORRA##*/} är tillbaka"
+    else lage "fel: $ID $1; ${FORRA##*/} är tillbaka men svarar inte"; fi
+  else
+    rm -f "${DIR:?}/aktuell"
+    $SYSTEMCTL stop k114
+    lage "fel: $ID $1, och det finns ingen förra"
+  fi
+  rm -f "${DIR:?}/byter"
 }
-# Det som kommer utifrån (hälsan) blir en rad med vanliga tecken.
-ren() { printf '%s' "$1" | tr -c 'A-Za-z0-9 .,:;_{}"()/+=-' '?' | cut -c1-200; }
+AKTIV=
+trap 's=$?; if [ -n "$AKTIV" ]; then tillbaka "avbröts mitt i bytet"; s=1; fi; exit "$s"' EXIT
+trap 'exit 1' TERM INT HUP
 
-# Bara en vanlig fil (ingen länk, ingen fifo).
-{ [ -f "$U/nasta" ] && [ ! -L "$U/nasta" ]; } || exit 0
-RAD=$(LAS="head -c 64"; command -v timeout > /dev/null && LAS="timeout 5 head -c 64"; $LAS "$U/nasta" | head -n 1)
+if [ -n "$LEDIGT" ]; then
+  gallra_aldern || true
+  if [ -f "$DIR/byter" ]; then             # det förra bytet dödades
+    { read -r RAD; read -r FORRA; read -r GAMLA_FORRA; } < "$DIR/byter" || true
+    ID=${RAD%% *}
+    if svarar 3; then                      # tjänsten går: rör den inte, någon kan ha gått in
+      if [ "$(readlink "$DIR/aktuell" 2> /dev/null || true)" = "$U/versioner/$ID" ]; then
+        rm -f "${DIR:?}/misslyckad"
+        lage "utlagd: $ID (bytet avbröts, men den svarar)"
+      else
+        lage "fel: $ID avbröts före bytet; ${FORRA##*/} går"
+      fi
+      rm -f "${DIR:?}/byter"
+      exit 0
+    fi
+    tillbaka "avbröts mitt i bytet"
+    exit 1
+  fi
+  if [ -f "$DIR/backar" ]; then            # k114-backa dödades
+    set +e
+    angra_backningen "avbröts"
+    exit 1
+  fi
+fi
+
+RAD=$(las_nasta)
 ID=${RAD%% *}
 NR=${RAD#* }
 [ -n "$ID" ] || exit 0
@@ -35,9 +79,10 @@ esac
 NY="$U/versioner/$ID"
 FORRA=$(readlink "$DIR/aktuell" 2> /dev/null || true)
 [ "$FORRA" = "$NY" ] && exit 0
-# En utläggning som inte svarade prövas inte igen varje minut; nästa utläggning (nytt nummer) prövar igen.
+# En utläggning som inte gick prövas inte igen varje minut; nästa utläggning (nytt nummer) prövar igen.
 [ "$(cat "$DIR/misslyckad" 2> /dev/null || true)" = "$ID $NR" ] && exit 0
 { [ -d "$NY" ] && [ ! -L "$NY" ] && [ -x "$NY/.venv/bin/python" ]; } || { lage "fel: version $ID saknas"; exit 1; }
+[ -n "$LEDIGT" ] || { lage "väntar: $ID, en backning pågår"; exit 0; }
 
 R=$(curl -fsS -m 3 "$HALSA" 2> /dev/null || true)
 if [ -n "$R" ] && ! printf '%s' "$R" | grep -Eq '"alla_rum": ?0[,}]'; then
@@ -45,36 +90,23 @@ if [ -n "$R" ] && ! printf '%s' "$R" | grep -Eq '"alla_rum": ?0[,}]'; then
   exit 0
 fi
 
+# Det som behövs för att hitta tillbaka skrivs innan tjänsten stoppas, och bytet räknas som misslyckat tills det gått. Går
+# det inte att skriva stoppas inget.
 GAMLA_FORRA=$(readlink "$DIR/forra" 2> /dev/null || true)
-ln -sfn "$NY" "$DIR/aktuell"
-[ -n "$FORRA" ] && ln -sfn "$FORRA" "$DIR/forra"
-$SYSTEMCTL restart k114
+{ printf '%s\n%s\n%s\n' "$ID $NR" "$FORRA" "$GAMLA_FORRA" > "$DIR/byter.tmp" && echo "$ID $NR" > "$DIR/misslyckad.tmp" \
+    && mv -f "$DIR/misslyckad.tmp" "$DIR/misslyckad" && mv -f "$DIR/byter.tmp" "$DIR/byter"; } \
+  || { rm -f "${DIR:?}/byter.tmp" "${DIR:?}/misslyckad.tmp"; lage "fel: $ID byttes inte, $DIR går inte att skriva i (full disk?)"; exit 1; }
+AKTIV=1
 
-healthy() {
-  i=0
-  while [ "$i" -lt 15 ]; do
-    sleep 1
-    if curl -fsS -m 2 "$HALSA" > /dev/null 2>&1; then return 0; fi
-    i=$((i + 1))
-  done
-  return 1
-}
+$SYSTEMCTL stop k114 || { tillbaka "byttes inte, tjänsten gick inte att stoppa"; exit 1; }
+GAMMAL=${FORRA##*/}
+ta_kopia "${GAMMAL:-000000000000}" || { tillbaka "byttes inte, kopian av världen: $SKAL"; exit 1; }
+peka aktuell "$NY"
+[ -z "$FORRA" ] || peka forra "$FORRA"
+starta
+svarar || { gallra_antalet; tillbaka "svarade inte"; exit 1; }
 
-if healthy; then
-  rm -f "$DIR/misslyckad"
-  lage "utlagd: $ID"
-  exit 0
-fi
-
-echo "$ID $NR" > "$DIR/misslyckad"
-if [ -n "$FORRA" ]; then
-  ln -sfn "$FORRA" "$DIR/aktuell"
-  if [ -n "$GAMLA_FORRA" ]; then ln -sfn "$GAMLA_FORRA" "$DIR/forra"; else rm -f "$DIR/forra"; fi
-  $SYSTEMCTL restart k114
-  lage "fel: $ID svarade inte; ${FORRA##*/} är tillbaka"
-else
-  rm -f "$DIR/aktuell"
-  $SYSTEMCTL stop k114 || true
-  lage "fel: $ID svarade inte, och det finns ingen förra"
-fi
-exit 1
+AKTIV=
+rm -f "${DIR:?}/byter" "${DIR:?}/misslyckad"
+gallra_antalet
+if [ -n "$KOPIA" ]; then lage "utlagd: $ID (kopia av världen: $KOPIA)"; else lage "utlagd: $ID (ingen värld att kopiera)"; fi
