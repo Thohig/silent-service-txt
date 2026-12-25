@@ -196,7 +196,7 @@ ORD: dict[str, str] = {
     "Amerikanska röster i bruset. Det som går att uppfatta skrivs ned.":
         "American voices in the static. What can be made out is written down.",
     "Ur högtalaren: »{}«": 'From the loudspeaker: "{}"',
-    "Ur högtalaren, genom bruset, musik: Suliko.": "From the loudspeaker, through the static, music: Suliko.",
+    "Ur högtalaren, musik: Suliko.": "From the loudspeaker, music: Suliko.",
     "Ur högtalaren bara bärvågen. Moskva sänder ingenting.":
         "Only the carrier from the loudspeaker. Moscow is sending nothing.",
     "Så här djupt når inga stationer. Bara brus.": "No stations reach this deep. Only static.",

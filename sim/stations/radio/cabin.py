@@ -48,7 +48,7 @@ rooms.register({
     "radio.dial": lambda d: "Ratten vrids genom bruset, efter Moskva.",
     "radio.intercept": lambda d: "Amerikanska röster i bruset. Det som går att uppfatta skrivs ned.",
     "radio.moscow": lambda d: f"Ur högtalaren: »{d['text']}«",
-    "radio.music": lambda d: "Ur högtalaren, genom bruset, musik: Suliko.",
+    "radio.music": lambda d: "Ur högtalaren, musik: Suliko.",
     "radio.kennedy": lambda d: "Ur högtalaren Kennedys röst, genom bruset. Radiomannen skriver med.",
     "radio.kennedy.tape": lambda d: "Bandet med Kennedys tal ligger bredvid mottagaren.",
     "radio.moscow.silent": lambda d: "Ur högtalaren bara bärvågen. Moskva sänder ingenting.",

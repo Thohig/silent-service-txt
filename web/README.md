@@ -84,8 +84,8 @@ Proven: `client/test/` (vitest, mot `test/fixturer/` ur `fixturer.py`), `client/
   genom kortvågsmottagaren (`radio/kennedy`). Källa: John F. Kennedy Presidential Library, JFKWHA-142-001, public domain enligt bibliotekets
   sida. Originalfilen (sha256 börjar `2070f4eaac1d`) ligger inte i repot. Aldrig en konstgjord röst. Texterna: `sim/kennedy.py` och
   `sim/en/ord_radio.py` (`KENNEDY`).
-- Suliko (SU1): `web/suliko.py`, spelets egen instrumentala version (dragspel, stråkar, knäppta strängar; 63 s), gjord av `ui/menu_audio.py`s
-  syntes och lagd genom kortvågsmottagaren (`radio/suliko`). Ingen inspelning, ingen röst, ingen annans arrangemang: ackorden, andrastämman,
+- Suliko (SU1): `web/suliko.py`, spelets egen instrumentala version (dragspel, stråkar, knäppta strängar; 75 s), gjord av `ui/menu_audio.py`s
+  syntes, med radions klang men utan brus (`radio/suliko`). Ingen inspelning, ingen röst, ingen annans arrangemang: ackorden, andrastämman,
   kompet och formen är spelets.
   - *Melodin är fri:* Varinka (Barbare) Tsereteli, 1874–1948, till Akaki Tseretelis (1840–1915) dikt från 1895. Skyddet, 70 år efter
     upphovsmannens död, gick ut med 2018. Åren: genderbarometer.ge; att musiken är hennes och från 1895: IMSLP och Wikipedia.

@@ -4,8 +4,7 @@
 
 Melodin är Varinka Tseretelis (1874–1948), till Akaki Tseretelis dikt från 1895. Källan och skälet till att den är fri står i
 `web/README.md`. Bara melodin är hennes: ackorden, andrastämman (den räknas ur ackorden, `second`), basen, det brutna kompet,
-formen och klangerna är spelets. Tonerna står i C-dur, som i trycket från 1937 de är jämförda med, och spelas i F-dur (`KEY`), där hela
-melodin ligger över kortvågens undre gräns på 350 Hz.
+formen och klangerna är spelets. Tonerna står i C-dur, som i trycket från 1937 de är jämförda med, och spelas i D-dur (`KEY`).
 
 Formen: en takts förspel, en vers med dragspel (omkvädet två gånger), en vers med stråkar och dragspelet under, och en slutton."""
 from __future__ import annotations
@@ -20,17 +19,20 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 NAME = "suliko"             # klippets namn hos klienten (`radio/suliko`)
+RADIO_PAD_S = 0.3           # tystnad före och efter
 # I startmenyn (`web/exportera.py`, klientens `musikVid`): efter de här av menyns sändningar (0 är den första), så många sekunder efter
 # att remsan släppt nyheten. Efter den sista, om det viktiga meddelandet, blir det tyst.
 MENU_AFTER = (0, 2, 4)
-MENU_PAUSE_S = 3.0
-MENU_START_S = 10.0         # så länge får klippet dröja på nätet innan det hoppas över
+MENU_PAUSE_S = 2.0
+MENU_START_S = 5.5          # så länge får klippet dröja på nätet innan det hoppas över
 MENU_TEXT = "Musik: Suliko"
-BPM = 84.0
-KEY = 5                     # halvtoner upp från C-dur
+BPM = 70.0
+KEY = 2                     # halvtoner upp från C-dur
 SLOW = 1.35                 # sista takten före sluttonen drar ut så mycket
 END_S = 3.4                 # sluttonen
-DRIVE = 0.7                 # mildare överstyrning än rösten får: ackord blir annars gröt
+DRIVE = 0.3                 # mildare överstyrning än rösten får: ackord blir annars gröt
+BAND_HZ = (180, 4500)       # bredare än rösterna och utan brus: kaptenen ville höra musiken klart (2026-12-25)
+FADING = 0.08
 
 # Melodin, 4/4: (tonen, slag) per takt; None är paus.
 VERSE = [
@@ -169,9 +171,13 @@ def synth() -> np.ndarray:
 
 
 def clip() -> np.ndarray:
-    """Musiken genom Radio Moskvas kortvågsmottagare."""
-    from ui.menu_audio import radio_voice
-    return radio_voice(synth(), seed=95, drive=DRIVE)
+    """Musiken ur Radio Moskvas mottagare: som `radio_voice`, men utan brus, med bredare band och svagare fading."""
+    from ui.menu_audio import RATE, _band, _norm, _spectral
+    pad = np.zeros(int(RATE * RADIO_PAD_S))
+    y = _spectral(_norm(np.concatenate([pad, synth().astype(np.float64), pad])), _band(*BAND_HZ))
+    y = np.tanh(DRIVE * _norm(y))
+    t = np.arange(len(y)) / RATE
+    return _norm(y * (1 - FADING + FADING * np.sin(2 * np.pi * 0.35 * t + 95)), 0.8)
 
 
 if __name__ == "__main__":
