@@ -22,8 +22,7 @@ området och fienden, och hörs som besättningens rapporter och förslag.
 - **Mässen och kortspelet**: byggd i planens 5.3 (2026-12-20) och borttagen med kaptenens hytt (H4, 2026-12-23).
 - **Väderomslaget och sonarbojarna**: byggda i D1 (2026-12-22; `docs/system/hav.md`, Barometern, och
   `docs/system/scenarier.md`, Bojfältet).
-- **Skiktet över dygnet:** solen värmer ytan, språngskiktet stiger på eftermiddagen och sjunker på natten;
-  sonar föreslår att mäta skiktet ("djup 80") och rapporterar var det står.
+- **Skiktet över dygnet**: byggt i UT4 (2026-12-25; `docs/system/hav.md`, Språngskiktet över dygnet).
 - **Torpedernas laddning:** de elektriska torpederna laddas och kontrolleras med jämna mellanrum; torpedrummet
   säger till, tuben är borta några timmar och arbetet slamrar. Något att planera mot sambandstiderna.
 - **Under ett handelsfartyg:** när en patrull står i vägen och ett fraktfartyg går åt samma håll föreslår sonar

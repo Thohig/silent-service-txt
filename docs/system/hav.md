@@ -234,6 +234,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   föreslår han periskopdjup, och där den korta rapporten eller fixen (`off.suggest.before_weather`), bara om staben
   väntar en lägesrapport inom 6 h som räknas redan nu (`RadioStation.report_ahead`) eller besticket är osäkrare än
   1 nm och fixen äldre än 2 h; aldrig jagade, i anfall, med flyget nära eller ett hot inom 5 nm.
+- **Språngskiktet över dygnet** (`sim/skiktet.py`, UT4 2026-12-25; bara i världens hav, `World.epoch`): skiktet ligger i medel på
+  60 m, stiger till 16 på eftermiddagen och sjunker till 4 på natten efter havets egen klocka, en cosinus utan slump i hela meter:
+  Karibien ±10 m, Norska havet och Färö-Islandspassagen ±6, Björnöpassagen ±5, Clyde ±4 (`SWING_M`); Nord-3 har inget skikt.
+  Skådeplatsens steg sätter det (`WorldTheatre.step`, `PassTheatre.step`), ur tabellen med områdets nyckel, så att ett hav ur en äldre
+  sparfil också får det. Scenarierna har sitt fasta skikt. **Kunskapen** (`stations/layer.py`, `LayerMixin`): `SonarRoom.layer_depth()` är
+  det termografen mätte senast båten var i skiktet (`SEEN_M` 3 m), inte djupet nu; profilen, `under skiktet` och råden räknar på det.
+  Vattnet runt båten säger alltid vilken sida vi är på: är det varmare eller kallare än mätningen lovat följer mätningen med båten tills vi
+  hittar skiktet. En båt som gått in eller vaknat mäter på nytt. Har skiktet gått förbi oss medan vi låg på samma djup säger sonar det och
+  föreslår ett nytt (`sonar.suggest.layer_moved`, *Rådens ordning* i `besattning.md`). Mätningen av svårigheten: `kalibrering/README.md`.
 - **Regn och dimma** (`weather.Showers`, `Environment.showers`; 2026-11-25): episoder som kommer och går (egen
   slumpström `Game.rng_for("showers")`, `rain_per_h`/`fog_per_h`, 15–60 min). Regn höjer havsbruset 3–8 dB
   (`Environment.noise_at`) och ger klotter på jagarens radar mot master (`RAIN_RADAR_F` 0,7); sonar hör det börja och

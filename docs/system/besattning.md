@@ -539,6 +539,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     rädda båten, 2 `ESCAPE` undkomma, 3 `MISSION` uppdraget och sambandet, 4 `LEARN` veta mer, 5 `ROUTINE`. Utanför ordningen:
     `ORDER` (följdrådet på kaptenens egen order: `anfall`, omladdningen efter hans skott) och `LESSON` (övningen, rundturen).
     Några beror på läget: kavitationen och skiktet är 2 med ett hot i plottet, annars 4; vägen ut är 2 när vi är jagade.
+    *Skiktet som flyttat sig* (`sonar.suggest.layer_moved`, `stations/layer.py`, i världen): ligger vi nu ovanför det föreslår sonar ett djup under
+    det (nivå som skiktet; med ett hot 60 m under, annars 20), ligger vi under det ett djup 15 m över, nivå 4 och bara utan hot i plottet: med ett
+    hot är vi gömda där vi ligger, och sonar är tyst. Under jakt, när uppdraget vill ha oss uppe eller när det inte finns något djup att föreslå säger
+    han bara var skiktet är (`sonar.layer.moved`). Rådet väntar som de andra (`later`), och en ny djuporder tar bort det.
   - *(a) Lägre väntar på högre:* stationerna säger vad som pågår (`Station.concerns`, `Concern`: jakt, flyg, stark radar, torped,
     torpedluckor) och vad det spärrar (`blocks`: jakten allt som rör djup, fart, kurs, motor och master; radarn och flyget bara vägen upp till masterna).
     Råd på nivå 3–5 väntar då, och ett som redan står dras tillbaka (`Game._drop_vetoed`). Bottenfixen rör inget och går fram.
