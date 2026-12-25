@@ -281,6 +281,22 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `remote.ChartItems`, `chartfile.FixedChart.by_object`, `seabed._firth_grid`; mätningen `kalibrering/havsminne.py`, siffrorna i `docs/SERVER.md` § 6.
   **Tester:** `tests/test_chartfile.py`.
 
+<!-- 2026-12-25-mot-den-utlagda.md -->
+## 2026-12-25 – Provköraren jämför kandidaten med den utlagda versionen (ST6)
+
+- **Vad:** inför en utläggning spelas samma spel på kandidaten och på `origin/main`, och bara det som blivit sämre är rött: ett slags larm som aldrig kommer av
+  slumpen, ett nytt slag i fem lägen (en fara utan råd i tre), tydligt fler än förut, fler förlorade båtar (också den ena av
+  två i samma rum), spel som slutar i förtid eller oftare med ett annat utfall, och övergångar som inte
+  längre prövas. De kända larmen skrivs ut men ger aldrig rött. Förut var provet rött för minsta nya larm, och utläggningen gick vidare ändå.
+- **Gränserna** kommer ur samma version mot sig själv med olika frön. Med två frön eller fler per sida blir en version röd mot sig själv i högst 5 % av fallen, och
+  i 0–1 % med fyra botar och tre skeden. Tabellen står i `kalibrering/README.md`.
+- **Provat:** utläggning 13:s bas mot utläggning 11, och den här grenen mot utläggning 12: grönt (184 spel mot 184, frön 1–4). Ett planterat råd som kommer för
+  tidigt ger rött, sex slag över gränsen. En planterad klocka som
+  stannar efter vilan och en stab som inte kan ge uppdraget gör provet av övergångarna rött.
+- **Kraschar ett uppdrag** innan övergångarna är det ett rött undantag, och har kandidaten rättat kraschen är det grönt. `läge=fullt mot=…` kräver `frön=`.
+- **Ser inte:** ett fel som kommer en gång på hundra timmar. Det som inte är rött skrivs ut och ska läsas.
+- **Var:** `kalibrering/jamforelse.py`, `skytt.py haven ihop ny.json ute=ute.json`, `docs/ARBETSSATT.md`. Görs för hand och är inte kopplat till `pages.yml`.
+
 <!-- 2026-12-25-moteskursen.md -->
 ## 2026-12-25 – Navigatören räknar möteskursen
 
@@ -300,6 +316,36 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   sändes rapporten om styrkan i 6 av 40 spel mot 4 innan. Skillnaderna kan vara slump. Målen håller inte stabens kurs, och eskorten har oss ofta när vi kommer. Se `kalibrering/README.md`.
 - **Var:** `sim/moteskurs.py` (`rendezvous`, `within`; `meeting` och `passing` flyttade dit från `freighter.py`), `navigation/steering.py` (`_steer_to`,
   `course_to`, `_meet_again`, `_room_h`, `_to_meeting`), `Game.rest_of_line`, `directives.py`, `botkapten/uppdrag.py`. Tester: `test_moteskurs.py`, `test_hytten.py`, `test_svaret.py`.
+
+<!-- 2026-12-25-orden-efter-vilan.md -->
+## 2026-12-25 – Efter vilan säger besättningen inget som är timmar gammalt
+
+- **I spel:** var kaptenen borta så länge att båten lades i vila, kunde det sista besättningen just skulle säga komma när han kom tillbaka: "S-2, bäring 066"
+  två timmar efteråt, eller "Jest, djup 17 meter". Nu släpps det. Rapporterna om vad som fanns utanför båten (allt från sonar, plottet, bryggan,
+  periskopet och radarvarnaren), kvittona och råden sägs inte om de legat i kön mer än en minut när båten väcks.
+- **Kvar i kön:** det som är sant också efteråt. Telegrammen, det som bara sägs en gång ("det kan vara en av våra", bandet är klart, ett
+  fartyg hörs brytas sönder) och det som gäller båten
+  själv, som stått still i tiden ("tub 7 laddad", "djup 40 meter"). Ett råd som släpps nådde aldrig kaptenen, så besättningen får ge det igen direkt.
+- **Släpps med flit:** detonationer, och träffar sedda från bryggan eller i periskopet. De är larm om läget just nu, med en bäring och ett avstånd som inte gäller
+  längre. Den egna torpedens träff säger torpedrummet, och den ligger kvar.
+- **Var:** `Sea._drop_stale`, `STALE_WORDS` och `STILL_TRUE` i `sim/sea.py`. Orden om sambandet efter vilan rättades redan tidigare. Sparfilerna och
+  scenarierna berörs inte.
+- **Hittat av** provet av övergångarna (ST7): karibien i fred, det första uppdraget, framme, vila, frö 1 kl. 16.48.50.
+
+<!-- 2026-12-25-overgangarna-i-uppdragen.md -->
+## 2026-12-25 – Provköraren prövar hytten, utloggningen, vilan och sparandet mitt i varje uppdrag (ST7)
+
+- **Vad:** ett uppdrag spelas till ett bestämt skede (ordern kommen, första rådet, framme, väntar på svar). Där går kaptenen till hytten, loggar ut, låter båten
+  vila eller får havet sparat och inläst, var och en på sin egen kopia av havet. Förut skedde övergångarna när fröet sade det, och sällan mitt i ett uppdrag.
+- **Larmen:** en rad som är för gammal när den sägs, ett ord om en sambandstid som är förbi, ett råd om ett uppdrag som är slut, staben och besättningen oense om
+  uppdraget, fel befäl, samma telegram igen, en klocka som står, och ett inläst hav som går en annan väg än det som aldrig sparades. Ett uppdrag där ingen övergång
+  gick att pröva är rött. Ett nytt slag av uppdrag måste stå i listan (`tests/test_overgangar.py`).
+- **Provat bakåt:** på koden före `861e4a21` hittar provet de gamla sambandsraderna efter vilan (7 larm i 5 spel), som rättades där.
+- **Provat på utläggning 13:** alla 17 uppdragen, frön 1–6, 397 övergångar på 779 speltimmar, och på frö 1 alla fyra sätten i varje skede (259 övergångar).
+  Sparat och inläst gick alltid samma väg. Vilan släppte igenom gamla rader (rättat, se posten om orden efter vilan). Resten är råd som krockar och faror utan råd,
+  och de flesta kommer lika vilket sätt kaptenen än är borta på: `docs/TODO.md`.
+- **Var:** `kalibrering/overgangar.py`, `skytt.py haven övergång=alla`, `kalibrering/README.md`. Natten kör det med ett nytt frö varje dygn. Spelet är orört.
+- **Prövas inte:** serverns egen omstart (`server/omrade.py`), och uppdrag som följer av en annan båts rapport för sig.
 
 <!-- 2026-12-25-posten-vi-inte-hann-till.md -->
 ## 2026-12-25 – Besättningen säger när tiden för en post har gått ut (UT5)
