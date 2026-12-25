@@ -6,12 +6,12 @@ gamla tecknen rakt av, utan **ny och bättre grafik som ändå känns som en ter
 
 ## Läget
 
-- **Klienten** ritar C i SVG och canvas: ~4 400 rader i `web/client/src/vyer/`. Geometrin (kortet, sonarens spår,
+- **Klienten** ritar C i SVG och canvas: ~7 900 rader i `web/client/src/vyer/` (2026-12-25; ~4 400 när planen skrevs), och telefonens vyer i `mobil/` ärver dem. Geometrin (kortet, sonarens spår,
   profilen, siluetten, skrovet) står i ritningsfilerna (`kortritning.ts`, `sonarritning.ts`, `profilritning.ts`,
   `utsiktritning.ts`, `skrovritning.ts`), och färgerna är två uppsättningar värden i `stil.css` (ljusa, mörka; rött
   ljus ovanpå) som vyerna läser och aldrig skriver själva (`tema.ts`).
-- **Typsnittet** finns redan: `web/fonts/k114-mono*` (DejaVu Mono med egen braille), från webbversionen.
-- **De gamla ritarna** i `ui/*_render.py` (~4 900 rader) är rena funktioner från vyns data till `rich.text.Text`, samma
+- **Typsnittet** finns redan: `web/client/fonts/k114-mono*` (DejaVu Mono med egen braille).
+- **De gamla ritarna** i `ui/*_render.py` (~4 300 rader) är rena funktioner från vyns data till `rich.text.Text`, samma
   data som klienten får. Provat 2026-12-19: åtta av elva laddas utan Textual; sjökortet, sonaren och översikten hämtar
   bara `QUALITY_STYLE` ur `ui/widgets.py`.
 

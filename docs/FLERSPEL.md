@@ -1,6 +1,10 @@
 # Utredning: flerspel via en Hetzner-server (2026-12-16)
 
 > Fortsättning: en bestående gemensam värld i stället för scenarier, `docs/VARLDEN.md`.
+>
+> **Avgjord och byggd** som väg B med en värld i stället för matcher: servern äger spelet (`server/`, `docs/SERVER.md`), klienten är en egen i
+> TypeScript (`web/client/`) och inte Pyodide mot servern, och snittet är `sim/protocol.py`, `sim/remote.py`, `sim/wire.py` och `sim/net.py`.
+> § 1 beskriver koden före det. § 4 om vad servern sparar gäller.
 
 Frågan: kan K-114 spelas av flera samtidigt, med en server hos Hetzner? Svaret: ja, tekniskt är det
 rimligt och billigt, men det finns tre ganska olika saker som kallas flerspel, och de kostar mycket

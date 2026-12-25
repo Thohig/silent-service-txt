@@ -1,6 +1,41 @@
-# Förslag: K-114 på den gemensamma servern hos Hetzner (2026-12-17)
+# K-114 på den gemensamma servern hos Hetzner
 
-Förslag till struktur, inte byggt. Utgår från serverrepot `thohig-server-hetzner` (läst 2026-12-17:
+Skrevs som ett förslag 2026-12-17 och är byggt: servern är ute sedan samma dag, och världen spelas på den. § 0–2, 4, 6 och 7 har kvar
+förslagets skäl och ordning; § 3 och 5 beskriver servern som den är.
+
+## Så hänger det ihop
+
+```
+webbläsaren ──wss──▶ Caddy ──▶ lobbyn (server/app.py, 127.0.0.1:8802)
+                                 ├─ rummen med kod (sim/net.py Room), i lobbyns egen process
+                                 └─ stdin/stdout ──▶ en process per öppet hav eller pass (server/omrade.py)
+                                                       └─ Room ▶ Sea ▶ World och ett Game per båt (sim/)
+```
+
+- **Klienten** skickar order som text och får sändningar (`Seat.push`): händelserna, läget och vyerna som ändrats. Vad som går in och ut står
+  överst i `server/app.py` (vägarna, första meddelandet) och `sim/net.py`; objekten som JSON i `sim/wire.py`, protokollets nummer i `sim/remote.py`
+  (`PROTOCOL`). Har kaptenen valt engelska (`sprak` i första meddelandet) görs texten om vid hans plats (`Seat.speak`, `sim/en/`).
+- **Lobbyn** äger det som är gemensamt: förbindelserna, gränserna, spärrarna, båtarna på väg och världens läge. **Havets process** äger havet, dess
+  sparfil och dess händelselogg. Haven talar aldrig med varandra, bara med lobbyn: en JSON-rad per order ned, en ram per svar upp (`read_frame`;
+  sorternas betydelse står överst i `server/omrade.py`).
+
+| Fil i `server/` | Vad |
+|---|---|
+| `app.py`, `lobby.py` | websocketen, inträdet, överfarten mellan processerna, hälsan; rummen med kod |
+| `omrade.py` | havet i sin process (`Area`), och lobbyns sida av den (`AreaProcess`, `Areas`) |
+| `sparande.py` | sparfilen, kopiorna, arkivet, minnet av ett hav som faller |
+| `varldslaget.py` | världens nummer, datum och läge, och kaptensnumren |
+| `intradet.py`, `nybat.py`, `overfarter.py`, `overgivna.py`, `hamnen.py` | vilket hav, båten efter slutet, båtarna på väg, tagna platser, hamnen som stängde |
+| `forbindelse.py`, `utskick.py` | numrerade sändningar och sena order; sändkön |
+| `spelare.py`, `granser.py`, `sparrar.py`, `hemkallade.py`, `omplacering.py` | spelarnyckeln; gränserna, spärrarna och reglerna mot sabotage |
+| `medbatar.py` | hur många medbåtar som är ute, och lasten |
+| `handelser.py`, `statistik.py`, `dotid.py`, `admin.py` | händelseloggen, siffrorna ur den, `k114-admin` |
+
+I datamappen (`$STATE_DIRECTORY`): `omraden/` (per hav `<nyckel>.json.gz`, `.lage.json` som lobbyn och menyn läser utan att öppna havet, och
+`.fall.json`; `kopior/`, `fel/`, `arkiv/`), `varldslaget.json`, `overfarter.json`, `overgivna.json`, `slut.json`, `hemkallade.json`, `hamnen.json`,
+`sparrar.json`, `salt`, `logg/`, `lobby.lock`, `admin.sock` och `fore-varlden/`.
+
+Förslaget utgick från serverrepot `thohig-server-hetzner` (läst 2026-12-17:
 `README.md`, `docs/gemensam-server.md`, `caddy/`, `trafik/`) och från det som finns här: `sim/net.py`,
 `server.py` (nu `python -m server --tcp`), `sim/remote.py` och rummet `duell-ovning`. **Ubåtssim** på servern är ett annat spel (repot
 `ubatssim`, TypeScript) med port 8801 och vägen `/ubatssim*`; K-114 delar ingenting med det.
@@ -29,12 +64,12 @@ Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
 |---|---|
 | Ledig port på 127.0.0.1, skriven i portlistan först | **8802** (8800 är reserverad för närvaron, 8801 Ubåtssim) |
 | En väg i Caddy, lagd bakom spelets egen väg | **`/k114*`**: `/k114` (websocket) och `/k114/halsa` |
-| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 1,5 GB (kaptenens beslut 2026-12-23, för de spelade passen; förut 1 GB, **inte satt på servern än**) och 150 % (sedan 2026-12-22, förut 100 %; § 6) |
+| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 1,5 GB (kaptenens beslut 2026-12-23, för de spelade passen; förut 1 GB; läggs in för hand med `installera.sh`, § 5) och 150 % (sedan 2026-12-22, förut 100 %; § 6) |
 | `Origin` bara `https://thohig.github.io`; `X-Forwarded-For` bara från 127.0.0.1 | i servern |
 | Gränser per IP-adress (förbindelser, nya rum per timme), IPv6 per /64 | i servern |
 | Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119 i övningsduellen och B-59, B-130, B-4 … i världen; ordern går bara till den egna båten, ingen chatt |
 | Hälsoadress som visar om någon spelar | `/k114/halsa` → `{"rum": n, "spelare": n, …}` (botar räknas inte); `tillstand` och `las` säger om servern sparar, `proto` protokollet (U2, § 5) |
-| Sparar inget utan tak | sparar inget: rummen finns bara i minnet |
+| Sparar inget utan tak | rummen med kod finns bara i minnet; världen sparas med tak för kopior, arkiv och logg (§ 3) |
 | `installera.sh` som går att köra igen och inte rör Caddy eller `ufw` | `deploy/installera.sh` här |
 | Utläggningsnyckel med tvingat kommando, förra versionen tillbaka om den nya inte svarar | `k114-deploy`, `k114-byt` (som Ubåtssims: byter när `"alla_rum": 0`) |
 | Hemligheter i spelets repo | `K114_SSH_HOST`, `K114_SSH_KEY`, `K114_SSH_KNOWN_HOSTS`; serverns namn `K114_SERVER` är en **variabel** (Settings › Secrets and variables › Actions › Variables), bara `<namn>.sslip.io` |
@@ -48,9 +83,9 @@ omladdning av Caddy, med `caddy/installera.sh` när ingen spelar, och kan göras
 Python 3.12 med numpy under `/opt/k114/utlagg` (spelets egna filer; serverns grund rörs inte). Servern behöver inte
 Textual: bara `sim/` och `server/`, med `websockets` som enda nya beroende (extra `server` i `pyproject.toml`).
 
-## 2. Klockan går på servern
+## 2. Klockan går på servern *(byggt 2026-12-17)*
 
-I dag driver klienten tiden: varje `tick()` är en fråga, och havet går när alla bett om nästa sekund. Över
+Förut drev klienten tiden: varje `tick()` var en fråga, och havet gick när alla bett om nästa sekund. Över
 nätet blir det en tur och retur per spelsekund och klient, och i webbläsaren går det inte alls att vänta på
 svaret (ingen blockerande websocket i Pyodide). Därför:
 
@@ -68,8 +103,8 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
 
 ## 3. Rum och koder
 
-- **Ett rum** är ett hav (`sim.sea.open_room`) med en båt per spelare. Rummen bor i **en** process (asyncio),
-  inte en process per rum: Python med numpy är ~50 MB per process.
+- **Ett rum** är ett hav (`sim.sea.open_room`) med en båt per spelare. Rummen med kod bor i lobbyns process (asyncio),
+  inte en process per rum: Python med numpy är ~50 MB per process. Världens hav har däremot en var (nedan).
 - **Starta:** menyn ger en kod på fyra bokstäver (utan förväxlingsbara tecken). **Gå med:** skriv koden.
   Ingen öppen lista över rum till att börja med (den kräver slumpade namn och skydd mot spam).
 - **Gränser:** högst 3 förbindelser och 6 nya rum i timmen per IP-adress, högst 20 rum totalt, ett rum
@@ -201,7 +236,7 @@ avbryter, en båt som sänkt ett civilt fartyg, eller en båt som gått hem är 
 (`Sea.retire`, platsen `slut`), och spelarens nyckel får en ny ledig båt i samma hav. Finns ingen ledig ersätts en båt
 som slutat (och vars kapten inte är kvar) av en ny (`Area._renew`, `Sea.renew`): 8 båtar i havet samtidigt, inte 8
 under havets livstid. Patrullen räknas från båtens inträde (hemkallelsen efter 48 h, tiden ute efter 60 h) och
-slutrapporten är båtens egen. Havet börjar om när den gemensamma världen slutar, en vecka efter krigsutbrottet och för alla
+slutrapporten är båtens egen. Havet börjar om när den gemensamma världen slutar, ett dygn efter överenskommelsen den 28 oktober eller en vecka efter krigsutbrottet, och för alla
 haven på en gång (nedan); att alla båtar i ett hav är klara avslutar det inte. Lobbyn säger nej till den nionde i ett område, "området är fullt" (`BOATS` 8), och till den
 trettonde i världen, "världen är full, försök senare" (`MAX_WORLD_BOATS` 12, 7.10; lasten i § 6), men räknar aldrig en spelares egen döda anslutning mot honom själv. En sparfil med färre båtar
 (före 5.4) börjar om (en ny epok, nedan): `BOATS` får därför inte höjas utan en migrering.
@@ -276,7 +311,7 @@ Havet står still medan det sparas, så filen får inte växa för varje dygn: p
 Går disken inte att skriva (full) spelar havet vidare och försöker vid nästa sparande, också när världen just börjar om
 (`Area._restart`, `_end_epoch`): den gamla världen kan då saknas i arkivet, och loggen säger det.
 **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`, `server/varldslaget.py`): lobbyn äger det som är gemensamt för de fyra
-haven, i `varldslaget.json` (0600, atomärt med fsync): världens nummer, världstiden, läget (fred, kris, krig) och stegen dit,
+haven, i `varldslaget.json` (0600, atomärt med fsync): världens nummer, världstiden, läget (fred, kris, krig, avtal) och stegen dit,
 händelserna som räknas mot nästa steg, kaptensnumren (nyckelns SHA-256 → numret, aldrig adressen) och hur den förra världen
 slutade. Haven talar aldrig med varandra:
 
@@ -288,7 +323,7 @@ slutade. Haven talar aldrig med varandra:
   Samma eller äldre `rev` gör inget. Ändrar det havet står det i rummets journal, så att uppspelningen byter läge samtidigt.
   Ordern är också första raden på processens stdin: havet byggs efter den (`omrade._run`). Utan den är havet för sig (hamnen,
   testerna).
-- **Epoken** i ett hav är världens nummer. När världen slutar (en vecka efter krigsutbrottet) räknas numret upp. Ett stängt hav hör
+- **Epoken** i ett hav är världens nummer. När världen slutar (ett dygn efter överenskommelsen, eller en vecka efter krigsutbrottet) räknas numret upp. Ett stängt hav hör
   då till den gamla världen: menyn visar det som tomt, och det börjar om när det öppnas. I ett öppet hav får kaptenerna spela
   klart, högst 60 min verklig tid (`OLD_WORLD_S`), och sedan läsa slutrapporten i högst en kvart; under tiden kommer ingen ny
   in där. Ägarna till båtarna i den gamla världen får en gång veta varför, i vilket hav de än går in (`former`).
@@ -349,7 +384,7 @@ som höjs när en ändring i `sim/` inte går att migrera med `MIGRATIONS`; då 
 kopia går att läsa med den nya koden (då bara det havet, i samma värld). Det märks när området öppnas första gången efter
 driftsättningen (k114-byt byter version bara när inget rum eller område är öppet). Filen och kopiorna flyttas till
 `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (de 3 senaste epokerna står kvar), och en kapten som hade en båt i den gamla världen får
-en gång veta det i hälsningen (`epoch_end`: `krigsslut` eller `driftsattning`). Sitter kaptener kvar och läser slutrapporten
+en gång veta det i hälsningen (`epoch_end`: `krigsslut`, `avtal` eller `driftsattning`). Sitter kaptener kvar och läser slutrapporten
 börjar havet om när den siste gått, senast 15 min verklig tid efter slutet (`RESTART_AFTER_S`, `Area._ending`): de som är kvar
 skickas till menyn med "epoken är slut: en ny epok börjar …" (`SEA_OVER`), och en annan som vill in under tiden får veta hur
 länge det dröjer (`SEA_ENDING`, `OLD_WORLD`). Sparfilens version 9 bär händelserna till lobbyn (`handelser`), hur den förra epoken
@@ -367,11 +402,12 @@ Inga spelare och inga nycklar i markeringen, bara början av kaptenens egen text
 filen med journalen som servern spelade den; kommandot som hämtar filerna står i `kalibrering/README.md`.
 
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`), och
-världen (`varlden`: numret, datumet, läget, om slutet är nära och hur den förra slutade):
+världen (`varlden`: numret, datumet, läget (`skede`; `lage` säger kris i stället för avtal, för äldre sidor), om slutet är nära och hur den förra slutade):
 per område epoken, om världen börjar om (`borjar_om`: `havet` eller `driftsattning`; ett hav som är slut med kaptener
-inne har `borjar_om_kl`, unix-tiden då det senast börjar om, och menyn visar klockslaget), läget (`lage`: fred, kris, krig),
+inne har `borjar_om_kl`, unix-tiden då det senast börjar om, och menyn visar klockslaget), läget (`lage`: fred, kris, krig, avtal),
 hur den förra epoken slutade (`forra`: epoken, skälet, datumet), hur en ny värld börjar (`nasta`: datumet och läget), havets tid, dygn (`dygn`, `dygn_av`,
-räknade som datumet) och datum (inte för ett stängt hav: det kan byggas om på världens dag, V2) och kaptenerna inne, och kaptenerna i alla områdena mot `MAX_WORLD_BOATS`. Lobbyn öppnar inget område
+räknade som datumet) och datum (inte för ett stängt hav: det kan byggas om på världens dag, V2) och kaptenerna inne, och kaptenerna i alla områdena mot `MAX_WORLD_BOATS`. För världskartan står också båtarnas namn
+per hav, på väg och i passen (`batar`, `pa_vag`, `i_pass`), och för "Gå in i världen" stabens ordning (`staben`). Lobbyn öppnar inget område
 för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.json`) när området öppnas och varje gång
 det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten
 minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och säger i menyn om den världen har slutat.
@@ -651,8 +687,8 @@ Det byggdes aldrig: planen (`docs/PLAN_VARLDEN_D3.md`, beslut 1) ersatte det med
   `K114_SERVER`, som byggs in av Pages-workflowen (`adress.ts`; `?server=` i adressen går före, och på localhost
   `ws://localhost:8802/k114`). Samma skärm går mot workern för uppdragen (`ensam.ts`, M6.4). Sedan bytet (M8.2) är den
   startsidan; `flerspel/` skickar vidare dit.
-- **Huvudmenyn** har avdelningen **FLERSPEL**: *Världen* (en rad per område, med läget ur `/k114/omraden`, 5.6),
-  "Övningsduellen – nytt rum" (koden visas medan vi väntar på den andra), "Fortsätt i rum …" och "Gå med i ett rum".
+- **Huvudmenyn** har "Gå in i världen" och under "Välj hav själv" en rad per hav (läget ur `/k114/omraden`, 5.6; `meny.ts`). Bara med
+  `?utveckling=1` visas de äldre uppdragen och **FLERSPEL**: "Övningsduellen – nytt rum" (koden visas medan vi väntar på den andra) och "Gå med i ett rum".
   I verkstaden finns `main.py --anslut` för den lokala servern.
 - **Om servern ligger nere** säger menyn det, och uppdragen går som vanligt i webbläsaren (BYTET § 4 punkt 6, provat
   i `e2e/start.spec.ts`).
@@ -695,7 +731,7 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   gång: tjänsten gick i över ett dygn med filen från före M5, utan `StateDirectory`, och sparade inget (rättat för hand
   2026-12-21 06.54). Sedan U2 säger provet efter utläggningen det (nedan).
   Kontrollera med `systemctl show k114 -p MemoryMax,StateDirectory`: `StateDirectory=k114`, och `MemoryMax`: `1610612736`. Under 1 GB släpper lobbyn in åtta kaptener i världen, inte tolv.
-  Bytet väntar på `"alla_rum": 0`, alltså också rum där starpom väntar på en kapten som tappat anslutningen, inte bara `"rum": 0`. Jobbet `server` i
+  Bytet väntar på `"alla_rum": 0`, alltså också öppna hav (`Server.health`) och rum där starpom väntar på en kapten som tappat anslutningen, inte bara `"rum": 0`. Jobbet `server` i
   `pages.yml` skickar paketet före sidan och hoppas över tills hemligheterna finns. Väntar servern på att rum ska
   stängas publiceras sidan ändå (en varning i Actions); har protokollet ändrats säger sidan då "servern har en annan
   version" tills bytet. Kontrollen utifrån kräver K-114:s hälsa (`"alla_rum"`), inte bara ett svar. Provat lokalt med låtsad
@@ -736,7 +772,7 @@ uv run python kalibrering/sparprov.py                    # den som pages.yml sen
 
 ### Att backa en utläggning (2026-12-24)
 
-En äldre version läser inte en nyare sparfil: havets format står i filen (`sim.state.FORMAT_VERSION`, 7 sedan utläggning 7; före den 6) och
+En äldre version läser inte en nyare sparfil: havets format står i filen (`sim.state.FORMAT_VERSION`: 8 sedan det första uppdraget i utläggning 10, 7 sedan utläggning 7, före den 6) och
 migreringarna går bara framåt. Att bara byta tillbaka koden tar därför båtarna från kaptenerna. **Prövat 2026-12-24** på en egen dator: filer
 byggda av version 6 (`967438b6`), öppnade och sparade av den nya, och sedan version 6:s server på samma mapp:
 
@@ -817,7 +853,7 @@ uv run python kalibrering/utlaggningsprov.py --server ws://127.0.0.1:8802      #
 
 Tester: `tests/test_utlaggningsprov.py` (boten mot en lokalt startad server med gränserna på, `--slow`).
 
-## 6. Mätas före gränserna sätts
+## 6. Mätningarna bakom gränserna
 
 Med botar (`kalibrering/duell_ovning.py` mot servern): minne per rum och process, processor per rum i tid 1
 och tid 8, trafik per spelare och timme. Gränserna i `k114.service` och tabellerna i serverrepot sätts efter
@@ -902,9 +938,9 @@ båt i tid 10, `ja` var 20:e s, kurs var 30:e spelminut, med det fasta kortet so
 - Summorna är processernas RSS och räknar delade bibliotek flera gånger: tjänstens minne i systemd är något lägre. På
   servern läses det med `systemctl show k114 -p MemoryPeak,CPUUsageNSec`.
 
-## 7. Ordning
+## 7. Ordningen det byggdes i
 
-Varje steg committas för sig; inget av dem ändrar spelet för den som spelar ensam (fingeravtrycket).
+Allt är byggt. Varje steg committas för sig; inget av dem ändrar spelet för den som spelar ensam (fingeravtrycket).
 
 1. **Klockan på servern och push** (§ 2), lokalt över TCP *(byggt 2026-12-17, `docs/ANDRINGAR.md`)*: `RemoteGame` asynkront, vyer bara när de
    ändrats, sjökortets fasta del en gång. Tester: två klienter, tid 8, ingen fråga per tick.
@@ -917,10 +953,10 @@ Varje steg committas för sig; inget av dem ändrar spelet för den som spelar e
    ingen spelar; `installera.sh` och hemligheterna. Kräver din SSH och dina hemligheter: du gör det, eller
    jag på din uttryckliga order steg för steg.
 
-Den gemensamma, bestående världen (`docs/VARLDEN.md`) bygger på samma server och rum; det här är första
-steget dit, inte en omväg.
+Den gemensamma, bestående världen (`docs/VARLDEN.md`) bygger på samma server och rum; det här var första
+steget dit.
 
-## Beslut som behövs
+## Besluten (alla tagna)
 
 - ~~Terminalversionen som verkstad (§ 0): ska `fonster.py`, `ikon/` och `say`-talet tas bort, och README
   skrivas om nu eller när servern är ute?~~ *Beslutat 2026-12-20* (`docs/BYTET.md`, besluten 4–6): `fonster.py` och

@@ -3,9 +3,9 @@
 Så är spelet i webbläsaren byggt och publicerat. För att spela behövs bara sidan:
 https://thohig.github.io/silent-service-txt/ (se README.md, Spela).
 
-Startsidan är klienten (`web/client/`, TypeScript och esbuild, sedan bytet M8, `docs/BYTET.md`): menyn, uppdragen i en
-Web Worker med Pyodide (avsnittet "Ensamspelet i klienten") och Världen och Flerspel mot servern (`server/`,
-`docs/SERVER.md`). Samma skärm mot workern och mot servern: båda skickar samma meddelanden (`sim/net.py`). Textual i
+Startsidan är klienten (`web/client/`, TypeScript och esbuild, sedan bytet M8, `docs/BYTET.md`): menyn, Världen mot servern
+(`server/`, `docs/SERVER.md`) och, bara i utvecklingsläget (`?utveckling=1`), rummen för två kaptener och uppdragen i en
+Web Worker med Pyodide (avsnittet "Ensamspelet i klienten"). Samma skärm mot workern och mot servern: båda skickar samma meddelanden (`sim/net.py`). Textual i
 Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/` är nu bara verkstaden i terminalen.
 
     uv run python web/bygg.py                  # bygger web/dist (klienten när web/client/node_modules finns)
@@ -19,9 +19,33 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
 
 `?seed=N` och `?scenario=kuba` i adressen motsvarar `--seed` och `--scenario`.
 
+## Klientens delar
+TypeScript utan ramverk (`dom.ts`), byggt av `client/bygg.mjs`. Vägen från spelet till skärmen och tillbaka:
+
+    server/ (websocket)  → anslutning.ts ┐
+    worker.py (Pyodide)  → ensam.ts      ┴→ spel.ts → skarm.ts → vyer/, mobil/, tal.ts, ljud/
+    kaptenens order: orderrad.ts → skarm.ts → anslutning.ts eller ensam.ts → `Game.command`
+
+| i `client/src/` | vad |
+|---|---|
+| `main.ts` | startpunkten (`Klient`): menyn, språket, transporten och skärmen (`Spelskarm`, på telefon `Mobilskarm`) |
+| `anslutning.ts`, `ensam.ts` | transporterna, med samma meddelanden: servern (återanslutningen, kvittona) och workern (`worker.ts`, `befalet.ts`) |
+| `spel.ts`, `wire.ts`, `tabeller.ts` | hälsningen, läget och vyerna ur sändningarna, som `remote.PushGame`: avkodaren, och tabellerna för det som skickas som tillägg |
+| `skarm.ts`, `orderrad.ts`, `tryck.ts` | huvudskärmen, klientens egna ord (de når aldrig spelet) och spärren mot tryck på det som flyttat sig |
+| `vyer/` | vyerna (`vy.ts`: `VYER` och `PANELVYER`), ritningen skild från vyn (`kortritning.ts`, `sonarritning.ts` …), och knapparna; `docs/system/vyer.md` |
+| `mobil/` | telefonens flikar, som ärver datorns skärm och vyer |
+| `meny.ts`, `menytext.ts`, `menybild.ts`, `menykarta.ts`, `minbat.ts`, `sidor.ts`, `sparas.ts` | menyn och dess sidor; `docs/system/granssnitt.md` |
+| `ljud/`, `tal.ts`, `ryska.ts` | mixern, ljuden och besättningens röst; `docs/system/granssnitt.md` |
+| `sprak.ts`, `ordbok.ts` | engelskan; `docs/ENGELSKA.md` |
+| `kortfil.ts`, `sjokortsdata.ts` | de statiska kortfilerna |
+| `tema.ts`, `stil.css`, `kortgrund.css` | färgerna som värden; vyerna skriver aldrig egna färger |
+| `kontrakt.ts`, `ord.json`, `ord.en.json` | genererade ur Python (`typer.py`, `exportera.py`): ändra aldrig för hand |
+
+Proven: `client/test/` (vitest, mot `test/fixturer/` ur `fixturer.py`), `client/e2e/` och `client/bilder/` (Playwright, nedan).
+
 ## Filerna
 - `bygg.py` (sedan 8.2): förrenderar webbklientens ljud till `ljud/` (`ljud.py`; därför kör Pages den med `uv`,
-  numpy och `soundfile`), packar ensamspelets `py/k114-sim.zip` (`sim_paket.py`) och bygger klienten till roten när
+  numpy och `soundfile`), gör `kort/` och `sjokort/` (nedan), packar ensamspelets `py/k114-sim.zip` (`sim_paket.py`) och bygger klienten till roten när
   `web/client/node_modules` finns. Inget `k114.zip`, ingen `index.html` för Pyodide (`tests/test_bygg.py`).
 - `kortfiler.py` (7.5): områdenas fasta kort (land, djupkurvor, vrak, fyrar) till `kort/`, en fil per område med
   innehållets hash i namnet och `kort.json` som säger vilken som gäller (`sim/chartfile.py`). Klienten hämtar områdets fil
@@ -43,8 +67,9 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
   - `client/mat_kortet.mjs`: mäter hur länge kortet tar att rita på en dator och en telefon med fyra gånger långsammare processor, eller
     (`--bild mapp`) tar bilder av alla haven (`--skarmar dator,telefon,liggande`; `--historia N` mäter med en lång historia). Filens början säger hur.
 - `worker.py`, `sim_paket.py`: ensamspelet i workern (se nedan).
-- `typer.py`, `fixturer.py`, `exportera.py`: klientens kontrakt (`src/kontrakt.ts`), fixturerna och `src/ord.json`
-  (spelets texter och tabeller ur `sim/` och `ui/`).
+- `typer.py`, `fixturer.py`, `exportera.py`: klientens kontrakt (`src/kontrakt.ts`), fixturerna (`test/fixturer/`) och `src/ord.json`
+  (spelets texter och tabeller ur `sim/` och `ui/`). `--kolla` säger om filen är gammal, `tests/test_klientkontrakt.py` vaktar, och
+  `tests/valj.py` gör om dem när `sim/` eller `ui/` ändrats.
 - `ljud.py` (M6.1): webbklientens ljud som filer, ur samma syntes som terminalen (`ui/ambience.py`,
   `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget; Kennedys band 0,33 MB, hämtat när det spelas)
   i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/`, `radio/`, `avdelning/` och `handelser/`, och `ljud.json` (fil, slinga
@@ -61,6 +86,7 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
   `sim/en/ord_radio.py` (`KENNEDY`).
 - Engelskan: `client/src/ord.en.json` (av `exportera.py`, ur `sim/en/`) och `ordbok.js`, ett eget skript. Båda hämtas bara av den som
   spelar på engelska (`?sprak=en`), och räknas inte i klientens storlek. `docs/ENGELSKA.md`.
+- `client/mat_ljud.mjs`: räknar hur ofta ljuden hörs i inspelade spel (`kalibrering/README.md`).
 - Fartygen i utsikten: `client/siluetter.json`, konturer ur egna modeller i Blender (`siluetter/`, README där).
 - Typsnittet: `client/fonts/k114-mono*.woff2` (normal, fet, kursiv, fet kursiv; ~90 kB var), DejaVu Sans Mono 2.37
   beskuret till det spelet skriver, med brailletecknen ritade i cellen (DejaVu Sans Mono har ingen braille: webbläsaren
@@ -79,8 +105,10 @@ workflow, eller
 
     gh workflow run pages.yml --ref main
 
-Två jobb sedan 2026-11-25: `build` packar och laddar upp, `deploy` publicerar. I ett jobb hittade publiceringen
-ibland inte paketet som just laddats upp ("Found 0 artifact(s)").
+Fem jobb: `build` packar och laddar upp sidan, `sparprov` ser att den nya versionen läser den utlagdas sparfiler (`sparprov.yml`),
+`server` lägger ut servern (`docs/SERVER.md` § 5), `deploy` publicerar sidan efter `build` och `server`, och `prov` provar sidan och
+servern efteråt (`kalibrering/utlaggningsprov.py`). Faller `sparprov` läggs varken servern eller sidan ut. `build` och `deploy` är skilda sedan 2026-11-25: i ett
+jobb hittade publiceringen ibland inte paketet som just laddats upp ("Found 0 artifact(s)").
 
 Pages är
 påslaget (Source: GitHub Actions, 2026-11-21) och repot offentligt. Besökarna hämtar Pyodide och numpy från jsDelivr
@@ -88,18 +116,19 @@ påslaget (Source: GitHub Actions, 2026-11-21) och repot offentligt. Besökarna 
 
 ### Klienten på startsidan (M8.2)
 `pages.yml` bygger webbklienten (`web/client/`, `node bygg.mjs ../../_site`) till roten: sidan med titeln "K-114",
-`app.js`, `worker.js`, stilen, typsnitten och ikonerna (`k114-32.png`, `k114-180.png`). `flerspel/`, där klienten låg
+`app.js`, `worker.js`, stilen, typsnitten och ikonerna (`k114-32.png`, `k114-180.png`), och det som hämtas först när det
+behövs: `sparas.js`, `ordbok.js`, `ord.en.json` och `siluetter.json`. `flerspel/`, där klienten låg
 före bytet, är en liten sida (`web/client/flerspel.html`) som skickar vidare till `../` med frågan och `#`
 (`location.replace`; Pages har inga omdirigeringar på servern), så att gamla länkar och bokmärken och
 Textual-menyns Flerspel (`ui/menu.py` `MULTIPLAYER_URL`, nu startsidan) fortsätter att fungera. Det sparade i
-`localStorage` (`k114.spelare`, `k114.plats`, `k114.installningar`, `k114.farger`) gäller hela
-`thohig.github.io` och följer med. `e2e/flytt.spec.ts` provar flytten i alla tre webbläsarna. Serverns
+`localStorage` gäller hela `thohig.github.io` och följer med. `e2e/flytt.spec.ts` provar flytten i alla tre webbläsarna. Serverns
 värd kommer från repo-variabeln `K114_SERVER` (Settings › Secrets and variables › Actions › Variables) och byggs in
 med esbuild. Den står aldrig i repot. Utan variabeln säger sidan att ingen server är inställd. `?server=wss://…` i
 adressen går före, och på localhost ansluter sidan till `ws://localhost:8802/k114`
 (`uv run python -m server --alla-origin`). `web/bygg.py` tar med klienten lokalt när `web/client/node_modules` finns.
-Sidan sparar platsen i rummet och spelarens nyckel i världen (per server), inställningarna och färgerna i
-`localStorage`, och inget annat.
+Sidan sparar bara i `localStorage` (`forvaring.ts`): spelarens nyckel i världen (`k114.spelare`) och platsen i rummet (`k114.plats`);
+det menyn minns om världen (`k114.hamn`, `k114.epoker`, `k114.erbjudet`, `k114.omplacerad`, `k114.stangt`, `k114.slutlast`); och
+valen (`k114.installningar`, `k114.farger`, `k114.sjokort`, `k114.teckenforklaring`, `k114.sprak`, `k114.inledning`).
 
 **Telefoner** (MV1–MV3, 2026-12-23; planens beslut 8): `telefon.ts` avgör när sidan läses in om det är en telefon (pekskärm och en
 kort sida under 500 px, eller pekskärm utan mus, så att också en platta får den), och `main.ts` gör då `mobil/skarm.ts` (`Mobilskarm`) i stället för `Spelskarm`, med samma
@@ -136,7 +165,8 @@ Uppdragen står i menyn bara med `?utveckling=1` (7.6) och startar där (6.5): o
 ### Bildjämförelsen (V4, verktyg för felsökning)
 
 Skärmbilder av menyn och varje vy, jämförda med referensbilderna i `web/client/bilder/referens/<plattform>/`
-(`bilder/bilder.spec.ts`, `playwright.bilder.config.ts`, bara Chromium, 1600×1000): menyn, inledningen, och översikten, centralen,
+(`bilder/bilder.spec.ts`, `playwright.bilder.config.ts`, bara Chromium, 1600×1000; mobilvyn i `mobil.spec.ts` och världskartan i
+`varldskarta.spec.ts`): menyn, inledningen, och översikten, instrumenten,
 sjökortet (i spelets färger och i de andra, `sjökort ljust/mörkt`), sonar, ubåten, utsikten, torpedrummet,
 loggboken och hytten med skrivbordet i `kuba-kort` (på djupet, jagaren) och `konvoj-kort` (periskopet ger ett svep), och översikten och bryggan i
 `ovning-kort` i ytläge; i mörka och ljusa färger, utom `kuba-kort`, som går på natten i rött ljus (`body.rott`), samma
@@ -153,27 +183,27 @@ inte en vy som flyttat eller bytt färg. Servern behövs inte (den pekar på en 
     npx playwright show-report bilder-rapport   # rapporten: före, efter och skillnaden per bild som flyttat
     npm run bilder:uppdatera               # efter en medveten ändring: skriver om de bilder som flyttat
 
-Typsnitten ritas olika på macOS och Linux, så referenserna står per plattform; i repot finns de för macOS (`darwin`).
-`tests/valj.py` kör jämförelsen när klientens utseende ändrats (`web/client/src/`, `fonts/`, `bilder/`,
-`web/worker.py`) och det finns referenser för plattformen. I Actions bara när den begärs:
+Typsnitten ritas olika på macOS och Linux, så referenserna står per plattform; i repot finns de för båda (`darwin`, `linux`).
+`tests/valj.py` kör jämförelsen när det som syns ändrats (`LOOKS`) och det finns referenser för plattformen. I Actions bara när den begärs:
 `uv run python tests/ci.py bilder=1` kör jobbet `bilder` i `tester.yml` mot referenserna för Linux; de som saknas
-skrivs, och rapporten och bilderna hämtas till `web/client/bilder-ci/` (läggs de i `bilder/referens/linux/` jämförs
-Linux också).
+skrivs, och rapporten och bilderna hämtas till `web/client/bilder-ci/`. Efter en medveten ändring läggs de
+nya i `bilder/referens/linux/`.
 
 ### Kontrollpunkt C (8.1, `docs/BYTET.md` § 4)
 Det som ska vara sant innan klienten tar startsidan (M8, bytet), mätt med Playwright i `web/client/e2e/` och i
-`tester.yml` (jobbet `e2e`, ett jobb per webbläsare: Chromium, Firefox och WebKit; `npm run e2e -- --project=webkit`).
+`tester.yml` (jobbet `e2e`: Chromium i två delar, Firefox och WebKit; `npm run e2e -- --project=webkit`).
 Mobilvyn provas i fyra projekt till med pekskärm i telefonstorlek (`telefon-chromium`, `telefon-webkit` och `-liggande` av båda;
 `e2e/mobil.spec.ts`), i samma jobb som sin webbläsare. Avbrottet mitt i en jakt går mot en egen server (`e2e/jaktserver.py`) genom en
 ledning som provet kan bryta, laga och frysa (`e2e/ledning.ts`). Världskartan (V3) prövas mot en inspelad värld (`e2e/fejkvarld.ts`), i e2e och i bilderna. En emulerad telefon är ingen riktig telefon: tangentbordet,
 urtaget och en app i bakgrunden provas för hand (`docs/TODO.md`).
-Servern och rummen (`duell.spec.ts`, `varlden.spec.ts`) provas bara i Chromium, resten i alla tre.
+I alla tre går det som bara behöver klienten och workern (`ALLA_TRE` i `playwright.config.ts`: `uppdrag`, `start`, `ensam`, `flytt`,
+`avbrott`, `engelska`); resten, med servern och rummen, bara i Chromium.
 
 - **Uppdragen i workern** (punkt 1, `uppdrag.spec.ts`, märkta `@uppdrag`): sedan 7.6 ett urval (kuba-kort, arktis-kort,
   clyde-in, provtur; förut alla menyns uppdrag). `?scenario=…&seed=5`, ordern på fjärrskrivaren, vakten klar,
   befälet, sedan 5 spelminuter i tid 10 med `kurs`, `fart`, `ja` och `läget`, utan fel på sidan eller i konsolen
   (`e2e/hjalp.ts`). `ovning-kort` går till slutet (40 spelminuter), med slutrapporten och Enter till menyn. Proven går
-  tre åt gången i Actions; lokalt hoppar `tests/valj.py` över dem (`--grep-invert @uppdrag`, ~20 min i en webbläsare när alla provades).
+  tre åt gången i Actions, i Firefox och WebKit bara vid push till main, på natten och i slutprovet (`alla=1`); lokalt hoppar `tests/valj.py` över dem (`--grep-invert @uppdrag`, ~20 min i en webbläsare när alla provades).
 - **Utan servern** (punkt 6, `start.spec.ts`): servern pekar på en port där ingen lyssnar (`DOD_SERVER`; inte en av
   webbläsarnas spärrade portar). Menyn syns direkt, säger "Servern svarar inte just nu" och försöker igen, och havens rad
   säger "Kommer inte fram"/"Det gick inte" och går tillbaka till menyn. Sedan 7.6 erbjuder menyn inget ensamspel då. Alla proven

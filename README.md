@@ -199,13 +199,15 @@ A few orders to start with, in English or Swedish (more in [docs/PLAYING.md](doc
 - **`sim/`** – the simulation, in plain Python with numpy: a fixed 1-second tick, seeded randomness, an event bus,
   one module per station on board (sonar, plot, navigation, engineering, radio, torpedo room …), acoustics with a
   thermocline, bearings-only target motion analysis, damage control, weather, ice and sea floor. Reports carry a
-  type and data, and the text is rendered on delivery.
-- **The browser client** (`web/client/`, TypeScript and esbuild) is the game. Missions run in a Web Worker with
-  [Pyodide](https://pyodide.org/), so the same `sim/` runs in the browser with no server.
-- **The server** (`server/`, websockets) runs the World and the multiplayer rooms; each area of the world is its
-  own process, and the clients only send orders and draw what the server sends.
+  type and data, and the text is rendered on delivery, in Swedish; `sim/en/` renders it in English for the player who chose that.
+- **The browser client** (`web/client/`, TypeScript and esbuild) is the game. The older missions (`?utveckling=1`) run in a Web
+  Worker with [Pyodide](https://pyodide.org/), so the same `sim/` runs in the browser with no server.
+- **The server** (`server/`, websockets) runs the World and the multiplayer rooms. A lobby holds the connections and what the seas
+  share; each open sea or pass is its own process with its own save file. The clients only send orders and draw what the server sends.
 - **The workshop** (`ui/`, [Textual](https://textual.textualize.io/)) is a terminal version used for development
   and tests. It is frozen and lacks the World; players use the browser.
+- **Around it:** `kalibrering/` (bots, measurements and checks against the truth), `tests/`, `deploy/` (the server's installation) and
+  `.github/workflows/` (tests, measurements, and publishing the page and the server).
 
 ## Development
 
@@ -223,8 +225,9 @@ uv run main.py                    # the terminal workshop
 ```
 
 More: [web/README.md](web/README.md) (the client, building and publishing), [docs/SERVER.md](docs/SERVER.md) (the
-server), [docs/ANDRINGAR.md](docs/ANDRINGAR.md) (the changelog) and [CLAUDE.md](CLAUDE.md) (the working rules and
-the calibration). The documentation and the code comments are mostly in Swedish.
+server), [docs/ARBETSSATT.md](docs/ARBETSSATT.md) (tests and GitHub Actions), `docs/system/` (how each system works),
+[docs/ANDRINGAR.md](docs/ANDRINGAR.md) (the changelog), [kalibrering/README.md](kalibrering/README.md) (the calibration) and
+[CLAUDE.md](CLAUDE.md) (the working rules). The documentation and the code comments are mostly in Swedish.
 
 ## License
 

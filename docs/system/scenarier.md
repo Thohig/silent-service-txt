@@ -3,6 +3,19 @@
 Flyttat ur CLAUDE.md (2026-11-18). Arbetsreglerna står kvar där; här är hur systemen
 fungerar och deras siffror. Uppdatera här när systemet ändras.
 
+**Scenarierna** bor i `sim/scenario/`, en modul var; hur de registreras och startas står i `arkitektur.md`. Spelarna möter dem inte:
+de körs i verkstaden, i klientens utvecklingsläge (`?utveckling=1`) och i mätningarna. Spelarna är i **världen**, som är samma byggstenar i fyra hav:
+
+- *Havet* är en `AreaDef` i `sim/area.py`; `scenario/varld.py` bygger världen i det (`build_world`, `world_patrol_room`), och
+  `scenario/varldsupplagg.py` lägger ut scenariernas styrkor där.
+- *Skådeplatsen* `WorldTheatre` (`sim/campaign.py`, över `theatre.Theatre`) är fienden och staben: kalendern, beredskapen, jaktgrupperna,
+  uppdragen och telegrammen. Passen har `PassTheatre` (`sim/passteatern.py`).
+- *Stabens delar* är mixiner i skådeplatsen, en modul var: uppdragen `uppdrag.py` (som ärver `isuppdrag.py`, `forsta.py`, `norska.py`,
+  `samarbete.py`, `signaler.py`, `vilan.py` och `svaret.py`), kamraterna `kamrater.py`, lägesbilden `lagesbilden.py` och bevisen `bevis.py`.
+- *Läget* (fred, kris, krig) är `World.epoch` (`sim/epok.py`, `krisdagar.py`), på servern lett av `server/varldslaget.py`.
+
+Var resten av världen bor, och reglerna: `varlden.md`.
+
 - **Civil trafik:** `traffic.py` (sanning). `World.spawners` skickar in nya fartyg,
   `MerchantAI` styr dem. Neutrala fartyg (`World.neutral_ships`) är inte fiender; sänks
   ett slutar spelet (`neutral_sunk`). Kunskap: `ContactTrack.civil`/`warship`; civila
@@ -185,6 +198,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   "sovjetisk (Projekt 641)" (vänlig). Sänks den är det ett neutralt fartyg. Kuba-kort har den inte.
   När den snorklar ser periskopet, bryggan och radarn snorkeln på kort håll, utan att se vems den är (G3, `docs/system/utkik.md`).
   Läget, kursen och stabens fel kommer ur fröet (egen ström, dragen sist; förut samma i alla spel).
+- **Sundet** (`sundet`, `sundet-in`, `sundet-ut`, `scenario/sundet.py`, `sim/harbor.py`): 25 okt 1962, inloppet till Guantánamo. `HarborDefense`
+  (sanning, en spawner) håller ihop hydrofonlinjen (`HydrophoneLine`), nätet med grinden (`Net`: öppnas när ett fartyg ska igenom; korsar vi
+  nätlinjen utanför en öppen grind fastnar vi) och patrullbåten (`PatrolBoatAI`, som eskorterar fartyg in till grinden och då lämnar sin skärm).
+  Målet är ett foto av ankarplatsen (`PhotoGoal`) och vägen ut. Hydrofonlinjen är också Clydes och passens.
+- **Övningsduellen i ett rum** (`duell-ovning`, `scenario/duell_ovning.py`, `goals.DuelGoal`): K-114 och K-119, två spelare i samma hav med
+  övningstorpeder, 50 min; den första torpeden under den andras skrov avgör. Startas med en kod (`ROOMS`, `server/lobby.py`), bara i utvecklingsläget.
 - **Fiendens torpeder** (`weapons.py`, D1): `launch_enemy_torpedo` skjuter en Mk 37 (`MK37`: 26 kn, 5 nm,
   145 dB) med side "enemy". Den söker mot oss och våra skenmål (`_seek_enemy`): passivt mot det som låter
   mest i konen (40°), aktivt inom 0,4 nm och ±50 m i höjd (`ACTIVE_DEPTH_M`), där skrovet ekar 15 dB och
@@ -618,25 +637,24 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   då havet slutar för alla; stabens kö töms vid inträdet utom blockadlinjens
   läge (`WorldTheatre.boarded`). Slutrapporten är båtens egen (`World.tally`, `mission["by_boat"]`: torpeder, rapporter,
   kontakter, sjunkbomber inom 3 nm, sambandstider från inträdet, råd, uppgifter). En båt som slutat kan ersättas av en
-  ny på samma plats (`Sea.renew`, `varld.renewed_boat`: samma namn, ny besättning, eget id). Med en båt (menyns
+  ny på samma plats (`Sea.renew`, `varld.renewed_boat`: samma namn, ny besättning, eget id). Med en båt (scenariot
   `karibien`, alla scenarier) som förut.
 
 - **Clyde i världen** (`clyde-varld`, 7.1 steg 3, 2026-12-21; `area.CLYDE`, `varld.build_world`, `campaign.WorldTheatre`):
   Firth of Clyde som världens andra område, **i fred** (`AreaDef.at_war` False): ordern är att patrullera i
   mynningen, lyssna efter de amerikanska Polarisbåtarna och rapportera, inte skjuta (`PeaceBroken`, och i världen
-  kallas bara skytten hem: `goals.PeaceBroken` med `world.separate`, `world.end(…, boat=)`). Inte i menyn och inte på
-  servern än (`WORLD_SCENARIOS`, inte `WORLD_AREAS`). Havet är Clydes (botten och det fasta kortet, tidvattnet, molnen,
+  kallas bara skytten hem: `goals.PeaceBroken` med `world.separate`, `world.end(…, boat=)`). På servern är det
+  området `clyde` (`omrade.WORLD_AREAS`), med epokens dag och läge; `clyde-varld` är samma hav med en båt och utan epok (`WORLD_SCENARIOS`), för mätningarna. Havet är Clydes (botten och det fasta kortet, tidvattnet, molnen,
   hydrofonlinjen och patrullbåtarna, trålarna, trafiken och färjan, depåfartyget i Holy Loch) och båten börjar i
   mynningen på minst 100 m vatten, söder om bevakningen (Inträdet, nedan).
   **Kalendern** (`area.Transit`, `Calendar` "transit"): en utgående Polarisbåt längs `clyde.POLARIS_ROUTE` första gången
   efter 2–4 h och sedan var 16–30 h, en ingående längs vägen baklänges efter 8–20 h och sedan var 16–30 h, båda 10 kn
-  (den utgående 5 kn de två första benen); `TransitAI` som i scenariot. Staben ger dem aldrig som uppgift
-  (`campaign.ASSIGNABLE`); de är **underrättelser** oavsett räckhåll, en gång per båt ("AMERIKANSK UBÅT AV TYP POLARIS
+  (den utgående 5 kn de två första benen); `TransitAI` som i scenariot. Staben ger dem inte som en vanlig uppgift
+  (`campaign.ASSIGNABLE`; inspelningen är ett eget uppdrag, se Clydes uppdrag); de är **underrättelser** oavsett räckhåll, en gång per båt ("AMERIKANSK UBÅT AV TYP POLARIS
   … KURS CIRKA 200, FART 10 KNOP. UTGÅENDE."), med stabens fel 1 nm (`INTEL_SIGMA_NM`). Uppgiften är borta när vägen
   är slut (ute till havs eller inne i Holy Loch); en ingående som börjar utanför området är inte borta för det. Den
   ingående förtöjer vid depåfartyget när vägen är slut (`Transit.moor`, `TransitAI.moor`: fart 0, sorten "moored") och
   tas bort när ingen båt är inom 15 nm; förut gick den vidare i 10 kn, ut ur Holy Loch och ned i firthen.
-  Inspelningen som uppgift väntar på M9.4.
   **Bevakningen och beredskapen** (`area.PatrolDef`): patrullerna går ut från baserna (Holy Loch och söder om mynningen)
   till rutorna i farleden och mynningen (patrullbåtar eller jagare, 0 i lugn, en till per 1,5 steg, högst 3), och
   jaktgrupperna efter en pejling går ut från basen närmast pejlplatsen. I fred har alla insatsreglerna "signal"
@@ -654,8 +672,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   kvällen (`lane_until`). Karibien är oförändrad (krig, `roe` "lethal", jagarnas baser långt utanför området).
 
 - **Barents i världen** (`barents-varld`, 7.2 steg 3, 2026-12-21; `area.NORD3`, `varld.build_world`,
-  `campaign.WorldTheatre`): packisen i Nord-3 som världens tredje område, **i fred** (24 oktober). Inte i menyn och inte på
-  servern än. Havet är Nord-3:s: det fasta kortet, packisen som driver mot 200° i 0,25 kn, isens ljudprofil och
+  `campaign.WorldTheatre`): packisen i Nord-3 som världens tredje område, **i fred** (24 oktober; på servern, som
+  området `nord3`, epokens dag och läge). Havet är Nord-3:s: det fasta kortet, packisen som driver mot 200° i 0,25 kn, isens ljudprofil och
   polarnatten. Drivstationerna Nord-7 (sovjetisk) och T-3 (den amerikanska isön) driver med isen (`AreaDef.stations`,
   `area.IceCamp`, `arctic.IceCamps`). De börjar uppströms i norr och är kvar i området patrullens 60 timmar (Nord-7 i
   ~72 h); i ett hav med flera båtar (en vecka, `SEA_S`) läggs en station som drivit ut ut igen där den började, och en
@@ -759,6 +777,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   | `polaris` | clyde | clyde | natt tills den passerat, och 30 min | ut från Holy Loch efter 5–20 min; kalenderns avgång, tidigare |
   | `packisen` | arktis | nord3 | | jaktubåt 9 nm från Nord-7, på väg dit |
   | `duellen` | duell | norska, nord3 | krig | jaktubåt 1,5 nm från T-3 eller en punkt 4–6 nm bort, skjuter |
+  | `jakten` | duell | norska | | som `duellen`, men skjuter bara om den hört oss skjuta (9.6) |
   | `svansen` | svansen | norska | minst 5 kn | jaktubåt i den döda sektorn, högst på 280 m; skjuter bara i krig, följer annars |
 
   Varje ytfartyg, också eskorten och patrullbåten, börjar minst 8 nm från båten och ubåtarna minst 4 (inte svansen), långt från
@@ -924,7 +943,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
   `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före
   de andra) och `apart_nm` till de andra båtarna. En av de lediga väljs på måfå. Går inget av de 150 försöken, den plats som är närmast att uppfylla båda.
-  **Målet per område** är vad vattnet rymmer med åtta båtar (så många som servern bär):
+  **Målet per område** är vad vattnet rymmer med åtta båtar (kaptenernas platser i ett hav, `omrade.BOATS`):
   - Karibien och Norska havet (60 nm): **15 nm**. Karibien har inga platser: första båten mitt i området som förut, de
     andra var som helst minst 5 nm innanför kanten. Norska havet har nio platser i norra och östra halvan, 17 nm emellan.
   - Nord-3 (20 nm): **5,5 nm**. Åtta platser med 6 nm emellan i söder och väster; resten av rutan är T-3:s och jaktubåtens.
@@ -1029,7 +1048,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - Mät båda med `kalibrering/krislaget.py`.
 
 - **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):
-  världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). På servern sedan 7.7, och i menyn sedan H2.
+  världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). På servern sedan 7.7, och i menyn sedan H2,
+  där epoken bestämmer dagen och läget: den börjar i fred, och kalenderns konvojer är då örlogsstyrkor.
   Mitten av det är svansens hav. Båtarna börjar i norra och östra halvan, kurs 225
   (Inträdet, nedan). Ordern: patrullera, konvojer och
   styrkor går mot nordost och öster, skona neutrala och fiskebåtar, lyssna akterut efter jaktubåtar.
@@ -1044,13 +1064,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   slumpad bäring (`hunt_from_base` falskt), som i Karibien. Den som går hem fortsätter 30 nm förbi basen, som bara är en
   punkt vid kartkanten och ingen hamn (`harbor` falskt), och tas bort först när ingen båt är inom 15 nm. Spaningsflyget kommer från väster; inga helikoptrar.
 
-- **Botkaptenen** (M10.1, 2026-12-22; paketet `sim/botkapten/`): kaptenen som ska styra medbåtarna, de datorstyrda
-  sovjetiska båtarna i världen. Han är bara byggd och mätt än; haven, servern och menyn är M10.2. Han använder det en
+- **Botkaptenen** (M10.1, 2026-12-22; paketet `sim/botkapten/`): kaptenen som styr medbåtarna, de datorstyrda
+  sovjetiska båtarna i världen (nästa punkt). Han använder det en
   spelare har, `GameView` (statusraden, översikten, rapporterna på bussen) och de vanliga orderna, aldrig `World`
   (`tests/test_botkapten.py` vaktar importerna och att han inte håller någon referens till spelet).
   **Tanken** är var 5:e sekund (`TANKE_S`): läget (`lage.las`), stabens order, svaret på ett väntande förslag, annars en
   egen order. **Stabens order** är en klass per uppdrag i `uppdrag.py` (`Patrull`, `Spaning`, `Foto`, `Anfall`, `Hem`,
-  `Overfart`), funnen ur översiktens ord (`officer.TASK_TEXT`); ett nytt uppdrag (9.2–9.6) är en klass till i `UPPDRAG`,
+  `Overfart` och en för varje eget slag i 9.3–9.6 och avledningen), funnen ur översiktens ord (`officer.TASK_TEXT`); ett nytt uppdrag är en klass till i `UPPDRAG`,
   och en order han inte känner igen blir en patrull. Med en plats i ordern håller han kursen dit var 10:e minut, 8 kn på
   turbinen och 60 m utanför 10 sjömil, 4 kn innanför, och säger nej till sökben och småfixar på vägen.
   Är stabens läge på en konvoj osäkrare än 7 sjömil har den gått förbi: då släpper han den. Skjuter han inte på ordern skuggar

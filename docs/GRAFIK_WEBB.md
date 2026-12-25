@@ -1,5 +1,8 @@
 # Utredning: grafiken när webben är spelet (2026-12-17)
 
+**Avgjord och historisk:** det blev väg D, en egen klient i `web/client/` (`docs/GRAFIK_VAG_D.md`, `web/README.md`), och steg 0 byggdes. Väg B
+byggdes aldrig; det väg C ville ha i HTML ingår i klienten. Terminalen i webbläsaren (xterm.js, `web/start.py`, `PyodideDriver`, `tests/test_webb.py`) som beskrivs här togs bort i M8.3.
+
 En utredning, inte ett bygge. Inget i `sim/`, `ui/` eller `web/` är ändrat. Bakgrunden är beslutet samma dag
 (`docs/SERVER.md` § 0): webben på GitHub Pages med servern hos Hetzner är spelet, och terminalen är verkstaden.
 Frågan är vad det beslutet öppnar för grafiken, och vad det kostar.
