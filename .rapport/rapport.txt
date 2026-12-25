@@ -1,0 +1,256 @@
+
+=== haven: 492 spel
+
+## larm fara_utan_råd: 7 i 7 spel: clyde krig borta 1, clyde krig slump 2, fyrar krig ja 1, fyrar krig ja 7, jagad krig ja 9, linjen krig ja 11, svansen krig ja 7
+   2× sjunkbomb, inget råd på 61 s (djup 70, fart 7, jagade)
+   1× jagare, inget råd på 61 s (djup 40, fart 4, inte jagade)
+   1× OWN14: sjunkbomb, inget råd på 61 s (djup 70, fart 7, jagade)
+   1× jagare, inget råd på 61 s (djup 50, fart 3, inte jagade)
+   sammanhang (fyrar krig ja 7 20:41:47):
+     20:41:04 shock: Kraftig tryckvåg! Inga skador.
+     20:41:05 sonar.explosion: Detonation i bäring 181, mycket nära! Skarpa laddningar.
+     20:41:07 damage: Avarijnaja trevoga! Lätta skador vid nionde avdelningen: rodren. Vatteninträngning i nionde, skotten stängda.
+     20:41:18 sonar.explosion: Detonation i bäring 110, mycket nära! Skarpa laddningar.
+     20:41:22 dc.test_depth: Kapten, maskin. Skrovet är skadat: räkna med provdjup 280 meter.
+     20:41:26 dc.repair.start: Kapten, maskin. Vi lagar rodren, det hörs, cirka 8 minuter.
+
+## larm råd_vänds: 3 i 3 spel: fyrar krig ja 22, norska krig borta 1, norska krig slump 1
+   1× radio.suggest.leave (djup 17 ⇒ 50), 5 min senare nav.suggest.lights 'periskopdjup'
+   1× OWN37: sonar.suggest.layer (djup 17 ⇒ 120), 2 min senare radio.suggest.task_report 'periskopdjup'
+   1× sonar.suggest.layer (djup 28 ⇒ 120), 2 min senare radio.suggest.task_report 'periskopdjup'
+   sammanhang (fyrar krig ja 22 20:37:03):
+     20:33:06 sonar.ping.first: Kapten, sonar! Aktiv sonar i bäring 283. Någon söker. Svaga pingar, långt bort.
+     20:36:24 nav.suggest.shoal: Kapten, navigatören. Sjökortet visar 80 meter inom 1,4 sjömil framåt. Föreslår djup 40. [ja: djup 40]
+     20:36:44 order.executing: Verkställer: djup 40.
+     20:36:47 nav.depth.ack: Jest, djup 40 meter.
+     20:37:02 nav.depth.done: Djup 40 meter, kapten.
+     20:37:03 nav.suggest.lights: Kapten, navigatören. Vi är på platsen där staben vill veta vilka fyrar som lyser. Föreslår periskopdjup. [ja: periskopdjup]
+
+## larm uppdrag_för_kort: 2 i 2 spel: clyde krig ja 1, norska kris borta 2
+   1× OWN38: uppdrag 2 (duell): 69 min dit i 12 kn, 54 min kvar
+   1× uppdrag 2 (fyrar): 52 min dit i 12 kn, 40 min kvar
+   sammanhang (norska kris borta 2 04:39:00):
+     04:35:29 nav.course.done: Kapten, kurs 294 påkommen.
+     04:35:36 sonar.bearing: S-6, bäring 248, tydlig signal, bäringen drar vänster.
+     04:36:10 sonar.classified: S-6 klassas som handelsfartyg, diesel, en axel.
+     04:36:43 sonar.lost: Kapten, sonar. Har tappat S-1, sista bäring 116.
+     04:38:03 radio.window_open: Sambandstillfället har börjat. Vi lyssnar.
+     04:38:08 sonar.bearing: S-6, bäring 243, stark signal, bäringen drar vänster.
+
+## larm stilla: 1 i 1 spel: nord3 krig borta 1
+   1× OWN26: still på 60 m i 10 min, beordrad fart 0, uppdrag bevakning, rapport
+   sammanhang (nord3 krig borta 1 21:53:30):
+     21:50:13 sonar.bearing: S-3, bäring 299, svag signal, bäringen drar höger.
+     21:51:53 sonar.bearing: S-3, bäring 304, svag signal, bäringen drar höger.
+     21:52:04 sonar.bearing: S-1, bäring 353, stark signal, bäringen drar vänster.
+     21:53:03 plot.suggest: Kapten, plottet. Lösningen på S-3 är fortfarande dålig. Ett nytt ben skulle hjälpa. Föreslår kurs 155. [ja: kurs 155]
+     21:53:23 order.executing: Verkställer: kurs 155.
+     21:53:26 nav.course.ack: Jest, kurs 155.
+
+## utfall
+   nord3 fred ja {'pågår': 2}
+   nord3 kris nej {'pågår': 2}
+   nord3 krig passiv {'pågår': 2}
+   nord3 hem slump {'patrol_done': 2}
+   norska fred borta {'pågår': 2}
+   norska kris sänder {'pågår': 2}
+   norska hem ja {'patrol_done': 2}
+   clyde fred passiv {'pågår': 2}
+   clyde kris slump {'pågår': 2}
+   clyde krig stavfel {'lost': 1, 'pågår': 1}
+   clyde hem sänder {'patrol_done': 2}
+   karibien kris ja {'pågår': 2}
+   karibien krig nej {'pågår': 2}
+   karibien hem passiv {'patrol_done': 2}
+   bjorno fred stavfel {'pågår': 2}
+   bjorno kris borta {'pågår': 2}
+   bjorno krig sänder {'transferred': 2}
+   giuk kris ja  {'transferred': 2}
+   giuk krig nej {'pågår': 2}
+   svansen krig ja {'med kvar, utan kvar': 23, 'med sänkt, utan kvar': 1}
+   duell krig ja {'med kvar, utan kvar': 24}
+   inspelning krig ja {'med kvar, utan kvar': 20, 'med kvar, utan sänkt': 4}
+   fyrar krig ja {'med kvar, utan kvar': 17, 'med sänkt, utan kvar': 3, 'med kvar, utan sänkt': 4}
+   frakt kris ja {'gick inte att ge': 24}
+   linjen krig ja {'med kvar, utan kvar': 24}
+   jagad krig ja {'med kvar, utan kvar': 24}
+   råken krig ja {'med kvar, utan kvar': 24}
+   nord3 fred stavfel {'pågår': 2}
+   nord3 kris borta {'pågår': 2}
+   nord3 krig sänder {'pågår': 2}
+   norska fred nej {'pågår': 2}
+   norska kris passiv {'pågår': 2}
+   norska krig slump {'pågår': 1, 'lost': 1}
+   norska hem stavfel {'patrol_done': 2}
+   clyde fred sänder {'pågår': 2}
+   clyde krig ja {'lost': 1, 'pågår': 1}
+   clyde hem nej {'pågår': 2}
+   karibien fred slump {'pågår': 2}
+   karibien kris stavfel {'pågår': 2}
+   karibien krig borta {'pågår': 2}
+   bjorno fred ja {'transferred': 2}
+   bjorno kris nej {'pågår': 2}
+   bjorno krig passiv {'pågår': 2}
+   giuk fred slump {'transferred': 1, 'pågår': 1}
+   giuk kris stavfel {'pågår': 1, 'transferred': 1}
+   giuk krig borta {'pågår': 2}
+   nord3 fred borta {'pågår': 2}
+   nord3 kris sänder {'pågår': 2}
+   nord3 hem ja  {'patrol_done': 2}
+   norska fred passiv {'pågår': 2}
+   norska kris slump {'pågår': 2}
+   norska krig stavfel {'pågår': 2}
+   norska hem sänder {'patrol_done': 2}
+   clyde kris ja {'pågår': 2}
+   clyde krig nej {'pågår': 2}
+   clyde hem passiv {'pågår': 2}
+   karibien fred stavfel {'pågår': 2}
+   karibien kris borta {'pågår': 2}
+   karibien krig sänder {'pågår': 2}
+   bjorno fred nej {'pågår': 2}
+   bjorno kris passiv {'pågår': 2}
+   bjorno krig slump {'pågår': 2}
+   giuk fred stavfel {'transferred': 1, 'pågår': 1}
+   giuk kris borta {'pågår, transferred': 2}
+   giuk krig sänder {'transferred': 2}
+   nord3 fred sänder {'pågår': 2}
+   nord3 krig ja {'pågår': 2}
+   nord3 hem nej {'patrol_done': 2}
+   norska fred slump {'pågår': 2}
+   norska kris stavfel {'pågår': 2}
+   norska krig borta {'pågår': 2}
+   clyde fred ja {'pågår': 2}
+   clyde kris nej {'pågår': 2}
+   clyde krig passiv {'pågår': 2}
+   clyde hem slump {'patrol_done': 2}
+   karibien fred borta {'pågår': 2}
+   karibien kris sänder {'pågår': 2}
+   karibien hem ja {'patrol_done': 2}
+   bjorno fred passiv {'pågår': 2}
+   bjorno kris slump {'pågår': 1, 'transferred': 1}
+   bjorno krig stavfel {'pågår': 2}
+   giuk fred borta {'pågår': 1, 'pågår, transferred': 1}
+   giuk kris sänder {'transferred': 2}
+   nord3 kris ja {'pågår': 2}
+   nord3 krig nej {'pågår': 2}
+   nord3 hem passiv {'patrol_done': 2}
+   norska fred stavfel {'pågår': 2}
+   norska kris borta {'pågår': 2}
+   norska krig sänder {'pågår': 2}
+   clyde fred nej {'pågår': 2}
+   clyde kris passiv {'pågår': 2}
+   clyde krig slump {'pågår': 2}
+   clyde hem stavfel {'patrol_done': 2}
+   karibien fred sänder {'pågår': 2}
+   karibien krig ja {'pågår': 2}
+   karibien hem nej {'patrol_done': 2}
+   bjorno fred slump {'pågår': 1, 'transferred': 1}
+   bjorno kris stavfel {'pågår': 2}
+   bjorno krig borta {'pågår': 2}
+   giuk fred sänder {'transferred': 2}
+   giuk krig ja  {'transferred': 2}
+   nord3 fred nej {'pågår': 2}
+   nord3 kris passiv {'pågår': 2}
+   nord3 krig slump {'pågår': 2}
+   nord3 hem stavfel {'patrol_done': 2}
+   norska fred sänder {'pågår': 2}
+   norska krig ja {'pågår': 2}
+   norska hem nej {'pågår': 2}
+   clyde fred slump {'pågår': 2}
+   clyde kris stavfel {'pågår': 2}
+   clyde krig borta {'pågår': 2}
+   karibien fred ja {'pågår': 2}
+   karibien kris nej {'pågår': 2}
+   karibien krig passiv {'pågår': 2}
+   karibien hem slump {'patrol_done': 2}
+   bjorno fred borta {'pågår': 2}
+   bjorno kris sänder {'transferred': 2}
+   giuk fred ja  {'transferred': 2}
+   giuk kris nej {'pågår': 2}
+   giuk krig passiv {'pågår': 2}
+   nord3 fred passiv {'pågår': 2}
+   nord3 kris slump {'pågår': 2}
+   nord3 krig stavfel {'pågår': 2}
+   nord3 hem sänder {'patrol_done': 2}
+   norska kris ja {'pågår': 2}
+   norska krig nej {'pågår': 2}
+   norska hem passiv {'pågår': 2}
+   clyde fred stavfel {'pågår': 2}
+   clyde kris borta {'pågår': 2}
+   clyde krig sänder {'lost': 2}
+   karibien fred nej {'pågår': 2}
+   karibien kris passiv {'pågår': 2}
+   karibien krig slump {'lost': 2}
+   karibien hem stavfel {'patrol_done': 2}
+   bjorno fred sänder {'transferred': 2}
+   bjorno krig ja {'transferred': 2}
+   giuk fred nej {'pågår': 2}
+   giuk kris passiv {'pågår': 2}
+   giuk krig slump {'pågår': 2}
+   nord3 fred slump {'pågår': 2}
+   nord3 kris stavfel {'pågår': 2}
+   nord3 krig borta {'pågår': 2}
+   norska fred ja {'pågår': 2}
+   norska kris nej {'pågår': 2}
+   norska krig passiv {'pågår': 2}
+   norska hem slump {'patrol_done': 2}
+   clyde fred borta {'pågår': 2}
+   clyde kris sänder {'pågår': 2}
+   clyde hem ja  {'patrol_done': 2}
+   karibien fred passiv {'pågår': 2}
+   karibien kris slump {'pågår': 2}
+   karibien krig stavfel {'pågår': 1, 'lost': 1}
+   karibien hem sänder {'patrol_done': 2}
+   bjorno kris ja {'transferred': 2}
+   bjorno krig nej {'pågår': 2}
+   giuk fred passiv {'pågår': 2}
+   giuk kris slump {'pågår': 2}
+   giuk krig stavfel {'transferred': 1, 'pågår': 1}
+
+## råden som krockar, par för par
+      2 sonar.suggest.layer > radio.suggest.task_report
+      1 radio.suggest.leave > nav.suggest.lights
+
+## måtten: spel, förlorade, jagad andel av tiden, råd per timme, uppdragsråd, undandragna av jakten, klara uppgifter, vraket medan jagad
+   fred ja          12    0   12,8 %    6,3    331    0   12    0
+   fred nej         12    0    2,9 %    8,0    400    0    0    0
+   fred passiv      12    0    2,9 %    5,6    308    0    0    0
+   fred slump       12    0   16,4 %    8,6    427    2    8    0
+   fred stavfel     12    0   22,0 %    9,8    421    3    6    0
+   fred sänder      12    0   40,4 %   10,2    410    1    5    1
+   hem ja            8    0    3,5 %    8,8    116    0    0    0
+   hem nej           8    0    8,4 %   10,1    231    0    0    0
+   hem passiv        8    0    8,4 %    7,4    213    1    0    0
+   hem slump         8    0   22,4 %    8,2    135    0    0    0
+   hem stavfel       8    0    8,2 %    7,2    106    1    0    0
+   hem sänder        8    0   41,3 %   10,3     87    1    0    0
+   krig ja          12    1   15,2 %    7,3    345    0    8    2
+   krig nej         12    0    3,7 %    8,6    405    0    0    0
+   krig passiv      12    0    3,7 %    6,0    317    1    0    0
+   krig slump       12    3   11,0 %   10,2    442    0    6    0
+   krig stavfel     12    2   10,2 %   10,0    439    2    5    0
+   krig sänder      12    2   41,5 %   11,7    361    4    4    2
+   kris ja          12    0    9,2 %    6,9    365    1    9    0
+   kris nej         12    0    6,3 %    8,3    382    1    0    0
+   kris passiv      12    0    6,3 %    5,9    304    2    0    0
+   kris slump       12    0   11,5 %    8,9    451    2    4    0
+   kris stavfel     12    0   13,6 %   10,9    515    2    2    1
+   kris sänder      12    0   45,1 %    9,9    364    0    3    6
+   uppdrag         168    4   19,7 %    9,2   4125   11   78   10
+
+## kända fynd (`KNOWN`)
+     15 posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)
+      6 TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)
+      2 upp för rapporten fem minuter efter jakten
+
+## uppdraget mot utan uppdraget, från samma läge
+   duell krig ja: förlorade 0/24 med uppdraget, 0/24 utan (p 1,000)
+   frakt kris ja: 0 av 24 gick att ge
+   fyrar krig ja: förlorade 3/24 med uppdraget, 4/24 utan (p 0,773)
+   inspelning krig ja: förlorade 0/24 med uppdraget, 4/24 utan (p 1,000)
+   jagad krig ja: förlorade 0/24 med uppdraget, 0/24 utan (p 1,000)
+   linjen krig ja: förlorade 0/24 med uppdraget, 0/24 utan (p 1,000)
+   råken krig ja: förlorade 0/24 med uppdraget, 0/24 utan (p 1,000)
+   svansen krig ja: förlorade 1/24 med uppdraget, 0/24 utan (p 0,500)
+
+13 nya larm på 3137 speltimmar: 0,08 per 20 h
