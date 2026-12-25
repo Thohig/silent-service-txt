@@ -810,6 +810,13 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     jagare eller patrullbåt inom 12 nm; inte under isen, där ubåten är för tyst och rapporten kräver en öppning) eller **bevakning** (en post vid en led 3–6 nm bort, minst
     15 nm från de andras uppdrag, i små hav en fjärdedel av havet). Inte samma slag två gånger i rad om det går. Inget anfall i
     fred och kris.
+  - *Anfallen i krig* (UT6, `_attack_task`): en kapten som haft minst ett uppdrag i havet (`ATTACK_FIRST`, också före kriget), och sedan tre andra sedan det förra
+    anfallet (`ATTACK_EVERY`), får härnäst en konvoj: kalenderns om hon når den, annars `konvoj` runt båten (högst ett upplägg per 3 h, som förut). Aldrig två
+    anfall i rad om något annat går att ge, aldrig åt en båt som ska hem för torpedernas eller skrovets skull. Ett ohört anfall dras tillbaka när
+    tillfället missats och stabens bild av båten är osäkrare än `OWN_KNOWN_NM`, och inget nytt ges förrän båten hört staben (`Assignment.unheard`).
+    Inget anfall på tur de sista två timmarna före hemkallelsen (`ATTACK_LEFT_S`); kaptenens egen begäran prövas som förut. Medbåtarna får inga konvojer
+    utlagda. Bara Karibien och Norska havet har konvojer. I Clyde och Barents finns inget att ge: trånga vatten med patrullbåtar och Polaris, där ordern är
+    inspelningen, och packisen, där jaktubåten är duellens och bevakningens sak. Där får fienden angripas efter de andra ordrarna, som förut.
   - *Följ* är klart när en rapport vi sänt bär fartyget (`rapporterad`), missat efter 3 h. *Bevakning* är klar när vi
     rapporterat ett fartyg från posten eller legat där en timme (`genomförd`, stabens radie 5 nm), missad efter 4 h. Ombord
     räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull.

@@ -6,6 +6,10 @@
   en båt utan uppdrag alltid ett: helst en av kalenderns rörelser som den når på `PACE_REACH_S`, annars i tur och ordning ett
   upplägg runt båten (9.1, högst ett per `SETUP_EVERY_S`), ett av Karibiens uppdrag (9.3, nedan), att **följa** ett av fiendens örlogsfartyg som redan är i närheten
   (inte under isen), eller att **bevaka** en post vid en led. Inget anfall i fred och kris.
+- **Anfallen i krig** (UT6, `_attack_task`): en kapten som haft ett uppdrag i havet (`ATTACK_FIRST`), och sedan efter var tredje (`ATTACK_EVERY`), får härnäst
+  en konvoj, kalenderns om hon når den, annars en som läggs ut runt båten (`konvoj`, 9.1: Karibien och Norska havet). Aldrig två anfall i rad om
+  något annat går att ge, och inget anfall de sista två timmarna före hemkallelsen eller åt en båt som missat tillfället (`Assignment.unheard`).
+  I Clyde och Barents finns ingen konvoj, och där blir det som förut.
 - **Karibiens uppdrag** (9.3). **Fraktfartyget**: ett av de sovjetiska på väg mot Kuba (`traffic.MerchantAI.soviet`), i dagsljus, ska
   fotograferas och rapporteras; klart när båda är gjorda för samma fartyg, vilket av dem det än är. **Linjen** (kris och krig):
   en jagare på karantän- eller blockadlinjen rapporteras (`kuba`); är linjen långt borta läggs scenariots jagare ut.
@@ -103,6 +107,9 @@ HUNT_MAX_S = 3 * 3600
 SHIP_WAY = {"transit": "på väg mot Kuba", "stopped": "stoppat", "homeward": "på väg hem"}
 PACE_REACH_S = 3600             # rörelserna högst så långt bort i patrullfart
 SETUP_EVERY_S = 3 * 3600        # högst ett nytt upplägg per båt och så lång tid
+ATTACK_FIRST = 1                # i krig: efter så många andra uppdrag i havet är det dags för det första anfallet (UT6) …
+ATTACK_EVERY = 3                # … och så många mellan två anfall
+ATTACK_LEFT_S = 2 * 3600        # närmare hemkallelsen än så väljer staben inget anfall: konvojen hinns inte med
 FOLLOW_NM = 12.0                # fartyget att följa så här nära stabens bild av båten
 FOLLOW_MAX_S = 3 * 3600         # inte rapporterat på så lång tid: missat
 FOLLOW_SIGMA_NM = 1.5
@@ -198,8 +205,14 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Signals
             a.last = t.kind                 # målet som båten bekräftat på stabens fråga (RA2)
             return t
         kinds = (want,) if want is not None else ("anfall", "spaning", "foto")
-        if not attack or not self.at_war:
+        due, again = self._attack_turn(a)
+        # inget anfall åt den som inte hörde den förra ordern (staben vet inte var den är), eller som snart ska hem
+        barred = a.unheard or self._recall_at(world, boat) - world.time < ATTACK_LEFT_S
+        if not attack or not self.at_war or want is None and (again or barred):
             kinds = tuple(k for k in kinds if k != "anfall")
+        if want is None and "anfall" in kinds and due and (t := self._attack_task(world, boat, a)) is not None:
+            a.last = t.kind
+            return t
         t = self._choose(world, boat, a, kinds) if kinds else None
         if t is not None:
             a.last = t.kind
@@ -225,7 +238,25 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Signals
             if name != skip and (not staff or name in STAFF_WAYS) and (t := make()) is not None:
                 a.last = name
                 return t
+        if want is None and attack and self.at_war and again and not barred and (t := self._choose(world, boat, a, ("anfall",))) is not None:
+            a.last = t.kind                 # hellre två anfall i rad än ingenting
+            return t
         return None
+
+    def _attack_turn(self, a: Assignment) -> tuple[bool, bool]:
+        """(är det dags för ett anfall, var det senaste uppdraget ett anfall), ur det båten fått i havet."""
+        kinds = {t.n: t.kind for t in self.tasks}
+        given = [kinds.get(n) for n in reversed(a.given)]
+        if "anfall" not in given:
+            return len(given) >= ATTACK_FIRST, False
+        return given.index("anfall") >= ATTACK_EVERY, given[0] == "anfall"
+
+    def _attack_task(self, world: World, boat: OwnShip, a: Assignment) -> Task | None:
+        """Anfallet som en spelares båt står på tur för (UT6): en konvoj hon når, annars en ny runt henne. Aldrig åt en medbåt (de får bara
+        det som blir över ur kalendern), eller åt en båt som ska hem."""
+        if is_staff(world, boat.id) or self._spent(boat):
+            return None
+        return self._choose(world, boat, a, ("anfall",)) or self._setup_task(world, boat, ("anfall",))
 
     def _given_n(self, boat: OwnShip, way: str) -> int:
         """Numret på det senaste uppdraget av slaget som båten fått (0: inget)."""
