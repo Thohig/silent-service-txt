@@ -606,8 +606,8 @@ class BottomMixin:
         return ahead is None or ahead[0] >= LAND_CLEAR_M or ahead[1] >= LAND_SAFE_NM
 
     def turn_asked_t(self) -> int:
-        """När navigatören senast bad om en gir undan land eller grund: de andras råd om kursen väntar då."""
-        return max(self._suggested.get(k, -10**9) for k in ("land", "shoal_turn", "chart_land"))
+        """När navigatören senast bad om en gir undan land, grund eller havets kant: de andras råd om kursen väntar då."""
+        return max(self._suggested.get(k, -10**9) for k in ("land", "shoal_turn", "chart_land", "area"))
 
     def _land_watch(self) -> bool:
         """Land eller vatten för grunt även på periskopdjup framåt: föreslå en gir."""
