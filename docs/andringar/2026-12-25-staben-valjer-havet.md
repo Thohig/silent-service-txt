@@ -7,6 +7,9 @@
   ute kommer alltid till den, också i ett pass eller på väg mellan två hav. Det klienten säger om sig själv (ny, senaste havet) väger inte mer än det servern vet.
 - **Ett undantag, för båten som väntar:** är havet fullt när båten kommer fram kan spelaren lämna den i menyn ("Lämna B-59"), och staben ger en ny i ett
   annat hav. Förut gjorde han det genom att välja ett annat hav, och hytten lovar det.
+  En klient från före ändringen får frågan om den väntande båten när den ber om ett annat hav, som förut.
+- **Granskat:** en fristående granskare fann att den som lämnade en väntande båt fick två, när havet staben valde först sa nej i sista stund. Rättat,
+  och servern minns nu också havet dit spelaren själv tog båten, så att nästa båt inte hamnar där igen.
 - **Turordning mellan lika bra hav:** staben hade alltid flest uppdrag i samma två hav, så Clyde och Barents kom nästan aldrig. Nu får haven båtar i tur och
   ordning, i samma mån som staben har uppdrag där. Med tjugo inträden såg en ensam spelare förut aldrig alla fyra haven, nu alltid; med tolv spelare
   73 %. Sällskap går fortfarande först, Barents aldrig första gången, och aldrig samma hav igen när ett annat är lika bra. Tabellen: `kalibrering/README.md`
