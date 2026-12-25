@@ -285,7 +285,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `samarbete.py` | konvojen, avledningen eller vakten; `skede=`, `hav=`, `med=ja\|medbåt\|borta\|ensam`, `bot=`, `frön=` | två båtar får stabens fråga om ett gemensamt uppdrag: hur ofta det löses, båtarnas delar, förluster och jagade minuter (Gemensamma uppdrag) |
 | `rapporterna.py` | en del av `varld.py takt … medbatar=0,3` | hur många av spelarens rapporter som får en följd (RA1, RA2), när kaptenen får veta det och hur den slutar (Vad rapporterna leder till) |
 | `rapportens_vag.py` | hav, skeden, frön | en sann rapport om ett riktigt fartyg: finner medbåten som skickas målet, och hur nära kommer hon? |
-| `segla_tillsammans.py` | `hav=`, `skede=`, `frön=`, `timmar=4`, `hur=par\|ensamma\|båda`, `ny=1`, `bot=`, `extra=` | två som valt att segla ihop (BK2) mot två ensamma: tiden till ordern, lösta uppdrag och förluster |
+| `segla_tillsammans.py` | `hav=`, `skede=`, `frön=`, `timmar=4`, `hur=par\|ensamma\|båda`, `ny=1`, `bot=`, `extra=`, `passiv=1\|2`, `slag=`, `jobb=3` | två som valt att segla ihop (BK2) mot två ensamma: tiden till ordern, lösta uppdrag och förluster |
 | `tillsammans.py` | `båtar=2`, `skede=`, `hav=`, `timmar=6`, `frön=`, `rot=KATALOG` | ja-botar i samma hav: förluster, råd per timme och tiden som jagad, också med en äldre version (`rot`) |
 | `sparmatning.py` | `hav= timmar= båtar= frö= läge= ut=`, `in=fil` | hur länge havet står still när det sparas: kodningen, skrivningen och storleken per klass; `in=` mäter ett sparat hav (en fil från en äldre version går bra) |
 | `sparprov.py` | `--fran COMMIT` (standard: den utlagda), `--timmar`, `--omrade`, `--behall` | ja-botar genom serverns område: den gamla versionen bygger områdenas sparfiler, koden här läser dem, spelar vidare med världsoraklet och startar lobbyn med dem; felkod 1 om något inte går. Krävs före varje utläggning av servern (`docs/SERVER.md` § 5) |
@@ -1186,28 +1186,34 @@ reglerna ställdes in (2026-12-24, åtta frön per ruta: små skillnader säger 
 
 ### Två som valt att segla ihop (BK2, 2026-12-25)
 
-`segla_tillsammans.py`, frön 101–108, fyra timmar från att de parades ihop, åtta spel per ruta (små skillnader säger inget). Båt 1 har varit ute i 20 min, båt 2
-går in 8–15 sjömil bort med en ny kapten som får rundturen. Ensamma: samma båtar på samma platser utan paret, och tiden är tills båda har en order.
+`segla_tillsammans.py`, frön 101–108 och 301–304 (nya), fyra timmar från att de parades ihop, tolv spel per ruta, lokalt, efter granskningens rättningar och ovanpå utläggning 13. Båt 1 har
+varit ute i 20 min, båt 2 går in 8–15 sjömil bort med en ny kapten som får rundturen. Ensamma: samma båtar på samma platser utan paret. Ja-boten. Små skillnader säger inget.
 
-| | ordern till båda, median (längst) | inom 30 min | gemensamma: lösta, missade | egna uppdrag lösta/missade, par ⇒ ensamma | förlorade båtar, par ⇒ ensamma |
-|---|---|---|---|---|---|
-| Karibien, fred | 15 (19) min | 8 av 8 | 5, 2 | 14/3 ⇒ 10/9 | 0 ⇒ 0 |
-| Karibien, krig | 15 (25) | 8 | 2, 0 | 9/1 ⇒ 4/8 | 0 ⇒ 0 |
-| Clyde, fred | 18 (32) | 7 | 8, 0 | 23/0 ⇒ 13/1 | 0 ⇒ 0 |
-| Clyde, krig | 22 (33) | 7 | 11, 0 | 26/0 ⇒ 20/2 | 3 ⇒ 2 |
-| nord3, fred | 15 (23) | 8 | 12, 0 | 27/0 ⇒ 26/0 | 0 ⇒ 0 |
-| nord3, krig | 15 (23) | 8 | 11, 0 | 26/0 ⇒ 27/0 | 0 ⇒ 0 |
-| Norska havet, fred | 15 (15) | 8 | 6, 3 | 17/3 ⇒ 2/14 | 0 ⇒ 0 |
-| Norska havet, krig | 15 (22) | 8 | 5, 1 | 15/2 ⇒ 2/16 | 0 ⇒ 0 |
+| | ordern inom 30 min | gemensamma: lösta, missade | frågan nådd | väntan på kamraten, median | utan order, par ⇒ ensamma | egna lösta/missade, par ⇒ ensamma | förlorade båtar, par ⇒ ensamma |
+|---|---|---|---|---|---|---|---|
+| Karibien, fred | 12 av 12 | 12, 3 | 11 av 12 | 40 min | 12 ⇒ 45 % | 21/3 ⇒ 11/19 | 0 ⇒ 0 |
+| Karibien, krig | 12 | 9, 0 | 9 | 40 | 9 ⇒ 19 | 12/0 ⇒ 10/10 | 0 ⇒ 0 |
+| Clyde, fred | 10 | 14, 0 | 11 | 39 | 11 ⇒ 44 | 28/0 ⇒ 23/3 | 0 ⇒ 0 |
+| Clyde, krig | 10 | 15, 0 | 11 | 40 | 12 ⇒ 42 | 26/1 ⇒ 30/4 | 3 ⇒ 3 |
+| nord3, fred | 12 | 15, 0 | 12 | 25 | 9 ⇒ 45 | 30/0 ⇒ 39/0 | 0 ⇒ 0 |
+| nord3, krig | 12 | 15, 0 | 12 | 11 | 7 ⇒ 45 | 32/0 ⇒ 40/0 | 0 ⇒ 0 |
+| Norska havet, fred | 12 | 11, 5 | 11 | 22 | 9 ⇒ 50 | 18/5 ⇒ 4/24 | 0 ⇒ 0 |
+| Norska havet, krig | 12 | 13, 2 | 11 | 40 | 9 ⇒ 35 | 18/2 ⇒ 3/24 | 0 ⇒ 0 |
 
-- **Ordern** hann fram inom 30 min i 62 av 64 spel. De två andra (32 och 33 min) är samma frö i Clyde: värden väntade på en Polarisbåt som skulle förbi inom en halvtimme.
-- **Vakten** löstes alla 60 gånger den avslutades. Avledningen missades alla 5 gånger och konvojen den enda, som väntat av ja-boten (ovan). De egna uppdragen räknar också var och
-  ens del av vakten, som är lättare än spaningen: jämförelsen säger att paret får något de klarar, inte att de seglar bättre.
-- I 20 av 64 spel var den första vakten inte avslutad efter fyra timmar. I de två som lästes, båda i Karibien i krig, jagades den ena bort från sin post i ett par timmar.
-- **Förlusterna:** 3 på 533 båttimmar mot 2, alla i Clyde i krig. Åtta spel räcker inte för att säga att de skiljer sig.
-- **Konvojen** (verktygsboten, `ny=0`, krig, Karibien och Norska havet): 8 avslutade, ingen löst. Ordern kom efter 2 min i 14 av 16; i två efter 55 och 57 min,
-  när värden först följde ett mål ur sin egen rapport. Innan följandet fick en gräns på en timme (`paret.REPORT_KEPT_S`) väntade de 176 och 177 min.
-- **Kris med en tredje båt** (två timmar, fyra frön per hav): ordern inom 30 min i 15 av 16 (längst 31), 4 vakter lösta, 0 missade, inga förluster.
+- **Ordern** hann fram inom 30 min i 92 av 96 spel, längst 34 min (alla fyra i Clyde).
+- **Väntan** på kamraten: median 35 min, längst 40 (`paret.WAIT_S`), 0 av 124 över 45. Före rättningarna mätte granskaren 39 av 90 över en halvtimme, 18 över en timme och 179 min som längst. Priset:
+  i 57 av 104 vakter avslutades den andras del efter de 40 minuterna, innan han var klar. Vakten räknas då som löst för båda, men han fick inte göra klart sin timme.
+- **Frågan** om att fortsätta nåddes i 88 av 96 spel (före: 62 av 97).
+- **Lösta per slag:** vakten 104 av 104, **avledningen 0 av 10**. Vakten räknas som löst när en av dem gjort sin del, så siffran säger att den går att klara, inte att båda gjorde det. Avledningens huvuddel
+  är spaningen, som ja-boten sällan klarar ensam heller (Norska havet, egna uppdrag: 7 av 55).
+- **Konvojen går inte att lösa för botarna:** verktygsboten, två vana (`ny=0`), krig, Karibien och Norska havet: 0 av 12 när bara konvojen gavs (`slag=konvojen`, frön 201–206, 3 h) och 0 av 2 i vanligt val
+  (frön 201–204, 5 h), också sedan den bara läggs ut när anfallaren hinner fram i 6 knop. Den ges därför aldrig när någon av de två var ny. Boten är en dålig skytt (den klarar inte heller
+  de ensamma anfallen, UT6): att två kaptener klarar den är inte visat, och inte heller motsatsen.
+- **Förlusterna:** 3 på 800 båttimmar mot 3 på 799, alla i Clyde i krig (1 ⇒ 3 på frön 101–108, 2 ⇒ 0 på 301–304). Det går inte att skilja från slump.
+- **En passiv kamrat** (`passiv=1` värden, `passiv=2` gästen, gör ingenting alls; frön 301–302, 5 h, 32 spel): den andra väntade aldrig längre än 40 min, och var utan order
+  10 % av tiden. Paret bröts av tystnaden i 13 spel; i 17 pågick det ännu efter fem timmar, med en order åt den aktive, och i 2 sänktes en båt. Före rättningarna löpte uppdraget ut först efter drygt fyra timmar.
+  Är värden passiv med en Polarisbåt på väg förbi i Clyde kommer den gemensamma ordern först efter 90 min; gästen har ett eget uppdrag så länge.
+- **Kris med en tredje båt** (mätt före rättningarna, två timmar, fyra frön per hav): ordern inom 30 min i 15 av 16 (längst 31), 4 vakter lösta, 0 missade, inga förluster.
 
 `tillsammans.py`, två och tre ja-botar i samma hav, 4 h, frön 101–106, före (2b14a90) ⇒ efter:
 

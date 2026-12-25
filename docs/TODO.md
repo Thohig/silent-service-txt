@@ -15,6 +15,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   tiden borta för kamraten till den som har sin del kvar. Är din del klar och kamraten vilar med sin kvar står uppdraget som pågående, och staben ger dig inget nytt
   så länge han vilar. Rättat för dem som valt att segla ihop (`paret._company_in`), men inte för stabens egna par: det ändrar spelet för dem som spelar i dag. Rättningen är att
   alltid räkna båda (stryk villkoret `both`).
+- **Stabens egna par får veta om en förlust i samma sekund** (KM2, funnet 2026-12-25 i rättningen av BK2): sänks den ena säger staben genast att den inte är med längre, och
+  efter ett missat anfall letar spanaren vidare i upp till fyra timmar. För dem som valt att segla ihop väntar ordet i 15 min (`samarbete._coop_gone`), och spanaren ställs in. Gör
+  samma sak för alla när KM2 rörs nästa gång.
+- **Konvojen för två** (BK2, 2026-12-25): botarna löser den aldrig (`kalibrering/README.md`), så den ges bara åt två vana kaptener. Mät med en skjutande bot, som för de ensamma
+  anfallen (UT6), innan den ges åt fler. Avledningen likaså.
 - **Uppdragsråd mellan två jaktlarm** (prövat 2026-12-25, ingen ändring): 13 av 3 382 uppdragsråd drogs undan av jakten på 552 timmar. Lät vi faran "hunted" hålla nivå 3–5 i
   åtta minuter till blev det 21, och 87 klara uppgifter mot 90 (96 spel, frön 11–16). Ta inte upp det igen utan en ny idé.
 - **Målrapporten och det vanliga sambandet i duellen** (2026-12-25): går ja-boten upp för sambandstiden före rapporten om ubåten rapporterar den i 40 av 87 spel,
