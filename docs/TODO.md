@@ -150,6 +150,9 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   samma nätadress är en kapten. (Gränserna själva, två kaptener eller tre händelser inom ett dygn, är beslutade: `docs/PLAN_EN_VARLD.md`.)
 - UT7 (2026-12-25): kör `web/spela_in_radio.py` på Macen, sedan `web/exportera.py`: tio nya sändningar (`sim/utbrottet.py`, `BROADCASTS`) är bara text. Undantagen för dem i
   `tests/test_menu_audio.py`, `test_krisdagar.py` och `test_webbljud.py` kan strykas efteråt.
+- **Menyn efter den 28 oktober, när kriget döljs** (UT10, 2026-12-25): har spelaren en båt som inte hört om kriget står det "kris, den 30 oktober", men en värld utan krig har
+  då avtal, och havets beskrivning säger att krisen är löst den 28. Den uppmärksamma förstår alltså att det är krig, till krigets slut (31 oktober–3 november). Kaptenens beslut:
+  (a) visa bara datumet, utan läge, efter överenskommelsen; (b) sluta dölja kriget då; eller (c) låt det vara. I (a) måste en värld med avtal visa detsamma, annars säger det tomma lika mycket.
 - `dygn` i överfartens meddelande (`server/overfarter.py`, `Crossings.message`): bara för sidor som laddades före V2. Ta bort
   fältet när V2 varit utlagt en utläggning.
 - Haven direkt (H2, 2026-12-21), valt utan beslut: den som lämnar sin båt för ett annat hav kan inte ångra det, och båten går hem

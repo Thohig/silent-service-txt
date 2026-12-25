@@ -113,7 +113,7 @@ describe("världens rader i beskrivningen", () => {
     const med = (o: object, v: object = {}) => ({ ...lage(o), varlden: { ...varlden, ...v } });
     const rader = omradesRader("karibien", med({ epok: 5, lage: "kris", datum: "23 oktober", dygn: 3, dygn_av: 14 }), 5);
     expect(rader[0]).toBe("Världen (epok 5): kris, den 24 oktober. Läget är detsamma i alla hav.");
-    expect(rader[1]).toBe("Havet är inne på dygn 3 av 14, 23 oktober.");
+    expect(rader[1]).toBe("Havet är inne på dygn 3, 23 oktober.");
     expect(rader[2]).toBe("Epok 4 slutade den 4 november: kriget hade pågått i en vecka.");
     const ny = omradesRader("karibien", med({ ny: true, epok: 5, datum: "21 oktober" }, { slut_nara: true }), 4);
     expect(ny.slice(1, 3)).toEqual(["Världen är snart slut: staben kallar hem alla båtar.",

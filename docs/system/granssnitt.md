@@ -23,6 +23,9 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   raderna om havet, världskartan), utan ett ord om att något fattas, och säger inte att världen snart är slut. Läget filtreras på ett ställe, i `nyttLage`: nytt i menyn läser `this.lage`,
   aldrig serverns svar. Klienten minns världen där båten hört det (`k114.hort`, ur `world_map.phase` ombord). Hör båten om kriget medan starpom har befälet
   visar menyn det först när kaptenen varit ombord. Den som inte har en båt, eller vars båt slutat, ser det genast.
+  Raden om havets dygn säger därför aldrig "av M" i den gemensamma världen, i något läge: sista dygnet (`dygn_av`) följer utbrottet.
+  **Skyddet gäller bara till den 28 oktober** (`epok.AGREEMENT_W`, kl. 14.00 UTC): utan krig är krisen då löst, så "kris, den 30 oktober" finns bara i en värld i krig,
+  och beskrivningen av havet säger när krisen löses. Vad menyn ska visa efter det är kaptenens beslut (`docs/TODO.md`).
   Raden **Det servern sparar** (SP1, `sparas.ts`) säger vad servern sparar om spelaren och hur länge, också när servern är nere.
   Sidan är en egen fil (`sparas.js`, `bygg.mjs`) som hämtas när raden öppnas.
   Hör ett havs platser till frånvarande kaptener säger menyn "fullt" och när nästa tidigast blir ledig (SP3, `nastaPlats`), först i beskrivningen.

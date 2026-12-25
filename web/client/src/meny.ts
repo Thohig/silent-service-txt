@@ -177,7 +177,8 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
       ? `Epok ${o.epok} är slut. Havet börjar om${nastaStart(o)}${o.nasta ? "," : ""} när nästa kapten går in.`
       : `Staben har kallat hem alla båtar efter en ändring av spelet: epok ${o.epok} är slut, och världen börjar om när nästa kapten går in.`);
   } else {
-    const dygn = o.dygn ? ` Havet är inne på dygn ${o.dygn}${o.dygn_av ? ` av ${o.dygn_av}` : ""}${o.datum ? `, ${o.datum}` : ""}.`
+    // hur långt havet är sägs aldrig i den gemensamma världen: slutet följer krigets utbrott och skulle röja det (UT10)
+    const dygn = o.dygn ? ` Havet är inne på dygn ${o.dygn}${o.dygn_av && !v ? ` av ${o.dygn_av}` : ""}${o.datum ? `, ${o.datum}` : ""}.`
       : o.datum ? ` Havet är inne på ${o.datum}.` : "";
     if (!v) ut.push(`Epok ${o.epok}${o.lage ? `, ${o.lage}` : ""}.${dygn}`);
     else if (dygn) ut.push(dygn.trim());

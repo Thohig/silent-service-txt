@@ -21,6 +21,7 @@ const S = "ws://x/k114";
 const HAV = ["karibien", "clyde", "nord3", "norska"];
 const krig = (o: Partial<NonNullable<Omradena["varlden"]>> = {}, hav: Partial<Omradena["omraden"][number]> = {}): Omradena => ({
   omraden: HAV.map((nyckel) => ({ nyckel, kaptener: 1, platser: 8, epok: 3, borjar_om: null, lage: "krig" as const,
+    datum: "27 oktober", dygn: 7, dygn_av: 14,             // slutet följer utbrottet: i en värld i kris är det 9 dygn
     batar: nyckel === "clyde" ? [{ namn: "B-59", slag: "foxtrot", borta: true }] : [], ...hav })), kaptener: 4, max: 12,
   varlden: { nummer: 3, datum: "27 oktober", lage: "krig", slut_nara: true, forra: null, ...o },
   staben: { ny: [{ hav: "karibien", grupp: 0, skal: "Staben behöver er i Karibien." }], van: [{ hav: "norska", grupp: 0, skal: "Staben behöver er i Norska havet." }] } });
@@ -58,8 +59,9 @@ describe("kriget i menyn", () => {
     expect(dold).toContain("Världen (epok 3): kris, den 27 oktober.");
     expect(dold).toContain("27 oktober 1962 · kris");
     // exakt det som en värld i kris visar: inget säger att något fattas
-    const kris = krig({ lage: "kris", slut_nara: false }, { lage: "kris" });
+    const kris = krig({ lage: "kris", slut_nara: false }, { lage: "kris", dygn_av: 9 });
     expect(dold).toBe(allt(await meny(kris, ute, null, telefon, utveckling)));
+    if (!utveckling) expect(dold).toContain("Havet är inne på dygn 7, 27 oktober.");
     const hord = allt(await meny(krig(), ute, 3, telefon, utveckling));
     expect(hord).toContain("Världen (epok 3): krig, den 27 oktober.");
     expect(hord).toContain("27 oktober 1962 · krig");
