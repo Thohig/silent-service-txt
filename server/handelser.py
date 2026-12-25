@@ -21,6 +21,8 @@ En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <hav
   eller `samma_adress`, `utford` med `till`; `mot` är den utpekade kaptenen) och `epok` (världen började om);
 - `fallen` (ST2): havets klocka föll; `fel` är felets sort, `plats` raden där det kastades och `anrop` de sista anropen
   (`server/felplats.py`). Aldrig felets text: den kan bära något ur en order;
+- `last` (ST5, `server/last.py`): lasten, en gång i timmen och när havet stänger: `cpu` (medlet över `min` minuter), `mb`, `spar_ms`,
+  `spar_kb`, det högsta av varje (`_hogst`), `sparningar` och `langa`; och `sparning_lang` när ett sparande tog över en sekund;
 - `medbat` (M10.2, `server/medbatar.py`): en datorstyrd båt under stabens befäl, `vad`: `in`, `hem` (kallad hem), `slut` med
   `utfall`, eller `ut` med `skal` (`plats`: en kapten behövde platsen, `last`: servern hade för mycket att göra); `ute` är
   hur många som är ute sedan. Raderna `skott`, `sankt`, `bat_sankt` och `hemkallad` om en medbåt har `medbat: true`;

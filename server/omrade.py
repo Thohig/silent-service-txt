@@ -75,7 +75,8 @@ from sim.weapons import Torpedo
 
 from . import felplats, forbindelse, handelser, intradet, sparande
 from .handelser import EventLog, Stay, Watch, short
-from .medbatar import Crew, Governor, Meter, from_env
+from .last import SHORT_S, Load
+from .medbatar import Crew, Governor, from_env
 from .omplacering import Moves
 from .spelare import NO_KEY, owner, valid_key
 from .varldslaget import PEACE_END, REBUILD_AWAY_S, REBUILD_BEHIND_S
@@ -438,6 +439,7 @@ class Area:
         # ska skickas i nästa `frame`, och numren på de som kommit in hit
         self.posts: dict[str, dict] = {}
         self.arrived: list[str] = []
+        self.load = Load()                          # lasten (ST5): bara siffror, inget ur havet
         # kaptenerna vars plats gått till en annan (`_evict`) och som lobbyn inte kvitterat: numret → {id, spelare, bat, ev. slut}
         self.taken: dict[str, dict] = {}
         self._ends: list[dict] = []                 # båtarna som slutat, till lobbyn (ramen `n`, SF1)
@@ -1686,15 +1688,23 @@ class Area:
     def save(self) -> None:
         """Hela området till filen, packat och atomärt (en halv fil blir aldrig kvar), med säkerhetskopior
         (`server/sparande.py`), och läget bredvid."""
-        self._save_tried_t = time.monotonic()
+        self._save_tried_t = t0 = time.monotonic()
         self._forget_text()
-        self.store.save(self.state_parts())
+        size = self.store.save(self.state_parts())
         self._new_boat = False
         self._saved_game_t, self._saved_real_t = self.room.games[0].now, time.monotonic()
         if self._fall is not None and self._saved_game_t > self._fall["hav"] + FALL_NEAR_S:
             self._fall = None                       # havet gick förbi stället där klockan föll
             self.store.write_fall(None)
         self._write_summary()
+        if self.load.saved(s := time.monotonic() - t0, size):
+            self.events.write("sparning_lang", omrade=self.key, hav=int(self.room.games[0].now), ms=round(s * 1000), kb=round(size / 1024))
+            print(f"{self.key}: att spara tog {s:.1f} s ({size >> 10} kB): havet stod still", file=sys.stderr)
+
+    def log_load(self, least_s: float = 0.0) -> None:
+        """Raden `last` i händelseloggen (ST5): lasten sedan den förra raden."""
+        if (row := self.load.hour(least_s)) is not None:
+            self.events.write("last", omrade=self.key, hav=int(self.room.games[0].now), **row)
 
     def summary(self) -> dict:
         """Läget som menyn visar innan man går in (planens 5.6): epoken, kodens epok, havets tid och slut, och om
@@ -1988,17 +1998,19 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
 
     async def clock() -> None:
         beat = last = time.monotonic()
-        meter = Meter()
+        area.load.start()
         said = area.room.games[0].now
         try:
             while True:
                 await asyncio.sleep(0.05)
                 now = time.monotonic()
-                meter.gap(now - last)
+                area.load.meter.gap(now - last)
                 last = now
                 if now - beat >= BEAT_S:
                     beat = now
-                    emit([(-1, "p", json.dumps({**meter.read(), "medbatar": len(area.crew.live())}))])
+                    emit([(-1, "p", json.dumps({**area.load.beat(), "medbatar": len(area.crew.live())}))])
+                    if area.load.due():
+                        area.log_load()
                 emit(area.frame())
                 if abs((t := area.room.games[0].now) - said) >= SAY_SEA_S:
                     said = t
@@ -2021,6 +2033,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
         t.cancel()
     area.log_closed()
     save()
+    area.log_load(SHORT_S)
     emit(area.world_up(now=True))
     emit([(-1, "x", "")])
 
@@ -2064,6 +2077,7 @@ class AreaProcess:
         self.full = False                           # … och om världen är full (`tell_full`)
         self.beat: Callable[[str, dict], None] | None = None    # pulsens innehåll: lasten och medbåtarna (M10.3)
         self.staff = 0                              # medbåtarna i havet, som pulsen senast sade det
+        self.load: dict | None = None               # … och hela pulsen (ST5, `k114-admin last`)
         self.loaded = asyncio.Event()               # processen har läst eller byggt sitt hav (V2), eller är borta
         self.number: int | None = None              # världens nummer i havet, som processen sade det senast
         self.key, self.path, self.seed, self.deliver = key, path, seed, deliver
@@ -2207,7 +2221,7 @@ class AreaProcess:
                 elif kind == "g":
                     self.sea_t = int(text)
                 elif kind == "p" and text:
-                    row = json.loads(text)
+                    self.load = row = json.loads(text)
                     self.staff = int(row.get("medbatar", 0))
                     if self.beat is not None:
                         self.beat(self.key, row)
@@ -2521,6 +2535,10 @@ class Areas:
             for p in self.open.values():
                 if not p.done.is_set():
                     p.tell_staff(self.governor.cap)
+
+    def load(self) -> dict[str, dict | None]:
+        """De öppna havens senaste puls (ST5); None: ingen än."""
+        return {k: p.load for k, p in self.open.items() if not p.done.is_set()}
 
     def staff(self) -> int:
         """Medbåtarna i alla öppna hav."""

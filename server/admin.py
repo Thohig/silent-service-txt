@@ -12,6 +12,8 @@ områdena läser det direkt ur datamappen.
     k114-admin statistik [OMRADE] [--dygn N] [--json]
                                               antal och tider ur loggen (`server/statistik.py`): spelare, sessioner,
                                               hur patrullerna slutar, dötiden, sänkningar, omplaceringar och spärrar
+    k114-admin last [--json]                  lasten per hav (`server/last.py`): processorn, minnet och sparandet, det
+                                              senaste och dygnets högsta
     k114-admin sparka HASH                    ta ut en spelare eller adress: båten till starpom
     k114-admin sparra spelare|adress HASH TID [--skal TEXT]
                                               spärra till en tid (30m, 12h, 7d, 2w); den som är inne tas ut
@@ -37,7 +39,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import handelser, sparande, sparrar, statistik
+from . import handelser, last, sparande, sparrar, statistik
 from .omrade import area_path, data_dir, migrate, all_areas
 from .spelare import owner, valid_key
 
@@ -179,6 +181,24 @@ def cmd_statistik(args) -> int:
         return 1
     r = statistik.collect(args.data, args.omrade, args.dygn)
     print(json.dumps(r, ensure_ascii=False, indent=1, allow_nan=False) if args.json else statistik.text(r))
+    return 0
+
+
+def cmd_last(args) -> int:
+    """Det senaste frågar lobbyn haven om (pulsen), och dygnets högsta läses ur händelseloggen."""
+    try:
+        r = ask(args.socket, {"op": "last"})
+    except NoServer:
+        r = {"ok": True, "omraden": {}, "lobbyn_mb": None}
+        print("Servern går inte: bara händelseloggen.", file=sys.stderr)
+    if _reply(r):
+        return 1
+    since = handelser.stamp(time.time() - last.DAY_S)
+    tops = last.day((x for x in handelser.read(handelser.files(args.data)) if str(x.get("tid")) >= since), r["omraden"])
+    if args.json:
+        print(json.dumps({"omraden": r["omraden"], "dygnet": tops, "lobbyn_mb": r["lobbyn_mb"]}, ensure_ascii=False, indent=1))
+    else:
+        print(last.text(r["omraden"], tops, r["lobbyn_mb"], sorted({*r["omraden"], *tops})))
     return 0
 
 
@@ -338,6 +358,9 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--dygn", type=_days, help="bara de senaste N dygnen (standard: hela loggen)")
     s.add_argument("--json", action="store_true")
     s.set_defaults(go=cmd_statistik)
+    s = sub.add_parser("last", help="lasten per hav: det senaste och dygnets högsta")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(go=cmd_last)
     s = sub.add_parser("sparka", help="ta ut en spelare eller adress (båten till starpom)")
     s.add_argument("vem")
     s.set_defaults(go=cmd_sparka)

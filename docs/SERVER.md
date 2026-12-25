@@ -31,6 +31,7 @@ webbläsaren ──wss──▶ Caddy ──▶ lobbyn (server/app.py, 127.0.0.1
 | `medbatar.py` | hur många medbåtar som är ute, och lasten |
 | `handelser.py`, `statistik.py`, `dotid.py`, `admin.py` | händelseloggen, siffrorna ur den, `k114-admin` |
 | `felplats.py` | var i koden ett fel uppstod, utan dess text |
+| `last.py` | lasten per hav: processorn, minnet och sparandet |
 
 I datamappen (`$STATE_DIRECTORY`): `omraden/` (per hav `<nyckel>.json.gz`, `.lage.json` som lobbyn och menyn läser utan att öppna havet, och
 `.fall.json`; `kopior/`, `fel/`, `arkiv/`), `varldslaget.json`, `overfarter.json`, `overgivna.json`, `slut.json`, `hemkallade.json`, `hamnen.json`,
@@ -541,6 +542,13 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   det raden `fallen` i händelseloggen: havet, havets tid, `fel` (sorten), `plats` (raden där det kastades) och `anrop`. `k114-admin logg --slag
   fallen` visar dem, och `statistik` räknar dem. `rum_fel` har också `plats`. Fel i spelarnas webbläsare samlas inte in: det kräver ett
   eget beslut och en rad i § 3. Prov: `tests/test_felplats.py`.
+- **Lasten per hav** (ST5, `server/last.py`): vilket hav som är tungt, i siffror och inget om spelarna. Havets puls till lobbyn, var femte
+  sekund, har processorn (i kärnor), eftersläpningen (andelen av tiden som havets klocka låg efter), processens minne (RSS, ur `/proc`;
+  tomt på Mac), hur länge det senaste sparandet höll klockan stilla och filens storlek. `k114-admin last` frågar lobbyn om det senaste, och
+  läser dygnets högsta ur loggen: raden `last`, en gång i timmen per öppet hav och när det stänger (inte om det var öppet under en minut), med medlet, det
+  högsta och antalet sparningar. Tar ett sparande över en sekund skrivs `sparning_lang` och en rad i journalen, högst en gång i timmen per hav.
+  Går servern inte visas bara loggen. **Kostnaden, mätt 2026-12-25** (Linux, en kärna): pulsen 14 µs mot 4 förut, alltså 0,0003 % av de fem
+  sekunderna; ett sparande 1 µs mer av 60–110 ms; timraden 30 µs. Minnet stämde med `ps` på 0,1 MB när och processortiden med `/proc/<pid>/stat`. Prov: `tests/test_last.py`.
 - **Spärrlistan** (`server/sparrar.py`) i `$STATE_DIRECTORY/sparrar.json` (0600), som överlever en omstart: en spelare
   (nyckelns hash) eller en adress (den saltade hashen, IPv4-adressen eller IPv6-nätet /64), som hashens början (minst 12
   tecken), med utgångstid och ett skäl. Lobbyn prövar adressen när en anslutning kommer (före rummen och världen) och
@@ -557,6 +565,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   | `batar [--json]` | båtarna per område: plats, båtens id, läget (kapten, starpom, borta, vila, ledig, slut), ägaren och adressen (hasharnas början), när den senast hade sin kapten; rummen med kod |
   | `logg [-n 50] [--omrade K] [--slag S] [--vem HASH] [--json]` | loggens senaste händelser, i tidsordning (`--typ` är detsamma som `--slag`) |
   | `statistik [OMRADE] [--dygn N] [--json]` | antal och tider ur loggen (S1, nedan) |
+  | `last [--json]` | lasten per hav: processorn, eftersläpningen, minnet, hur länge sparandet tog och filens storlek, det senaste och dygnets högsta (ST5, nedan) |
   | `sparka HASH` | ta ut spelaren eller adressen: i ett område tar starpom befälet genast (ingen väntan), och klienten försöker inte igen (men en omladdad sida går in: spärra för att hålla någon ute) |
   | `sparra spelare\|adress HASH TID [--skal TEXT]` | spärra till en tid (`30m`, `12h`, `7d`, `2w`); den som är inne tas ut |
   | `hav HASH` | häv spärren |
@@ -1026,7 +1035,7 @@ båt i tid 10, `ja` var 20:e s, kurs var 30:e spelminut, med det fasta kortet so
   `CPUQuota` höjdes därför till 150 % (2026-12-22): i 100 % ryms det nästan utan marginal när alla tolv går i tid 10 samtidigt. Räcker det inte går haven
   långsammare än tid 10, och svaren blir segare; inget går sönder. 150 % ger marginal (ett beslut).
 - Summorna är processernas RSS och räknar delade bibliotek flera gånger: tjänstens minne i systemd är något lägre. På
-  servern läses det med `systemctl show k114 -p MemoryPeak,CPUUsageNSec`.
+  servern läses det med `systemctl show k114 -p MemoryPeak,CPUUsageNSec`, och per hav med `k114-admin last` (ST5, § 3).
 
 ## 7. Ordningen det byggdes i
 

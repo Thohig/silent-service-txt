@@ -65,7 +65,7 @@ from sim.en import giltigt
 from sim.overfart import AREA, AREA_NAMES, DEEP, PASS_AREAS, WORLD, hours, leg
 from sim.remote import PROTOCOL
 
-from . import felplats, granser, handelser, intradet
+from . import felplats, granser, handelser, intradet, last
 from .forbindelse import LIFE_CHECK_S, VOYAGE_LIFE, Link, Links, order_fields, seen_end, seen_text
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
@@ -1180,6 +1180,8 @@ class Server:
                 rooms = [{"kod": code, "rum": e.room.key, "kaptener": e.room.connected}
                          for code, e in self.lobby.rooms.items()]
                 return {"ok": True, "omraden": areas, "rum": rooms}
+            if op == "last":                        # lasten per hav (ST5)
+                return {"ok": True, "omraden": self.areas.load(), "lobbyn_mb": last.memory_mb()}
             if op == "sparka":
                 return {"ok": True, "sparkade": self.kick(str(req.get("vem", "")), req.get("slag"))}
             if op == "sparra":
