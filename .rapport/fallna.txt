@@ -1,0 +1,146 @@
+7 jobb klara, 2 fallna
+  success    plan
+  success    pytest (1)
+  failure    bilder
+  skipped    klient
+  skipped    e2e (${{ matrix.webblasare }}${{ (((matrix.webblasare == 'chromium') && format(' {0}/2', matrix.del)) || '') }})
+  skipped    sparprov
+  failure    bevis
+
+== bilder: failure, 10 fallna tester
+  ✘   3 [chromium] › bilder/bilder.spec.ts:128:5 › kuba-kort, morka (9.6s)
+  ✘   5 [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa (12.8s)
+  ✘   4 [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka (13.2s)
+  ✘   6 [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, morka (9.3s)
+  ✘   7 [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, ljusa (8.5s)
+  [chromium] › bilder/bilder.spec.ts:128:5 › kuba-kort, morka ────────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka ──────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa ──────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, morka ──────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › ovning-kort, ljusa ──────────────────────────────────
+  -- slutet av loggen
+  BILDDEL ovning-kort-ljusa-oversikt 8x6++9m7Wbg+aLKrNcQZwYqQM6fyBVEhzgeo82QhkbJ9+3/cp7Jf7Kd9k6YNDRS4n3M9Tzmpw5wb2leYDsf0y66+Hmp/uB85dcz+HVu++thExCGDxk9K7Pysugt1ozI5LVJ2sHvL2CvctFsG8jrnrXRIoCcN4mlUZa3+NKv1Dzp86m2zEly24lxXm5oLs+lQDYzV+378qcO2GUPcJO6tXQd0F0/mLSNw3Qjk0QPlBK4ZztLHlrl84+P/e4UAwI2iorrmlfc+6
+  BILDDEL ovning-kort-ljusa-oversikt 7535PlE4n+4XOHqUYsXHT71yqoFNQIdPfPaRsUG9l08HOmjC7Ut2lK3+4ZnpPzifQrjMMZawNHbWjNgfvsgngaOnXhio1Xfsn15/2PTa5yv++GhQ0uAImpR0PW+e/+D0aZotuzeszKJ8YuPCZWWt073iJ6Wbdu/+5dMdjqcQTpqZ6ggv2tNP0mzZ8e0HeiILCfYTG3CIAOhHqo5+9sOJEtOJP8371TmBHuoY7kc5Yozi4w8fev+U2jkS9l/evH2kc6+i2vt/S
+  BILDDEL ovning-kort-ljusa-oversikt cEVqYrhZSXaVas1dHj/44eMWzUxhl1R+67j1b5TVmkgc6SmTTmuSSEntpjc/3xd+x30KCdHqtF3EkeiAKQ8uO/3C23fcspz9SzHu/rfmxl2uqF3ns+fL2yOXrtbLZbtnVdfR63mz8g9fvzHzaruMuah+vZbepM7+8rlvchT3vPPslHZx0t6oNt1hJkazmRjObdl7eMDcKeMmtrVYAiYvutAy4ScP9iXHqnMr9TMjnc/cMxz+91fEJBr1+iPLxjm6WdXnbdmlI
+  BILDDEL ovning-kort-ljusa-oversikt EZLGzjmZvm398qdj7YsOlsyWnYrhWPyXDz88f/pvJkSLvY3fL9loRQAAAAC4MqAJIQDgyuAjiX7CXQ88eO/METpH0Yb1RwKVBrocGSCJu/HOe++cMSqOK/9l9bZaV2hkzJg7H3zgrhm58pbdazcft3dUMKBbK1s4knQ3NFjbx7nKN67a0SwvmH3v3Xf+Ki/cbbCwPW2c45ixTptyy6pZT32ULtt18Kt/4dwryGYpK+ZEEd6qg3Zf5xnkspGr5v69/vbnv0kJ7
+  BILDDEL ovning-kort-ljusa-oversikt 6zcaoiaOjA/1hyzUFUzQ13y39LNDKG90xsXtI1kYN2hSvGX14mW7aprLNi5ddsgCfWAB0H+Y9ndUvwoJVMLqfU9Y6hhlpgw5a60ViLp1ZvQQwvHZp8ef/m/lyqqw9GiBQChM0rC7fz7x3H9PfHyM1WdHjNLwBXJ5FyW7W4HwZL9XSkmy7Dr7YSnLG3PbH9JFh35Z/PTu5pjsW57M1weDRXFiYqw2MBCeldh9gz+67rMvX5j1wVtvNLI4l/z35y/N+uCdz7rsg
+  BILDDEL ovning-kort-ljusa-oversikt eielyxw97+nHguW73/4utzO46uYVzzy+BA1KNR3ffcLAIOmYF9//58TILpff5/3qI9OGvy582xBFGmrIQdPyfFs3lFATn/zn70ZG4UvOUbLitX9/uK3STOoKZj349H2Bkd1tD+p+O7s+bpf6/DpK1m+1pM3780T8QU2df//oXa9+t79p+OTAfnWDbtq37IOlK/ccb0K6vKn3/fHBcQnCS378AQAAgEuAbio5sG53RZXRQ6hjh44dOT5Nie/2PLV7vt5Y70DBu
+  BILDDEL ovning-kort-ljusa-oversikt nFLocDsdfHWmmKuxuWgEwPmx7S7a8vd9xxlt6mix6eNNq9ZY2eB4trlm/+Ktq147bo6PT4xnDDUMS1sP/X395mNk4s3xVO2RFX8tMtCIIFnjd/v2Hwpdgo7ypQePN/MJfDFv2LpisZEYnqQnW4q2Ob3ta+NLU7Wpw2W2bUUlNSe733aaSr4uqTQHVss6TYVflzfiYae16OPda5fapMOTtEz9umf21TpQ/wM1sC4zatiC/x1ZwLQ01joEkTERlLCnwpFTn/p+K
+  BILDDEL ovning-kort-ljusa-oversikt WrPfEkq1eNLI6KkD5YErw2vffKBuv4khKMXYnLhcNRxqAAAAAAAAAAAABLA24+FSd3imPgHnUKzj+MHS/dU0oY4sGJGQ0J5MBeo61QvDI10Nu0udSK8fNyjcWVpeVGdptjuc+4qcEr4yISk/URKIG1zmw3sri1poUZR+1NC4SBFeftP+g8b6ereVrt7wi1EkVeUMCozvdnuMtdvrqfwU33ZjaASf0oZT7Ztau98tSclUBeYmZFmjc7O85p+rm1vRZcVDoBvFJ
+  BILDDEL ovning-kort-ljusa-oversikt gYMGXaALb5STEI7/bHV4DTY3TrKarS6dQpKsk0fIJWf0ZS4U8Dv6SzK7vA0m1y/HGrwMO3d4MupeuFyMXzj5ctJsDwFWTJQC9VGlzRer4FuqG4t88ql6CQ/5vW4O8QWuhqpvSv0FuSo+4lw+P0/Q2y7lcYyI05kmi7vR6g4PtKcTDoqL7oifWlxnlseZY+C42T12DyMliWg1FRev6a5R2/FGC853OM4fql1Vb3FHyEQ4jeICta7aWuwefFKEBB+fQR6Ph+NFf
+  BILDDEL ovning-kort-ljusa-oversikt k93VYmljuLZ4BUrVtMXIw/i89mx0x9rvWhrrpi34jUIdgQAAAAAAAAAAXKeEiQVTHy9gW0r2rtp4YNk66pE5KfgGl0Amb6AHJxzR0A6WT4j43aQS7vLte+q0E55eqBcjtmn3959WdppI8Ak+Oh8EifMsJx3KwjiPF28mcdpiO5fFcYiJObmxLGJDEQdfpE6YevuEtIvdbPC0zURXv0BtLJ9PpgyvaXWkRimare5oNcVxbYyvTSnt6VmOOIrCyZGi+ycVnq3Z6
+  BILDDEL ovning-kort-ljusa-oversikt rNv13hs/OZE4NmfYzJxusiDnic8/3FQSSmxWLi1E/NjxMxcNVSYmSVat+XKFmUN8Re60qYmn1eQiVBkjJ1f+sGZjmX7OwBEzRltWb3z11fbH7Q1SEMjZ5SZ14jj48qK/fdscHD78/6ZN+n+aUb//6u/jn33Z9e//t+JPi1agyMxbnln04PDetR/scheyuyopip48dciKNdvfW4wiByTESh3Bkb0+Vt0T63ImZ2xc8eXSdXzt1Hunj9SEd3FYkH7y5OwVa5a/u
+  BILDDEL ovning-kort-ljusa-oversikt qFBWUqSOlZWVcnPzqPwKCg67ctU3NjYBNDv4q+aLIKGIysnKsgwNTP3DTLeKr19bfH8bAARbXMJQfCBPwVwqKsqUO+hQHApYP6S3WbNmG9au2O951GTQUAkJiSG2llCAa/oHlWew5cDnES8eB4aCckq4Z8L4kefOX3Ve6wolvHt3TfsJo5lLySAyUIp+8M+t3aASQXUDPTfudULR58+g/BJe40Nq2Z/GzizzhT7+lZxN56SnSZW37KyP4D5p6n/qVGlpqaioK
+  BILDDEL ovning-kort-ljusa-oversikt fRrB/Mt8kLGOthaUfxPjASmpaQRBEARBEARBEARBvtPYSwgbCGp1VWlZmbklY71S7KtXwjXWW+np6/fq3TstJSU0NFRYRLifnn6dAdoNtd7uvs/UZAD1s6Ki4uSpCy+iX72OTywsLGI6CgoKGhv1fxwYEhoanpzMmLFFL8RkVU1ikpeXg95MblwAABAASURBVG8xMVEYxpdXlNOHTxOOolK1yKKsrBSfkJSZmdW+fTvKRV5elnCMvBwjPgUFn5guUlKS8F1SW
+  BILDDEL ovning-kort-ljusa-oversikt kqolabX5XPABvi/t/E+Zgcez1Exdaj42ICAsCo/QCU906jXy+b3dX0qK4PnG14ovapqD6ox/RspTlfZ9Pn6ILS35xEnfhWU82YXPQ3xqh19SxChXkjLV7xCQlmvz9WsZqcuenENNUYRvbeMZd45OHzBsAzMH2cVT13w+PKy7d9yxvLxURa237qB51BItdtCktzYlnz9WVn6F4lSdXoV21BN7wt6ehPvyw87O0vLV20BKyrb+Wl5CuIddfvEG5/WLHdAvgW8o3
+  BILDDEL ovning-kort-ljusa-oversikt gbcVFRnDnq9fvxKe0NbWhO+ExP8s/uqh0w2EMxj4vXr1mrkBFn08JSUlCGOV1o9DUBg2X75wHJQjj/1HcnPz6MMBAQukuvBnkU+fRaioKNXcmQt48yYVYqWl1YXUm9atWg6zs4ELMV327dlKrVNrCPWK1Fj5mJ2dA7YCs4Cot3qtq7mZ6ZlTXnDd6dMmfvtWWfOUZs2akXogW1UaMzIyqyNQZec6OXv+SkBA0PFj+5kjc3buIAOBYpWSkkr9TEt716Z1K8ITL
+  BILDDEL ovning-kort-ljusa-oversikt cxeu9eypTXgCxMGRo6eeO31YTa0t/Ax4FLzZdceeXVu6d+tKuOdpeISLm7vvtTPk14Rd/LlNF1/ssG7D1m/fvrlscq79V9AjxoQLUxMyfdpE8gdgP3H06LHTJcTFjx7ZU6fnzMzsQ0d8wp5GCAg076/f12mug7SUFI3/s+ev7NnrBQfNmzevPWZmyZ9mf5aYmtmVlJTCgbKyouEA/bmzp0NbRP3VpOzz4OHj8xeuJia9ade2zYjhtsPsrOndU1LS9nsejXrxs
+  BILDDEL ovning-kort-ljusa-oversikt W93Wgf8BxjYw0u7Tp757YFEvclVUlN+0YSW1Kodb+/CrHLIEdFWvwz5wMNC8elaLXr/eu3e6snOHA03NLuvWb/nwIQNG/seO7P3h1bEctkv05cRskMnfOzyUlRS1NP8/c5am/tZuT3goh9zmOzzPEBcXGzFqiry87PKlCwYY9CN12eHyFV+oucwFWfRw217RtNssoS9Xte8LNOmiB54wbdu63mHmQsgIHZ1u3NZfruzArtzCE6xNG1Zs/XvvrTv3SVWB2bBuO
+  BILDDEL ovning-kort-ljusa-oversikt QUuzy8H9Ow4cPHbk6EkFefkVyxfwll4mP5RnruysqqKsrKw0b8EKKOTq6mqW5qYTJ4yq6eGHdIGe63XYBw4Gmg+jXPT69abfKYymHLJk1YpF2933WVqNFhUTsbG2sJ8wmt4/vd1+aMcIgiAIgiAIwg/cJv61+eL+UTvmqyu3MdMZIPBdRlg53HH79SODN08XFRa20jWZaDSUct9qv2zTxf1Ga8a3VlDtpd6NNADN7J0cWP7h6Vr32+iQP5aKiopxE2b00Om+Z
+  BILDDEL ovning-kort-ljusa-oversikt 0Cbv2euVmZldUlL66HHwA/9A5hJvfpXPESNsIUdOnr5Q8KkQYluzteQWqiytXb307dv3ED3CvZ0/fszdu+8QfJOqLbeh6fthhmntdNHboTZclX/qHR1Xr90C/5AFd+4+gOpGeIVlfaQYOnzi0uXrOAlh+tQJR46eoqbDvHv3gXLnY3mGh1j37z+C+xeM9oNDwug9syvn9O1SbRq6PtpYmzN1NJdNzqBiwwG1zH/CuJE3b9+H/AWTPgwIHDtmeM0TG7mdp2DXf
+  BILDDEL ovning-kort-ljusa-oversikt F2phaZ2wsxup2psMioTdCMZC4NpvIfzBbsNGTsrMrJ6AA8KQpKTEA78rNP75Yme4Cg/h1LYzb+Ho6GhNmORYVPTZyFB/0YLZdfqHkEF4gkvo6/VmOrq5rNns6j5yzFRQli0tBjJfpcfSnbd4cgtX9Ytd/LkFwtzveZR6Fyo03TbW5vT+aeoX4ab8E0a7Z/L3Dg9lJUXq/bAUdZbnH9jqtg7sMMDYBpS+Pn3q2AML9Givwz5wMNB8GOWi16/37p2uBEEQBEEQB
+  BILDDEL ovning-kort-ljusa-oversikt jdTklNZO1fT90U6DFX8l8a8sqW4CLBZLfb/RmsVydna6GHO5YgyInrZpAIWe6WdMf4ve0ao4F1WrVurnRkskf5HqGEnf1vb5Hi91vXAh9saNW/79+1a7vl7dunnRlu2JiDPpGZlbtu3SLe/q7enm2u5kxJm7f6mnrkhLu/X5F1+R6tBLHxoqiourflCr8fRNL59OHV+kkakzZ8//kXqdpia+fiNoQH/tHX695aOlnRVLM0/WY9OL0gtT315BffqFEHPQS72zU
+  BILDDEL ovning-kort-ljusa-oversikt cFyHzHxvsCvHxNVbtO3iLIvctS+Z6erO11N7WTzv0En/+fyLBbOHuHKs+L6TPnz3FVfRK9PeN7l89B7gjelp6IEFAAAAAADw7GHxOg/0d5dfOnYho5reTCyH7iE9SGz4Zal53TSU0pRUlf/w0aQgLTqm6neoFJmJl5QyharGqdEW8tgxHZK3b4nLNTERk9l2Hj19pHuVYID0wk/rT0vq+svgGaKSJcVeLZAbP5SsBL0nDOdHbTlw0/SehipZSkwskZlaOfNvJ
+  BILDSUM ovning-kort-morka-oversikt 04d9d7496511645569eb69888c0d46258e19807bc01ac114334a8209e8b90533
+  BILDDEL ovning-kort-morka-oversikt iVBORw0KGgoAAAANSUhEUgAABkAAAAPoCAIAAAAJGaXUAAAQAElEQVR4nOzdB0Bb1f448ANZJCQBEkbYe0OBFmihm+6qtWqtWkfreHW8uqrP5/qr9WfV59M+Rx2tq0OrrVW7d+mii1GgjLJHWAGSQEjIBv4nCaW0JJSRwA18Py+vhnC5Se6599xzvmeRvQL8EAAAAAAAAAAAAAAARGWLAAAAAAAAAAAAAAAgMAhgAQAAAAAAAAAAAABCgwAWAAAAAAAAAAAAA
+  BILDDEL ovning-kort-morka-oversikt r+P/W/HG9mO9/lb/OPPBUndE9Zu2fstf2VdOZx/4/GX9Gxl/99ui+jy1xchbPDh/zYFjnz9lKOhyY9/98y/8sbnG3oIasuS3i91/eOnA5+/e5cMy/Envb33x80dDqM6z1uI/P/5monP3+/712/NBA/iQzGlvbjuzZcUEQ7meykl5b9uZrc++bfTI+Oh2++crEaw+e7nlaOt3HLT8ox/O4A9/8a/f3lui27/pxDILeuiKD37c9G3fx39WRpDaBOU1NeU1AjkCB
+  BILDDEL ovning-kort-morka-oversikt MOoggAXAzdT87avnb0cAAAAAAAAAAMBwCRoEURMm5F+9isY3fBAEDcOaLhfmwAIAAAAAAAAAAACwCCcnpxdeeZHn7o7GNxzI+3LDFy1i8W23NDUHFgSwAAAAAAAAAAAAAAAhmApg2SIAAAAAAAAAAAAAAAgMAlgAAAAAAAAAAAAAgNAggAUAAAAAAAAAAAAACM1kAMvGxgYBAAAAAAAAAAAAADAi+glGmQxgUahUiGEBAAAAAAAAAAAAgBGAw1A4GGXqt2STv
+  BILDDEL ovning-kort-morka-oversikt QtjZ1YlsupANAgAAAAAAAAAAAADAsrrww8bWxvh6g6bnwILoFQAAAAAAAAAAAAAYGbowVJepX9r2+2cAAAAAAAAAAAAAAIwI08Eo0wEsAAAAAAAAAAAAAAAIAAJYAAAAAAAAAAAAAIDQIIAFAAAAAAAAAAAAAAiNjMYothObSqNRKGQKjUrB/6NSXNxcu7q6hE3NapVGo1Zr1BpMqVDJJFIERhuDac9g0nXppE8yzM7ejmRrq5ArcWLh5NKodImmValbxa04H
+  BILDDEL ovning-kort-morka-oversikt 5+M+ZXaSm5d7cU7Bmf0nBTUNQ86KjXrpxSdnzZxcU8H/csP3Zg8wKeWKiqLy+uo63MoVOTGKzrATN7d0dIz9jpldqMvb3zthZhLTgXnu0CkcdsQVcqMBEX4lf4BF3EEFsHBSVhsdRtCl6yl5LacAR818gvzCYyPs6LQWYet4SJTe2E4OHr4eoWHek6Ldp8a5Jk/kTY/nTYvjTglnRsVNSA7pSo51Tp7oHh/tGhPhEhTo5uLhRqKzcZP2yNRHRldAWKC4WYQD0
+  BILDDEL ovning-kort-morka-oversikt YDjs2boOzqJG4ZkDqUY30Gq0u7b8gUu5DTX1Fg10atS6yPXIDNyTSNqkEunpI6dNzbbTIhQf//Mwbt2cOHUSIp7wiZGRsZE4emWYc2b80MWwjp8LDg+OnTwS87LdVkCg5yNTbZ3tu5t8Oju7dh5r+Hl/HXG6mONPtq2uZjO/Un19aRRvRFosVkRHhyMicXLmNDc0IXPYuu3PJXfNY7OGuMTTwLWKWnBpYVTmyyPWzcnR2Qm3cmRdzKqrrkNWorKkAreoN9Y3O
+  BILDDEL ovning-kort-morka-oversikt myQiHpL+jO0g3hxYWFB48CNPP9qp1uIEsiVbxxq+FColMDKE5eLfZDdJbds9SUdGoaSy3syLioxV2cXSourucLyK5NBIj3fguodOCLOWE6AHx5Xr4eqMwy69XzzW3NjeSaBrTavp/jAEDGDhYyXV3ijt29naOl0ti7w+C7AldKGu4OhQh+bWqmVzJeH+hhd/qa/psoHZP4yblBz/jxf/0SaWBEWG2JjvKHkH+NRW8JWKMb5a68VWcYu6e1pMr3pxeOjIhekt2
+  BILDDEL ovning-kort-morka-oversikt Og7lb/nmZ1kbDH8YkLgpE+csntMzGKEHPoz84Y3TL84pcprBxgnkE+CDH4YXcZtqq7hl2zdb2wk2EtlWP4SQgM3Uk5ImzV6UYjSBqourEJF0aTtU7nMqOzXULhm1ow2pJGSHdpZSSKg1SayUg5NjJ8NVTA7WktlqEktty0QO5M4GIs7VQqVSySpNw31zSUoVRdJObZUKG5t95H7NgmaFnLg98rpXIaQSegghbunExWyNt2dLeLDakalmMzVse5KtrXz/MTQ8u
+  BILDDEL ovning-kort-morka-oversikt 1b6fD5YPqLhNDZr5r7U4ejUQYzzpTR5A2vULxBCKMiBxjO7EyJY6ffNVUgkyln92l6+NJbrx0wOYj33wgntnutWd2bWvVGLnERzq42bfxG/XZ6QOYcufmCbZt/1o78uqT95bj0ykKYnd97ZocmOTTF6A1KBZT0xDe95ee4W37P1Vd09O//KkAI0dRu9xw77B6fc8mAKMqVutEeM1pUZSh9hojo1rbtMQ4gZGe9jXVCp7ba8yciHT9KOkjWxsLMcW9x+yBOZjI
+  BILDDEL ovning-kort-morka-oversikt ElX7rxcNyLh5dnTt5nU7SrQs37ipc6cnh4nNzaWHN28+XKEloug5d9Pf0sIOi/AlDXl/bvwjt6tdOLv7qy3Kqrw9xwbdMyrEj52nkY6420U9d2wpY+NlRF5dS/ikln6b5eMypavy6VKXom5kmxcQE8iuzcrjJcVE+B1rbLC43LLYA2bftyhZbP/AzQ8m0UHKmj9Wfp8jt7jYNl1umJextXbxt2jrSxvIuIgg3ml6fyUOiJAZK/fKXe89uvEDSch0F7Wxx7q/E
+  BILDDEL ovning-kort-morka-oversikt btXSonz+8Q+MBsr5ctTYoUGh/lXldQQAAAAAAAAAPAN6YMG1SS5XMJnMx55ZHBIWSL9UKTWO2YyLx2u3EcpoMuiNzvCWX4C3yWRubmolAAAAAAAAAOAxWF7eMpdvqDUqAtAPMRj2KFXhqTKJVJycEj9hUmpkdEjRmUo6SkW/GxwaEJ8YGRzqT/+pVFqTyeS8tZD+9/a7ZqekJv7+y+4zp8vJhSO7AwAAAAAAAMBVIJF4uZyPABZcm6xW68kTRQX5ZVw+d+jwh
+  BILDDEL ovning-kort-morka-oversikt fU3GOyyAbu3RVyzbZnJFPIm/t6K22eIZw1vYH+kd4MNgM+ksMS58UJnLQhZ6S4xavYdknjie1irylrRUN9ks1s5T0lefZKH+GrnSqNYTz+Ay83TzSBrse1G1cc7nCniec1NJvy554qYmuyxkTyt50vXN0CObNx0zz2Ay6LaZQaW7uJA9r3nT9crggQdZl5mnDwG+4QGOJ+VdcOrlaQfZfl3yLmsyfVbJYrE6/qJ+0bwhrvLpac2b7vK05o1LLlsInnmQ7chdD
+  BILDDEL ovning-kort-morka-oversikt 8nl8kYD+oNVGTDaWfQlcjjM+Rf9roE9jLRazTmUxmRkcfmtxjqLopK650djaZGhtNiia6QmLQecuM/303BUBLAD7UO50BMtsttTXtWi1BjNllpPG6X+5waDV7f99F5PBZLEZHBbTx19mNdMhLBtlougNnsk8e89wc5OisV6O+BUAAAAAAACwhGJpZKIkYkDA8Ay/wWl0IEng7cPi8Bj0uaV9jHBiZfCJjVBaJZfDEjiiVDSr1WayOs4qHV2rjFqVTSc3qeQ6e
+  BILDDEL ovning-kort-morka-oversikt vT75lpETlkzemPVTg7vETrVbXn8lf8IbT0yIHxTjyz1e16MTUKpJ8adCeGOc7O7k1meOUiYxPz2ITSTSVx+XOt4XpfkxTlSf/eGd3HV8gU4XVDb0VQAAEABJREFUcpEhqUMIwJWXm5XbxZQ9bgS0hZ5JZ6FqU92Rw9SCCdMHtV7qVjrv+JHRPM3xrFOFvpWaibHDo8SH61rcfmMneEnL1mxfZp8ylq5++PHvHTN7JQLODQ9e/XKwfcqk+2JlxQ+OcQTctUVct
+  BILDDEL ovning-kort-morka-oversikt /eSoq/S60p1fvnnhnDNbP3tz60XJcr/7PJdc8y47gGVpzt/4TYFAJuXRl+J010D/kn7KIs/f/cuFOxhFwfafKqUyLqVQ6LFiroqOa6Hl2t069DX5hyunTHZ09c8/lOM3bsi8W1OJpjH/UNbFo1dYdJXFcmNokPuF8QIjJOamnHpnhM9iqKlUpSWE+pa7/jrcSAgA4Nr5MbCIrr5ga57WZ7SLvasft+GCS+j0XrpQnpYeF1FkC5w4aajUMXPm/MGWxj0b913Qf
+  BILDDEL ovning-kort-morka-oversikt U6Np6+xwtoXT2lSt5iePjvO58FOU2VB9cuu6Ar04dtIdaX4cosg9lNdAvFMnD0vm20OuySnTHp2deGU7WvYebcW+f3/5zavn/v69q1Zrb1SV/vzTD//8YevXv6z75497jrTgKdQAfQI9sACgq7S1J/fW3L7kyVuepttT2uaCA+tfX7ctz32TUZY0dVa8vQ/S6Pte/uU+x6zy9Q8+v6Wsm8f8xqMbv84MX55+y3ur5zacKWylg1Odtg5NtQfe/zToqfumLfvHk
+  BILDDEL ovning-kort-morka-oversikt VJqIJjcrJjj9stp4Fm3FiYMF9ReeRVKqopNHKunvVR/JjV4wIiJIUFPa2SBTLvMZNtjfdGb7iYImek1rs04ExIxtvxyX39sbqNYz1YaZMUFeRSWtLN/4YFZTdqPjsXpuytlt7MlteqqpcHe2bO6kqXFEe3rXkVJN5z27O//ebpaDIGjqjRPjNEe/7cKzAi3EYrYYtHoDRRlK8xVdyQ9bEDx66tAg/YmNdPTKMYfVV+vRk3F8R9+2KFW7/9VNped2Y4LkZa++M
+  BILDDEL ovning-kort-morka-oversikt 66bdd+ckVWReztXfU3Okuqbv9BWRyDDzwUWGYO3O94/YBq+mCFlOaXFpukaMAn1tNbvKOka9fQw/vUD1ZKlsqhaZOjzrttt2mgbvI6acpPvr/XJPRfd3tge9gyWTy+9PfjqTOPVa7sjH3b+qYZnhZpZkaP9yF7Xujd6dTnzVQ699JCGn3vjDMmbYmQEAAGs5wbjmCTMNBH2ClesEmRLUfSTU7UNITM1MjX6R0wpmaNHhzsH5gyds9/4toJur/stDyp8yTN3H0
+  BILDDEL ovning-kort-morka-oversikt 5GcGOw7ZjEdNiaWJ2siLQqbh5mw1D7sE1l5r99yamDkVoZ5mk/lmyq+QvcNR61KVlupLWyyquUo9499Q7Y9kfkZXg003f4YKf5iXtQS8Y/htYXTmDmerX1FQrCvtdE8tlowyp9fsOmJMeMCgLE3lVNPFtN+9r+MmqhMHAADgxgZNCAEAlx/n6WvoR0lTs9PVAll8WnG6xNfTbhklwHL2tXmEhiw1vkSj1Sk5OhoRsfHGRptwWlGmPvK7P6VMyp5Xkqq8cXvzY
+  BILDDEL ovning-kort-morka-oversikt vEIhxALXIUKq1NPeprL65v7Ie6Krsbbr1CRanTqrJD87XiIIeS09DTvLWq0hJEu/9b4SiY8Ty5CtqQcZ0tWhtsotFUZ35BV8mWH6PXm6eCln76zfVdZk8o9YDiIUM5bNy3Z22tVp2WrC1VO360BjrKcrQpo4e35Rrk7IOft6QjTyoAmJTL7jm395LAd/NNgrXvzaUCtCKmXNr58p6jlqSiopTaNM1dtfeGFTVTRfpxKL1z710JJJilDP8VpvSobj3cGes8Qpy
+  BILDDEL ovning-kort-morka-oversikt +wevvP5Sw7hSMAAAAAAAAAC4aXCNlX2N0SHzlu5bZuRkxNNUayijWK2ymP9U4e1mAx8cjf9miUJfYbZnaKeK3Ru22LutAxt2OOfdp8+RO8qhEha4KJRGsWSGCMeit8yQUr3972zqa4ydS6Rg1mwVanWjKfF35JCtBzs/qPR7EZFxa/LDs+USn2fvls4trRwiqaLZOklj776+gcir5LLlJaLWg+ZGP5KkaB+/W5+MAg0WmqYG4wA88v5bZVKETI19rX2xGlm8j
+  BILDDEL ovning-kort-morka-oversikt EWNXGAEArj4IsEZUV3uIY8+q8rd11+G7b5/zwmsfIQAAAAAAAAAA173wieaKVc2x4dDuI3t3H6VTpAIU9HYFh2KqsKm/8au7WvQCZPOz0CoMgGsFAqwRWfrPrWnV1WP2+gO5WYaG5k4EAAAAAAAAAOAGEw51uULDjWdNfgTApRIW3PHk48LNP/+o2YkumtCQNyPLWbu/x3PBQJWSpM3NEZ441tDLoTEQZpbc+2iOe+umLeVOVpGz/Kvz0hXkqdwo0Lt10392W
+  BILDDEL ovning-kort-morka-oversikt bFRYXbXXH7ioBlxClUZJBhrsDCKF2jjaY3QHSIGSDFs6A2S+TEr2mk5WfVwdHmfX6TixSi+aGa0tJeg4drSturKt8tBIRyEW86kSk4USmUSpsvf14KjF1Nrk6O3Fmzz2Xtu5odtCjtyWDWckAokUL4uHeDJNXEJOXtbMOTj+az9aae/tOaeaFU45cQ4Vi6JwlIbDrLj0rJzZC7wOW8exKhwpXvDefDg27Th2ZOipRKXRGFIlajVebsbMUsbrw+EOjnLwscYDA
+  BILDDEL ovning-kort-morka-oversikt myBTJBWu/FJu9KlYrgw5BehyI9H1KcAMBJjBPWh0huZOUuC0IeDxuPrNJEU7+owBr5tj2VjNnWHxeDw8VaRQnNkHfEwwMGLjQZFM4ervd5n7hp2q0CfkzFmw57V/xJ7ySWrx2q9ZOts8NovHamk4uMttsYS8nnPWQyiRSZQqkVKpN6TINNqA0+4xG/ub6lr2fBIMBEnidEfkJB89NFPP56Hnt3ddoa70r5qGPj9+JCtpvEUCkv/fukin7wNh1mPqwY++uiP4K
+  BILDDEL ovning-kort-morka-oversikt e71dO2maJndawuTpMp1WTg9uEeNt3PDxc7tNl/KmPhfjPP7BB89uP1WmQkqctSyLdFqGhMdBE0IAAAAAAAAAmAik8TkZSnz9GJeXLrG2djn8/fXNgcTCkgwxEWn1l168rCD5wnWgTiMUWXOX5CafaszGsUO5CcsGgv01e8tM+tJl2SqCs3W0ORXZuUl0pGf3giRkauoNDLtKF8xoQn11zR5B3rJ7SvKmz7l7joG2NdfbLueFLl5E/0kTl1RYmqdVJebeOiNeE
+  BILDDEL ovning-kort-morka-oversikt vMZx4YteH3Te/h9lPw97XEZff5xc4ZOchy4twJpI5xtOwOfeWrLuw40nWzp6ek0ffbxt/tyZo5Qzklj5/17/Cc618Udi+9nn87Drf3Hbe75h1xOH7HNLS9Zv3GrsM59oaMZJX2y7LmI/jHd9/j975wHXRPLF8QVCl16k9yZNQJBiQc929r+evWHBXs56evbe66knKvauZ69nR1QQUBABkSZNeq8JBPi/ZDHHQbIkISB67/tZ4zKZfTv7dmYy89uZWQRBEARBE
+  BILDDEL ovning-kort-morka-oversikt I3fz7+egE1lbmKgoKeUVFObkFf558kpzTyF0tLfZvu9ITl7eisWzp00cxZmtySu8IXEJiQNGeHOdsgd5BjZyEXdC1IDOGP85uX/vbmcv34Q/+/byjIn7/CWNJRzzSo+bs+PfT/wh59i0M586cVSfHl05SrG7i+P+I6dB6Fwyf/qQAX3OXoc6DGgAABAASURBVLpBIAiCIAiCIAiCIAiblhawRKUC1LMjx+6cgybSs6trTm5+SWm5jLQ051tXJ9sO9u1g58PHu
+  BILDDEL ovning-kort-morka-oversikt k6Jeaoho6wf+/SzE9Yokv6my65kOJrLrLqf/fjZNR5U2tQ+rQ/Ld1T981v/UiPD3nU//t0z7oeF1UfyOC5R+gj3gpXd7BXL/J1uFp5TliwJR1Z9c0yNcueO/3ULhT4F+dyjgFZ+X37iWR4KHP0WV3yj80N9JITi2DFIO6YezXPD/Z7kugdqHAtXnvBCi3FH7s/mgLhfY7m0mfpC3EDIqWNWElJTU4xdvYMfawoQMAfr37AK6xsPngTLSkp1dHT3dO/gFvG3UI
+  BILDDEL ovning-kort-morka-oversikt Xr6xoR6IXORMt+qaGs4n6EEEu+M0evgga0szkIEUFOTJoyCQM6iksKiI4JuCQtZoMqV/Sw8gJP1vQG8rC1Mj9pgacsoedTp5ISEhQZOiycrI9Oze5fb9x9R2AoNDQcCCbp6xIUs4g05jXVNKCgrwSU5mFI7cvIJdB47BBl3QGZPHzp3htWXXIfKrret+s21nQbBnyR08eoYQNdnZueROZmaOvLwcjUZjMpmd3J379epmZmwgzxYo33/4+K/UfnURP5DD04CKy
+  BILDDEL ovning-kort-morka-oversikt 7Etunp1diVYPjUY7/ue2JfOm8hl/3Mj/waUN7NuzmeLXQ05OFg7/c/d6/g85fWTn9fM+hCjYv33N+hXzCYQbNy8cJvO5ooI8gfBgpve4xXO9idbNiCH9tu7xefDYb1DfHgQiOlrP3f8u8mFrQ+hy0fq9bWluAhU40WQaXqmofhcmjftl46qFxH8MXe22uzYvv3XxyM6NvxPfFf/N+4UgCPKfRUpeeuSRKbC5eXcjRIHTaHfXyZ6cP3uvGgLGB+0YTTQNHIHFF
+  BILDDEL ovning-kort-morka-oversikt /PuOIAiCNB/l+aW5n7MdR7rLqbYxdDXVsNAmw2uqqlNCEsw8reDpioQ0zcjVNDk4oTZ+YrapJ0uFUGirxIkvWoQfgWWor92/R2dyf9bE4aAN+Z6/QRHerHaKSkpLSssG/9ytjbwsPNaO/Zwc+uETIWrgR/fu38+6uDtfOX2wrJw+wmsO/GCv3rR39tRxa5bPY5RX3H/k53v6Eif+U/8Ae7t27q5Og/v3qvv2wIbh0I2BR1vTvEZtWrME2rIgytRt+PKyQ8G9x
+  BILDDEL ovning-kort-morka-oversikt JSDoHSG66+UFr/IiHHC71VWV/34swBtF+M8P9x8+79ih/ejhA5WUFCC1Y4YPIoSlYX4W1M9Qx87yHqvVVkNWVsazU0f3jh3qafoNr2v8qCFdOnX8fd1OftQrQsByCg9aXr15269XN4K9LJdnJ9eXASGEsDSsxzicOrxjw0p+60MEQRAEQRCkLuX5pbmfsx1HusuptjF0NdWwqH06W1NVnRKSYOZpBc9eJaRpRq6mycEJtfETs009WSqBQlslTnzRIvwILEN97
+  BILDDEL ovning-kort-morka-oversikt po7jhCxbs51rzBH/6+fu4jhv2XroThMiRdDrJf2mrq6akprO2lFVIf2WyZZmJs36LbthwWer2PBJo/1LOikqKjl+5grBXplr75aVJaWlf924TwidTq45mls+FyifiBZVtdoaAPTlsnI6VF9CXhffCHddFPkNRJanLwL0dLVcHO05ApZI8id0ZfV0tAU+jJt/IqPjlq7eumbZvN8Xzvp93Q5CFOW6pkas0TgC+UGg/E8KRhoa6lBpwI6mhioZIhxcy6NAfE5OB
+  BILDDEL ovning-kort-morka-oversikt QK8uRJOpZyc6LvHPk1fI7eGLNxUVlbCTxe6EJ6akt29nJiEuDpuNpcmXtCxqy+QyWNZW5hoaapwFsJhMljBUyawCtcitoxOoRZz4NWwKCotOX7wG/b2Zk8dyvsphJ0BHS5NoDAr7paXlER9jHe2tDfR0Ar4+rqeIz5V3oR+gQ9vFrYOhgd6oXwZywkPfRySlfOnk5qyr3ZZgaVJGK5fMJhoD9CCQiuxsrBqNSW2ff/9ERsXClXZ0aW9jZd6zmweIi68CQ+CKC
+  BILDDEL ovning-kort-morka-oversikt cdXcjnSXb6z1IkbWv2FjRw7x6/rKJ8tWV32Cx4//O3Lg8AkacB8fOmKi/J9d+w4bTm8Uno218HY6MZLO+tHZng3XczXFJereslaW7K/XqW8Ee31gn5LankSx7NP/y82TrP72B0tLy6kTxsyaNr7ypkudjGr/1tYc+qWZnVNxD744J5/O0U4/0HyF0S8ybc0/eKBis1jkKSsqUn/dWHM5NFSxbtPOs+divlpScSWgEduzPnVv5wY+J/Vl3rjlr7lf0Cs677498
+  BILDDEL ovning-kort-morka-oversikt +3Zr6zfIg5QX5ecUiW4kmUQY4SUn17Y6X5CXlBh4W2roYPo76PRl8nwyb8Fb06ODtypn7qWMWKNv16sTiy7vrpnKDV+2Ptpwc2S7Tl36geu51Z+fFCOuBAAAAAAAAGD6ThzcXqd05fknVyz+PlVl32/ed1PdLUmDDBk9hRgskuEEDcNwD12ydpgjuXdy7qKfhXUYmEhneaL7+9PfncJ/M/BGtqXuenoGPbCeHWZPZ75jcW5EYbmzXcv2TCLJL8p8OtErwub7B
+  BILDDEL ovning-kort-morka-oversikt XblfWCX6Reth/uvSvWsPC028a46eFlIvbEtLnfMbdAshAAAAAAAAPP9YDq4OmnvXWB0CQ1zkifGZiF4BDS45OWnutmPwvV4L5GbFaruMMTgCF+39jZyOIX3s8pOEEiObi74cnod2yOLw7RiKfL3hJElCZJSwPv27GFwHHlMukTdWj8OmoKeFPLXFEQAAAAAAAPgvY/C6jP1keDv1I/kkd2KO7ozMQvwKCGE7D5g501d9Y5xcnHhy3/4EbXSC6RA48aN+fPXsf
+  ##[error]Process completed with exit code 1.
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+       159 tests/test_svaret.py
+        10 tests/test_sweep.py
+        14 tests/test_systems.py
+         6 tests/test_tail.py
+        14 tests/test_taktfragan.py
+         4 tests/test_telegram.py
+         7 tests/test_telegrammen.py
+         6 tests/test_temperament.py
+        11 tests/test_tider.py
+        28 tests/test_tma.py
+         5 tests/test_tma_settled.py
+        12 tests/test_tornet.py
+         4 tests/test_torpedo_countdown.py
+        10 tests/test_torpedo_faults.py
+        11 tests/test_torpedo_tracking.py
+         7 tests/test_torpedrummet.py
+        15 tests/test_traffic.py
+        27 tests/test_training.py
+        32 tests/test_tre_fel.py
+        10 tests/test_trim.py
+        12 tests/test_trim_station.py
+         8 tests/test_ui_smoke.py
+        45 tests/test_uppdrag.py
+        49 tests/test_uppdragssteg.py
+        69 tests/test_urval.py
+         3 tests/test_us_attack.py
+        88 tests/test_utkik_typ.py
+        15 tests/test_utlaggningsprov.py
+         4 tests/test_utskick.py
+        12 tests/test_valj.py
+         1 tests/test_varld_last.py
+        20 tests/test_varld_matning.py
+        10 tests/test_varld_riktmarke.py
+        66 tests/test_varldsdatum.py
+        20 tests/test_varldskartan.py
+        46 tests/test_varldslaget.py
+         8 tests/test_varldsorakel.py
+        56 tests/test_varldsupplagg.py
+         3 tests/test_views.py
+        10 tests/test_vila.py
+        14 tests/test_vila_botten.py
+        32 tests/test_vilouppdrag.py
+         6 tests/test_voices.py
+        19 tests/test_war_council.py
+        20 tests/test_war_patrol.py
+         9 tests/test_warmup.py
+         6 tests/test_weapons.py
+         8 tests/test_weather.py
+        10 tests/test_webbljud.py
+        34 tests/test_webbworker.py
+         9 tests/test_wire_torpedo.py
+        20 tests/test_world_pings.py
+        13 tests/test_world_sea.py
+         7 tests/test_wrecks.py
+        34 tests/test_ytlage.py
+        23 tests/test_zigzag.py
+  278 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 23, engelska 50, epoken 1, flera_batar 1, forbindelse 2, granser 2, hangt_hav 3, intradet 7, klientkontrakt 3, ko 19, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 4, overfarter 2, overgivna 4, passen
+  FEL: jobbet bilder: failure
+  
+  ##[error]Process completed with exit code 1.
