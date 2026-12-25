@@ -304,9 +304,11 @@ def test_a_post_done_before_the_crews_word_was_kept_is_not_missed():
     """En sparfil från utläggning 11: besättningen har sagt att posten är klar, staben räknade själv och var inte framme. Efter
     uppdateringen väntar staben på besättningens ord, som måste läggas till ur det som redan sagts."""
     import json
+    from sim.dispatch import ReportedContact, SentReport
+    from sim.reports import Quality
     from sim.state import load, save
     from sim.uppdrag import POST_MAX_S
-    for finished in (True, False):
+    for finished in ("genomförd", "rapporterad", ""):
         sea, games, th = _sea("clyde")
         w, g, b = sea.world, games[0], games[0].boat
         _run(games, sea, 20)
@@ -316,6 +318,9 @@ def test_a_post_done_before_the_crews_word_was_kept_is_not_missed():
             radio.relayed(m)
         _run(games, sea, 20)
         nav = radio._nav()
+        if finished == "rapporterad":
+            c = ReportedContact("S-1", "handelsfartyg", *t.at, 90.0, 10.0, Quality.GOD, g.now)
+            radio.sent.append(SentReport(g.now, "full", (*t.at, 0.2), (c,)))
         if finished:
             radio._post_s = POST_S - 10
             nav.est_x, nav.est_y = t.at
@@ -338,8 +343,8 @@ def test_a_post_done_before_the_crews_word_was_kept_is_not_missed():
         assert a.task is not None and a.task.kind == POST
         _run(back["games"], sea, 30)
         if finished:
-            assert a.done[-1]["result"] == "genomförd"
-            assert len(w.mission["posts_done"]) == 1
+            assert a.done[-1]["result"] == finished
+            assert [r["sent"] for r in w.mission["posts_done"] if r["task"] == POST] == [finished == "rapporterad"]
         else:
             assert a.task is not None and not w.mission.get("posts_done") and a.told_t + POST_MAX_S > w.time
 

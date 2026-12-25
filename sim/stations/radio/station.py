@@ -366,12 +366,11 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         k, heard = self.game.knowledge, self.__dict__.get("_post_order_t")     # utan fältet har vi aldrig haft en post
         if k.order_tasks != frozenset({"patrull"}):
             return
-        said, wp = k.order_tasks_t, k.waypoints.get(k.task_place)
+        said = k.order_tasks_t
         if any(r.kind == "full" and said - 2 * POST_STEP_S <= r.t <= said and self._decoy_at(r.position) for r in self.sent):
             self._note_post("avledning", True, said)
         if heard is not None and heard < said:
-            self._note_post("bevakning", wp is not None and any(
-                r.contacts and heard <= r.t <= said and distance(*r.position[:2], *wp.at(self.now)) <= POST_NEAR_NM for r in self.sent), said)
+            self._note_post("bevakning", any(r.contacts and heard <= r.t <= said and self._decoy_at(r.position) for r in self.sent), said)
 
     def _status_data(self) -> dict:
         """Radions läge: ett sambandstillfälle som pågår och inte är avklarat, annars nästa som inte
