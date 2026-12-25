@@ -1274,6 +1274,8 @@ varit ute i 20 min, båt 2 går in 8–15 sjömil bort med en ny kapten som får
 - **En passiv kamrat** (`passiv=1` värden, `passiv=2` gästen, gör ingenting alls; frön 301–302, 5 h, 32 spel): den andra väntade aldrig längre än 40 min, och var utan order
   10 % av tiden. Paret bröts av tystnaden i 13 spel; i 17 pågick det ännu efter fem timmar, med en order åt den aktive, och i 2 sänktes en båt. Före rättningarna löpte uppdraget ut först efter drygt fyra timmar.
   Är värden passiv med en Polarisbåt på väg förbi i Clyde kommer den gemensamma ordern först efter 90 min; gästen har ett eget uppdrag så länge.
+- **Trädet:** tabellen är mätt på 76eb6d14 av utläggning 13 med rättningarna. Med resten av utläggning 13 inne kördes paren om på 301–304: ordern inom 30 min i 30 av 32, vakten löst 36,
+  avledningen missad 3, 0 väntan av 42 över 45 min, 2 förluster, samma som i tabellen. Utan par är spelet detsamma rapport för rapport (frön 401–402, Karibien och Norska havet, 2 h).
 - **Kris med en tredje båt** (mätt före rättningarna, två timmar, fyra frön per hav): ordern inom 30 min i 15 av 16 (längst 31), 4 vakter lösta, 0 missade, inga förluster.
 
 `tillsammans.py`, två och tre ja-botar i samma hav, 4 h, frön 101–106, före (2b14a90) ⇒ efter:
