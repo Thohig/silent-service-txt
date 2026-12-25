@@ -30,9 +30,6 @@ området och fienden, och hörs som besättningens rapporter och förslag.
   att lägga oss i dess ljud.
 - **Ett nytt skrammel efter fart:** slitaget (`damage.py`) märks innan det blir ett haveri ("nytt skrammel
   akterut över 12 knop"); undvik farten eller `reparera`.
-- **Biologiska ljud:** valar och pistolräkor vid gryning och skymning nära bankerna, kontakter som sonar
-  klassar bort.
-- **Stjärnfix i skymningen:** navigatören föreslår själv en fix vid nautisk skymning.
 - **Soporna:** tyngda säckar på natten, en transient och ett spår som fienden kan hitta på dagen.
 
 ## Scenarier

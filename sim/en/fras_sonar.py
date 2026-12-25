@@ -1,4 +1,4 @@
-"""Sonars fraser på engelska (`sim/stations/sonar_room.py`, `recording.py`, `baffles.py`)."""
+"""Sonars fraser på engelska (`sim/stations/sonar_room.py`, `recording.py`, `baffles.py`, `animals.py`)."""
 from __future__ import annotations
 
 from typing import Any
@@ -43,6 +43,10 @@ def _explosion(d: dict[str, Any]) -> str:
                 + (", or live ones a long way off." if d.get("quality", 3) <= Quality.OSAKER else "."))
     return (f"Detonation, bearing {fmt_course(d['bearing'])}" + (", very close!" if d.get("near") else "!")
             + (" Live charges." if d.get("quality", 0) >= Quality.GOD else ""))
+
+
+def _animal_other(d: dict[str, Any]) -> str:
+    return f" {d['other']} in the same direction is something else, I'm still holding it." if d.get("other") else ""
 
 
 def _buoy(d: dict[str, Any]) -> str:
@@ -163,6 +167,13 @@ PHRASES = {
     "sonar.suggest.quiet": lambda d: "Captain, sonar. Recommend the creep motor, so the buoys hear us less well.",
     "sonar.ice": lambda d: f"Cracking ice, bearing {fmt_course(d['bearing'])}"
     + (", loud. The ice is ridging close by." if d.get("near") else ". The ice is ridging."),
+    "sonar.animal": lambda d: f"Captain, sonar. Faint sound, bearing {fmt_course(d['bearing'])}, no propellers and no machinery. "
+    "Probably animals, I'm listening." + _animal_other(d),
+    "sonar.animal.classified": lambda d: f"Captain, sonar. The sound on bearing {fmt_course(d['bearing'])} is "
+    + ("whales. Not a ship, I'm letting it go." if d["kind"] == "whale" else
+       "shrimp snapping their claws, a whole colony of them. Not a ship, I'm letting it go.") + _animal_other(d),
+    "sonar.animal.gone": lambda d: f"Captain, sonar. The sound on bearing {fmt_course(d['bearing'])} has stopped. "
+    "No propellers, probably animals." + _animal_other(d),
     "sonar.active.none": lambda d: "Active sonar: no echoes.",
     "sonar.active.echo": lambda d: f"Active sonar: echo {d['designation']}, bearing {fmt_course(d['bearing'])}, range "
     f"{nm(d['range'])} miles.",

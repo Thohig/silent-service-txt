@@ -21,7 +21,8 @@ LEGEND = [
     ("⣿", "threat", "jagare/ubåt"), ("⣿", "contact", "okänd"), ("⣿", "civil", "handelsfartyg"),
     ("⣿", "benign", "is, drivstation"), ("⣿", "friendly", "eget"),
     ("◦", "heard_ping", "ping"), ("↓", "heard_splash", "plask"), ("✱", "heard_explosion", "detonation"),
-    ("⊥", "heard_buoy", "boj"), ("∅", "lost", "tappad"), ("‹gir", "target_turn", "plottet: målet girade"),
+    ("⊥", "heard_buoy", "boj"), ("≈", "heard_other", "djur"), ("∅", "lost", "tappad"),
+    ("‹gir", "target_turn", "plottet: målet girade"),
     ("↻↺", "own_turn", "vi girade"), ("!", "own_sound", "egen ping"),
 ]
 LEGEND_SPLIT = 5                       # andra raden: ljuden och girarna

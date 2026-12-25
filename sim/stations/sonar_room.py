@@ -28,10 +28,12 @@ from ..reports import Quality
 from ..sonar_view import (held_by_kind, KEEP_S as WATERFALL_KEEP_S, SONAR_SOURCES, BearingTrace, ContactLine,
                           HeardMark, LostMark, OwnMark, bearing_drift, track_kind)
 from ..systems import INFO, OK, WARN, Gauge
-from ..sonar import (ClassificationUpdate, Detection, IncomingTorpedo, Lost, OwnTorpedo,
+from ..sonar import (AnimalHeard, ClassificationUpdate, Detection, IncomingTorpedo, Lost, OwnTorpedo,
                      SonarStation, TransientHeard)
 from ..knowledge import hunter_class, submerged_submarine
 from ..tma import BearingObs
+from ..wildlife import ANIMALS
+from .animals import AnimalsMixin
 from .base import Proposal, Station
 from .baffles import BafflesMixin
 from .incoming import IncomingMixin
@@ -131,6 +133,8 @@ HEARD_SYMBOL = {
     "buoy": ("⊥", "heard_buoy"), "buoy_ping": ("◎", "heard_buoy"),
     "uwt": ("~", "heard_other"), "breakup": ("×", "heard_explosion"),
 }
+# djuren (`animals.py`): bara i vattenfallet, medan sonar lyssnar på dem
+ANIMAL_SYMBOL = ("≈", "heard_other")
 OWN_SYMBOL = {"ping": ("!", "own_sound"), "launch": ("»", "own_sound"),
               "decoy": ("o", "own_sound"), "blow": ("↑", "own_sound"),
               "astern": ("◂", "own_sound"), "reload": ("¤", "own_sound"),
@@ -498,7 +502,7 @@ CHARGES_AT_DEPTH_M = 15.0   # det beordrade djupet (så nära): då är de inst�
 CHARGES_AGAIN_S = 120
 
 
-class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
+class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Station):
     REACHES_WORLD = True        # hydrofonerna och aktiv sonar (sensor)
     role = Role.SONAR
     # helikopterns senaste dopp som sagts: (tid, bäring, mycket starka); klassvärde för äldre sparfiler
@@ -536,7 +540,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     def __init__(self, game):
         super().__init__(game)
         self._collide_hist: dict[str, list] = {}
-        self.sensor = SonarStation(self.member, game.rng_for("sonar"), boat=game.boat)
+        self.sensor = SonarStation(self.member, game.rng_for("sonar"), boat=game.boat,
+                                   animal_rng=game.rng_for("sonar:animals"))
         self._incoming_init()
         self._recording_init()
         self._baffles_init()
@@ -593,6 +598,9 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
 
     def _note_heard(self, e: SoundHeard) -> None:
         kind = "practice" if e.kind == "explosion" and e.practice else e.kind
+        if kind in ANIMALS:
+            self.marks = _recent([*self.marks, HeardMark(e.t, kind, e.bearing, *ANIMAL_SYMBOL, None)], self.now)
+            return
         if kind not in HEARD_SYMBOL:
             return
         sym, style = HEARD_SYMBOL[kind]
@@ -794,6 +802,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         self._baffles_watch()
         if self.world.epoch is not None:
             self._near_pinger_watch()
+        self._animals_watch()
         if self.world.epoch is not None and self.now % CONTACT_NOTE_S == 0 and self.has_contact():
             self.world.mission.setdefault("contact_t", {})[self.own.id] = self.now
         own_xy = self.game.own_position_estimate()
@@ -859,6 +868,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                             and not self.own.bridge_open:   # i ytläge ser bryggan
                         if not self._suggest_slow():
                             self.later("_suggest_slow")
+                case AnimalHeard():
+                    self._on_animal(ev)
                 case BearingObs():
                     bus.publish(BearingObserved(self.now, ev))
                     if ev.source == "sonar":

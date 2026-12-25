@@ -62,6 +62,7 @@ def condition(game: Game, t: int, h: float | None = None) -> dict:
     """Båtens skick vid `t`: namnet, skadorna så långt de går att laga till sjöss på `h` timmar (`overfart.mend`), lasten och
     tiden till sjöss."""
     from ..stations.council import NuclearCouncil
+    from ..stations.sonar_room import SonarRoom
     from ..stations.torpedo_room import TorpedoRoom
     w, boat, sc = game.world, game.boat, game.scenario
     before = sc.arrival or {}
@@ -70,6 +71,7 @@ def condition(game: Game, t: int, h: float | None = None) -> dict:
            # resan räknas inte: haven har samma datum, och båten är framme på världens dag (V2)
            "sea_h": round(before.get("sea_h", 0.0) + (t - w.boarded_t(boat.id)) / 3600, 2),
            "fired": before.get("fired", 0), "bound": None, "armament": None,
+           "animals": game.station(SonarRoom).animals_on_patrol(),     # djuren sonar nämnt: högst några på en patrull
            "asked": before.get("asked", False) or game.station(NuclearCouncil).raised_t is not None}   # en gång per patrull (B1)
     bag["health"] = mend(boat.sys.health, bag["cap"], h)
     if not sc.trial:

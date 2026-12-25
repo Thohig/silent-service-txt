@@ -21,6 +21,7 @@ from .geo import angle_diff, bearing_to, norm360
 from .reports import Quality
 from .tma import BearingObs
 from .entities import Vessel
+from .wildlife import ANIMALS
 from .world import World
 
 OBS_INTERVAL = 5           # sekunder mellan loggade bäringar till plottet
@@ -76,6 +77,7 @@ _CLASS_STAGES = {
             "isljud, ingen maskin"],
 }
 _CLASS_THRESHOLDS = [0.0, 40.0, 250.0, 900.0]
+ANIMAL_CALL_S = 3           # ett läte från ett djur räknas som så många sekunders lyssning
 
 
 @dataclass
@@ -141,8 +143,21 @@ class IncomingTorpedo:
     level: float | None = None    # mottagen nivå (dB) vid hydrofonerna, utan vårt eget brus
 
 
+@dataclass
+class AnimalHeard:
+    """Ett läte från djur (`sim/wildlife.py`): operatören hör att ingen maskin låter, och vad det är när han lyssnat nog.
+
+    no: ordningsnumret ombord, aldrig sanningens id. quality: ur den samlade lyssningen, med kontakternas trösklar.
+    """
+    no: int
+    kind: str                 # whale, shrimp
+    bearing: float
+    se: float
+    quality: Quality
+
+
 SonarEvent = (Detection | Lost | ClassificationUpdate | BearingObs | TransientHeard | OwnTorpedo
-              | IncomingTorpedo)
+              | IncomingTorpedo | AnimalHeard)
 
 
 @dataclass
@@ -195,6 +210,8 @@ class SonarStation:
     _incoming_count: int = 0
     background: float = 0.0       # senast hörda bakgrundsbrus, dB
     under_ice: bool = False       # bruset kommer från isen
+    animal_rng: random.Random | None = None      # bäringsbruset för djuren: en egen ström, så att inget annat flyttas
+    _animals: dict[str, tuple[int, float]] = field(default_factory=dict)     # djuren: (nummer, samlad lyssning)
     boat: Any = None              # båten vi lyssnar från (`OwnShip`); None: världens första (tester)
 
     def me(self, world: World):
@@ -398,6 +415,9 @@ class SonarStation:
             if se <= 0:
                 continue
             true_b = bearing_to(o.x, o.y, tr.x, tr.y)
+            if tr.kind in ANIMALS:
+                out += self._animal(tr, true_b, se)
+                continue
             sig = self.bearing_sigma(se)
             desig = self.designation_of(tr.source_id)
             track = self._tracks.get(tr.source_id)
@@ -419,6 +439,16 @@ class SonarStation:
                     out.append(self._obs(world, src, se, own_xy, desig,
                                          sigma=self.operator.bearing_sigma() * 0.5, source="ping"))
         return out
+
+    def _animal(self, tr, true_b: float, se: float) -> list[SonarEvent]:
+        """Ett läte från djur: samlad lyssning ger kvaliteten, som för en kontakt."""
+        if self.animal_rng is None:             # en sonar ur en äldre sparfil
+            return []
+        no, listened = self._animals.get(tr.source_id, (len(self._animals) + 1, 0.0))
+        listened += se * self.operator.effective_skill() * ANIMAL_CALL_S
+        self._animals[tr.source_id] = no, listened
+        quality = Quality(max(i for i, th in enumerate(_CLASS_THRESHOLDS) if listened >= th))
+        return [AnimalHeard(no, tr.kind, norm360(true_b + self.animal_rng.gauss(0.0, self.bearing_sigma(se))), se, quality)]
 
     def _noisy_bearing(self, world: World, v: Vessel, se: float) -> float:
         return norm360(world.true_bearing(v, boat=self.me(world)) + self.rng.gauss(0.0, self.bearing_sigma(se)))
