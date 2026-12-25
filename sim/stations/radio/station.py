@@ -43,7 +43,7 @@ from .sending import SendingMixin
 
 
 # det radion säger om en sambandstid: har den stängt medan båten vilade sägs det inte (`_after_rest`)
-WINDOW_WORDS = ("radio.prewarn", "radio.window_open", "radio.opening_now", "radio.wait", "radio.clear", "radio.closing", "radio.missed",
+WINDOW_WORDS = ("radio.prewarn", "radio.window_open", "radio.opening_now", "radio.wait", "radio.clear", "radio.closing", "radio.missed", "radio.nothing",
                 "radio.cable", "radio.ice", "radio.suggest.report", "radio.suggest.look", "radio.suggest.air_clear")
 
 
@@ -665,19 +665,19 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         """Båten har vilat sedan `since` (`Sea.wake`): sambandstiderna som stängde under tiden var inte våra. De sägs inte, och staben
         saknar ingen rapport från dem; det den ville oss kommer vid nästa. En som ännu är öppen hinner vi ta emot på, men
         den räknas inte som missad."""
-        gone = False
+        same = False                    # tiden vi förvarnat om, eller som pågick, när båten gick till vila gäller än
         for i, w0 in enumerate(self.windows):
+            same = same or w0 - PREWARN_S <= since and self.now < w0 + self.window_len
             if w0 + self.window_len <= since or w0 >= self.now:
                 continue
             self._closed.add(i)
             if w0 + self.window_len <= self.now:
-                gone = True
                 for book in (self._handled, self._prewarned, self._opened):
                     book.add(i)
                 self._waiting.discard(i)
                 if self._wait_open == i:
                     self._wait_open = None
-        if gone:
+        if not same:
             self.cable = False
             self.game.queue.drop(lambda r: r.type.startswith(WINDOW_WORDS))
 

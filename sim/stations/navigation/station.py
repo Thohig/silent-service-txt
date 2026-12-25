@@ -738,8 +738,16 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
     def _lying(self) -> dict:
         """Till kvittensen på en kurs: vi ligger på botten, och inget på samma rad lättar oss. Kursen gäller när vi har fart."""
-        return {"bottom": True} if self.own.sys.on_bottom and \
-            not any(isinstance(o, SetDepth) or isinstance(o, SetSpeed) and (o.speed > 0 or o.level) for o in self.game.rest_of_line()) else {}
+        return {"bottom": True} if self.own.sys.on_bottom and not any(self._lifts(o) for o in self.game.rest_of_line()) else {}
+
+    def _lifts(self, o: Order) -> bool:
+        """Lättar ordern oss från botten? Inte den som nekas (`nav.limit`)."""
+        match o:
+            case SetDepth(depth=d):
+                return d <= self.ship.max_depth
+            case SetSpeed(speed=v, astern=astern, level=level):
+                return bool(v > 0 or level) and (astern or v <= self.own.max_speed())
+        return False
 
     def _crews_stop(self) -> bool:
         """Är stoppet besättningens eget råd (rodren, land akterut)? Då ber navigatören om fart när skälet är borta. Stegen i en övning

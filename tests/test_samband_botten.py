@@ -106,6 +106,43 @@ def test_reports_about_the_radio_queued_before_the_rest_are_dropped():
     assert "radio.window_open" not in types and "radio.message" in types
 
 
+@pytest.mark.parametrize("word", ["radio.nothing", "radio.missed"])
+def test_words_about_a_radio_time_that_closed_just_before_the_rest_are_dropped(word):
+    """"Sambandstillfälle: inga nya meddelanden till oss" sagt tre timmar senare."""
+    sea, games, _ = _two()
+    g, w = games[0], sea.world
+    radio = g.station(RadioStation)
+    _both(games[:2], 2)
+    radio.windows, radio.report_windows = [w.time - radio.window_len - 1, w.time + 5 * HOUR], ()
+    for book in (radio._handled, radio._closed, radio._prewarned, radio._opened):
+        book.add(0)
+    radio.say(word, {"next": None} if word == "radio.missed" else None, extra_delay=5)
+    sea.rest(0)
+    w.time += 3 * HOUR
+    log = _log(g)
+    sea.wake(0)
+    _both(games[:2], 20)
+    assert word not in [r.type for r in log]
+
+
+def test_words_about_a_radio_time_still_open_after_a_short_rest_are_said():
+    sea, games, _ = _two()
+    g, w = games[0], sea.world
+    radio = g.station(RadioStation)
+    radio.windows, radio.report_windows = [w.time + 60], ()
+    for x in games[:2]:
+        x.boat.state.depth = x.boat.state.ordered_depth = 100.0
+    _both(games[:2], 61)
+    g.queue.drop(lambda r: True)
+    radio.say("radio.window_open", extra_delay=5)
+    sea.rest(0)
+    w.time += 300
+    log = _log(g)
+    sea.wake(0)
+    _both(games[:2], 20)
+    assert "radio.window_open" in [r.type for r in log]
+
+
 # ------------------------------------------------------------------ kursen på botten
 def _lying(seed=1):
     g = Game(build_scenario("kuba", random.Random(seed)), seed=seed, warm_up=False)
@@ -141,6 +178,13 @@ def test_a_course_on_the_bottom_says_that_we_lie_there():
 def test_no_word_about_the_bottom_when_the_same_line_lifts_us(order):
     r, text = _ack(_lying(), order, "nav.course.ack")
     assert "bottom" not in r.data and "botten" not in text
+
+
+@pytest.mark.parametrize("order", ["kurs 194, fart 40", "kurs 194, djup 900"])
+def test_a_refused_order_on_the_same_line_does_not_lift_us(order):
+    g = _lying()
+    r, text = _ack(g, order, "nav.course.ack")
+    assert g.boat.sys.on_bottom and r.data.get("bottom") and "ligger på botten" in text
 
 
 def test_stopped_on_the_same_line_we_still_lie_there():
