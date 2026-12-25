@@ -16,9 +16,6 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Rapporten om fartyget efter rådens ordning** (2026-12-23): ja-boten rapporterar i 53 av 128 spel mot 60 före (karibien och duellen i krig). Regel (e) är rättad; resten
   är inte förklarat. Fler frön, och jämför varför målet är "jagad" eller för nära oftare. Samtidigt: fler råd upp blir ned i karibien i krig (12 av 25 mot 6 av 20).
 - **`kontroll.py` mot baslinjen** efter rådens ordning och rättelserna: inte kört efter de sista ändringarna (~30 min).
-- **Radions råd efter en djuporder** (2026-12-23): kommer ordern att gå djupare sedan radions råd att lämna platsen skapats men innan
-  det sagts, levereras rådet ändå med sitt eget, kanske grundare djup. Pröva det mot det beordrade djupet vid leveransen
-  (`Game._suggestion_stale`).
 - **Mobilvyn på en riktig telefon** (MV1, 2026-12-23; provad bara i emulerad telefon): iPhone med Safari och helst en Android med
   Chrome. Tangentbordet mot orderfältet (också med förslagsraden), urtaget och hemstrecket stående och liggande, drag och
   nyp på sjökortet utan att sidan rullar, draget på gyrot, släckt skärm och bytt app i 10 s, 1 min och 10 min mitt i en
@@ -40,9 +37,6 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   Samtidigt i `web/README.md` (Bildjämförelsen): listan säger centralen, som nu är instrumentpanelen (`*-instrument`),
   och att referenserna bara finns för macOS; snabbtelefonens lampa tas ur bilderna (`bilder/dolj.css`).
 
-- **"Fören ligger an, föreslår back 2" när vi just lättat från botten** (`nav.suggest.unstick`, `_unstick_watch`; hittat 2026-12-22, inte
-  rättat): kölen har kontakt några sekunder till, och navigatören tror att vi sitter fast. Med ja går båten akterut i 2 knop mitt under
-  bomberna (Karibien, botkaptenen, frö 413). Samma 14 lägen med ja till botten: 5 förlorade med rådet och 3 utan. Gäller också spelare.
 - **Vraket under jakt** (`nav.suggest.wreck`, `wreck_settle`): föreslås än när de har oss. Bara två förslag om att lägga sig vid vraket i
   mätningen 2026-12-22, så det är inte prövat om det skadar som den öppna botten gör.
 
@@ -82,12 +76,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Utreda
 
-- **Kvar från slutgranskningen av utläggning 10** (2026-12-25; finns också i utläggning 9):
-  - **Sambandet efter vilan:** kaptenen som kommer tillbaka får gamla sambandsrader ur kön ("Sambandstillfälle kl 20:08" sagt 22:33), och staben
-    anmärker på lägesrapporten från tiden då båten vilade. Töm raderna när båten väcks (`Sea.wake`), och räkna inte de tiderna som missade.
-  - **Kursen på botten:** navigatören kvitterar en kurs ("Kurs 194 mot fartyget 3") medan båten ligger på botten. Han borde säga att vi ligger still.
-    Plottet föreslår inga ben där längre.
-
 - **Sparandet i flera varv av klockan** (S10, andra delen, inte gjord): `Area.save` körs rakt i områdets klocka, så havet står still medan filen
   kodas. De tappade spårens bäringar gallras nu, men tiden följer ändå med hur mycket som finns i havet. Att koda på flera varv kräver att havet
   står still eller kopieras under tiden (en halv sekund blandad med nästa ger en fil som inte går ihop), och SIGTERM, utloggning och omstart
@@ -113,9 +101,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   - Posten (`bevakning`): staben räknar 5 nm från båtens sanna läge, radion 3,5 nm efter besticket. De är oense i upp till 20 min.
   - Väntläget, `sänd kort rapport` och plottets ben kommer tätt efter kaptenens nej.
   - Inträdet: en jagare 5–6 nm bort när ingen prövad plats uppfyller båda kraven (`entry.place`).
-- **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): radion ber om fart 3 för flytkabeln när båten bara
-  passerar 43 m på väg upp till antenndjup (`_receive` ser djupet, inte det beordrade), och fyra minuter senare vill navigatören ha 7 knop igen. Och
-  oraklet räknar starpoms "Verkställ" till fyra olika förslag på 40 s som en upprepning (`upprepar`, boten stavfel).
+- **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): oraklet räknar starpoms "Verkställ" till fyra olika förslag på 40 s som en upprepning (`upprepar`, boten stavfel).
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
   protokollet, och `tal ryska` i verkstaden. Ordlistan (`WORDS`, `ru()`), all rysk text och Radio Moskvas `ru` ska stå kvar.
@@ -126,12 +112,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - Flerspelsklientens loggbok efter en omladdad sida (M4.14): bara ordern kommer tillbaka, för `hello` bär ingen
   historik och loggen bor i sidan. Minst telegrammen (`Knowledge.telegrams`, utan våra egna rapporter) kunde gå genom
   `GameView`; hela loggboken hör ihop med att patrullens loggbok sparas (M5).
-
-- Övningsduellen (`sim/scenario/duell_ovning.py`): ordern ger det sanna avståndet och väderstrecket till den
-  andra båten. Stabens startplats (`known_positions`, σ 1,5 nm per axel) kan ändå hamna nästan på oss, sett
-  2026-12-17 som "0,3 sjömil ± 1,6". Navigatören föreslår då kurs mot vår egen position. Antingen dras felet så att
-  platsen stämmer med ordern, eller så säger ordern också "osäkert". Vänta tills M2 (spara världen) är inne, eftersom
-  den rör `sim/`.
 
 - **Starpom utloggad i ett anfall girar ännu ofta** (`sim/stations/keep_off.py`, 2026-12-25, 36 spel à högst 4 timmar, frö 41–58): 92 kursorder på minst 90 grader
   på 76 timmar (54 på main, 139 på 85 timmar före rättelsen), och 14 kurser han sagt ja till bröts inom en minut (47 före). De som är kvar är mest nya lösningar i plottet. Och säger han nej
