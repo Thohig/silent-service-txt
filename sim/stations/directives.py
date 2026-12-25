@@ -21,6 +21,7 @@ from .. import russian as R
 from ..advice import Level
 from ..fmt import fmt_course
 from ..geo import angle_diff, bearing_to, distance
+from ..moteskurs import AWAY
 from ..orders import DESIG, CommandSpec, Order, desig
 from ..reports import Quality
 from .navigation import SetSpeed, SettleOnBottom
@@ -36,6 +37,7 @@ CREEP_BATTERY = 0.6             # tyst: smygmotorn när batteriet räcker
 POST_NEAR_NM = 2.0              # framme vid posten: då patrullerar vi där
 AREA_NM = 3.0                   # patrullera: så långt från mitten vänder vi
 AREA_KN = 5
+EDGE_GAIN_NM = 1.0             # hindrar områdets kant mötet går starpom bara dit om vi kommer så mycket närmare
 EVADE_NM = 10.0                 # håll undan: fartyg närmare än så (eller utan avstånd)
 EVADE_OFF_DEG = 60              # kursen duger när den bär så här långt från fartyget
 EVADE_DEPTH_M = 100
@@ -125,6 +127,7 @@ class DirectiveMixin:
     """Direktiven i `FirstOfficer`. Klassens värde gäller också båtar ur äldre sparfiler."""
     directives: Directives = Directives()
     _directed: tuple[tuple[str, int], ...] = ()     # orderna direktivet gett: (ordern, när)
+    _post_noted: tuple[int, int] | None = None          # … och att vi inte kommer närmare posten
     _tail_noted: tuple[int, int, int] | None = None     # (ordern, direktiven) då starpom sagt att farten väntar (svansen)
     stopped_t: int | None = None    # kaptenens egen stopporder (`fart 0`, `ligg still`), tills någon ger en ny fart
 
@@ -286,14 +289,29 @@ class DirectiveMixin:
             return None
         if nav.ice_first():
             return None                     # först ned under kölarna: navigatören föreslår djupet
+        met = nav.way_to(k.task_place)
+        if met is not None and met.edge is not None:        # området eller tiden tar slut före mötet: bara om det för oss närmare
+            if met.kind == AWAY or distance(*self.game.own_position_estimate(), x, y) - met.nearest < EDGE_GAIN_NM:
+                return self._no_closer()
+            return order if abs(angle_diff(met.course, self.own.state.ordered_course)) > 5 else None
         way = self._way_to(k.task_place, AREA_KN)
         if way is not None and way.moving:  # ett mål som går: mötet, samma väg som vakthavandes råd (`freighter.py`)
             if way.on:
                 return None
             if way.course is not None:
                 return f"kurs {fmt_course(way.course)}"
-        c = bearing_to(*self.game.own_position_estimate(), x, y)
+        if met is not None and met.kind == AWAY:
+            return self._no_closer()
+        c = nav.course_to(k.task_place)     # också mot det vi inte hinner: navigatörens kurs, inte bäringen
         return order if abs(angle_diff(c, self.own.state.ordered_course)) > 5 else None
+
+    def _no_closer(self) -> None:
+        """Målet går ifrån oss: starpom följer det inte ut över områdets kant (navigatören bad honom vända, och tio minuter senare gick han
+        ut igen). Han håller kursen och säger det en gång per order och direktiv."""
+        k, d = self.game.knowledge, self.directives
+        if self._post_noted != (key := (k.order_tasks_t, d.task_t)):
+            self._post_noted = key
+            self._note(f"Vi kommer inte närmare posten ({k.task_place}) i den här farten och håller kursen.")
 
     # patrullera
     def _clear(self, course: float) -> bool:

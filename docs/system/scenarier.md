@@ -278,7 +278,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `order_tasks_t`, `task_place`), och positionen med `motion` ⇒ `Waypoint.at(t)` räknar fram läget (σ växer
   2 kn). Navigatören föreslår `kurs mot <plats>` när uppgiften kommer och igen var 15:e min om vi gått mer
   än 30° ifrån den (tills vi är 3 nm från platsen eller plottet har ett hot); till en fast plats > 6 nm bort
-  med marschfart (`turbin, fart 8`). Radion föreslår rapporten under en spaningsuppgift när plottet har en
+  med marschfart (`turbin, fart 8`).
+  **Möteskursen** (2026-12-25, `sim/moteskurs.py` `rendezvous`, `SteeringMixin._steer_to`): går platsen (`motion`, minst `MOVES_KN`) ger
+  `kurs mot <plats>` kursen till mötet, ur besticket, stabens kurs och fart och vår fart. Svaret `nav.steer` säger ett av fyra: vi möts om N
+  minuter; vi hinner inte fram men kommer som närmast N sjömil om M minuter (kursen som ger det); vi kommer närmare men det tar mer än tolv
+  timmar (`LATE`); eller målet går ifrån oss (då bäringen, som förut). Ligger mötet utanför området eller efter patrulltiden (`within`, `edge`) ger
+  han kursen som för oss närmast innan dess och säger det ("inom kvadrat 7", "innan patrullen är slut"); kanten är där han ändå ber oss vända
+  (`EDGE_NM`), och gäller inte hemkallade eller på väg till nästa hav. `course` är kursen vi styr och `bearing` var målet är. Farten är den beordrade, eller den som står efter på samma rad
+  (`Game.rest_of_line`, "kurs mot konvoj 1, turbin, fart 8"); ligger vi stilla räknar han på 5 knop (`STILL_KN`) och säger det. Ändrar kaptenen
+  farten medan vi håller kursen räknar navigatören om den (`_meet_again`) och säger den nya (`nav.steer.speed`) om den flyttat minst
+  `MEET_TOLD_DEG` (3°) eller svaret blivit ett annat, annars händer inget. Finns inget möte i den nya farten säger han det och vi håller kursen (`held`). Aldrig när vi
+  är framme (`THERE_NM`, 1 nm) eller mötet har varit: då lyssnar kaptenen i låg fart. Aldrig efter en annan kursorder, under jakt eller torpedlarm, eller
+  när något annat styr. Ett läge som gäller senare (Polarisbåten "passerar klockan …") är en plats tills dess, och en fast plats är som förut.
+  Medan mötet är framför oss föreslår han inget sökben (`_to_meeting`). Han räknar inte med land på vägen: där varnar han som vanligt. Radion föreslår rapporten under en spaningsuppgift när plottet har en
   lösning ≥ osäker på en kontakt som kommit efter uppgiften, eller hade en för högst en timme sedan (inte jagade, inget örlogsfartyg
   inom 3 nm; `docs/system/besattning.md`, Spaningen).
   Vakthavande föreslår periskopdjup och svep inom 3,5 nm (+ σ) från ankarplatsen; fotot föreslås efter
@@ -962,6 +974,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     tid) och utan mål ur sanningen; `at` flyttas med kursen och farten. Den gäller 3 h, står inte still medan båten vilar, och högst en båt i timmen skickas för samma kaptens rapporter.
     En medbåt skickas bara mot det hon hinner (`_staff_can`): konvojen, tankfartyget, transportfartyget, posten på ubåtens väg, och annat i högst 8 knop
     enligt rapporten. Inte jagare och patrullbåtar i fart: dem får en kapten, eller den som rapporterade.
+    Och bara när hon hinner till inom 2 sjömil från målet på dess väg (`STAFF_NEAR_NM`): det som redan gått förbi når hon aldrig. Kursen räknar
+    hennes navigatör (`kurs mot`, möteskursen); botkaptenen håller 8 knop mot ett mål som går, och lyssnar i 4 när det är
+    inom 6 sjömil (`LYSSNA_NM`).
   - **Den som rapporterade** får genast veta vilken båt som går, och sedan hur det gick: den andra båtens rapport om målet ("DET ÄR KONVOJEN NI
     RAPPORTERADE. BRA ARBETE.", med läget till sjökortet), en sänkning när båten själv rapporterat den, att den inte fann målet, inte söker längre eller inte har svarat (tyst hela tiden: då säger staben bara det).
     Tappar båten målet, till exempel för att den jagas bort, föreslår radion ändå rapporten i 30 min (`confirm._sought_kept`).

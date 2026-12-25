@@ -106,11 +106,12 @@ class StepMixin:
         """Råden som hjälper steget: plottets ben och sonars gir om fartyget det gäller."""
         return tuple(f"{t}:{d}" for d in designations if d is not None for t in ("plot.suggest", "sonar.suggest.astern_lost"))
 
-    def _elsewhere(self, x: float, y: float) -> bool:
-        """Har kaptenen själv, sedan ordern kom, styrt åt ett annat håll än platsen? Då är vägen dit hans sak."""
+    def _elsewhere(self, x: float, y: float, meet: float | None = None) -> bool:
+        """Har kaptenen själv, sedan ordern kom, styrt åt ett annat håll än platsen (`meet`: och än mötet med ett mål som går)? Då är vägen
+        dit hans sak."""
         own = self._steps_nav().captains_course
         return own is not None and own[0] >= self.game.knowledge.order_tasks_t and \
-            abs(angle_diff(bearing_to(own[1], own[2], x, y), self.own.state.ordered_course)) > WAY_OFF_DEG
+            all(abs(angle_diff(c, self.own.state.ordered_course)) > WAY_OFF_DEG for c in (bearing_to(own[1], own[2], x, y), meet) if c is not None)
 
     def _report_step(self) -> Step | None:
         """Rapporten staben väntar på går att sända nu: vi är uppe, eller på väg upp, för den."""
@@ -145,7 +146,6 @@ class StepMixin:
 
     def _place_step(self) -> Step | None:
         """Vägen till platsen i ordern, och det som görs där."""
-        from .freighter import APPROACH_KN, meeting
         from .radio.common import POST_NEAR_NM
         k, nav, at = self.game.knowledge, self._steps_nav(), self.task_waits()
         if at is None:
@@ -160,11 +160,10 @@ class StepMixin:
             return Step("väntläget" if "inspelning" in t else "råken", stay=True, serves=serves)
         up = "foto" in t and r <= FREIGHT_UP_NM or "fyrar" in t and r <= POST_NEAR_NM
         afloat = "bevakning" in t and r <= POST_NEAR_NM
-        way = None
-        if nav.steer is None and not self._elsewhere(*at) and \
+        way, meet = None, nav.course_to(k.task_place) if wp.motion is not None else None      # navigatörens egen kurs till mötet
+        if nav.steer is None and not self._elsewhere(*at, meet) and \
                 r > next((nm for kind, nm in ARRIVED_NM.items() if kind in t), POST_ARRIVED_NM):
-            met = meeting(b, *wp.motion, APPROACH_KN) if wp.motion is not None else None
-            way = float(met[0]) if met is not None else b
+            way = float(meet) if meet is not None else b
         if not (up or afloat or way is not None):
             return None
         name = "fotograferingen" if up and "foto" in t else "fyrarna" if up else "posten" if afloat else "vägen till uppgiften"

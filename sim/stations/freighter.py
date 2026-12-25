@@ -17,6 +17,7 @@ from .. import russian as R
 from ..events import PhotoTaken, TasksOrdered
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff, bearing_to, distance, norm360
+from ..moteskurs import meeting, passing
 from ..ownship import PERISCOPE_DEPTH
 from ..radiogram import second_place
 from ..reports import Quality
@@ -32,7 +33,6 @@ COURSE_SOON_S = 60          # så strax före det rådet ber ingen annan om en g
 FOG_MEMORY_S, FOG_MARGIN_NM = 1800, 0.3     # som konvojens titt (`officer.py`)
 COURSE_OFF_DEG = 15.0
 APPROACH_KN = (5, 9)        # tyst fart, annars högst så här fort under kavitationsfarten
-CLOSING_KN = 1.5            # avståndet ska minska minst så fort
 CHASE_KN = 14               # det går ifrån oss i tyst fart (vi lämnade det för en fara): på turbinen, högst så fort och aldrig så att vi kaviterar …
 CHASE_H = 1.0               # … om vi är framme inom så lång tid
 SLOW_S = 600                # rådet om farten kommer så länge efter det (`steady` kan hålla det en stund)
@@ -113,24 +113,6 @@ RU_PHRASES = {
                                           "Эсминцы нас не нашли.") + " Задание выполнено.",
 }
 phrases.register_ru(RU_PHRASES)
-
-
-def meeting(bearing: float, course: float, speed: float, speeds) -> tuple[int, int] | None:
-    """Kursen med förhåll och lägsta farten av `speeds` som för oss mot ett fartyg i `bearing` som går `course` i `speed`
-    knop. None: det går ifrån oss."""
-    rel = math.radians(course - bearing)
-    across, away = speed * math.sin(rel), speed * math.cos(rel)
-    for v in speeds:
-        if abs(across) < v and v * math.cos(lead := math.asin(across / v)) - away >= CLOSING_KN:
-            return round(norm360(bearing + math.degrees(lead))) % 360, v
-    return None
-
-
-def passing(dx: float, dy: float, vx: float, vy: float) -> tuple[float, float]:
-    """Närmaste passage: (avstånd nm, timmar dit; 0 om den varit) för ett mål i (dx, dy) med relativ fart (vx, vy)."""
-    v2 = vx * vx + vy * vy
-    t = max(0.0, -(dx * vx + dy * vy) / v2) if v2 > 1e-6 else 0.0
-    return math.hypot(dx + vx * t, dy + vy * t), t
 
 
 class FreighterMixin:

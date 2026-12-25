@@ -198,6 +198,7 @@ def _rank(a: dict[str, Any] | None) -> int:
 class Game:
     # härlett eller utanför spelet: byggs igen efter inläsningen (`sim/state.py`, `_after_load`)
     SAVE_SKIP = ("registry", "_views", "truth_log")
+    _line_rest: tuple[str, ...] = ()    # delarna av orderraden efter den som verkställs just nu (`rest_of_line`)
     ending: dict | None = None          # slutrapporten när spelet är slut (`_end`); servern tar facit ur den (SF1)
     # råden (`sim/advice.py`): de kaptenen följt, det senaste per axel, och vad det väntande förslaget är för ett
     # (klassens värden gäller också spel ur äldre sparfiler)
@@ -797,12 +798,18 @@ class Game:
         parts = split_orders(text)
         try:
             if len(parts) <= 1:
+                self._line_rest = ()
                 self._command_one(text, by=by)
                 return
-            for part in parts:
+            for i, part in enumerate(parts):
+                self._line_rest = tuple(parts[i + 1:])
                 self._command_one(part, many=True, by=by)
         finally:
-            self._order_text = ""       # en fråga senare (i update) gäller aldrig en gammal rad
+            self._order_text, self._line_rest = "", ()       # en fråga senare (i update) gäller aldrig en gammal rad
+
+    def rest_of_line(self) -> list[Order]:
+        """Orderna som står efter den som verkställs nu, på samma rad: "kurs mot konvoj 1, turbin, fart 8" räknas i åtta knop."""
+        return [self.registry.parse(p) for p in self._line_rest]
 
     def _command_one(self, text: str, many: bool = False, by: str = "captain") -> None:
         self._version += 1

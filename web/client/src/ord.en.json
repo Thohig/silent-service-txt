@@ -2327,6 +2327,8 @@
 "Vi dyker": "We are diving",
 "Vi har tappat {} och håller kursen": "We've lost {} and are holding the course",
 "Vi har tappat {} och håller kursen.": "We've lost {} and are holding the course.",
+"Vi kommer inte närmare posten ({}) i den här farten och håller kursen": "We can't get any closer to the post ({}) at this speed, and we're holding course",
+"Vi kommer inte närmare posten ({}) i den här farten och håller kursen.": "We can't get any closer to the post ({}) at this speed, and we're holding course.",
 "Vi ligger still, som ni beordrade": "We are lying still, as you ordered",
 "Vi ligger still, som ni beordrade.": "We are lying still, as you ordered.",
 "Vi sänder musik": "We bring you music",

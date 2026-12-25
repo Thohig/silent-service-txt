@@ -13,7 +13,7 @@ from sim.events import PhotoTaken, ReportDelivered, ReportTransmitted, TasksOrde
 from sim.game import Game
 from sim.geo import angle_diff, bearing_to, distance
 from sim.reports import Quality
-from sim.stations.freighter import CLOSING_KN, meeting, passing
+from sim.moteskurs import CLOSING_KN, meeting, passing
 from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
 from sim.theatre import STEP_S

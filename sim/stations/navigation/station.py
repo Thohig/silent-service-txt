@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import re
 
-from ...advice import DRIVEN_S, HOLD_S, MASTS_M, WAY_OFF_DEG, Level
+from ...advice import DRIVEN_S, HOLD_S, MASTS_M, WAY_OFF_DEG, Level, settings
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, LAYER_ICE, LAYER_OWN, LAYER_TRACK, Mark, Note, Ray, Ring, Track
 from ...crew import Role
@@ -29,6 +29,7 @@ from ...sonar_view import KEEP_S as SONAR_KEEP_S
 from ...sonar_view import OwnHeading, own_turns
 from ...systems import DANGER, INFO, OK, WARN, Gauge
 from ..base import Proposal, Station
+from ..engineering import SetPropulsion
 from .bottom import BottomMixin, light_items, wreck_items
 from .current import CurrentMixin, CurrentReport
 from .common import (
@@ -136,6 +137,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     _must_up_t: int = -10**9                    # … och när vi kom upp på periskopdjup för den
     _must_fix_t: int | None = None              # när fixen som inte får vänta föreslogs (`fix_first`)
     captains_course: tuple[int, float, float] | None = None     # kaptenen gav kursen själv: när och var enligt besticket (None: besättningen)
+    _meet: tuple[str, float, str] | None = None     # möteskursen vi håller: målet, farten den räknades i och `Meet.kind`
+    _meet_due: bool = False                         # … och kaptenen har just ändrat farten (`_meet_again`)
     _task_name: str = ""            # uppgiftens plats, medan rådet om kursen dit får vänta (`_task_course_again`)
     SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
     HELP_GROUP = "styrning"
@@ -254,7 +257,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         near = next((nm for kind, nm in TASK_NEAR.items() if kind in k.order_tasks), TASK_NEAR_NM)
         if distance(self.est_x, self.est_y, wx, wy) < near:
             return
-        c = bearing_to(self.est_x, self.est_y, wx, wy)
+        c = self.course_to(k.task_place)        # samma kurs som ordern ger: mötet med ett mål som går
         if abs(angle_diff(c, self.ship.ordered_course)) > (WAY_OFF_DEG if moves else TASK_OFF_DEG):
             self._suggest_task_course(k.task_place, cooldown=TASK_MOVES_S if moves else TASK_SUGGEST_S)
 
@@ -301,9 +304,13 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         still = not transit and self.ship.ordered_speed == 0 and not self.own.sys.moored
         if still:
             order += f", fart {STILL_KN}"
+        b, moves = bearing_to(self.est_x, self.est_y, wx, wy), {}
+        if self._moves(wp):
+            kn = self._meet_speed()[0]
+            way = self._way(wp, kn)
+            b, moves = way.course, {"bearing": b, "kn": kn, **self._way_data(way)}
         self.suggest(f"task_{name}", "nav.suggest.task",
-                     {"name": name, "course": bearing_to(self.est_x, self.est_y, wx, wy),
-                      "range": r, "sigma": wp.sigma(self.now) + self.uncertainty(),
+                     {"name": name, "course": b, "range": r, "sigma": wp.sigma(self.now) + self.uncertainty(), **moves,
                       "speed": TASK_TRANSIT_KN if transit else None, **({"slow": STILL_KN} if still else {})},
                      order=order, cooldown=cooldown, level=Level.MISSION, follows="nav.suggest.task")
 
@@ -617,6 +624,10 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         s = self.ship
         if isinstance(order, STEERS):
             self.captains_course = (self.now, self.est_x, self.est_y) if self.game.captains_own() else None
+        if "course" in settings([order]):
+            self._meet = None                   # en annan kurs eller ett annat mål: mötet gäller inte längre
+        elif isinstance(order, SetSpeed | SetPropulsion):
+            self._meet_due = self._meet is not None     # räknas om när hela raden är verkställd
         match order:
             case SetCourse(course=c):
                 self.vak = None
@@ -882,7 +893,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         if self.game.escape_nm is None and not self.crossing() and self._quiet_contact_picture() \
                 and self.now - self.course_set_t >= SEARCH_LEG_S \
                 and self.vak is None and self.goal is None and s.ordered_speed > 0 and not self._freight_course_due() \
-                and not self._task_waits():
+                and not self._task_waits() \
+                and not self._to_meeting():       # inget sökben från mötet han själv räknat
             # gir 90° åt den sida som pekar mest mot kvadratens mitt
             size = self.area_nm
             to_mid = bearing_to(self.est_x, self.est_y, size / 2, size / 2)
@@ -926,7 +938,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             wp = k.waypoints.get(name)
             if wp is None:
                 return None
-            d = distance(self.est_x, self.est_y, *wp.at(self.now))
+            wx, wy = wp.at(self.now)
+            d = distance(self.est_x, self.est_y, wx, wy)
+            if s is None and self._moves(wp) and speed >= 0.5:      # målet går: vägen till mötet, eller dit vi kommer närmast
+                left = self._passage(wp, self.ship.ordered_course, speed)[1]
+                if left > 0:
+                    return name, speed * left, left * 3600
             if isinstance(s, Wait):
                 d = max(0.0, d - WAIT_ARRIVED_NM)       # där är vi framme (`_wait_step`)
         return name, d, d / speed * 3600 if speed >= 0.5 else None
@@ -988,6 +1005,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self.own.sys.steep = self._steep()
         self._current_age()
         self._dead_reckon()
+        self._meet_again()
         if self.now % 60 == 0:
             self._task_watch()
             self._task_dive_watch()

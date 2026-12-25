@@ -21,6 +21,7 @@ VAJ_NM = 10.0                   # ett hot på väg mot oss så här nära: ur v�
 VAJ_MAL_NM = 4.0                # ... när vi håller målet, som har sin eskort
 MARSCH_NM = 10.0                # längre bort än så: marschfart på turbinen, under kavitationen på 60 m
 MARSCH_KN = 8
+LYSSNA_NM = 6.0                 # så nära ett mål som går: låg fart, så att sonar hör det
 LUGN_KN = 4
 TAPPAT_NM = 7.0                 # stabens läge så osäkert: konvojen är förbi, han slutar gå mot den
 SKUGGA_NM = 8.0                 # skjuter han inte på ordern håller han sig så långt från konvojen och dess eskort
@@ -71,11 +72,14 @@ class Uppdrag:
             return None
         k.vagen_t = lage.now
         delar = [f"kurs mot {k.plats}"]
-        if k.plats_nm > MARSCH_NM:
+        gar = k.plats_kn > LUGN_KN              # ett mål som går hinner han inte möta i låg fart; nära lyssnar han efter det
+        if k.plats_nm > (LYSSNA_NM if gar else MARSCH_NM):
             if lage.grunt:
                 delar.append(f"djup {NED_M}")           # marschfarten kaviterar där uppe
             if s.ordered_speed < MARSCH_KN:
                 delar += ["turbin", f"fart {MARSCH_KN}"]
+            elif gar and s.ordered_speed > MARSCH_KN:
+                delar.append(f"fart {MARSCH_KN}")       # kvar efter en undanmanöver: så fort hör vi ingenting
         elif s.ordered_speed > LUGN_KN:
             delar.append(f"fart {LUGN_KN}")
         return ", ".join(delar)

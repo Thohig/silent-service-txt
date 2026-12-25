@@ -187,6 +187,7 @@ A few orders to start with, in English or Swedish (more in [docs/PLAYING.md](doc
 | `periscope depth` · `periscope` | `periskopdjup` · `periskop` | periscope depth · a sweep with the periscope |
 | `S-1` | `S-1` | the plot's solution for contact S-1 |
 | `fix` · `position` | `fix` · `position` | take a fix · where are we? |
+| `course for <place>` | `kurs mot <plats>` | steer for a place the staff has named; if it moves, like a convoy, the navigator works out where to meet it, or tells you we can't |
 | `creep motor` · `turbine` | `smygmotor` · `turbin` | quiet creep motor · main turbine |
 | `attack S-1` · `fire at S-1` | `anfall S-1` · `eld S-1` | close to a firing position · fire at S-1 |
 | `starpom has the conn` | `starpom har befälet` | hand the watch to the executive officer and go to your cabin |

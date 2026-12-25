@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..icemap import OPEN_M
+from ..moteskurs import AREA, AWAY, LATE, NEAR
 from ..orders import UNREADABLE
 from ..russian import ru
 from ..stations.navigation.common import WAIT_SIDE_NM
@@ -16,6 +17,18 @@ _LEVEL = {"sakta": ("Malyj nazad", "slow astern"), "halv": ("Srednij nazad", "ha
 
 def _minutes(m: float) -> str:
     return plural(max(1, round(m)), "minute")
+
+
+def _way(d: dict) -> str:
+    at = f"At {knots(d['speed'])} we "
+    edge = "" if not d.get("edge") else f" inside {tr(d['area'])}" if d["edge"] == AREA else " before the patrol ends"
+    if d["way"] == LATE:
+        return at + "get closer, but it takes more than twelve hours."
+    if d["way"] == AWAY:
+        return at + (f"can't reach it{edge}, and get no closer than now." if edge else "can't catch it: the target is drawing away from us.")
+    if d["way"] == NEAR:
+        return at + f"won't get there{edge}, but pass {nm(d['nearest'])} miles from it at the closest, in {_minutes(d['minutes'])}."
+    return at + f"meet it in {_minutes(d['minutes'])}."
 
 
 def _side(d: dict) -> str:
@@ -279,10 +292,15 @@ PHRASES = {
     "nav.suggest.attack": lambda d: f"Captain, navigator. Plot holds {'the convoy' if d.get('convoy') else d['designation']} "
     f"on course {fmt_course(d['course'])}, and we're ahead of it. Recommend we move to a firing position beside its track. "
     f"Target {d['designation']}" + (f": {tr(d['classification'])}" if d.get("classification") else "") + ".",
-    "nav.steer": lambda d: f"Course {fmt_course(d['course'])} for {tr(d['name'])}, {nm(d['range'])} miles, "
-    f"± {nm(d['sigma'])}.",
+    "nav.steer": lambda d: f"Course {fmt_course(d['course'])} for {tr(d['name'])}, "
+    + (f"{nm(d['range'])} miles, ± {nm(d['sigma'])}." if "way" not in d else
+       f"now bearing {fmt_course(d['bearing'])}, {nm(d['range'])} miles, ± {nm(d['sigma'])}. "
+       + ("We're stopped. " if d.get("still") else "") + _way(d)),
+    "nav.steer.speed": lambda d: f"Captain, navigator. Holding course {fmt_course(d['course'])}, but we don't meet {tr(d['name'])}. {_way(d)}"
+    if d.get("held") else f"Captain, navigator. New course {fmt_course(d['course'])} for {tr(d['name'])}. {_way(d)}",
     "nav.suggest.task": lambda d: f"Captain, navigator. According to the staff, {tr(d['name'])} lies {nm(d['range'])} miles "
-    f"off on course {fmt_course(d['course'])}, ± {nm(d['sigma'])}. Recommend course for {tr(d['name'])}"
+    f"off {'bearing' if 'way' in d else 'on course'} {fmt_course(d.get('bearing', d['course']))}, ± {nm(d['sigma'])}. "
+    + (f"{_way({**d, 'speed': d['kn']})} " if "way" in d else "") + f"Recommend course for {tr(d['name'])}"
     + (f", on the turbine at {d['speed']} knots; that puts us there in "
        f"{round(d['range'] / d['speed'] * 60 / 10) * 10} minutes." if d.get("speed") else
        f", {d['slow']} knots." if d.get("slow") else "."),

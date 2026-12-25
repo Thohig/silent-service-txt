@@ -66,6 +66,7 @@ A = {CONVOY: "EN KONVOJ", TANKER: "ETT TANKFARTYG", TRANSPORT: "ETT TRANSPORTFAR
 NOBODY = "ingen båt"             # följden: beskedet att ingen annan båt kan gå dit
 SHIP_KINDS = ("transport", "tanker", "destroyer")
 SUB_KINDS = ("submarine", "ssbn")
+STAFF_NEAR_NM = 2.0             # så nära målet ska en medbåt hinna: i 8 knop når hon aldrig det som redan gått förbi
 HEAR_NM = {"anfall": 4.0, "spaning": 9.0, "följ": 9.0, "bevakning": 1.0}
 
 
@@ -287,15 +288,16 @@ class AnswerMixin:
             return None
         return ("anfall" if self.at_war else "spaning") if s.what in BIG else "följ"
 
-    def _meet(self, world: World, s: Sighting, kind: str, x: float, y: float) -> tuple[int, float, float] | None:
-        """Hur snart en båt på (x, y) når målet, eller en plats på dess väg, och var det är då."""
+    def _meet(self, world: World, s: Sighting, kind: str, x: float, y: float, hear: float | None = None) -> tuple[int, float, float] | None:
+        """Hur snart en båt på (x, y) når målet, eller en plats på dess väg, och var det är då: så nära att hon hör det (`hear`, `HEAR_NM`)."""
         from .campaign import REACH_KN
         from .uppdrag import POST_DEPTH_M
+        hear = HEAR_NM[kind] if hear is None else min(hear, HEAR_NM[kind])
         for m in range(0, MEET_MAX_S // 60 + 1, 5):
             tx, ty = s.at(world.time + 60 * m)
             if not self._inside(tx, ty, -1.0 if kind == "bevakning" else 0.0):
                 return None
-            if distance(x, y, tx, ty) <= REACH_KN * m / 60.0 + HEAR_NM[kind] and (kind != "bevakning" or self._deep(world, tx, ty, POST_DEPTH_M)):
+            if distance(x, y, tx, ty) <= REACH_KN * m / 60.0 + hear and (kind != "bevakning" or self._deep(world, tx, ty, POST_DEPTH_M)):
                 return 60 * m, tx, ty
         return None
 
@@ -312,7 +314,7 @@ class AnswerMixin:
             if kind == "anfall" and self._spent(o) or (not self._staff_can(s) if staff else self._own_find(world, o, s)):
                 continue
             x, y, _ = self._staff_picture(world, o, oa)
-            if (at := self._meet(world, s, kind, x, y)) is not None:
+            if (at := self._meet(world, s, kind, x, y, STAFF_NEAR_NM if staff else None)) is not None:
                 found.append((staff, at[0], o.id, o, at))
         return min(found, key=lambda e: e[:3])[3:] if found else None
 

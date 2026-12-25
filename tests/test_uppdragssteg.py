@@ -244,6 +244,21 @@ def test_only_starpom_is_told_the_way_back_to_a_moving_target(xo):
     assert ("task_platsen" in nav._suggested) == xo
 
 
+@pytest.mark.parametrize("motion", ((270.0, 3.0), (200.0, 14.0), (270.0, 14.0)))
+def test_the_step_keeps_the_navigators_course_to_a_moving_target(motion):
+    """Steget räknade mötet för sig, i en annan fart än navigatören: hans rätta kurs kunde dömas som en omväg, och rådet upprepas."""
+    _, _, g, _ = _placed("rapport", 20.0, motion=motion)
+    nav, st = g.station(NavigationStation), g.boat.state
+    c = nav.course_to("platsen")
+    st.course = st.ordered_course = float(c)
+    g.invalidate_views()
+    assert g.step() is not None and g.step().way == c and not g.step().breaks([SetCourse(c)], st.ordered_depth)
+    nav._task_watch()
+    assert "task_platsen" not in nav._suggested
+    nav.captains_course = (g.now, nav.est_x, nav.est_y)         # kaptenen gav den själv (`kurs mot platsen`): inte ett annat håll
+    assert g.station(OfficerStation)._elsewhere(*g.knowledge.waypoints["platsen"].at(g.now), c) is False
+
+
 @pytest.mark.slow
 @pytest.mark.parametrize("why", ("hunted", "torpedo"))
 def test_the_hunt_and_the_torpedo_leave_the_mission_and_it_is_resumed(why):

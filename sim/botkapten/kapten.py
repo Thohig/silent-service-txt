@@ -10,7 +10,7 @@ from ..events import PositionReported, ReportDelivered, TasksOrdered
 from ..profile import ChartBottom
 from . import omdome, stil
 from .lage import Lage, las
-from .uppdrag import EFTER_SKOTT_S, MARSCH_NM, NED_M, SKOTT_HOGST, SKOTT_MELLAN_S, VAGEN_S, VAJ_MAL_NM, Uppdrag, tolka
+from .uppdrag import (EFTER_SKOTT_S, MARSCH_NM, NED_M, SKOTT_HOGST, SKOTT_MELLAN_S, VAGEN_S, VAJ_MAL_NM, Uppdrag, tolka)
 
 if TYPE_CHECKING:
     from ..overview import ContactRow
@@ -66,6 +66,7 @@ class Botkapten:
     plats: str | None = None            # platsen i stabens uppgift, som navigatören kallar den
     plats_nm: float = 0.0               # avståndet när navigatören senast sade det
     plats_sigma: float = 0.0            # och hur säkert läget var då
+    plats_kn: float = 0.0               # målets fart i stabens telegram, om det rör sig
     vagen_t: int = LANGE_SEDAN
     vaj_t: int = LANGE_SEDAN            # senaste väjningen för ett hot som inte har oss
     ping: tuple[int, float] | None = None   # "pingarna är mycket starka": när och i vilken bäring
@@ -112,12 +113,13 @@ class Botkapten:
 
     def ny_uppgift(self, e: TasksOrdered) -> None:
         """Ett telegram med en uppgift, också en likadan som förut: nytt beslut, och den gamla platsen gäller inte."""
-        self.order, self.plats = (), None
+        self.order, self.plats, self.plats_kn = (), None, 0.0
 
     def ny_plats(self, e: PositionReported) -> None:
         """Uppgiftens läge ur telegrammet, med namnet det har på kortet. Navigatören säger sedan avståndet."""
         if e.task:
             self.plats, self.plats_nm, self.plats_sigma = e.name, MARSCH_NM, 0.0
+            self.plats_kn = e.motion[1] if e.motion else 0.0
             self.vagen_t = e.t - VAGEN_S + 60       # navigatören hinner föreslå kursen själv
 
     def hor(self, e: ReportDelivered) -> None:

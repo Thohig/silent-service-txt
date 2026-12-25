@@ -5,6 +5,7 @@ from ... import phrases
 from ... import russian as R
 from ...fmt import fmt_course, kn, nm
 from ...icemap import OPEN_M, thickness_words
+from ...moteskurs import AREA, AWAY, LATE, NEAR
 from ...orders import UNREADABLE
 from ...russian import ru
 from .common import BOTTOM_WORDS, WAIT_SIDE_NM
@@ -13,6 +14,29 @@ from .common import BOTTOM_WORDS, WAIT_SIDE_NM
 def _minutes(m: float) -> str:
     n = max(1, round(m))
     return f"{n} minut" if n == 1 else f"{n} minuter"
+
+
+def _way(d: dict) -> str:
+    """Hur det går med ett mål som rör sig (`sim/moteskurs.py`): vi möts, vi kommer som närmast, det dröjer, eller så går det ifrån oss.
+    `edge`: området eller patrulltiden tar slut före mötet."""
+    edge = "" if not d.get("edge") else f" inom {d['area']}" if d["edge"] == AREA else " innan patrullen är slut"
+    if d["way"] == LATE:
+        return f"I {kn(d['speed'])} knop kommer vi närmare, men det tar mer än tolv timmar."
+    if d["way"] == AWAY:
+        return f"I {kn(d['speed'])} knop hinner vi inte fram{edge}" + (", och kommer inte närmare än nu." if edge else ": målet går ifrån oss.")
+    if d["way"] == NEAR:
+        return f"I {kn(d['speed'])} knop hinner vi inte fram{edge}, men kommer som närmast {nm(d['nearest'])} sjömil om {_minutes(d['minutes'])}."
+    return f"I {kn(d['speed'])} knop möts vi om {_minutes(d['minutes'])}."
+
+
+def _ru_way(d: dict) -> str:
+    if d["way"] == LATE:
+        return "Сближаемся, но больше двенадцати часов."
+    if d["way"] == AWAY:
+        return "Не успеваем, ближе не подойдём." if d.get("edge") else "Не успеваем, цель уходит."
+    if d["way"] == NEAR:
+        return f"Не успеваем, ближе всего подойдём через {R.count(max(1, d['minutes']), R.MINUTE_ACC)}, дистанция {R.dec(d['nearest'], R.MILE)}."
+    return f"Встреча через {R.count(max(1, d['minutes']), R.MINUTE_ACC)}."
 
 
 def _att_waits(d: dict) -> str:
@@ -288,9 +312,14 @@ PHRASES = {
     f"vid sidan av dess väg, mot {d['designation']}"
     + (f", {d['classification']}" if d.get("classification") else "") + ".",
     "nav.steer": lambda d: f"Kurs {fmt_course(d['course'])} mot {d['name']}, "
-    f"{nm(d['range'])} sjömil, ± {nm(d['sigma'])}.",
+    + (f"{nm(d['range'])} sjömil, ± {nm(d['sigma'])}." if "way" not in d else
+       f"som går i bäring {fmt_course(d['bearing'])}, {nm(d['range'])} sjömil, ± {nm(d['sigma'])}. "
+       + ("Vi ligger stilla. " if d.get("still") else "") + _way(d)),
+    "nav.steer.speed": lambda d: f"Kapten, navigatören. Vi håller kurs {fmt_course(d['course'])}, men möter inte {d['name']}. {_way(d)}"
+    if d.get("held") else f"Kapten, navigatören. Ny kurs {fmt_course(d['course'])} mot {d['name']}. {_way(d)}",
     "nav.suggest.task": lambda d: f"Kapten, navigatören. Enligt staben ligger {d['name']} "
-    f"{nm(d['range'])} sjömil i kurs {fmt_course(d['course'])}, ± {nm(d['sigma'])}. "
+    f"{nm(d['range'])} sjömil i {'bäring' if 'way' in d else 'kurs'} {fmt_course(d.get('bearing', d['course']))}, ± {nm(d['sigma'])}. "
+    + (f"{_way({**d, 'speed': d['kn']})} " if "way" in d else "") +
     f"Föreslår kurs mot {d['name']}"
     + (f", på turbinen i {d['speed']} knop, så är vi där om "
        f"{round(d['range'] / d['speed'] * 60 / 10) * 10} minuter." if d.get("speed") else
@@ -604,7 +633,8 @@ RU_PHRASES = {
     "nav.steer.bank_here": lambda d: f"{R.CAPTAIN}, мы уже над банкой. По карте здесь "
     f"{R.count(d['depth'], R.METER)}.",
     "nav.steer": lambda d: f"Курс {R.course(d['course'])}, дистанция {R.dec(d['range'], R.MILE)}, "
-    f"ошибка {R.dec(d['sigma'], R.MILE)}.",
+    f"ошибка {R.dec(d['sigma'], R.MILE)}." + (f" {_ru_way(d)}" if "way" in d else ""),
+    "nav.steer.speed": lambda d: f"{R.CAPTAIN}, штурман. {'Держим' if d.get('held') else 'Новый'} курс {R.course(d['course'])}. {_ru_way(d)}",
     "nav.suggest.task": lambda d: f"{R.CAPTAIN}, штурман. По данным штаба цель в "
     f"{R.dec(d['range'], R.MILE, "prep")}, курс {R.course(d['course'])}. Предлагаю идти туда"
     + (f", турбина, {R.count(d['speed'], R.KNOT)}." if d.get("speed") else

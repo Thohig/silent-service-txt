@@ -647,3 +647,19 @@ def test_counts_with_the_shoalest_chart_depth_the_last_minutes(monkeypatch):
     monkeypatch.setattr(type(g), "profile", lambda _g: SimpleNamespace(items=[ChartBottom(
         ((g.now - 900, 90), (g.now - 280, 205), (g.now - 5, 272)))]))
     assert k._over_botten(g, laget(now=g.now), "djup 220, turbin, fart 13", 10) == "djup 195, turbin, fart 13"
+
+
+def test_a_moving_target_is_met_at_marching_speed():
+    """Navigatören räknar möteskursen (`sim/moteskurs.py`). Han håller marschfart närmare ett mål som går, och lyssnar i låg fart när det är nära."""
+    k = Botkapten.ny(1, "B1")
+    k.ny_uppgift(None)
+    k.ny_plats(PositionReported(0, "konvoj 2", 0.0, 0.0, 1.0, 0, "test", motion=(90.0, 12.0), task=True))
+    k.plats_nm = 7.0
+    lage = laget(now=1000, order=("rapportera",))
+    assert uppdrag.tolka(("rapportera",)).vagen(k, lage) == "kurs mot konvoj 2, turbin, fart 8"
+    k.vagen_t = -10**9
+    assert uppdrag.tolka(("rapportera",)).vagen(k, laget(now=1000, order=("rapportera",), ordered_speed=13)) == "kurs mot konvoj 2, fart 8"
+    k.plats_nm, k.vagen_t = 5.0, -10**9                 # nära: lyssna
+    assert uppdrag.tolka(("rapportera",)).vagen(k, laget(now=1000, order=("rapportera",), ordered_speed=8)) == "kurs mot konvoj 2, fart 4"
+    k.plats_kn, k.plats_nm, k.vagen_t = 0.0, 7.0, -10**9
+    assert uppdrag.tolka(("rapportera",)).vagen(k, laget(now=1000, order=("rapportera",))) in ("kurs mot konvoj 2", "kurs mot konvoj 2, fart 4")

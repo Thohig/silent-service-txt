@@ -14,11 +14,10 @@ from dataclasses import dataclass
 
 from ..fmt import fmt_course
 from ..geo import angle_diff, bearing_to, distance
-from .freighter import meeting, passing
+from ..moteskurs import MEET_MAX_H, meeting, passing
 from .navigation.tasks import Fairway, Lead, Wait
 
 MEET_NM = 1.0           # passerar vi ett mål som går så här nära har vi mött det
-MEET_MAX_H = 12.0       # ett möte längre bort än så är inget möte
 MISS_NM = 0.25          # ett mål som ligger still: så långt vid sidan av får kursen bära
 ON_DEG = 5.0            # … eller så här snett
 ARRIVED_NM = 0.3        # försvinner navigatörens mål så här nära är vi framme
