@@ -342,7 +342,17 @@ för övergångarna) är röda vid det första.
 **Vad den ser och inte ser.** Med sex hav och två frön är lägena tolv: där syns ett fel som kommer ofta, inte ett som kommer en gång på hundra
 timmar. Fler frön ger skarpare svar. Det som inte är rött skrivs ut och ska läsas.
 
-<!-- PROVET -->
+**Provet på utläggning 13** (2026-12-25, `läge=snabbt`):
+
+| kandidat | utlagd | spel | svar |
+|---|---|---|---|
+| utläggning 13:s bas (`52d55c1`) | utläggning 11 (`9dd53a7`) | 184 mot 184, frön 1–4 | grönt åt båda håll |
+| ST6 och ST7 (`8329cb7`) | utläggning 12 (`f03f9bb`) | 184 mot 184, frön 1–4 | grönt, alla spel lika |
+| planterat: maskin vill ha farten tillbaka för tidigt | basen | samma frön | rött, sex slag (`råd_mot_varandra` i 28 spel mot 0) |
+| planterat: havets klocka stannar efter vilan (foto, frö 1) | – | tre övergångar | rött, `havet_står`, inget prövat |
+| planterat: staben kan inte ge uppdraget (följ, frö 1) | – | ett uppdrag | rött, inget prövat |
+
+Övergångarna på samma version, frön 1–6: 397 prövade, 32 nya larm på 779 speltimmar, inget i `spara`. Fynden står i `docs/TODO.md`.
 
 ## Lägesbyggaren
 

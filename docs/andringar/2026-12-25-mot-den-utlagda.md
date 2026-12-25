@@ -6,6 +6,7 @@
 - **Gränserna** kommer ur samma version mot sig själv med olika frön. Med två frön eller fler per sida blir en version röd mot sig själv i högst 5 % av fallen, och
   i 0–1 % med fyra botar och tre skeden. Tabellen står i `kalibrering/README.md`.
 - **Provat:** utläggning 13:s bas mot utläggning 11, och den här grenen mot utläggning 12: grönt (184 spel mot 184, frön 1–4). Ett planterat råd som kommer för
-  tidigt ger rött, sex slag över gränsen.
+  tidigt ger rött, sex slag över gränsen. En planterad klocka som
+  stannar efter vilan och en stab som inte kan ge uppdraget gör provet av övergångarna rött.
 - **Ser inte:** ett fel som kommer en gång på hundra timmar. Det som inte är rött skrivs ut och ska läsas.
 - **Var:** `kalibrering/jamforelse.py`, `skytt.py haven ihop ny.json ute=ute.json`, `docs/ARBETSSATT.md`. Görs för hand och är inte kopplat till `pages.yml`.
