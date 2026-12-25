@@ -231,7 +231,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
     def _task_course_again(self) -> bool:
         """Kursen mot stabens nya uppgift fick vänta (jakten, fixen, eller ett råd vi nyss följt)."""
-        if self.game.knowledge.hunted(self.now) or self.fix_first():
+        if self.game.knowledge.hunted(self.now) or self.fix_first() or self.ice_fix_first():
             return False
         if self._task_name not in self.game.knowledge.waypoints or self.steer is not None:
             return True
@@ -277,7 +277,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         wp = self.game.knowledge.waypoints.get(name)
         if wp is None:
             return
-        if self.fix_first():        # kursrådet trängde undan fixen, och båten låg kvar uppe utan den
+        if self.fix_first() or self.ice_fix_first():        # kursrådet trängde undan fixen, och båten låg kvar uppe utan den
             self._task_name = name
             self.later("_task_course_again", TASK_AGAIN_S)
             return
