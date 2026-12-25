@@ -227,7 +227,8 @@ def test_a_short_rest_drops_nothing_and_what_is_said_once_waits():
     for x in games[:2]:
         x.tick()
     def put():
-        for typ in ("sonar.uwt", "torp.loaded", "sonar.lost", "nav.depth.ack", "xo.accept", "sonar.torpedo", "plot.maybe_ours", "sonar.record.done"):
+        for typ in ("sonar.uwt", "torp.loaded", "sonar.lost", "nav.depth.ack", "xo.accept", "sonar.torpedo", "plot.maybe_ours", "sonar.record.done",
+                    "sonar.breakup", "sonar.explosion", "bridge.hit", "off.periscope.hit"):
             g.queue.submit(Report(g.now + 5, "Besättningen", typ, {}, kind="contact"))
         nav = g.station(NavigationStation)
         nav._suggested.pop("fix", None)
@@ -246,8 +247,9 @@ def test_a_short_rest_drops_nothing_and_what_is_said_once_waits():
     sea.rest(0)
     w.time += 3600
     sea.wake(0)
-    assert {"plot.maybe_ours", "sonar.record.done", "torp.loaded"} <= waiting()
-    assert not {"sonar.torpedo", "sonar.uwt", "sonar.lost", "nav.suggest.fix", "nav.depth.ack", "xo.accept"} & waiting()
+    assert {"plot.maybe_ours", "sonar.record.done", "torp.loaded", "sonar.breakup"} <= waiting()      # brytningsljudet: bara så får han veta att fartyget sjönk
+    assert not {"sonar.torpedo", "sonar.uwt", "sonar.lost", "nav.suggest.fix", "nav.depth.ack", "xo.accept",
+                "sonar.explosion", "bridge.hit", "off.periscope.hit"} & waiting()
     assert "fix" not in nav._suggested                       # rådet nådde ingen: spärren gäller inte
 
 
@@ -272,7 +274,7 @@ def test_the_night_takes_a_new_seed_and_the_way_home_has_no_transitions(monkeypa
 
 
 def test_what_is_still_true_after_the_rest_is_not_old():
-    assert "torp.loaded".startswith(ov.ONCE)
+    assert "torp.loaded".startswith(ov.ONCE) and "sonar.breakup".startswith(ov.ONCE)
 
 
 @pytest.mark.slow

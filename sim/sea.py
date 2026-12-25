@@ -43,7 +43,7 @@ RETURN_LIFTED_M = 30.0      # en båt som lättat från botten: minst så djupt 
 RETURN_ICE_M = 10.0         # … och så långt under isen
 STALE_S = 60                # det som legat i kön så länge genom en vila sägs inte, om det är ett råd, ett kvitto eller något om världen utanför (`_drop_stale`)
 STALE_WORDS = ("sonar.", "plot.", "bridge.", "off.esm", "off.radar", "off.periscope", "xo.accept", "order.executing")
-STILL_TRUE = ("sonar.record.", "sonar.nuclear", "plot.maybe_ours", "bridge.lamp.")       # … utom det som sägs en gång och gäller också efteråt
+STILL_TRUE = ("sonar.record.", "sonar.nuclear", "sonar.breakup", "plot.maybe_ours", "bridge.lamp.")       # … utom det som sägs en gång och gäller också efteråt
 
 
 class Sea:
