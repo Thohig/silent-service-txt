@@ -1,0 +1,145 @@
+15 jobb klara, 2 fallna
+  success    plan
+  success    klient
+  success    e2e (webkit)
+  success    e2e (chromium 2/2)
+  failure    pytest (2)
+  success    pytest (6)
+  success    e2e (firefox)
+  success    pytest (1)
+  success    pytest (4)
+  success    pytest (3)
+  success    pytest (5)
+  success    sparprov / sparprov
+  success    e2e (chromium 1/2)
+  skipped    bilder
+  failure    bevis
+
+== pytest (2): failure, 1 fallna tester
+  FAILED tests/test_klientkontrakt.py::test_the_client_fixtures_are_what_the_game_sends_today - AssertionError: inte aktuella: web/client/test/fixturer/hytt.json (kör `uv run python web/fixturer.py`)
+  -- slutet av loggen
+  grep -m1 "model name" /proc/cpuinfo
+  uv run pytest -q --slow --shard 2/6 --maxschedchunk 1 \
+    --durations 15 --plan=plan/plan.json --resultat=resultat-2.json
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  ##[endgroup]
+  model name	: AMD EPYC 9V45 96-Core Processor
+  bringing up nodes...
+  bringing up nodes...
+  
+  ..........F............................................................. [  8%]
+  ........................................................................ [ 16%]
+  ........................................................................ [ 24%]
+  ........................................................................ [ 32%]
+  ........................................................................ [ 40%]
+  ........................................................................ [ 48%]
+  ........................................................................ [ 56%]
+  ........................................................................ [ 64%]
+  ........................................................................ [ 72%]
+  ........................................................................ [ 81%]
+  ........................................................................ [ 89%]
+  ........................................................................ [ 97%]
+  ........................                                                 [100%]
+  =================================== FAILURES ===================================
+  ____________ test_the_client_fixtures_are_what_the_game_sends_today ____________
+  [gw2] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+      def test_the_client_fixtures_are_what_the_game_sends_today():
+          r = _run("fixturer.py")
+  >       assert r.returncode == 0, r.stdout + r.stderr
+  E       AssertionError: inte aktuella: web/client/test/fixturer/hytt.json (kör `uv run python web/fixturer.py`)
+  E
+  E       assert 1 == 0
+  E        +  where 1 = CompletedProcess(args=['/home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python', '/home/runner/work/...ncode=1, stdout='inte aktuella: web/client/test/fixturer/hytt.json (kör `uv run python web/fixturer.py`)\n', stderr='').returncode
+  
+  tests/test_klientkontrakt.py:26: AssertionError
+  ============================= slowest 15 durations =============================
+  264.46s call     tests/test_hamnen.py::test_all_boats_leave_the_quay_without_touching_each_other_or_the_ground
+  113.38s call     tests/test_epoken.py::test_a_day_in_the_epoch_runs_in_the_peace
+  90.24s call     tests/test_campaign.py::test_the_staff_gives_what_the_boat_can_reach_and_numbers_it_for_the_boat
+  67.97s call     tests/test_clyde.py::test_recording_with_the_crews_tools_over_seeds
+  62.27s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[konvoj-2]
+  57.66s call     tests/test_hangt_hav.py::test_a_hanging_sea_closes_no_other_and_is_opened_again
+  49.88s call     tests/test_traffic.py::test_new_ships_arrive_over_the_patrol
+  42.11s call     tests/test_varldsupplagg.py::test_a_setup_reaches_its_boat_and_then_leaves_the_world[konvoj-1]
+  32.24s call     tests/test_zigzag.py::test_plot_finds_the_convoy_and_its_base_course_with_periscope_looks
+  29.25s call     tests/test_quit.py::test_report_never_reveals_truth_and_is_short
+  28.29s call     tests/test_engelsk_patrull.py::test_a_whole_patrol_in_english[karibien-krig-2]
+  25.63s call     tests/test_knowledge_prune_game.py::test_pruning_does_not_change_the_game
+  24.02s call     tests/test_klientkontrakt.py::test_the_client_fixtures_are_what_the_game_sends_today
+  22.70s call     tests/test_fienden_soker.py::test_the_search_widens_outward_and_the_group_gives_up_when_its_time_is_out[3]
+  20.82s call     tests/test_varld_matning.py::test_real_games_split_and_merged
+  =========================== short test summary info ============================
+  FAILED tests/test_klientkontrakt.py::test_the_client_fixtures_are_what_the_game_sends_today - AssertionError: inte aktuella: web/client/test/fixturer/hytt.json (kör `uv run python web/fixturer.py`)
+  
+  assert 1 == 0
+   +  where 1 = CompletedProcess(args=['/home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python', '/home/runner/work/...ncode=1, stdout='inte aktuella: web/client/test/fixturer/hytt.json (kör `uv run python web/fixturer.py`)\n', stderr='').returncode
+  1 failed, 887 passed in 388.45s (0:06:28)
+  ##[error]Process completed with exit code 1.
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 836f198d7c240d6df841a887ff38543eba0f066d11290b23b203227a6f866e83
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 309996da26c0c7c5b1f27adc1a1c001f39838070eb2ae399a714eca05a4d2e2d
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is fdad493cdaefad07936ecbceb6ae7eb530309809b2bc44001c8cc0849f89c828
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 2608db8ceea91f500b44bc627447a01db88cfd8e54a8b0754adc045d464c5920
+  Artifact download completed successfully.
+  Total of 11 artifact(s) downloaded
+  Download artifact has finished successfully
+  ##[group]Run python3 tests/urval.py bevis bevis
+  python3 tests/urval.py bevis bevis
+  shell: /usr/bin/bash -e {0}
+  env:
+    NEEDS: {
+    "plan": {
+      "result": "success",
+      "outputs": {
+        "delar": "[1, 2, 3, 4, 5, 6]",
+        "jobb": "[\"klient\", \"sparprov\"]",
+        "e2e": "[{\"webblasare\": \"chromium\", \"del\": 1}, {\"webblasare\": \"chromium\", \"del\": 2}, {\"webblasare\": \"firefox\", \"del\": 1}, {\"webblasare\": \"webkit\", \"del\": 1}]"
+      }
+    },
+    "pytest": {
+      "result": "failure",
+      "outputs": {}
+    },
+    "sparprov": {
+      "result": "success",
+      "outputs": {}
+    },
+    "klient": {
+      "result": "success",
+      "outputs": {}
+    },
+    "e2e": {
+      "result": "success",
+      "outputs": {}
+    },
+    "bilder": {
+      "result": "skipped",
+      "outputs": {}
+    }
+  }
+    ALLA: false
+  ##[endgroup]
+  pytest: 5326 gröna, 1 fallna, 3 överhoppade av pytest själv
+  delarna: 1179, 388, 441, 529, 522, 556 s, snitt 603, längsta +96 % (testsekunder 3297, 1494, 1691, 2051, 2015, 2140)
+  Hoppade över 10 tester och 0 jobb: kod, data och beroenden är oförändrade sedan de var gröna.
+    mot commit 9dd53a748b392d9233d1e825dde2b14db391d070 (körningen 51787533174): 10
+         6 tests/test_ship.py
+         4 tests/test_utskick.py
+  277 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 23, engelska 50, epoken 1, flera_batar 1, forbindelse 2, granser 2, hangt_hav 3, intradet 7, klientkontrakt 2, ko 19, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 4, overfarter 2, overgivna 4, passen
+    startade också av: tests/ci.py, tests/ko.py
+  FEL: föll: tests/test_klientkontrakt.py::test_the_client_fixtures_are_what_the_game_sends_today
+  FEL: del 2: pytest slutade med 1
+  FEL: jobbet pytest: failure
+  
+  ##[error]Process completed with exit code 1.

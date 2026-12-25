@@ -1,0 +1,12 @@
+pytest: 5326 gröna, 1 fallna, 3 överhoppade av pytest själv
+delarna: 1179, 388, 441, 529, 522, 556 s, snitt 603, längsta +96 % (testsekunder 3297, 1494, 1691, 2051, 2015, 2140)
+Hoppade över 10 tester och 0 jobb: kod, data och beroenden är oförändrade sedan de var gröna.
+  mot commit 9dd53a748b392d9233d1e825dde2b14db391d070 (körningen 51787533174): 10
+       6 tests/test_ship.py
+       4 tests/test_utskick.py
+277 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+  admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 23, engelska 50, epoken 1, flera_batar 1, forbindelse 2, granser 2, hangt_hav 3, intradet 7, klientkontrakt 2, ko 19, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 4, overfarter 2, overgivna 4, passen_pa_servern 3, somnar 6, tider 1, urval 69, utlaggningsprov 2, valj 12, varld_matning 20, varldslaget 1, webbworker 1
+  startade också av: tests/ci.py, tests/ko.py
+FEL: föll: tests/test_klientkontrakt.py::test_the_client_fixtures_are_what_the_game_sends_today
+FEL: del 2: pytest slutade med 1
+FEL: jobbet pytest: failure

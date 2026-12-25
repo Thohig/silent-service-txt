@@ -1,0 +1,14 @@
+{
+ "gron": false,
+ "hela": false,
+ "fallna_ur": null,
+ "korda": 5330,
+ "hoppade": 10,
+ "hoppade_jobb": [],
+ "mot": [
+  "9dd53a748b392d9233d1e825dde2b14db391d070"
+ ],
+ "fallna": [
+  "tests/test_klientkontrakt.py::test_the_client_fixtures_are_what_the_game_sends_today"
+ ]
+}
