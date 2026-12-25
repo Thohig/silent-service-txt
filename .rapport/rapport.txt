@@ -1,0 +1,77 @@
+
+=== haven: 96 spel
+
+## larm fara_utan_råd: 6 i 4 spel: clyde krig ja 13, clyde krig sänder 11, clyde krig sänder 16, clyde kris sänder 13
+   2× sjunkbomb, inget råd på 61 s (djup 80, fart 8, jagade)
+   1× sjunkbomb, inget råd på 61 s (djup 60, fart 8, jagade)
+   1× sjunkbomb, inget råd på 61 s (djup 80, fart 9, jagade)
+   1× sjunkbomb, inget råd på 61 s (djup 70, fart 9, jagade)
+   sammanhang (clyde kris sänder 13 05:32:53):
+     05:31:55 sonar.explosion: Detonation i bäring 098, mycket nära! Skarpa laddningar.
+     05:32:06 sonar.bearing: S-7, bäring 062, stark signal, bäringen drar vänster.
+     05:32:06 nav.suggest.shoal: Kapten, navigatören. Sjökortet visar 100 meter inom 2,2 sjömil framåt. Föreslår djup 60. [ja: djup 60]
+     05:32:26 order.executing: Verkställer: djup 60.
+     05:32:30 nav.depth.ack: Jest, djup 60 meter.
+     05:32:37 nav.depth.done: Djup 60 meter, kapten.
+
+## larm råd_vänds: 6 i 6 spel: nord3 krig ja 11, nord3 krig sänder 12, nord3 krig sänder 14, nord3 kris ja 11, nord3 kris sänder 12, norska krig ja 14
+   2× nav.suggest.ice_stop (djup 17 ⇒ 60), 6 min senare nav.suggest.up 'ytläge'
+   1× nav.suggest.task_dive (djup 17 ⇒ 60), 5 min senare nav.suggest.up 'ytläge'
+   1× sonar.suggest.layer (djup 40 ⇒ 120), 2 min senare off.suggest.convoy_up 'periskopdjup'
+   1× nav.suggest.task_dive (djup 0 ⇒ 60), 5 min senare nav.suggest.up 'ytläge'
+   sammanhang (nord3 krig sänder 14 23:17:14):
+     23:11:44 nav.suggest.fix_vak: Kapten, navigatören. Bestickets osäkerhet är 1,6 sjömil och det är is ovanför. Öppning 18 ligger i bäring 002, cirka 130 meter, 200 meter lå
+     23:12:04 order.executing: Verkställer: vak.
+     23:12:06 nav.vak.ack: Går till öppning 18, bäring 002, cirka 170 meter. Fart 3 knop.
+     23:12:28 nav.depth.done: Djup 60 meter, kapten.
+     23:16:14 sonar.ice: Knakande isljud i bäring 041. Isen skruvar sig.
+     23:17:14 nav.suggest.up: Kapten, vi står stilla under öppningen, nyis, cirka 0,6 meter ovanför. Föreslår ytläge, vi bryter igenom nyisen. [ja: ytläge]
+
+## larm samma_råd: 2 i 2 spel: clyde kris sänder 14, norska kris ja 12
+   1× nav.suggest.wreck 'kurs mot vrak 3' 4 gånger på 60 min, ja varje gång
+   1× nav.suggest.area 'kurs 300' 4 gånger på 45 min, ja varje gång
+   sammanhang (clyde kris sänder 14 03:40:03):
+     03:39:29 shock: Smällar nära, inga skador. Små laddningar.
+     03:39:32 sonar.explosion: Små detonationer i bäring 230. Troligen signalsjunkbomber, eller skarpa långt bort.
+     03:39:42 sonar.bearing: S-2, bäring 211, stark signal, bäringen drar vänster.
+     03:39:45 sonar.explosion: Små detonationer i bäring 240. Troligen signalsjunkbomber, eller skarpa långt bort.
+     03:39:46 shock: Smällar nära, inga skador. Små laddningar.
+     03:40:03 nav.suggest.wreck: Kapten, navigatören. Kortet har ett vrak 0,6 sjömil i 199, på cirka 105 meter. Ligger vi på botten bredvid det smälter vårt eko ihop med vra
+
+## utfall
+   clyde kris ja {'pågår': 6}
+   clyde kris sänder {'pågår': 6}
+   karibien kris ja {'pågår': 6}
+   karibien krig sänder {'pågår': 6}
+   norska krig ja {'pågår': 6}
+   norska krig sänder {'pågår': 6}
+   nord3 kris sänder {'pågår': 6}
+   clyde krig ja {'pågår': 6}
+   clyde krig sänder {'lost': 6}
+   karibien kris sänder {'pågår': 6}
+   norska kris ja {'pågår': 6}
+   norska kris sänder {'pågår': 6}
+   nord3 krig ja {'pågår': 6}
+   nord3 krig sänder {'pågår': 6}
+   karibien krig ja {'pågår': 6}
+   nord3 kris ja {'pågår': 6}
+
+## råden som krockar, par för par
+      2 nav.suggest.task_dive > nav.suggest.up
+      2 nav.suggest.ice_stop > nav.suggest.up
+      1 sonar.suggest.layer > off.suggest.convoy_up
+      1 nav.suggest.up > nav.suggest.resume
+
+## måtten: spel, förlorade, jagad andel av tiden, råd per timme, uppdragsråd, undandragna av jakten, klara uppgifter, vraket medan jagad
+   krig ja          24    0   19,6 %    8,3    902    3   26    0
+   krig sänder      24    6   47,7 %   10,8    687   10   17    7
+   kris ja          24    0   22,3 %    8,9    951    3   25    2
+   kris sänder      24    0   53,0 %    9,3    694    5   19   17
+
+## kända fynd (`KNOWN`)
+     20 posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)
+      1 TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)
+      1 samma råd om och om igen fast kaptenen sagt ja
+      1 upp för rapporten fem minuter efter jakten
+
+14 nya larm på 554 speltimmar: 0,51 per 20 h
