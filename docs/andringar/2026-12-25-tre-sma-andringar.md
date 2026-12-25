@@ -1,4 +1,4 @@
-## 2026-12-25 – Menyn säger bara datumet, och havet väntar inte på den som tappar nätet i hytten
+## 2026-12-25 – Menyn säger bara datumet, havet väntar inte på hytten, och telefonen säger vem vi väntar på
 
 - **Menyn när kriget döljs:** har ni en båt ute som inte hört om något krig säger menyn bara världens datum, "Världen (epok 3): den 27 oktober.", och
   inget om läget. Så är det i fred, kris, krig och avtal, så det tomma säger inget heller. Förut stod det "kris", och efter den 28 oktober gick det att räkna ut
@@ -7,5 +7,9 @@
 - **Tappat nät i hytten:** har starpom redan befälet när en kapten i hytten tappar nätet går havet vidare för de andra. Förut stod det stilla i upp till två
   minuter. Han kommer tillbaka till sin båt, kvar i hytten om det gick på två minuter. Ropar högtalaren medan han är borta behåller starpom båten, och
   kaptenen är i centralen när han är tillbaka. Den som hade befälet själv väntas in som förut.
-- **Var:** `utanKriget` och `varldsrad` i `web/client/src/meny.ts`, `menykarta.ts`. `Seat.covered`, `Room.manned` och `Room.tend` i `sim/net.py`; inget nytt sparas.
-  **Tester:** `web/client/test/kriget_i_menyn.test.ts`, `tests/test_i_hytten.py`.
+- **På telefonen:** medan havet väntar in en kapten som försvann står det "B-59: kaptenen borta, vi väntar" över flikarna, i alla flikar. Förut stod det bara
+  på datorn, och på telefonen såg det ut som att spelet hängt sig.
+- **Var:** `utanKriget` och `varldsrad` i `web/client/src/meny.ts`, `menykarta.ts`. `Seat.covered`, `Room.manned` och `Room.tend` i `sim/net.py`; inget nytt sparas. `visaVantan` i
+  `web/client/src/mobil/skarm.ts`.
+  **Tester:** `web/client/test/kriget_i_menyn.test.ts`, `tests/test_i_hytten.py`,
+  `web/client/test/mobil.test.ts`, `web/client/e2e/signaler.mobil.spec.ts`.

@@ -238,12 +238,19 @@ export class Mobilskarm extends Spelskarm {
   /** Frågan om fortare tid (KM4) syns i alla flikar, som besättningens; skälet och svaret står i Läget. */
   protected override visaTakt(l: Lage): void {
     const f = l.over ? undefined : l.takt?.fraga;
+    this.visaVantan(l);
     this.taktrad.visa({ ...l, takt: l.takt && { ...l.takt, fraga: undefined } });
     this.fraga.satt("tid", f ? `${f.bat} ${f.tid}` : null, () => {
       let svarat = false;                                  // ett svar per fråga: ett dubbeltryck ger ett ord
       const ge = (t: string) => () => { if (!svarat) svarat = this.hand(t); };
       return ruta("tidfraga", null, taktfraga(f!), [{ text: "Ja", gor: ge(TID_JA), ja: true }, { text: "Nej", gor: ge(TID_NEJ) }]);
     });
+  }
+
+  /** Havet står still medan det väntar in en kapten som försvann (UT11): i alla flikar, med platsradens ord. `l` null: ingen aning. */
+  private visaVantan(l: Lage | null): void {
+    const borta = !l || l.over ? [] : l.seats.filter(([, plats]) => plats === "borta").map(([namn]) => `${namn}: ${ORD.platser.borta}`);
+    this.fraga.satt("vantar", borta.join("|") || null, () => ruta("vantar", null, borta.join(". "), []));
   }
 
   protected override visaForslag(f: Forslag | null): void {
@@ -260,6 +267,7 @@ export class Mobilskarm extends Spelskarm {
   protected override visaResan(spel: Spel): void {
     // på väg: hytten, eller världskartan på skrivbordet
     this.under = "hytten";
+    this.visaVantan(null);                       // havet vi lämnade
     if (this.flik !== "varldskarta") this.byt("hytten");
     else this.flikar.varldskarta.visa(spel);
   }
@@ -288,6 +296,7 @@ export class Mobilskarm extends Spelskarm {
       this.fraga.satt("nere", "nere", () => ruta("nere", null, M.nere, []));
     }
     this.utan = true;
+    this.visaVantan(null);                       // gammalt: det säger serverns nästa läge
     if (this.spel) this.visaOversikt(this.spel);
   }
 
