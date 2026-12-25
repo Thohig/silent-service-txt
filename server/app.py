@@ -72,7 +72,7 @@ from .handelser import EventLog, short
 from .hamnen import ClosedHarbor
 from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
 from .overfarter import EDGE_RETRY_S, Crossings
-from .omrade import (AREA_FULL, HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_ANSWER, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull, NoAnswer, SeaHangs,
+from .omrade import (AREA_FULL, CABIN_LEFT, HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_ANSWER, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull, NoAnswer, SeaHangs,
                      AreaProcess, Areas, all_areas, data_dir, harbor_open, world_areas)
 from .omplacering import HOUR_S
 from .nybat import Ends
@@ -1042,9 +1042,10 @@ class Server:
             if c in self._refusals:                 # staben prövar nästa hav (IN1): klienten får inget fel
                 self._refusals[c] = text
                 return
-            if text == IDLE_LEFT:                   # området stängde den (A3): ingen väntan; andra fel som förut
+            idle = text in (IDLE_LEFT, CABIN_LEFT)
+            if idle:                                # området stängde den (A3): ingen väntan; andra fel som förut
                 self._area_closed.add(c)
-            self._spawn(self._error(ws, text))
+            self._spawn(self._error(ws, text, **({"kod": "overksam"} if idle else {})))
             return
         if kind == "b":                             # platsen gick till en annan medan han var på väg in (7.10)
             self._area_closed.add(c)

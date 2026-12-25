@@ -593,7 +593,15 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   skickar den till området som `touch`) lämnar befälet åt starpom genast, samma väg som en utloggning utan väntan
   (`Area.leave`, raden `ut` med `skal` `overksam`), och anslutningen stängs: «ingen order och ingen tangent på 20
   minuter: starpom har befälet, och båten väntar på er». Platsen blir ledig, båten är kvar hans, och han får den
-  tillbaka när han går in igen.
+  tillbaka när han går in igen. Felet har `kod` `overksam` bredvid texten.
+- **I hytten är han inte borta** (UT2, 2026-12-25; `sim/net.py`, `Seat.gone_idle`): har kaptenen lämnat över till starpom och är i
+  hytten får han vara kvar i 60 min (`CABIN_LEAVE_S`) utan att röra något, så att telefonen kan väcka honom. I tid 10 är det tio timmar i
+  havet: mer än det längsta mellan två lägesrapporter, sex timmar, men en glömd flik håller inte platsen och havet över natten. Är havet eller
+  världen full av kaptener gäller 20 min som för alla andra; lobbyn säger till haven när världen är full (ordern `fullt`,
+  `AreaProcess.tell_full`, vid pulsen var 5:e sekund). Kallar högtalaren honom till centralen är befälet hans igen, och då har han minst 2 min
+  (`CABIN_WAKE_S`) på sig innan starpom tar det tillbaka. Efter 20 min utan att röra något räknas han inte när takten bestäms, varken som den som
+  håller havet eller som den som vill fortare (`Seat.dozing`, `Room._live`), om det finns någon annan kapten i havet. Hans båt är inte övergiven medan han
+  är inne: dygnet räknas från när han gått. Han kan omplaceras och frågas som de andra; svarar han inte räknas han inte.
 - **Krisen tippar inte på ett enda skott** (epoken, 7.8, `sim/epok.py`): det krävs två kaptener eller tre händelser, i vilka hav det än är, och spelarna tippar högst ett steg per dygn (världstid). Nycklar
   som gått in från samma nät de senaste sju dygnen är samma kapten (`Guard.same`, i lobbyns minne: glöms när lobbyn startas om). Den
   som skjuter skarpt i fred eller kris utan att vara angripen kallas hem och väntar som den som sänkt en egen båt, också om
@@ -605,7 +613,7 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   som inget annat än närvaro; borta i 20 min till starpom och samma båt tillbaka; hemkallelsen från området till lobbyn
   en gång, väntan och spärren andra gången (som aldrig kortar en längre spärr av administratören), beskedet, klientens
   slutgiltiga fel, bara overksamheten utan väntan; över nätet mot en lokalt startad server: närvaron stänger inget, den
-  hemkallade får beskedet, och en egen båt sänkt i områdets process ger lobbyns väntan), och klientens `test/anslutning.test.ts`.
+  hemkallade får beskedet, och en egen båt sänkt i områdets process ger lobbyns väntan), och klientens `test/anslutning.test.ts`. Hytten: `tests/test_i_hytten.py`.
 
 ### Omplacering genom omröstning (A4, 2026-12-22)
 

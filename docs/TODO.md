@@ -151,9 +151,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   eller ett IPv6-nät /48 själv bara 3 under en vecka, sedan granskningen av A1). Sedan 7.10 blir en båt vars nyckel
   inte kommit tillbaka på ett dygn ledig när havet är fullt; en angripare måste alltså in med varje nyckel varje dygn.
   Resten av vägen är en inloggning (personuppgifter: ett beslut). Takten som en kapten höll i tid 1 för alla är löst i A3 (2026-12-21).
-- **Mot sabotage i spelet** (A3, 2026-12-21, `docs/SERVER.md` § 3): (1) En kapten i hytten (starpom har befälet) och inte rör något på 20 min tas
-  också till menyn, och väcks då inte av telefonen; ska den som är i hytten undantas? (Han håller inte takten: han räknas
-  inte efter 5 min utan order.) (2) `hemkallade.json` håller ägarens hela SHA-256 i ett dygn, som områdets sparfil.
+- **Mot sabotage i spelet** (A3, 2026-12-21, `docs/SERVER.md` § 3): `hemkallade.json` håller ägarens hela SHA-256 i ett dygn, som områdets sparfil.
 
 - **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) Det
   spelarna ser på ett nytt sätt: "spärrad från servern till den …" (tiden i spelarens egen klocka sedan UT1) och "servern tog er ur spelet: starpom har
