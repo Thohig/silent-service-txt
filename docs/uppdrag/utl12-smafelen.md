@@ -41,6 +41,12 @@ eller **går inte att återskapa** (vad som provats). Rätta aldrig på misstank
 
 Ändrar en rättning spelets svårighet eller ett tidigare beslut av kaptenen: mät, låt bli att ändra och fråga.
 
+## SM5. De två schemalagda körningarna på utläggning 10 som föll (natten till den 25 december)
+1. `tester` 51764519450: `e2e/flytt.spec.ts:23` i webkit. Omdirigeringen gick, men ordern i ensamspelet ur adressen kom inte på 180 s, två försök. Samma
+   commit var grön vid pushen. Är det provet, runnern eller ett riktigt fel i Safari? Höj inte bara tidsgränsen.
+2. `provkorare` 51749441185: 60 larm på 3138 speltimmar (`råd_vänds` 24, `råd_mot_varandra` 13, `fara_utan_råd` 10, `samma_råd` 5, `låg_fart_kvar` 4,
+   `stilla` 2, `tjatar` 2). Sortera: riktiga fel, oraklets fel, kända. Hör ihop med SM3. Allvarligast: faror utan råd.
+
 ## Inte med
 Städningen av de ryska replikerna (inget fel), mobilprovet på en riktig telefon (kräver en telefon), serverns last (tidigast 27 december) och
 "Beslut som väntar på kaptenen".

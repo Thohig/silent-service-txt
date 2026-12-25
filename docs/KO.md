@@ -15,7 +15,7 @@ frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 
 | Utläggning | Innehåll | Läge |
 |---|---|---|
 | 11 | starpom ringer före rapporten, går ned efter tio minuter och håller avstånd till eskorten; kalibreringen på sex jobb | godkänd |
-| 12 | de kända felen, alla kontrolleras och de bekräftade rättas, SM1–SM4 (`docs/uppdrag/utl12-smafelen.md`) | beställd 2026-12-25, byggs efter 11 |
+| 12 | de kända felen, alla kontrolleras och de bekräftade rättas, SM1–SM5 (`docs/uppdrag/utl12-smafelen.md`) | godkänd 2026-12-25, byggs |
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
 
