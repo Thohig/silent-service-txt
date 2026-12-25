@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import pytest
 
+from sim.en import tr
 from sim.events import ReportDelivered
 from sim.game import Game
 from sim.scenario import build_scenario
@@ -918,6 +919,39 @@ def test_direktivet_foljer_inte_malet_ut_over_kanten(g, monkeypatch, dx, kn):
     turned = [t for t, o in orders if o.startswith("kurs 3")]
     assert len(turned) <= 2 and not [o for t, o in orders if o.startswith("kurs mot") and turned and t > turned[0]]
     assert nearest < (10.0 if dx > 10 else 3.0) and sum("inte närmare posten" in t for _, t in xo(g).notes) == 1
+
+
+def test_starpom_sager_nar_han_inte_hinner_till_malet(g, monkeypatch):
+    """Styrkan går fortare än vi och förbi oss: det sägs på väg dit, inte först när den går ifrån oss, och bara en gång."""
+    quiet(g, monkeypatch)
+    moving(g, 10.0, 0.0, 0.0, 14.0)                 # tvärs förbi: som närmast nio sjömil i 6 knop
+    g.command("djup 60, fart 6")
+    run(g, 60)
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    met = g.station(NavigationStation).way_to("Styrkan")
+    assert met.kind == "near" and met.nearest > 5
+    said = lambda: [(t, x) for t, x in xo(g).notes if "hinner inte fram till Styrkan" in x]        # noqa: E731
+    run(g, 200)
+    assert not said()                               # farten kan vara tillfällig
+    run(g, 200)
+    (t, text), = said()
+    assert "närmare posten" not in "".join(x for _, x in xo(g).notes)
+    assert f"som närmast {round(met.nearest)} sjömil" in text
+    run(g, 600)
+    assert len(said()) == 1
+    assert "won't reach" in tr(text)
+
+
+def test_starpom_tiger_nar_motet_gar_ihop(g, monkeypatch):
+    quiet(g, monkeypatch)
+    moving(g, 0.0, 10.0, 180.0, 10.0)
+    g.command("djup 60, fart 6")
+    run(g, 60)
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    run(g, 700)
+    assert not [x for _, x in xo(g).notes if "hinner inte" in x or "når inte" in x]
 
 
 def test_i_vantlaget_ar_vi_framme(monkeypatch):

@@ -108,7 +108,6 @@ FOLLOW_MAX_S = 3 * 3600         # inte rapporterat på så lång tid: missat
 FOLLOW_SIGMA_NM = 1.5
 FOLLOW_WORDS = {"destroyer": "AMERIKANSK JAGARE", "patrol": "PATRULLBÅT"}
 POST_NM = (3.0, 6.0)            # posten så här långt från båten
-POST_NEAR_NM = 5.0              # så nära är båten på posten (ombord räknar de 3,5 efter besticket, `radio.common`)
 POST_S = 3600                   # så länge på posten: genomfört
 POST_MAX_S = 4 * 3600           # så länge gäller ordern
 POST_DEPTH_M = 60.0
@@ -140,6 +139,14 @@ class TaskReply:
     tasks: tuple[str, ...] = ()
     ask_over: bool = False          # stabens fråga om ett gemensamt uppdrag är avslutad (KM2): radion slutar vänta på svaret
     urgent: bool = False            # genast på långvåg (`WorldTheatre.urgent`): båten ska inte skjuta vidare i en övning som är slut
+
+
+def post_done(world: World, a: Assignment, kind: str) -> dict | None:
+    """Besättningens besked att platsen i ordern är avklarad, sedan den kom (`mission["posts_done"]`, antecknat av radion när den säger
+    det till kaptenen): {"boat", "t", "task", "sent"}. Staben räknade förut själv, 5 sjömil från båtens sanna läge mot radions 3,5
+    efter besticket, och kunde ge nästa uppdrag medan kaptenen ännu låg på posten: hur nära båten är vet ingen annan än den."""
+    return next((r for r in world.mission.get("posts_done", [])
+                 if r["boat"] == a.boat_id and r["task"] == kind and a.told_t is not None and r["t"] > a.told_t), None)
 
 
 class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, SignalsMixin, RestTaskMixin, AnswerMixin):
@@ -529,8 +536,7 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Signals
 
     # ------------------------------------------------------------------ avgörandet
     def _judge_own(self, world: World, boat: OwnShip, a: Assignment) -> None:
-        """Följandet är klart när en rapport bär fartyget; bevakningen när båten rapporterat en kontakt från posten eller
-        legat där i `POST_S`."""
+        """Följandet är klart när en rapport bär fartyget; bevakningen när besättningen räknat den som klar (`post_done`)."""
         task, now = a.task, world.time
         if task.kind in NORSKA_KINDS:
             self._judge_norska(world, boat, a)
@@ -582,13 +588,9 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Signals
             elif now - a.told_t >= HUNT_MAX_S:
                 self._resolve_for(world, a, "missad")
             return
-        if distance(boat.state.x, boat.state.y, *task.at) <= POST_NEAR_NM:
-            a.post_s += STEP_S
-        if any(r["contacts"] and distance(r["pos"][0], r["pos"][1], *task.at) <= POST_NEAR_NM + r["pos"][2]
-               for r in sent if "pos" in r):
-            self._resolve_for(world, a, "rapporterad")
-        elif a.post_s >= POST_S:
-            self._resolve_for(world, a, "genomförd")
+        done = post_done(world, a, POST)
+        if done is not None:
+            self._resolve_for(world, a, "rapporterad" if done["sent"] else "genomförd")
         elif now - a.told_t - a.rested_s >= POST_MAX_S:
             self._resolve_for(world, a, "missad")
 

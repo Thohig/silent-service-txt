@@ -21,7 +21,7 @@ from .. import russian as R
 from ..advice import Level
 from ..fmt import fmt_course
 from ..geo import angle_diff, bearing_to, distance
-from ..moteskurs import AWAY
+from ..moteskurs import AWAY, LATE, MEET_MAX_H, NEAR, Meet
 from ..orders import DESIG, CommandSpec, Order, desig
 from ..reports import Quality
 from .navigation import SetSpeed, SettleOnBottom
@@ -35,6 +35,7 @@ CAVITATION_MARGIN_KN = 1        # aldrig närmare farten där propellern kaviter
 FAST_DEPTH_M = 150              # snabbt: så djupt, där propellern tål mer
 CREEP_BATTERY = 0.6             # tyst: smygmotorn när batteriet räcker
 POST_NEAR_NM = 2.0              # framme vid posten: då patrullerar vi där
+LATE_HOLD_S = 300               # hinner vi inte fram ska det stå sig så länge innan starpom säger det
 AREA_NM = 3.0                   # patrullera: så långt från mitten vänder vi
 AREA_KN = 5
 EDGE_GAIN_NM = 1.0             # hindrar områdets kant mötet går starpom bara dit om vi kommer så mycket närmare
@@ -128,6 +129,7 @@ class DirectiveMixin:
     directives: Directives = Directives()
     _directed: tuple[tuple[str, int], ...] = ()     # orderna direktivet gett: (ordern, när)
     _post_noted: tuple[int, int] | None = None          # … och att vi inte kommer närmare posten
+    _late: tuple[int, int, int | None] | None = None    # … och att vi inte hinner fram till målet: (ordern, direktivet, sedan när; None: sagt)
     _tail_noted: tuple[int, int, int] | None = None     # (ordern, direktiven) då starpom sagt att farten väntar (svansen)
     stopped_t: int | None = None    # kaptenens egen stopporder (`fart 0`, `ligg still`), tills någon ger en ny fart
 
@@ -292,6 +294,7 @@ class DirectiveMixin:
         if nav.ice_first():
             return None                     # först ned under kölarna: navigatören föreslår djupet
         met = nav.way_to(k.task_place)
+        self._late_note(met)
         if met is not None and met.edge is not None:        # området eller tiden tar slut före mötet: bara om det för oss närmare
             if met.kind == AWAY or distance(*self.game.own_position_estimate(), x, y) - met.nearest < EDGE_GAIN_NM:
                 return self._no_closer()
@@ -306,6 +309,25 @@ class DirectiveMixin:
             return self._no_closer()
         c = nav.course_to(k.task_place)     # också mot det vi inte hinner: navigatörens kurs, inte bäringen
         return order if abs(angle_diff(c, self.own.state.ordered_course)) > 5 else None
+
+    def _late_note(self, met: Meet | None) -> None:
+        """Hinner vi inte fram till ett mål som går, säger starpom det på väg dit, en gång per order och direktiv: förut kom beskedet först
+        när målet redan gick ifrån oss. `LATE_HOLD_S`: farten kan vara sänkt en stund för att lyssna."""
+        k, d = self.game.knowledge, self.directives
+        order = (k.order_tasks_t, d.task_t)
+        if self._late is not None and self._late[:2] == order and self._late[2] is None:
+            return
+        if met is None or met.kind not in (NEAR, LATE) or met.kind == NEAR and met.nearest <= POST_NEAR_NM:
+            self._late = None
+            return
+        if self._late is None or self._late[:2] != order:
+            self._late = (*order, self.now)
+        if self.now - self._late[2] < LATE_HOLD_S:
+            return
+        self._late = (*order, None)
+        self._note(f"Vi hinner inte fram till {k.task_place} i den här farten: som närmast {max(1, round(met.nearest))} sjömil, "
+                   f"om cirka {max(1, round(met.hours * 60))} minuter." if met.kind == NEAR else
+                   f"Vi når inte {k.task_place} inom {MEET_MAX_H:.0f} timmar i den här farten.")
 
     def _no_closer(self) -> None:
         """Målet går ifrån oss: starpom följer det inte ut över områdets kant (navigatören bad honom vända, och tio minuter senare gick han

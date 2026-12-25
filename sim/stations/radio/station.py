@@ -321,6 +321,8 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
             "avledning" if "avledning" in k.order_tasks and self._decoy_sent() else \
             "inspelning" if self.world.epoch is not None and "inspelning" in k.order_tasks and k.recorded_t >= k.order_tasks_t else None
         if done is not None and self.now % POST_STEP_S == 0:
+            if done == "avledning":
+                self._note_post(done, True)
             self.say("radio.task_done", {"task": done, "clock": self._next_window_clock()})
             self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "bandet" if done == "inspelning" else "rapporten"))
             return
@@ -336,8 +338,13 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         sent = self._post_reported()
         if sent or self._post_s >= POST_S:
             self._post_s = 0
+            self._note_post("bevakning", sent)
             self.say("radio.post_done", {"sent": sent, "clock": self._next_window_clock()})
             self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "posten"))
+
+    def _note_post(self, task: str, sent: bool) -> None:
+        """Platsen i ordern är avklarad, som vi räknar: staben avgör uppdraget på det (`uppdrag.post_done`), aldrig på ett eget mått."""
+        self.world.mission.setdefault("posts_done", []).append({"boat": self.own.id, "t": self.now, "task": task, "sent": sent})
 
     def _status_data(self) -> dict:
         """Radions läge: ett sambandstillfälle som pågår och inte är avklarat, annars nästa som inte

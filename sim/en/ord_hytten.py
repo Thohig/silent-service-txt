@@ -56,6 +56,9 @@ ORD: dict[str, str] = med_punkt({
     "Vi ligger still, som ni beordrade": "We are lying still, as you ordered",
     "För att hålla undan behöver jag fart: ge en fart eller direktiv tyst": "To keep clear I need speed: give a speed, or directive silent",
     "Vi kommer inte närmare posten ({}) i den här farten och håller kursen": "We can't get any closer to the post ({}) at this speed, and we're holding course",
+    "Vi hinner inte fram till {} i den här farten: som närmast {} sjömil, om cirka {} minuter":
+        "We won't reach {} at this speed: {} nautical miles at the closest, in about {} minutes",
+    "Vi når inte {} inom {} timmar i den här farten": "We won't reach {} within {} hours at this speed",
     "Så länge vi skakar av oss skuggaren går vi tyst: farten i direktivet väntar":
         "While we are shaking off the shadow we run silent: the speed in the directive waits",
     "Håll undan": "Keep clear", "Håll kursen": "Hold the course", "Varje kontakt": "Every contact", "Örlogsfartyg": "Warships",

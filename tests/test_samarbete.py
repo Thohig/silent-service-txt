@@ -189,6 +189,7 @@ def _report(w, th, g, ids, what="KONVOJ", kind="full", pos=None):
     r = SentReport(w.time, kind, pos or (s.x, s.y, 0.3))
     w.mission.setdefault("reports", []).append(r)
     w.mission.setdefault("report_truth", []).append({"t": w.time, "boat": g.boat.id, "pos": list(r.position), "contacts": [{"id": i} for i in ids]})
+    g.station(RadioStation).sent.append(r)
     return r
 
 
@@ -286,6 +287,8 @@ def test_the_one_who_stays_is_told_and_can_finish_alone(kind, how):
         w.mission["last_sink_t"] = w.time - 3600
     else:
         _report(w, th, stay, [task.targets[0].id if task.targets else "X"], pos=(*(task.at or stay.boat.state and (stay.boat.state.x, stay.boat.state.y)), 0.3))
+        if task.kind == POST:                   # det säger radion själv när rapporten från posten är sänd
+            w.mission.setdefault("posts_done", []).append({"boat": stay.boat.id, "t": w.time, "task": POST, "sent": True})
     th._judge_for(w, stay.boat, a)
     assert th._coop_result(p, stay.boat.id) in ("sänkt", "rapporterad")
     _run(live, 12)

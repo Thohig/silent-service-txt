@@ -387,3 +387,48 @@ def test_several_classifications_come_on_one_line():
     many = [r for r in reports if r.type == "sonar.classified.many"]
     assert len(many) == 1 and not [r for r in reports if r.type == "sonar.classified" and "S-5" in r.text]
     assert "S-5 och S-6 är ytfartyg, stort; S-7 är tankfartyg" in many[0].text
+
+
+# ------------------------------------------------------------------ ljuden i sparfilen (S10)
+def _heard_a_lot():
+    from sim.events import SoundHeard
+    g = _game()
+    room = g.station(SonarRoom)
+    room.heard, room.marks = [], []
+    for k in range(600):
+        g.bus.publish(SoundHeard(g.now - 600 + k, "splash" if k % 50 == 0 else "ping", (k * 7.3) % 360, designation="S-1" if k % 3 else None,
+                                 se=80.0 if k % 5 == 0 else 20.0))
+    assert len(room.heard) == len(room.marks) == 600
+    return g, room
+
+
+def test_the_sounds_are_packed_in_the_save_file_and_nothing_is_lost():
+    """I krig var ljuden två tredjedelar av filen, ett objekt var: havet stod still i två sekunder medan de kodades."""
+    import json
+    from sim.profile import HeardEvent
+    from sim.state import load, save
+    g, room = _heard_a_lot()
+    state = json.loads(json.dumps(save(g), allow_nan=False))
+    assert not [o for o in state["objects"] if o["c"] in ("sim.profile:HeardEvent", "sim.sonar_view:HeardMark")]
+    g2 = load(state)
+    room2 = g2.station(SonarRoom)
+    assert room2.heard == room.heard and room2.marks == room.marks and not hasattr(room2, "packed_sounds")
+    assert all(type(e.t) is int and type(e.near) is bool for e in room2.heard) and type(room2.heard[0]) is HeardEvent
+    assert repr(g2.profile()) == repr(g.profile()) and repr(g2.sonar()) == repr(g.sonar())
+
+
+def test_sounds_from_before_the_packing_and_from_an_older_version():
+    """En fil från före packningen har ljuden i listorna; en äldre version som läst en packad fil låter fältet ligga och hör vidare."""
+    g, room = _heard_a_lot()
+    state = room.save_state()
+    old = {**state, "heard": list(room.heard), "marks": list(room.marks)}
+    del old["packed_sounds"]
+    new = {**state, "heard": room.heard[-3:], "marks": room.marks[-3:]}
+    want = list(room.heard), list(room.marks)
+    room.load_state(old)
+    assert (room.heard, room.marks) == want
+    room.load_state(new)
+    assert (room.heard, room.marks) == (want[0] + want[0][-3:], want[1] + want[1][-3:])
+    room.heard, room.marks = [], []
+    room.load_state(room.save_state())
+    assert room.heard == [] and room.marks == []
