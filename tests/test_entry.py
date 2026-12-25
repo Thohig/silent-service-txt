@@ -6,14 +6,18 @@ from itertools import combinations
 import pytest
 
 from sim.area import AREAS, CLYDE, KARIBIEN, NORD3, NORSKA
-from sim.entry import in_water, neighbours
+from sim.entry import FIRM, enemy_nm, in_water, neighbours
+from sim.entities import ShipState, Vessel
 from sim.events import Boarded, ReportDelivered
+from sim.harbor import PatrolBoatAI
 from sim.game import Game
 from sim.geo import distance
 from sim.overfart import LEGS
 from sim.scenario.varld import renewed_boat, world_patrol_room
 from sim.sea import RETURN_CLEAR_NM, Sea
 from sim.stations.navigation import NavigationStation
+from sim.theatre import HunterGroup
+from sim.undan import unnoticed
 
 SEEDS = range(1, 21)
 # (området, som minst mellan två av åtta båtar, i median över fröna). Nord-3 har åtta platser åt åtta båtar: ligger
@@ -156,3 +160,74 @@ def test_the_choice_of_a_place_does_not_touch_the_seas_own_chance():
     before = sea.world.rng.getstate(), theatre.rng.getstate()
     sea.wake(1, fresh=True)
     assert before == (sea.world.rng.getstate(), theatre.rng.getstate())
+
+
+def _patrol(sea: Sea, games: list[Game], x: float, y: float, quiet: bool = True) -> HunterGroup:
+    """En av beredskapens patrullbåtar i Clyde, på patrull i sin ruta."""
+    w, theatre = sea.world, games[0].scenario.theatre
+    v = Vessel(f"PD9{len(theatre.patrols)}", "patrol", ShipState(x=x, y=y, course=0.0, speed=10.0, max_speed=24), side="enemy")
+    ai = PatrolBoatAI(v, random.Random(1), area=w.size_nm, patrol_speed=10.0, box=(16.0, 4.0, 24.0, 10.0))
+    ai.quiet_patrol = quiet
+    w.contacts.append(v)
+    w.ais.append(ai)
+    theatre.patrols.append(HunterGroup([v], [ai], 10**9))
+    return theatre.patrols[-1]
+
+
+def test_the_enemy_is_never_within_the_limit_in_clyde_however_crowded_the_firth_is():
+    """Ett begagnat krigshav: tre patrullbåtar i sina rutor bland båtarna, och hela firthens mynning full av båtar. Avståndet till
+    fienden håller alltid (UT8), och de andra båtarna är ändå inte nära."""
+    assert FIRM == {"clyde"} and CLYDE.clear_firm and not any(a.clear_firm for k, a in AREAS.items() if k != "clyde")
+    short, near = [], []
+    for seed in range(1, 7):
+        sea, games = _room(CLYDE, seed)
+        r = random.Random(seed)
+        for x0, y0, x1, y1 in CLYDE.patrol.boxes[:2] + CLYDE.patrol.boxes[:1]:
+            _patrol(sea, games, r.uniform(x0, x1), r.uniform(y0, y1), quiet=False)
+        for n in range(8):
+            sea.wake(n, fresh=True)
+            s = games[n].boat.state
+            assert in_water(sea.world, s.x, s.y)
+            if (d := enemy_nm(sea.world, s.x, s.y)) < CLYDE.start_clear_nm:
+                short.append((seed, n, round(d, 1)))
+        near.append(_apart(sea.world.boats))
+    assert not short and min(near) >= 1.5, (short, [round(d, 1) for d in near])
+
+
+def _blocked(quiet: bool) -> tuple[Sea, list[Game], HunterGroup, list[Vessel]]:
+    """Fyra jagare och en patrullbåt som tillsammans täcker hela mynningen."""
+    sea, games = _room(CLYDE, 1)
+    ships = []
+    for i, (x, y) in enumerate(((19.5, 12.0), (11.0, 1.5), (23.5, 11.0), (17.0, 4.5))):
+        ships.append(Vessel(f"HG{i}", "destroyer", ShipState(x=x, y=y, course=0.0, speed=10.0, max_speed=32), side="enemy"))
+    sea.world.contacts += ships
+    return sea, games, _patrol(sea, games, 23.5, 3.5, quiet), ships
+
+
+def test_a_patrol_boat_nobody_can_notice_goes_home_when_no_place_is_left():
+    sea, games, patrol, ships = _blocked(quiet=True)
+    w, b = sea.world, games[1].boat
+    sea.wake(1, fresh=True)
+    assert patrol not in games[0].scenario.theatre.patrols and patrol.vessels[0] not in w.contacts
+    assert not any(ai.vessel is patrol.vessels[0] for ai in w.ais) and all(v in w.contacts for v in ships)
+    assert enemy_nm(w, b.state.x, b.state.y) >= CLYDE.start_clear_nm and in_water(w, b.state.x, b.state.y)
+
+
+@pytest.mark.parametrize("quiet,at,seen", [(True, (22.5, 7.0), True), (False, (12.0, 1.5), True), (True, (12.0, 1.5), False)])
+def test_a_patrol_boat_another_player_sees_or_hears_stays(quiet, at, seen):
+    """Inom synhåll, eller när dess pingar hörs, är den kvar; den som bara lyssnar långt bort kan gå hem."""
+    sea, games, patrol, _ = _blocked(quiet)
+    w = sea.world
+    sea.wake(0, fresh=True, stay=True)
+    games[0].boat.state.x, games[0].boat.state.y = at
+    v, ai = patrol.vessels[0], patrol.ais[0]
+    assert unnoticed(w, v, None if quiet else ai.PING_LEVEL) is not seen
+    sea.wake(1, fresh=True)
+    assert (v in w.contacts) is seen
+
+
+def test_a_patrol_boat_that_hunts_stays():
+    sea, games, patrol, _ = _blocked(quiet=True)
+    patrol.ais[0].start_hunt(20.0, 5.0, 50.0, 1.0, t=sea.world.time)
+    sea.wake(1, fresh=True)
+    assert patrol.vessels[0] in sea.world.contacts

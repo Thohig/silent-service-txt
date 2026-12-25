@@ -249,7 +249,7 @@ KNOWN = (
     ("tjatar", r"nav\.suggest\.record_wait|radio\.suggest\.report|plot\.suggest", "samma förslag tätt efter kaptenens nej"),
     ("samma_råd", r"nav\.suggest\.record_wait|plot\.suggest|radio\.suggest\.task_report", "samma råd om och om igen fast kaptenen sagt ja"),
     ("fara_utan_råd", r"sjunkbomb.*fart [0-5],", "bombad i smygfart eller stilla utan råd"),
-    ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "ingen prövad plats uppfyller båda kraven (`entry.place` tar den närmaste)"),
+    ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "inom kravet vid inträdet (Clyde: 5 nm, `entry.FIRM`), eller på väg förbi strax efter"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
 )
 _TYPE = re.compile(r"\b(?:nav|sonar|plot|off|radio|eng|torp|dc|trim|passage)\.[a-z_.]+")

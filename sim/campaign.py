@@ -95,6 +95,7 @@ from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
+from .undan import make_way
 from .uppdrag import FIRST, FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, RECORD, TaskingMixin, TaskReply
 from .weapons import Torpedo
 
@@ -1252,9 +1253,12 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         if world.epoch is not None:                         # inte mitt i en annan båts uppdrag heller (9.2)
             others = [*others, *self.busy_places(world, boat)]
         rest = (others, rng, entries_for(self.adef, leg), self.adef.apart_nm, self.adef.start_clear_nm)
-        got = place(world, st.x, st.y, st.course, *rest, world.mission.get("avoid", {}).pop(boat.id, None))
+        got = place(world, st.x, st.y, st.course, *rest, world.mission.get("avoid", {}).pop(boat.id, None),
+                    firm=self.adef.clear_firm)
         if is_staff(world, boat.id):                        # en medbåt i rutan bredvid en spelares, inte i andra änden av havet
-            got = beside(world, got, rest)
+            got = beside(world, got, rest, self.adef.clear_firm)
+        if self.adef.clear_firm:
+            got = make_way(self, world, got, rest)
         return None if got[:2] == (st.x, st.y) else got
 
     def boarded(self, world: World, boat) -> None:

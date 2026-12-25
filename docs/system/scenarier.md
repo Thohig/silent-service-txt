@@ -949,6 +949,12 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   - Nord-3 (20 nm): **5,5 nm**. Åtta platser med 6 nm emellan i söder och väster; resten av rutan är T-3:s och jaktubåtens.
   - Clyde: **4,5 nm**. Det djupa vattnet söder om bevakningen är 14 × 12 nm, och åtta punkter ryms där med högst 5 nm emellan.
     `start_clear_nm` är 5: hydrofonlinjens patrullbåtar är aldrig längre bort än så från hela mynningen.
+    Där **håller gränsen alltid** (`entry.FIRM`, 2026-12-25): i krig patrullerar beredskapens båtar samma vatten som inträdesplatserna, och
+    en plats inom 5 nm från fienden är sämre än varje annan, också en nära en annan båt (`place`, `firm`). Räcker inte försöken prövas hela
+    vattnet kring platserna i ett rutnät (`_sweep`), och där blir avståndet till de andra så stort det går. Finns ändå ingen plats går patrullbåten
+    i vägen hem i hamn, som när beredskapen sjunker (`undan.make_way`): bara en som varken söker eller har någon, längre bort än 6 nm och sikten från
+    varje spelare, och vars gång och pingar ingen spelare kan höra (`unnoticed`). Annars tas den plats som ligger längst från fienden. Regeln går
+    på havets nyckel, så ett hav som sparats före den har den också.
   - Från Clyde till Norska havet: åtta platser i två rader längs södra kanten, nästan 12 nm emellan. Till Karibien: nordost.
   Mätt, åtta båtar, 40 frön, närmaste paret i median (som minst), före ⇒ efter: Karibien 9,4 (5,6) ⇒ 14,8 (13,2), Norska
   havet 5,3 (2,0) ⇒ 15,1 (11,2), Clyde 1,4 (1,2) ⇒ 4,8 (4,6), Nord-3 1,8 (1,5) ⇒ 5,8 (3,4; med

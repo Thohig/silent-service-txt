@@ -30,6 +30,8 @@ MARGIN_SHARED_NM = 5.0              # … och med andra båtar i havet, så att 
 AVOID_NM = 30.0                     # så långt från platsen där kaptenens förra båt slutade (SF1, `server/nybat.py`)
 ROUNDS = 6                          # så många försök per inträdesplats, sedan runt dem
 TRIES = 150
+FIRM = frozenset({"clyde"})         # haven där avståndet till fienden alltid håller, också när båtarna ligger tätt (`place`, firm)
+SWEEP_NM = 0.5                      # … hittar försöken ingen bra plats prövas hela vattnet kring inträdesplatserna, så tätt
 
 
 @dataclass(frozen=True)
@@ -74,7 +76,8 @@ def neighbours(world: World, boat: OwnShip) -> list[OwnShip]:
 
 def place(world: World, x: float, y: float, course: float, others: list[OwnShip], rng: random.Random,
           entries: tuple[Entry, ...], apart_nm: float, clear_nm: float,
-          avoid: list[float] | None = None) -> tuple[float, float, float]:
+          avoid: list[float] | None = None, firm: bool = False,
+          skip: frozenset[str] = frozenset()) -> tuple[float, float, float]:
     """(x, y, kurs) där båten går in: där den står om det går bra, annars en slumpad inträdesplats (utan sådana var som
     helst i området) med `clear_nm` till närmaste fientliga fartyg och `apart_nm` till närmaste båt. Går det inte, den av de
     prövade platserna som är närmast att uppfylla båda, alltid i djupt vatten om något prövat är det.
@@ -82,8 +85,11 @@ def place(world: World, x: float, y: float, course: float, others: list[OwnShip]
     närmare än `RETURN_CLEAR_NM` (som när en båt kommer tillbaka ur vilan) om något prövat är längre bort, hur det än är med
     de andra kraven: annars började patrullen inom skotthåll innan sonar hört något.
     avoid: (x, y) där kaptenens förra båt slutade (SF1): minst `AVOID_NM` därifrån går före fienden och de andra båtarna, och
-    når havet inte så långt blir det den plats som ligger längst bort."""
-    enemies = [v.state for v in world.enemy_ships if v.kind != "submarine" and not v.sunk]
+    når havet inte så långt blir det den plats som ligger längst bort.
+    firm: `clear_nm` går före avståndet till de andra båtarna (`AreaDef.clear_firm`, Clyde): en plats närmare fienden än så
+    är sämre än varje plats som inte är det, och räcker inte försöken prövas hela vattnet kring inträdesplatserna.
+    skip: fartygen (id) som inte räknas (`undan.make_way`)."""
+    enemies = [v.state for v in world.enemy_ships if v.kind != "submarine" and not v.sunk and v.id not in skip]
     subs = [v.state for v in world.enemy_ships if v.kind == "submarine" and not v.sunk]
     n = world.size_nm
 
@@ -93,9 +99,11 @@ def place(world: World, x: float, y: float, course: float, others: list[OwnShip]
         sub = min((distance(x, y, s.x, s.y) for s in subs), default=math.inf)
         if sub < RETURN_CLEAR_NM:
             return sub / RETURN_CLEAR_NM - 1.0          # sämre än varje plats fri från jaktubåten
+        enemy = min((distance(x, y, s.x, s.y) for s in enemies), default=math.inf)
+        if firm and enemy < clear_nm:
+            return 1e-6 * enemy / clear_nm
         if avoid is not None and (off := distance(x, y, *avoid)) < AVOID_NM:
             return 0.001 * off / AVOID_NM               # sämre än varje plats långt nog bort, bättre ju längre
-        enemy = min((distance(x, y, s.x, s.y) for s in enemies), default=math.inf)
         apart = min((distance(x, y, b.state.x, b.state.y) for b in others), default=math.inf)
         return min(1.0, enemy / clear_nm, apart / apart_nm)
 
@@ -113,4 +121,23 @@ def place(world: World, x: float, y: float, course: float, others: list[OwnShip]
             x, y = rng.uniform(m, n - m), rng.uniform(m, n - m)
         if (s := score(x, y)) > best[0]:
             best = (s, x, y, course)
+    if firm and best[0] < 1.0:
+        for x, y, course in _sweep(entries, apart_nm / 2, n):
+            if (s := score(x, y)) > best[0]:
+                best = (s, x, y, course)
     return best[1:]
+
+
+def _sweep(entries: tuple[Entry, ...], spread: float, size_nm: float) -> list[tuple[float, float, float]]:
+    """Vattnet kring inträdesplatserna i ett rutnät (`SWEEP_NM`), med kursen från den närmaste."""
+    out, steps = [], range(math.ceil(1.0 / SWEEP_NM), math.floor((size_nm - 1.0) / SWEEP_NM) + 1)
+    for x, y in ((i * SWEEP_NM, j * SWEEP_NM) for i in steps for j in steps):
+        if any(max(abs(x - e.x), abs(y - e.y)) <= e.half_nm + spread for e in entries):
+            out.append((x, y, min(entries, key=lambda e: distance(x, y, e.x, e.y)).course))
+    return out
+
+
+def enemy_nm(world: World, x: float, y: float, skip: frozenset[str] = frozenset()) -> float:
+    """Till det närmaste fientliga fartyget (inte jaktubåtarna, som i `place`)."""
+    return min((distance(x, y, v.state.x, v.state.y) for v in world.enemy_ships
+                if v.kind != "submarine" and not v.sunk and v.id not in skip), default=math.inf)
