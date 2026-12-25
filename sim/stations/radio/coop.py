@@ -37,6 +37,9 @@ class CoopMixin:
         if self._coop is None or self.now % ASK_STEP_S:
             return
         _, mate, kind, until, t = self._coop
+        if kind == GOON and self.hq.recalled:       # vi ska hem eller till ett annat hav: frågan gäller inte längre
+            self._coop = None
+            return
         if self.now >= until:
             self._coop = None
             self.say("radio.company.late" if kind == GOON else "radio.coop.late", {"mate": mate})

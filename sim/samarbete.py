@@ -147,7 +147,8 @@ class CoopMixin:
         return False
 
     def _coop_lately(self, world: World, boat_id: str) -> bool:
-        return any(boat_id in p.boats and world.time - p.asked_at < EVERY_S for p in self.pairs)
+        return any(boat_id in p.boats and world.time - p.asked_at < EVERY_S for p in self.pairs) \
+            or any(boat_id in c.boats and world.time - (c.over_t or world.time) < EVERY_S for c in self.companies)      # nyss i ett par (BK2)
 
     def _coop_possible(self, world: World, kind: str, boat: OwnShip, a: Assignment, other: OwnShip, o: Assignment) -> bool:
         """Finns det något sådant nu? Inget läggs ut: det gör staben när båda sagt ja."""
@@ -367,12 +368,17 @@ class CoopMixin:
         from .kamrater import SOLVED
         from .uppdrag import TaskReply
         here = {b.id for b in world.boats}
+        both = self._company_in(p)
+        if both:                            # också den vars kamrat redan är klar med sin del kan gå bort
+            for b in p.boats:
+                p.away[b] = 0 if b in here else p.away.get(b, 0) + STEP_S
         for b in p.boats:
             mine, other = self._coop_task(p, b), p.mate(b)
             a = self.assignments[b]
             if mine is None or a.told_t is None or b in p.told_alone:
                 continue
-            p.away[other] = 0 if other in here else p.away.get(other, 0) + STEP_S
+            if not both:
+                p.away[other] = 0 if other in here else p.away.get(other, 0) + STEP_S
             done = self._coop_result(p, other)
             gone = self._coop_task(p, other) is None and done not in SOLVED or p.away[other] >= AWAY_S or not self._at_sea(world, other)
             if mine.kind == DECOY and (gone or done is not None):       # det finns ingen att avleda för

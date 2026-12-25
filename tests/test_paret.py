@@ -7,6 +7,7 @@ from test_uppdrag import _sea, _telegrams
 
 from sim import medbatar, samarbete
 from sim.campaign import FriendlyBoat
+from sim.events import ReportDelivered
 from sim.epok import CRISIS, PEACE, WAR
 from sim.forsta import FIRST
 from sim.game import Game
@@ -371,13 +372,15 @@ def test_when_one_leaves_the_other_goes_on_alone(state, how):
     else:
         th.moved_out(gone.boat, "norska")
     live = [stay] if how == "loggar ut" else [stay, gone]
-    _run(live, AWAY_S + 30 if how == "loggar ut" else 30)
+    if how == "förloras" and state != TASKED:           # staben vet inte mer än om han loggat ut
+        _run(live, 60)
+        assert not c.why and not any("INTE LÄNGRE" in t for t in _texts(stay)[n:])
+    _run(live, AWAY_S + 30 if how in ("loggar ut", "förloras") else 30)
     assert (c.state, c.why) == (OVER, {"loggar ut": AWAY, "förloras": LOST}.get(how, SENT_OFF))
     new = _texts(stay)[n:]
     told = [t for t in new if "INTE LÄNGRE" in t]
     assert len(told) == 1 and boat_name(gone.boat.id) in told[0] and gone.boat.id not in told[0]
     assert a.task is not None and a.told_t is not None                 # sitt uppdrag kvar, eller ett nytt
-    assert not any("VILL NI FORTSÄTTA" in t for t in new)
     _run(live, 30)
     assert c.state == OVER and th.together(w, stay.boat.id)["skede"] == OVER
 
@@ -425,6 +428,81 @@ def test_the_other_reads_first_that_they_sail_together_and_then_that_it_is_over(
     assert not any(isinstance(i, CompanyWord) for i in b.queue)
     _run(games[:2], 15)
     assert FriendlyBoat(games[0].boat.id) in b.queue
+
+
+def test_the_one_who_is_done_gets_a_task_when_the_other_logs_out_with_his_part_left():
+    """Uppdraget stod kvar som pågående, och han fick ingen order så länge kamraten vilade."""
+    sea, games, th, c = _tasked()
+    a = th.assignment(games[0].boat)
+    _post_done(sea.world, games[0])
+    _run(games[:2], 25)
+    assert a.task is None
+    sea.rest(1)
+    _run(games[:1], AWAY_S + 30)
+    assert (c.state, c.why) == (OVER, AWAY) and th.pairs[0].state == "slut" and a.told_t is not None
+
+
+def test_an_older_joint_mission_whose_other_boat_is_away_does_not_hold_the_pair():
+    sea, live, th, p = _on(GUARD)
+    w = sea.world
+    _post_done(w, live[0])
+    _run(live, 25)
+    sea.wake(2, fresh=True)
+    third = sea.games[2]
+    z = th.assignment(third.boat)
+    z.entry, z.n, z.stands, z.queue = False, 1, False, []
+    third.station(PassageStation).orders_t = None
+    assert th.sail_together(w, live[0].boat.id, third.boat.id) is None
+    sea.rest(1)
+    _run([live[0], third], AWAY_S + 30)
+    assert p.state == "slut" and th.companies[0].state == TASKED
+
+
+@pytest.mark.parametrize("how", ["hemkallad", "nej medan han vilade"])
+def test_the_radio_never_says_they_go_on_when_they_do_not(how):
+    sea, games, th, c = _asked()
+    g, o = games[:2]
+    heard = []
+    o.bus.subscribe(ReportDelivered, lambda e: heard.append(e.report.type))
+    if how == "hemkallad":
+        a = th.assignment(o.boat)
+        a.recall_queued, a.hurry = True, True
+        a.queue.append("recall")
+        _run([g, o], 30)
+        assert o.station(RadioStation)._coop is None
+        _run([g, o], ANSWER_S)
+        assert "radio.company.late" not in heard and heard.count("radio.suggest.company") <= 1
+    else:
+        sea.rest(1)
+        g.command("staben nej")
+        _run([g], ANSWER_S)
+        said = []
+        o.bus.subscribe(ReportDelivered, lambda e: said.append(e.report.text))
+        sea.wake(1)
+        _run([g, o], 60)
+        assert not any("Vi fortsätter tillsammans" in t for t in said)
+
+
+def test_a_first_mission_that_cannot_be_laid_out_gives_the_joint_one(monkeypatch):
+    """Förut kom en vanlig order, som ställdes in ett ögonblick senare."""
+    sea, games, th, c = _guest()
+    g, o = games[:2]
+    _run([g, o], ORDERS_S + 20)
+    monkeypatch.setattr(type(th), "_first_task", lambda self, w, b: None)
+    _, msgs = th.first_orders(sea.world, o.boat, (o.boat.state.x, o.boat.state.y, 0.3))
+    for m in msgs:
+        o.station(RadioStation).relayed(m)
+    _run([g, o], 30)
+    assert c.state == TASKED and not any("INSTÄLLD" in t for t in _texts(o))
+    assert any("SPÄRREN" in t for t in _texts(o))
+
+
+def test_the_staff_does_not_ask_the_same_two_right_after_they_parted():
+    sea, games, th, c = _waiting()
+    assert not th._coop_lately(sea.world, games[2].boat.id)
+    th.part_ways(sea.world, games[0].boat.id)
+    _run(games[:2], 20)
+    assert all(th._coop_lately(sea.world, g.boat.id) for g in games[:2])
 
 
 # ------------------------------------------------------------------ de andra

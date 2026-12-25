@@ -151,7 +151,7 @@ class CompanyMixin:
     def _company_ready(self, world: World, boat_id: str) -> bool:
         """Kan båten få det gemensamma uppdraget nu?"""
         a = self.assignments[boat_id]
-        if not any(b.id == boat_id for b in world.boats) or a.entry or a.asked is not None or self._leaves(a) or self._pair_of(boat_id) is not None:
+        if not any(b.id == boat_id for b in world.boats) or not self._at_sea(world, boat_id) or a.entry or a.asked is not None or self._leaves(a) or self._pair_of(boat_id) is not None:
             return False
         t = a.task
         if t is None or a.told_t is None:
@@ -200,7 +200,7 @@ class CompanyMixin:
     def _company_one(self, world: World, c: Company) -> None:
         here = {b.id for b in world.boats}
         for b in c.boats:
-            c.away[b] = 0 if b in here else c.away.get(b, 0) + STEP_S
+            c.away[b] = 0 if b in here and self._at_sea(world, b) else c.away.get(b, 0) + STEP_S
         if c.state == TASKED:
             self._company_parts(world, c)
         if (why := self._company_gone(world, c)) is not None:
@@ -221,6 +221,10 @@ class CompanyMixin:
             for b in [b for b in c.owed if b in here]:
                 self._company_fill(world, c, b)
 
+    def _company_in(self, p: Pair) -> bool:
+        """Rör det gemensamma uppdraget ett par: är det deras, eller står det i vägen för ett (en av dem har det med en annan)?"""
+        return any(p.n in c.missions or c.state != OVER and set(c.boats) & set(p.boats) for c in self.companies)
+
     def _mission(self, c: Company) -> Pair | None:
         """Parets senaste gemensamma uppdrag."""
         return self.pairs[c.missions[-1] - 1] if c.missions else None
@@ -233,10 +237,16 @@ class CompanyMixin:
         return len(self._solved_ones(world) & set(c.missions))
 
     def _company_gone(self, world: World, c: Company) -> str | None:
-        """Är någon av dem borta för gott? Är uppdraget i gång får en hemkallelse, som båten kanske inte hört, vänta tills dess del är slut."""
+        """Är någon av dem borta för gott? Är uppdraget i gång får en hemkallelse, som båten kanske inte hört, vänta tills dess del är slut.
+        Är en förlorad ser det ut som när en kapten loggat ut: staben säger inget förrän efter `AWAY_S`, om inte uppdragets telegram redan sagt det."""
         for b in c.boats:
             if not self._at_sea(world, b):
-                return LOST if world.boat_outcomes.get(b, {}).get("outcome") in (None, "lost") else SENT_OFF
+                if world.boat_outcomes.get(b, {}).get("outcome") not in (None, "lost"):
+                    return SENT_OFF
+                known = c.missions and c.state != WAITING and c.mate(b) in self._mission(c).told_alone
+                if known or c.away[b] >= AWAY_S:
+                    return LOST
+                continue
             if c.away[b] >= AWAY_S:
                 return AWAY
             if self._leaves(self.assignments[b]) and (c.state != TASKED or self._coop_task(self._mission(c), b) is None):
@@ -354,7 +364,7 @@ class CompanyMixin:
             if not self._at_sea(world, boat.id) or self._leaves(a):
                 continue
             if unheard:                                 # han fick aldrig veta det: staben säger var kamraten är som till andra
-                a.boats_told.remove(c.mate(boat.id))
+                a.boats_told = [b for b in a.boats_told if b != c.mate(boat.id)]
             elif p is None or boat.id not in p.told_alone or p.state == "slut":
                 a.queue.append(CompanyWord(c.n, "slut"))
             if a.task is None and not a.entry and boat in world.boats and self._pair_of(boat.id) is None \
@@ -402,7 +412,7 @@ class CompanyMixin:
             out += f" UPPGIFT {a.n} GÄLLER FÖRST."
         if (at := self._due_in(world, mate_id)) is not None:
             out += f" {mate} GÖR SIG KLAR, SENAST KL {self._clock(at)}."
-        elif not self._company_ready(world, mate_id):
+        elif not self._company_ready(world, mate_id) and self._at_sea(world, mate_id) and any(b.id == mate_id for b in world.boats):
             out += f" {mate} HAR EN EGEN UPPGIFT FÖRST."
         return out + " ORDERN KOMMER NÄR NI BÅDA ÄR KLARA."
 
