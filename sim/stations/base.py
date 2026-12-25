@@ -170,6 +170,13 @@ class Station:
         self.say(type, data or {}, alarm=True)
         return True
 
+    def would_ask(self, key: str) -> bool:
+        """Skulle `confirm_once` stoppa ordern nu? Frågar inget och minns inget."""
+        if self.game.accepting or self.game.warmup_running:
+            return False
+        t = (getattr(self, "_confirm_asked", None) or {}).get(key)
+        return t is None or self.now - t > CONFIRM_S
+
     def concerns(self) -> list[Concern]:
         """Det som gäller nu och som andras råd får vänta på, eller som är skäl att ändra ett råd
         (`sim/advice.py`): jakten, radarn, torpeden, läckan. Ur stationens kunskap och eget läge."""
@@ -305,6 +312,11 @@ class Station:
     def patrol_end(self) -> int | None:
         """Tidsgränsen i simtid (står i ordern): båtens, räknat från dess inträde i ett område (`World.boat_patrol_end`)."""
         return self.game.world.boat_patrol_end(self.own.id)
+
+    @property
+    def in_world(self) -> bool:
+        """Är vi i ett av världens hav på servern (`World.epoch`), inte i ett scenario? Det säger ordern."""
+        return self.game.world.epoch is not None
 
     @property
     def on_world_patrol(self) -> bool:

@@ -304,7 +304,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   timmar (`LATE`); eller målet går ifrån oss (då bäringen, som förut). Ligger mötet utanför området eller efter patrulltiden (`within`, `edge`) ger
   han kursen som för oss närmast innan dess och säger det ("inom kvadrat 7", "innan patrullen är slut"); kanten är där han ändå ber oss vända
   (`EDGE_NM`), och gäller inte hemkallade eller på väg till nästa hav. `course` är kursen vi styr och `bearing` var målet är. Farten är den beordrade, eller den som står efter på samma rad
-  (`Game.rest_of_line`, "kurs mot konvoj 1, turbin, fart 8"); ligger vi stilla räknar han på 5 knop (`STILL_KN`) och säger det. Ändrar kaptenen
+  (`Game.rest_of_line`, "kurs mot konvoj 1, turbin, fart 8"), prövad mot maskineriet raden byter till (`_engine_after`, `_speed_taken`, samma som bottenbeskedet); ligger vi stilla räknar han på 5 knop (`STILL_KN`) och säger det. Ändrar kaptenen
   farten medan vi håller kursen räknar navigatören om den (`_meet_again`) och säger den nya (`nav.steer.speed`) om den flyttat minst
   `MEET_TOLD_DEG` (3°) eller svaret blivit ett annat, annars händer inget. Finns inget möte i den nya farten säger han det och vi håller kursen (`held`). Aldrig när vi
   är framme (`THERE_NM`, 1 nm) eller mötet har varit: då lyssnar kaptenen i låg fart. Aldrig efter en annan kursorder, under jakt eller torpedlarm, eller

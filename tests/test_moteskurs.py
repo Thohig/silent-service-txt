@@ -152,6 +152,23 @@ def test_a_speed_we_cannot_make_does_not_count(g):
     assert _steer(g, "smygmotor, kurs mot styrkan, fart 8").data["speed"] == 5.0        # smygmotorn: farten nekas
 
 
+@pytest.mark.parametrize("line, health, speed", [
+    ("stäng reaktorn, fart 12", 1.0, 5.0),              # reaktorn av: smygmotorn, och farten nekas
+    ("stäng reaktorn, turbin, fart 12", 1.0, 5.0),      # turbinen nekas utan reaktorn
+    ("fart 12, stäng reaktorn", 1.0, 5.0),              # farten går, och sjunker sedan till smygmotorns
+    ("smygmotor, fart 4", 0.5, 2.5),                    # skadad framdrivning: smygmotorn orkar inte 4
+    ("back 20", 1.0, 5.0),                              # en back vi inte orkar nekas också
+    ("turbin, fart 12", 1.0, 12.0)])
+def test_the_speed_is_tried_on_the_engine_the_line_leaves_us_with(g, line, health, speed):
+    """Mötet räknades i 12 knop när raden stängde reaktorn, och farten nekades sedan."""
+    g.boat.sys.propulsion = "turbine"
+    g.boat.sys.health["propulsion"] = health
+    _target(g, 6, 0, (0.0, 6.0))
+    r = _steer(g, "kurs mot styrkan, " + line)
+    assert r.data["speed"] == speed and "still" not in r.data
+    assert g.boat.state.ordered_speed == speed          # det navigatören räknade i är det vi går i
+
+
 def test_a_fixed_place_is_as_before(g):
     _target(g, 6.0, 6.0, None, "Posten")
     r = _steer(g, "kurs mot posten")

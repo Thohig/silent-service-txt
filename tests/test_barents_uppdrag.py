@@ -14,6 +14,7 @@ from sim.game import Game
 from sim.geo import distance
 from sim.icemap import IceSoundingObs, Opening
 from sim.isuppdrag import ICE_SEEN_NM, ICE_TOLD_NM, ICE, ICE_AHEAD_S, ICE_GRACE_S, ICE_MAX_S, ICE_NM, ICE_SIGMA_NM, ICE_THIN_M, ICE_WIDE_NM
+from sim.knowledge import Waypoint
 from sim.phrases import render
 from sim.reports import Report
 from sim.scenario import build_scenario
@@ -659,6 +660,7 @@ def test_the_course_to_a_post_from_the_ice_goes_down_first():
     wp.x, wp.y = nav.est_x + 15.0, nav.est_y
     seen = _reports(g)
     _run(games, sea, 11)
+    g.lately = ()                       # råden medan läget ställdes upp är inte nyss givna
     nav._suggest_task_course(k.task_place, cooldown=0)
     _run(games, sea, 20)
     orders = [r.data.get("order") for r in seen if r.type.startswith("nav.suggest.task")]
@@ -693,6 +695,7 @@ def test_a_course_from_a_standstill_under_the_ice_always_has_a_speed(away):
     wp = k.waypoints[k.task_place]
     wp.x, wp.y = nav.est_x + away, nav.est_y
     _run(games, sea, 11)
+    g.lately = ()                       # råden medan läget ställdes upp är inte nyss givna
     seen = _reports(g)
     nav._suggest_task_course(k.task_place, cooldown=0)
     _run(games, sea, 20)
@@ -1050,3 +1053,27 @@ def test_saved_in_the_middle_it_goes_on_the_same():
     _run(copy.sea.games, copy.sea, 1200)
     assert [r.text for r in a] == [r.text for r in b]
     assert (g.boat.state.x, g.boat.state.y) == (copy.boat.state.x, copy.boat.state.y)
+
+
+@pytest.mark.parametrize("ordered,asks", [(100.0, False), (60.0, False), (40.0, True)])
+def test_on_the_way_down_the_way_to_the_post_waits_without_a_new_depth(ordered, asks):
+    """Radion bad om djup 100, kaptenen sade ja, och på 43 meter bad navigatören om djup 60 (nord3 fred sänder frö 101)."""
+    sea, games, th = _two()
+    g = games[0]
+    nav = _surface(g, sea.world, 10.0, 10.0)
+    s = g.boat.state
+    s.depth, s.ordered_depth = 43.0, ordered
+    _run(games, sea, 3)
+    s.depth = 43.0
+    g.queue.drop(lambda r: True)
+    g.suggestion, nav._task_dive, nav.fix_sigma = None, None, 0.1
+    g.knowledge.order_tasks, g.knowledge.task_place = frozenset({"bevakning"}), "posten 2"
+    g.knowledge.waypoints["posten 2"] = Waypoint("posten 2", 16.0, 10.0, 0.3, g.now)
+    assert nav.ice_first()
+    asked = []
+    nav.suggest = lambda key, type, data, **kw: asked.append(kw["order"]) or True
+    nav._suggest_task_course("posten 2", 0)
+    assert asked == ["djup 60"] * asks and nav._task_dive == "posten 2" and nav.waits is None
+    s.depth = 60.0
+    nav._task_dive_watch()
+    assert asked[-1].startswith("kurs mot posten 2")        # kursen och farten när vi är under kölarna

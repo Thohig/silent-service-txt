@@ -171,7 +171,8 @@ isen (`ice.py`), vädret (`weather.py`) och himlen (`sky.py`). Ett hav beskrivs 
   Ligga på botten (`botten`, `OwnSystems.settle`/`on_bottom`): saktar till 1 kn, går ned först
   under 1,5 kn, sätter sig vid kontakt; World flyttar oss inte. Vi lättar med `fart` > 0, `djup` eller back,
   och när ett styruppdrag (följ, väntläget, vaken, stationen) beordrar fart (`_order_ahead`). En kurs lättar inte: kvittensen
-  säger att vi blir kvar på botten tills vi får fart eller ett nytt djup, om inget på samma rad ger det (`_lying`). Nedläggningen beordrar ett djup
+  säger att vi blir kvar på botten tills vi får fart eller ett nytt djup, om inget på samma rad ger det (`_lying`, `_line_lifts`: farten prövas
+  mot maskineriet raden byter till, och nödblåsningen räknas när den verkligen går). Nedläggningen beordrar ett djup
   60 m under kortets botten (`SETTLE_EXTRA_M`); den som lättar eller avbryter den utan ett eget djup får därför ett säkert
   (`_lift`, `_depth_off_bottom`): djupet vi är på, men 30 m över den botten vi känner till, och har vi legat på den räknat från
   vår egen djupmätare. Navigatören säger det ("Vi avbryter vägen ned till botten och går på 90 meter", `nav.settle.aborted`;

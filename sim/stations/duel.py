@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 
+from ..acoustics import cavitation_speed
 from ..advice import HOLD_S, Level
 from .. import phrases
 from .. import russian as R
@@ -117,6 +118,8 @@ class DuelMixin:
                                                                        "exercise": exercise}, order=f"kurs {c:03d}", cooldown=CHASE_EVERY_S,
                                    level=Level.MISSION, follows=PLAN)
             return
+        if self.in_world and any(f.mark.startswith("off.suggest.duel_chase") and now - f.t < HOLD_S for f in self.game.followed):
+            return                          # kaptenen gick nyss mot den vi tappade: inte nästa sökben två minuter senare
         r = distance(ex, ey, wp.x, wp.y)
         if r > SEARCH_NM:
             self._duel_go(k.task_place, r, bearing_to(ex, ey, wp.x, wp.y), exercise)
@@ -142,15 +145,19 @@ class DuelMixin:
         """Navigatören föreslår vägen när ordern kommer, men tiger så länge plottet har ett hot, och i det här havet har det nästan
         jämt ett: utan det här kom ja-boten aldrig fram."""
         s = self.own.state
-        fast = r > TRANSIT_NM and s.ordered_speed < TRANSIT_KN - 1
+        kn = TRANSIT_KN
+        if self.in_world:           # åtta knop på femtio meter kaviterar: maskin bad om sex, och rådet kom igen fyra gånger på en halvtimme
+            kn = max(SEARCH_KN, min(kn, int(cavitation_speed(min(s.depth, s.ordered_depth)))))
+        crept = self.in_world and any(f.mark == "eng.suggest.creep" and self.now - f.t < HOLD_S for f in self.game.followed)
+        fast = r > TRANSIT_NM and s.ordered_speed < kn - 1 and not crept        # maskin bad nyss om smygmotorn: kursen, inte turbinen
         if abs(angle_diff(course, s.ordered_course)) <= OFF_DEG and not fast:
             self._heeded("duel_go")
             return
         if self.now - self.game.knowledge.order_tasks_t < GO_EVERY_S:
             return
         self._suggest_task("duel_go", "off.suggest.duel_go",
-                     {"range": r, "course": course, "speed": TRANSIT_KN if fast else None, "exercise": exercise},
-                     order=f"kurs mot {name}" + (f", turbin, fart {TRANSIT_KN}" if fast else ""), cooldown=GO_EVERY_S,
+                     {"range": r, "course": course, "speed": kn if fast else None, "exercise": exercise},
+                     order=f"kurs mot {name}" + (f", turbin, fart {kn}" if fast else ""), cooldown=GO_EVERY_S,
                      level=Level.MISSION, follows=PLAN)
 
     def _duel_point(self, wp, exercise: bool) -> tuple[float, float]:

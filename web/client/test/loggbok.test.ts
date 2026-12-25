@@ -11,6 +11,7 @@ import { Spel } from "../src/spel";
 import { Spelskarm } from "../src/skarm";
 import { Tal } from "../src/tal";
 import { klocka } from "../src/format";
+import { sattOrdbok } from "../src/sprak";
 import { sattFarger } from "../src/tema";
 import { Fjarrskrivare } from "../src/vyer/fjarrskrivare";
 import { Logg } from "../src/vyer/logg";
@@ -90,6 +91,28 @@ describe("telegrammen efter en omladdad sida (SM1)", () => {
     expect(remsor(skarm).length).toBe(4);
     expect(remsor(skarm).at(-1)).toContain("Här är Moskva.");
     expect(skarm.el.querySelector(".logg")!.textContent!.split("De senaste telegrammen").length).toBe(2);
+  });
+
+  it("visar dagen på det som inte är från i dag, i spelets dag och på spelarens språk", () => {
+    // två dygn och en timme in i patrullen, som började den 21: midnatten är båtens, inte 24 timmar bakåt
+    const rad = (order_day: number | null, engelska = false) => {
+      const { f, skarm, spel, sand } = omladdad(), start = spel.hello!.start_clock, natt = (n: number) => n * 86400 - start;
+      const p = JSON.parse(f.pushes[0]!) as { push: { s: { now: number }; views: { status: { f: { order_day: number | null } } } } };
+      p.push.s.now = natt(2) + 3600;
+      p.push.views.status.f.order_day = order_day;
+      if (engelska) sattOrdbok({ tr: (s: string) => s.replace("telegram från staben", "telegram from the staff").replace("oktober", "October"), kan: () => true } as never);
+      try {
+        sand(med(JSON.stringify(p), [natt(1) - 60, natt(2) - 60, natt(2) + 60].map((t, i) => ({ t, kind: "telegram", number: i + 1, text: `T ${i}` }))));
+      } finally { sattOrdbok(null); }
+      return [...skarm.el.querySelectorAll(".logg .telegramremsa.telegram .remsfalt")].map((e) => ren(e.textContent!));
+    };
+    const r = rad(21);
+    expect(r.map((t) => /, (\d+ \w+)$/.exec(t)?.[1])).toEqual(["21 oktober", "22 oktober", undefined]);
+    expect(r[0]).toContain("23:59");
+    expect(r[2]).toContain("00:01");
+    expect(/, (\d+ \w+)$/.exec(rad(31)[1]!)?.[1]).toBe("1 november");
+    expect(rad(21, true)[1]).toContain("telegram from the staff, 22 October");
+    expect(rad(null).join()).not.toContain("oktober");                 // en order utan datum
   });
 
   it("en äldre server skickar inga: loggen är som förut", () => {

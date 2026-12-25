@@ -5,6 +5,7 @@ import json
 import time
 from pathlib import Path
 
+import pytest
 from test_omplacering import Sea
 from test_mot_sabotage import _Ws
 
@@ -274,3 +275,25 @@ def test_the_client_does_not_come_back_by_itself_after_twenty_minutes_or_an_hour
         assert json.loads(ws.sent[0]) == {"error": text, "kod": "overksam"} and c in srv._area_closed
         assert text.startswith("ingen order och ingen tangent")
     assert '"ingen order och ingen tangent"' in slut and '"overksam"' in (ROOT / "web/client/src/besked.ts").read_text()
+
+
+@pytest.mark.parametrize("quiet", [IDLE_SCALE_S + 60, IDLE_LEAVE_S + 300])
+def test_the_alarm_holds_the_sea_when_the_phone_had_already_slowed_it(tmp_path, quiet):
+    """Telefonen hade satt tiden till 1 och han svarade inte. När högtalaren sedan ropade fanns inget att sänka, larmet räknades inte,
+    och den andres tid 10 gällde medan båten var i fara."""
+    a, _ = _area(tmp_path, 2)
+    s, other = _cabin(a, 0), a.conns[1]
+    for g in a.room.games[:2]:
+        g.time_scale = 10
+    a.frame(0.05)
+    xo = a.room.games[s.n].station(FirstOfficer)
+    xo._wake("question", {"kind": "big", "designation": "S-1"})
+    a.frame(0.1)
+    assert a.room.scale() == 1
+    _still(s, quiet)
+    other.order_real = other.touch_real = a.room.real_s
+    a.frame(0.15)
+    assert a.room.scale() == 10
+    xo._wake("danger", {"kind": "hunted"})
+    a.frame(0.2)
+    assert not s.in_cabin and a.room.games[s.n].time_scale == 1 and a.room.scale() == 1

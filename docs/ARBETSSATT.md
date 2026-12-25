@@ -82,3 +82,25 @@ Actions gör och vad skripten lovar.
   efter en ändring av råden, uppdragen eller haven (`matning_ci.py haven`, ~3 min i Actions); `provkorare.yml` kör den på pull
   requests som rör `sim/` och fullt varje natt. Ett rättat fynd: stryk raden i `skytt.KNOWN`. `uppdrag=<slag>` jämför förlusterna med
   uppdraget och utan, `mot=<commit>` spelar en äldre commit med dagens regler.
+- **Övergångarna mitt i ett uppdrag** (ST7, `overgangar.py`): `skytt.py haven övergång=alla uppdrag=<slag>` låter kaptenen gå till hytten, logga ut
+  eller låta båten vila, eller sparar och läser in havet, när uppdraget just kommit, när ett råd väntar på svar, vid platsen och när staben ska svara.
+  Kör det efter en ändring av vilan, inloggningen, sparandet, starpoms överlämning eller ett uppdrag. **Ett nytt slag av uppdrag skrivs in i
+  `overgangar.UPPDRAG`**; `tests/test_overgangar.py` faller annars. Natten kör alla övergångar i alla skeden, med dagens nummer på året
+  som frö. Ett uppdrag där ingen övergång gick att pröva är rött, och likaså om havets klocka stannar (`havet_står`).
+- **Före en utläggning** (ST6, `jamforelse.py`): kandidaten jämförs med den utlagda versionen på samma spel, för hand än så länge och aldrig
+  samtidigt med slutprovet. Rött (felkod 1) är bara det kandidaten gör värre: ett slags larm som inte fanns, en ny fara utan råd, eller
+  tydligt fler, fler förlorade båtar, spel som slutar i förtid och övergångar som inte längre prövas. De kända fynden och det som ryms i den vanliga variationen skrivs ut men stoppar inget. `pages.yml` väntar inte på den.
+
+  ```bash
+  PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven läge=snabbt frön=1-4 ut=ut/ny.json
+  ```
+
+  ```bash
+  PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven läge=snabbt frön=1-4 mot=origin/main ut=ut/ute.json
+  ```
+
+  ```bash
+  uv run python kalibrering/skytt.py haven ihop ut/ny.json ute=ut/ute.json
+  ```
+
+  I Actions är det två körningar av `matning_ci.py haven` med samma argument, den ena med `mot=origin/main`; `ihop` tar rapporternas `alla.json`.

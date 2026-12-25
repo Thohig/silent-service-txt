@@ -65,6 +65,10 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   ett upplägg, "följ", "bevakning"), aldrig samma mål åt två; ordern vid inträdet, `begär uppdrag` och takten (`_pace`: trafik mot
   den som inget hör). Mät med `varld.py takt`. Vilar båten står fristen still för uppdrag som bara gäller henne, annars är målet borta när
   hon väcks (`sim/vilan.py`, `PAUSED`): ett nytt slag av uppdrag väljer sida där.
+- **Kön efter vilan** (`Sea._drop_stale`, `STALE_WORDS` i `sim/sea.py`): det som låg i rapportkön mer än en minut när båten väcks sägs inte, om det är ett råd, ett
+  kvitto eller något om världen utanför (allt från sonar, plottet, bryggan, periskopet och radarvarnaren). Kvar är det som är sant också efteråt: telegrammen, det som sägs en gång och
+  båtens eget ("tub 7 laddad"), för båten stod still i tiden. Rådet läggs tillbaka (`Game._put_back`). Sägs något av det bara en
+  gång och är sant också efteråt: lägg typen i `STILL_TRUE`. `kalibrering/overgangar.py` larmar annars (`gammal_rad`; dess `ONCE` är undantagen).
   Posten (`bevakning`) och avledningen är klara när besättningen säger det (radions `_note_post`, `mission["posts_done"]`, `uppdrag.post_done`): staben räknar
   aldrig på båtens sanna läge där, för då var de oense i upp till 20 minuter.
   Karibiens egna (9.3): `frakt`, `linjen`, `jagad`; ombord `stations/freighter.py`, mät med `kalibrering/karibiens_uppdrag.py`.

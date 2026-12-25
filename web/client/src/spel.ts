@@ -4,6 +4,7 @@ import type {
   ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, Telegram, TimeScaleChanged, WorldMapView,
 } from "./kontrakt";
 import { type Besked, lasBesked } from "./besked";
+import { datum } from "./format";
 import type { Kortfil } from "./kortfil";
 import { ChartTable, type ChartPacket, ProfileTable, type ProfilePacket, SonarTable, type SonarPacket } from "./tabeller";
 import { decode, type Json } from "./wire";
@@ -191,5 +192,11 @@ export class Spel {
   /** Klockan nu, sekunder efter midnatt (hälsningens start och rummets tid). */
   get klocka(): number {
     return (this.hello?.start_clock ?? 0) + (this.lage?.now ?? 0);
+  }
+
+  /** Datumet vid speltiden t i båtens tid (sim/broadcasts.py day_now), eller tomt när det är i dag eller ordern inte har något datum. */
+  annanDag(t: number): string {
+    const dygn = (s: number) => Math.floor(s / 86400), da = dygn((this.hello?.start_clock ?? 0) + t), forsta = this.vyer.status?.order_day;
+    return da === dygn(this.klocka) || !forsta ? "" : datum(forsta + da);
   }
 }

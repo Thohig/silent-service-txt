@@ -230,7 +230,8 @@ class ExitMixin:
         if dist > EXIT_TRANSIT_NM and self.ship.ordered_speed < min(kn, EXIT_TRANSIT_KN - 1) and \
                 not k.threat_held() and not k.hunted(self.now):
             return f"kurs {fmt_course(c)}, turbin, fart {kn}", kn
-        if self.ship.ordered_speed < EXIT_QUIET_KN:
+        quiet = max(1, min(EXIT_QUIET_KN, int(self.own.max_speed()))) if self.in_world else EXIT_QUIET_KN       # skadad: så fort hon går
+        if self.ship.ordered_speed < quiet:
             # stilla (på botten, stoppade): hot i plottet, så tyst fart ut i stället för marschfart
-            return f"kurs {fmt_course(c)}, fart {EXIT_QUIET_KN}", EXIT_QUIET_KN
+            return f"kurs {fmt_course(c)}, fart {quiet}", quiet
         return f"kurs {fmt_course(c)}", None
