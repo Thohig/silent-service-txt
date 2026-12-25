@@ -85,6 +85,14 @@ export function sandning(nummer: number): [string, string, number] {
   return R.sandningar[Math.min(nummer, R.sandningar.length - 1)] as [string, string, number];
 }
 
+/** Musiken mellan nyheterna (SU1): numret på sändningen den följer, från att den får börja tills den får dröja på nätet. */
+export function musikVid(t: number): Radio | null {
+  const k = Math.floor((t - R.forsta_s) / R.var_s);
+  if (t < R.forsta_s || !R.musik.efter.includes(k)) return null;
+  const sedan = t - R.forsta_s - k * R.var_s - (sandning(k)[2] as number) - R.musik.paus_s;
+  return sedan >= 0 && sedan < R.musik.start_s ? { nummer: k, sedan } : null;
+}
+
 /** En stil som rich skriver den, som CSS: "bold #e03a26", "italic #8a7a5c", "bold #f4e6c4 on #b8281c", "dim". */
 export function stilCss(stil: string): string {
   const ut: string[] = [];

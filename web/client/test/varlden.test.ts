@@ -168,6 +168,17 @@ describe("världen i menyn", () => {
     return { m, ga };
   };
 
+  it("kriget säger till ljudet, så att musiken i radion bryts (SU1)", () => {
+    const R = MENY.radio, t = R.forsta_s + (R.sandningar[0]![2] as number) + R.musik.paus_s + 0.1;
+    const ruta = vi.fn();
+    const m = new Startmeny({ adress: null, sparad: null, fel: null, val() {}, glom() {}, ljud: { ruta } as never });
+    for (const [skede, musik, krig] of [["kris", 0, false], ["krig", null, true]] as const) {
+      m.lage = { varlden: { nummer: 5, datum: "24 oktober", lage: skede, slut_nara: false } } as unknown as Omradena;
+      m.rita(t);
+      expect(ruta.mock.lastCall!.slice(1), skede).toEqual([null, musik, krig]);
+    }
+  });
+
   it("är det enda som går att spela i den vanliga menyn, utan haven (UT9)", () => {
     const { m } = meny(S, Promise.resolve(lage()), 3);
     const ids = [...m.el.querySelectorAll<HTMLElement>("[data-id]")].map((n) => n.dataset["id"]);

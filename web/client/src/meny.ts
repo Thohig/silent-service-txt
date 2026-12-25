@@ -16,7 +16,7 @@ import type { Menyljud } from "./ljud/menyljud";
 import { bild, type Ruta } from "./menybild";
 import { batRad, omplaceradText, type Senast, stangtText, VARLDEN_SLUT } from "./minbat";
 import type { Omplacerad } from "./spel";
-import { hunna, MENY, meddelande, radioVid, remsaVid, sandning, stilCss, VARLDSNIVA } from "./menytext";
+import { hunna, MENY, meddelande, musikVid, radioVid, remsaVid, sandning, stilCss, VARLDSNIVA } from "./menytext";
 import { type Klientsprak, ra, T } from "./sprak";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
@@ -778,9 +778,11 @@ export class Startmeny {
     const v = this.lage?.varlden;                // världens datum och läge när servern svarar (V2), annars hela kalendern
     const remsa = remsaVid(t, v ? hunna(v.datum, v.lage) : undefined);
     const radio = radioVid(t);
+    const krig = v?.lage === "krig";
+    const musik = krig ? null : musikVid(t);     // aldrig när världen är i krig
     const lit = Math.floor(t / MENY.blink_s) % 2 === 0;
     if (t >= this.nastaFraga && this.lage !== undefined) this.fraga(t);
-    this.o.ljud?.ruta(remsa.skriver && !remsa.tom, radio?.nummer ?? null);
+    this.o.ljud?.ruta(remsa.skriver && !remsa.tom, radio?.nummer ?? null, musik?.nummer ?? null, krig);
     const m = meddelande(remsa);
     const B = MENY.beredskap;
     const niva = v && !v.dold ? VARLDSNIVA[v.lage] ?? m.niva : m.niva;       // dolt: meddelandets egen, som när servern är nere
@@ -789,12 +791,12 @@ export class Startmeny {
       el("span", `niva niva${niva}${blink && !lit ? " slackt" : ""}`, ` ${ru} `),
       el("span", "oversatt", `  ${B.sv}: ${sv} `));
 
-    if (radio) {
-      const [, svText] = sandning(radio.nummer);
+    if (radio || musik) {
       const R = MENY.radio;
+      const svText = radio ? sandning(radio.nummer)[1] : R.musik.text;
       this.remsa.className = "remsa radio";
       this.remsa.replaceChildren(el("span", "skylt", ` ${R.skylt} `), el("span", "avsandare", ` ${R.avsandare} `),
-        radio.sedan < R.ratt_s ? el("span", "ratten", R.ratten) : el("span", "text", svText));
+        radio && radio.sedan < R.ratt_s ? el("span", "ratten", R.ratten) : el("span", "text", svText));
     } else {
       const F = MENY.fjarrskrivare;
       this.remsa.className = `remsa niva${m.niva}`;

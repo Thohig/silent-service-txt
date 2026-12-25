@@ -196,7 +196,18 @@
     "b25d8aa7cafb",
     "a66f6e02ff07",
     "d509aa0e6df3"
-   ]
+   ],
+   "musik": {
+    "fil": "suliko",
+    "text": "Musik: Suliko",
+    "efter": [
+     0,
+     2,
+     4
+    ],
+    "paus_s": 2.0,
+    "start_s": 5.5
+   }
   },
   "avdelningar": [
    [
@@ -1947,6 +1958,7 @@
     "Ur högtalaren: »",
     "«"
    ],
+   "musik": "suliko",
    "inslag": [
     [
      "Här är Moskva. Lantbrukarna avslutar skörden.",

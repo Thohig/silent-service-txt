@@ -329,12 +329,12 @@ def synth_tuning() -> np.ndarray:
     return _norm((0.35 * whistle + hiss) * _env(n, 0.05, 0.4), 0.7)
 
 
-def radio_voice(x: np.ndarray, seed: int = 0) -> np.ndarray:
-    """Rösten genom en kortvågsmottagare: smalt band, lätt överstyrd, fading och knaster."""
+def radio_voice(x: np.ndarray, seed: int = 0, drive: float = 2.0) -> np.ndarray:
+    """Rösten genom en kortvågsmottagare: smalt band, lätt överstyrd (drive, mindre för musik), fading och knaster."""
     pad = np.zeros(int(RATE * 0.3))
     y = np.concatenate([pad, x.astype(np.float64), pad])
     y = _spectral(_norm(y), _band(350, 2800))
-    y = np.tanh(2.0 * _norm(y))
+    y = np.tanh(drive * _norm(y))
     t = np.arange(len(y)) / RATE
     fading = 0.75 + 0.25 * np.sin(2 * np.pi * 0.35 * t + seed)
     hiss = 0.04 * _rng(124 + seed).standard_normal(len(y))

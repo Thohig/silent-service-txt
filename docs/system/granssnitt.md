@@ -128,6 +128,10 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   *Bandet med Kennedys tal* (KT1; `data.clip` i rapporten, `radio/kennedy`): hans egen röst, i verklig tid hur fort havet än går. Det hörs på talnivåerna `allt`,
   `viktigt` och `lugnt` när radiomannen lägger på det, på `larm` bara när kaptenen begär bandet och aldrig på `av`. Medan det går läses bara larm, förslag
   och svaret på nästa order upp. Larm, jakt, `tal av` och ljudet av stannar det; det börjar inte om av sig självt. Är filen inte hämtad börjar det när den kommit, inom 20 s; föll hämtningen görs den om nästa gång.
+  *Suliko* (SU1, `web/suliko.py`, `radio/suliko`, hämtas när den ska spelas): i menyn efter första, tredje och femte sändningen (`musikVid`, `Menyljud.spelaMusik`; remsan
+  visar "Musik: Suliko" i 10 s, menyns egen musik, fjärrskrivaren och kortvågsbruset tiger), aldrig när världen är i krig, och kommer kriget medan den går bryts den. I radiohytten på raden `radio.music` (`Moskva`): en gång per
+  inslag, till slut och utan brus också när havet går fort (`musikenGar`; medan den hämtas, när den bryts och när den är slut hörs bruset); larm, jakt, sambandet, Kennedys band och att kaptenen går tystar den. Bryts den börjar
+  varken musiken om eller nyheten tala i samma inslag. Föll hämtningen görs den om vid nästa tillfälle. Verkstaden har den inte.
 - **Ljudet i webbklienten** (`web/client/src/ljud/`, M6.2): samma ljud förrenderade (`web/ljud.py`, MP3 i
   `ljud/` bredvid sidan) och samma regler i TypeScript: `mal.ts` (`ambient_targets`, provad mot `ljudmal.json`),
   `mixer.ts` (`Ambience` med Web Audio: slingorna loopar exakt slingan inne i det vikta, glidningen med

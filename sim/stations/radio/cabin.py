@@ -15,7 +15,7 @@ from ...broadcasts import broadcasts_for, day_now, first_day, order_day
 from ...crisis_story import FACTS, facts_for
 from ...dispatch import BASE_S, GROUP_S
 from ...epok import PEACE
-from ...krisdagar import moscow
+from ...krisdagar import AGREEMENT_BROADCASTS, moscow
 from ...ownship import ANTENNA_DEPTH
 from .common import LISTEN_S, RECEIVE_S, TELEGRAM_GLOW_S, VLF_RECEIVE_S
 
@@ -29,6 +29,8 @@ GROUPS_SHOWN = 6        # de senaste grupperna på pappret
 WORRY_S = 10            # från så lång sändning kan pejlnätet ta oss (`DF_MIN_S` i enemy.py) …
 CAUGHT_S = 25           # … och från så lång gör det det säkert
 MOSCOW_EVERY_S = 180    # Moskva byter inslag i högtalaren
+MUSIC_FROM_S = 90       # … och efter så lång tid i varje inslag musik, till nästa nyhet (SU1)
+MUSIC_TO_DAY = 27       # från den 27 oktober ingen musik: då väntar Moskva på det värsta, och sedan är det krig
 
 rooms.register({
     "radio.morse": lambda d: "Morse i hörlurarna: " + " ".join(d["groups"]) + ". Pennan följer med."
@@ -46,6 +48,7 @@ rooms.register({
     "radio.dial": lambda d: "Ratten vrids genom bruset, efter Moskva.",
     "radio.intercept": lambda d: "Amerikanska röster i bruset. Det som går att uppfatta skrivs ned.",
     "radio.moscow": lambda d: f"Ur högtalaren: »{d['text']}«",
+    "radio.music": lambda d: "Ur högtalaren, musik: Suliko.",
     "radio.kennedy": lambda d: "Ur högtalaren Kennedys röst, genom bruset. Radiomannen skriver med.",
     "radio.kennedy.tape": lambda d: "Bandet med Kennedys tal ligger bredvid mottagaren.",
     "radio.moscow.silent": lambda d: "Ur högtalaren bara bärvågen. Moskva sänder ingenting.",
@@ -96,12 +99,15 @@ def _sending(st: RadioStation) -> list:
 
 
 def _set(st: RadioStation) -> list:
-    """Mottagaren när inget annat pågår: Moskva på antenndjup, brus längre ned."""
+    """Mottagaren när inget annat pågår: Moskva på antenndjup, brus längre ned. Bruset ligger på raden också under musiken: klienten
+    tystar det medan klippet går (`musikenGar`), så att det är kvar när ett larm bryter musiken och när den är slut."""
     if st.own.state.depth > ANTENNA_DEPTH:
         return [rooms.line("radio.deaf"), rooms.Cue("kortvagsbrus", 0.2)]
     if not st.masts_free:
         return [rooms.line("radio.ice"), rooms.Cue("kortvagsbrus", 0.2)]
     b = _on_air(st)
+    if _music(st, b):
+        return [rooms.line("radio.music"), rooms.Cue("kortvagsbrus", 0.4)]
     return [rooms.line("radio.moscow", {"text": b.sv}) if b.ru else rooms.line("radio.moscow.silent"), rooms.Cue("kortvagsbrus", 0.4)]
 
 
@@ -110,6 +116,14 @@ def _on_air(st: RadioStation):
     epoch = st.world.epoch
     on = moscow(epoch, st.now) if epoch is not None else broadcasts_for(day_now(_first(st), st.game.start_clock, st.now))
     return on[st.now // MOSCOW_EVERY_S % len(on)]
+
+
+def _music(st: RadioStation, b) -> bool:
+    """Spelar Moskva musik just nu, mellan nyheterna? Aldrig i krig, jagade eller vid torpedlarm, och inte medan Kennedy talar.
+    Klippet är `web/suliko.py`; nyheten är densamma som förut, så inget i spelet rörs."""
+    k = st.game.knowledge
+    return bool(b.ru) and st.now % MOSCOW_EVERY_S >= MUSIC_FROM_S and (b.from_day < MUSIC_TO_DAY or b in AGREEMENT_BROADCASTS) \
+        and not (k.at_war()[0] or k.hunted(st.now) or k.torpedo_alarm(st.now) or st._speech_waits())
 
 
 def hears_moscow(st: RadioStation) -> bool:
