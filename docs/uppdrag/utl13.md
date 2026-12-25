@@ -102,3 +102,9 @@ Kaptenens ord: "jag tycker inte spelare ska få välja vilket hav de går in i. 
    förlorade och mindre tid som jagad; blir tydligt färre rapporter av utan att båten blir säkrare lämnas det som det är, med siffrorna.
 4. **Svansen:** närmar sig en jagare medan uppdraget håller båten över skiktet säger sonar eller vakthavande det, en gång per jagare, och vad det kostar att gå ned. Inget nytt råd om vapen.
 Bygg 1 när UT7 och UT9 är hopslagna, 2–4 när UT8 del 1 och 3 är klara (samma filer).
+
+## MU. Musiken (kaptenen: ja, 2026-12-25; flyttad hit från utläggning 14)
+1. **Suliko (SU1)** på Radio Moskva, i startmenyn och radiohytten: spelets egen instrumentala version, långsam (70 slag i minuten), i D-dur, utan brus, med ordlös manskör. Aldrig under
+   jakt, larm, krig eller Kennedys tal. Ingen annans inspelning eller arrangemang.
+2. **Körstycket i startmenyn (MM1):** ett eget, större stycke i stället för dagens musik, som inte liknar någon känd melodi. Dagens musik är kvar om kaptenen säger nej.
+**Kaptenen lyssnar på och godkänner båda klippen** före utläggningen. Är ett klipp inte godkänt i tid går utläggning 13 utan det.
