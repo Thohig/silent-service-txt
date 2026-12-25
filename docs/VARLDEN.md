@@ -1,5 +1,9 @@
 # Utredning: en bestående gemensam värld (2026-12-16)
 
+> **Byggd och ute.** Världen är spelet: fyra hav (`sim/area.py`), staben och det som rör sig (`sim/campaign.py`, `sim/uppdrag.py`), läget
+> (`sim/epok.py`, gemensamt i `server/varldslaget.py`), överfarten och de spelade passen (`sim/overfart.py`, `sim/passteatern.py`), en process per hav
+> (`server/omrade.py`). Reglerna som gäller: `docs/system/varlden.md` och `docs/SERVER.md`. Texten nedan är utredningen, med det byggda inlagt.
+
 Fortsättning på `docs/FLERSPEL.md` och `docs/FLERA_UBATAR.md`. Frågan: i stället för scenarier, en enda
 värld som servern sparar och som spelarna går in i och ut ur. Uppdrag förekommer i världen; scenarierna
 parkeras. Världen behöver inte gå när ingen är ansluten. Den här utredningen ändrar ingen kod; den
@@ -19,7 +23,7 @@ utredningarna om flera båtar (`Sea`, båten som argument, servern) gäller ofö
 
 ## 2. Världens klocka
 
-- **Kalendern** börjar hösten 1962 (t.ex. 1 oktober) och flyttas fram bara av speltid. Krisen går i
+- **Kalendern** börjar hösten 1962 (byggt: den 21 oktober) och flyttas fram bara av speltid. Krisen går i
   världens takt, inte efter verklighetens datum. En epok (se avsnitt 6) är några veckor speltid.
 - **Ingen ombord: världen står still.** Inget räknas, inget händer. Servern sparar och väntar. Det tar bort
   behovet av en grov bakgrundssimulering och oron att båten sänks medan man sover.
@@ -40,7 +44,7 @@ Världen är flera havsområden, var och en en egen `World` (akustik, väder, is
 | Norska havet | `svansen` | konvojrutter, NATO:s styrkor mot Nordnorge, B-94, skuggare (`norska-varld`, 7.4) |
 | Firth of Clyde | `clyde` | Polarisbåten, Holy Loch, fyrarna |
 | Karibien / Sargassohavet | `kuba`, `jagad`, `sundet` (Guantánamo), `konvoj`, `krig` (världspatrullen `karibien`, M3) | karantänlinjen, jagargrupper, konvojrutter i krig |
-| Danmarkssundet / GIUK | inget scenario än | genomfarten (senare, `PLAN_VARLDEN_D3.md` beslut 13) |
+| Björnöpassagen (`bjorno`) och Färö-Islandspassagen (`giuk`) | inget scenario | pass mellan haven, spelade sedan V4 (`sim/passteatern.py`); inga hav att välja |
 
 Vilka scenarier som går upp i världen och vilka som blir kvar som uppdrag: `PLAN_VARLDEN_D3.md` beslut 10.
 
@@ -49,7 +53,7 @@ Vilka scenarier som går upp i världen och vilka som blir kvar som uppdrag: `PL
   som går när någon är där; kalendern (avsnitt 2) är en per epok och visar det senaste datumet.
 - **Att gå mellan områden** är navigatörens utväg mot en kant (`exit_route`) och en överfart som inte
   spelas: båten tas ur det ena området och läggs vid kanten av det andra, med tiden överfarten tar
-  framräknad i kalendern för båten. Ingen sover veckor till Kuba. *(Byggt i 7.7: `sim/overfart.py`.)*
+  framräknad i kalendern för båten. Ingen sover veckor till Kuba. *(Byggt i 7.7: `sim/overfart.py`. Sedan V4 spelas de två passen på vägen när kaptenen själv begärt resan.)*
 - **Hamnen** (Poljarnyj eller Gadzjijevo) är där en båt börjar och dit den går hem för torpeder och
   reparation. Ingen ny vy: hamnen är en rad i huvudmenyn med båtens läge och stabens order.
   *(Byggt i 7.6: Poljarnyj, med provturen som första order. Att gå hem för torpeder och reparation är inte byggt: vägen går bara ut. Ersatt i H2, 2026-12-21: en ny båt börjar direkt i det hav spelaren väljer, och hamnen är verkstad.)*
@@ -120,7 +124,9 @@ också ett datum: ett hav där ingen varit på länge flyttas till världens dag
 - **Väckning:** inloggad men i hytten fungerar som i dag (`starpom`-telefonen, lampan). Ingen e-post eller
   pushnotis: världen går ändå inte när ingen är där.
 
-## 8. Vad som krockar och väntar på beslut
+## 8. Vad som krockade
+
+*Avgjort i `PLAN_VARLDEN_D3.md` § 2 (besluten 2, 3 och 10): båten sparas men inga meriter, och ingen egen värld utan server.*
 
 1. **Tjänstebladet är avslaget** ("spelade uppdrag sparade mellan körningar"). En bestående värld sparar per
    definition. Förslag: **båten sparas** (skrovnummer, läge, skador, torpeder kvar, loggboken för den
@@ -179,15 +185,16 @@ Steg 1–2 är desamma som i `docs/FLERA_UBATAR.md` och lönar sig oavsett.
 
 1. **Gränssnittets protokoll** (byggt 2026-12-17) (`RemoteGame`, läckan i `ui/app.py`).
 2. **`Sea` och båten som argument, med en båt.** (byggt 2026-12-17) Fingeravtrycket och baslinjen oförändrade.
-3. **Spara och läsa in en värld lokalt.** `to_state`/`from_state`, testet "samma rapporter efter
+3. **Spara och läsa in en värld lokalt.** (byggt 2026-12-17, `sim/state.py`) `to_state`/`from_state`, testet "samma rapporter efter
    inläsning" i alla områden. Inget ändras i spelet.
 4. **Ett område som värld** (byggt 2026-12-17, M3 i `PLAN_VARLDEN_D3.md`): Karibien ur `krig`, med krigsskådeplatsen som motor för allt som rör sig,
    beredskapen och stabens order per båt. En båt, lokalt, utan nät; spelas som en lång patrull som går att
    avbryta och fortsätta.
-5. **Hytten som utloggning och vilan**, två båtar lokalt i samma område (`FLERA_UBATAR` steg 3).
-6. **Fler områden, hamnen och överfarten.** Clyde och Barents först (byggda och kalibrerade).
-7. **Epoken:** krisens kalender, fred/kris/krig, kärnladdningen som slut, ny epok vid driftsättning.
-8. **Servern hos Hetzner.**
+5. **Hytten som utloggning och vilan** (byggt 2026-12-20), två båtar lokalt i samma område (`FLERA_UBATAR` steg 3).
+6. **Fler områden, hamnen och överfarten.** (byggt 2026-12-21; hamnen är verkstad sedan H2) Clyde och Barents först (byggda och kalibrerade).
+7. **Epoken:** krisens kalender, fred/kris/krig, kärnladdningen som slut, ny epok vid driftsättning. (byggt 2026-12-22;
+   kärnladdningen avslutar bara skyttens patrull)
+8. **Servern hos Hetzner.** (byggt, `docs/SERVER.md`)
 
 Efter steg 4 syns om en världspatrull utan scenario är roligare än scenarierna för en ensam spelare. Det bör
 avgöra om resten görs, före nätet.

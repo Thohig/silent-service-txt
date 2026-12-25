@@ -3,15 +3,26 @@
 Flyttat ur CLAUDE.md (2026-12-24). Det som gäller varje arbetspass står kvar där (Arbetssätt); här står hur testerna väljs, vad
 Actions gör och vad skripten lovar.
 
+## Flödena i Actions (`.github/workflows/`)
+
+| Flöde | Startas av | Gör |
+|---|---|---|
+| `tester.yml` | push till main, pull request, natten, `tests/ci.py`, `tests/ko.py` | `plan` (vad som körs, `tests/urval.py`), `pytest` i sex delar, `klient`, `e2e` i fyra jobb, `sparprov`, `bilder` på begäran, `bevis`, `rapport` |
+| `pages.yml` | `tester` grön efter en push till main, eller för hand | utläggningen: `build`, `sparprov`, `server`, `deploy`, `prov` (`docs/SERVER.md` § 5) |
+| `sparprov.yml` | de två ovan, eller för hand | läser koden sparfilerna från den utlagda versionen (`kalibrering/sparprov.py`) |
+| `provkorare.yml` | pull request som rör `sim/`, natten, för hand | botarna i haven (`skytt.py haven`) |
+| `kalibrering.yml` | söndagar, för hand | `kontroll.py` mot baslinjen |
+| `matning.yml` | push till `matning/*` (`kalibrering/matning_ci.py`) | mätningarna, ett frö eller en del per jobb |
+
 ## Testerna
 - Testerna körs parallellt (pytest-xdist, `-n auto` i pyproject; `-n0` för seriellt). Ett test som
   tar mer än ~1 s (hela spel, flera frön, uppvärmning, gränssnitt) märks `@pytest.mark.slow` och körs
   bara med `--slow` (`tests/conftest.py`); ett långsamt test som rör gränssnittet får också markören `ui` (sätts
   av conftest). Kör `uv run python tests/valj.py` före varje commit: de snabba testerna för all kod, de långsamma
-  gränssnittstesterna när `ui/`/`web/` ändrats, fingeravtrycket när `sim/` ändrats (mot utgångsläget, räknat en
+  gränssnittstesterna när `ui/` ändrats, klientens och webbens egna tester när `web/` ändrats (tabellen står överst i filen), fingeravtrycket när `sim/` ändrats (mot utgångsläget, räknat en
   gång per commit i `.fingeravtryck/`) och de långsamma spelen bara om det skiljer sig, nätets tester, de ändrade
-  testfilerna, och allt vid ändrade beroenden; bara dokumentation kör inget. `--slow` före större steg (nya
-  system, kalibrering). Webben publiceras först när CI:s tester gått igenom (`pages.yml` efter `tester.yml`). GitHub Actions (`.github/workflows/tester.yml`) kör alla
+  testfilerna, och allt vid ändrade beroenden (`pyproject.toml`, `uv.lock`, `tests/conftest.py`); bara dokumentation kör inget. `--slow` före större steg (nya
+  system, kalibrering). Webben och servern läggs ut först när CI:s tester gått igenom (`pages.yml` efter `tester.yml`) och `sparprov` läst den utlagda versionens sparfiler. GitHub Actions (`.github/workflows/tester.yml`) kör alla
   testerna (`--slow`, i sex jobb delade efter uppmätt tid; tiderna förnyas av sig själva ur de senaste körningarnas bevis, nattens
   alltid med, och `tests/tider.json` är reserven; dela
   tester över ~2 min per frö om kraven går att dela) vid push till main, pull request, varje natt (03.00 UTC, main) och manuellt (`workflow_dispatch`); uv:s cache och
@@ -54,6 +65,7 @@ Actions gör och vad skripten lovar.
   `matning/*` får pushas för det; aldrig main. Commiten blir offentlig: av ospårade filer kommer bara spelets slag i spelets
   kataloger med (`sim/`, `ui/`, `tests/`, `kalibrering/`, `server/`, `web/`; `.py`, `.json`, `.md` …), aldrig sådant som liknar en hemlighet (`.env`, nycklar; `.gitignore` har dem) eller
   inbäddade repon (`matning_ci.split_untracked`). Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
+  Samma väg har `takt`, `passet`, `krislaget`, `sändningar`, `kontroll` och `haven` (argumenten överst i skriptet, för `haven` överst i `kalibrering/skytt.py`).
   `matning.yml` kör bara mätningarna (testerna har sitt eget flöde, fingeravtrycket körs lokalt):
   Linux och Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
 - Buggjakt efter en ändring (`kalibrering/README.md`, Buggjakt): `kontroll.py` säger vad som flyttat och vilka
@@ -61,7 +73,7 @@ Actions gör och vad skripten lovar.
   `skytt.py ja|skjut|lyssna alla` kör botarna med oraklet (larm mot sanningen: grund utan varning, tjat, låg
   fart kvar, säker men fel …) och skriver JSON-loggar som `sok.py` söker i. Nytt fel hittat för hand ⇒ nytt larm
   i `orakel.py`.
-- Provköraren för haven (`skytt.py haven`, VK1): världens hav och passen med epoken, botarna ja, nej, passiv, slump och borta,
+- Provköraren för haven (`skytt.py haven`, VK1): världens hav och passen med epoken, botarna ja, nej, passiv, slump, stavfel, sänder och borta,
   och reglerna i `orakel.HavsOrakel` (råd som vänds eller drar åt var sitt håll, stilla, uppdraget oense, fara utan råd …). Kör den
   efter en ändring av råden, uppdragen eller haven (`matning_ci.py haven`, ~3 min i Actions); `provkorare.yml` kör den på pull
   requests som rör `sim/` och fullt varje natt. Ett rättat fynd: stryk raden i `skytt.KNOWN`. `uppdrag=<slag>` jämför förlusterna med

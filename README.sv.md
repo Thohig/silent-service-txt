@@ -327,7 +327,8 @@ kurs). Felen visas bara här; staben får aldrig veta dem.
 ## Utveckling
 
 Spelarna spelar i webbläsaren. Det här är för den som ändrar i spelet. Hur klienten är byggd och publiceras står i
-`web/README.md`, servern i `docs/SERVER.md` och arbetsreglerna i `CLAUDE.md`.
+`web/README.md`, servern i `docs/SERVER.md`, testerna och Actions i `docs/ARBETSSATT.md`, kalibreringen i `kalibrering/README.md`, varje system i
+`docs/system/` och arbetsreglerna i `CLAUDE.md`.
 
 Du behöver [uv](https://docs.astral.sh/uv/) (`brew install uv`), för klienten också Node, och en klon av repot:
 
@@ -359,6 +360,9 @@ ljudeffekter som resten (telefon, skott) och sanningen (exakta positioner och TM
 
 ## Arkitektur
 
+Spelet är samma `sim/` överallt: på servern för världen, i webbläsarens worker (Pyodide) för de äldre uppdragen och i verkstaden. `Sea` äger världen
+(sanningen) och ett `Game` per båt (stationerna, kunskapen, rapporterna). Ett gränssnitt ser bara `GameView`: order in som text, färdiga vyer och rapporter ut.
+
 ```
 sim/                 ren Python, ingen Textual
   world.py           SANNING: exakta positioner
@@ -371,7 +375,12 @@ sim/                 ren Python, ingen Textual
   dispatch.py        KUNSKAP: rapporten till staben (innehåll, grupper, sändningstid)
   headquarters.py    KUNSKAP: huvudstaben, vet bara vad vi sänt
   phrases.py         frasbok: rapportdata -> svensk text
-  game.py            tunn samordnare: tick, order, leverans
+  game.py            tunn samordnare för en båt: tick, order, leverans
+  sea.py             havet: världen och ett Game per båt, i samma steg
+  protocol.py        snittet mot gränssnittet (GameView); remote.py, wire.py samma sak som JSON
+  net.py             rummet: klockan, en plats per båt, sändningarna till klienten
+  state.py           att spara: grafen som JSON, versionen och migreringarna
+  en/                engelskan: fraserna, orderna och orden, vid gränsen mot spelaren
   environment.py     ljudprofil (språngskikt/arktis), ström, dygnsljus, sjögångens verkan
   war.py             KUNSKAP: krigsbedömningen inför kärnvapenrådet
   patrol_report.py   KUNSKAP: starpoms patrullrapport, först i slutrapporten
@@ -397,12 +406,23 @@ sim/                 ren Python, ingen Textual
   periscope.py       periskopbilden: synlig del, vinkel på bogen, lanternor (kunskap)
   convoy.py          SANNING: konvojens ledpunkt, sicksack, formation och nödgir
   theatre.py         SANNING: krigsskådeplatsen: krigspatrullens uppgifter, telegrammen, hemkallelsen, följderna
+  area.py            SANNING: världens områden: platsen, havet, kalendern, beredskapen
+  campaign.py        SANNING: krigsskådeplatsen i världen: det som rör sig, stabens order per båt
+  uppdrag.py         SANNING: stabens uppdrag i världen (isuppdrag, norska, forsta, samarbete, vilan)
+  foljder.py         SANNING: vad en rapport leder till (svaret, lagesbilden, bevis, pejlplatsen)
+  epok.py            SANNING: fred, kris och krig, och hur spelarna tippar läget; krisdagar.py dagarna
+  overfart.py        vägen mellan haven; passteatern.py passen som spelas
+  advice.py          rådens ordning: vilket förslag som går först
+  rooms.py           avdelningarna: rummet kaptenen är i, som text och ljud
+  goals.py           SANNING: uppdragsmålen och utfallen; facit.py vad som hände, efter slutet
   botkapten/         botkaptenen, medbåtarnas kapten: spelar genom GameView, aldrig sanningen
   radiogram.py       ett radiogram från staben: text, flaggor, position (scenarierna och krigsskådeplatsen)
   stations/          ett system ombord per modul
     base.py          Station: COMMANDS, on_order, update, say, suggest
     navigation/      kurs, fart, djup, bestick, fixar (tasks.py), ekolod, is, styruppdrag, väg ut
-    engineering.py   maskin och skadekontroll
+    engineering.py   maskin; damage_control.py skadekontrollen, trim.py trimmaren
+    evasion.py       jaktens samlade råd; alert.py beredskap och stridslarm
+    rooms.py         kaptenen går i båten; cabin.py hytten; passage.py överfarten
     sonar_room.py    sonar, transienter, aktiv sonar
     officer.py       radar, radarvarnare, kamera
     starpom.py       starpom har befälet: mandat, väckning, kaptenens väg till centralen
@@ -413,6 +433,13 @@ sim/                 ren Python, ingen Textual
     radio/           sambandstillfällen, långvåg (reception.py), rapporter och pejlrisk (sending.py), radiospaning
     plot.py          plottlaget
     torpedo_room/    torpedrum, laddning och torpederna i vattnet; eldledningen i firing.py
+server/              flerspelets server (se docs/SERVER.md)
+  app.py             lobbyn: websocketen, inträdet, rummen med kod (lobby.py)
+  omrade.py          en process per öppet hav eller pass, och lobbyns sida av den
+  sparande.py        havens sparfiler, kopiorna och arkivet
+  varldslaget.py     det haven har gemensamt: datumet, läget, världens nummer
+  granser.py         gränserna mot missbruk; sparrar.py, omplacering.py, hemkallade.py
+  handelser.py       händelseloggen; statistik.py och admin.py (k114-admin) läser den
 ui/                  Textual: verkstaden i terminalen (uv run main.py), fryst sedan bytet
   views.py           vyregistret: vyerna, orden som öppnar dem och Tab-ordningen
   audio.py           tal (talnivån: vad som läses upp), larm och hydrofonljud genom mixern (MixPlayer; reserv say/afplay)
@@ -447,6 +474,10 @@ web/                 webbklienten och dess verktyg (GitHub Pages; se web/README.
   typer.py           klientens typer ur dataklasserna (client/src/kontrakt.ts)
   fixturer.py        riktiga sändningar ur ett rum, som klientens tester spelar upp
   exportera.py       klientens ord, talets konstanter och formateringens provvärden (client/src/ord.json)
+kalibrering/         botarna, mätningarna, oraklet och proven före och efter en utläggning
+tests/               testerna; valj.py och ci.py väljer och kör dem
+deploy/              serverns installation och utläggning
+.github/workflows/   tester, mätningar och publicering (se docs/ARBETSSATT.md)
 ```
 
 ### Lägga till ett system
@@ -456,8 +487,9 @@ web/                 webbklienten och dess verktyg (GitHub Pages; se web/README.
    `CommandSpec(mönster, bygg, hjälptext)`.
 3. Hantera dina order i `on_order` och kör löpande logik i `update`.
 4. Rapportera med `self.say("system.händelse", {...data...})` och registrera
-   fraser med `phrases.register({...})` i stationens modul. Föreslå åtgärder
-   med `self.suggest(nyckel, typ, data, order="…")`.
+   fraser med `phrases.register({...})` i stationens modul, och de engelska i
+   `sim/en/fras_*.py` (`tests/test_engelska.py` kräver dem). Föreslå åtgärder
+   med `self.suggest(nyckel, typ, data, order="…", level=Level.…)` (`sim/advice.py`).
 5. Vill stationen ta initiativ när kaptenen är tyst: returnera `Proposal`
    från `idle_proposals()` (prioritet 1 = viktigast). Vakthavande väljer.
 5. Ska systemet synas på sjökortet: returnera element (`sim/chart.py`) från
@@ -466,7 +498,8 @@ web/                 webbklienten och dess verktyg (GitHub Pages; se web/README.
    från `profile_items()`, bara ur kunskap.
 5. Har systemet egna instrument ombord: returnera element (`sim/systems.py`) från
    `system_items()`; en ny panel dyker upp i vyn Ubåten av sig själv.
-5. Lägg klassen i `DEFAULT_STATIONS`. Game behöver inte ändras.
+5. Lägg klassen först i `DEFAULT_STATIONS`, och ge den åt sparade spel med en migrering
+   (`_add_station` i `sim/state.py`). Game behöver inte ändras.
 
 Stationer pratar med varandra via händelsebussen. Kunskapslagret
 registreras före stationerna, så en station ser alltid uppdaterad kunskap.
@@ -482,7 +515,7 @@ Ställen där spelet kan byggas ut utan att `Game` eller kärnan ändras:
   `type`, `data`, sin rang (`rank`, `spoken`) och den ryska repliken (`speech`, som bara verkstaden läser upp).
 - **Talet:** i spelet läser webbklienten upp rapporterna med webbläsarens talsyntes (`web/client/src/tal.ts`, efter
   talnivån); i verkstaden i terminalen gör `ui/voices.py` det med macOS `say`.
-- **Stabens order och telegram:** en ny uppgiftstyp är en ny gren i `sim/theatre.py`; världens havsområden är klasser i
+- **Stabens order och telegram:** en ny uppgiftstyp är en ny gren i `sim/theatre.py`, i världen ett nytt slag i `sim/uppdrag.py`; världens havsområden är klasser i
   `sim/area.py` och `sim/campaign.py`.
 
 ## Om spelet

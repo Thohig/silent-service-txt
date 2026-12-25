@@ -1,5 +1,9 @@
 # Utredning: väg D i detalj, en egen webbklient, och vad den betyder för flerspelet (2026-12-17)
 
+**Genomförd i formen D3** (planen: `docs/PLAN_VARLDEN_D3.md`). Klienten bor i `web/client/`, workern i `web/worker.py`, kontraktet i `web/typer.py`,
+`fixturer.py` och `exportera.py`, och ljudet är förrenderade filer (`web/ljud.py`) också för ensamspelet. Kartan över delarna: `web/README.md`.
+Filnamnen och stegen nedan är förslagets, inte kodens.
+
 Fördjupning av väg D i `docs/GRAFIK_WEBB.md`. Det här är en utredning och inget bygge: ingen kod är ändrad.
 Utredningen bygger på `docs/SERVER.md` (servern, steg 1–2 byggda) och `docs/VARLDEN.md` (den gemensamma
 världen, inte beslutad). Siffrorna är mätta samma dag på en Mac (Apple Silicon) och står i § 7.

@@ -1,6 +1,9 @@
 # Förslag: M8, bytet (2026-12-20)
 
-Förslag till M8 i `docs/PLAN_VARLDEN_D3.md`, inte byggt. Bytet betyder att världen och den nya webbklienten
+**Genomfört 2026-12-20 (väg A, stegen 8.1–8.6).** Klienten på startsidan bor i `web/client/`, bygget i `web/bygg.py` och `pages.yml`, och
+kontrollpunkt C, som `tester.yml` fortfarande kör, beskrivs i `web/README.md`. "I dag" nedan är läget före bytet. Kvar: serverns vecka i 8.6 (`docs/TODO.md`).
+
+Förslaget till M8 i `docs/PLAN_VARLDEN_D3.md`, som det skrevs. Bytet betyder att världen och den nya webbklienten
 (`web/client/`) blir det spelarna möter, och att Textual-versionen bara är verkstad (planens beslut 6,
 `docs/SERVER.md` § 0). I planen står M8 som två steg. Här står vad som byts, tre sätt att göra det, vad som måste
 vara sant innan, en rekommendation och stegen.

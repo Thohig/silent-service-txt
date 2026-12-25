@@ -1,6 +1,10 @@
 # Utredning: flera ubåtar i samma värld (2026-12-16)
 
 > Fortsättning: en bestående gemensam värld i stället för scenarier, `docs/VARLDEN.md`.
+>
+> **Byggd.** `sim/sea.py` (`Sea` äger världen, ett `Game` per båt), `World.boats`, rummet och takten i `sim/net.py`. Läge A blev världens hav
+> (`server/omrade.py`), läge B rummet `duell-ovning` och övningsduellen i Norska havet; läge C byggdes inte. Rummen med kod går i lobbyns process,
+> och en egen process har bara världens hav (jämför § 9). § 2 beskriver koden före ändringen.
 
 Fortsättning på `docs/FLERSPEL.md` (steg 4 där). Frågan: flera spelare, var och en med sin ubåt, i samma
 hav; de får möta varandra men behöver inte. Servern står hos Hetzner. Den här utredningen ändrar ingen
@@ -199,8 +203,8 @@ i webbläsaren). Med flera båtar tillkommer:
    `server.py`, `main.py --anslut`; läge A med fienden mot båda återstår). **Läge A.** Startplatser per båt, båtens namn i scenariot, utfall per båt, fienden
    jagar alla, tiden som lägsta önskan. Två `Game` i samma process och en bot på var sida; nya larm i
    oraklet (vådaskott, jagaren tappar båda, en båt som avslutar för den andra). Provas med `konvoj-kort`.
-4. **Staben förmedlar** rapporter och egna båtars positioner till de andra båtarna.
-5. **Servern hos Hetzner:** lobby, rum som processer, rumskod, starpom vid tappad anslutning, Caddy,
+4. **Staben förmedlar** (byggt, `campaign._relay`, `sim/svaret.py`) rapporter och egna båtars positioner till de andra båtarna.
+5. **Servern hos Hetzner** (byggt, `docs/SERVER.md`)**:** lobby, rum som processer, rumskod, starpom vid tappad anslutning, Caddy,
    driftsättning från GitHub Actions.
 6. **Läge B, övningsduellen**, som eget scenario med övningstorpeder (byggt 2026-12-17, se steg 3).
 

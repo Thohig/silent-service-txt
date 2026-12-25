@@ -6,7 +6,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
 **Klienten och verkstaden** (sedan bytet M8, 2026-12-20, `docs/BYTET.md`): spelarna ser vyerna i klienten
 (`web/client/src/vyer/`, på startsidan och lika mot workern och servern). Textual-vyerna i `ui/` är verkstaden och
 förlagan: klienten ritar samma `GameView` (`sim/protocol.py`) och provas mot fixturer ur Python, och varje vy i
-klienten finns i `ui/views.py` (planens beslut 7). Verkstaden är fryst (beslut 6): ett nytt drag i en vy byggs i
+klienten finns i `ui/views.py` (planens beslut 7; undantaget är världskartan). Klientens egna register är `VYER` och `PANELVYER` i `vyer/vy.ts`. Verkstaden är fryst (beslut 6): ett nytt drag i en vy byggs i
 klienten, och Textual får det bara om testerna eller botarna behöver det. Punkterna nedan beskriver förlagan i `ui/`
 först och klienten under "I klienten".
 
@@ -18,7 +18,7 @@ först och klienten under "I klienten".
   loggboken när den är nere (`mirror`); skriv aldrig loggrader med `write`.
 - **Loggboken** (i terminalen ett lager, `ui/logdrawer.py`, `LogDrawer`, 2026-11-25; förut vyn `LogScreen`; i
   webbklienten en egen vy sedan Ö6, se nedan): i terminalen fäller PageUp i vilken vy
-  som helst (också huvudskärmen, inte hytten) fäller ned hela loggen över vyns nedre 70 % ovanför orderraden
+  som helst (också huvudskärmen, inte hytten) ned hela loggen över vyns nedre 70 % ovanför orderraden
   (`overlay: screen`, `place()` efter höjden; Textuals `position: absolute` ensam tog plats i layouten). Den står
   sist; PageUp en sida bakåt, PageDown framåt och förbi slutet upp, `Esc` (tom orderrad: `OrderLine`, på
   huvudskärmen appens binding) upp. Orderraden behåller fokus, så order går att ge med loggen nere. `logg`
@@ -62,7 +62,7 @@ först och klienten under "I klienten".
   60 tecken, `COMPACT_W`): klassningen kortas först, lösningen kort, kvaliteten och tappad (∅) alltid med, i linje. Nytt system
   syns här genom att ge `Line` ur sin kunskap.
   I klienten (2026-12-20, `web/client/src/vyer/oversikt.ts`) samma paneler och disposition med vyernas egna ritare:
-  vänster spalt (55 %) SJÖKORT (`Minikort`: `sjokort.ritaHela` i skalan `kortSkala`, den största av sjökortets som rymmer
+  vänster spalt (47 %) SJÖKORT (`Minikort`: `sjokort.ritaHela` i skalan `kortSkala`, den största av sjökortets som rymmer
   lösningarna på de hållna kontakterna och minst `CHART_MIN_NM` åt sidorna och halvvägs upp och ned), VATTENFALL (en
   `Sonar` med 10 min, `SONAR_WINDOW_S`, rubriken och förklaringen dolda, kontaktraderna upp till halva panelen) och
   DJUP (`Djupremsa`: `ritaProfil` med automatisk tid och djup); höger spalt KONTAKTER (tabellen), lägesraderna och
@@ -196,7 +196,7 @@ först och klienten under "I klienten".
   `systemtavla.ts`) är vyn varvets ritning: genomskärningen och profilen som SVG (linjer i stället för braille, en
   kolumn 6 bildpunkter och terminalens 10/30/60/120 s), tavlan som HTML med märket och ordet bredvid färgen och
   CSS-spalter. Samma val som terminalen: `auto_time_zoom`, `auto_depth_zoom` och fällningen portade och provade mot
-  Python (fixturen `ubat-jagad.json`); genomskärningen bara när profilen och tavlan ändå får 260 bildpunkter, smalare
+  Python (fixturen `ubat-jagad.json`); genomskärningen bara när profilen och tavlan ändå får 220 bildpunkter (`KROPP_MIN_PX`), smalare
   än 800 bildpunkter profilen över tavlan. Skylten, skalorna, stegen, ljudens företräde, förklaringen och tavlans
   ord exporteras ur `ui/` (`ord.json ubat`); profilen går som tillägg över nätet (`ProfileItems`).
 - **Djupprofilen**: `Station.profile_items()` ger element (`sim/profile.py`):

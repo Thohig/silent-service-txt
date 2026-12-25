@@ -3,6 +3,11 @@
 Flyttat ur CLAUDE.md (2026-11-18). Arbetsreglerna står kvar där; här är hur systemen
 fungerar och deras siffror. Uppdatera här när systemet ändras.
 
+Sanningen är `World.env` (`sim/environment.py`, `Environment`): ljudprofilen, bruset, sikten, strömmen och ljuset, med botten (`seabed.py`),
+isen (`ice.py`), vädret (`weather.py`) och himlen (`sky.py`). Ett hav beskrivs av sin `AreaDef` (`sim/area.py`, alla i `AREAS`), som bygger det
+(`AreaDef.environment`, `make_seabed`); bara jagad, sundet och övningsduellen bygger sitt själva. Besättningen har sjökortet
+(`Knowledge.bathymetry`), iskartan (`icemap.py`) och almanackan.
+
 - **Land skymmer** (`World.land_between`, prov var 0,05 nm): ljud genom land +60 dB (`land_loss` i
   `tl_to_own`, jagarens och US-ubåtens `_tl`), bryggan och periskopet ser inte fartyg bakom land.
   Djupgående i ytläge 7 m (`SURFACE_DRAFT_M`): ytläge kan gå på grund. Med bryggan bemannad föreslår
@@ -20,9 +25,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Månglittret (`DestroyerAI.glitter_factor`, även patrullbåten): på natten med månljus ≥ 0,2 och oss inom
   ±35° från månens bäring sett från fartyget ser utkiken masterna × 1,5 lättare. Krisens nätter (22–28 okt)
   har för lite måne för det, så kalibreringen ändras inte.
-  Himlen i bilden (`PeriscopePicture.phase`/`morning`/`sun`/`moon` via `periscope.sky_of`): `draw_sky` i
-  `ui/periscope_render.py` (bryggan och okularet) ritar skymningens sken i strimmor åt solens håll (inom 80°),
-  solens och månens skiva i braille (månen med fasen, tilltagande ljus till höger; för högt ⇒ utanför bilden)
+  Himlen i bilden (`PeriscopePicture.phase`/`morning`/`sun`/`moon` via `periscope.sky_of`): klienten ritar den i `vyer/utsiktritning.ts` (`himmel`); i verkstaden
+  `draw_sky` i `ui/periscope_render.py` (bryggan och okularet): skymningens sken i strimmor åt solens håll (inom 80°),
+  solens och månens skiva (månen med fasen, tilltagande ljus till höger; för högt ⇒ utanför bilden)
   och glittret på vattnet under dem; stjärnor bara i nautisk skymning (glest) och natt. Rubriken `phase_text`:
   dag, gryning/skymning, nautisk …, natt med månen.
   Almanackan (`Knowledge.almanac`, `environment.Almanac`: plats, datum, klocka; samma astronomi, ingen världen).
@@ -74,8 +79,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
 - **Karibiens kvadrater och Norska havet som områden** (7.3): `area.KVADRAT7` (kuba, 20 × 20 nm, 24 oktober 04.30, sjö
   3 med prognosen 2–5 och tilltagande till 4 efter två timmar, regn 0,25 i timmen, `KUBA_TRAFFIC`, flyget från Key
   West), `area.KVADRAT12` (konvojen, 20 × 20 nm, 28 oktober 06.30, sjö 5, 4–6, samma trafik och flyg) och
-  `area.KARIBIEN_KRIG` (kvadrat 14, 30 × 30 nm; krig-kort 20 nm av den) har botten `seabed: "kuba"` (djuphav med en bank
-  längs ena sidan, ett berg minst 4 nm från startplatsen och en ränna; kortets fel 0,5 nm). `area.NORSKA_SVANSEN` (svansen,
+  `area.KARIBIEN_KRIG` (kvadrat 14, 30 × 30 nm; krig-kort 20 nm av den) har sin botten ur
+  Karibiens fasta kort (nedan; kortets fel 0,5 nm). Jagad bygger sin egen ur fröet (`kuba_seabed`: djuphav med en bank längs ena sidan, ett
+  berg minst 4 nm från startplatsen och en ränna). `area.NORSKA_SVANSEN` (svansen,
   30 × 30 nm, 28 oktober 02.43): natt (sikt 1,5 nm), sjö 3, havsbruset 60 dB, strömmen 0,3 kn mot 30°, botten
   `seabed: "arctic"` (djuphavsslätten med en rygg, kortets fel 0,8 nm), inga fartyg och inget flyg. Kuba, konvojen,
   krigspatrullen och svansen har bara dramat.
@@ -92,6 +98,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ~2 min senare). Norska havet har ett eget fast kort (`chart_seed` 1960, svansens 30 × 30 nm); världens 60 × 60 nm (`area.NORSKA`,
   7.4) är samma kort med origo utanför det (`window` −15, −15). Bankerna är smala med avsikt: över en bank på
   150–250 m kommer båten inte under jagarnas laddningar (`kalibrering/README.md`).
+- **Passen som områden** (V4): `area.BJORNO` (Björnöpassagen: `bjorno_seabed`, banken i norr och en ränna i söder, `chart_seed` 1974) och
+  `area.GIUK` (Färö-Islandspassagen: `giuk_seabed`, en rygg tvärs med en bred ränna genom, `chart_seed` 1975), 24 × 24 nm, sjö 3 (2–5),
+  havsbruset 60 dB, kortets fel 0,4 nm, två handelsleder och tre trålare. Bevakningen och ordern: De spelade passen i `scenarier.md`.
 - **Is:** `ice.py` är sanning (bara isekolodet i `navigation/ice.py`, mastkontrollerna
   `masts_clear` och periskopets `ice_view` läser den); `icemap.py` är kunskap, byggd av `IceSounded` med
   beräknad position. Öppningars kvalitet = lägesosäkerhet (växer 8 m/min) mot
@@ -192,7 +201,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ja-boten: drivstationen 4 ⇒ 6 av 8 (`kontroll.py`, ny baslinje).
 - **Sjögången** (`Environment.sea_state`, Beaufort 0–7; V1–V4 2026-11-19). Grov sjö är dålig för
   båda sidor: vi hör och ser sämre, men jagarens sonar och flygets radar också. Scenarierna: arktis och
-  duell 1 (under isen gäller isens brus), övning och sundet 2, kuba och jagad 3, konvoj 5 (höjd från 4).
+  duell 1 (under isen gäller isens brus), övning och sundet 2, kuba, jagad, svansen och Clyde 3, krig 4,
+  konvoj 5 (höjd från 4). Världens hav: Karibien och Norska havet 4, Clyde och passen 3, Nord-3 1.
   - Havsbrus (`sea_noise_db`): `noise_at` = `background_noise` + 2,5 dB per Beaufortsteg från 3
     (background_noise gäller vid 3; övningen och sundet fick 64,5/66,5 dB så att de är oförändrade vid 2).
     Gäller vår sonar, jagarens passiva lyssning och bojarna; inte under isen.
@@ -219,7 +229,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   högst var 30–60:e minut, mot prognosen (`trend`: från vilken tid vilken sjögång) med sannolikheten 0,6,
   bort 0,1; vid prognosen ett steg åt vardera hållet 0,2. Inom `lo`–`hi`. Egen slumpström
   (`Game.rng_for("weather")`); `World.tick` sätter sjögången först. Kuba 3 → 4 efter 2 h (2–5), konvoj 5
-  (4–6); övriga scenarier har fast sjö. Prognosen står i ordern (`VÄDER:`), sanningen kan avvika.
+  (4–6), krig och Karibien 4 (3–5), Norska havet 4 (3–6), passen 3 (2–5); de andra har fast sjö (`AreaDef.weather` None). Prognosen står i ordern (`VÄDER:`), sanningen kan avvika.
   Besättningen märker det med sina instrument: bryggan (`bridge.sea`), periskopet vid nästa titt
   (`off.periscope.sea`), sonaren när havsbruset ändrats ≥ 2 dB (`sonar.ambient`, läses var 60:e s, inte
   under isen) och trimmaren när djupmätaren börjar slå (Sjögången ovan).
@@ -242,7 +252,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   minut (`Transient("foghorn")`, 150 dB, hörs bara nära i vattnet; `sonar.foghorn`). Radarn ser genom dimman, kameran
   inte: en ankarplats bortom sikten ger inget foto (`off.photo.nothing` med `fog`) och föreslås inte. Per
   scenario: kuba regn 0,25/h, jagad 0,2, konvoj och krig regn 0,2 och dimma 0,08, Clyde 0,3 och 0,15, sundet 0,1
-  och 0,2, övning och svansen 0,15 och 0,05, Arktis och duellen dimma 0,1.
+  och 0,2, övning och svansen 0,15 och 0,05, Arktis och duellen dimma 0,1;
+  Karibien som krig, Norska havet 0,25 och 0,05, passen 0,2–0,25 och 0,05 (`AreaDef.rain_per_h`, `fog_per_h`).
 - **Vrak** (`seabed.Wreck`, `Seabed.wrecks`, `place_wrecks`; 2026-11-25): tre vrak på Karibiens västra banken och ett
   på bankkanten i nordost (tankfartyg och fraktfartyg sänkta 1942; på Karibiens fasta kort sedan 7.3, i kvadrat 7 det i
   nordost), två på banken i jagad (`kuba_seabed`), två på kustbanken i sundet, tre i Clyde; egen slump ur scenariots värden. Kortet

@@ -1,26 +1,27 @@
 # Engelska som standard när webbläsaren inte är svensk, ryskan kvar (2026-12-19)
 
 Kaptenens fråga: spelet på engelska för den som inte har webbläsaren på svenska, men ryskan i spelet ska vara kvar.
-**Beslutat 2026-12-19:** byggs efter M7, i stegen E1–E6 nedan; *ändrat 2026-12-20:* efter bytet (M8), som flyttades före M7 (`docs/BYTET.md`, beslut 3), så att engelskan syns direkt på startsidan. **E1–E5 byggda 2026-12-23** (nedan, Så är det byggt); avstängt för spelarna tills kaptenen slår på det. Det bröt mot regeln i CLAUDE.md "allt spelaren ser är svenska", som då ändras till
-"allt spelaren ser finns på svenska och engelska".
+**Beslutat 2026-12-19:** byggs efter M7, i stegen E1–E6 nedan; *ändrat 2026-12-20:* efter bytet (M8), som flyttades före M7 (`docs/BYTET.md`, beslut 3), så att engelskan syns direkt på startsidan. **Byggt (E1–E5 2026-12-23) och påslaget för alla 2026-12-24.**
+Hur det fungerar nu står under *Så är det byggt*; avsnitten *Hur det byggs*, *Mängden*, *Steg och kostnad* och *Rekommendation* är planen som den var.
+Regeln i CLAUDE.md "allt spelaren ser är svenska" blev "allt spelaren ser finns på svenska och engelska".
 
 **Ordlistan:** `docs/ENGELSKA_ORDLISTA.md` (2026-12-20) är facit för orderna, besättningens titlar, termerna och tonen. Följ den i E1–E6; fyra krockar (`status`, `trim`, `report`, `sound`) avgörs i E2.
 
 ## Vad som avgör språket
 
-- **Klienten väljer:** `navigator.languages` börjar med `sv` (eller `nb`, `da`, som läser svenska bra) ⇒ svenska,
+- **Klienten väljer** (`valtSprak` i `sprak.ts`): finns `sv`, `nb`, `nn`, `no` eller `da` bland `navigator.languages` ⇒ svenska,
   annars engelska. En rad i startmenyn och i Inställningar byter, och valet sparas i `localStorage` som färgerna.
 - **Spelet räknar på samma sätt på båda språken.** Bara texten skiljer; inget i `sim/` får bero på språket utom
   textmallarna och talens format.
-- **Textual-versionen** (verkstaden) förblir svensk, med en flagga `--lang en` för att prova.
+- **Textual-versionen** (verkstaden) förblir svensk.
 
 ## Det som är kvar på ryska
 
 - Besättningens fasta ryska fraser (`sim/russian.py`, `ru("Jest")`) i texten, med betydelsen bredvid på spelarens
-  språk i stället för svenska: `WORDS` får en engelsk betydelse som fjärde fält.
+  språk (den engelska ur ordboken, `sim/en/`).
 - *Ändrat 2026-12-23:* besättningens tal är inte kvar på ryska. Talet följer spelarens språk: svensk röst till svensk
-  text, engelsk röst till engelsk text. Rösten väljs på en plats i klienten (`BESATTNINGEN` i `tal.ts`), och `talText`
-  (kurserna siffra för siffra) behöver en engelsk form. De ryska fraserna läses inte upp (`utanRyska`); betydelsen, när
+  text, engelsk röst till engelsk text. Rösten väljs på en plats i klienten (`BESATTNINGEN` och `BESATTNINGEN_EN` i `tal.ts`), och `talText`
+  (kurserna siffra för siffra) har en engelsk form (`talEngelska` i `ryska.ts`). De ryska fraserna läses inte upp (`utanRyska`); betydelsen, när
   hela repliken är rysk, tas ur ordlistan på spelarens språk.
 - Radio Moskva (inspelad rysk röst i menyn, webbläsarens ryska röst i radiohytten) och sidhuvudets ryska; översättningen under på spelarens språk.
 - Stämplarna (СЕКРЕТНО …), beredskapen (ПОСТОЯННАЯ …), К-114 och ordlistan i handboken.
@@ -89,7 +90,7 @@ som delas i bitar (båtnamnen, `medNamn`) översätts hel före delningen.
 eller da finns bland webbläsarens språk, annars engelska), och spelarens eget val går före.
 
 Signalernas engelska ord står i `sim/en/order.py` (`SIGNAL`). Spela på engelska är
-`docs/PLAYING.md` (orderna där prövas i `tests/test_engelska.py`). Verkstaden (`ui/`) förblir svensk, utan `--lang`.
+`docs/PLAYING.md` (orderna där prövas i `tests/test_engelska.py`). Verkstaden (`ui/`) förblir svensk; flaggan `--lang en` byggdes aldrig.
 
 ## Mängden
 

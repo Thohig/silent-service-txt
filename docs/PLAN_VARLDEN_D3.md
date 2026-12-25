@@ -1,12 +1,16 @@
 # Plan: den gemensamma världen med en egen webbklient (alternativ 1, 2026-12-17)
 
+> **Genomförd: M0–M9 och M7b är byggda.** Klienten: `web/client/` (`web/README.md`). Servern: `server/` (`docs/SERVER.md`). Världen: `sim/area.py`,
+> `campaign.py`, `epok.py`, `uppdrag.py` (`docs/system/varlden.md`). Sparandet: `sim/state.py`. Engelskan: `sim/en/` (`docs/ENGELSKA.md`).
+> Besluten i § 2 gäller där inget senare datum säger annat. Stegen är historik: filnamn och tal i dem kan ha ändrats.
+
 Planen väver ihop tre spår som hittills stått i var sin utredning:
 - **klienten** (väg D3, `docs/GRAFIK_VAG_D.md`): ett gränssnitt i TypeScript, med en transport mot en worker
   och en mot servern;
-- **servern** (`docs/SERVER.md`): steg 1–2 är byggda, utläggningen återstår;
+- **servern** (`docs/SERVER.md`): steg 1–2 var byggda när planen skrevs, utläggningen återstod;
 - **världen** (`docs/VARLDEN.md`): en bestående värld i havsområden som sparas.
 
-Det här är ett förslag till struktur och inget bygge. Inget byggs innan du sagt ja.
+Skriven som ett förslag till struktur, godkänd av kaptenen.
 
 ## 1. Målet och vägen dit
 
@@ -593,7 +597,7 @@ i båten vid kajen i Kolafjorden, före provturen: starpom leder genom vyerna oc
 | 9.5 | Barents uppdrag: packisen (provturen är verkstad). **Byggt 2026-12-23** (`sim/isuppdrag.py`, `sim/stations/navigation/ice_task.py`) | 2–3 h |
 | 9.6 | Norska havets uppdrag: Duellen (två kaptener), Svansen. **Byggt 2026-12-23** (`sim/norska.py`) | 2–4 h |
 
-### M7b, engelskan (6 steg, beslutat 2026-12-19)
+### M7b, engelskan (6 steg, beslutat 2026-12-19) *(byggt, påslaget för alla 2026-12-24)*
 
 Engelska som standard när webbläsaren inte är svensk, norsk eller dansk; ryskan i spelet står kvar. Steg E1–E6 i
 `docs/ENGELSKA.md`: språket i renderingen och klientens val, orderna, fraserna, scenarierna och telegrammen, menyn och

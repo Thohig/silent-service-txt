@@ -1,6 +1,11 @@
 # En värld: planen för väg A
 
-Beslutad av kaptenen 2026-12-22. Läst mot `294f41b` och omarbetad efter granskningen samma dag. Inget är byggt. Stegen V1–V4 här har inget med de äldre V-stegen i `docs/ANDRINGAR.md` att göra: skriv "En värld V1" i loggen.
+> **Genomförd: V1–V4 är byggda.** Läget och datumet: `server/varldslaget.py`, `sim/epok.py`, `Area._rebuild` i `server/omrade.py`. Kartan: `sim/world_map.py`,
+> `web/client/src/varldskarta.ts`. Passen: `sim/passteatern.py`, `sim/scenario/passen.py`. Hur det fungerar nu: `docs/SERVER.md` § 3 och
+> `docs/system/varlden.md`. Ändrat sedan planen: krisen börjar 23.00 UTC den 22 oktober, och löses den 28 (`avtal`) slutar världen ett dygn senare;
+> kriget kommer bara om spelarna tippar läget. Talen och filraderna nedan är planens.
+
+Beslutad av kaptenen 2026-12-22. Läst mot `294f41b` och omarbetad efter granskningen samma dag. Stegen V1–V4 här har inget med de äldre V-stegen i `docs/ANDRINGAR.md` att göra: skriv "En värld V1" i loggen.
 
 ## Målet för spelaren
 

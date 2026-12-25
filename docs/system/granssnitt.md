@@ -67,11 +67,11 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   texten när den är utskriven (`Teletype.header`/`signature`/`style`, ockra papper). Slutrapporten börjar med
   `report_header` (ДОНЕСЕНИЕ till samma stab, stämpeln; `ReportLog.add_ending(summary, header=...)`).
   Webbklienten (`web/client/src/meny.ts`, 6.3; startsidan sedan M8.2, `flerspel/` skickar vidare dit; på telefon fäller
-  ett tryck ut raden med sin knapp, `Startmeny` med `telefon`) har samma meny ur `ord.json` (`meny`, `web/exportera.py`): sidhuvudet,
-  beredskapen, uppdragen med `brief()` som [text, stil], stämplarna, remsan och radion (`menytext.ts`) och bilden
-  (`menybild.ts`, samma räkning som `render_scene`, provad mot `test/fixturer/meny.json`), och flerspelet som en
-  avdelning (världens områden, fortsätt, ett rum per `ROOMS`, gå med med kod). *Världen* (5.6) är en rad per
-  område (`server/omrade.py` `AREA_MENU`, `ord.json` `meny.omraden`) först i flerspelet: beskrivningen och läget som
+  ett tryck ut raden med sin knapp, `Startmeny` med `telefon`) har samma stämning ur `ord.json` (`meny`, `web/exportera.py`): sidhuvudet,
+  beredskapen, remsan och radion (`menytext.ts`) och bilden (`menybild.ts`, samma räkning som `render_scene`, provad mot
+  `test/fixturer/meny.json`). Uppdragen med `brief()` som [text, stil] och stämplarna, och flerspelet (ett rum per `ROOMS`, gå med
+  med kod), finns bara i utvecklingsläget (`?utveckling=1`, `byggUtveckling`); en sparad plats i ett rum ger ändå *Fortsätt i rum …*. *Haven* (5.6; H2) är en rad per
+  område (`server/omrade.py` `AREA_MENU`, `ord.json` `meny.omraden`): beskrivningen och läget som
   menyn frågar servern om när den visas (`/k114/omraden`, `Areas.status`, ur `omraden/<nyckel>.lage.json` bredvid
   sparfilen): epoken och havets dygn och datum, att världen börjar om när nästa kapten går in (havets tid slut, eller
   en driftsättning som inte gick att migrera), kaptenerna inne och ett fullt område eller en full värld; och ur

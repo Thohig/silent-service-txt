@@ -17,7 +17,7 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   patrullerna, flyget och jaktgrupperna. Flera båtar: `scenario.varld.world_patrol_room` (servern
   öppnar haven med den, `server/omrade.py`; den står inte i `ROOMS`).
   `krig` bygger sitt hav ur `area.KARIBIEN_KRIG`. Firth of Clyde är ett område (`area.CLYDE`, 7.1: fast kort, i fred,
-  Polarisbåtarna i kalendern) som scenarierna `clyde` och världen `clyde-varld` (`varld.WORLD_SCENARIOS`, inte i menyn)
+  Polarisbåtarna i kalendern) som scenarierna `clyde` och världen `clyde-varld` (`varld.WORLD_SCENARIOS`, för mätningarna; på servern och i menyn heter havet `clyde`)
   bygger sitt hav ur. Barents (7.2) är två områden: `area.KOLA` (Kolafjorden, `ovning`) och `area.NORD3` (packisen,
   `arktis`, `duell`, och världen `barents-varld`: under isen styr beredskapen jaktubåtarna, inga jagare eller flyg).
   Norska havet (7.4) är `area.NORSKA` (världen `norska-varld`, i krig), med svansens hav (`area.NORSKA_SVANSEN`) i mitten.
@@ -33,8 +33,8 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
 - **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`): lobbyn äger läget (`server/varldslaget.py`, `varldslaget.json`), haven rapporterar
   (ramen `v`, `Area.world_up`) och lyder (`varlden`, `Area.world_state` → `Room.world_state` → `WorldTheatre.world_state`). En epok är då
   ledd (`Epoch.led`) och byter aldrig läge själv. Ett datum (V2): ett hav som legat stilla byggs om på världens dag när det
-  öppnas (`Area._behind`, `_rebuild`, `inpassering.rebuilt`; nytt som ska följa med båten: `condition` och `fit`), det
-  främsta havet går högst 10× (`WorldState.pace`), och varje hav har tolv egna båtnamn (`ownship.home_names`). `Area(world=None)` är ett hav för sig (testerna).
+  öppnas, om det är minst 12 h efter och ingen kapten varit där på 8 h (`Area._behind`, `_rebuild`, `inpassering.rebuilt`; nytt som ska följa med båten: `condition` och `fit`), det
+  främsta havet går högst 10× när minst två spelare är med i världen (`WorldState.pace`), och varje hav har tolv egna båtnamn (`ownship.home_names`). `Area(world=None)` är ett hav för sig (testerna).
 
 ## Servern och platserna
 - **Haven öppnas direkt** (H2): en ny båt börjar i det hav spelaren väljer (`server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
@@ -80,8 +80,6 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   och vad som händer när en går bort. Bara här får två båtar ha samma mål (`mates`). Mät med `kalibrering/samarbete.py`.
 - **Signalerna** (KM3, `sim/signaler.py`: orden, staben `SignalsMixin`, lampans räckvidd; ombord `stations/radio/signals.py` och bryggans lampa
   `stations/lamp.py`): färdiga ord, aldrig fri text mellan spelare. Lampans namn ligger i `ContactTrack.comrade`. Knapparna: `vyer/signalknappar.ts`.
-- **Det första uppdraget** (FU1, `sim/forsta.py`; ombord `stations/first_mission.py`): ett ensamt fartyg (under isen råken) åt en ny kapten, med
-  starpom som säger varför i varje steg. Bara på kaptenens ja eller ordet `första uppdraget`. Mät med `kalibrering/forsta_uppdraget.py`.
 - **Vad en rapport leder till** (RA1, RA2, `sim/svaret.py`, `AnswerMixin`; ombord `stations/radio/confirm.py`): en annan båt skickas, eller staben ber om
   bekräftelse. Bara ur det som sänts (`Task.origin`), aldrig ur sanningen. Högst en följd per rapport: allt som svarar på en rapport frågar `sim/foljder.py`. Mät med `kalibrering/rapporterna.py`.
 - **Rapporternas följder** (RA3, RA4): högst en per rapport (`sim/foljder.py`, `taken` och `note`: allt nytt som svarar på en rapport frågar där).

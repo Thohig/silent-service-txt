@@ -150,8 +150,8 @@ Loppen (spelets `GRACE_S` 120 s och `REST_AFTER_S` 900 s, tid 10; serverns logg 
 | 6 botar, frö 1 | 2,2 h | 55 min | 10, 12 (3), 11, 2 | 3 (öppnat 2) | 42 kapten ⇒ borta, 21 ⇒ starpom, 5 ⇒ vila | 211 MB | `utan_befäl` 1 |
 | 8 botar, frö 2 | 1,3 h | 24 min | 3, 4 (1), 4, 0 (alla 8 båtar har en ägare) | 3 (öppnat 2) | 23, 14, 1 | 147 MB | inga |
 
-Larmet är ett riktigt fel i `sim/`: ett larm på nivån fara får starpom att lämna befälet åt en kapten som loggat ut, och
-kaptenen får "Kapten, ni har befälet" i stället för lägesrapporten (`docs/TODO.md`, Utreda). Ett lopp före den sista
+Larmet var ett riktigt fel i `sim/`, rättat 2026-12-24 (`FirstOfficer.logged_out`): ett larm på nivån fara fick starpom att lämna befälet åt en kapten som loggat ut, och
+kaptenen fick "Kapten, ni har befälet" i stället för lägesrapporten. Ett lopp före den sista
 versionen av provet (6 botar, frö 1, 50 min) såg samma fel två gånger av ~19 återkomster. Den högsta minnestoppen kom
 när området öppnades igen efter 1 h (hela filen läses innan havet byggs, `docs/SERVER.md`).
 

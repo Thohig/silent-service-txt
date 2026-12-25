@@ -3,6 +3,11 @@
 Flyttat ur CLAUDE.md (2026-11-18). Arbetsreglerna står kvar där; här är hur systemen
 fungerar och deras siffror. Uppdatera här när systemet ändras.
 
+Utkiken är en sensor i `sim/` (`stations/bridge.py`, `stations/periscope.py`, det gemensamma i `stations/lookout.py`) som ger en
+`PeriscopePicture` (`sim/periscope.py`); vyerna ritar bara den. **Klienten:** `web/client/src/vyer/utsikt.ts` (vyn och tangenterna),
+`utkik.ts` (vinklar, rubrik, datarad), `utsiktritning.ts` (SVG) och `siluett.ts` (fartygen), med måtten ur `ord.json` (`web/exportera.py`).
+**Verkstaden:** `ui/lookout.py` med `ui/bridge*.py`, `ui/periscope*.py` och `ui/silhouettes.py`.
+
 - **Bryggan** (`stations/bridge.py`, `BridgeWatch`, roll vakthavande): tornluckan är sanning
   (`OwnSystems.bridge`: shut → manning 20 s i ytläge → manned → clearing 20 s vid order att dyka → shut);
   `OwnShip.bridge_open` håller djupet (depth_rate 0). Utkiken är en sensor: varannan sekund medan bryggan
@@ -21,7 +26,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   vädret ändrat sjön (se `docs/system/hav.md`). Händelserna ses med `stations/lookout.visible_events`, som
   periskopet delar, och ger plottet `EventSighted` (blyertsmärke där det syntes).
   Sonar skriver inte över en bättre klassning (utkikens GOD) med sämre.
-  Vyn (utsikten, `ui/lookout.py`, med bryggan bemannad och periskopet nere; `ui/bridge.py` `BridgePane`,
+  Vyn i verkstaden (utsikten, `ui/lookout.py`, med bryggan bemannad och periskopet nere; `ui/bridge.py` `BridgePane`,
   `ui/bridge_render.py`, `utsikt`/`brygga`): 120° synfält åt `view_rel` relativt fören (← → 15°,
   mellanslag förut; `+` kikaren: periskopets okular med 7° mot blicken, `-` ögat igen), himmel (moln/stjärnor), horisont, sjö med vågor fasta i världen som driver med tiden,
   fördäck förut och kölvatten akterut, räcket nederst (land, vågkammar, moln, reling och kölvatten i braille i
@@ -32,7 +37,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Utkiken ser också land (`LandBearing` var 3:e grad, `seabed.shore_ranges`: strålar mot `seabed.depths` ≤ 0 ut till sikten,
   även på natten, då sikten är kortare; avståndet ×(1 + σ 15 %) per minut), händelser bland `world.transients` varje tick
   (`EVENT_KINDS`: `splash` i dagsljus, `column` = sjunkbomb, `hit` = torpedens explosion, natt bara
-  blixt/eld inom 12 nm; synliga 6/10/60 s) och spår efter ångtorpeder (inte SET-53) inom 1,5 nm i
+  blixt/eld inom 12 nm; synliga 6/10/60 s) och spår (`wake`) efter ångtorpeder (inte SET-53) inom 1,5 nm i
   dagsljus. Ropar ut land (en gång per 5 min), vattenpelare (övning eller skarpt) och träffar.
 - **Signallampan** (KM3b, 2026-12-24; `stations/lamp.py`, `LampMixin` i `BridgeWatch`; bara i världen): ser utkiken en sovjetisk atomubåt i
   ytläge föreslår vakthavande `signalera S-3`; ser den bara lanternor föreslår han det när stabens läge för en av våra ligger inom 4 nm
@@ -124,14 +129,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   med sitt ord ("trolig jagare"). Vet ingen är det "okänt fartyg" och slaget `ship` (`UNKNOWN_SHIP`), i bilden, svepets
   tabell och datat som skickas till klienten. Ankarljusen visar att ett fartyg ligger till ankars. Förslaget att dyka för en
   jagare nära kommer på natten bara när vi vet att det är en jagare.
-  Vyn (utsikten under ytan, `ui/lookout.py`; `ui/periscope_render.py`, `ui/periscope.py` `PeriscopePane`): 360°-remsa med fören i mitten, okular (32° i låg och 8° i
+  Vyn i verkstaden (utsikten under ytan, `ui/lookout.py`; `ui/periscope_render.py`, `ui/periscope.py` `PeriscopePane`): 360°-remsa med fören i mitten, okular (32° i låg och 8° i
   hög förstoring, `POWER_FOV`; i hög stadimeterns strecksskala på siktlinjen och gradering varje grad; rubriken
   säger förstoringen; + och − byter i hålläge; kanten,
   vågkammarna och landet i braille, `draw_land` delas med bryggan);
   masten uppe (`StatusSnapshot.periscope`/`periscope_train`/`periscope_up_s`): okularet står mot
   periskopets bäring, ← → vrider 5° (`vrid periskop`, `Order.INSTRUMENT`: inte i loggboken), mellanslag
   förut, ↓ ned; nere: mot valt föremål (← →), ↑ `periskop upp`; natt bara lanternor, bild äldre än 60 s nedtonad.
-  Flerspelsklienten (M4.10–4.13) ritar samma bild som ytor i SVG, med osäkerheten som oskärpa och dis: se Utsikten i
+  Klienten (`utsikt.ts`, M4.10–4.13) ritar samma bild som ytor i SVG, med osäkerheten som oskärpa och dis: se Utsikten i
   `docs/system/vyer.md`.
   **Fartygen i klienten** (G2, 2026-12-21; `web/client/src/vyer/siluett.ts`) är konturer ur egna modeller i Blender efter
   förebilder från 1962: `web/client/siluetter.json`, gjord av `web/siluetter/` (README där), alla typer i
@@ -149,7 +154,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   projicerad efter vinkeln på bogen (längden × |sin|, bredden × |cos|, fören åt höger på styrbordssidan) och
   skuren vid bildens avstånd där horisonten och vågtopparna skymmer (`hidden_height_m` + `WAVE_M`; vattenlinjen
   rör sig med tiden i grov sjö). Skalan är verklig (prickar per grad × vinkelstorleken), men masten är minst
-  8 prickar hög i låg förstoring och från bryggan och 20 i hög och kikaren (`MIN_MAST_DOTS(_HIGH)`): i verklig
+  8 prickar hög i låg förstoring och från bryggan och 20 i hög och kikaren (`MIN_MAST_DOTS`, `MIN_MAST_DOTS_HIGH`): i verklig
   skala är en jagare på 2 nm 18 × 5 prickar i hög och 4 × 1 i låg, alltså nästan osynlig; nära fartyg är
   verkliga och växer med förstoringen. Bogvåg i skum efter bedömd fart (≥ 4 kn), rök ur ångarnas skorstenar
   i dagsljus. Horisontens streck viker undan för skrovet, siktet ligger kvar ovanpå (`put_dots`). Bara

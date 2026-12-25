@@ -1,7 +1,8 @@
 # Radion, starpom, trimmaren och skadekontrollen
 
 Flyttat ur CLAUDE.md (2026-11-18). Arbetsreglerna står kvar där; här är hur systemen
-fungerar och deras siffror. Uppdatera här när systemet ändras.
+fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` är verkstadens; spelarnas motsvarighet är
+`web/client/src/vyer/` (remsorna `remsor.ts`, loggboken `loggbok.ts`, slutrapporten `slutet.ts`, hytten `skrivbord.ts`).
 
 - **Radion och telegrammen:** allt radion tar emot publiceras som `TelegramReceived` (text, `kind`
   telegram/broadcast, mottagningsnummer ombord) ⇒ `Knowledge.telegrams`. Radiomannen säger bara att det
@@ -377,8 +378,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   vilar). Uppdragets frist står still så länge, eller så är målet borta när kaptenen kommer tillbaka: starpom säger vilket när han lämnar
   över (`sim/vilan.py`, `PassageStation.back`, `docs/system/scenarier.md`, Uppdraget och vilan). Kunskapen som blivit gammal får sämre kvalitet av sig själv. Platsraden i klienten säger «kaptenen borta,
   båten vilar» (`net.SEAT_WORDS`, ord.json). Tester: `tests/test_vila.py`. Genom servern med botar som tappar
-  anslutningen, loggar ut och byter nyckel: `kalibrering/anslutningsprov.py` (V6). Känt fel (`docs/TODO.md`): ett larm
-  på nivån fara får starpom att lämna befälet åt en kapten som loggat ut.
+  anslutningen, loggar ut och byter nyckel: `kalibrering/anslutningsprov.py` (V6).
+  Har kaptenen loggat ut behåller starpom befälet också vid ett larm på nivån fara (`FirstOfficer.logged_out`), tills kaptenen är tillbaka.
   Sedan A3 (2026-12-21, mot sabotage) räknas också den som inte rör något som utloggad: en kapten i ett område som varken
   gett en order, skrivit `fel` eller rört en tangent eller musen (klientens närvaro, `{"op": "narvaro"}` högst en gång i
   minuten) på 20 minuter i verklig tid lämnar befälet åt starpom genast, utan `GRACE_S` (`Area._idle`, `IDLE_LEAVE_S`),
@@ -715,7 +716,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     samma spärr. Förut gick förslagen fram och tillbaka (Clyde-in: periskopdjup, "radarn mycket stark, djup 50", …).
   - *Kortet framåt:* navigatören tittar så långt framåt som farten kräver plus bestickets osäkerhet (`chart_ahead`);
     förut bara åt sidorna, och ja-boten i Clyde gick på grund mot en brant strand 0,25 nm från besticket.
-  - *Flera tappade:* kontakter som tappas inom `LOST_BATCH_S` (5 s, t.ex. när vi går under skiktet) sägs på en
+  - *Flera tappade:* kontakter som tappas inom `LOST_BATCH_S` (20 s, t.ex. när vi går under skiktet) sägs på en
     rad (`sonar.lost.many`: "Har tappat S-3 (060), S-5 (072) och S-6."); en som hörs igen inom tiden nämns inte.
   - *Botten under anfall:* navigatören föreslår inte `botten` när de har oss (`Knowledge.hunted`, 2026-12-22): båten saktade in till en
     knop under jagaren och lättade igen när bomberna föll (Karibien: förlorad 9 av 30 gånger inom 4 h med ja, 0 med nej). Vid ett
