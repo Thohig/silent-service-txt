@@ -21,6 +21,9 @@ Och minuterna, medan starpom har befälet och uppgiften på platsen är ogjord (
     bort     utan fara, på väg bort från platsen: mer än 90° av från den, längre bort än `ARRIVED`, och inte ett mål
              som går ifrån oss
     master   på mastdjup (30 m) med ett fientligt örlogsfartyg inom 5 och 3 sjömil, ur sanningen
+    botten   på botten
+Och gångerna: `upp` (följda råd från djupet till masterna) och `åter` (starpom säger att faran är över), med hur många av dem som kom med
+ett fientligt örlogsfartyg inom 3 sjömil, ur sanningen.
 Rådet om det fartyg uppdraget gäller (plottets ben) räknas för sig: `eget mål`."""
 import json
 import random
@@ -184,15 +187,22 @@ def breaks(g, order: str, by) -> list[str]:
     return out
 
 
+def warship_nm(g) -> float:
+    """Närmaste fientliga jagare eller patrullbåt, ur sanningen."""
+    w = g.world
+    return min((w.true_range(v, boat=g.boat) for v in w.contacts if v.kind in ("destroyer", "patrol") and v.side == "enemy" and not v.sunk), default=99.0)
+
+
 def minute(g, seen) -> None:
     """En minut med starpom i befälet: är vi på väg bort från platsen utan fara, och är masterna uppe nära ett örlogsfartyg?"""
-    n, st, w = Needs(g), g.boat.state, g.world
+    n, st = Needs(g), g.boat.state
     seen["ogjord"] += n.to is not None
     gone = n.moves is not None and n.to is not None and \
         meeting(bearing_to(*g.own_position_estimate(), *n.to), *n.moves, (5, 9)) is None      # det går ifrån oss: ingen väg att hålla
     seen["bort"] += n.to is not None and not gone and st.ordered_speed >= 1 and n.off(g, st.ordered_course) > 90 and not danger(g, None)
+    seen["botten"] += g.boat.sys.on_bottom
     if st.depth <= 30:
-        near = min((w.true_range(v, boat=g.boat) for v in w.contacts if v.kind in ("destroyer", "patrol") and v.side == "enemy" and not v.sunk), default=99.0)
+        near = warship_nm(g)
         seen["mast"] += 1
         seen["mast5"] += near <= 5.0
         seen["mast3"] += near <= 3.0
@@ -214,6 +224,9 @@ def run(job):
         seen["nej"] += r.type == "xo.decline"
         seen["ring"] += r.type == "xo.ring"
         seen["fara"] += r.type == "xo.danger"
+        if r.type == "xo.resume":
+            seen["åter"] += 1
+            seen["åter3"] += warship_nm(g) <= 3.0
         if show:
             print(seed, g.clock_str(), f"dj{g.boat.state.depth:.0f}", r.type, "|", r.text[:260])
     g.bus.subscribe(ReportDelivered, on)
@@ -222,6 +235,9 @@ def run(job):
     def follow(order, by, *a, **kw):
         if state["on"] and by is not None:
             seen["följda"] += 1
+            if advice.goes_up(g._parts(order), g.boat.state.ordered_depth):
+                seen["upp"] += 1
+                seen["upp3"] += warship_nm(g) <= 3.0
             if (what := breaks(g, order, by)):
                 d = by["mark"].partition(":")[2]
                 rows.append({"vad": what, "order": order, "råd": by["mark"].split(":")[0], "nivå": int(by["level"]), "t": g.now,
@@ -306,7 +322,7 @@ def report(rows) -> None:
         own = [b for r in rs for b in r["brott"] if not b["fara"] and b not in bad]
         for b in own:
             own_[f"{b['råd']} ({Level(b['nivå']).name}): {'+'.join(b['vad'])}"] += 1
-        m = Counter({x: sum(r["råd"].get(x, 0) for r in rs) for x in ("ogjord", "bort", "mast", "mast5", "mast3")})
+        m = Counter({x: sum(r["råd"].get(x, 0) for r in rs) for x in ("ogjord", "bort", "mast", "mast5", "mast3", "botten", "upp", "upp3", "åter", "åter3")})
         minutes += m
         for b in bad:
             total[mode] += 1
@@ -318,7 +334,8 @@ def report(rows) -> None:
         hours = sum(r["min"] for r in rs) / 60
         print(f"{kind:17} {mode:4} {len(rs):2} spel {hours:5.1f} h  brott {len(bad):3} i {sum(any(b in bad for b in r['brott']) for r in rs):2} spel "
               f"{dict(Counter(w for b in bad for w in b['vad']))}  uppdragets egna {len(own)}  nej {sum(r['råd'].get('nej', 0) for r in rs)}"
-              f"  bort {m['bort']} av {m['ogjord']} min  mast {m['mast']} (5 nm {m['mast5']}, 3 nm {m['mast3']})  sänkta {sum(r['sänkt'] for r in rs)}  jagad {sum(r['råd'].get('jagad_s', 0) for r in rs) // 60} min  {dict(Counter(r['ut'] for r in rs))}")
+              f"  bort {m['bort']} av {m['ogjord']} min  mast {m['mast']} (5 nm {m['mast5']}, 3 nm {m['mast3']})  "
+              f"botten {m['botten']}  upp {m['upp']} (3 nm {m['upp3']})  åter {m['åter']} (3 nm {m['åter3']})  sänkta {sum(r['sänkt'] for r in rs)}  jagad {sum(r['råd'].get('jagad_s', 0) for r in rs) // 60} min  {dict(Counter(r['ut'] for r in rs))}")
     print("\nbrotten utan fara per råd:")
     for what, n in advice_.most_common():
         print(f"  {n:4} {what}")

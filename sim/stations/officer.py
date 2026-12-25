@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from ..advice import ASKED, Level
+from ..advice import ASKED, MASTS_M, Level
 from .. import phrases, rooms
 from ..crew import ROLE_LABEL, Role
 from ..entities import Emission
@@ -76,6 +76,7 @@ FIRE_LOOK_S = 90           # ... då en titt före skottet om förra titten på 
 CONVOY_STEP_S = 30
 PHOTO_TASK_NM = 3.5         # så nära den meddelade ankarplatsen föreslår vakthavande en titt
 PHOTO_SAFE_NM = 3.0         # ett örlogsfartyg så nära: inte uppe för bilderna (radions gräns för spaningens rapport, SCOUT_SAFE_NM)
+WAITS_AGAIN_S = 1800        # varför titten eller bilderna väntar på djupet sägs högst så ofta
 PHOTO_LOOK_S = 180          # och en ny titt så här ofta
 HUSH_SPEED_KN = 6          # tystnad i båten: jagade och högst så här fort (eller smygmotorn)
 HUSH_LIFT_S = 60           # tystnaden hävs när det varit lugnt eller fort så här länge
@@ -199,6 +200,11 @@ def situation(d: dict) -> list[str]:
 
 
 
+# varför titten eller bilderna väntar (`off.mast.waits`): målet, och tecknet (`advice.MastRisk.why`)
+MAST_WHAT = {"photo": "Vi är vid ankarplatsen", "freight": "Fraktfartyget är nära"}
+MAST_WAITS = {"ping": "någon pingar", "hunted": "de jagade oss nyss", "radar": "en radar var mycket stark nyss", "air": "flyget var nära nyss",
+              "ship": "vi har ett örlogsfartyg i närheten"}
+
 PHRASES = {
     "off.hush": lambda d: "Tystnad i båten. Inga verktyg, inga luckor, bara det nödvändiga. "
     "Rapporterna lågt.",
@@ -228,6 +234,7 @@ PHRASES = {
     "off.suggest.photo_up": lambda d: f"Kapten, vakthavande. Enligt besticket är vi cirka "
     f"{nm(d['range'])} sjömil från ankarplatsen. Föreslår periskopdjup för en titt och bilder"
     + ("." if d["day"] else ", men i mörkret måste vi nära."),
+    "off.mast.waits": lambda d: f"Kapten, vakthavande. {MAST_WHAT[d['what']]}, men {MAST_WAITS.get(d['why'], 'det är inte tyst än')}. Vi väntar på djupet.",
     "off.suggest.photo_look": lambda d: f"Kapten, vakthavande. Ankarplatsen bör ligga cirka "
     f"{nm(d['range'])} sjömil bort. Föreslår ett periskopsvep.",
     "off.suggest.photo": lambda d: f"Kapten, vakthavande. Ankarplatsen är cirka {nm(d['range'])} "
@@ -347,6 +354,7 @@ RU_PHRASES = {
     + ("." if d["day"] else ", в темноте.") + " Перископ опустить.",
     "off.suggest.photo_up": lambda d: f"{_OFF} До якорной стоянки около {R.dec(d['range'], R.MILE, "gen")}. "
     "Предлагаю всплыть под перископ, осмотреться и фотографировать.",
+    "off.mast.waits": lambda d: f"{_OFF} Цель близко, но наверх ещё рано. Ждём на глубине.",
     "off.suggest.photo_look": lambda d: f"{_OFF} Якорная стоянка примерно в "
     f"{R.dec(d['range'], R.MILE, "prep")}. Предлагаю осмотреться в перископ.",
     "off.suggest.photo": lambda d: f"{_OFF} До якорной стоянки около {R.dec(d['range'], R.MILE, "gen")}, "
@@ -386,6 +394,7 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
     # klassvärden för äldre sparfiler
     _air_since: int = -10**9
     _radar_since: int = -10**9
+    _waits_said: int = -10**9       # vakthavande sade varför vägen upp väntar (klassens värde: äldre sparfiler)
     HELP_GROUP = "spaning"
     COMMANDS = [
         CommandSpec(r"radar|radarsvep", lambda m: RadarSweep(), "radar"),
@@ -633,6 +642,8 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
             # förbi. Titten är uppdraget: vi går upp när plottet inte har ett örlogsfartyg nära, och säger risken
             if self.game.recalled():
                 return              # på väg hem: inget att söka upp
+            if "foto" in k.order_tasks and self.warship_close(PHOTO_SAFE_NM) is not None:
+                return              # samma gräns som för bilderna: transporterna är inte värda mer än uppgiften
             radio = self._radio()
             scout = radio.scouting()
             if not held_back and not (scout and (radio.warship_near() or any(r.why == "ship" for r in self.game.mast_risks()))):
@@ -807,18 +818,30 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
         if st.ordered_depth > PERISCOPE_DEPTH:
             self.suggest("photo_up", "off.suggest.photo_up", d, order="periskopdjup", cooldown=600, level=Level.MISSION,
                          needed=True)
+            self._say_waits("photo")
         elif st.depth <= PERISCOPE_DEPTH + 0.5 and self._periscope().mode is None and \
                 self.now - self._periscope().last_look_t >= PHOTO_LOOK_S:
             self.suggest("photo_look", "off.suggest.photo_look", d, order="periskop", cooldown=300, level=Level.MISSION)
 
+    def _say_waits(self, what: str, why: str | None = None) -> None:
+        """Målet är här, men vägen upp får vänta (rådens ordning e): vakthavande säger varför, en gång. Tystnaden gick inte att förstå."""
+        w = self.waits
+        why = why or (w.why if w is not None and w.rule == "driven" else None)
+        if why is None or self.now - max(self._waits_said, self.game.resumed_t) < WAITS_AGAIN_S:
+            return
+        self._waits_said = self.now
+        self.say("off.mast.waits", {"what": what, "why": why})
+
     def _ship_at_the_anchorage(self, r: float) -> bool:
         """Är ett örlogsfartyg så nära att vi väntar på djupet med bilderna? Som spaningens rapport: patrullbåten går ofta vid ankarplatsen, så
-        risken tas ned till PHOTO_SAFE_NM, men bara där bilderna duger (r sjömil dit). Är vi uppe föreslår vakthavande vägen ned."""
+        risken tas ned till PHOTO_SAFE_NM, men bara där bilderna duger (r sjömil dit). Är vi uppe, eller strax under för sjöns skull, föreslår
+        vakthavande vägen ned."""
         from .radio.common import RADIO_SAFE_NM
         ship = self.warship_close(PHOTO_SAFE_NM if r <= PHOTO_TASK_NM else RADIO_SAFE_NM)
-        if ship is not None and self.own.state.ordered_depth <= PERISCOPE_DEPTH and (depth := self.down_depth(self._radar_depth())) is not None:
+        if ship is not None and self.own.state.ordered_depth <= MASTS_M and (depth := self.down_depth(self._radar_depth())) is not None:
             self.note("close")
-            self.suggest("photo_down", "off.suggest.down", {"reason": f"{ship} är nära.", "why": "close", "designation": ship, "depth": depth},
+            self.suggest("photo_down", "off.suggest.down", {"depth": depth, **(
+                {"reason": f"{ship} är nära.", "why": "close", "designation": ship} if ship else {"reason": "Radarn var mycket stark nyss.", "why": "esm"})},
                          order=f"djup {depth}", cooldown=300, level=Level.ESCAPE)
         return ship is not None
 
@@ -926,6 +949,7 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
         self._evasion_watch()
         self._barometer_watch()
         if self.now % CONVOY_STEP_S == 0:
+            self._keep_near()
             self._convoy_watch()
             self._photo_task_watch()
             self._freighter_watch()
@@ -960,7 +984,7 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
         if st.depth <= PERISCOPE_DEPTH + 1 and self.now >= self._next_esm:
             self._next_esm = self.now + 10
             self._esm_air()
-            known = 0
+            known, near = 0, False
             for v in self._surface_ships():
                 if not v.has_radar:
                     continue
@@ -970,6 +994,7 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
                 strength = ("mycket stark" if r < 4 else "stark" if r < 8
                             else "medel" if r < 15 else "svag")
                 true_b = world.true_bearing(v, boat=self.own)
+                near = near or strength == "mycket stark"
                 if strength == "mycket stark" and not self._radar_sees_masts():
                     self._radar_since = self.now
                 self._esm_last[v.id] = (strength, self.now)
@@ -994,6 +1019,7 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
                                  {"reason": "Radarn är mycket stark.", "why": "esm", "depth": d},
                                  order=f"djup {d}", cooldown=300, alarm=True, alarm_backoff=True, level=Level.ESCAPE,
                                  follows="nav.suggest.fix" if self._nav().fix_taken() else "")
+            self._note_radar(near)
             if self._esm_fresh and known:
                 self.say("off.esm.same", {"n": known}, kind="contact")
             self._esm_fresh = False

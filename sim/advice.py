@@ -109,7 +109,7 @@ class Step:
         new, names = settings(orders), {type(o).__name__ for o in orders}
         depth, course, speed = new.get("depth"), new.get("course"), new.get("speed")
         if "SettleOnBottom" in names:
-            return self.up or self.way is not None or self.stay or self.afloat
+            return True
         if self.up and depth is not None and depth > MASTS_M and depth >= ordered_depth:
             return True
         if self.stay and (course is not None or speed is not None):

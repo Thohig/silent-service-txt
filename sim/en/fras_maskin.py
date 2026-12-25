@@ -381,6 +381,7 @@ TRIM = {
     "trim.done": lambda d: "The boat is trimmed, pumps stopped.",
     "trim.limit": lambda d: f"Captain, trim. {_state(d)}. The compensating tank is "
     f"{'empty' if d['weight'] > 0 else 'full'}, no more can be pumped. Speed and planes will have to carry it.",
+    "trim.rough": lambda d: "Captain, trim. The sea is sucking us toward the surface, and the sail may break it. We're holding periscope depth for a short look.",
     "trim.heave": _heave,
 }
 

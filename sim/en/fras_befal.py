@@ -48,7 +48,7 @@ def reason_text(d: dict[str, Any]) -> str:
         return f"Radio schedule at {d['clock']}. The order requires the report."
     if k == "suggestion":
         return f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)}" + \
-            (f" That means leaving {tr(d['step'])}." if d.get("step") else "") + " That decision is yours."
+            (f" That means leaving {STEPS.get(d['step']) or tr(d['step'])}." if d.get("step") else "") + " That decision is yours."
     if k == "phone_order":
         return (f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)} You ordered {tr(d['ordered'])} "
                 f"at {d['clock']}. That decision is yours.")
@@ -96,7 +96,7 @@ def _why_not(d: dict) -> str:
         return {"post": "We're going to the post, by your directive.", "evade": "We're keeping clear, by your directive.",
                 "follow": f"We're trailing {d['designation']}, by your directive."}[d["task"]]
     if w == "step":
-        return f"The mission comes first: {tr(d['name'])}."
+        return f"The mission comes first: {STEPS.get(d['name']) or tr(d['name'])}."
     if w == "report":
         return "Radio needs the mast for the radio schedule; the order requires the report."
     return ""
@@ -109,7 +109,31 @@ LEAVES = {"torpedo": "torpedo in the water", "doors": "someone is opening torped
 
 def _leaves(d: dict) -> str:
     x = d.get("leaves")
-    return f" We're leaving {tr(x['name'])} for now: {LEAVES.get(x['why'], 'it is too dangerous')}." if x else ""
+    return f" {STEP_LEAVES.get(x['name'], 'Leaving the mission for now')}: {LEAVES.get(x['why'], 'it is too dangerous')}." if x else ""
+
+
+STEPS = {"fraktfartyget": "the freighter", "fotograferingen": "the pictures", "rapporten": "the report", "fyrarna": "the lights", "posten": "the post",
+         "väntläget": "the waiting position", "råken": "the lead", "vägen till uppgiften": "the course for the place in the orders"}
+STEP_LEAVES = {"fraktfartyget": "We're leaving the freighter for now", "fotograferingen": "The pictures will have to wait",
+               "rapporten": "The report will have to wait", "fyrarna": "We're leaving the lights for now", "posten": "We're leaving the post for now",
+               "väntläget": "We're leaving the waiting position for now", "råken": "We're leaving the lead for now",
+               "vägen till uppgiften": "We're breaking off the course for the place in the orders"}
+STEP_RESUMES = {"fraktfartyget": "We're going after the freighter again.", "fotograferingen": "We're carrying on with the pictures.",
+                "rapporten": "We're taking up the report again.", "fyrarna": "We're heading back to the lights.",
+                "posten": "We're heading back to the post.", "väntläget": "We're heading back to the waiting position.",
+                "råken": "We're making for the lead again.", "vägen till uppgiften": "We're heading for the place in the orders again."}
+
+
+def _resumes(d: dict) -> str:
+    if d.get("gone"):
+        return "The danger is past, but the freighter has drawn away from us. We can't catch it."
+    up = f" Up to mast depth in {minutes(d['minutes'])} at the earliest." if d.get("minutes") else ""
+    return f"The danger is past. {STEP_RESUMES.get(d['name'], 'We are taking up the mission again.')}{up}"
+
+
+MAST_WHAT = {"photo": "We're at the anchorage", "freight": "The freighter is close"}
+MAST_WAITS = {"ping": "someone is pinging", "hunted": "they were hunting us just now", "radar": "a radar was very strong just now",
+              "air": "aircraft were close just now", "ship": "we have a warship nearby"}
 
 
 def _reasons(d: dict) -> str:
@@ -178,8 +202,7 @@ STARPOM = {
     "xo.not_in_command": lambda d: "Captain, you still have the conn. Hand it over to me first.",
     "xo.time_refused": lambda d: "Captain, the watch only goes that fast when I have the conn.",
     "xo.accept": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. Carry it out.{_leaves(d)}",
-    "xo.resume": lambda d: f"The danger is past. We're resuming {tr(d['name'])}." + (
-        f" Up to mast depth in {minutes(d['minutes'])} at the earliest." if d.get("minutes") else ""),
+    "xo.resume": _resumes,
     "xo.decline": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. No. {_why_not(d)}",
     "xo.report": _report,
     "xo.handback": _handback,
@@ -380,6 +403,7 @@ OFFICER = {
     "off.suggest.photo_up": lambda d: f"Captain, officer of the watch. By the DR we're about {nm(d['range'])} miles from "
     "the anchorage. Recommend periscope depth for a look and pictures"
     + ("." if d["day"] else ", but in the dark we have to get close."),
+    "off.mast.waits": lambda d: f"Captain, officer of the watch. {MAST_WHAT[d['what']]}, but {MAST_WAITS.get(d['why'], 'it is not quiet yet')}. We're waiting deep.",
     "off.suggest.photo_look": lambda d: "Captain, officer of the watch. The anchorage should lie about "
     f"{nm(d['range'])} miles off. Recommend a periscope sweep.",
     "off.suggest.photo": lambda d: f"Captain, officer of the watch. The anchorage is about {nm(d['range'])} miles off, "

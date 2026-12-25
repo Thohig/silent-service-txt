@@ -81,7 +81,7 @@ ORD: dict[str, str] = {
     "periskopet och masterna är skadade": "the periscope and the masts are damaged",
     "det är is ovanför, masterna kommer inte upp": "there's ice overhead, the masts won't come up",
     "Flygradar, nära. De kan se våra master.": "Aircraft radar, close. They can see our masts.",
-    "Radarn är mycket stark.": "The radar is very strong.",
+    "Radarn är mycket stark.": "The radar is very strong.", "Radarn var mycket stark nyss.": "The radar was very strong just now.",
     # uppdraget i översikten
     "patrullera": "patrol", "rapportera": "report", "anfalla": "attack", "fotografera": "photograph",
     "ta oss ut": "get ourselves out", "nå målet": "reach the destination", "spela in ljudet": "record the sound",

@@ -23,7 +23,7 @@ from .. import trim as T
 from ..crew import Role
 from ..fmt import nm
 from ..orders import CommandSpec, Order
-from ..ownship import BROACH_DEPTH_M, CLATTER_DEG, heave_depth_f, heave_speed_f
+from ..ownship import BROACH_DEPTH_M, CLATTER_DEG, PERISCOPE_DEPTH, heave_depth_f, heave_speed_f
 from ..reports import Quality
 from ..russian import ru
 from ..systems import INFO, OFF, OK, WARN, Gauge, TrimTanks
@@ -53,6 +53,7 @@ HEAVE_MAX_KN = 7               # fortare går inte med masten uppe
 DIVING_M = 2.0                 # så mycket kvar till det beordrade djupet: vi är på väg ned
 HEAVE_SAFE_DEPTH = 25
 HEAVE_EVERY_S = 600
+ROUGH_LOOK_S = 240             # uppdraget behöver masterna, och ingen fara är nära: en så kort titt trots sjön, sedan rådet om djupet
 CARRY_EVERY_S = 300            # förslaget om fart när rodren inte bär vikten, högst så ofta
 
 
@@ -131,6 +132,7 @@ PHRASES = {
     "trim.done": lambda d: "Båten är trimmad, pumparna stoppade.",
     "trim.limit": lambda d: f"Kapten, trim. {_state(d)}. Utjämningstanken är "
     f"{'tom' if d['weight'] > 0 else 'full'}, det går inte att pumpa mer. Farten och rodren får bära det.",
+    "trim.rough": lambda d: "Kapten, trim. Sjön suger oss mot ytan, och tornet kan bryta den. Vi håller periskopdjupet för en kort titt.",
     "trim.heave": lambda d: f"Kapten, trim. Sjön suger oss mot ytan, på periskopdjup slår djupet "
     f"{nm(d['amp'])} meter. "
     "Tornet kan bryta ytan. "
@@ -187,6 +189,7 @@ RU_PHRASES = {
     "trim.done": lambda d: "Лодка удифферентована, насосы остановлены.",
     "trim.limit": lambda d: f"{R.CAPTAIN}, трюмный. {_ru_state(d)}. Уравнительная цистерна "
     f"{'осушена' if d['weight'] > 0 else 'заполнена'}, больше откачивать нельзя. Держим ходом и рулями.",
+    "trim.rough": lambda d: f"{R.CAPTAIN}, трюмный. Волна подсасывает лодку, рубка может показаться. Держим перископную глубину недолго.",
     "trim.heave": lambda d: f"{R.CAPTAIN}, трюмный. Волна подсасывает лодку, глубина гуляет на "
     f"{R.dec(d['amp'], R.METER)}. Рубка может показаться. "
     + ("Глубже здесь нельзя. Предлагаю увеличить ход, это немного поможет рулям." if d.get("partly") else
@@ -196,6 +199,7 @@ phrases.register_ru(RU_PHRASES)
 
 
 class TrimStation(Station):
+    _look_t: int = -10**9           # titten trots sjön började (klassens värde: äldre sparfiler)
     role = Role.TRIM
     COMMANDS = [
         CommandSpec(r"trimma|trimma båten|trimma baten", lambda m: TrimNow(), "trimma"),
@@ -418,6 +422,17 @@ class TrimStation(Station):
                 self.say("trim.done")
         self._heave_advice()
 
+    def _short_look(self) -> bool:
+        """Uppdragets steg behöver periskopet, och ingen fara är nära: rådet om djupet väntar medan vi tar en kort titt. Förut kom det sex
+        sekunder efter vakthavandes periskopdjup, var tionde minut, och bilderna blev aldrig tagna."""
+        step = self.game.step()
+        if step is None or not step.up or self.own.state.ordered_depth > PERISCOPE_DEPTH or self.game.danger_now() is not None:
+            return False
+        if self.now - self._look_t > HEAVE_EVERY_S:
+            self._look_t = self.now
+            self.say("trim.rough")
+        return self.now - self._look_t < ROUGH_LOOK_S
+
     def _heave_advice(self) -> None:
         """Djupmätaren slår (sjön suger): föreslå fart eller djup innan tornet bryter ytan.
         På väg upp räknar trimmaren om utslaget till det beordrade djupet (suget avtar med
@@ -452,6 +467,8 @@ class TrimStation(Station):
         data = {"amp": amp_t, "speed": speed, "depth": depth}
         if partly:
             data["partly"] = True
+        if speed is None and self._short_look():
+            return
         self.suggest("heave", "trim.heave", data,
                      order=f"fart {speed}" if speed else f"djup {depth}",
                      cooldown=HEAVE_EVERY_S, quality=Quality.GOD, alarm=True, level=Level.ESCAPE)

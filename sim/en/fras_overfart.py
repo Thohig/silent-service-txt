@@ -150,10 +150,14 @@ FREIGHTER = {
     f"Picture quality is {tr(d['quality'])}. Down periscope.",
     "off.photo.ship_nothing": lambda d: "Captain, the pictures show no ship that can be recognized. "
     + ("We have to get closer." if d["day"] else "In the dark we have to be close."),
+    "off.freight.gone": lambda d: f"{OOW} The freighter is drawing away from us, about {nm(d['range'])} miles off, bearing "
+    f"{fmt_course(d['bearing'])}. We can't catch it.",
+    "off.freight.lost": lambda d: f"{OOW} The staff's position for the freighter is too old, and we don't have it on the plot. We no longer know where it is.",
+    "off.suggest.freight_slow": lambda d: f"{OOW} We can't catch the freighter. Recommend speed {d['speed']}, so we hear better if another one comes.",
     "off.suggest.freight_course": lambda d: f"{OOW} The freighter "
     + (f"is {d['designation']}," if d.get("designation") else "should be")
     + f" about {nm(d['range'])} miles off, bearing {fmt_course(d['bearing'])}. Recommend course "
-    f"{fmt_course(d['course'])}, speed {d['speed']}, to meet it.",
+    f"{fmt_course(d['course'])}, speed {d['speed']}, to {'catch' if d['speed'] > 9 else 'meet'} it.",
     "off.suggest.freight_up": lambda d: f"{OOW} The freighter should be about {nm(d['range'])} miles off. Recommend "
     "periscope depth for a look.",
     "off.suggest.freight_look": lambda d: f"{OOW} Recommend a look for the freighter"

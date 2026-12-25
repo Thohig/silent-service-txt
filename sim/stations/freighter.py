@@ -33,6 +33,10 @@ FOG_MEMORY_S, FOG_MARGIN_NM = 1800, 0.3     # som konvojens titt (`officer.py`)
 COURSE_OFF_DEG = 15.0
 APPROACH_KN = (5, 9)        # tyst fart, annars högst så här fort under kavitationsfarten
 CLOSING_KN = 1.5            # avståndet ska minska minst så fort
+CHASE_KN = 14               # det går ifrån oss i tyst fart (vi lämnade det för en fara): på turbinen, högst så fort och aldrig så att vi kaviterar …
+CHASE_H = 1.0               # … om vi är framme inom så lång tid
+SLOW_S = 600                # rådet om farten kommer så länge efter det (`steady` kan hålla det en stund)
+GONE_S = 300                # ingen väg till det så länge: vakthavande säger det
 LOST_NM = 4.0               # stabens läge osäkrare än så: ingen idé att gå på det
 EVADE_DEPTH, EVADE_KN, EVADE_NM = 100, 8, 4.0
 EVADE_OFF_DEG = 110.0       # tvärs undan: så långt från jagarnas bäring räcker …
@@ -56,10 +60,16 @@ PHRASES = {
     f"handelsfartyg. Bildkvaliteten är {d['quality']}. Periskop ner.",
     "off.photo.ship_nothing": lambda d: "Kapten, bilderna visar inget fartyg så att det går att känna igen. "
     + ("Vi måste närmare." if d["day"] else "I mörkret måste vi nära."),
+    "off.freight.gone": lambda d: "Kapten, vakthavande. Fraktfartyget går ifrån oss, cirka "
+    f"{nm(d['range'])} sjömil bort i bäring {fmt_course(d['bearing'])}. Vi hinner inte ikapp det.",
+    "off.freight.lost": lambda d: "Kapten, vakthavande. Stabens läge på fraktfartyget är för gammalt, och vi har det inte i plottet. "
+    "Vi vet inte längre var det är.",
+    "off.suggest.freight_slow": lambda d: "Kapten, vakthavande. Vi hinner inte ikapp fraktfartyget. Föreslår "
+    f"fart {d['speed']}, så hör vi bättre om det kommer ett till.",
     "off.suggest.freight_course": lambda d: "Kapten, vakthavande. Fraktfartyget "
     + (f"är {d['designation']}" if d.get("designation") else "bör vara")
     + f" cirka {nm(d['range'])} sjömil bort i bäring {fmt_course(d['bearing'])}. Föreslår kurs {fmt_course(d['course'])}, "
-    f"fart {d['speed']}, så möter vi det.",
+    f"fart {d['speed']}, så " + ("hinner vi ikapp det." if d["speed"] > APPROACH_KN[1] else "möter vi det."),
     "off.suggest.freight_up": lambda d: f"Kapten, vakthavande. Fraktfartyget bör vara cirka {nm(d['range'])} sjömil bort. "
     "Föreslår periskopdjup för en titt.",
     "off.suggest.freight_look": lambda d: "Kapten, vakthavande. Föreslår en titt efter fraktfartyget"
@@ -85,6 +95,9 @@ RU_PHRASES = {
     + ("советский транспорт" if d["soviet"] else "флаг не советский") + _ship_ru(d) + ". Перископ опустить.",
     "off.photo.first": lambda d: f"Снимки сделаны, {R.CAPTAIN.lower()}. {R.contact(d['designation']).capitalize()}, торговое судно. Перископ опустить.",
     "off.photo.ship_nothing": lambda d: f"{_OFF} На снимках судно не опознать. Надо подойти ближе.",
+    "off.freight.gone": lambda d: f"{_OFF} Транспорт уходит, до него около {R.dec(d['range'], R.MILE, 'gen')}. Не догнать.",
+    "off.freight.lost": lambda d: f"{_OFF} Данные штаба о транспорте устарели. Где он сейчас, не знаем.",
+    "off.suggest.freight_slow": lambda d: f"{_OFF} Транспорт не догнать. Предлагаю ход {R.count(d['speed'], R.KNOT)}, будем слушать.",
     "off.suggest.freight_course": lambda d: f"{_OFF} До транспорта около {R.dec(d['range'], R.MILE, 'gen')}. "
     f"Предлагаю курс {R.course(d['course'])}, пойдём ему навстречу.",
     "off.suggest.freight_up": lambda d: f"{_OFF} До транспорта около {R.dec(d['range'], R.MILE, 'gen')}. "
@@ -124,6 +137,8 @@ class FreighterMixin:
     """Delen av `OfficerStation`."""
     REACHES_WORLD = True        # utkiken och kameran ser flaggan och namnet i periskopet (sensorer)
     _other_flags: tuple[str, ...] = ()      # de vi sett med annan flagga (standardvärde: äldre sparfiler läses)
+    _freight_told: int = -10**9             # sade att fraktfartyget är utom räckhåll …
+    _freight_shut: int | None = None        # … och sedan när det inte finns någon väg till det
 
     # --- utkiken och kameran (sensorer) ---------------------------------------------
     def see_flag(self, v, designation: str, bearing: float, r: float) -> None:
@@ -230,35 +245,98 @@ class FreighterMixin:
         deep = max(st.ordered_depth, PERISCOPE_DEPTH)
         fast = min(APPROACH_KN[1], int(acoustics.cavitation_speed(deep) - 0.5))
         way = meeting(bearing_to(ex, ey, x, y), course, speed, sorted({APPROACH_KN[0], max(APPROACH_KN[0], fast)}))
+        if way is None:
+            way = self._chase(bearing_to(ex, ey, x, y), r, course, speed, int(acoustics.cavitation_speed(deep) - 0.5))
         if way is None or not again and abs(angle_diff(way[0], st.ordered_course)) <= COURSE_OFF_DEG and way[1] <= st.ordered_speed:
             return None
         return way
 
+    def _chase(self, bearing: float, r: float, course: float, speed: float, quiet: int) -> tuple[int, int] | None:
+        """Vägen ikapp ett fraktfartyg som går ifrån oss i tyst fart: på turbinen, utan att kavitera, och bara om det går inom `CHASE_H`."""
+        for v in range(APPROACH_KN[1] + 1, min(CHASE_KN, quiet, int(self.own.turbine_max_speed()) if self.own.power else 0) + 1):
+            if (way := meeting(bearing, course, speed, (v,))) is not None:
+                closing = v * math.cos(math.radians(way[0] - bearing)) - speed * math.cos(math.radians(course - bearing))
+                if r / closing <= CHASE_H:
+                    return way
+        return None
+
+    def freight_open(self) -> bool:
+        """Går det att ta upp fraktfartyget igen: är vi nära nog för titten, på väg dit, eller finns det en väg?"""
+        if (place := self._freighter_place()) is None:
+            return False
+        ex, ey = self.game.own_position_estimate()
+        return distance(ex, ey, place[1], place[2]) <= LOOK_NM or self._freight_way(place, again=True) is not None
+
+    def _freight_missed(self, place) -> None:
+        """Fraktfartyget är ogjort och utom räckhåll: en gång säger vakthavande det, och att vi ska slå av på farten."""
+        k = self.game.knowledge
+        if self._freight_told >= k.order_tasks_t:
+            if self.now - self._freight_told <= SLOW_S and place is not None and not self.freight_open():
+                self._freight_slow()
+            return
+        if place is None:
+            wp = k.waypoints.get(k.task_place)
+            if wp is not None and wp.motion is not None and wp.sigma(self.now) > LOST_NM:
+                self._freight_told = self.now
+                self.say("off.freight.lost")
+            return
+        if self.freight_open():
+            self._freight_shut = None
+            return
+        if self._freight_shut is None:
+            self._freight_shut = self.now
+        if self.now - self._freight_shut < GONE_S:
+            return
+        ex, ey = self.game.own_position_estimate()
+        self.say("off.freight.gone", {"range": distance(ex, ey, *place[1:3]), "bearing": bearing_to(ex, ey, *place[1:3])})
+        self.freight_gone()
+
+    def freight_gone(self) -> None:
+        """Det är sagt att fraktfartyget är utom räckhåll (här eller av starpom): då är det ingen brådska, och vi slår av på farten."""
+        self._freight_told = self.now
+        self._freight_slow()
+
+    def _freight_slow(self) -> None:
+        if self.own.state.ordered_speed > APPROACH_KN[0] + 1 and self.game.danger_now() is None:
+            self.suggest("freight_slow", "off.suggest.freight_slow", {"speed": APPROACH_KN[0]}, order=f"fart {APPROACH_KN[0]}",
+                         cooldown=EVADE_WITHIN_S, level=Level.MISSION, follows="off.suggest.freight")
+
     def _freighter_watch(self) -> None:
         k, st = self.game.knowledge, self.own.state
-        if "frakt" not in k.order_tasks or k.hunted(self.now) or self._photographed() or \
-                (place := self._freighter_place()) is None:
+        if "frakt" not in k.order_tasks or k.hunted(self.now) or self._photographed():
+            return
+        place = self._freighter_place()
+        self._freight_missed(place)
+        if place is None:
             return
         d, x, y, course, speed = place
         ex, ey = self.game.own_position_estimate()
         r, b = distance(ex, ey, x, y), bearing_to(ex, ey, x, y)
         way = self._freight_way(place)
         data = {"range": r, "bearing": b, **({"designation": d} if d else {})}
-        if way is not None:
+        if way is not None and not (way[1] > APPROACH_KN[1] and self.game.danger_now() is not None):    # ikapp det i hög fart: inte under en fara
             turbine = "" if way[1] <= APPROACH_KN[0] or self.own.sys.propulsion == "turbine" else "turbin, "
             if self.suggest("freight_course", "off.suggest.freight_course", {**data, "course": way[0], "speed": way[1]},
                             order=f"kurs {way[0]:03d}, {turbine}fart {way[1]}", cooldown=COURSE_EVERY_S,
                             level=Level.MISSION, follows=("off.suggest.freight", "nav.suggest.task")):
                 return
-        if r > LOOK_NM or k.threat_held() and self._escort_close() is not None or self._too_thick(r):
+        if r > LOOK_NM or self._too_thick(r):
+            return
+        if self._freight_ship_near():
+            if st.ordered_depth > PERISCOPE_DEPTH:
+                self._say_waits("freight", "ship")
             return
         if st.ordered_depth > PERISCOPE_DEPTH:
             self.suggest("freight_up", "off.suggest.freight_up", data, order="periskopdjup", cooldown=600,
                          level=Level.MISSION, needed=True)
+            self._say_waits("freight")
         elif st.depth <= PERISCOPE_DEPTH + 0.5 and self._periscope().mode is None and self.photo_done_t is None and \
                 self.now - self._periscope().last_look_t >= LOOK_EVERY_S:
             self.suggest("freight_look", "off.suggest.freight_look", data,
                          order=f"periskop {d}" if d else "periskop", cooldown=LOOK_EVERY_S, level=Level.MISSION)
+
+    def _freight_ship_near(self) -> bool:
+        return self.game.knowledge.threat_held() and self._escort_close() is not None
 
     def freight_course_due(self, on_way: bool = False) -> bool:
         """Kommer rådet om kursen mot fraktfartyget strax? Då ber ingen annan om en gir dessförinnan (navigatörens sökben, plottets ben).

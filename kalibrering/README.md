@@ -876,7 +876,8 @@ utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 `starpom_uppdrag.py` (2026-12-24): staben ger ett uppdrag av varje slag, starpom har befälet, och varje beslut som tar från uppdraget det som det
 behöver (dyker, girar bort, stannar, saktar, lämnar platsen, också sista sjömilen och mot ett vrak) räknas, med rådet och om en fara pågick. Fartyget
 ordern gäller läses ur sanningen, så att plottets ben om det inte räknas som brott. Tiden räknas också: minuterna utan fara då vi går från platsen
-("bort") av dem då uppgiften där är ogjord, och minuterna på mastdjup med ett fientligt örlogsfartyg inom 5 och 3 nm.
+("bort") av dem då uppgiften där är ogjord, och minuterna på mastdjup med ett fientligt örlogsfartyg inom 5 och 3 nm. Dessutom minuterna på botten,
+följda råd upp till masterna ("upp") och starpoms "Faran är över" ("åter"), och hur många av dem som kom med ett sådant fartyg inom 3 nm (sanningen).
 
 ```bash
 PYTHONHASHSEED=0 uv run python kalibrering/starpom_uppdrag.py [uppdrag=frakt,foto] [läge=ute|hytt|ja] [skede=krig] [frön=1-6] [spara=fil]
@@ -903,7 +904,29 @@ Utloggad kapten (`ute`), 2,5 h, frön 1–3, före uppdragets steg ⇒ efter (`s
 Inga förluster. I krig (frön 1–4, 2 h, linjen, foto, spaning, anfall, följ, bevakning) brott 53 ⇒ 24, bort 255 ⇒ 34 av cirka 2 450 min, mast inom
 5 nm 49 ⇒ 20 och inom 3 nm 8 ⇒ 1, jagad 383 ⇒ 430, förlorade 0 ⇒ 0 av 24; anfallets brott där 5 ⇒ 8. Den första mätningen (122 ⇒ 38) underskattade: spaning och
 anfall hade ingen plats att bryta, och de sista tre sjömilen och tiden bort räknades inte. Kvar är mest plottets ben, i spaning, anfall och följ, och att lyssna
-akterut i tre minuter. Spelen är få per uppdrag och banorna skiljer sig, så enskilda rader är osäkra (fotots och anfallets jagade minuter).
+akterut i tre minuter. Spelen är få per uppdrag och banorna skiljer sig, så enskilda rader är osäkra (fotots jagade minuter).
+
+**Anfallets jagade minuter i krig är en följd, inte slump** (granskningen, Karibien, frön 1–28, koden före stegen ⇒ med dem): 926 ⇒ 1396 min, +17 per
+patrull (95 % 5–29, p = 0,01), mer i 15 frön och mindre i 7, median 27 ⇒ 48; första jakten efter 85 ⇒ 75 min, utan jakt 5 ⇒ 3 av 28; sjunkbomber 0 ⇒ 28
+(19 i frö 4, en träff, skrov 0,92); sänkta 0 ⇒ 0. Vi håller vägen mot konvojen och går in till eskorten, där vi förut tog ett sökben bort. Utan säker
+skillnad: foto krig 219 ⇒ 249 (22 frön), foto kris 166 ⇒ 156 (12), spaning krig 973 ⇒ 941 (22), spaning kris 588 ⇒ 540 (12), bevakning kris 141 ⇒ 105
+och krig 172 ⇒ 156 (12), frakt fred 53 ⇒ 87 (12, p = 0,37).
+
+**Efter granskningens rättelser** (`602bdfb3` ⇒ efter; utloggad, Karibien, 2–2,5 h, foto i fred 4 h; inom 3 nm inom parentes; inga förluster):
+
+| Uppdrag | Brott | Bort, min | Mast inom 3 nm, min | Botten, min | Upp | Åter | Jagad, min | Klara |
+|---|---|---|---|---|---|---|---|---|
+| foto kris, 1–12 | 1 ⇒ 2 | 78 ⇒ 94 | 35 ⇒ 4 | 7 ⇒ 0 | 36 (17) ⇒ 31 (12) | 23 (18) ⇒ 9 (5) | 156 ⇒ 156 | 0 ⇒ 0 |
+| foto krig, 1–12 | 2 ⇒ 0 | 58 ⇒ 57 | 21 ⇒ 4 | 51 ⇒ 0 | 28 (8) ⇒ 30 (10) | 7 (5) ⇒ 5 (3) | 193 ⇒ 194 | 0 ⇒ 2 |
+| foto fred, 21–32 | 6 ⇒ 2 | 53 ⇒ 103 | 12 ⇒ 8 | 113 ⇒ 0 | 37 (19) ⇒ 30 (16) | 24 (18) ⇒ 11 (6) | 564 ⇒ 361 | 3 ⇒ 5 |
+| frakt fred, 21–32 | 19 ⇒ 18 | 1 ⇒ 1 | 4 ⇒ 3 | 0 ⇒ 0 | 22 (3) ⇒ 18 (1) | 2 (0) ⇒ 1 (0) | 159 ⇒ 151 | missade 1 ⇒ 2 |
+| spaning krig, 21–32 | 12 ⇒ 11 | 14 ⇒ 14 | 1 ⇒ 1 | 0 ⇒ 0 | 15 (3) ⇒ 15 (3) | 0 ⇒ 0 | 268 ⇒ 268 | |
+| avledningen kris och krig, 21–28 | 1 ⇒ 1 | 127 ⇒ 91 | 19 ⇒ 5 | 0 ⇒ 0 | 41 (12) ⇒ 44 (14) | 16 (8) ⇒ 16 (6) | 249 ⇒ 253 | 3 ⇒ 2 |
+| anfall krig, 1–12 | 19 ⇒ 20 | 0 ⇒ 0 | 4 ⇒ 4 | 0 ⇒ 0 | 13 (2) ⇒ 13 (2) | 0 ⇒ 0 | 447 ⇒ 447 | |
+| bevakning kris, 1–8 | 1 ⇒ 2 | 3 ⇒ 6 | 0 ⇒ 0 | 0 ⇒ 0 | 7 (0) ⇒ 8 (0) | 0 ⇒ 0 | 42 ⇒ 42 | 8 ⇒ 8 |
+
+Uppgångarna som är kvar inom 3 nm är mest sådana där besättningen inget vet (det var tyst i en halvtimme), och några är radions sambandstillfällen och
+navigatörens fix. Minuterna bort i foto är fler för att starpom nu väntar när en bevakare är nära.
 
 ## Direktiven
 

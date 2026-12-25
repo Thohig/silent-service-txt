@@ -182,8 +182,8 @@ class Station:
         """Steget i uppdraget som väntar, också medan de jagar oss: det starpom lämnar för faran och tar upp igen."""
         return None
 
-    def threat_close(self) -> bool:
-        """Vet stationen att ett fartyg är så nära att det är en fara i sig, fast det inte har oss?"""
+    def threat_close(self, deep: bool = False) -> bool:
+        """Vet stationen att ett fartyg är så nära att det är en fara i sig, fast det inte har oss? deep: för den som håller sig på djupet."""
         return False
 
     def mast_risks(self) -> list[MastRisk]:

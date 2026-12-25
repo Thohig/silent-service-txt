@@ -14,20 +14,25 @@ fartyg långt borta som inte har oss, är ingen fara här (`Station.precaution`)
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
-from ..advice import WAY_OFF_DEG, Concern, Level, Step
+from ..advice import MOVED_NM, WAY_OFF_DEG, Concern, Level, Step
 from ..duellen import DUELS
 from ..forsta import FIRST
 from ..geo import angle_diff, bearing_to, distance
 from ..knowledge import hunter_class
 from ..reports import Quality
+from .base import NOTED_S
 
 WAY_KN = 5.0                    # så fort går vi minst på väg till uppgiften
 CLOSE_BY_NM = 2.0               # vid ankarplatsen eller fyrarna: då får farten vara lägre
 ARRIVED_NM = {"foto": 1.0, "fyrar": 1.0}        # så nära platsen spelar kursen ingen roll …
 POST_ARRIVED_NM = 2.5           # … posten och de andra: innanför stabens 3,5
 PLACE_SIGMA_NM = 6.0            # ett mål som går, osäkrare än så (nära två timmar efter telegrammet): ingen plats att hålla
-SEEN_S = 1200                   # periskopets, radarns och pingens avstånd till ett örlogsfartyg gäller så länge när plottet saknar lösning
+SEEN_S = 1200                   # ett örlogsfartyg som ingen hört eller sett på så länge är inte längre nära: varken avståndet eller att det är okänt gäller
+RADAR_NEAR_S = 1800             # en mycket stark fartygsradar är ett örlogsfartyg inom fyra sjömil: så länge efter att vi dök för den räknas det som nära …
+RADAR_NEAR_MAX_S = 3600         # … dubbelt så länge när det hänt igen, annars gick vi upp mot samma fartyg varje halvtimme …
+RADAR_AGAIN_S = 10800           # … inom så här lång tid
 WARSHIPS = ("patrullbåt", "eskort")     # utöver det som kan jaga oss (`hunter_class`)
 SAME_NM = 8.0                   # en kontakt längre från stabens läge är inte den ordern gäller
 FREIGHT_UP_NM = 5.0             # fraktfartyget så nära: masterna behövs nu eller strax (`freighter.LOOK_NM`)
@@ -38,6 +43,10 @@ HEARS = ("linjen", "följ", "bevakning", "rapport", "anfall")     # här är plo
 
 class StepMixin:
     """Del av `OfficerStation`."""
+    _radar_at: tuple[int, float, float] | None = None       # senast en fartygsradar var mycket stark, och var vi var (klassens värden: äldre sparfiler)
+    _radar_heard_t: int = -10**9
+    _kept: tuple[tuple[int, str, float, float], ...] = ()   # (tid, beteckning, plats) ur den senaste lösningen som duger (`_keep_near`)
+    _radar_times: tuple[int, ...] = ()                      # tillfällena
 
     def concerns(self) -> list[Concern]:
         step = self.step_now()
@@ -46,7 +55,11 @@ class StepMixin:
     def step_now(self) -> Step | None:
         """Steget som pågår, eller None: inget uppdrag, de har oss, eller så är vi inte igång med det."""
         k = self.game.knowledge
-        return None if k.hunted(self.now) or k.torpedo_alarm(self.now) else self.mission_step()
+        if k.hunted(self.now) or k.torpedo_alarm(self.now) or (step := self.mission_step()) is None:
+            return None
+        if step.up and step.name != "rapporten" and self.threat_close():
+            return replace(step, up=False)          # ett örlogsfartyg nära: masterna väntar, och rådet ned får komma
+        return step
 
     def mission_step(self) -> Step | None:
         k = self.game.knowledge
@@ -171,33 +184,81 @@ class StepMixin:
         k = self.game.knowledge
         return k.photo_t is not None and k.photo_t >= k.order_tasks_t and k.best_photo is not None and k.best_photo >= Quality.OSAKER
 
-    def threat_close(self) -> bool:
-        """Är ett örlogsfartyg eller ett okänt fartyg, som ordern inte säger att vi ska söka upp, så nära att det är en fara i sig?"""
+    def threat_close(self, deep: bool = False) -> bool:
+        """Är ett örlogsfartyg eller ett okänt fartyg, som ordern inte säger att vi ska söka upp, så nära att det är en fara i sig? deep: för den
+        som håller sig på djupet (`warship_close`)."""
         from .radio.common import RADIO_SAFE_NM
         radio = self._radio()
-        return radio is not None and radio.warship_near() or self.warship_close(RADIO_SAFE_NM) is not None
+        return radio is not None and radio.warship_near() or self.warship_close(RADIO_SAFE_NM, deep) is not None
 
-    def warship_close(self, within: float) -> str | None:
+    def warship_close(self, within: float, deep: bool = False) -> str | None:
         """Närmaste kända örlogsfartyg inom `within`, också patrullbåten: ur plottets lösning, annars ur det senaste avståndet i periskopet,
-        radarn eller ekot. Vet ingen avståndet räknas det som nära, utom det ordern säger att vi ska söka upp. Inte de till ankars."""
+        radarn eller ekot. Vet ingen avståndet räknas det som nära, utom det ordern säger att vi ska söka upp. Inte de till ankars.
+        Har sonar tappat det är det kvar en stund (`SEEN_S`), och har ingen hört eller sett det sedan dess räknas det inte. Tomt: vi vet
+        det bara av radarn (`radar_near`), som på djupet (deep) inte räknas längre än de andra tecknen."""
+        from .radio.common import SCOUT_NEAR_S
         k, near = self.game.knowledge, []
-        wp, radio = k.waypoints.get(k.task_place), self._radio()
-        for t in k.tracks.values():
-            c = t.classification
-            if not t.threat or "ankar" in c or not (hunter_class(c) or "ubåt" in c or any(w in c for w in WARSHIPS)) or \
-                    radio is not None and radio._sought(t):
+        wp = k.waypoints.get(k.task_place)
+        for t in self._warships():
+            heard = max(t.first_t, t.observations[-1].t if t.observations else 0)
+            solved = t.held and t.solution is not None and t.solution.quality >= Quality.OSAKER
+            if self.now - heard > SEEN_S and not solved:
                 continue
             r = self._range_known(t)
+            if r is not None and not solved:        # plottet började om: den nya gissningen (0,8 sjömil blev 7) gör henne inte längre bort
+                r = min([r, *(distance(*self.game.own_position_estimate(), x, y) for at, d, x, y in self._kept if d == t.designation
+                              and self.now - at < SCOUT_NEAR_S)])
             if r is None and (wp is None or not k.order_tasks & set(HEARS) or not self._near_place(t, wp)):
                 r = 0.0
             if r is not None and r < within:
                 near.append((r, t.designation))
-        return min(near)[1] if near else None
+        if near:
+            return min(near)[1]
+        return "" if self.radar_near(SEEN_S if deep else RADAR_NEAR_MAX_S) else None
+
+    def _warships(self) -> list:
+        k, radio = self.game.knowledge, self._radio()
+        return [t for t in k.tracks.values() if not (t.benign or t.friendly or t.sunk or "ankar" in t.classification)
+                and (hunter_class(t.classification) or "ubåt" in t.classification or any(w in t.classification for w in WARSHIPS))
+                and not (radio is not None and radio._sought(t))]
+
+    def _keep_near(self) -> None:
+        """Var örlogsfartygen var när plottet senast hade en lösning som duger (som radions `_keep_ranges`)."""
+        from .radio.common import SCOUT_NEAR_S
+        new = [(self.now, t.designation, *self._at(t)) for t in self._warships()
+               if t.held and t.solution is not None and t.solution.quality >= Quality.OSAKER]
+        names = {d for _, d, *_ in new}
+        self._kept = (*(x for x in self._kept if self.now - x[0] < SCOUT_NEAR_S and x[1] not in names), *new)
+
+    def _at(self, tr) -> tuple[float, float]:
+        h = (self.now - tr.solution.t) / 3600.0
+        return tr.solution.x + tr.solution.state[2] * h, tr.solution.y + tr.solution.state[3] * h
+
+    def _note_radar(self, near: bool) -> None:
+        """Radarvarnarens svep på periskopdjup: var en fartygsradar mycket stark, eller är den svagare nu?"""
+        if near:
+            again = self.now - self._radar_heard_t > NOTED_S        # ett nytt tillfälle
+            self._radar_times = (*(t for t in self._radar_times if self.now - t < RADAR_AGAIN_S), *((self.now,) if again else ()))
+            self._radar_heard_t = self.now
+        self._radar_at = (self.now, *self.game.own_position_estimate()) if near else None
+
+    def radar_near(self, most: int = RADAR_NEAR_MAX_S) -> bool:
+        """Var en fartygsradar mycket stark när vi senast var uppe, för inte så länge sedan och inte långt härifrån? Då är ett örlogsfartyg nära,
+        fast varken plottet eller periskopet vet var."""
+        if self._radar_at is None:
+            return False
+        t, x, y = self._radar_at
+        hold = RADAR_NEAR_S if len(self._radar_times) < 2 else RADAR_NEAR_MAX_S
+        return self.now - t <= min(hold, most) and distance(*self.game.own_position_estimate(), x, y) < MOVED_NM
 
     def _range_known(self, tr) -> float | None:
-        """Avståndet till kontakten nu: en lösning som duger, annars det senast mätta, annars den dåliga lösningen."""
+        """Avståndet till kontakten nu: en lösning som duger, annars det senast mätta, annars den dåliga lösningen. Har sonar tappat den kan
+        den ha girat: då det närmaste av där den var och där den skulle vara nu."""
         from .radio.common import POOR_NEAR_F
         sol, r = tr.solution, self._predicted_range(tr)
+        if sol is not None and not tr.held:
+            here, lost = self.game.own_position_estimate(), tr.observations[-1].t if tr.observations else sol.t
+            r = min(distance(*here, sol.x + sol.state[2] * h, sol.y + sol.state[3] * h) for h in ((t - sol.t) / 3600.0 for t in (lost, self.now)))
         if r is not None and sol.quality < Quality.GOD:
             r -= min(sol.range_sigma, POOR_NEAR_F * r)      # kanske närmare (`sending._at_least`)
         if r is not None and sol.quality >= Quality.OSAKER:

@@ -263,7 +263,23 @@ LEAVES = {"torpedo": "torped i vattnet", "doors": "någon öppnar torpedluckor",
 def _leaves(d: dict) -> str:
     """Rådet tar oss från uppdragets pågående steg: varför."""
     x = d.get("leaves")
-    return f" Vi lämnar {x['name']} så länge, {LEAVES.get(x['why'], 'det är för farligt')}." if x else ""
+    return f" {STEP_LEAVES.get(x['name'], 'Vi lämnar uppdraget så länge')}, {LEAVES.get(x['why'], 'det är för farligt')}." if x else ""
+
+
+# uppdragets steg (`steps.py`, `Step.name`): så lämnar vi det för en fara, och så tar vi upp det igen
+STEP_LEAVES = {"fraktfartyget": "Vi lämnar fraktfartyget så länge", "fotograferingen": "Vi väntar med bilderna", "rapporten": "Vi väntar med rapporten",
+               "fyrarna": "Vi lämnar fyrarna så länge", "posten": "Vi lämnar posten så länge", "väntläget": "Vi lämnar väntläget så länge",
+               "råken": "Vi lämnar råken så länge", "vägen till uppgiften": "Vi avbryter vägen till platsen i ordern"}
+STEP_RESUMES = {"fraktfartyget": "Vi söker upp fraktfartyget igen.", "fotograferingen": "Vi fortsätter med bilderna.", "rapporten": "Vi tar upp rapporten igen.",
+                "fyrarna": "Vi går tillbaka till fyrarna.", "posten": "Vi går tillbaka till posten.", "väntläget": "Vi går tillbaka till väntläget.",
+                "råken": "Vi söker oss till råken igen.", "vägen till uppgiften": "Vi går mot platsen i ordern igen."}
+
+
+def _resumes(d: dict) -> str:
+    if d.get("gone"):
+        return "Faran är över, men fraktfartyget har gått ifrån oss. Vi hinner inte ikapp det."
+    up = f" Upp till masterna går vi tidigast om {minutes(d['minutes'])}." if d.get("minutes") else ""
+    return f"Faran är över. {STEP_RESUMES.get(d['name'], 'Vi tar upp uppdraget igen.')}{up}"
 
 
 def _why_of(report) -> dict:
@@ -353,8 +369,7 @@ PHRASES = {
     "xo.not_in_command": lambda d: "Kapten, ni har befälet själv. Lämna över till mig först.",
     "xo.time_refused": lambda d: "Kapten, så fort går vakten bara när jag har befälet.",
     "xo.accept": lambda d: f"{d['who']} föreslår {d['proposed']}. Verkställ.{_leaves(d)}",
-    "xo.resume": lambda d: f"Faran är över. Vi tar upp {d['name']} igen." + (
-        f" Upp till masterna går vi tidigast om {minutes(d['minutes'])}." if d.get("minutes") else ""),
+    "xo.resume": _resumes,
     "xo.decline": lambda d: f"{d['who']} föreslår {d['proposed']}. Nej. {_why_not(d)}",
     "xo.report": _report,
     "xo.handback": _handback,
@@ -377,7 +392,7 @@ RU_PHRASES = {
     "xo.time_refused": lambda d: f"{XO} Так быстро только когда вахту несу я.",
     "xo.accept": lambda d: "Добро. Исполнять.",
     "xo.decline": lambda d: "Нет. Отставить.",
-    "xo.resume": lambda d: "Опасность миновала. Продолжаем выполнять задачу.",
+    "xo.resume": lambda d: "Опасность миновала, но транспорт ушёл. Не догнать." if d.get("gone") else "Опасность миновала. Продолжаем выполнять задачу.",
     "xo.report": lambda d: f"{XO} Докладываю обстановку." + _friends_ru(d),
     "xo.handback": lambda d: f"{XO} Командование сдал." + _friends_ru(d),
     "xo.ring": lambda d: "",
@@ -683,6 +698,14 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         if self.now - self._calm_t >= RESUME_CALM_S:
             self.left = self._calm_t = None
             self.game.resumed_t = self.now
+            step, off = self.game.mission_step(), self._officer()
+            if "frakt" in k.order_tasks and not off.freight_open():
+                off.freight_gone()          # ingen väg till det: säg inte att vi tar upp det
+                self.say("xo.resume", {"name": name, "gone": True})
+                self.game.log("STARPOM: fraktfartyget är utom räckhåll")
+                return
+            if step is not None:
+                name = step.name            # det som väntar nu: titten kan ha blivit vägen dit igen
             wait = self._masts_wait()
             self.say("xo.resume", {"name": name, **({"minutes": wait} if wait else {})})
             self.game.log(f"STARPOM tar upp uppdraget igen: {name}")

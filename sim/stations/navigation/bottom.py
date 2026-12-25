@@ -281,12 +281,13 @@ class BottomMixin:
         since = self._halted_t + HALTED_ASK_S if self._lifted_t < 0 else self._lifted_t + LIFTED_ASK_S
         if self.now < since or k.hunted(self.now) or k.torpedo_alarm(self.now):
             return                                  # jagade: farten är vakthavandes råd (`evasion.py`)
+        # runt ett grund är kursen båtens, inte ett råd uppdragets steg får stoppa (`advice.Step`): annars låg vi kvar stilla
         data: dict = {"speed": LIFTED_KN, **({} if self._lifted_t >= 0 else {"halted": True})}
         turn = None if self.keeps_depth(s.course, min(s.ordered_depth, SHOAL_TURN_DEPTH_M)) else self._deep_turn()
         if turn is not None:
             data["course"] = turn                   # stoppade före ett grund: inte rakt på det igen
         self.suggest("lifted", "nav.suggest.way", data, order=(f"kurs {fmt_course(turn)}, " if turn is not None else "") + f"fart {LIFTED_KN}",
-                     cooldown=LIFTED_AGAIN_S, level=Level.LEARN, follows=ANY)
+                     cooldown=LIFTED_AGAIN_S, level=Level.MISSION if turn is not None else Level.LEARN, follows=ANY)
 
     def _forget_lift_depth(self) -> None:
         """Kaptenen gav ett eget djup innan navigatören hunnit säga sitt ("fart 4, djup 60"): det sägs inte."""
@@ -415,7 +416,12 @@ class BottomMixin:
             return None
         return Proposal(2, "settle", "nav.suggest.settle", "botten",
                         {"depth": round(here[0], -1), "kind": here[1]},
-                        quality=self._shoal_quality(), cooldown=1200, level=self.precaution())
+                        quality=self._shoal_quality(), cooldown=1200, level=self._hide_level())
+
+    def _hide_level(self) -> Level:
+        """Nivån för botten och vraket. Pågår uppdraget krävs en fara som gäller oss (ekot, radarn, flyget): mot ett fartyg som bara är nära
+        räcker djupet, och botten är att ge upp (starpom lade båten där fem gånger under ett fotouppdrag)."""
+        return Level.LEARN if self.game.step() is not None and self.game.danger_now() in (None, "ship", "close") else Level.ESCAPE
 
     def _mast_errand(self) -> str:
         from ..sonar_room import SonarRoom
@@ -444,7 +450,7 @@ class BottomMixin:
             return None
         if r <= WRECK_AT_NM:
             return Proposal(2, "wreck_settle", "nav.suggest.wreck_settle", "botten", {}, cooldown=600,
-                            level=self.precaution())
+                            level=self._hide_level())
         name = next((n for n, wp in self.game.knowledge.waypoints.items()
                      if wp.source == "kortet" and (wp.x, wp.y) == (w.x, w.y)), None)
         if name is None or not self.path_clear(w.x, w.y):
@@ -454,7 +460,7 @@ class BottomMixin:
             return None                 # vi är redan på väg dit
         return Proposal(2, "wreck", "nav.suggest.wreck", f"kurs mot {name}",
                         {"range": r, "course": bearing_to(self.est_x, self.est_y, w.x, w.y), "depth": depth},
-                        quality=self._shoal_quality(), cooldown=1200, level=self.precaution())
+                        quality=self._shoal_quality(), cooldown=1200, level=self._hide_level())
 
     def _radio_window_pending(self) -> bool:
         """Väntar eller pågår ett sambandstillfälle som radion inte klarat av (eget instrument:

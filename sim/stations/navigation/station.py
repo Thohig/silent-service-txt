@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import re
 
-from ...advice import DRIVEN_S, HOLD_S, WAY_OFF_DEG, Level
+from ...advice import DRIVEN_S, HOLD_S, MASTS_M, WAY_OFF_DEG, Level
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, LAYER_ICE, LAYER_OWN, LAYER_TRACK, Mark, Note, Ray, Ring, Track
 from ...crew import Role
@@ -240,8 +240,10 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         den (sökben, undanmanöver), tills vi är nära eller plottet har ett hot."""
         k = self.game.knowledge
         if k.task_place is None or not (k.order_tasks & TASK_PLACE_TASKS) or \
-                self.steer is not None or self.vak is not None or self.game.danger_now() is not None or k.order_tasks & {"råken", "första"}:
-            return                  # (ett fartyg långt borta i plottet är ingen fara: förut gick vi då vidare bort från fyrarna)
+                self.steer is not None or self.vak is not None or self.game.danger_now(deep=self.ship.ordered_depth > MASTS_M) is not None or \
+                k.order_tasks & {"råken", "första"}:
+            return                  # (ett fartyg långt borta i plottet är ingen fara: förut gick vi då vidare bort från fyrarna; på djupet hindrar en radar inte vägen
+            # tillbaka lika länge som den hindrar masterna: annars gick vi från ankarplatsen i en timme)
         if any(f.axis == "course" and f.level == Level.LEARN and self.now - f.t < HOLD_S for f in self.game.followed):
             return                  # plottets ben, lyssnandet eller fixen i råken: först det, sedan vägen igen
         wp = k.waypoints.get(k.task_place)

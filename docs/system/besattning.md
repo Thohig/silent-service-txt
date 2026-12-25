@@ -248,7 +248,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   utan starpoms rop före skjutläget och vid stort fartyg < 3,5 nm var konvoj 0. Nej i 5 av 40 körningar (1–4 st).
   *När faran tar oss från uppdraget* säger han varför, en gång ("Verkställ. Vi lämnar fraktfartyget så länge, de jagar oss.", `data["leaves"]`, `left`, ur
   `Game.mission_step`: steget också när vi är jagade), och när
-  den varit borta en minut och rådet han följde inte längre står fast (`_resume_watch`) "Faran är över. Vi tar upp fraktfartyget igen.":
+  den varit borta en minut och rådet han följde inte längre står fast (`_resume_watch`) "Faran är över. Vi söker upp fraktfartyget igen." (egna ord per steg, `STEP_LEAVES`, `STEP_RESUMES`):
   uppdragets råd kommer då genast, utan att vänta på sin spärr (`Game.resumed_t`). Får vägen upp till masterna ännu inte föreslås (rådens ordning e) säger
   han när ("Upp till masterna går vi tidigast om 19 minuter."). Tar kaptenen befälet, eller är uppgiften gjord (`OfficerStation.task_left`), glöms det. Botten utan en fara medan ett steg pågår är kaptenens beslut: han ringer,
   och är kaptenen utloggad blir det en lapp och uppdraget går vidare. Fotot och sändningen är kaptenens också då (mandatet).
@@ -569,9 +569,20 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     Har sonar lyssnat akterut och den gamla kursen går bort från platsen föreslår den bara den gamla farten. Nivå 1–2 går före som förut, och är vi jagade finns inget steg.
     *Försiktighet* (`Station.precaution`): skiktet, botten, vraket, smygmotorn och kavitationen är nivå 2 när plottet har ett hot, men pågår ett steg
     och ingen verklig fara (`Game.danger_now`: jakt, flyg, stark radar, skador, eller ett örlogsfartyg inom 5 nm) är de nivå 4 och väntar.
+    Botten och vraket (`_hide_level`) kräver under ett steg en fara som gäller oss: mot ett fartyg som bara är nära räcker djupet. Navigatörens väg runt
+    ett grund (`nav.suggest.way`) är nivå 3, så att steget inte stoppar den.
     Örlogsfartyget (`warship_close`) är varje jagare, patrullbåt och ubåt, inte de till ankars: plottets lösning, annars periskopets, radarns eller ekots
-    avstånd de senaste 20 minuterna, och är avståndet okänt räknas det som nära. Uppe för bilderna är vi inte med ett inom 3 nm (`PHOTO_SAFE_NM`,
-    spaningens gräns), längre från ankarplatsen än 3,5 nm inte inom 5: rådet upp väntar, och är vi uppe föreslår vakthavande vägen ned.
+    avstånd de senaste 20 minuterna, och är avståndet okänt räknas det som nära. Tappar sonar det räknas det kvar i 20 minuter (`SEEN_S`) på det
+    närmaste av där det var och där det skulle vara nu; har ingen hört eller sett det på så länge räknas det inte alls. Börjar plottet om gäller platsen
+    ur den förra lösningen en stund (`_keep_near`). En *mycket stark radar* (`radar_near`) är också ett örlogsfartyg nära: 30 minuter, 60 när det hänt
+    igen inom tre timmar, eller tills radarvarnaren hör den svagare eller vi gått en bit; navigatörens väg tillbaka på djupet väntar bara 20 (`deep`).
+    Medan ett är nära behöver steget inte masterna, så rådet ned får komma. I fotouppdraget gäller gränsen 3 nm också titten efter stora fartyg.
+    Uppe för bilderna är vi inte med ett inom 3 nm (`PHOTO_SAFE_NM`,
+    spaningens gräns), längre från ankarplatsen än 3,5 nm inte inom 5: rådet upp väntar, och är vi uppe (också på 25 m) föreslår vakthavande vägen ned.
+    *Väntar vägen upp* vid ankarplatsen eller fraktfartyget säger vakthavande varför, högst en gång i halvtimmen (`off.mast.waits`). *Grov sjö:* behöver
+    steget periskopet och är ingen fara nära väntar trimmarens "djup 25" fyra minuter (`ROUGH_LOOK_S`, `trim.rough`).
+    *Fraktfartyget som går ifrån oss* (`freighter.py`): kurs ikapp på turbinen, högst 14 kn och utan att kavitera, om vi är framme inom en timme och
+    ingen fara pågår. Annars `off.freight.gone` efter 5 minuter och råd om lägre fart; är stabens läge för gammalt `off.freight.lost`.
     Gäller lika för en kapten med befälet: felet låg i rådet.
   - *Spaningen* (`RadioStation.scouting`: `rapport` i ordern och inget sänt): eskorten pingar hela tiden, så titten mot styrkan (`convoy_up`)
     väntar som rapporten om den, inte på pingarna i sig, men bara när vi inte har ett örlogsfartyg inom 5 nm (`warship_near`; inte heller

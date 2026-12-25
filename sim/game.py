@@ -561,14 +561,15 @@ class Game:
         """Steget också när de har oss (`step` är None då): det faran tar oss från."""
         return next((s for st in self.stations if (s := st.mission_step()) is not None), None)
 
-    def danger_now(self) -> str | None:
-        """Den verkliga faran nu, eller None: det som går före uppdraget. Ett fartyg långt borta som inte har oss är ingen."""
+    def danger_now(self, deep: bool = False) -> str | None:
+        """Den verkliga faran nu, eller None: det som går före uppdraget. Ett fartyg långt borta som inte har oss är ingen. deep: för den
+        som håller sig på djupet: radarn från när vi var uppe räknas då inte lika länge."""
         c = min((c for c in self.concerns() if c.level <= Level.ESCAPE), key=lambda c: c.level, default=None)
-        return c.why if c is not None else "ship" if self.threat_close() else None
+        return c.why if c is not None else "ship" if self.threat_close(deep) else None
 
-    def threat_close(self) -> bool:
+    def threat_close(self, deep: bool = False) -> bool:
         """Är ett fartyg så nära att det är en fara i sig, enligt någon station (`Station.threat_close`)?"""
-        return any(st.threat_close() for st in self.stations)
+        return any(st.threat_close(deep) for st in self.stations)
 
     def captains_own(self) -> bool:
         """Är ordern som utförs kaptenens egen, inte ett råd han sagt ja till eller starpoms beslut?"""
