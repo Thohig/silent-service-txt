@@ -889,8 +889,8 @@ båt i tid 10, `ja` var 20:e s, kurs var 30:e spelminut, med det fasta kortet so
   Räknat en gång (PSS): 799 MB med passen och 692 utan. Målet var 900 MB. Kaptenen höjde gränsen till **1,5 GB** 2026-12-23 (`MemoryMax=1536M`); under
   1 GB släpps som förut bara åtta kaptener in. Processorn med 12 kaptener i tid 10: 0,51 kärna med passen (6 områden × 2), 0,54 utan (4 × 3), alltså
   samma uppskattning för servern som förut (0,7–0,95, högst 1,2).
-- **Clyde är dyrast:** 206 MB med 3 kaptener och ~400–440 MB med 8 (Karibien ~160). Det planar ut efter ~3,5 h och är ingen
-  läcka: sjökortets många delar, som servern håller per båt (`remote.ChartItems`), och navigatörens botten.
+- **Clyde var dyrast:** 206 MB med 3 kaptener och ~400–440 MB med 8 (Karibien ~160): sjökortets många delar, som servern höll per båt
+  (`remote.ChartItems`). Rättat i UT3, se nedan.
 - **Efter V2** (2026-12-23, mätt i en Linuxcontainer och inte på Macen, så jämför inte rakt av med 866 MB): samma fyra hav med 32
   båtar efter ~4 h, 12 kaptener in samtidigt, 3 per hav. Ett hav i taget: 737 MB som högst, 691 efter, hälsningen efter 1,9–7,8 s.
   Alla på en gång, som förut: 731 och 691 MB, 2,1–5,6 s. Kön sänker alltså inte toppen vid en vanlig omstart. Den gör det när alla fyra
@@ -902,6 +902,26 @@ båt i tid 10, `ja` var 20:e s, kurs var 30:e spelminut, med det fasta kortet so
 - Summorna är processernas RSS och räknar delade bibliotek flera gånger: tjänstens minne i systemd är något lägre. På
   servern läses det med `systemctl show k114 -p MemoryPeak,CPUUsageNSec`.
 
+*Ett hav åt gången med alla platser tagna, mätt på Macen 2026-12-25* (UT3, `kalibrering/havsminne.py`): havets process utan nät, i fred, en bot
+per båt med det fasta kortet, 24 verkliga minuter i tid 10 (3,1–3,9 h speltid), en körning per hav. RSS i MB; andra raden är en ny process som läser filen:
+
+| hav (båtar) | alla inne | efter 1, 2, 3 och 4 fjärdedelar | topp | omstart: topp, efter 5 min |
+|---|---|---|---|---|
+| Karibien (8) | 79 | 112, 130, 155, 154 | 166 | 239, 207 |
+| Clyde (8) | 231 | 194, 293, 374, 384 | 402 | 332, 328 |
+| Norska havet (8) | 77 | 103, 132, 160, 185 | 186 | 246, 224 |
+| Nord-3 (8) | 79 | 127, 135, 136, 139 | 139 | 152, 140 |
+| Björnöpasset (4) | 67 | 71, 73, 76, 76 | 76 | 79, 79 |
+| GIUK (4) | 68 | 72, 74, 79, 81 | 81 | 86, 86 |
+| **Clyde (8) efter UT3** | 198 | 144, 114, 132, 136 | 204 | 258, 168 |
+| **Karibien (8) efter UT3** | 76 | 95, 121, 140, 144 | 145 | 227, 205 |
+
+- **Vad som tog minnet i Clyde:** kortet har ~32 000 fasta delar. Varje båt hade en egen kopia av tabellen med deras nummer (5,5 MB), och gallringen räknade
+  mot hela kortet, så ~14 000 gamla delar per båt låg kvar (gränsen var ~33 000). Nu finns kortets delar och nummer en gång per hav
+  (`FixedChart.ids`, `by_object`), och båtens tabell gallras mot det båten själv har. Rutnätet för Clydes botten (6 MB) delas av lika kort
+  (`seabed._firth_grid`): förut fanns det två gånger till efter en omstart.
+- **Kvar:** ~100 MB läggs på när Clydes kort räknas ut (tillfälliga fält), och toppen när filen läses in. En klient utan det fasta kortet (en äldre sida)
+  får tabellen för sig som förut. Hamnen (verkstad) hann inte mätas färdigt, ~140 MB när den avbröts. Servergränserna är orörda, och inget är mätt på servern.
 ## 7. Ordning
 
 Varje steg committas för sig; inget av dem ändrar spelet för den som spelar ensam (fingeravtrycket).

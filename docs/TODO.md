@@ -191,9 +191,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   utläggningen, och `CPUQuota=150%`): mät där när fler spelar (`systemctl show k114 -p MemoryPeak,CPUUsageNSec`).
 - Sjökortet (SK1–SK4): prova på en riktig telefon (nyp och drag, från närmast till världskartan och tillbaka, Clyde med det streckade). Bildprovens referenser
   behöver göras om på Macen (`npm run bilder:uppdatera`): kortets land och kurvor ritas nu i lager.
-- Minnet i Clyde (7.10): ~400–440 MB med 8 kaptener mot ~160 i Karibien. Sjökortets fasta delar är egna objekt per båt och
-  står i varje båts `remote.ChartItems`; delade mellan båtarna vore det en bråkdel. En inläsning av områdets fil i bitar
-  sänker toppen när det öppnas (`sim/state.py` `_Loader` läser `src` också efter att objektet är fyllt, `key`).
+- Toppen när ett hav öppnas: en inläsning av områdets fil i bitar sänker den (`sim/state.py` `_Loader` läser `src` också efter att
+  objektet är fyllt, `key`).
 - Helikopterns Mk 44 (`HeloDef.torpedo`) är av: med den förlorade ja-boten 6 av 8 i krig. Ska den på med en
   mildare regel (t.ex. två eko i rad, eller bara i krig-kort)?
 - Snorkel: K-114 har ingen i spelet. Hade den riktiga 627A en (för dieselgeneratorerna)? I så fall kan det bli

@@ -50,7 +50,7 @@ def process(what: str, key: str, path: str, phase: str, hours: float, boats: int
     out: dict = {"moduler": round(rss())}
     world = {"op": "varlden", "rev": 1, "nummer": 1, "w": PHASE_W[phase] + (int(hours * 3600) if what == "läs" else 0), "lage": phase,
              "steg": [], "nyheter": [], "slut_w": END_W, "slut_nara": False, "forra": None, "namn": []}
-    a = omrade.Area(key, Path(path), 7, now=0.0, world=world)
+    a = omrade.Area(key, Path(path), 7, now=0.0, world=world if key in omrade.WORLD_AREAS + omrade.PASS_AREAS else None)    # hamnen är för sig
     out["laddat"] = round(rss())
     chart = fixed_chart(key)
     entered = 0

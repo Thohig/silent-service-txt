@@ -92,7 +92,8 @@ Uppdatera här när det ändras.
   Över nätet äger rummet klockan (`sim/net.py`, `Room.advance`, lägsta takten bland anslutna kaptener, går så snart en kapten kommit; starpom för de lediga båtarna)
   och skickar (`Seat.push`: händelserna direkt, vyerna högst 4/s, sjökortets delar en gång som nummer i sträckor,
   långa spår i block om 32 punkter; sjökortets, sonarns och profilens tabeller glömmer delar som fallit ur vyn,
-  `pruned`, och numren återanvänds aldrig);
+  `pruned`, och numren återanvänds aldrig; områdets fasta kort har sina nummer en gång per hav, delade av båtarna och bara till
+  läsning, `chartfile.FixedChart`);
   klienten är `remote.PushGame`, som bara skickar order och läser i `poll()` (gränssnittet varje bildruta).
 - **Händelsebussen** (`events.py`) är synkron. `Knowledge` registreras före
   stationerna så att stationer alltid ser uppdaterad kunskap.
