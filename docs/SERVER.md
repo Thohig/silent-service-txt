@@ -30,6 +30,7 @@ webbläsaren ──wss──▶ Caddy ──▶ lobbyn (server/app.py, 127.0.0.1
 | `spelare.py`, `granser.py`, `sparrar.py`, `hemkallade.py`, `omplacering.py` | spelarnyckeln; gränserna, spärrarna och reglerna mot sabotage |
 | `medbatar.py` | hur många medbåtar som är ute, och lasten |
 | `handelser.py`, `statistik.py`, `dotid.py`, `admin.py` | händelseloggen, siffrorna ur den, `k114-admin` |
+| `felplats.py` | var i koden ett fel uppstod, utan dess text |
 
 I datamappen (`$STATE_DIRECTORY`): `omraden/` (per hav `<nyckel>.json.gz`, `.lage.json` som lobbyn och menyn läser utan att öppna havet, och
 `.fall.json`; `kopior/`, `fel/`, `arkiv/`), `varldslaget.json`, `overfarter.json`, `overgivna.json`, `slut.json`, `hemkallade.json`, `hamnen.json`,
@@ -347,7 +348,8 @@ slutade. Haven talar aldrig med varandra:
   före det första fallet, och faller den också den före (`Area._go_back`). Båtarna är filens, som lobbyn känner dem: en som finns i kopian
   ligger där den låg då, en som kommit in sedan dess får en plats med sitt skick, och en som gått vidare finns inte kvar. Kaptenerna
   förlorar högst tiden sedan kopian (kopiorna tas en gång i timmen). Filen som faller ligger i `omraden/arkiv/<nyckel>-fallen-<tid>`; de tas
-  aldrig bort av sig själva. Raden `aterstalld` i händelseloggen, och servern skriver "klockan har fallit eller hängt" i sin logg: felsök den.
+  aldrig bort av sig själva. Raden `aterstalld` i händelseloggen, och servern skriver "klockan har fallit eller hängt" i sin logg: felsök den. Var i koden den
+  föll står i raden `fallen`, en för varje fall, också det första (ST2, Var i koden, nedan).
   **Ett fel som hänger klockan räknas likadant:** lobbyn skriver minnet när den dödar processen (`AreaProcess._note_hang`), med havets tid som
   processen sade den senast (ramen `g`, var 30:e spelsekund). Hänger havet medan det läses in (`LOAD_HUNG_S`) två gånger i rad läses filen
   inte igen: båtarna tas ur platserna i den och ur `lage.json`, och den som kommit in efter kopian får en ny båt. Hänger också en kopia tas
@@ -531,6 +533,14 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   en rad per spärr och timme), `sparkad`, `starta_om` och `rum_fel` (ett privat rum kastade: bara det stängs, kaptenerna får
   "rummet stängdes: ett fel i spelet", och de andra rummen går vidare; S3). Personerna står som `spelare` (spelarnyckelns SHA-256) och
   `adress` (adressens saltade hash), de 16 första tecknen: aldrig nyckeln eller adressen själv.
+- **Var i koden** (ST2, `server/felplats.py`): ett fel som servern fångar skrivs i tjänstens logg som sorten och de sista sex anropen,
+  `nord3: klockan: KeyError i server/omrade.py:2003 _serve.<locals>.clock > … > sim/sonar.py:412 Sonar.tick`, och felet som orsakade
+  det efter `; efter`. Aldrig felets egen text, ett värde eller källraden: de kan bära en order, en nyckel eller en adress. Kvar är bara
+  systemets ord om en fil utan dess namn ("No space left on device") och sparandets egna ord om en klass, ett fält eller en version. Samma
+  sak gäller det ingen fångat: Pythons egen spårning och asyncios och websockets varningar (`felplats.quiet`). Faller ett havs klocka blir
+  det raden `fallen` i händelseloggen: havet, havets tid, `fel` (sorten), `plats` (raden där det kastades) och `anrop`. `k114-admin logg --slag
+  fallen` visar dem, och `statistik` räknar dem. `rum_fel` har också `plats`. Fel i spelarnas webbläsare samlas inte in: det kräver ett
+  eget beslut och en rad i § 3. Prov: `tests/test_felplats.py`.
 - **Spärrlistan** (`server/sparrar.py`) i `$STATE_DIRECTORY/sparrar.json` (0600), som överlever en omstart: en spelare
   (nyckelns hash) eller en adress (den saltade hashen, IPv4-adressen eller IPv6-nätet /64), som hashens början (minst 12
   tecken), med utgångstid och ett skäl. Lobbyn prövar adressen när en anslutning kommer (före rummen och världen) och

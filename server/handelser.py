@@ -19,13 +19,15 @@ En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <hav
   (platsen gick till en annan kapten efter `borta_h` timmar, 7.10), `omplacering` (planens A4, `vad`: `begaran` med
   `nekad` om staben inte prövar den, `rost` med `svar`, `utfall` med `ja` och `nej`, och `skal` när det inte räckte: `roster`
   eller `samma_adress`, `utford` med `till`; `mot` är den utpekade kaptenen) och `epok` (världen började om);
+- `fallen` (ST2): havets klocka föll; `fel` är felets sort, `plats` raden där det kastades och `anrop` de sista anropen
+  (`server/felplats.py`). Aldrig felets text: den kan bära något ur en order;
 - `medbat` (M10.2, `server/medbatar.py`): en datorstyrd båt under stabens befäl, `vad`: `in`, `hem` (kallad hem), `slut` med
   `utfall`, eller `ut` med `skal` (`plats`: en kapten behövde platsen, `last`: servern hade för mycket att göra); `ute` är
   hur många som är ute sedan. Raderna `skott`, `sankt`, `bat_sankt` och `hemkallad` om en medbåt har `medbat: true`;
 - i lobbyn (`server/app.py`): `medbat_tak` (lastens tak för medbåtarna, `medbatar.Governor`), `varld` (V1, `server/varldslaget.py`: världens nummer, `vad`: `lage` med läget, världstiden och
   vilka som tippade det, eller `slut` med skälet och datumet), `sparr` och `sparr_hav` (spärrlistan, `server/sparrar.py`; `auto` när servern själv
   spärrat, planens A3), `nekad` (en spärrad eller en hemkallad som väntar försökte komma in; högst en rad per timme
-  och spärr), `sparkad` och `starta_om` (`k114-admin`).
+  och spärr), `sparkad` och `starta_om` (`k114-admin`), och `rum_fel` (ett privat rum kastade: `fel` och `plats`).
 
 Personerna står bara som `spelare` (spelarnyckelns SHA-256, `spelare.owner`, de första `PREFIX` tecknen) och `adress`
 (adressens saltade hash, `granser.Guard.address`, de första `PREFIX` tecknen): aldrig nyckeln, adressen, ett namn eller
@@ -40,7 +42,7 @@ import time
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
-from . import dotid
+from . import dotid, felplats
 
 # utfallen då skytten kallas hem och får vänta på en ny båt (`Area.recall_own`), och skälet i loggen
 RECALLED = {"own_boat_sunk": "egen_bat", "peace_broken": "fredsbrott", "peace_shot": "skott_i_fred",
@@ -145,7 +147,7 @@ class EventLog:
         except OSError as e:
             if not self._warned:
                 self._warned = True
-                print(f"händelseloggen {self.path.name}: {type(e).__name__}: {e}", file=sys.stderr)
+                print(f"händelseloggen {self.path.name}: {felplats.tell(e)}", file=sys.stderr)
         return row
 
     def _rotate(self) -> None:
