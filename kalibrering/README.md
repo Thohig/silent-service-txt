@@ -1193,8 +1193,8 @@ går in 8–15 sjömil bort med en ny kapten som får rundturen. Ensamma: samma 
   ens del av vakten, som är lättare än spaningen: jämförelsen säger att paret får något de klarar, inte att de seglar bättre.
 - I 20 av 64 spel var den första vakten inte avslutad efter fyra timmar. I de två som lästes, båda i Karibien i krig, jagades den ena bort från sin post i ett par timmar.
 - **Förlusterna:** 3 på 533 båttimmar mot 2, alla i Clyde i krig. Åtta spel räcker inte för att säga att de skiljer sig.
-- **Konvojen** (verktygsboten, `ny=0`, krig, Karibien och Norska havet): 8 avslutade, ingen löst. Ordern kom efter 2 min i 14 av 16; i två efter knappt tre timmar,
-  när värden först skulle göra klart sin egen uppgift.
+- **Konvojen** (verktygsboten, `ny=0`, krig, Karibien och Norska havet): 8 avslutade, ingen löst. Ordern kom efter 2 min i 14 av 16; i två efter 55 och 57 min,
+  när värden först följde ett mål ur sin egen rapport. Innan följandet fick en gräns på en timme (`paret.REPORT_KEPT_S`) väntade de 176 och 177 min.
 - **Kris med en tredje båt** (två timmar, fyra frön per hav): ordern inom 30 min i 15 av 16 (längst 31), 4 vakter lösta, 0 missade, inga förluster.
 
 `tillsammans.py`, två och tre ja-botar i samma hav, 4 h, frön 101–106, före (2b14a90) ⇒ efter:
