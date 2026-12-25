@@ -54,10 +54,9 @@ def play(a: dict) -> None:
     from sim.game import Game
     from sim.scenario.varld import world_patrol_room
     from sim.sea import Sea
-    from sim.utbrottet import plan
+    from sim.utbrottet import CAUSES, WARNINGS, plan
     seed, false = int(a["frö"]), a["varning"] == "falsk"
-    numbers = (n for n in range(1, 100_000) if (plan(n).war_w is None and plan(n).warnings) == bool(false and plan(n).warnings)
-               and (plan(n).war_w is None) == false)
+    numbers = (n for n in range(1, 100_000) if ((p := plan(n)).war_w is None and bool(p.warnings) if false else p.war_w is not None))
     number = [next(numbers) for _ in range(seed)][-1]
     fate = plan(number)
     at = fate.war_w or fate.warnings[0][1]
@@ -72,7 +71,8 @@ def play(a: dict) -> None:
     def heard(e, g, c):
         c.feed(g, e)
         text = str(e.report.data.get("text", ""))
-        if e.report.type in ("radio.message", "radio.moscow", "radio.moscow.silent", "crisis.war", "radio.garbled") and e.t:
+        ours = any(x.staff in text for x in (*CAUSES.values(), *WARNINGS.values()))
+        if e.t and (e.report.type in ("radio.moscow", "radio.moscow.silent", "crisis.war") or e.report.type == "radio.message" and ours):
             print(f"  {(e.t + base - at) / 60:+7.1f} min  {g.boat.id}  {g.boat.state.depth:4.0f} m  {e.report.type:20} {(text or e.report.text)[:150]}")
     for g, c in zip(games, caps):
         g.bus.subscribe(ReportDelivered, lambda e, g=g, c=c: heard(e, g, c))

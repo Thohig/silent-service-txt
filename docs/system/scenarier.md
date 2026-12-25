@@ -544,8 +544,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   sekunderna sedan dess; havets W är `Epoch.base_s + World.time`. **Krisen** kommer vid W 100 800 (22 oktober 23.00 UTC, när Kennedy talade): staben
   telegraferar karantänen, och beredskapen sjunker inte under 1,0; i Karibien dras karantänlinjen den 24 kl 10.00. Sedan följer den
   de verkliga dagarna (nedan), och den 28 oktober 14.00 UTC (`AGREEMENT_W`) är den **löst**: läget blir `avtal`, beredskapen sjunker
-  till noll, staben kallar hem alla båtar, och ett dygn senare slutar världen. **Kriget** kommer bara av spelarna (E3, 2026-12-23;
-  förut kom det av kalendern den 28): staben telegraferar, jagarna fäller skarpt, jaktubåtarna får krigets regler, och
+  till noll, staben kallar hem alla båtar, och ett dygn senare slutar världen. **Kriget** kommer av spelarna (nedan) eller av
+  en händelse som ingen av dem styr (UT7, nedan): staben telegraferar, jagarna fäller skarpt, jaktubåtarna får krigets regler, och
   krisens kalender ovan börjar (Clyde och Barents: högsta beredskap första kvällen). Då slutar världen en vecka efter
   krigsutbrottet, senast den 4 november (`epok.end_at`). I fred och kris är konvojerna örlogsstyrkor som staben vill ha rapporter om, aldrig
   mål. Klockorna i haven är lokala (`epok.local_time`: `AreaDef.utc_offset_h`, annars longituden/15): världen börjar 20.00 i
@@ -555,9 +555,20 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   och den 27, den svarta lördagen, skjuts ett U-2 ned (golvet 3,0: ännu en jagare, och ordern att gå djupt och tyst). Telegrammen väntar på
   sambandstillfället, och bara den nyaste dagens ligger i kön. Ett hav som öppnas mitt i krisen har dagens beredskap utan telegram
   (`Epoch.days_w`). Ett krig den 27 tar inte med sig den dagens golv: krigets beredskap är dess egen.
-  *Vändpunkten är gemensam:* kriget och överenskommelsen sänds på långvåg till alla båtar i havet i samma stund, vilket djup de än har
-  (`WorldTheatre.urgent`, `stations/passage.py`), hemkallelsen med överenskommelsen, och starpom säger ett ord. Resten av kön väntar som vanligt.
-  *Radio Moskva* följer världens läge (`krisdagar.moscow`), och radion hör dagens nyhet av sig själv en gång när antennen varit uppe en minut.
+  *Kriget som ingen spelare styr* (UT7, 2026-12-25, `sim/utbrottet.py`): i ungefär sex världar av tio bryter kriget ut av sig självt under krisen, den 24 i 15 %, den 25
+  i 10 %, den 26 i 10 % och den 27 i 25 % (`WAR_ODDS`), någon gång mellan `HOURS` (UTC); resten löses den 28. Ödet (`plan`) dras ur världens nummer
+  med en egen ström: bestämt när världen börjar, samma efter en omstart, en backning och en förlorad fil, och oberoende av spelare och medbåtar.
+  Lobbyn läser det för alla hav (`WorldState._advance`, steget med `orsak`), ett hav utan lobby själv (`Epoch.number`; None: aldrig). En värld som gick före UT7 får bara
+  det som ligger framför den (`odet_fran` i `varldslaget.json`). Händelsen (`CAUSES`: ett sänkt lastfartyg vid karantänlinjen, eld mot ett tankfartyg, strid
+  på Atlanten, anfall mot luftvärnet eller en luftstrid över Kuba) är spelets påhitt: ingen verklig person, ingen spelares båt, och slutrapporten säger att krisen löstes i verkligheten.
+  Tippar spelarna läget i samma stund är det händelsen som står; spelarna kan som förut ta kriget tidigare.
+  *Varningen:* två till fem timmar före hårdnar läget i stabens telegram (i kön som en av dagarna) och i Radio Moskva (`WARNINGS`), lika ofta de dagar inget krig
+  kommer (`FALSE_WARNINGS`): hälften av varningarna stämmer. Fiendens beredskap rörs inte av dem.
+  *Vändpunkten:* överenskommelsen sänds på långvåg till alla båtar i havet i samma stund, vilket djup de än har, med hemkallelsen. Kriget (också det spelarna tippat) når
+  den som har antennen uppe eller flytkabeln vid ytan (högst 50 m, 5 knop, `RadioStation.hears_staff`) inom en halv minut; den som ligger djupt får det vid nästa
+  sambandstid, först av telegrammen, eller så fort den kommer upp: staben sänder om (UT7). Till dess vet besättningen inget, inte heller genom en inställd övning eller ett gemensamt uppdrag, vars telegram väntar bakom det; men fienden skjuter redan. I passen, som inte har
+  några sambandstider, kommer det genast (`WorldTheatre.urgent`, `stations/passage.py`). Starpom säger ett ord när telegrammet är läst. Resten av kön väntar som vanligt.
+  *Radio Moskva* följer världens läge (`krisdagar.moscow`; vid ett krig som ingen spelare styr tiger Moskva i en timme och säger sedan varför), och radion hör dagens nyhet av sig själv en gång när antennen varit uppe en minut.
   Före den hörs Kennedys tal, som öppnar krisen (KT1, `docs/system/besattning.md`, Radiohytten); Moskva svarar dagen därpå.
   *Kamraterna* (KM1, `sim/kamrater.py`): staben samlar de andra spelarnas bragder (`Deed`: `sänkt`, `uppdrag`, `tyst`) i ett telegram,
   högst ett per tillfälle och tre per dygn. En sänkning är känd när båten sänt en rapport som nämner den, en förlorad båt när den varit
@@ -609,7 +620,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   förbjuder den även i självförsvar.
   *Slutet:* en vecka efter krigsutbrottet (`epoch_over`), för alla båtar i alla hav. Ett dygn före (världstid) kallar staben hem
   alla båtar, vad deras egen klocka än är (`WorldTheatre._world_ends`). Slutrapporten säger när krisen och kriget kom och vilka båtar som
-  utlöste dem, med havet ("K-114 i Norska havet"; raderna "Krisen kom" och "Kriget kom"). Sedan börjar en ny värld med nya frön; inget följer med.
+  utlöste dem, med havet ("K-114 i Norska havet"; raderna "Krisen kom" och "Kriget kom"), eller händelsen som gjorde det (`why`). Sedan börjar en ny värld med nya frön; inget följer med.
   Att alla åtta båtar i ett hav slutat avslutar inte världen: platserna förnyas.
   *Den som går in senare* får en order efter läget med dagens datum (`Sea.wake`, `WorldTheatre.brief`,
   `varld.epoch_order`), och karantänlinjen på kortet där den ligger då (`WorldTheatre.marks`). Kunskapen får epoken bara så och genom telegrammen. Siffrorna är valda, inte

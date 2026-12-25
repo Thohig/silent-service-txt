@@ -778,11 +778,13 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         """Vändpunkten, kriget (`reach`: när antennen eller flytkabeln når upp, annars väntar det på nästa sambandstid, UT7) eller överenskommelsen, att en övning är slut (ÖT) och det gemensamma uppdragets order och rapporter (KM2) sänds genast på långvåg till alla båtar i havet i samma stund
         (`stations/passage.py`), med hemkallelsen om den hör till; resten av kön väntar på sambandstillfället."""
         a = self.assignment(boat)
+        if not reach and any(isinstance(i, CrisisNews) and i.kind == WAR for i in a.queue):
+            return []                               # inget annat får avslöja kriget före telegrammet om det (en inställd övning, UT7)
         if a.hurry:
             a.hurry = False
             return self.deliver(world, boat)
         p = self._pair_of(boat.id)
-        turned = [i for i in a.queue if isinstance(i, CrisisNews) and (i.kind == AGREEMENT or i.kind == WAR and reach)
+        turned = [i for i in a.queue if isinstance(i, CrisisNews) and i.kind in (WAR, AGREEMENT)
                   or isinstance(i, (TaskReply, FollowWord, ConfirmAsk)) and i.urgent
                   or isinstance(i, FriendReport) and p is not None and p.state == "pågår" and i.boat_id == p.mate(boat.id)]
         if not turned:

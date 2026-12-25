@@ -226,6 +226,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `skillnad.py` | ett scenario, ett frö, `--mot COMMIT`, `--bot`, `--minuter`, `--sammanhang` | samma frö med arbetskopian och en äldre commit (utpackad i `logs/skillnad/`); första rapport som skiljer, med sammanhang från båda. `spela.py` spelar och skriver flödet som JSON |
 | `skytt.py` | läge (`ja`, `skjut`, `lyssna`, `nej`), scenarier eller `alla`, frön, minuter | ja-boten, skyttebot (eld/salva på säkra lösningar, går förbi frågorna), lyssnande skyttebot (avstår vid långt skott, tar anfallet, skjuter på god i skjutläget) och nej-boten (nej på varje förslag); oraklet (`orakel.py`) larmar för grund utan varning, skjutläge för djupt, tjat, samma rapport 4 gånger på 60 s (`upprepar`), låg fart kvar, säker men fel, neutral utan varning, textfel, undantag; flödet som JSON till `logs/skytt/<läge>/` |
 | `skytt.py haven` | `läge=snabbt` eller `fullt`, `hav=`, `skede=`, `bot=`, `frön=`, `timmar=`, `uppdrag=`, `mot=<commit>`, `ihop` | provköraren för haven (VK1, ovan): ja, nej, passiv, slump och borta i världens hav och passen, med havens regler ur `orakel.py` |
+| `utbrottet.py` | `varldar antal=1000`; `spel hav= frö= båtar= fore= efter= varning=krig\|falsk` | kriget som ingen spelare styr (UT7): andelen och dagen i världar utan spel; vad ja-kaptenerna hör över utbrottet, när och på vilket djup |
 | `krislaget.py` (också `matning_ci.py krislaget`) | `haven timmar= frön= hav= skede= kaptener= medbatar=`; `varlden frön= bevis=` | ja-kaptener i samma hav med och utan lägesbilden och bevisen (RA3, RA4): förluster, beredskap, följder; `varlden`: lobbyns läge i hela epoken, hur ofta och när kriget kommer |
 | `skytt.py haven` | `läge=snabbt` eller `fullt`, `hav=`, `skede=`, `bot=`, `frön=`, `timmar=`, `uppdrag=`, `mot=<commit>`, `ihop` | provköraren för haven (VK1, ovan): ja, nej, passiv, slump, stavfel, borta och sänder i världens hav och passen, med havens regler ur `orakel.py` |
 | `sandningar.py` | världens hav (RA5): `hav=`, `skede=`, `kapten=sällan,ofta,platsen`, `fiende=före,efter`, `frön=`, `timmar=` (i Actions: `matning_ci.py sändningar`) | ja-boten som också sänder på egen hand: vad sändningarna kostar i jagare och förluster, med och utan pejlplatsen |
@@ -1242,6 +1243,31 @@ stabens bild, men fartyget gick inte som stabens kurs sade (128–248° mot 250�
 0 ⇒ 1 ⇒ 0, foton 17 ⇒ 16 ⇒ 20, rapporter om styrkan 4 ⇒ 0 ⇒ 6 (inställda 14 ⇒ 15 ⇒ 8), konvojer sänkta 0 i alla. Nollan kan ha varit slump, men sökbenet
 föreslogs före mötet i 15 av 16 spel (frön 16–31), och ja-boten följde det. Medbåtens 24 spel fick samma utfall med kanten som utan. `krig-kort` (16 frön) har samma utfall och tider. Konvoj, clyde-in, svansen och de andra scenarierna
 har ingen plats som går: fingeravtrycket (60 min, två frön) är oförändrat i alla utom `krig`. Baslinjen är inte ändrad.
+
+## Kriget som ingen spelare styr
+
+`utbrottet.py varldar` (UT7, 2026-12-25), 1 000 världar genom lobbyns läge, utan spel: krig i 60,2 % (önskat 60). Ändra andelarna i `sim/utbrottet.py`
+(`WAR_ODDS`), ingen annanstans; kör sedan mätningen igen. Över 19 000 världar är de 15,1, 9,7, 10,0 och 25,6 %.
+
+| dagen | krig | önskat | varnad | varningen stämde |
+| --- | --- | --- | --- | --- |
+| den 24 | 16,3 % | 15 % | 31,0 % | 53 % |
+| den 25 | 8,7 % | 10 % | 18,6 % | 47 % |
+| den 26 | 9,4 % | 10 % | 20,4 % | 46 % |
+| den 27 | 25,8 % | 25 % | 51,8 % | 50 % |
+
+**Genomspelningar** (`spel fore=2.5 efter=3`, tre ja-kaptener i varje hav, frö 2–5): när telegrammet om kriget nådde båten.
+
+| hav | händelsen | minuter efter utbrottet |
+| --- | --- | --- |
+| Karibien | anfallet mot luftvärnet | 6, 137, inte på 3 h |
+| Clyde | lastfartyget | 0, 99, inte på 3 h |
+| Nord-3 | tankfartyget | 0, 0, 120 |
+| Norska havet | tankfartyget | 0, inte på 3 h, inte på 3 h |
+
+Fyra av tolv hörde det genast (antennen eller flytkabeln uppe), fyra inom drygt två timmar, och fyra inte på tre timmar. I Norska havet (följt i loggen, frö 5) lät besättningen
+sambandstiden gå på 200 m (`radio.wait`, `radio.missed`). Ordningen var alltid varningen, telegrammet, starpoms ord, Moskvas tystnad och sedan orsaken. Moskva säger orsaken nästa
+gång antennen är uppe, 84–155 min efter utbrottet. En falsk varning (Karibien, frö 1): Moskva och staben sade den, och inget mer hände.
 
 ## Lägesbilden och bevisen
 

@@ -52,7 +52,10 @@ bli fullt får du det näst bästa och får veta det. **Välj hav själv** visar
 Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22, och sedan
 följer krisen de verkliga dagarna. Den börjar med Kennedys tal, i hans egen röst om antennen är uppe. Varje dag därefter har ett
 telegram från staben och en nyhet på Radio Moskva, och den 27 söker fienden med allt.
-Den 28 är krisen löst och alla kallas hem, om kaptenerna inte har skjutit världen in i krig före dess. Det räcker aldrig med ett enda
+Den 28 är krisen löst och alla kallas hem, om det inte har blivit krig före dess. I ungefär sex världar av tio bryter kriget ut av en händelse
+som ingen kapten styr, vid karantänlinjen, på Atlanten eller över Kuba. Ni får veta det på radion: den som har antennen eller flytkabeln uppe
+genast, den som ligger djupt vid nästa sambandstid. Läget hårdnar i radion några timmar före, men ibland också när det inte blir krig.
+Kaptenerna kan också skjuta världen in i krig. Det räcker aldrig med ett enda
 skott, men det spelar ingen roll i vilket hav de faller. Den som skjuter i fred utan att vara angripen, eller avfyrar en kärnladdning, kallas
 hem och får vänta på en ny båt. Ett krig pågår i en vecka. När världen är slut börjar en ny, och menyn säger hur den förra slutade.
 
@@ -410,7 +413,7 @@ sim/                 ren Python, ingen Textual
   campaign.py        SANNING: krigsskådeplatsen i världen: det som rör sig, stabens order per båt
   uppdrag.py         SANNING: stabens uppdrag i världen (isuppdrag, norska, forsta, samarbete, vilan)
   foljder.py         SANNING: vad en rapport leder till (svaret, lagesbilden, bevis, pejlplatsen)
-  epok.py            SANNING: fred, kris och krig, och hur spelarna tippar läget; krisdagar.py dagarna
+  epok.py            SANNING: fred, kris och krig, och hur spelarna tippar läget; krisdagar.py dagarna, utbrottet.py kriget som kommer av sig självt
   overfart.py        vägen mellan haven; passteatern.py passen som spelas
   advice.py          rådens ordning: vilket förslag som går först
   rooms.py           avdelningarna: rummet kaptenen är i, som text och ljud

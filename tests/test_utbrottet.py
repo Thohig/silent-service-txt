@@ -257,3 +257,78 @@ def test_the_crew_knows_nothing_until_the_boat_has_heard_it():
     held[deep] = (40.0, 3.0)                    # flytkabeln: staben sänder om
     run(120)
     assert len(told(deep)) == 1 and deep.knowledge.at_war()[0] and "crisis.war" in [k for _, k, _ in out[deep.boat.id]]
+
+
+# ---------------------------------------------------------------------- mitt i något annat
+def _outbreak(world, theatre):
+    if world.epoch.phase != CRISIS:
+        world.epoch.phase, world.epoch.days_w = CRISIS, world.epoch.base_s + world.time
+    world.epoch._begin(world, theatre, WAR, [], "atlanten")
+
+
+def test_the_war_ends_a_practice_duel():
+    from test_ovningstorpeder import _drill, _run
+    from sim.stations.passage import PassageStation
+    sea, games, th, heard = _drill()
+    for g in games:                             # den hemliga ordern är läst
+        g.station(PassageStation).orders_t = None
+    _outbreak(sea.world, th)
+    _run(games, 60)
+    for g, out in zip(games, heard):            # på 60 m: övningen är inställd hos staben, men inget avslöjar varför
+        assert not g.knowledge.at_war()[0] and not any("KRIG" in r.data.get("text", "") for r in out)
+        g.boat.state.depth = g.boat.state.ordered_depth = 40.0
+    _run(games, 60)
+    for g, out in zip(games, heard):
+        texts = [r.data.get("text", "") for r in out if r.type == "radio.message"]
+        new = [x for x in texts if "KRIG" in x or "INSTÄLLD" in x]
+        assert CAUSES["atlanten"].staff in new[0] and "ÖVNINGEN ÄR INSTÄLLD" in new[1], texts
+        assert "övningsduell" not in g.knowledge.order_tasks
+
+
+def test_the_war_reaches_a_pair_with_a_shared_mission():
+    from test_samarbete import _on, _run
+    from sim.samarbete import GUARD
+    sea, live, th, p = _on(GUARD)
+    _outbreak(sea.world, th)
+    for g in live:
+        g.boat.state.depth = g.boat.state.ordered_depth = 40.0
+        g.boat.state.speed = g.boat.state.ordered_speed = 3.0
+    _run(live, 60)
+    assert all(g.knowledge.at_war()[0] for g in live)
+
+
+def test_a_boat_that_rests_or_comes_later_reads_it_in_the_order():
+    """Vilan, och en båt på väg mellan två hav: ordern vid inträdet har läget, så den behöver inget telegram för att veta det."""
+    sea, games, th = _sea("clyde", seed=5)
+    sea.rest(2)
+    _outbreak(sea.world, th)
+    for _ in range(40):
+        for g in games[:2]:
+            g.tick()
+    sea.wake(2, fresh=True)
+    from sim.events import Boarded
+    games[2].bus.publish(Boarded(games[2].now))
+    assert "KRIG" in games[2].secret_order
+    for _ in range(120):
+        for g in games:
+            g.tick()
+    assert games[2].knowledge.at_war()[0]
+
+
+def test_the_pass_hears_it_at_once_whatever_the_depth():
+    from passet import pass_game
+    g = pass_game("giuk", 1, "ut", phase=CRISIS)
+    th = g.scenario.theatre
+    _outbreak(g.world, th)
+    (m,) = th.urgent(g.world, g.boat, False)
+    assert CAUSES["atlanten"].staff in m.text and m.flags["war"]
+
+
+def test_every_word_has_english():
+    from sim import en
+    from sim.epok import PHASE_TEXT
+    import re
+    rows = [PHASE_TEXT[WAR].format(why=f"{c.staff} ", area="NORSKA HAVET") for c in CAUSES.values()] + [w.staff for w in WARNINGS.values()]
+    for text in (*rows, *(b.sv for b in BROADCASTS), *(c.report for c in CAUSES.values())):
+        got = en.tr(text)
+        assert got != text and not re.search("[ÅÄÖåäö]", got), (text, got)
