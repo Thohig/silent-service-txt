@@ -95,7 +95,7 @@ def radio() -> dict[str, np.ndarray]:
         if x is not None and len(x):
             out[menu_audio.recording_path(b.ru).stem] = menu_audio.radio_voice(x, seed=i + 1)
     out["kennedy"] = kennedy()
-    out[suliko.NAME] = suliko.clip()
+    out[suliko.NAME] = suliko.mono()            # filen är stereo och finare packad: `suliko.mp3`, i `build`
     return out
 
 
@@ -422,6 +422,11 @@ def build(out: Path) -> dict:
             (out / f"{key}.mp3").write_bytes(data)
             sounds[key] = {"fil": f"{key}.mp3", "slinga": loops, "rutor": int(len(x)),
                            "v": hashlib.sha1(data).hexdigest()[:10]}
+    from web import suliko
+    data = suliko.mp3()                         # i stället för den i mono
+    key = f"radio/{suliko.NAME}"
+    (out / f"{key}.mp3").write_bytes(data)
+    sounds[key]["v"] = hashlib.sha1(data).hexdigest()[:10]
     for name, count in VARIANTER.items():
         sounds[f"hydrofon/{name}"]["varianter"] = [f"hydrofon/{name}_{i}" for i in range(2, count + 1)]
     for key, (names, between, gain) in HANDELSER.items():

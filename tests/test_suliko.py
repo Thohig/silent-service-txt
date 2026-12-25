@@ -1,4 +1,4 @@
-"""Suliko på Radio Moskva (SU1, `web/suliko.py`): melodins takter, att den hörs genom bruset, och att klippet är detsamma varje gång."""
+"""Suliko på Radio Moskva (SU1, `web/suliko.py`): melodins takter, att den hörs över kompet, och att klippet är detsamma varje gång."""
 import numpy as np
 import pytest
 
@@ -12,7 +12,7 @@ RADIO_PAD_S = 0.3           # `radio_voice` lägger till så mycket tystnad för
 
 @pytest.fixture(scope="module")
 def clip():
-    return suliko.clip()
+    return suliko.mono()
 
 
 def test_every_bar_is_four_beats():
@@ -51,15 +51,46 @@ def test_the_tune_is_heard_through_the_radio(clip):
 
 
 def test_the_clip_is_the_same_every_time_and_small(clip):
-    assert np.array_equal(clip, suliko.clip())
-    assert np.isfinite(clip).all() and np.max(np.abs(clip)) <= 0.8 + 1e-9
-    assert len(ljud.encode(clip, RATE)) < 5e5
+    whole = suliko.clip()
+    assert np.array_equal(whole, suliko.make())
+    assert np.isfinite(whole).all() and np.max(np.abs(whole)) <= 0.8 + 1e-9
+    assert len(suliko.mp3()) < 7e5
     voice = ljud.radio()["kennedy"]
     level = lambda x: np.sqrt(np.mean(x ** 2))
-    assert 0.6 < level(clip) / level(voice) < 1.2       # inte starkare än rösterna
+    assert 0.6 < level(suliko.clip()) / level(voice) < 1.2       # inte starkare än rösterna
 
 
 def test_it_ends_before_the_next_bulletin(clip):
     longest = max(radio_show_s(BULLETINS[i]) for i in suliko.MENU_AFTER)
     assert longest + suliko.MENU_PAUSE_S + suliko.MENU_START_S + len(clip) / RATE < RADIO_EVERY_S
     assert max(suliko.MENU_AFTER) < len(BULLETINS) - 1
+
+
+def test_it_is_stereo_and_survives_the_packing(clip):
+    """Rummet hörs åt båda håll, men melodin tar inte ut sig själv i en telefons enda högtalare; och packningen tar inte diskanten."""
+    import io
+
+    import soundfile
+    x = suliko.clip()
+    left, right = x.T
+    assert 0.2 < np.corrcoef(left, right)[0, 1] < 0.95
+    assert np.std(clip) > 0.7 * np.sqrt(np.mean(x ** 2))
+    y, rate = soundfile.read(io.BytesIO(suliko.mp3()))
+    assert rate == suliko.RATE and y.shape[1] == 2 and abs(len(y) - len(x)) < 4000
+
+    def treble(z):
+        spec = np.abs(np.fft.rfft(z[:, 0])) ** 2
+        f = np.fft.rfftfreq(len(z), 1 / rate)
+        return spec[(f > 5000) & (f < 9000)].sum()
+    assert treble(y) == pytest.approx(treble(x), rel=0.15)
+
+
+def test_the_last_chord_is_the_key_of_the_tune(clip):
+    """Slutackordet är tonikan: durtersen starkare än kvarten över den (de var kvar i F-dur när tonarten byttes)."""
+    end = suliko.beat_times()[-5] + RADIO_PAD_S
+    x = clip[int((end + 0.5) * RATE):int((end + 3) * RATE)]
+    size = 1 << 17
+    spec = np.abs(np.fft.rfft(x * np.hanning(len(x)), size))
+    at = lambda m: spec[int(midi(m) * size / RATE * 0.99):int(midi(m) * size / RATE * 1.01) + 1].max()
+    root = 48 + suliko.KEY
+    assert at(root + 4) > 5 * at(root + 3) and at(root + 4) > 5 * at(root + 5)

@@ -71,7 +71,7 @@ Proven: `client/test/` (vitest, mot `test/fixturer/` ur `fixturer.py`), `client/
   (spelets texter och tabeller ur `sim/` och `ui/`). `--kolla` säger om filen är gammal, `tests/test_klientkontrakt.py` vaktar, och
   `tests/valj.py` gör om dem när `sim/` eller `ui/` ändrats.
 - `ljud.py` (M6.1): webbklientens ljud som filer, ur samma syntes som terminalen (`ui/ambience.py`,
-  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget; Kennedys band 0,33 MB och Suliko 0,35 MB, hämtade när de spelas)
+  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget; Kennedys band 0,33 MB och Suliko 0,66 MB, hämtade när de spelas)
   i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/`, `radio/`, `avdelning/` och `handelser/`, och `ljud.json` (fil, slinga
   eller inte, längd i rutor, kontrollsumma, varianterna och händelserna, L2). En slinga får 0,25 s av sig själv vikt runt i båda ändar, så att MP3-avkodarens
   fördröjning inte ger en skarv: klienten loopar exakt `rutor` rutor därinne. Klientens egna bygge (`bygg.mjs`) har
@@ -84,8 +84,9 @@ Proven: `client/test/` (vitest, mot `test/fixturer/` ur `fixturer.py`), `client/
   genom kortvågsmottagaren (`radio/kennedy`). Källa: John F. Kennedy Presidential Library, JFKWHA-142-001, public domain enligt bibliotekets
   sida. Originalfilen (sha256 börjar `2070f4eaac1d`) ligger inte i repot. Aldrig en konstgjord röst. Texterna: `sim/kennedy.py` och
   `sim/en/ord_radio.py` (`KENNEDY`).
-- Suliko (SU1): `web/suliko.py`, spelets egen instrumentala version (dragspel, stråkar, knäppta strängar; 75 s), gjord av `ui/menu_audio.py`s
-  syntes, med radions klang men utan brus (`radio/suliko`). Ingen inspelning, ingen röst, ingen annans arrangemang: ackorden, andrastämman,
+- Suliko (SU1): `web/suliko.py`, spelets egen instrumentala version (dragspel, stråkar, knäppta strängar; 75 s), gjord av
+  egen syntes (`radio/suliko`): dragspel med tre tungor per ton, sex fioler med var sitt vibrato, en strängmodell och ett rum. Stereo i 32 kHz, utan
+  brus och överstyrning, finare packad än de andra ljuden. Ingen inspelning, inga samplingar, ingen röst, ingen annans arrangemang: ackorden, andrastämman,
   kompet och formen är spelets.
   - *Melodin är fri:* Varinka (Barbare) Tsereteli, 1874–1948, till Akaki Tseretelis (1840–1915) dikt från 1895. Skyddet, 70 år efter
     upphovsmannens död, gick ut med 2018. Åren: genderbarometer.ge; att musiken är hennes och från 1895: IMSLP och Wikipedia.
