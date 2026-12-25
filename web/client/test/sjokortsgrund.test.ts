@@ -321,6 +321,17 @@ describe("granskningen (SK4)", () => {
     } finally { sattOrdbok(null); }
   });
 
+  it("skriver ut båda namnen när två mål ligger bakom rosens hörn", async () => {
+    const mal = [140, 145].map((v, i) => ({ _typ: "Mark", x: 10 + Math.sin((v * Math.PI) / 180) * 40, y: 10 + Math.cos((v * Math.PI) / 180) * 40, symbol: "◆",
+      style: "waypoint", label: `ubåt (B-10${i}) ±1,7 nm`, quality: null, faded: false, layer: 4 }));
+    const k = await kortet(new Sjokort(), FILER, { ...KORT, items: [...KORT.items.slice(0, 3), ...mal] } as never);
+    const rutor = [...k.bild.querySelectorAll(".s-waypoint.etikett")].map((e) => ({ x0: Number(e.getAttribute("x")), x1: Number(e.getAttribute("x")) + e.textContent!.length * TECKEN_PX,
+      y0: Number(e.getAttribute("y")) - 6, y1: Number(e.getAttribute("y")) + 6 }));
+    expect(rutor.length).toBe(2);
+    expect(krockar(rutor[0]!, rutor[1]!)).toBe(false);
+    for (const r of rutor) expect(new Kortkant().plats(k.ram(), o).rutor.filter((h) => krockar(h, r))).toEqual([]);
+  });
+
   it("låter namnen gå före gradtalen, och vika för rutnätets tal", () => {
     const kant = new Kortkant(), ram = new Ram(2.5, 10, 10, 1200, 800), text = (g: SVGElement) => [...g.querySelectorAll("text")];
     const alla = text(kant.rita(ram, o)), t = alla.at(-1)!, x = Number(t.getAttribute("x")), y = Number(t.getAttribute("y"));

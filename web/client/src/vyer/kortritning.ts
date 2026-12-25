@@ -122,6 +122,7 @@ function platsInom(e: Etikett, w: number, h: number, tagna: Ruta[], etiketterna:
   const [ux, uy, langd] = e.langs ?? [0, 0, 0];
   for (let s = LANGS_STEG_PX; s <= langd * LANGS_DEL; s += LANGS_STEG_PX) prova(e.x + ux * s, e.y + uy * s, [0]);
   prova(e.x, e.y, [-2, 2, -3, 3, -4, 4, -5, 5]);
+  if (e.kant) prova(e.x, e.y, [-6, 6, -7, 7, -8, 8, -9, 9]);       // förbi rosen i hörnet: hellre en längre linje än en pil utan namn
   const ledig = (hinder: Ruta[]) => platser.find((p) => !hinder.some((t) => krockar(p.ruta, t)));
   return ledig(tagna) ?? ledig(etiketterna) ?? null;
 }
