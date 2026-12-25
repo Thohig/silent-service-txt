@@ -124,6 +124,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Under isen föreslår ingen något annat medan ett förslag står obesvarat (2026-11-24, arktis-kort frö 3): maskins
   "gå till öppning N" (`eng.suggest.vent_vak`) inte medan ytläge eller periskopdjup föreslagits, navigatörens "sök
   vidare" (`nav.suggest.resume`) inte medan någon annan öppning föreslagits.
+  Uppe i en råk med osäkert bestick går fixen före vägen till nästa uppgift (`ice_fix_first`, 2 min på svaret): förut trängde "djup 60 först,
+  sedan går vi dit" undan den, och båten stoppade för samma fix i nästa råk, upp till fyra gånger på 45 minuter (2026-12-25).
 - **Havsbotten:** `seabed.py` är sanning (`Environment.bottom_at`; bara ekolodet läser den).
   Scenariot ger också `chart_seabed`, det gamla sjökortets bild (`Seabed.chart_copy`:
   formerna flyttade, ingen ojämnhet, ibland utan berg) som blir `Knowledge.bathymetry`.
