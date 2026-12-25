@@ -180,6 +180,8 @@ All slump är seedad: stationerna och vädret drar ur egna strömmar (`game.rng_
   **Fälten** vaktas av `tests/test_sparfalt.py`: `tests/sparfalt.json` har varje klass och fälten som en fil måste ha. Ett nytt fält i en
   klass som finns faller med sitt namn tills det har ett värde i klassen, ett standardvärde i dataklassen eller en migrering (raden
   `"sim.modul:Klass.falt": version` under `migrerade`). Nya klasser förs in, och det som inte gäller stryks, med `uv run python tests/sparfalt.py`.
+  Ett namn som bara står i filen (`save_state` lägger till det, som `packed_sounds`) godtas när klassens `load_state` tar bort det med ett
+  standardvärde (`sparfalt.packed`).
 - **Utbyggnadskrokar:** rapportfilter (`ReportQueue.filters`, ändrar `data`); `CrewMember.effective_skill()` för all
   prestationspåverkan; prenumeration på `ReportDelivered` för det som ska reagera på rapporterna (talet: klienten
   läser upp i `web/client/src/tal.ts`, verkstaden med `say` i `ui/voices.py`). Trötthet, lojalitet och besättningen som
