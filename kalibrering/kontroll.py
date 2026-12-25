@@ -10,6 +10,11 @@ Användning (från repots rot; ~30 min på 4 kärnor för alla scenarier och 8 f
     uv run python kalibrering/kontroll.py --spara         # skriv en ny baslinje
     uv run python kalibrering/kontroll.py --bara kuba,konvoj-kort --frön 4
     uv run python kalibrering/kontroll.py --par 4        # högst fyra processer (annars en per kärna)
+    uv run python kalibrering/kontroll.py delar=6 frö=2 --ut del-2.json          # del 2 av 6: bara spelen, inget omdöme
+    uv run python kalibrering/kontroll.py ihop del-*.json delar=6                # delarna ihop: samma rapport som hela
+
+Delarna är jobben i Actions (`matning_ci.py kontroll`). Spelen delas efter väntad längd (`parts`, ur baslinjen); saknas ett spel
+eller finns ett två gånger säger `ihop` det och ger inget omdöme (felkod 2).
 
 Frön 0 … n−1, n = 8 eller FLER_FRÖN för scenarier där slumpen avgör (`--frön n` för alla). Ett
 utfall räknas som flyttat när andelen skiljer med minst FLYTT_N av 8, tiden när medianen
@@ -22,6 +27,7 @@ from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # repots rot
 import json
 import random
+import re
 import statistics
 import sys
 import time
@@ -42,6 +48,32 @@ FLER_FRÖN = {"clyde": 16, "clyde-in": 16, "konvoj": 16, "konvoj-kort": 16, "kri
 # världspatrullen (M3): två dygn utan slut inom MAX_H, så utfallet är nästan alltid "pågår"; den mäts med
 # `varld.py` (beredskapen, uppgifterna) och står inte i baslinjen; provturen (7.6) har inga fiender och provas i `tests/test_hamnen.py`
 UTAN = {"karibien", "provtur"}
+
+
+def games(keys: list[str], n: int | None) -> list[tuple[str, str, int]]:
+    """Alla spel i kontrollen: (scenario, bot, frö)."""
+    return [(k, bot, s) for k in keys for bot in ("passiv", "ja")
+            for s in range(n if n is not None else FLER_FRÖN.get(k, 8))]
+
+
+def expected_min(job: tuple[str, str, int], base: dict) -> float:
+    """Spelets väntade längd i spelminuter ur baslinjen: medianen för det utfall fröet gav; ett okänt spel räknas som långt."""
+    key, bot, seed = job
+    r = base.get(key, {}).get(bot, {})
+    minutes = r.get("minuter") or {}
+    out = (r.get("frön") or {}).get(str(seed))
+    return minutes.get(out) or max(minutes.values(), default=MAX_H * 60)
+
+
+def parts(jobs: list[tuple[str, str, int]], n: int, base: dict) -> list[list[tuple[str, str, int]]]:
+    """Spelen på `n` lika långa delar: det längsta först, alltid till den del som har minst. Samma delning på alla maskiner."""
+    out: list[list] = [[] for _ in range(n)]
+    load = [0.0] * n
+    for job in sorted(jobs, key=lambda j: (-expected_min(j, base), j)):
+        i = min(range(n), key=lambda i: (load[i], i))
+        out[i].append(job)
+        load[i] += expected_min(job, base)
+    return out
 
 
 def run(args) -> tuple[str, str, int, str, int]:
@@ -120,25 +152,67 @@ def compare(old: dict, new: dict) -> list[str]:
     return moved
 
 
+def merge(files: list[str], jobs: list[tuple[str, str, int]]) -> tuple[list, list[str]]:
+    """Delarnas rader i spelens ordning, och vad som är fel: spel som saknas, är dubbla eller inte hör dit."""
+    seen: dict[tuple, list] = {}
+    wrong = []
+    for f in files:
+        for row in json.loads(_Path(f).read_text())["rader"]:
+            job = tuple(row[:3])
+            if job in seen:
+                wrong.append(f"dubbelt: {job}")
+            seen[job] = row
+    wrong += [f"hör inte dit: {j}" for j in seen if j not in set(jobs)]
+    missing = [j for j in jobs if j not in seen]
+    if missing:
+        wrong.append(f"{len(missing)} av {len(jobs)} spel saknas, det första {missing[0]}")
+    return [seen[j] for j in jobs if j in seen], wrong
+
+
 def main() -> int:
     argv = sys.argv[1:]
+    given = dict(a.split("=", 1) for a in argv if re.fullmatch(r"(delar|frö|frön)=[\d,]+", a))   # Actions (`matning.yml`)
+    out = _Path(argv[argv.index("--ut") + 1]) if "--ut" in argv else None
     keys = [k for k in SCENARIOS if k not in UTAN]
     if "--bara" in argv:
         keys = argv[argv.index("--bara") + 1].split(",")
     n = int(argv[argv.index("--frön") + 1]) if "--frön" in argv else None
     t0 = time.time()
-    jobs = [(k, bot, s) for k in keys for bot in ("passiv", "ja")
-            for s in range(n if n is not None else FLER_FRÖN.get(k, 8))]
-    jobs.sort(key=lambda j: -FLER_FRÖN.get(j[0], 0))      # de långa först, så att kärnorna fylls
-    with ProcessPoolExecutor(int(argv[argv.index("--par") + 1]) if "--par" in argv else None) as ex:
-        rows = list(ex.map(run, jobs, chunksize=1))
+    base = json.loads(BASLINJE.read_text()) if BASLINJE.exists() else {}
+    jobs = games(keys, n)
+    if argv[:1] == ["ihop"]:
+        files = [a for i, a in enumerate(argv[1:], 1) if a.endswith(".json") and argv[i - 1] != "--ut"]
+        rows, wrong = merge(files, jobs)
+        times = [json.loads(_Path(f).read_text())["sekunder"] for f in files]
+        if out:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps({"rader": rows, "sekunder": times}, ensure_ascii=False))
+        if wrong:
+            print("inget omdöme:", *wrong[:20], sep="\n  ", file=sys.stderr)
+            return 2
+        print(f"{len(files)} delar, {min(times):.0f}–{max(times):.0f} s var")
+    else:
+        part = "delar" in given
+        if part:
+            jobs = parts(jobs, int(given["delar"]), base)[int(given["frö"]) - 1]
+        todo = sorted(jobs, key=lambda j: -expected_min(j, base))      # de långa först, så att kärnorna fylls
+        with ProcessPoolExecutor(int(argv[argv.index("--par") + 1]) if "--par" in argv else None) as ex:
+            done = {r[:3]: r for r in ex.map(run, todo, chunksize=1)}
+        rows = [done[j] for j in jobs]
+        if part:
+            if out is None:
+                raise SystemExit("en del behöver --ut <fil>")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps({"rader": rows, "sekunder": time.time() - t0}, ensure_ascii=False))
+            print(f"del {given['frö']} av {given['delar']}: {len(rows)} spel, {time.time() - t0:.0f} s")
+            return 0
     new = summarize(rows)
     for key, bots in new.items():
         for bot, r in bots.items():
             print(f"{key:12s} {bot:6s} {r['utfall']}  median min {r['minuter']}")
     print(f"{time.time() - t0:.0f} s")
     if "--spara" in argv:
-        old = json.loads(BASLINJE.read_text()) if BASLINJE.exists() else {}
+        old = base
         if old:                              # vad som flyttat mot den gamla, innan den skrivs över
             moved = [m.replace("<commit för baslinjen>", old.get("_commit", "<commit för baslinjen>"))
                      for m in compare(old, new)]
@@ -151,7 +225,6 @@ def main() -> int:
     if not BASLINJE.exists():
         print("ingen baslinje: kör med --spara först")
         return 1
-    base = json.loads(BASLINJE.read_text())
     moved = [m.replace("<commit för baslinjen>", base.get("_commit", "<commit för baslinjen>"))
              for m in compare(base, new)]
     print("\n".join(["flyttat:", *moved]) if moved else "som baslinjen")

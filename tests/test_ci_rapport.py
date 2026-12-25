@@ -135,9 +135,11 @@ def test_ci_writes_the_failed_log_without_escape_codes(monkeypatch):
 def test_kontroll_as_a_measurement():
     config, name = matning_ci.to_config(["kontroll", "scenarier=kuba,konvoj-kort", "frön=4", "namn=k"])
     p = matning_ci.plan(config)
-    assert name == "k" and p["script"] == "kontroll" and p["args"] == "--bara kuba,konvoj-kort --frön 4"
-    assert matning_ci.plan(matning_ci.to_config(["kontroll"])[0])["args"] == ""
-    for bad in ({"läge": "kontroll", "scenarier": ["kuba; rm -rf /"]}, {"läge": "kontroll", "antal": "4; ls"}):
+    assert name == "k" and p["script"] == "kontroll" and p["args"] == "--bara kuba,konvoj-kort --frön 4 delar=6"
+    assert p["seeds"] == "[1, 2, 3, 4, 5, 6]" and p["seeds_csv"] == "1,2,3,4,5,6"
+    assert matning_ci.plan(matning_ci.to_config(["kontroll", "delar=3"])[0])["args"] == "delar=3"
+    for bad in ({"läge": "kontroll", "scenarier": ["kuba; rm -rf /"]}, {"läge": "kontroll", "antal": "4; ls"},
+                {"läge": "kontroll", "delar": 21}, {"läge": "kontroll", "delar": "2; ls"}):
         with pytest.raises(SystemExit):
             matning_ci.plan(bad)
 
@@ -148,7 +150,7 @@ def test_flows_write_only_where_the_report_goes():
     tester, matning = (flows / "tester.yml").read_text(), (flows / "matning.yml").read_text()
     assert tester.count("contents: write") == 1 == tester.count("ci_rapport.py commit")
     assert "startsWith(github.ref, 'refs/heads/test/')" in tester
-    assert matning.count("contents: write") == 2 == matning.count("ci_rapport.py commit")
+    assert matning.count("contents: write") == 1 == matning.count("ci_rapport.py commit")
     for other in ("kalibrering.yml", "pages.yml", "sparprov.yml"):
         assert "contents: write" not in (flows / other).read_text()
 
