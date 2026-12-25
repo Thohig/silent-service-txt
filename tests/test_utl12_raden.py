@@ -364,3 +364,32 @@ def test_the_search_for_another_opening_stays_at_the_cables_depth(monkeypatch):
         g = _sea_game(depth=depth)
         monkeypatch.setattr(g.station(RadioStation), "needs_mast", lambda n=needs: n)
         assert g.station(NavigationStation)._search_depth() == search
+
+
+def test_among_the_keels_the_search_goes_slowly_and_down_when_the_radio_is_done(monkeypatch):
+    """"Fart 5, djup 40" under isen med kölar ned till 45 meter: navigatören tog själv tillbaka rådet 24 sekunder senare (nord3 krig)."""
+    from types import SimpleNamespace
+
+    from sim.icemap import IceSoundingObs, Opening
+    from sim.stations.navigation.common import SAFE_ICE_DEPTH, VAK_SPEED
+    from sim.stations.radio import RadioStation
+    g = _sea_game(depth=40.0, speed=0.0)
+    nav, st, asked = g.station(NavigationStation), g.boat.state, []
+    radio = {"needs": True}
+    monkeypatch.setattr(g.station(RadioStation), "needs_mast", lambda: radio["needs"])
+    for name, value in (("under_ice", True), ("_keels_below", True), ("best_opening", None), ("near_station", False), ("opening_now", None)):
+        monkeypatch.setattr(nav, name, lambda value=value: value)
+    monkeypatch.setattr(nav.icemap, "latest", lambda now: SimpleNamespace(usable=False, open=False, thickness=3.0))
+    seen = IceSoundingObs(g.now, *nav.position_estimate(), 0.0, 0.1)
+    monkeypatch.setattr(nav, "suggest", lambda key, type, data, **kw: asked.append((type, kw["order"])) or True)
+    nav.vak, nav._vak_t = Opening(1, seen, seen), g.now
+    nav._vak_phase, nav._vak_stopping = "", True
+    nav._steer_to_opening()                                         # stilla, och ingen öppning här
+    assert asked == [("nav.vak.search", "fart 3, djup 40")]
+    st.speed = st.ordered_speed = VAK_SPEED
+    nav._ice_advice()
+    assert len(asked) == 1 and not nav._search_deeper()              # inget kölråd i den farten, och radion är inte klar
+    radio["needs"] = False
+    assert nav._search_deeper() and asked[-1] == ("nav.vak.search", f"fart 5, djup {SAFE_ICE_DEPTH}")
+    st.ordered_depth = 100.0
+    assert nav._search_deeper() and len(asked) == 2                  # redan på väg ned
