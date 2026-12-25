@@ -63,7 +63,7 @@ from dataclasses import dataclass, field
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from . import facit
+from . import facit, skiktet
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .bevis import Evidence, EvidenceMixin
 from .buoys import BuoySearch
@@ -1877,6 +1877,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             return
         if world.epoch is not None:
             world.epoch.step(world, self)
+            skiktet.step(world, self.adef.key)          # språngskiktet över dygnet (UT4)
             self._tell_elsewhere(world)
         self._spawn_due(world)
         self._boat_torpedoes(world)

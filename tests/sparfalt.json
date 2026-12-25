@@ -370,6 +370,7 @@
 "sim.stations.incoming:_Heard": "no",
 "sim.stations.keep_off:KeepOffMixin": "",
 "sim.stations.lamp:LampMixin": "",
+"sim.stations.layer:LayerMixin": "",
 "sim.stations.lookout:SeenEvent": "bearing kind nuclear practice range_nm x y",
 "sim.stations.maneuver_trial:ManeuverTrial": "",
 "sim.stations.maneuver_trial:ManeuverTrialEnd": "",

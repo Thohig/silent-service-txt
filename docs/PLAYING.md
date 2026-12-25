@@ -60,7 +60,8 @@ meaning beside them, and Radio Moscow broadcasts in Russian. `help russian` is t
 
 ## Staying alive
 
-- Below the layer, slow and quiet: the destroyers hear you badly, and you hear them.
+- Below the layer, slow and quiet: the destroyers hear you badly, and you hear them. In the World it rises in the afternoon and sinks at night;
+  sonar tells you when it has passed your depth.
 - Every transmission can be taken as a bearing. Send short, then move.
 - Being on the surface never ends a patrol, but in war a destroyer that sees you opens fire. The first salvos miss: dive.
 - In peace, live weapons are not for you to use first. The torpedo room asks before it fires.

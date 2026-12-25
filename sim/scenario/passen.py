@@ -9,6 +9,7 @@ from __future__ import annotations
 import dataclasses
 import random
 
+from .. import skiktet
 from ..air import AirPatrol
 from ..area import AreaDef
 from ..epok import CRISIS, PEACE, Epoch, date_text
@@ -93,6 +94,7 @@ def pass_room(rng: random.Random, adef: AreaDef, boats: int = BOATS, led: bool =
                           news_read=[i["id"] for i in (state or {}).get("nyheter", ())])
     theatre.populate(world)
     ep.open(world, theatre)
+    skiktet.step(world, adef.key)
     start_rng = random.Random(rng.random())
     for k, b in enumerate(own):
         _clear_start(b, world, start_rng, own[:k], adef)
