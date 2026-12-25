@@ -385,14 +385,14 @@
       "titel": "Kvadrat 7, oktober 1962",
       "etikett": "hela uppdraget",
       "langd": "lång",
-      "stampel": "hemligt",
+      "stampel": "strangt",
       "beskrivning": [
        [
-        " СЕКРЕТНО ",
-        "bold #b8281c"
+        " СОВЕРШЕННО СЕКРЕТНО ",
+        "bold #e03a26"
        ],
        [
-        "\nhemligt",
+        "\nsträngt hemligt",
         "italic #8a7a5c"
        ],
        [
@@ -426,14 +426,14 @@
       "titel": "Kvadrat 7 – sambandsfönstret, oktober 1962",
       "etikett": "sambandsfönstret",
       "langd": "~25 min",
-      "stampel": "hemligt",
+      "stampel": "strangt",
       "beskrivning": [
        [
-        " СЕКРЕТНО ",
-        "bold #b8281c"
+        " СОВЕРШЕННО СЕКРЕТНО ",
+        "bold #e03a26"
        ],
        [
-        "\nhemligt",
+        "\nsträngt hemligt",
         "italic #8a7a5c"
        ],
        [
@@ -483,14 +483,14 @@
       "titel": "Under packisen, oktober 1962",
       "etikett": "hela uppdraget",
       "langd": "lång",
-      "stampel": "hemligt",
+      "stampel": "strangt",
       "beskrivning": [
        [
-        " СЕКРЕТНО ",
-        "bold #b8281c"
+        " СОВЕРШЕННО СЕКРЕТНО ",
+        "bold #e03a26"
        ],
        [
-        "\nhemligt",
+        "\nsträngt hemligt",
         "italic #8a7a5c"
        ],
        [
@@ -524,14 +524,14 @@
       "titel": "Under packisen – sista milen, oktober 1962",
       "etikett": "sista milen",
       "langd": "~25 min",
-      "stampel": "hemligt",
+      "stampel": "strangt",
       "beskrivning": [
        [
-        " СЕКРЕТНО ",
-        "bold #b8281c"
+        " СОВЕРШЕННО СЕКРЕТНО ",
+        "bold #e03a26"
        ],
        [
-        "\nhemligt",
+        "\nsträngt hemligt",
         "italic #8a7a5c"
        ],
        [
@@ -826,14 +826,14 @@
       "titel": "«Клайд» – Firth of Clyde, 20 oktober 1962",
       "etikett": "Firth of Clyde",
       "langd": "lång",
-      "stampel": "hemligt",
+      "stampel": "strangt",
       "beskrivning": [
        [
-        " СЕКРЕТНО ",
-        "bold #b8281c"
+        " СОВЕРШЕННО СЕКРЕТНО ",
+        "bold #e03a26"
        ],
        [
-        "\nhemligt",
+        "\nsträngt hemligt",
         "italic #8a7a5c"
        ],
        [
@@ -867,14 +867,14 @@
       "titel": "«Клайд» – inspelningen, 20 oktober 1962",
       "etikett": "inspelningen",
       "langd": "~40 min",
-      "stampel": "hemligt",
+      "stampel": "strangt",
       "beskrivning": [
        [
-        " СЕКРЕТНО ",
-        "bold #b8281c"
+        " СОВЕРШЕННО СЕКРЕТНО ",
+        "bold #e03a26"
        ],
        [
-        "\nhemligt",
+        "\nsträngt hemligt",
         "italic #8a7a5c"
        ],
        [
@@ -1365,14 +1365,14 @@
       "titel": "Världspatrullen norr om Kuba, 28 oktober 1962",
       "etikett": "hela uppdraget",
       "langd": "lång",
-      "stampel": "sarskild",
+      "stampel": "strangt",
       "beskrivning": [
        [
-        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
-        "bold #f4e6c4 on #b8281c"
+        " СОВЕРШЕННО СЕКРЕТНО ",
+        "bold #e03a26"
        ],
        [
-        "\nsträngt hemligt, av särskild vikt",
+        "\nsträngt hemligt",
         "italic #8a7a5c"
        ],
        [
@@ -1503,7 +1503,7 @@
    "duell-torped": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
    "jagad": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
    "jagad-kort": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
-   "karibien": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "karibien": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
    "konvoj": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
    "konvoj-kort": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
    "konvoj-mot": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
@@ -3631,24 +3631,28 @@
    ]
   },
   "stampel": {
-   "arktis": "hemligt",
-   "arktis-kort": "hemligt",
-   "clyde": "hemligt",
-   "clyde-in": "hemligt",
+   "arktis": "strangt",
+   "arktis-kort": "strangt",
+   "bjorno": "strangt",
+   "clyde": "strangt",
+   "clyde-in": "strangt",
    "duell": "sarskild",
    "duell-kort": "sarskild",
    "duell-ovning": "hemligt",
    "duell-torped": "sarskild",
+   "giuk": "strangt",
    "jagad": "sarskild",
    "jagad-kort": "sarskild",
-   "karibien": "sarskild",
+   "karibien": "strangt",
    "konvoj": "sarskild",
    "konvoj-kort": "sarskild",
    "konvoj-mot": "sarskild",
    "krig": "sarskild",
    "krig-kort": "sarskild",
-   "kuba": "hemligt",
-   "kuba-kort": "hemligt",
+   "kuba": "strangt",
+   "kuba-kort": "strangt",
+   "nord3": "strangt",
+   "norska": "strangt",
    "ovning": "tjanst",
    "ovning-kort": "tjanst",
    "provtur": "hemligt",

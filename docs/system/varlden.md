@@ -75,6 +75,10 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   Barents eget (9.5): `råken` (`sim/isuppdrag.py`); ombord `stations/navigation/ice_task.py` (`sök råk`), mät med `kalibrering/barents_uppdrag.py`.
   Norska havets egna (9.6, `sim/norska.py`): `svansen`, `duell`, `övningsduell` (två kaptener, `Task.rival`, övningstorpeder: `torpedo_room/drill.py`); ombord `stations/tail.py`,
   `stations/duel.py`; rätt ubåt avgörs ombord och hos staben av samma funktion (`sim/duellen.py`), mät med `kalibrering/norska_uppdrag.py`.
+- **Kön efter vilan** (`Sea._drop_stale`, `STALE_WORDS` i `sim/sea.py`): det som låg i rapportkön mer än en minut när båten väcks sägs inte, om det är ett råd, ett
+  kvitto eller något om världen utanför (allt från sonar, plottet, bryggan, periskopet och radarvarnaren). Kvar är det som är sant också efteråt: telegrammen, det som sägs en gång
+  (också brytningsljudet) och båtens eget ("tub 7 laddad"), för båten stod still i tiden. Rådet läggs tillbaka (`Game._put_back`). Sägs något av det bara en
+  gång och är sant också efteråt: lägg typen i `STILL_TRUE`. `kalibrering/overgangar.py` larmar annars (`gammal_rad`; dess `ONCE` är undantagen).
 - **Det första uppdraget** (FU1, `sim/forsta.py`; ombord `stations/first_mission.py`): ett ensamt fartyg (under isen råken) åt en ny kapten, med
   starpom som säger varför i varje steg. Bara på kaptenens ja eller ordet `första uppdraget`. Mät med `kalibrering/forsta_uppdraget.py`.
 - **Medbåtarna** (M10.2, `sim/medbatar.py`, `server/medbatar.py`): datorstyrda båtar (`sim/botkapten/`) när kaptenerna är få. `World.mission["staff_boats"]`

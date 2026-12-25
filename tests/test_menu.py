@@ -141,11 +141,36 @@ def test_stamps_grow_more_secret_towards_28_october():
     assert mission_day("Jagade, natten till 27 oktober 1962") == 27
     assert mission_day("Kvadrat 7, oktober 1962") is None
     assert stamp_for("ovning-kort", SCENARIOS["ovning-kort"].title) is STAMP_TRAINING
-    assert stamp_for("kuba", SCENARIOS["kuba"].title) is STAMP_SECRET
+    assert stamp_for("kuba", SCENARIOS["kuba"].title) is STAMP_TOP_SECRET
+    assert stamp_for("duell-ovning", "") is STAMP_SECRET
     assert stamp_for("sundet", SCENARIOS["sundet"].title) is STAMP_TOP_SECRET
     assert stamp_for("konvoj-mot", SCENARIOS["konvoj-mot"].title) is STAMP_SPECIAL
     text = brief(SCENARIOS["jagad"], None).plain
     assert text.startswith(" СОВ. СЕКРЕТНО") and "strängt hemligt" in text
+
+
+def test_the_stamp_says_what_the_order_says():
+    """I Norska havet stod "СЕКРЕТНО, hemligt" bredvid en order som börjar STRÄNGT HEMLIGT (UT5)."""
+    import json
+    import random
+    from pathlib import Path
+
+    from server.omrade import PASS_MENU, WORLD_AREAS
+    from sim.area import AREAS
+    from sim.scenario import build_scenario
+    from sim.scenario.passen import PASS_ORDER
+    from sim.scenario.varld import PEACE_ORDERS, WORLD_ORDERS
+    from ui.menutext import SEAS, stamp_for
+    assert set(SEAS) == {*WORLD_AREAS, *PASS_MENU} <= set(AREAS)
+    words = json.loads((Path(__file__).resolve().parents[1] / "web/client/src/ord.json").read_text())["loggbok"]
+    for sea in SEAS:
+        orders = [PASS_ORDER] if sea in PASS_MENU else [PEACE_ORDERS[sea], WORLD_ORDERS[sea]]
+        assert all(o.startswith("STRÄNGT HEMLIGT") for o in orders)
+        ru, sv = words["stamplar"][words["stampel"][sea]]
+        assert (ru, sv) == ("СОВЕРШЕННО СЕКРЕТНО", "strängt hemligt") == (stamp_for(sea, "").ru, stamp_for(sea, "").sv)
+    for key, sd in SCENARIOS.items():
+        order = build_scenario(key, random.Random(1)).secret_order
+        assert ("strängt hemligt" in stamp_for(key, sd.title).sv) == order.startswith("STRÄNGT HEMLIGT"), key
 
 
 def test_header_fits_the_width_and_translates_the_russian():

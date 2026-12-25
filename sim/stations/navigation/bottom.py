@@ -56,6 +56,8 @@ WRECK_FIX_SIGMA_NM = 0.05
 WRECK_SUGGEST_NM = 2.0      # jagade: ett vrak på kortet så nära föreslås att gömma sig vid
 WRECK_ON_WAY_DEG = 20.0      # beordrad kurs så nära den mot vraket: vi går redan dit
 ONE_TURN_S = 150             # två varningar om samma grund eller land så tätt: samma gir (landet sägs om var 120:e s)
+EDGE_NM = 0.5               # så nära områdets kant ber navigatören oss vända (`nav.suggest.area`): dit räknar han en möteskurs
+EDGE_LEG_NM = 1.5           # så långt ska en lyssningsgir eller plottets ben ha kvar dit (tio minuter i marschfart)
 WRECK_AT_NM = 0.1           # framme vid vraket: botten
 
 
@@ -604,6 +606,19 @@ class BottomMixin:
             return self.water_dist(course) <= best + 0.1
         ahead = self.chart_ahead(course)
         return ahead is None or ahead[0] >= LAND_CLEAR_M or ahead[1] >= LAND_SAFE_NM
+
+    def inside(self, course: float) -> bool:
+        """Håller kursen oss kvar i havet en bit till (`EDGE_LEG_NM`), innan navigatören ber oss vända (`EDGE_NM`)? För sonars gir och plottets
+        ben: de förde oss ut över kanten, och en stund senare kom "vi är på väg ut". Bara i världen; på väg ut gäller ingen kant."""
+        if not self.in_world or self.game.escape_nm is not None or self.crossing():
+            return True
+        b, far = math.radians(course), self.area_nm - EDGE_NM
+        return not any(v > 1e-9 and at + EDGE_LEG_NM * v > far or v < -1e-9 and at + EDGE_LEG_NM * v < EDGE_NM
+                       for at, v in ((self.est_x, math.sin(b)), (self.est_y, math.cos(b))))
+
+    def leg_ok(self, course: float) -> bool:
+        """Kursen för en lyssningsgir eller ett ben: fri från kortets land och kvar i havet."""
+        return self.course_safe(course) and self.inside(course)
 
     def turn_asked_t(self) -> int:
         """När navigatören senast bad om en gir undan land, grund eller havets kant: de andras råd om kursen väntar då."""

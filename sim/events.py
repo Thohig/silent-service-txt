@@ -353,6 +353,12 @@ class TasksOrdered(Event):
 
 
 @dataclass(frozen=True)
+class DeadlineMoved(Event):
+    """Båten har vilat: staben håller uppgiften öppen lika mycket längre (`Knowledge.order_until`)."""
+    until: int
+
+
+@dataclass(frozen=True)
 class TransferOrdered(Event):
     """Staben skickar båten till ett annat område (7.7, `sim/overfart.py`): områdets nyckel."""
     area: str

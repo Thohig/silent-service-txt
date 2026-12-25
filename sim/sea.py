@@ -41,6 +41,9 @@ RETURN_BEARINGS = 16
 RETURN_KEEL_M = 20.0        # … där vattnet är så här mycket djupare än båten går
 RETURN_LIFTED_M = 30.0      # en båt som lättat från botten: minst så djupt på den nya platsen (eller så djupt den låg)
 RETURN_ICE_M = 10.0         # … och så långt under isen
+STALE_S = 60                # det som legat i kön så länge genom en vila sägs inte, om det är ett råd, ett kvitto eller något om världen utanför (`_drop_stale`)
+STALE_WORDS = ("sonar.", "plot.", "bridge.", "off.esm", "off.radar", "off.periscope", "xo.accept", "order.executing")
+STILL_TRUE = ("sonar.record.", "sonar.nuclear", "sonar.breakup", "plot.maybe_ours", "bridge.lamp.")       # … utom det som sägs en gång och gäller också efteråt
 
 
 class Sea:
@@ -187,6 +190,7 @@ class Sea:
         self.world.boats.insert(at, boat)
         if not fresh:                       # kaptenen kom tillbaka: sonar lyssnar på nytt (P1, `SonarRoom._entry_check`)
             self.world.mission.setdefault("woke_t", {})[boat.id] = self.world.time
+            self._drop_stale(self.games[n])
             for sp in self.world.spawners:      # staben: gäller uppdraget än (L8, `vilan.py`)? Starpom säger det när han lämnar över
                 if hasattr(sp, "woken") and (word := sp.woken(self.world, boat)) is not None:
                     from .stations.passage import PassageStation
@@ -206,6 +210,22 @@ class Sea:
                 if hasattr(sp, "boarded"):          # staben (`campaign.WorldTheatre`): det samlade är gammalt
                     sp.boarded(self.world, boat)
             game.bus.publish(Boarded(game.now))
+
+    @staticmethod
+    def _drop_stale(game: Game) -> None:
+        """Det besättningen skulle ha sagt när båten gick till vila: bäringar, pingar, lösningar, kvitton och råd är timmar gamla och sägs inte. Det som sägs
+        en gång (telegrammen, bandet är klart, "det kan vara en av våra") väntar kvar. Ett råd som släpps nådde aldrig kaptenen."""
+        advice: list[Report] = []
+
+        def stale(r: Report) -> bool:
+            if game.now - r.t_due <= STALE_S:
+                return False
+            if r.kind == "suggest":
+                advice.append(r)
+            return r.kind == "suggest" or r.type.endswith(".ack") or r.type.startswith(STALE_WORDS) and not r.type.startswith(STILL_TRUE)
+        game.queue.drop(stale)
+        for r in advice:
+            game._put_back(r)
 
     def renew(self, n: int, boat: OwnShip, make: Callable[[], Game], idle: bool = False) -> Game:
         """Båt n är slut (`retire`, också den som en frånvarande kapten övergett, 7.10), eller ligger kvar förtöjd vid

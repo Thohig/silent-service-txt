@@ -139,6 +139,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   `goals.report_summary` ⇒ `summary["radio"]` i `Game._end`; slutrapporten
   (`ui/widgets.radio_rows`) visar sambandstillfällen med rapport, största felet i rapporterat eget
   läge och kontakternas medianfel. Bara i slutrapporten: staben vet inget om felen.
+- **Upp för att lyssna** (UT10, 2026-12-25, `radio/listen.py`, bara i världens hav): kriget sägs genast för den som har antennen eller flytkabeln uppe, men
+  den som ligger djupt hör det först vid en sambandstid. Radion vet inte att det blivit krig, bara två saker: att någon skjutit skarpt på oss utan att staben sagt
+  att det är krig (en torped, eld i ytläge, eller laddningar nära som med minst god säkerhet var skarpa, samma krav som zampolitens), och att en sambandstid gått förbi ohörd medan krisen pågår. Då föreslår han `antenndjup`
+  och säger vilket av skälen det är, en gång per skäl och inte igen efter ett nej: ett skott är ett skäl en gång (`_shot_told`), och bara ett nytt skott eller en ny
+  missad sambandstid är ett nytt (`radio.suggest.listen`, uppdragets nivå, `needed`: rådens ordning gäller som för allt annat nödvändigt).
+  Aldrig förrän det varit lugnt i fem minuter (`CALM_S`), inte med ett örlogsfartyg eller flyg nära, inte strax före eller under en sambandstid (då gäller dess egna råd),
+  och inte i passen. Där isekolodet sett is krävs öppet vatten i en halvtimme (`OPEN_S`), eller att vi ligger stilla under det (`_open_above`): en råk vi glider under är förbi innan vi är
+  uppe, och vägen upp är navigatörens `vak`. Bryter isen ändå vägen upp står skälet kvar. Har staben nått oss i 90 s (`HEARD_S`) är skälet borta. Följde vi rådet och kom inget nytt säger
+  han att staben inte sagt något nytt än och föreslår det gamla djupet (`radio.listened`), men inte förrän Kennedys tal är slut. Skott före inträdet, eller före en äldre sparfil, räknas inte.
+  Kamratens torped i övningsduellen är inget skarpt skott: torpeder räknas inte medan ordern är övningen och en halvtimme efter (`DRILL_S`), men laddningar och eld i ytläge gör det.
+  Får rådet ned inte ges än (två råd åt var sitt håll, regel g) väntar beskedet med det (`_listened`). Är nästa sambandstid inom en kvart (`SOON_S`) ligger vi kvar till den, i råken
+  som efter en rapport (`_stay_said`), och får djupet efteråt (`radio.suggest.listen_down`).
+  Orden är desamma vare sig kriget kommit eller inte.
 - **Radiospaning** (R6, `avlyssna`): på antenndjup (masten fri, radion hel) avlyssnar radiomannen
   amerikansk trafik i `INTERCEPT_S` (60 s; avbryts om antennen går under). Sensor i radion:
   flygplan i luften inom 150 nm, jagare inom 60 nm, och om någon av dem haft datum de senaste 10 min
@@ -601,7 +614,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   - *(g) Två minuter isär* (`advice.apart`, `APART_S`, `Game.lately`, bara i världen): ett råd på nivå 3–5 som vänder ett råd givet för mindre än två minuter
     sedan väntar, också när det rådet är obesvarat eller hör till ett annat steg i planen. En fara (nivå 1–2), en frist, `förslag` och `follows=ANY` väntar inte, men
     det gör nästa steg i en plan (`follows` med rådets typ), utom när det är samma slags råd (nästa ben). `FLEETING` ("stanna här" under en öppning i isen) väntar inte,
-    och inte vägen bort från havets kant (`EDGE`) medan en verklig fara pågår (`Game.danger_now`).
+    och medan en verklig fara pågår (`Game.danger_now`) väntar vägen bort från havets kant (`EDGE`) inte på råden på nivå 3–5, bara på grundet och undanmanövern.
+    *Kanten:* sonars lyssningsgir, vägen tillbaka efter den, giren om en tappad kontakt och plottets ben går aldrig ut ur havet (`NavigationStation.leg_ok`, `inside`: 1,5 nm kvar
+    till linjen där navigatören ber oss vända, bara i världen). Går ingen sida blir det inget råd.
     Under isen på flytkabelns djup, bland kölarna, söker navigatören vidare i 3 knop och föreslår vägen ned när radion är klar (`_search_deeper`).
     Plottets ben: samma kurs kommer inte tillbaka för nästa kontakt sedan kaptenen låtit bli den (`_leg_worn`, 30 min), och högst tre gånger i timmen.
     Pingar någon inom tre sjömil medan vi ligger över skiktet föreslår sonar det igen (`_near_pinger_watch`); flytkabeln får vänta, ett ärende vid masterna inte.
@@ -658,7 +673,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     uppe kommer "djup 100" (`_leave_after_radio`, prövas i upp till två timmar, `ICE_LEAVE_S`); under jakt, flyg och torped är rådet ned vakthavandes, och radions väntar tills
     det är över. Är tiden fortfarande nära när faran gått över fortsätter väntan, utan nytt besked.
   - *Duellen och Svansen:* sökbenen väntar på sambandet, fixen och plottets ben (10 min); ubåten som ska rapporteras är inget hot för
-    radion förrän den är rapporterad (`_sought`); under Svansen föreslår sonar inte skiktet om vi inte är jagade (`_layer_unwanted`).
+    radion förrän den är rapporterad (`_sought`); under Svansen föreslår sonar inte skiktet om vi inte är jagade (`_layer_unwanted`), men vakthavande säger en gång per
+    jagare att den är på väg, varför vi ligger kvar på 50 m (bara när vi smyger där) och vad det kostar att gå ned. En ny beteckning inom en kvart åt samma håll är
+    samma jagare (`off.tail_destroyer`, `TailMixin._tail_destroyer`, `_renamed`, UT10; bara i världen, inget förslag; minnet av jagaren hålls också under en jakt, `_tail_held`).
   - *(d) Säg varför:* bryts ett följt råd bär rapporten `data["change"]`, och `phrases.render` lägger till vad som avbryts och skälet.
   - *Ett råd som väntar* förbrukar ingen cooldown (`Station.waits` säger varför), inte heller ett som släpps i kön för att ett annat
     gick före (`Station.put_back`). De flesta prövas ändå varje sekund; de som bara ges en gång prövas igen med `Station.later`.

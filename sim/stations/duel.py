@@ -28,6 +28,7 @@ SHALLOW_M = 80                  # grundare än så: ned igen
 TRANSIT_NM = 6.0                # längre bort än så: turbin och marschfart
 TRANSIT_KN = 8
 OFF_DEG = 25.0
+WATCH = "bevakning"             # posten (`uppdrag.POST`): tiden i ordern gäller den också
 ANSWER_S = 10 * 60               # så länge väntar vi på stabens svar på rapporten
 CHASE_S = 25 * 60               # en ubåt tappad så nyss söker vi upp
 CHASE_EVERY_S, SEARCH_EVERY_S, GO_EVERY_S = 5 * 60, 8 * 60, 10 * 60
@@ -48,7 +49,8 @@ PHRASES = {
     + ("Enligt plottet bör den ligga" if d["solution"] else "Sista bäringen var")
     + f" {'i ' if d['solution'] else ''}{fmt_course(d['course'])}. Föreslår att vi går dit.",
     "off.task_time_out": lambda d: "Kapten, vakthavande. Tiden i ordern är ute. "
-    + {EXERCISE: "Övningen är slut.", TAIL: "Vi söker inte efter skuggaren längre."}.get(d["task"], "Vi avbryter sökandet efter ubåten.")
+    + {EXERCISE: "Övningen är slut.", TAIL: "Vi söker inte efter skuggaren längre.",
+       WATCH: "Vi hann inte bevaka posten i en timme, och staben räknar inte med oss där längre."}.get(d["task"], "Vi avbryter sökandet efter ubåten.")
     + " Vi patrullerar tills staben hör av sig vid nästa sambandstillfälle.",
 }
 phrases.register(PHRASES)
@@ -69,9 +71,10 @@ phrases.register_ru(RU_PHRASES)
 class DuelMixin:
     """Del av `OfficerStation`."""
     def _task_time_watch(self) -> None:
-        """Tiden i ordern är ute: staben har avslutat uppgiften, och dess telegram hör vi först vid ett sambandstillfälle."""
+        """Tiden i ordern är ute (också för en post vi är på väg till): staben har avslutat uppgiften, och dess telegram hör vi först
+        vid ett sambandstillfälle."""
         k = self.game.knowledge
-        kind = next(iter(k.order_tasks & (DUELS | {TAIL})), None)
+        kind = next(iter(k.order_tasks & (DUELS | {TAIL, WATCH})), None)
         if kind is not None and k.order_until is not None and self.now >= k.order_until:
             self.say("off.task_time_out", {"task": kind})
             self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "vakthavande"))

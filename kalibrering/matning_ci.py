@@ -122,7 +122,10 @@ def sending_plan(config: dict) -> dict[str, str]:
 # `kalibrering/skytt.py haven` (VK1): spelen delas på lika många jobb som `delar`, och numret i matrisen är delen
 SEA_ARGS = {"läge": ("snabbt", "fullt"), "hav": ("nord3", "norska", "clyde", "karibien", "bjorno", "giuk"), "skede": (*EPOCH_PHASES, "hem"),
             "bot": ("ja", "nej", "passiv", "slump", "stavfel", "borta", "sänder"),
-            "uppdrag": ("svansen", "duell", "inspelning", "fyrar", "frakt", "linjen", "jagad", "råken")}
+            "uppdrag": ("svansen", "duell", "inspelning", "fyrar", "frakt", "linjen", "jagad", "råken",
+                        # bara i övergångarna (`overgangar.UPPDRAG`)
+                        "anfall", "spaning", "foto", "följ", "bevakning", "första", "övningsduell", "spanaren", "avledning"),
+            "övergång": ("alla", "hytten", "ut", "vila", "spara"), "steg": ("order", "råd", "framme", "svar")}
 SEA_NUMBERS = {"frön": r"\d{1,6}([-,]\d{1,6})*", "timmar": r"\d{1,2}(\.\d)?", "mot": r"[0-9a-f]{40}"}
 SEA_PARTS = {"snabbt": 3, "fullt": 16}
 
@@ -136,6 +139,8 @@ def sea_plan(config: dict) -> dict[str, str]:
             args.append(f"{k}={v}")
         else:
             raise SystemExit(f"haven: {k}={v}")
+    if given.get("mot") and given.get("läge") == "fullt" and not any(given.get(k) for k in ("frön", "bot", "uppdrag", "övergång")):
+        raise SystemExit("haven läge=fullt mot=… behöver frön=… (samma i båda körningarna)")       # `skytt.needs_seeds`
     parts = config.get("delar") or SEA_PARTS[given.get("läge", "snabbt")]
     if not isinstance(parts, int) or not 0 < parts <= 20:
         raise SystemExit(f"delar {parts!r}: 1–20")

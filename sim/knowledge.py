@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 from .events import (AirRadarHeard, BearingObserved, ChargeHeard, InterceptHeard, BridgeSighted, ClassificationChanged, ContactDetected,
                      ConvoyAssessed, ContactLost, ContactSunk, EventBus, FriendlyBoatReported, HuntSigns, IceSounded, LampSeen, OpeningNotFound,
                      PeriscopeBlocked, PeriscopeSighted, PhotoTaken, PositionReported, RecordingMade, SituationReported,
-                     ListeningExercise, NuclearOrderRead, TasksOrdered, TelegramReceived, TorpedoExercise,
+                     DeadlineMoved, ListeningExercise, NuclearOrderRead, TasksOrdered, TelegramReceived, TorpedoExercise,
                      TransferOrdered,
                      TorpedoInWater)
 from .icemap import IceMap
@@ -462,6 +462,7 @@ class Knowledge:
         bus.subscribe(PositionReported, self._on_position)
         bus.subscribe(TelegramReceived, self._on_telegram)
         bus.subscribe(TasksOrdered, self._on_tasks)
+        bus.subscribe(DeadlineMoved, self._on_deadline)
         bus.subscribe(TransferOrdered, self._on_transfer)
         bus.subscribe(FriendlyBoatReported, self._on_friendly_boat)
         bus.subscribe(SituationReported, self._on_situation)
@@ -581,6 +582,9 @@ class Knowledge:
 
     def _on_tasks(self, e: TasksOrdered) -> None:
         self.order_tasks, self.order_tasks_t = frozenset(e.tasks), e.t
+        self.order_until = e.until
+
+    def _on_deadline(self, e: DeadlineMoved) -> None:
         self.order_until = e.until
 
     def _on_transfer(self, e: TransferOrdered) -> None:

@@ -6,7 +6,8 @@ sonar att den inte hört något akterut: den föreslår en gir `CLEAR_TURN_DEG` 
 stund (i vår marschfart dränker vårt eget brus en tyst ubåt även på sidan). Har vi legat på den nya kursen
 `CLEAR_LISTEN_S` utan att sonar fått en ny kontakt säger sonar att det är tomt akterut och föreslår den
 gamla kursen och farten igen. Ingen ny order: det är `kurs` och `fart`. Inte medan de har oss, inte när
-navigatören styr (`steer`, `vak`), och inte mot kortets land (`course_safe`, båda sidorna prövas).
+navigatören styr (`steer`, `vak`), och inte mot kortets land eller ut över havets kant
+(`leg_ok`, båda sidorna prövas).
 """
 from __future__ import annotations
 
@@ -131,9 +132,9 @@ class BafflesMixin:
             return
         first = 1 if (self.now // CLEAR_COOLDOWN_S) % 2 == 0 else -1
         course = None
-        for side in (first, -first):                 # inte mot kortets land eller grund
+        for side in (first, -first):                 # inte mot kortets land eller grund, inte ut ur havet
             c = round(norm360(st.course + side * CLEAR_TURN_DEG))
-            if nav is None or nav.course_safe(c):
+            if nav is None or nav.leg_ok(c):
                 course = c
                 break
         if course is None:
@@ -202,7 +203,7 @@ class BafflesMixin:
                 continue
             # tvärs om kontakten, åt det håll som är närmast vår kurs
             options = sorted((norm360(b + 90), norm360(b - 90)), key=lambda c: abs(angle_diff(c, st.course)))
-            course = next((round(c) % 360 for c in options if nav is None or nav.course_safe(c)), None)
+            course = next((round(c) % 360 for c in options if nav is None or nav.leg_ok(c)), None)
             if course is None:
                 continue
             if self.suggest(f"astern_lost{tr.designation}", "sonar.suggest.astern_lost",
@@ -304,7 +305,7 @@ class BafflesMixin:
         back = None
         for off in (0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90):
             c = round(norm360(old + off)) % 360       # den gamla kursen, annars närmaste säkra
-            if nav is None or nav.course_safe(c):
+            if nav is None or nav.leg_ok(c):
                 back = c
                 break
         step = self.game.step()

@@ -577,6 +577,13 @@ HUNTERS = {
         f"We haven't heard our shadow for {d['minutes']} minutes." if d["heard"] else
         f"We've been creeping for {d['minutes']} minutes and listening astern without hearing anyone.")
     + " In my judgment we're clear. The task is done.",
+    "off.tail_destroyer": lambda d: f"Captain, officer of the watch. Destroyer {d['designation']} "
+    + (f"is pinging hard, probably within {d['within']} miles" if d.get("range") is None else
+       f"is heading for us, about {nm(d['range'])} miles off ({quality(d['sol'])} solution)")
+    + (f". We're staying above the layer for the sake of the task: at {d['now']} meters the submarine astern hears us worst, but the "
+       "destroyer's sonar reaches us here. " if d["sneak"] else ". We're above the layer, where the destroyer's sonar reaches us. ") +
+    f"Depth {d['depth']} is below the layer. There the destroyer has a harder time reaching us, but the "
+    "submarine hears us better, and we may find it harder to shake off.",
     "off.suggest.duel_go": lambda d: f"Captain, officer of the watch. The {'rendezvous' if d['exercise'] else 'square'} in the order "
     f"lies {nm(d['range'])} miles off on {fmt_course(d['course'])}. Recommend we go there and leave the rest be"
     + (f", {d['speed']} knots on the turbine." if d.get("speed") else "."),
@@ -590,7 +597,8 @@ HUNTERS = {
     + ("By the plot it should bear" if d["solution"] else "The last bearing was")
     + f" {fmt_course(d['course'])}. Recommend we go there.",
     "off.task_time_out": lambda d: "Captain, officer of the watch. The time in the order has run out. "
-    + {EXERCISE: "The exercise is over.", TAIL: "We're no longer looking for our shadow."}.get(
+    + {EXERCISE: "The exercise is over.", "bevakning": "We didn't get our hour of watch at the post, and the staff no longer counts on us there.",
+       TAIL: "We're no longer looking for our shadow."}.get(
         d["task"], "We're breaking off the search for the submarine.")
     + " We patrol until the staff calls at the next radio schedule.",
 }

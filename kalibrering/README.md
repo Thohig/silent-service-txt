@@ -46,6 +46,9 @@ uv run python kalibrering/sok.py haven --larm                                   
 - **Uppdraget mot utan**: staben ger uppdraget i ett sparat läge (`Game.to_state`), och samma läge spelas också utan. Larmet
   `uppdraget_förlorar` kommer när förlusterna skiljer mer än slumpen gör (parvis teckentest, p < 0,01).
 
+- **Övergångarna mitt i uppdraget** (`övergång=`, ST7) och **jämförelsen med den utlagda versionen** (`ihop … ute=`, ST6) har egna
+  avsnitt nedan.
+
 **Beviset (2026-12-23, i Actions, ja-boten, samma frön före och efter rättelsen):**
 
 | fel | prov | före | efter |
@@ -298,6 +301,64 @@ hand gav nödblåsningen under is och sonar mot land i Clyde), `skytt.py lyssna 
 
 Provkörda 2026-11-15 med ett frö var. Alla gick utan fel. `konvoj.py` och `kuba_jakt.py`
 kördes bara 45 s utan fel, eftersom de har fasta frön och tar lång tid.
+
+## Övergångarna mitt i ett uppdrag
+
+`overgangar.py` (ST7, 2026-12-25) prövar det granskarna annars hittar sent: kaptenen går till hytten, loggar ut, låter båten vila, eller
+servern sparar och läser in havet, mitt i ett uppdrag. `varldsorakel.py` gör också allt det, men när fröet säger det. Här är skedet valt.
+
+```bash
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven övergång=alla                          # alla uppdrag, en övergång per skede
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven övergång=vila uppdrag=följ steg=råd    # en enda
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven övergång=alla läge=fullt frön=2        # alla fyra i varje skede
+```
+
+Ett spel är ett uppdrag. Stammen spelas utan övergång, havet sparas i minnet vid varje skede, och varje övergång spelas på en egen kopia
+därifrån, så ett spel ger upp till sexton prov. Vid `spara` ska kopian säga ord för ord detsamma som stammen i 40 minuter, och havet vara
+detsamma tecken för tecken efteråt. Reglerna står i modulens text. Skeden som uppdraget aldrig nådde räknas upp i rapporten: de är inte prövade.
+
+Uppdrag som följer av en annan båts rapport (`foljder.py`) prövas inte för sig, bara slaget de har.
+
+## Kandidaten mot den utlagda versionen
+
+`jamforelse.py` (ST6, 2026-12-25) läser två körningar av samma spel och säger vad kandidaten gör värre. Kommandona står i `docs/ARBETSSATT.md`.
+
+**Varför inte varje nytt larm är rött.** En ändring kastar om slumpen, och då är frö 3 ett annat spel. Samma version (`2e4b790`, haven, fyra
+botar, tre skeden, frön 21–28, 384 spel ur mätningen `utl12-raden-m-fore`) delad i två högar med olika frön, i alla uppdelningar: ett slags
+larm som bara fanns i den ena högen kom i 80–93 % av jämförelserna, och ett nytt par av råd i alla. Den regeln hade alltid varit röd.
+
+**Lägen, inte larm.** De larm som följer med fröet kommer i klump: samma jagare möter alla botarna, i fred som i krig. Räknat per spel eller
+per hav, skede och frö blev en version röd mot sig själv i upp till 29 % av fallen. Räknat per hav och frö blev det högst 5 %:
+
+| samma version, olika frön | spel | frön per sida | röda |
+|---|---|---|---|
+| `utl12-raden-m-fore` | 384 | 1, 2, 3, 4 | 0, 0, 1, 1 % |
+| `utl12-raden-m-efter` | 384 | 1, 2, 3, 4 | 0, 0, 0, 0 % |
+| `utl12-raden-lang` | 96 | 1, 3 | 0, 5 % |
+| `utl12-raden-vrak` | 96 | 1, 3 | 0, 5 % |
+| utläggning 13:s bas (`52d55c1`), frön 1–8 | 368 | 1, 2, 3, 4 | 0, 0, 0, 0 % |
+| övergångarna, alla uppdrag, frön 1–6 | 510 | 1, 2, 3 | 3, 0, 0 % |
+
+`jamforelse.py falska <fil>` räknar om det. Gränserna: ett nytt slag i 5 lägen, en ny fara i 3, tydligt fler med p < 0,01 (faran 0,05), och
+fler spel med p < 0,002 för felet som bara finns i ett hav. Förlusterna och de andra
+utfallen (`neutral_sunk`, `nuclear` …) prövas spel mot samma spel med teckentestet, p < 0,01; tabellen ovan mättes innan de andra utfallen och
+den ena båten av två i `borta` räknades. Larm som aldrig kom i någon av mätningarna (undantag, sanningens id:n, reglerna
+för övergångarna) är röda vid det första.
+
+**Vad den ser och inte ser.** Med sex hav och två frön är lägena tolv: där syns ett fel som kommer ofta, inte ett som kommer en gång på hundra
+timmar. Fler frön ger skarpare svar. Det som inte är rött skrivs ut och ska läsas.
+
+**Provet på utläggning 13** (2026-12-25, `läge=snabbt`):
+
+| kandidat | utlagd | spel | svar |
+|---|---|---|---|
+| utläggning 13:s bas (`52d55c1`) | utläggning 11 (`9dd53a7`) | 184 mot 184, frön 1–4 | grönt åt båda håll |
+| ST6 och ST7 (`8329cb7`) | utläggning 12 (`f03f9bb`) | 184 mot 184, frön 1–4 | grönt, alla spel lika |
+| planterat: maskin vill ha farten tillbaka för tidigt | basen | samma frön | rött, sex slag (`råd_mot_varandra` i 28 spel mot 0) |
+| planterat: havets klocka stannar efter vilan (foto, frö 1) | – | tre övergångar | rött, `havet_står`, inget prövat |
+| planterat: staben kan inte ge uppdraget (följ, frö 1) | – | ett uppdrag | rött, inget prövat |
+
+Övergångarna på samma version, frön 1–6: 397 prövade, 32 nya larm på 779 speltimmar, inget i `spara`. Fynden står i `docs/TODO.md`.
 
 ## Lägesbyggaren
 
@@ -1312,6 +1373,12 @@ Fyra av tolv hörde det genast (antennen eller flytkabeln uppe), fyra inom drygt
 sambandstiden gå på 200 m (`radio.wait`, `radio.missed`). Ordningen var alltid varningen, telegrammet, starpoms ord, Moskvas tystnad och sedan orsaken. Moskva säger orsaken nästa
 gång antennen är uppe, 84–155 min efter utbrottet. En falsk varning (Karibien, frö 1): Moskva och staben sade den, och inget mer hände.
 
+**Radions råd att gå upp och lyssna** (UT10, 2026-12-25, `sim/stations/radio/listen.py`), före ⇒ efter på samma frön, samma upplägg som ovan, slutkoden. Ovanstående tolv båtar:
+okunniga efter 3 h 0 ⇒ 0 (de fyra ovan hördes redan av ändringarna sedan UT7), sena över 90 min 4 ⇒ 2, förlorade 0 ⇒ 0. Frön 11–14 i alla fyra haven (48 båtar): okunniga 3 ⇒ 2,
+sena 6 ⇒ 6, median 8 ⇒ 10 min, förlorade 1 ⇒ 1, jagade 2 279 ⇒ 2 253 min. Frön 21–23 i Karibien, Norska havet och Barents (27 båtar): okunniga 4 ⇒ 4, sena 6 ⇒ 5, förlorade 0 ⇒ 0,
+jagade 1 378 ⇒ 1 393 min. 19 råd på 87 båtar. De okunniga är oftast jagade eller har ett örlogsfartyg nära: gränserna (`CALM_S`, `_listen_calm`) ska inte lättas för deras skull.
+I isen (Barents) bröts 10 av 12 råd av `nav.suggest.ice_closing` inom två minuter innan `_open_above` krävde öppet vatten en halvtimme eller att vi ligger stilla; sedan 0 av 3.
+
 ## Vart staben skickar båtarna
 
 UT9 (2026-12-25): `uv run python kalibrering/intradet_fordelning.py`, reglerna i `server/intradet.py` med tjugo inträden per spelare och 200 frön, i fred.
@@ -1400,6 +1467,16 @@ gränser. Spel av 48 med minst en bild:
 Bara 30 av 270 rapporter med en kapten och 43 av 358 med sex hade med något som kan vara fiendens; i Barents 1 av 138 och i Clyde 5 av 156. Ingen av gränserna ger en
 bild där. Med 25 nm och 6 h är ett område nästan hela havet och bygger på upp till sex timmar gamla rapporter, så de står kvar. En kapten som rapporterar det han har i plottet ger fler bilder än
 ja-boten; hur många är inte mätt.
+
+## Rapporten efter jakten
+
+UT10 punkt 3 (2026-12-25), **prövat och inte infört**: rapporten om ett fartyg väntar tio lugna minuter i stället för tre (`SIGN_REPORT_S`). Ja-boten, 4 h, samma frön med 3 ⇒ 10 min.
+Kravet var inte fler förlorade och mindre tid som jagad.
+- Karibien krig och kris, Norska havet krig och kris, Clyde krig, frön 201–212 (60 spel): förlorade 0 ⇒ 0, jagad tid 276 950 ⇒ 276 773 s, råd om rapporten 39 ⇒ 35, sända rapporter med
+  kontakter 17 ⇒ 17. Två spel skilde sig (Karibien i krig, 209 och 212), och hela vinsten, tre minuter, kom i ett av dem.
+- Granskarens nya frön 221–228 (Karibien, Norska havet och Clyde i krig, 24 spel): ett spel skilde sig (Karibien 226), och där blev den jagade tiden längre, 8 089 ⇒ 8 157 s. Förlorade 1 ⇒ 1 (Clyde 226, lika).
+
+Jakten själv håller rådet i fem minuter (`HUNTED_WINDOW_S`), och radion har sedan sällan något att rapportera: därför spelar väntan nästan aldrig roll.
 
 ## Sändningarna och jagarna
 

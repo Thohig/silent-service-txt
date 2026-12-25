@@ -671,9 +671,10 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Company
             what = "LYSSNA EFTER AMERIKANSKA UBÅTAR OCH RAPPORTERA DEM." if self.under_ice \
                 else "RAPPORTERA FARTYGEN SOM PASSERAR."
             fire = "FIENDENS ÖRLOGSFARTYG FÅR ANGRIPAS." if self.at_war else "ANFALL FÅR INTE SKE."
-            until = self._clock(min(world.time + POST_MAX_S, t.t_done or 10**9))
+            last = min(world.time + POST_MAX_S, t.t_done or 10**9)
+            until = self._clock(last)
             return RadioMessage(head + f"GÅ TILL EN POST {at(mx, my)} OCH BEVAKA DEN EN TIMME, SENAST KL {until}. {what} {fire}",
-                                {"tasks": ("rapport", POST)}, (t.name, mx, my, POST_SIGMA_NM, world.time))
+                                {"tasks": ("rapport", POST), "task_until": last}, (t.name, mx, my, POST_SIGMA_NM, world.time))
         rng = random.Random(f"{t.n}:{world.time}")          # samma telegram vid samma tid
         if t.kind == RECORD:
             return self._record_message(t, rng, head, at)

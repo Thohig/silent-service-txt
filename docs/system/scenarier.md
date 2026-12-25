@@ -819,7 +819,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     inspelningen, och packisen, där jaktubåten är duellens och bevakningens sak. Där får fienden angripas efter de andra ordrarna, som förut.
   - *Följ* är klart när en rapport vi sänt bär fartyget (`rapporterad`), missat efter 3 h. *Bevakning* är klar när vi
     rapporterat ett fartyg från posten eller legat där en timme (`genomförd`, stabens radie 5 nm), missad efter 4 h. Ombord
-    räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull.
+    räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull. Går klockslaget i ordern ut innan dess, också på väg dit, säger
+    vakthavande det (`off.task_time_out`), och ordern blir patrull. Har båten vilat gäller den nya fristen ombord (`DeadlineMoved`).
     En rapport som sänts på väg till posten räknas varken ombord eller hos staben (`_post_reported`).
   - *Den som kommer in* får sin order 90 s efter inträdet, när den hemliga ordern är läst (`passage.ORDERS_S`; `_entry_task`, genom `standing_orders`): spaning, foto, följ eller bevakning, aldrig
     ett anfall, också strax före ett sambandstillfälle (`_staff` väljer inget så länge `Assignment.entry` gäller). En ny kapten som får båten visad (rundturen, manöverprovet, frågan om det första uppdraget) får den när det är klart, senast efter 25 min
@@ -937,6 +938,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     jagade, och girat minst 45° sedan ordern. Staben går efter det beskedet (`mission["shaken"]`) och räknar inget själv; missat efter 3 h.
     I krig anfaller den om den har oss 40–50 min efter att ordern nått båten (eller efter krigsutbrottet), i fred och kris aldrig.
     Medan ordern gäller väntar ingen en lägesrapport.
+    Närmar sig en jagare medan vi ligger över skiktet (plottet säger att den är på väg mot oss, eller pingarna är så starka att den troligen är inom 5 sjömil) säger
+    vakthavande det en gång per jagare, med priset för att gå ned: under skiktet når den oss sämre, men ubåten akterut hör oss bättre. Han föreslår inget.
   - *Duellen* (`duell`; fred, kris och krig, aldrig som första order: den som just gått in ska hinna orientera sig): en amerikansk atomubåt vaktar en ruta på ± 2 nm (scenariots är ± 4: den hörs på ~1,5). Vakthavande
     föreslår vägen dit, sökben runt platsen på smygmotorn under skiktet, och kursen till en ubåt vi tappat; radion föreslår rapporten, också på en
     dålig lösning om läget är känt på 2 nm, och på ett fynd som är högst 2 h gammalt. Klart (`rapporterad`) när rapporten bär en ubåt klassad "atomdriven", inte sovjetisk,

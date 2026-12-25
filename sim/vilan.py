@@ -89,7 +89,7 @@ class RestTaskMixin:
         if span is None:
             return None
         due = a.told_t + a.rested_s + span
-        return min(due, t.t_done) if t.kind == "foto" and t.t_done is not None else due
+        return min(due, t.t_done) if t.kind in ("foto", POST) and t.t_done is not None else due
 
     def _rest_task(self, world: World, boat: OwnShip, a: Assignment) -> None:
         """Ett steg i vila (`_staff`): fristen flyttas lika långt, högst till havets slut."""
