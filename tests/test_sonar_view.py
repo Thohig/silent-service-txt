@@ -432,3 +432,18 @@ def test_sounds_from_before_the_packing_and_from_an_older_version():
     room.heard, room.marks = [], []
     room.load_state(room.save_state())
     assert room.heard == [] and room.marks == []
+
+
+def test_the_packing_keeps_every_value_as_it_was():
+    """None, tider med decimaler och `True` mot `1` kom inte tillbaka som de var, fast modulen lovade det."""
+    import json
+    from sim.ljudminnet import pack, unpack
+    from sim.profile import HeardEvent
+    from sim.sonar_view import HeardMark
+    from sim.state import load, save
+    heard = [HeardEvent(10, "ping", "·", "x", True), HeardEvent(11, "ping", "·", "x", 1), HeardEvent(12.5, "ping", "·", "x", False),
+             HeardEvent(13, "ping", "·", "x", 0), HeardEvent(2**70, None, "·", "x")]
+    marks = [HeardMark(10, "ping", 12.25, "·", "x"), HeardMark(11, "ping", None, "·", "x", "S-1"), HeardMark(True, "ping", 90, "·", "x")]
+    for items, floats in ((heard, ()), (marks, ("bearing",)), (marks[:1], ("bearing",)), ([], ("bearing",))):
+        packed = load(json.loads(json.dumps(save(pack(items, floats)), allow_nan=False)))
+        assert repr(unpack(type(items[0]) if items else HeardMark, packed, floats)) == repr(items)
