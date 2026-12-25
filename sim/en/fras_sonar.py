@@ -62,6 +62,11 @@ def _dip(d: dict[str, Any]) -> str:
             + ". No engine noise: dipping sonar from a helicopter. It moves between dips.")
 
 
+def _layer_moved(d: dict[str, Any]) -> str:
+    return f"Captain, sonar. The layer has {'sunk' if d['above'] else 'risen'} to {d['layer']:.0f} meters, and we're now " \
+        + ("above it." if d["above"] else "below it.")
+
+
 def _layer_refused(d: dict[str, Any]) -> str:
     why = d["why"]
     if why == "none":
@@ -169,6 +174,10 @@ PHRASES = {
     "sonar.active.refused": lambda d: f"Captain, {tr(d['reason'])}.",
     "sonar.suggest.layer": lambda d: f"Captain, sonar. {_layer_new(d)} above the layer, which lies at {d['layer']:.0f} meters. "
     f"Recommend depth {d['depth']:.0f}; below the layer we're harder to hear.",
+    "sonar.layer.moved": _layer_moved,
+    "sonar.suggest.layer_moved": lambda d: _layer_moved(d) + (
+        f" Recommend depth {d['depth']:.0f}, that puts us back below it." if d["above"] else
+        f" We hear the ships less well. Recommend depth {d['depth']:.0f}, that puts us back above it."),
     "sonar.layer.go": lambda d: f"The layer lies at {d['layer']:.0f} meters. {d['depth']:.0f} meters takes us below it.",
     "sonar.layer.already": lambda d: f"The layer lies at {d['layer']:.0f} meters. "
     + (f"We're already on our way down to {d['depth']:.0f}, below it." if d["down"] else

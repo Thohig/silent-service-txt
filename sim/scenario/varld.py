@@ -11,6 +11,7 @@ import random
 import re
 import textwrap
 
+from .. import skiktet
 from ..air import AirPatrol
 from ..arctic import IceCamps
 from ..area import KARIBIEN, AreaDef
@@ -426,6 +427,7 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     theatre.populate(world)
     if ep is not None:
         ep.open(world, theatre)
+        skiktet.step(world, adef.key)
     start_rng = random.Random(rng.random())
     for k, b in enumerate(own):
         _clear_start(b, world, start_rng, own[:k], adef)

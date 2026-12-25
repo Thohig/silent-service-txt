@@ -84,7 +84,7 @@ TELEGRAM_TYPES = frozenset({"radio.message"})       # stabens telegram (och svar
 ROUTINE_SUGGESTIONS = frozenset({
     "nav.suggest.search", "nav.suggest.fix", "nav.suggest.fix_now", "nav.suggest.starfix", "nav.suggest.bfix",
     "nav.suggest.test_depth", "nav.suggest.area", "off.suggest.look", "sonar.suggest.clear_baffles",
-    "sonar.baffles.clear", "sonar.baffles.speed", "sonar.suggest.layer", "sonar.suggest.slow",
+    "sonar.baffles.clear", "sonar.baffles.speed", "sonar.suggest.layer", "sonar.suggest.layer_moved", "sonar.suggest.slow",
     "eng.suggest.cavitation", "torp.suggest.reload", "trim.suggest", "trim.suggest.speed",
     "radio.prewarn_vlf", "radio.cable.fast", "radio.garbled", "radio.suggest.intercept", "radio.suggest.look"})
 _DESIGNATION = re.compile(r"^S-\d+$")
@@ -385,7 +385,8 @@ class Captain:
             return
         if not self.st.get("evading"):
             self.st["evading"] = True
-            layer = g.world.env.layer_depth          # sonar mäter skiktet (badytermografen)
+            from sim.stations.sonar_room import SonarRoom
+            layer = g.station(SonarRoom).layer_depth()      # som sonar mätt det (badytermografen)
             depth = max(150, round((layer or 90) + 60, -1))
             g.command(f"smygmotor, fart 3, djup {depth}")
         elif g.boat.power and (s.propulsion == "turbine" or o.ordered_speed > 4):

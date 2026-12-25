@@ -45,7 +45,7 @@ NOT_WEIGHT_TYPES = frozenset({"radio.moscow", "radio.kennedy.again", "radio.noth
 ROUTINE_SUGGESTIONS = frozenset({
     "nav.suggest.search", "nav.suggest.fix", "nav.suggest.fix_now", "nav.suggest.starfix", "nav.suggest.bfix",
     "nav.suggest.test_depth", "nav.suggest.area", "off.suggest.look", "sonar.suggest.clear_baffles",
-    "sonar.baffles.clear", "sonar.baffles.speed", "sonar.suggest.layer", "sonar.suggest.slow",
+    "sonar.baffles.clear", "sonar.baffles.speed", "sonar.suggest.layer", "sonar.suggest.layer_moved", "sonar.suggest.slow",
     "eng.suggest.cavitation", "torp.suggest.reload", "trim.suggest", "trim.suggest.speed",
     "radio.prewarn_vlf", "radio.cable.fast", "radio.garbled", "radio.suggest.intercept", "radio.suggest.look"})
 _DESIGNATION = re.compile(r"^S-\d+$")

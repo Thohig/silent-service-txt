@@ -221,7 +221,7 @@ def _plot_rows(d: Data, clock: Callable[[int], str]) -> list[list[str]]:
 # Gränssnittet väljer efter talnivån (`ui/audio.py`); rangen följer med rapporten över nätet.
 ROUTINE_KINDS = frozenset({"done"})
 ROUTINE_TYPES = frozenset({
-    "sonar.bearing", "sonar.regained", "sonar.regained.many", "sonar.ambient", "sonar.ping.slow",
+    "sonar.bearing", "sonar.regained", "sonar.regained.many", "sonar.ambient", "sonar.layer.moved", "sonar.ping.slow",
     "sonar.convoy.count", "off.esm.same", "off.hush.end", "trim.done", "trim.auto", "nav.current",
     "nav.fairway.leg", "light.dawn", "light.sunrise", "light.sunrise_soon", "dc.remanned", "dc.bulkheads_open",
     "plot.convoy.turn"})
