@@ -78,7 +78,7 @@ describe("platsraden (flera båtar)", () => {
     skarm.hello(spel);
     for (const p of f.pushes) skarm.sandning(spel, spel.ta(p));
     const sista = JSON.parse(f.pushes[f.pushes.length - 1]!) as { push: { ev: unknown[]; s: Record<string, unknown> } };
-    for (const [plats, text] of [["vila", "K-119: kaptenen borta, båten vilar"], ["borta", "K-119: kaptenen borta, starpom för"]]) {
+    for (const [plats, text] of [["vila", "K-119: kaptenen borta, båten vilar"], ["borta", "K-119: kaptenen borta, vi väntar"]]) {
       const push = { push: { ev: [], s: { ...sista.push.s, seats: [["K-114", "kapten"], ["K-119", plats]] }, views: {} } };
       skarm.sandning(spel, spel.ta(JSON.stringify(push)));
       const rad = skarm.el.querySelectorAll(".platser .plats");

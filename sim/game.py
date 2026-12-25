@@ -22,7 +22,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, TypeVar
 
-from . import advice, facit, phrases, russian, world_map
+from . import advice, facit, phrases, russian, telegrammen, world_map
 from .advice import Concern, Followed, Level, MastRisk, Step, Wait
 from .geo import distance
 from .chart import ChartView
@@ -1121,6 +1121,11 @@ class Game:
             return None
         return world_map.build(self.knowledge.fleet, theatre.adef.key, self.scenario.boat_name,
                                first_day(self.scenario), self.start_clock, self.now)
+
+    def telegrams(self) -> tuple[telegrammen.Telegram, ...]:
+        """Telegrammen radion tagit emot och radiomannen sagt till om (`sim/telegrammen.py`)."""
+        return telegrammen.received(self.knowledge.telegrams, {
+            r.data.get("telegram") for r in self.queue.queued() if r.data.get("telegram_kind") != "outgoing"})     # våra egna har egna nummer
 
     # ------------------------------------------------------------------ status
     def status(self) -> StatusSnapshot:

@@ -128,7 +128,7 @@ ORD: dict[str, str] = {
     "Till besättningen: vi går ut på övning": "To the crew: we are going out on exercise",
     "Befälhavaren är i centralen": "The commanding officer is in the control room", "Intag stationerna": "Man your stations",
     "Stridslarm": "Battle stations", "kaptenen": "the captain", "kaptenen ombord": "captain aboard",
-    "kaptenen borta, starpom för": "captain away, starpom in command", "kaptenen borta, båten vilar": "captain away, the boat is resting",
+    "kaptenen borta, vi väntar": "captain away, we are waiting", "kaptenen borta, båten vilar": "captain away, the boat is resting",
     "patrullen slut": "patrol over", "Antecknat": "Noted",
     # handboken
     "Order och ordlista": "Orders and glossary", "↑ ↓ bläddra": "↑ ↓ page", "Esc tillbaka": "Esc back",

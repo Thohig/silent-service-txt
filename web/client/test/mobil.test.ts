@@ -82,6 +82,18 @@ describe("ramen", () => {
     expect(skarm.flik).toBe("laget");
   });
 
+  it("rubriken över de gamla telegrammen är aldrig den senaste raden under en annan flik (SM1)", () => {
+    const { skarm, spel, flik } = telefon();
+    skarm.order("kurs 100");
+    flik("karta");
+    const fore = skarm.el.querySelector(".senaste")!.textContent, remsor = skarm.logg.remsor;
+    spel.telegram = [{ t: 3600, kind: "telegram", number: 2, text: "FRÅN HUVUDSTABEN. ETT." }];
+    skarm.sandning(spel, []);
+    expect(skarm.logg.remsor).toBe(remsor + 1);
+    expect(skarm.logg.rader.join()).toContain("De senaste telegrammen under patrullen:");
+    expect(skarm.el.querySelector(".senaste")!.textContent).toBe(fore);
+  });
+
   it("alla datorns vyer finns: ordet öppnar vyn, och fliken den står under lyser", () => {
     const { skarm, order } = telefon();
     const vyer: [string, Fliknamn, Fliknamn][] = [["sjökort", "karta", "karta"], ["sonar", "sonar", "centralen"], ["ubåten", "ubat", "centralen"],

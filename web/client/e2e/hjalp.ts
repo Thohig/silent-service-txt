@@ -1,5 +1,6 @@
 // Det som proven delar (steg 8.1).
 import { expect, type Locator, type Page } from "@playwright/test";
+import { GA_IN } from "./menyn";
 
 /** En server som ligger nere: en port där ingen lyssnar (punkt 6 i kontrollpunkt C, docs/BYTET.md § 4). Inte en
  *  av webbläsarnas spärrade portar (WebKit vägrar t.ex. port 9 innan den försöker), och inte e2e-serverns 8812–8813. */
@@ -19,6 +20,32 @@ export function felPaSidan(page: Page): string[] {
     if (!VANTAT.some((r) => r.test(text))) fel.push(`console: ${m.text()}`);
   });
   return fel;
+}
+
+/** Väntar på ordern i ett uppdrag i workern, och säger vad som var i vägen om den inte kommer: adressen, var sidan stod (menyn med ett besked,
+ *  eller vilket steg laddningen hann till), konsolen och hämtningarna som inte blev klara. Anropas före `goto`, svaret efter. Står menyn uppe
+ *  har workern gett upp: då faller provet genast i stället för efter tidsgränsen. */
+export function vantaOrdern(page: Page, timeout = 180_000): () => Promise<void> {
+  const konsol: string[] = [], oppna = new Map<object, string>(), brutna: string[] = [], start = Date.now();
+  const nar = () => `${((Date.now() - start) / 1000).toFixed(1)} s`;
+  page.on("console", (m) => konsol.push(`${nar()} ${m.type()}: ${m.text()}`));
+  page.on("pageerror", (e) => konsol.push(`${nar()} pageerror: ${e.message}`));
+  page.on("framenavigated", (f) => { if (f === page.mainFrame()) konsol.push(`${nar()} sidan: ${f.url()}`); });
+  page.on("request", (r) => oppna.set(r, `${nar()} ${r.url()}`));
+  page.on("requestfinished", (r) => oppna.delete(r));
+  page.on("requestfailed", (r) => { oppna.delete(r); brutna.push(`${nar()} ${r.url()} ${r.failure()?.errorText ?? ""}`); });
+  return async () => {
+    const order = page.locator(".fjarrskrivare .orderhuvud"), meny = page.getByRole("option", { name: GA_IN });
+    try {
+      await expect(order.or(meny).first()).toBeVisible({ timeout });
+      await expect(order).toContainText("ШИФРОГРАММА", { timeout: 5_000 });
+    } catch (e) {
+      const text = await page.locator("body").innerText({ timeout: 5_000 }).catch((x: unknown) => `(sidan svarar inte: ${String(x).slice(0, 120)})`);
+      const rader = (l: Iterable<string>) => [...l].slice(-25).map((r) => `\n  ${r}`).join("") || " inget";
+      throw new Error(`ordern kom aldrig (${nar()}): ${page.url()}\nsidan: ${text.replace(/\s+/g, " ").slice(0, 600)}\nkonsolen:${rader(konsol)}`
+        + `\nhämtningar som inte blev klara:${rader(oppna.values())}\nbrutna hämtningar:${rader(brutna)}\n${String(e).slice(0, 300)}`);
+    }
+  };
 }
 
 /** Ett uppdrag i workern (frö 5) fram till att kaptenen har befälet; orderraden. */

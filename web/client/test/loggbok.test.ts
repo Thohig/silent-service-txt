@@ -10,6 +10,7 @@ import type { Report, ReportDelivered } from "../src/kontrakt";
 import { Spel } from "../src/spel";
 import { Spelskarm } from "../src/skarm";
 import { Tal } from "../src/tal";
+import { klocka } from "../src/format";
 import { sattFarger } from "../src/tema";
 import { Fjarrskrivare } from "../src/vyer/fjarrskrivare";
 import { Logg } from "../src/vyer/logg";
@@ -46,6 +47,58 @@ function tryck(skarm: Spelskarm, key: string): KeyboardEvent {
 }
 
 const telegram = () => F.remsor.map((r) => decode(r.event) as ReportDelivered);
+
+describe("telegrammen efter en omladdad sida (SM1)", () => {
+  const GAMLA = [{ t: 3600, kind: "telegram", number: 2, text: "FRÅN HUVUDSTABEN. ETT." }, { t: 7260, kind: "broadcast", number: 3, text: "Här är Moskva." },
+    { t: 7300, kind: "washington", number: 4, text: "God kväll." }];
+  const med = (push: string, telegrams: unknown) => {
+    const p = JSON.parse(push) as { push: { views: Record<string, unknown> } };
+    p.push.views["telegrams"] = telegrams;
+    return JSON.stringify(p);
+  };
+  const remsor = (s: Spelskarm) => [...s.el.querySelectorAll(".logg .telegramremsa")].map((e) => ren(e.textContent!));
+
+  function omladdad() {
+    const f = JSON.parse(readFileSync(join(process.cwd(), "test", "fixturer", "duell.json"), "utf8")) as { hello: string; pushes: string[] };
+    const skarm = new Spelskarm({ order: () => true }, new Tal(tyst), document.body), spel = new Spel();
+    const start = (JSON.parse(f.hello) as { hello: { start_clock: number } }).hello.start_clock;
+    spel.ta(f.hello);
+    skarm.hello(spel);
+    return { f, skarm, spel, kl: (t: number) => klocka(start + t).slice(0, 5), sand: (p: string) => skarm.sandning(spel, spel.ta(p)) };
+  }
+
+  it("står i loggen efter ordern, med klockslaget de kom, och filtret telegram visar dem", () => {
+    const { f, skarm, kl, sand } = omladdad();
+    sand(med(f.pushes[0]!, GAMLA));
+    const r = remsor(skarm);
+    expect(r.length).toBe(4);
+    expect(r[0]).toContain("ШИФРОГРАММА");
+    expect(r.slice(1).map((t, i) => t.includes(GAMLA[i]!.text) && t.includes(kl(GAMLA[i]!.t)))).toEqual([true, true, true]);
+    expect(skarm.el.querySelector(".logg")!.textContent).toContain("De senaste telegrammen under patrullen:");
+    sand(f.pushes[1]!);
+    expect(remsor(skarm).length).toBe(4);
+  });
+
+  it("efter ett avbrott kommer bara de som fattas, utan rubrik, också om numret redan funnits", () => {
+    const { f, skarm, spel, sand } = omladdad();
+    sand(med(f.pushes[0]!, GAMLA.slice(0, 1)));
+    const live = telegram().find((e) => (e.report.data as Record<string, unknown>)["telegram_kind"] === "telegram")!, d = live.report.data as Record<string, unknown>;
+    skarm.sandning(spel, [live]);
+    spel.ta(f.hello);
+    skarm.hello(spel);
+    sand(med(f.pushes[0]!, [...GAMLA.slice(0, 1), { t: live.t, kind: "telegram", number: d["telegram"], text: d["text"] }, { ...GAMLA[1]!, number: 2 }]));
+    expect(remsor(skarm).length).toBe(4);
+    expect(remsor(skarm).at(-1)).toContain("Här är Moskva.");
+    expect(skarm.el.querySelector(".logg")!.textContent!.split("De senaste telegrammen").length).toBe(2);
+  });
+
+  it("en äldre server skickar inga: loggen är som förut", () => {
+    const { f, skarm, sand } = omladdad();
+    sand(f.pushes[0]!);
+    expect(remsor(skarm).length).toBe(1);
+    expect(skarm.el.querySelector(".logg")!.textContent).not.toContain("De senaste telegrammen");
+  });
+});
 
 describe("remsorna som terminalen skriver dem", () => {
   it("stabens telegram, vår rapport och Radio Moskva: rubriken och texten ur data", () => {

@@ -5,7 +5,7 @@
 // (s-contact, q2, blek); färgerna står i stil.css.
 import type { ChartView, Mark, Ray, Ring, Track } from "../kontrakt";
 import { svg } from "../dom";
-import { ra } from "../sprak";
+import { ra, T } from "../sprak";
 import { dela, Fastlager, LANDRUTA_NM } from "./fastlager";
 import type { Ram } from "./sjokort";
 
@@ -53,13 +53,15 @@ export interface Etikett {
   inom?: number;
   /** Bäringslinjens synliga del inåt från punkten: riktningen och längden (bildpunkter). Etiketten får stå längre in längs den. */
   langs?: [number, number, number];
+  /** Namnet på det som ligger utanför bilden, vid pilen i kanten: viker också för `hinder` (rutnätets tal, skalstocken, rosen). */
+  kant?: boolean;
 }
 
 /** Etiketterna som inte stryks (`inom`): de som gäller nu före gamla (bleka), och handelsfartygen sist av båda. */
-const eftersom = (e: Etikett) => (e.inom === undefined ? 0 : (/ blek/.test(e.klass) ? 2 : 0) + (/s-merchant/.test(e.klass) ? 1 : 0));
+const eftersom = (e: Etikett) => (e.inom === undefined || e.kant ? 0 : (/ blek/.test(e.klass) ? 2 : 0) + (/s-merchant/.test(e.klass) ? 1 : 0));
 
-/** Etiketterna som får plats, efter reglerna ovan. `upptaget` är märkenas rutor, `hinder` det som bara det tryckta (namnen och
- *  siffrorna) viker för: axlarnas tal, rosen, skalstocken. `tagna` fylls på med etiketternas rutor. */
+/** Etiketterna som får plats, efter reglerna ovan. `upptaget` är märkenas rutor, `hinder` det som det tryckta (namnen och
+ *  siffrorna) och namnen i kanten viker för: axlarnas tal, rosen, skalstocken. `tagna` fylls på med etiketternas rutor. */
 export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinder: Ruta[] = [], tagna: Ruta[] = []): { x: number; y: number; text: string; klass: string; anchor: "start" | "end"; klar?: boolean; fran?: [number, number]  }[] {
   const ut: ReturnType<typeof placera> = [];
   tagna.push(...upptaget);
@@ -74,11 +76,11 @@ export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinde
       continue;
     }
     if (e.inom !== undefined) {
-      const p = platsInom(e, w, e.inom, tagna, tagna.slice(forsta));
+      const p = e.kant ? platsInom(e, w, e.inom, [...tagna, ...hinder], [...tagna.slice(forsta), ...hinder]) : platsInom(e, w, e.inom, tagna, tagna.slice(forsta));
       if (p) {
         tagna.push(p.ruta);
         const y = (p.ruta.y0 + p.ruta.y1) / 2, langt = Math.abs(y - p.vid[1]) > RAD_PX * 1.5;   // flyttad förbi en annan: en tunn linje till märket
-        ut.push({ x: p.ruta.x0 + 2, y, text: e.text, klass: e.klass, anchor: "start", ...(langt ? { fran: p.vid } : {}) });
+        ut.push({ x: p.ruta.x0 + 2, y, text: e.text, klass: e.klass, anchor: "start", ...(e.klar ? { klar: true } : {}), ...(langt ? { fran: p.vid } : {}) });
       }
       continue;
     }
@@ -93,7 +95,7 @@ export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinde
       const r = { x0: x0 - 2, y0: y - RAD_PX / 2, x1: x0 + bredd + 2, y1: y + RAD_PX / 2 };
       if (tagna.some((t) => krockar(r, t))) continue;
       tagna.push(r);
-      ut.push({ x: x0, y, text: e.text, klass: e.klass, anchor: "start" });
+      ut.push({ x: x0, y, text: e.text, klass: e.klass, anchor: "start", ...(e.klar ? { klar: true } : {}) });
       break;
     }
   }
@@ -226,7 +228,7 @@ export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: Grun
       const [a, b2, c, d] = synlig;
       lager.push(svg("line", { x1: a, y1: b2, x2: c, y2: d }, `${klass(it.style, it.quality, it.faded)} linje stral`));
       if (it.label) {                                       // vid den sista synliga punkten (terminalens `last`)
-        etiketter.push({ x: c, y: d, dx: 4, text: it.label, lager: it.layer, klass: klass(it.style, it.quality, it.faded), vanster: x1 < x0,
+        etiketter.push({ x: c, y: d, dx: 4, text: T(it.label), klar: true, lager: it.layer, klass: klass(it.style, it.quality, it.faded), vanster: x1 < x0,
           langs: [(a - c) / (Math.hypot(a - c, b2 - d) || 1), (b2 - d) / (Math.hypot(a - c, b2 - d) || 1), Math.hypot(a - c, b2 - d)] });
       }
     } else {
@@ -238,7 +240,7 @@ export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: Grun
           const cx = Math.min(ram.w - 12, Math.max(28, px)), cy = Math.min(ram.h - 12, Math.max(28, py));   // innanför koordinaterna
           lager.push(svg("text", { x: cx, y: cy }, `${k} marke kant`, pil(px - ram.w / 2, py - ram.h / 2)));
           marken.push({ x0: cx - MARKE_PX, y0: cy - MARKE_PX, x1: cx + MARKE_PX, y1: cy + MARKE_PX });
-          etiketter.push({ x: cx, y: cy, dx: 12, text: it.label, lager: it.layer, klass: k, vanster: cx > ram.w / 2 });
+          etiketter.push({ x: cx, y: cy, dx: 12, text: T(it.label), klar: true, lager: it.layer, klass: k, vanster: cx > ram.w / 2, ...(grund?.inom ? {} : { inom: ram.h, kant: true }) });
         }
         continue;
       }
@@ -248,7 +250,7 @@ export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: Grun
       }
       lager.push(svg("text", { x: px, y: py }, `${k} marke`, it.symbol));
       if (it.layer >= 4 || grund?.inom) marken.push({ x0: px - MARKE_PX, y0: py - MARKE_PX, x1: px + MARKE_PX, y1: py + MARKE_PX });
-      if (it.label) etiketter.push({ x: px, y: py, dx: 10, text: it.label, lager: it.layer, klass: k, vanster: false });
+      if (it.label) etiketter.push({ x: px, y: py, dx: 10, text: T(it.label), klar: true, lager: it.layer, klass: k, vanster: false });
     }
   }
   if (grund?.inom) for (const e of etiketter) if (!TRYCKT.has(/s-(\w+)/.exec(e.klass)?.[1] ?? "")) e.inom = ram.h;

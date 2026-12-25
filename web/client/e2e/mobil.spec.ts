@@ -562,7 +562,7 @@ test("förbindelsen bryts mitt i en jakt: starpom tar över, och kaptenen kommer
     await expect(nere).toContainText("Ingen förbindelse. Båten är kvar");
     await flik(page, "Styr");
     await expect(page.getByRole("button", { name: "Halv 10" })).toHaveAttribute("aria-disabled", "true");
-    await expect(andra.locator(".platser")).toContainText("starpom för", { timeout: 10_000 });
+    await expect(andra.locator(".platser")).toContainText("K-114: kaptenen borta, vi väntar", { timeout: 10_000 });
     await expect(andra.locator(".platser")).toContainText("K-114: starpom", { timeout: 20_000 });
     ledning.laga();
     await vaknar();                                // snart, inte efter nästa väntan (upp till 30 s)
