@@ -501,8 +501,8 @@ PHRASES = {
     "nav.vak.overshot": lambda d: "We slid past the opening as we stopped. Turning back.",
     "nav.vak.reposition": lambda d: "The sail is at the edge of the opening, bow or stern has ice overhead. Putting us in the "
     "middle of it first.",
-    "nav.vak.search": lambda d: "Captain, navigator. No other opening logged. Recommend searching on, speed 5 at "
-    f"{d['depth']} meters.",
+    "nav.vak.search": lambda d: "Captain, navigator. No other opening logged. Recommend searching on, "
+    f"speed {d.get('speed', 5)} at {d['depth']} meters.",
     "nav.suggest.stop_here": lambda d: f"Captain, navigator. {cap(tr(d['kind']))} overhead now. The DR is good to "
     f"{nm(d['sigma'])} miles. Recommend stopping here for a fix.",
     "nav.vak.timeout": lambda d: "Captain, we can't find our way back to the opening. Breaking off.",

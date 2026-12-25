@@ -130,6 +130,7 @@ class DirectiveMixin:
     _directed: tuple[tuple[str, int], ...] = ()     # orderna direktivet gett: (ordern, när)
     _post_noted: tuple[int, int] | None = None          # … och att vi inte kommer närmare posten
     _late: tuple[int, int, int | None] | None = None    # … och att vi inte hinner fram till målet: (ordern, direktivet, sedan när; None: sagt)
+    _way_told: tuple[int, int, int, str] | None = None  # det av de två han senast sagt: (ordern, direktivet, farten, NEAR, LATE eller AWAY)
     _tail_noted: tuple[int, int, int] | None = None     # (ordern, direktiven) då starpom sagt att farten väntar (svansen)
     stopped_t: int | None = None    # kaptenens egen stopporder (`fart 0`, `ligg still`), tills någon ger en ny fart
 
@@ -294,10 +295,11 @@ class DirectiveMixin:
         if nav.ice_first():
             return None                     # först ned under kölarna: navigatören föreslår djupet
         met = nav.way_to(k.task_place)
+        if met is not None and met.edge is not None and (       # området eller tiden tar slut före mötet: bara om det för oss närmare
+                met.kind == AWAY or distance(*self.game.own_position_estimate(), x, y) - met.nearest < EDGE_GAIN_NM):
+            return self._no_closer(met)
         self._late_note(met)
-        if met is not None and met.edge is not None:        # området eller tiden tar slut före mötet: bara om det för oss närmare
-            if met.kind == AWAY or distance(*self.game.own_position_estimate(), x, y) - met.nearest < EDGE_GAIN_NM:
-                return self._no_closer()
+        if met is not None and met.edge is not None:
             return order if abs(angle_diff(met.course, self.own.state.ordered_course)) > 5 else None
         way = self._way_to(k.task_place, AREA_KN)
         if way is not None and way.moving:  # ett mål som går: mötet, samma väg som vakthavandes råd (`freighter.py`)
@@ -306,7 +308,7 @@ class DirectiveMixin:
             if way.course is not None:
                 return f"kurs {fmt_course(way.course)}"
         if met is not None and met.kind == AWAY:
-            return self._no_closer()
+            return self._no_closer(met)
         c = nav.course_to(k.task_place)     # också mot det vi inte hinner: navigatörens kurs, inte bäringen
         return order if abs(angle_diff(c, self.own.state.ordered_course)) > 5 else None
 
@@ -317,7 +319,7 @@ class DirectiveMixin:
         order = (k.order_tasks_t, d.task_t)
         if self._late is not None and self._late[:2] == order and self._late[2] is None:
             return
-        if met is None or met.kind not in (NEAR, LATE) or met.kind == NEAR and met.nearest <= POST_NEAR_NM:
+        if met is None or met.kind not in (NEAR, LATE) or met.kind == NEAR and met.nearest <= POST_NEAR_NM or self._way_said(AWAY):
             self._late = None
             return
         if self._late is None or self._late[:2] != order:
@@ -325,16 +327,30 @@ class DirectiveMixin:
         if self.now - self._late[2] < LATE_HOLD_S:
             return
         self._late = (*order, None)
+        self._way_told = (*order, self._way_kn(), met.kind)
         self._note(f"Vi hinner inte fram till {k.task_place} i den här farten: som närmast {max(1, round(met.nearest))} sjömil, "
                    f"om cirka {max(1, round(met.hours * 60))} minuter." if met.kind == NEAR else
                    f"Vi når inte {k.task_place} inom {MEET_MAX_H:.0f} timmar i den här farten.")
 
-    def _no_closer(self) -> None:
+    def _way_kn(self) -> int:
+        return round(self.own.state.ordered_speed)
+
+    def _way_said(self, *kinds: str) -> bool:
+        """Har starpom redan sagt något av det om vägen till posten, i den här ordern, det här direktivet och den här farten?"""
+        return self._way_told is not None and self._way_told[3] in kinds and \
+            self._way_told[:3] == (self.game.knowledge.order_tasks_t, self.directives.task_t, self._way_kn())
+
+    def _no_closer(self, met: Meet) -> None:
         """Målet går ifrån oss: starpom följer det inte ut över områdets kant (navigatören bad honom vända, och tio minuter senare gick han
-        ut igen). Han håller kursen och säger det en gång per order och direktiv."""
+        ut igen). Han håller kursen och säger det en gång per order och direktiv. Har han sagt hur nära vi kommer säger han inte emot det
+        medan den passagen ännu är framför oss."""
         k, d = self.game.knowledge, self.directives
+        self._late = None if self._late is not None and self._late[2] is not None else self._late
+        if met.kind != AWAY and self._way_said(NEAR, LATE):
+            return
         if self._post_noted != (key := (k.order_tasks_t, d.task_t)):
             self._post_noted = key
+            self._way_told = (*key, self._way_kn(), AWAY)
             self._note(f"Vi kommer inte närmare posten ({k.task_place}) i den här farten och håller kursen.")
 
     # patrullera

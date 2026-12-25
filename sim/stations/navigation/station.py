@@ -286,12 +286,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         r = distance(self.est_x, self.est_y, wx, wy)
         if self.ice_first():
             # i isen: först ned under kölarna, sedan kursen och farten (ur råken i 8 knop tog vi i isen varje gång)
-            if self.suggest(f"task_dive_{name}", "nav.suggest.task_dive",
+            if self.ship.ordered_depth >= SAFE_ICE_DEPTH:
+                self._task_dive, self.waits = name, None        # redan på väg ned: "djup 60" hade stannat oss på väg till radions 100
+            elif self.suggest(f"task_dive_{name}", "nav.suggest.task_dive",
                             {"name": name, "range": r, "course": bearing_to(self.est_x, self.est_y, wx, wy), "depth": SAFE_ICE_DEPTH},
                             order=f"djup {SAFE_ICE_DEPTH}", cooldown=cooldown, level=Level.MISSION, follows=("nav.", "radio.")):
                 self._task_dive = name
-            elif self.ship.ordered_depth >= SAFE_ICE_DEPTH:
-                self._task_dive = name          # redan på väg ned
             return
         order = f"kurs mot {name}"
         # en fast plats långt bort och inget hot i plottet: marschfart på turbinen (under

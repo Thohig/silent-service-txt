@@ -612,7 +612,8 @@ class Game:
         return advice.danger(level, parts, depth, self.concerns(), follows, self.now, deadline, mark) or \
             advice.steady(level, parts, self.followed, self.concerns(), self.now, follows, deadline) or \
             advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved(), about) or \
-            advice.apart(level, parts, self.lately, self.concerns(), self.now, follows, deadline, mark)
+            advice.apart(level, parts, self.lately, self.concerns(), self.now, follows, deadline, mark,
+                         danger=mark == advice.EDGE and self.danger_now() is not None)
 
     lately: tuple[Followed, ...] = ()       # råden som nyss gavs, i världen (regel g; i klassen: ett hav sparat före 2026-12-25 har dem inte)
 

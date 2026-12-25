@@ -27,7 +27,8 @@ Reglerna (`Game.advice_wait` prövar dem när förslaget görs, när det leverer
     4–5, så länge det pågår och inte bara i tio minuter. Nivå 1–2 går före. Försiktighet utan fara är ingen fara då
     (`Station.precaution`);
 (g) i världen: två råd åt var sitt håll kommer inte tätt inpå varandra. Det senare väntar `APART_S`, vad kaptenen än svarar
-    på det första och också när båda är steg i samma plan, om inget viktigt hänt (`Game.lately`, `apart`).
+    på det första och också när båda är steg i samma plan, om inget viktigt hänt (`Game.lately`, `apart`). Det som bara gäller
+    medan öppningen är ovanför oss (`FLEETING`) väntar inte, och inte vägen bort från havets kant när en fara är nära (`EDGE`).
 
 Ett nej minns besättningen också (`Game.declined`, `DECLINED_S`): samma råd med samma order på nivå 3–5 väntar.
 
@@ -57,6 +58,8 @@ DEADLINE_LEFT_S = 300       # en frist: skulle vänta till senare än så här l
 STEPS = {"depth": 30.0, "speed": 3.0, "course": 45.0}   # en mindre ändring än så vänder inget
 WAY_OFF_DEG = 60.0          # på väg till uppgiften: en kurs mer än så från vägen dit lämnar den
 ANY = "*"                   # `follows`: nästa steg i en plan kaptenen redan valt; väntar aldrig
+EDGE = "nav.suggest.area"   # bort från havets kant: med en fara nära väntar det inte på ett råd åt ett annat håll (g)
+FLEETING = ("nav.suggest.stop_here", "nav.suggest.station_stop")    # gäller bara medan öppningen är ovanför oss: en väntan är ett nej (g)
 GROUND = ("nav.suggest.shoal", "nav.suggest.land")     # `follows`: kursen är prövad mot kortet, grundet är rundat
 DRIVES = ("off.suggest.down", "off.suggest.shake", "bridge.suggest.dive")     # råden som driver ned oss från masterna
 TELLS_RISK = ("radio.suggest.air_clear",)       # säger redan själva när flyget hördes
@@ -292,11 +295,14 @@ def steady(level: Level, orders: Iterable[Any], followed: Iterable[Followed], co
 
 
 def apart(level: Level, orders: Iterable[Any], lately: Iterable[Followed], concerns: Iterable[Concern], now: int,
-          follows: str | tuple[str, ...] = "", deadline: int | None = None, mark: str = "") -> Wait | None:
-    """Regel (g). lately: råden som nyss gavs, besvarade eller inte; `mark`: rådets eget, som inte väntar på sig självt."""
+          follows: str | tuple[str, ...] = "", deadline: int | None = None, mark: str = "", danger: bool = False) -> Wait | None:
+    """Regel (g). lately: råden som nyss gavs, besvarade eller inte; `mark`: rådets eget, som inte väntar på sig självt. danger: en verklig
+    fara pågår (`Game.danger_now`), och då väntar inte vägen bort från kanten (`EDGE`)."""
     if not Level.MISSION <= level <= Level.ROUTINE or follows in (ANY, ASKED) or deadline is not None:
         return None
     concerns, kind = list(concerns), mark.split(":")[0]
+    if kind in FLEETING or danger and kind == EDGE:
+        return None
     recent = [f for f in lately if now - f.t < APART_S and f.mark.split(":")[0] != kind]
     for f in recent:
         if (new := settings(orders).get(f.axis)) is not None and differs(f.axis, f.new, new) and reason(f, level, concerns) is None:
