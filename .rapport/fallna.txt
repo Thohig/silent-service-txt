@@ -1,0 +1,145 @@
+15 jobb klara, 2 fallna
+  success    plan
+  success    bilder
+  success    e2e (webkit)
+  success    e2e (chromium 1/2)
+  success    e2e (chromium 2/2)
+  success    pytest (5)
+  success    klient
+  success    e2e (firefox)
+  failure    pytest (3)
+  success    pytest (4)
+  success    pytest (1)
+  success    pytest (6)
+  success    sparprov / sparprov
+  success    pytest (2)
+  failure    bevis
+
+== pytest (3): failure, 1 fallna tester
+  FAILED tests/test_andringar.py::test_the_log_is_in_step - andringar_bygg.Fel: docs/ANDRINGAR.md: det byggda stämmer inte med filerna i docs/andringar/ (en post skriven för hand, eller en ändrad fil): lägg texten i en fil och kör python3 docs/andringar/bygg.py
+  -- slutet av loggen
+  bringing up nodes...
+  
+  ........................................................................ [  8%]
+  ....................................................F................... [ 16%]
+  ........................................................................ [ 24%]
+  ........................................................................ [ 32%]
+  ........................................................................ [ 40%]
+  ........................................................................ [ 48%]
+  ........................................................................ [ 57%]
+  ........................................................................ [ 65%]
+  ........................................................................ [ 73%]
+  ........................................................................ [ 81%]
+  ........................................................................ [ 89%]
+  ........................................................................ [ 97%]
+  ....................                                                     [100%]
+  =================================== FAILURES ===================================
+  ___________________________ test_the_log_is_in_step ____________________________
+  [gw3] linux -- Python 3.12.16 /home/runner/work/silent-service-txt/silent-service-txt/.venv/bin/python
+  
+      def test_the_log_is_in_step():
+          """Det byggda är precis vad filerna säger. En post som väntar på hopslagningen är som det ska på en gren; main och en pull
+          request dit ska ha den inbyggd."""
+  >       left = bygg.waiting()
+                 ^^^^^^^^^^^^^^
+  
+  tests/test_andringar.py:19:
+  _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  
+  docs = PosixPath('/home/runner/work/silent-service-txt/silent-service-txt/docs')
+  
+      def waiting(docs: Path = DOCS) -> list[str]:
+          """Posterna som inte är inbyggda än. Fel om det byggda inte är precis vad skriptet skriver ur de andra."""
+          ps = posts(docs)
+          built = parts((docs / "ANDRINGAR.md").read_text(encoding="utf-8"))[1]
+          inside = set(tags(built)[0])
+          if built != body({n: t for n, t in ps.items() if n in inside}):
+  >           raise Fel("docs/ANDRINGAR.md: det byggda stämmer inte med filerna i docs/andringar/ (en post skriven för hand, eller en "
+                        "ändrad fil): lägg texten i en fil och kör python3 docs/andringar/bygg.py")
+  E           andringar_bygg.Fel: docs/ANDRINGAR.md: det byggda stämmer inte med filerna i docs/andringar/ (en post skriven för hand, eller en ändrad fil): lägg texten i en fil och kör python3 docs/andringar/bygg.py
+  
+  docs/andringar/bygg.py:76: Fel
+  ============================= slowest 15 durations =============================
+  285.77s call     tests/test_varldsdatum.py::test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed[karibien]
+  154.62s call     tests/test_subpatrol.py::test_b36_is_held_down_now_and_then[4-6]
+  115.12s call     tests/test_campaign.py::test_what_has_left_the_area_is_taken_out_of_the_world
+  100.39s call     tests/test_campaign.py::test_what_moves_follows_the_calendar_not_the_boat
+  79.02s call     tests/test_varldsdatum.py::test_a_rebuilt_sea_goes_on_and_its_journal_can_be_replayed[nord3]
+  70.90s call     tests/test_anslutningsprov.py::test_without_pauses_the_sea_runs_at_full_speed
+  69.61s call     tests/test_icemap.py::test_crew_guides_boat_to_open_water_and_station_over_seeds
+  56.54s call     tests/test_forsta_uppdraget.py::test_a_yes_bot_and_a_captain_of_his_own_finish_it[kris-clyde]
+  51.03s call     tests/test_stridslarm.py::test_the_minutes_against_the_truth_over_seeds
+  34.67s call     tests/test_engelsk_patrull.py::test_a_whole_patrol_in_english[karibien-krig-2]
+  34.21s call     tests/test_engelsk_patrull.py::test_a_whole_patrol_in_english[karibien-kris-1]
+  28.79s call     tests/test_webbworker.py::test_the_cabin_in_every_scenario_ends_in_a_call_a_handback_or_60x[provtur]
+  28.27s call     tests/test_clydes_uppdrag.py::test_the_crew_that_waits_gets_its_tape[2]
+  26.47s call     tests/test_sambandstider.py::test_a_missed_report_time_is_asked_for_at_the_next_window
+  25.33s call     tests/test_engelsk_patrull.py::test_a_whole_patrol_in_english[norska-kris-2]
+  =========================== short test summary info ============================
+  FAILED tests/test_andringar.py::test_the_log_is_in_step - andringar_bygg.Fel: docs/ANDRINGAR.md: det byggda stämmer inte med filerna i docs/andringar/ (en post skriven för hand, eller en ändrad fil): lägg texten i en fil och kör python3 docs/andringar/bygg.py
+  1 failed, 883 passed in 488.40s (0:08:08)
+  ##[error]Process completed with exit code 1.
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+  SHA256 digest of downloaded artifact is b5fc003f4cefd9867438d230f685adc41966b62a99690596d75a788a27664c89
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 1f565bd1b08cb60f46f8ac0d3e407a14a778e2e101cfa0188b66689f48baedf5
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is be8d650b496795a714c3c33398742acc70158aa520b425044bfff0f1f36b9f42
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 183f515ab8b694a4c966fc7a79390834618afdb3416e40e87f8393ecd6db04d3
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 29d050a4848efc8175b1368ddd58394e4317be42939ca61553f4b7db18ef55e1
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 8c763c5597bd650868cfa6585d5984b0df58564dcf5472fdfb3f6f38690153f3
+  Artifact download completed successfully.
+  Total of 11 artifact(s) downloaded
+  Download artifact has finished successfully
+  ##[group]Run python3 tests/urval.py bevis bevis
+  python3 tests/urval.py bevis bevis
+  shell: /usr/bin/bash -e {0}
+  env:
+    NEEDS: {
+    "plan": {
+      "result": "success",
+      "outputs": {
+        "e2e": "[{\"webblasare\": \"chromium\", \"del\": 1}, {\"webblasare\": \"chromium\", \"del\": 2}, {\"webblasare\": \"firefox\", \"del\": 1}, {\"webblasare\": \"webkit\", \"del\": 1}]",
+        "delar": "[1, 2, 3, 4, 5, 6]",
+        "jobb": "[\"klient\", \"sparprov\", \"bilder\"]"
+      }
+    },
+    "pytest": {
+      "result": "failure",
+      "outputs": {}
+    },
+    "sparprov": {
+      "result": "success",
+      "outputs": {}
+    },
+    "klient": {
+      "result": "success",
+      "outputs": {}
+    },
+    "e2e": {
+      "result": "success",
+      "outputs": {}
+    },
+    "bilder": {
+      "result": "success",
+      "outputs": {}
+    }
+  }
+    ALLA: true
+  ##[endgroup]
+  pytest: 5302 gröna, 1 fallna, 3 överhoppade av pytest själv
+  delarna: 529, 676, 488, 475, 780, 746 s, snitt 616, längsta +27 % (testsekunder 1533, 2620, 1890, 1824, 3026, 2898)
+  Hela sviten: inget hoppades över.
+  278 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 23, engelska 50, epoken 1, flera_batar 1, forbindelse 2, granser 2, hangt_hav 3, intradet 7, klientkontrakt 3, ko 19, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 4, overfarter 2, overgivna 4, passen
+    startade också av: tests/ci.py, tests/ko.py
+  FEL: föll: tests/test_andringar.py::test_the_log_is_in_step
+  FEL: del 3: pytest slutade med 1
+  FEL: jobbet pytest: failure
+  
+  ##[error]Process completed with exit code 1.

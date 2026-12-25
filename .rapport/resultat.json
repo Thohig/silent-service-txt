@@ -1,0 +1,12 @@
+{
+ "gron": false,
+ "hela": true,
+ "fallna_ur": null,
+ "korda": 5306,
+ "hoppade": 0,
+ "hoppade_jobb": [],
+ "mot": [],
+ "fallna": [
+  "tests/test_andringar.py::test_the_log_is_in_step"
+ ]
+}
