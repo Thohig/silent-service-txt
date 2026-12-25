@@ -46,7 +46,9 @@ främmande  foreign
 förhandlingarna  negotiation
 förra  last|previous
 försöker  try|attempt
+genomfört  carried|done|complet
 hur  how
+lyckades  succe
 kvar  still|remain|left
 lastfartyg  freighter|cargo
 missa  miss

@@ -239,11 +239,13 @@
  "sim/paret.py": [
   "AVSLUTAT",
   "CIRKA 7 SJÖMIL 7 7",
-  "DET GEMENSAMMA UPPDRAGET ÄR 7",
+  "DET GEMENSAMMA UPPDRAGET ÄR 7.7 VILL NI FORTSÄTTA TILLSAMMANS MED 7",
   "LÖST",
   "annan order",
   "fråga",
   "frågar",
+  "inget svar",
+  "inte i det här havet",
   "inte inne",
   "medbåt",
   "och löste 7 gemensamma uppdrag",
@@ -251,6 +253,7 @@
   "på väg bort",
   "redan i ett par",
   "samma båt",
+  "slut ensam",
   "väntar"
  ],
  "sim/patrol_report.py": [
@@ -338,14 +341,17 @@
   "SET"
  ],
  "sim/samarbete.py": [
+  "ANFALLET PÅ KONVOJEN 7",
   "CIRKA 7 SJÖMIL 7",
   "CIRKA 7 SJÖMIL 7 7",
+  "LYCKADES INTE",
   "UNDER STABENS BEFÄL",
   "fortsättningen",
   "frågar",
   "inget mål",
   "inget svar",
-  "löst"
+  "löst",
+  "ÄR GENOMFÖRT"
  ],
  "sim/scenario/clyde.py": [
   "SSBN"

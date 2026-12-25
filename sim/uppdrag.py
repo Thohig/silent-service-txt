@@ -207,8 +207,7 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Company
             return t
         kinds = (want,) if want is not None else ("anfall", "spaning", "foto")
         due, again = self._attack_turn(a)
-        # inget anfall åt den som inte hörde den förra ordern (staben vet inte var den är), eller som snart ska hem
-        barred = a.unheard or self._recall_at(world, boat) - world.time < ATTACK_LEFT_S
+        barred = self._attack_barred(world, boat, a)
         if not attack or not self.at_war or want is None and (again or barred):
             kinds = tuple(k for k in kinds if k != "anfall")
         if want is None and "anfall" in kinds and due and (t := self._attack_task(world, boat, a)) is not None:
@@ -243,6 +242,11 @@ class TaskingMixin(IceTaskMixin, FirstTaskMixin, NorskaMixin, CoopMixin, Company
             a.last = t.kind                 # hellre två anfall i rad än ingenting
             return t
         return None
+
+    def _attack_barred(self, world: World, boat: OwnShip, a: Assignment) -> bool:
+        """Inget anfall åt den som inte hörde den förra ordern (staben vet inte var den är), eller som snart ska hem. Gäller också båda
+        båtarna i ett gemensamt anfall (`samarbete._convoy_pair`)."""
+        return a.unheard or self._recall_at(world, boat) - world.time < ATTACK_LEFT_S
 
     def _attack_turn(self, a: Assignment) -> tuple[bool, bool]:
         """(är det dags för ett anfall, var det senaste uppdraget ett anfall), ur det båten fått i havet."""

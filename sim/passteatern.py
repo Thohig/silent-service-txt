@@ -221,6 +221,7 @@ class Heard:
 
 @dataclass
 class PassTheatre(WorldTheatre):
+    COMPANY = False                 # ingen stab, och paret följer inte med till nästa hav (`paret.sail_together`)
     phones: HydrophoneLine | None = None
     heard: dict[str, Heard] = field(default_factory=dict)       # båtens id → när linjen hörde den
     chased: list[str] = field(default_factory=list)             # båtar som fartygen eller flyget haft

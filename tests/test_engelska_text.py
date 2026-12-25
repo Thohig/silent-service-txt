@@ -194,6 +194,10 @@ def test_the_words_to_two_who_sail_together():
            "UTAN SVAR FORTSÄTTER NI TILLSAMMANS." for w in ("LÖST", "AVSLUTAT")),
          f"{head}NI OCH {m} OPERERAR INTE LÄNGRE TILLSAMMANS.", f"{head}NI OCH {m} OPERERAR INTE LÄNGRE TILLSAMMANS. UPPGIFT 3 GÄLLER.",
          f"fortsätta tillsammans med {m}? staben ja eller staben nej, senast 14:20",
+         f"{head}DET GEMENSAMMA UPPDRAGET ÄR LÖST. UPPGIFT 2 GÄLLER INTE LÄNGRE. VILL NI FORTSÄTTA TILLSAMMANS MED {m}? SVARA STABEN JA ELLER STABEN NEJ "
+         "SENAST KL 14.20. UTAN SVAR OPERERAR NI INTE LÄNGRE TILLSAMMANS.",
+         f"{head}NI OCH {m} OPERERAR INTE LÄNGRE TILLSAMMANS. UPPGIFT 3 GÄLLER, NI HAR DEN ENSAM.",
+         *(f"{head}UPPGIFT 2: ANFALLET PÅ KONVOJEN {w}. ER RAPPORT BEHÖVS INTE LÄNGRE. FORTSÄTT PATRULLERA." for w in ("ÄR GENOMFÖRT", "LYCKADES INTE")),
          *(f"Vi seglade tillsammans med {m} i {h}{w}." for h in ("en timme", "två timmar", "en och en halv timme", "fem och en halv timme", "14 timmar")
            for w in ("", " och löste ett gemensamt uppdrag", " och löste 3 gemensamma uppdrag")))
     assert en.tr(f"Vi seglade tillsammans med {m} i två timmar och löste 3 gemensamma uppdrag.") \

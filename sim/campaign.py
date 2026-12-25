@@ -804,6 +804,9 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         out = [(i, m) for i in now if (m := self._text(world, boat, a, i)) is not None]
         if any(isinstance(i, ConfirmAsk) for i, _ in out):
             self._confirm_heard(world, boat)
+        for i, _ in out:
+            if isinstance(i, CompanyWord):
+                self._company_heard(world, boat, i)
         return [m for _, m in out]
 
     def world_state(self, world: World, state: dict[str, Any]) -> bool:
@@ -1066,9 +1069,10 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         course, speed = t.moving()
         return mx, my, course, speed
 
-    def _reach(self, world: World, t: Task, origin: tuple[float, float], start: int, limit: int | None = None) -> int | None:
-        """Hur länge efter `start` (sambandstillfället) båten i `origin` kan vara inom `REACH_NM` från målet i
-        `REACH_KN` (sekunder), med målet kvar i området; None: inte inom `limit` (`REACH_S`, med en epok `PACE_REACH_S`, 9.2).
+    def _reach(self, world: World, t: Task, origin: tuple[float, float], start: int, limit: int | None = None,
+               kn: float = REACH_KN, near: float = REACH_NM) -> int | None:
+        """Hur länge efter `start` (sambandstillfället) båten i `origin` kan vara inom `near` från målet i
+        `kn` knop (sekunder), med målet kvar i området; None: inte inom `limit` (`REACH_S`, med en epok `PACE_REACH_S`, 9.2).
         Ankarplatsen: fartygen ligger kvar `FOTO_LEFT_S` när båten är framme."""
         limit = limit or (REACH_S if world.epoch is None else PACE_REACH_S)
         plan = self._plan(t)
@@ -1077,7 +1081,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         mx, my, course, speed = plan
         ox, oy = origin
         if t.kind == "foto":
-            tau = max(0.0, distance(ox, oy, mx, my) - REACH_NM) / REACH_KN * 3600
+            tau = max(0.0, distance(ox, oy, mx, my) - near) / kn * 3600
             if tau > limit or start + tau + FOTO_LEFT_S > (t.t_done or 0):
                 return None
             return int(tau)
@@ -1086,7 +1090,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         for k in range(limit // 60 + 1):
             run = lead + speed * k / 60.0
             tx, ty = mx + run * ux, my + run * uy
-            if self._inside(tx, ty, 0.0) and distance(ox, oy, tx, ty) <= REACH_KN * k / 60.0 + REACH_NM:
+            if self._inside(tx, ty, 0.0) and distance(ox, oy, tx, ty) <= kn * k / 60.0 + near:
                 return k * 60
         return None
 
@@ -1839,6 +1843,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             if m is None:
                 continue
             out.append(m)
+            if isinstance(item, CompanyWord):
+                self._company_heard(world, boat, item)
             if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, FriendlyBoat, StaffBoats, FriendReport, HeldNews,
                                  CrisisNews, AreaReply, TaskReply, ElsewhereNews, SignalItem, FollowWord, PictureNews, CompanyWord)) \
                     or item == PATROL:

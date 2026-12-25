@@ -338,7 +338,7 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         if done is not None and self.now % POST_STEP_S == 0:
             if done == "avledning":
                 self._note_post(done, True)
-            self.say("radio.task_done", {"task": done, "clock": self._next_window_clock()})
+            self.say("radio.task_done", {"task": done, "clock": self._next_order_clock()})
             self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "bandet" if done == "inspelning" else "rapporten"))
             return
         if "bevakning" not in k.order_tasks:
@@ -354,8 +354,13 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         if sent or self._post_s >= POST_S:
             self._post_s = 0
             self._note_post("bevakning", sent)
-            self.say("radio.post_done", {"sent": sent, "clock": self._next_window_clock()})
+            self.say("radio.post_done", {"sent": sent, "clock": self._next_order_clock()})
             self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "posten"))
+
+    def _next_order_clock(self) -> str | None:
+        """Klockslaget då nästa order väntas. None för den som seglar ihop med en annan och har ett gemensamt uppdrag (BK2): staben hör av
+        sig på långvåg när det är avgjort, och radion lovar inget annat."""
+        return None if self.world.epoch is not None and self.theatre.company_calls(self.own.id) else self._next_window_clock()
 
     def _note_post(self, task: str, sent: bool, t: int | None = None) -> None:
         """Platsen i ordern är avklarad, som vi räknar: staben avgör uppdraget på det (`uppdrag.post_done`), aldrig på ett eget mått."""
