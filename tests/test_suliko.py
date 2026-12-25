@@ -94,3 +94,35 @@ def test_the_last_chord_is_the_key_of_the_tune(clip):
     at = lambda m: spec[int(midi(m) * size / RATE * 0.99):int(midi(m) * size / RATE * 1.01) + 1].max()
     root = 48 + suliko.KEY
     assert at(root + 4) > 5 * at(root + 3) and at(root + 4) > 5 * at(root + 5)
+
+
+def _db(x) -> float:
+    return 20 * np.log10(np.sqrt(np.mean(np.asarray(x) ** 2)))
+
+
+def test_the_accordion_holds_its_tone():
+    """Med jämnt tryck i bälgen är tonen lika stark från början: ingen smäll som sjunker undan, som när tungorna började i takt."""
+    r = suliko.RATE
+    for m in (67, 69, 74):
+        fall = []
+        for seed in range(10):
+            x = sum(suliko._accordion([(0.1, 0.8, m)], np.full(int(1.3 * r), 0.9), {m: 1.0}, 50 + seed))
+            fall.append(_db(x[int(0.15 * r):int(0.20 * r)]) - _db(x[int(0.30 * r):int(0.60 * r)]))
+        assert abs(np.mean(fall)) < 1.5, (m, fall)
+
+
+@pytest.mark.slow
+def test_every_note_of_the_tune_is_over_the_players_behind_it():
+    """Melodin mot kompet, ton för ton: minst 3,5 dB över, dragspelet stannar mitt i och växer högst 3,5 dB på samma ton i en fras."""
+    lead, comp, n = suliko.players()
+    tune, rest = suliko._room(lead, n), suliko._room(comp, n)
+    r = suliko.RATE
+    phrases: dict[tuple[int, int], list[float]] = {}
+    bar = 4 * 60 / suliko.BPM
+    for verse, at, length, m in suliko.melody():
+        own = slice(int((at + 0.03) * r), int((at + 0.93 * length) * r))
+        assert _db(tune[own]) - _db(rest[own]) > 3.5, (at, m)
+        assert abs(_db(tune[own, 0]) - _db(tune[own, 1])) < (2 if verse == 1 else 4), (at, m)
+        if verse == 1:
+            phrases.setdefault((int((at / bar - 1 + 0.01) // 2), m), []).append(_db(tune[own]))
+    assert max(max(x) - min(x) for x in phrases.values()) < 3.5

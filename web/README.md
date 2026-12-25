@@ -71,7 +71,7 @@ Proven: `client/test/` (vitest, mot `test/fixturer/` ur `fixturer.py`), `client/
   (spelets texter och tabeller ur `sim/` och `ui/`). `--kolla` säger om filen är gammal, `tests/test_klientkontrakt.py` vaktar, och
   `tests/valj.py` gör om dem när `sim/` eller `ui/` ändrats.
 - `ljud.py` (M6.1): webbklientens ljud som filer, ur samma syntes som terminalen (`ui/ambience.py`,
-  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget; Kennedys band 0,33 MB och Suliko 0,66 MB, hämtade när de spelas)
+  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget; Kennedys band 0,33 MB och Suliko 0,65 MB, hämtade när de spelas)
   i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/`, `radio/`, `avdelning/` och `handelser/`, och `ljud.json` (fil, slinga
   eller inte, längd i rutor, kontrollsumma, varianterna och händelserna, L2). En slinga får 0,25 s av sig själv vikt runt i båda ändar, så att MP3-avkodarens
   fördröjning inte ger en skarv: klienten loopar exakt `rutor` rutor därinne. Klientens egna bygge (`bygg.mjs`) har

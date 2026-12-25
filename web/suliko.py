@@ -42,7 +42,7 @@ LOW_HZ, TOP_HZ = 45, 12000
 COMPRESSION = 0.7           # libsndfile: 0 bäst kvalitet … 1 minst fil; med 0,8 försvinner allt över 10 kHz
 TOP = 0.65                  # stereo hörs starkare än röstens mono i radiohytten (klientens panorering): därför inte 0,8
 PEAK = 3.6                  # toppar över så många gånger medelnivån tas ned
-REED, SECOND, BOW, PAD, PLUCK = 0.33, 0.10, 0.21, 0.05, 0.23     # styrkorna i rummet: melodin överst
+REED, SECOND, BOW, PAD, PLUCK = 0.36, 0.10, 0.22, 0.05, 0.23     # styrkorna i rummet: melodin överst
 
 # Melodin, 4/4: (tonen, slag) per takt; None är paus.
 VERSE = [
@@ -177,18 +177,41 @@ REEDS = ((0.0, 1.0), (1.5, 0.45), (-1.1, 0.35))     # tungorna: svävning mot de
 SOFT, LOUD = 1.65, 1.0                              # övertonernas lutning vid svagt och starkt tryck i bälgen
 
 
+FLOOR = 0.80                                        # bälgens tryck när frasen börjar; mitt i den 0,94–0,99
+
+
+def _apart(rng: np.random.Generator, beats: list[float], seconds: float) -> np.ndarray:
+    """Var i svängningen varje tunga börjar (i varv). De börjar aldrig i takt: då blir var ton en smäll som sjunker undan. Av några drag
+    tas det där tonen är jämnast stark från början, så att svävningen hörs i de långa tonerna utan att en kort ton råkar bli stark eller svag."""
+    t = np.linspace(0.03, min(0.6, max(0.2, seconds)), 12)
+    h = np.arange(1, 5)[:, None]
+    gains = np.array([g for _, g in REEDS])
+    tries = rng.uniform(0, 1, (12, len(REEDS)))
+
+    def uneven(start: np.ndarray) -> float:
+        turns = sum(g * np.exp(2j * np.pi * h * (a + beat * t)) for g, a, beat in zip(gains, start, beats))
+        level = 10 * np.log10(np.sum(np.abs(turns) ** 2 / h ** 1.5, axis=0) / np.sum(gains ** 2) / np.sum(1 / h ** 1.5))
+        return float(abs(level.mean()) + level.std() + 0.5 * abs(level[:4].mean() - level[4:].mean()))
+    return min(tries, key=uneven)
+
+
 def _bellows(notes: list[tuple[float, float, int]], n: int) -> np.ndarray:
     """Trycket i bälgen (0–1) genom hela stycket: varje fras (två takter) sväller och släpper, med handens små ojämnheter."""
     rng = _rng(1)
     times = beat_times()
     t = np.arange(n) / RATE
-    p = np.full(n, 0.66)
+    p = np.full(n, FLOOR)
     for b in range(4, len(times) - 1, 8):
         a, z = times[b], times[min(b + 8, len(times) - 1)]
         i, j = int(a * RATE), min(n, int(z * RATE))
         u = (t[i:j] - a) / (z - a)
-        p[i:j] = 0.66 + (0.28 + 0.05 * rng.random()) * np.maximum(0, np.sin(np.pi * np.clip(u, 0, 1) ** 0.85)) ** 1.2
+        p[i:j] = FLOOR + (0.94 - FLOOR + 0.05 * rng.random()) * np.maximum(0, np.sin(np.pi * np.clip(u, 0, 1) ** 0.85)) ** 1.2
     return np.clip(p * (1 + 0.035 * _wander(rng, n, 1.2) + 0.012 * _wander(rng, n, 7.0)), 0.2, 1.0)
+
+
+def _case(f: np.ndarray) -> np.ndarray:
+    """Dragspelets låda och galler: hur starkt varje frekvens kommer ut."""
+    return (0.55 + _peaks(f, [(520, 0.7, 0.5), (1350, 0.5, 0.75), (2700, 0.45, 0.6)])) / np.sqrt(1 + (f / 5200) ** 6)
 
 
 def _accordion(notes: list[tuple[float, float, int]], pressure: np.ndarray, even: dict[int, float], seed: int) -> list[np.ndarray]:
@@ -208,20 +231,20 @@ def _accordion(notes: list[tuple[float, float, int]], pressure: np.ndarray, even
         env = _smooth(t / attack) * np.exp(-np.maximum(0, t - seconds) / 0.028) * np.clip((n - np.arange(n)) / (0.02 * RATE), 0, 1)
         env = env * (1 + 0.10 * np.exp(-t / 0.12)) * p ** 1.3 * even[m] * 10 ** (rng.normal(0, 0.5) / 20)
         bright = np.clip((p * (0.75 + 0.25 * _smooth(t / 0.12)) - 0.3) / 0.7, 0, 1) * 2     # tungan öppnar sig efter ansatsen
-        for k, (beat, gain) in enumerate(REEDS):
+        beats = [beat * (_hz(m) / 440) ** 0.5 for beat, _ in REEDS]
+        start = _apart(rng, beats, seconds)
+        for k, (_, gain) in enumerate(REEDS):
             if (m, k) not in tongues:                                                  # var tunga är sin egen, samma varje gång den ljuder
                 own = _rng(3, m, k)
                 h = _harmonics(_hz(m))
-                f = h * _hz(m)
-                body = (0.55 + _peaks(f, [(520, 0.7, 0.5), (1350, 0.5, 0.75), (2700, 0.45, 0.6)])) / np.sqrt(1 + (f / 5200) ** 6)
                 rough = 10 ** (own.normal(0, 1.8, len(h)) / 20)
                 rough[:3] = rough[:3] ** 0.4
                 phases = _rng(3, m).uniform(0, 2 * np.pi, len(h))
-                rows = [_table(h ** -s * body * rough, phases) for s in np.linspace(SOFT, LOUD, 3)]
+                rows = [_table(h ** -s * _case(h * _hz(m)) * rough, phases) for s in np.linspace(SOFT, LOUD, 3)]
                 tongues[m, k] = np.array(rows) / np.sqrt(np.mean(rows[1] ** 2))
-            f0 = _hz(m) + beat * (_hz(m) / 440) ** 0.5
+            f0 = _hz(m) + beats[k]
             cents = -7 * np.exp(-t / 0.03) - 3.5 * (p - 0.75) + rng.normal(0, 0.5)     # tungan kommer upp i ton, och sjunker vid tryck
-            phase = rng.normal(0, 0.05) + np.cumsum(f0 * 2 ** (cents / 1200)) / RATE
+            phase = start[k] + np.cumsum(f0 * 2 ** (cents / 1200)) / RATE
             _add(out[k], gain * env * _read(tongues[m, k], bright, phase), i / RATE)
         click = rng.standard_normal(int(0.012 * RATE))                                 # knappen, knappt hörbar
         click = np.convolve(click, np.hanning(9) / 4, "same") * np.exp(-np.arange(len(click)) / (0.0025 * RATE))
@@ -346,8 +369,10 @@ def _pluck(m: int, seconds: float, force: float, seed: int) -> np.ndarray:
 
 
 # ------------------------------------------------------------- rummet
+Stage = list[tuple[np.ndarray, float, float, float]]          # musikerna som `_room` vill ha dem
 ROOM_M = (12.0, 9.0, 4.4)
 EAR_M = (6.0, 2.4, 1.7)
+REED_ROOM = 0.13            # dragspelets del av efterklangen
 NEAR = 0.6                  # studsarna mot det raka ljudet: mer än så tar ut enskilda toner i melodin
 TAIL_S = 1.5                # efterklangen, tid till -60 dB i mellanregistret
 
@@ -378,15 +403,17 @@ def _early(where: tuple[float, float, float], n: int) -> np.ndarray:
     return np.fft.rfft(np.fft.irfft(paths, short), n)
 
 
-def _even(right: float, away: float) -> dict[int, float]:
+def _even(right: float, away: float, much: float) -> dict[int, float]:
     """Hur mycket starkare eller svagare dragspelaren tar varje ton för att den ska bli lika stark i rummet på sin plats."""
-    n = 1 << 15
-    power = np.sum(np.abs(_early((EAR_M[0] + right, EAR_M[1] + away, 1.2), n)) ** 2, axis=0)
+    n = 1 << 17
+    power = np.sum(np.abs(_early((EAR_M[0] + right, EAR_M[1] + away, 1.2), n) + much * _tail(n)) ** 2, axis=0)
+    k = np.hanning(int(8 * n / RATE) | 1)                                             # så brett som tungorna svävar
+    power = np.convolve(power, k / k.sum(), "same")
     f = np.fft.rfftfreq(n, 1 / RATE)
     heard = {}
     for m in range(48, 85):
         h = _harmonics(_hz(m))[:12]
-        weight = h ** -2.6
+        weight = (h ** (-(SOFT + LOUD) / 2) * _case(h * _hz(m))) ** 2
         heard[m] = float(np.sum(weight * np.interp(h * _hz(m), f, power)) / weight.sum())
     middle = float(np.median(list(heard.values())))
     return {m: float(np.clip((middle / v) ** 0.5, 0.6, 1.7)) for m, v in heard.items()}
@@ -400,8 +427,11 @@ def _tail(n: int) -> np.ndarray:
     f = np.fft.rfftfreq(m, 1 / RATE)
     out = np.zeros((2, m))
     edges = [0, 200, 400, 800, 1600, 3200, 6400]
+    # två mikrofoner 17 cm isär hör samma sak i basen och olika saker i diskanten: annars byter en ton sida för att den är A och inte H
+    alike = 0.66 * np.maximum(0, np.sinc(2 * f * 0.17 / 343))                          # 0,66: de pekar åt var sitt håll
+    both, *own = (np.fft.rfft(rng.standard_normal(m)) for _ in range(3))
     for c in range(2):
-        spec = np.fft.rfft(rng.standard_normal(m))
+        spec = np.sqrt(alike) * both + np.sqrt(1 - alike) * own[c]
         for lo, hi, life in zip(edges, edges[1:], (1.05, 1.1, 1.0, 0.9, 0.7, 0.42)):
             centre = np.sqrt(max(lo, 90) * hi)
             part = np.fft.irfft(spec * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / centre) / 0.6) ** 2), m)
@@ -410,7 +440,7 @@ def _tail(n: int) -> np.ndarray:
     return np.fft.rfft(out / np.sqrt(np.sum(out ** 2) / 2), n)
 
 
-def _room(stage: list[tuple[np.ndarray, float, float, float]], n: int) -> np.ndarray:
+def _room(stage: Stage, n: int) -> np.ndarray:
     """Musikerna (ljudet, meter åt höger, meter bort, andel efterklang) i rummet: stereo (n, 2)."""
     size = _size(n + 2 * RATE)
     total, wet = np.zeros((2, size // 2 + 1), complex), np.zeros(size // 2 + 1, complex)
@@ -425,8 +455,8 @@ def _room(stage: list[tuple[np.ndarray, float, float, float]], n: int) -> np.nda
 
 
 # --------------------------------------------------------------------------- stycket
-def synth() -> np.ndarray:
-    """Musiken i rummet, stereo (rutor, 2) i `RATE`."""
+def players() -> tuple[Stage, Stage, int]:
+    """Musikerna på sina platser: de som har melodin, de som har kompet, och hur många rutor stycket är."""
     bars, _ = score()
     times = beat_times()
     n = int(RATE * (times[-5] + END_S + 1.5))
@@ -442,13 +472,15 @@ def synth() -> np.ndarray:
         (lead if verse == 1 else bowed).append((at, length * (0.93 if verse == 1 else 1.0), m))
         under.append((at, length * 0.93, low))
     pressure = _bellows(under, n)
-    stage = []
-    right, away = 0.35, 2.6
-    even = _even(right, away)
+    stage: Stage = []
+    comp: Stage = []
+    right, away = 0.0, 2.6                                                            # mitt i, där melodin hör hemma
+    even = _even(right, away, REED_ROOM)
     for x, y, side in zip(_accordion(lead, pressure, even, 0), _accordion(under, pressure, even, 1), (0.0, -0.35, 0.35)):
-        stage.append((REED * x + SECOND * y, right + side, away, 0.16))
+        stage.append((REED * x, right + side, away, REED_ROOM))
+        comp.append((SECOND * y, right + side, away, REED_ROOM))
     for p in range(6):                                                                # sex fioler i en båge till vänster om mitten
-        stage.append((BOW * _strings(bowed, n, p, True, 13.0), -1.5 + 0.45 * p, 3.2 + 0.35 * (p % 2), 0.20))
+        stage.append((BOW * _strings(bowed, n, p, True, 13.0), -1.35 + 0.45 * p, 3.2 + 0.35 * (p % 2), 0.20))
     # en matta av djupare stråkar i första versens omkväde och hela den andra, alltid under melodin
     lines: list[list[tuple[float, float, int]]] = [[], [], []]
     for i, (verse, _, cs) in enumerate(bars[:-1]):
@@ -462,7 +494,7 @@ def synth() -> np.ndarray:
                         line.append((at, length, m))
     for v, line in enumerate(lines):
         for q in range(2):
-            stage.append((PAD * _strings(line, n, 10 + 2 * v + q, False, 8.0), (-2.4, 0.9, 2.5)[v] + 0.5 * q, 4.2, 0.26))
+            comp.append((PAD * _strings(line, n, 10 + 2 * v + q, False, 8.0), (-2.4, 0.9, 2.5)[v] + 0.5 * q, 4.2, 0.26))
     # kompet: basen på ett och tre, ackordet brutet på åttondelarna däremellan
     guitar = np.zeros(n)
     rng = _rng(7)
@@ -485,8 +517,14 @@ def synth() -> np.ndarray:
             put(tones[1] + 12, at + length / 2, 1.2 * length, 0.38, 0.32)
     for k, m in enumerate((38, 45, 50, 54, 57)):                                      # sluttonen: ackordet brutet uppåt
         put(m - 2 + KEY, times[-5] + 0.075 * k, END_S - 0.6, 0.6, 0.45)
-    stage.append((PLUCK * guitar, 1.3, 2.3, 0.13))
-    y = _room(stage, n)
+    comp.append((PLUCK * guitar, 1.3, 2.3, 0.13))
+    return stage, comp, n
+
+
+def synth() -> np.ndarray:
+    """Musiken i rummet, stereo (rutor, 2) i `RATE`."""
+    stage, comp, n = players()
+    y = _room(stage + comp, n)
     t = np.arange(n) / RATE
     return y * _smooth((n / RATE - t) / 1.6)[:, None]
 
