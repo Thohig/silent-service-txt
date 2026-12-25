@@ -749,6 +749,71 @@ def test_after_the_report_from_the_ice_the_radio_proposes_the_depth_before_the_s
     assert r.data["order"].startswith("djup") and "fart" not in r.data["order"] and "kölar" in r.text
 
 
+def _up_after_the_report(minutes):
+    """Uppe i råken med rapporten nyss sänd, och `minutes` kvar till nästa sambandstid."""
+    sea, games, g, nav, s = _under(depth=0.0)
+    _run(games, sea, 11)
+    g.knowledge.order_tasks = frozenset({"rapport"})
+    radio = g.station(RadioStation)
+    i = next(i for i, w in enumerate(radio.windows) if w > g.now)
+    radio.windows[i] = g.now + round(60 * minutes)
+    return sea, games, g, nav, s, radio, i, _reports(g)
+
+
+def test_with_the_radio_time_close_the_radio_proposes_to_stay_in_the_lead_and_then_the_depth():
+    """"Djup 100", och fem minuter senare "stoppa här" i samma råk för sambandstiden."""
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
+    radio._leave_advice()
+    _run(games, sea, 20)
+    r, = [r for r in seen if r.type == "radio.stay"]
+    assert "om 9 minuter" in r.text and g.clock_str(radio.windows[i])[:5] in r.text and "order" not in r.data
+    assert radio.stays() and not any(r.type == "radio.suggest.leave" for r in seen)
+    _run(games, sea, 9 * 60 + 150)
+    assert i in radio._handled and not radio.stays()
+    kinds = [r.type for r in seen]
+    assert "radio.missed" not in kinds and "radio.opening_now" not in kinds and kinds.count("radio.stay") == 1
+    assert next(r for r in seen if r.type == "radio.suggest.leave").data["order"].startswith("djup")
+
+
+def test_with_the_radio_time_far_off_the_radio_proposes_the_depth():
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(16)
+    radio._leave_advice()
+    _run(games, sea, 20)
+    assert not radio.stays() and any(r.type == "radio.suggest.leave" for r in seen) and not any(r.type == "radio.stay" for r in seen)
+
+
+@pytest.mark.parametrize("danger", ["air", "hunted"])
+def test_a_danger_goes_before_the_radio_time_in_the_lead(danger):
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
+    k = g.knowledge
+    if danger == "air":
+        k.air_close_now = lambda: True
+    else:
+        k.hunted = lambda now, *a: True
+    radio._leave_advice()
+    assert not radio.stays()
+
+
+def test_the_wait_in_the_lead_ends_when_we_go_down():
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
+    radio._leave_advice()
+    assert radio.stays() and any(c.why == "window" for c in radio.concerns())
+    g.command("djup 60")
+    _run(games, sea, 3)
+    assert not radio.stays() and not any(c.why == "window" for c in radio.concerns())
+
+
+def test_the_way_to_the_next_post_waits_for_the_radio_time_in_the_lead():
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(5)
+    radio._leave_advice()
+    g.knowledge.order_tasks, g.knowledge.task_place = frozenset({"bevakning"}), "posten 2"
+    g.bus.publish(PositionReported(g.now, "posten 2", nav.est_x + 6.0, nav.est_y, 0.3, g.now, task=True))
+    _run(games, sea, 60)
+    assert not any(r.type == "nav.suggest.task_dive" for r in seen)
+    _run(games, sea, 5 * 60 + 60)
+    assert i in radio._handled and any(r.type == "nav.suggest.task_dive" for r in seen)
+
+
 def test_one_collision_under_the_opening_is_not_taken_up_again_by_the_search():
     sea, games, g, nav, s = _far(depth=30.0)
     nav.steer = Lead(start_t=g.now)

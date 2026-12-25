@@ -591,6 +591,14 @@ class IceMixin:
         except KeyError:
             return False
 
+    def _radio_stays(self) -> bool:
+        """Väntar radion på en sambandstid i råken vi ligger i (`RadioStation.stays`)?"""
+        from ..radio import RadioStation
+        try:
+            return self.game.station(RadioStation).stays()
+        except KeyError:
+            return False
+
     def surface_ok(self) -> bool:
         """Ryms hela skrovet i öppningen vi ligger i, enligt isekolodet?"""
         latest = self.icemap.latest(self.now)
