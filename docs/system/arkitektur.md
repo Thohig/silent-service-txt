@@ -96,12 +96,20 @@ Uppdatera här när det ändras.
   klienten är `remote.PushGame`, som bara skickar order och läser i `poll()` (gränssnittet varje bildruta).
 - **Händelsebussen** (`events.py`) är synkron. `Knowledge` registreras före
   stationerna så att stationer alltid ser uppdaterad kunskap.
+  `attach` får bara prenumerera, inget annat: den körs om vid varje inläsning (nedan). Ett rapportfilter läggs i `__init__`.
 - **Att spara** (`sim/state.py`, M2): `Game.to_state()`/`Game.from_state()` (hela havet, `Sea`) som JSON med
   versionsnummer och migreringar (`MIGRATIONS`), inte `pickle`. Fälten sparas av sig själva; cachar står i
   `SAVE_SKIP` (stationerna: `Station.save_state`/`load_state`). Ett nytt fält med standardvärde i en dataklass fylls i
   av sig självt när en äldre sparfil läses; ett nytt fält i en annan klass, eller en omdöpt klass eller ett omdöpt
   fält, kräver en migrering när världar väl sparas (M5). `tests/test_state.py`: sparat mitt i ⇒
   samma rapporter och samma tillstånd framåt, alla scenarier.
+  **Prenumerationerna** sparas som de var. Efter inläsningen kopplas kunskapen, stationerna och en medbåts botkapten på en tom buss, och det
+  som saknas läggs sist på den riktiga (`Game._recouple`, `EventBus.add_missing`): en ny prenumeration i `attach` behöver ingen migrering.
+  Loggboken lämnas utanför, för den kopplas på när kaptenen tar befälet. En prenumeration som tagits bort ur `attach` ligger kvar i äldre
+  båtar, och en ny station migreras för hand (`_add_station`).
+  **Fälten** vaktas av `tests/test_sparfalt.py`: `tests/sparfalt.json` har varje klass och fälten som en fil måste ha. Ett nytt fält i en
+  klass som finns faller med sitt namn tills det har ett värde i klassen, ett standardvärde i dataklassen eller en migrering (raden
+  `"sim.modul:Klass.falt": version` under `migrerade`). Nya klasser förs in, och det som inte gäller stryks, med `uv run python tests/sparfalt.py`.
 - **Utbyggnadskrokar:** rapportfilter (`ReportQueue.filters`, ändrar `data`); `CrewMember.effective_skill()` för all
   prestationspåverkan; prenumeration på `ReportDelivered` för det som ska reagera på rapporterna (talet: klienten
   läser upp i `web/client/src/tal.ts`, verkstaden med `say` i `ui/voices.py`). Trötthet, lojalitet och besättningen som
