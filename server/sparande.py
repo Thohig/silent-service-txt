@@ -48,6 +48,8 @@ from typing import Any, Callable, Iterable
 
 from sim import own_words
 
+from . import felplats
+
 SUFFIX = ".json.gz"
 LEVEL = 6                           # gzip: nivå 1 ger 7 % större fil, 9 dubbla tiden; skillnaderna är små
 BACKUPS = 12                        # säkerhetskopior per område
@@ -124,7 +126,7 @@ def archive_file(src: Path, dst: Path) -> None:
     try:
         data = without_text(src.read_bytes())
     except (*READ_ERRORS, RecursionError) as e:
-        print(f"{src}: arkiveras som den är ({type(e).__name__}: {e})", file=sys.stderr)
+        print(f"{src}: arkiveras som den är ({felplats.tell(e)})", file=sys.stderr)
         shutil.copy2(src, dst)
         return
     _replace(dst, data, src)

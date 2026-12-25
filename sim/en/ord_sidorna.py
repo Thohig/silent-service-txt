@@ -101,5 +101,8 @@ ORD: dict[str, str] = med_punkt({
     "En logg över vem som gick in och vem som sköt har avtryck i stället för både namn och nätadress, och gallras efter 30 dygn":
         "A log of who entered and who fired holds fingerprints in place of both name and network address, and is cleared after 30 days",
     "När en värld är slut sparas havet, men inte det ni skrev": "When a world is over the sea is saved, but not what you typed",
+    "Före varje ny version av servern tas en säkerhetskopia av haven, med det ni skrev":
+        "Before each new version of the server a backup is made of the seas, with what you typed",
+    "Den tas bort efter högst 15 dygn": "It is deleted after 15 days at most",
     "Tab nästa": "Tab next", "Enter trycker på knappen": "Enter presses the button",
 })

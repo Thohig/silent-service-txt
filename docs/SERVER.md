@@ -30,6 +30,8 @@ webbläsaren ──wss──▶ Caddy ──▶ lobbyn (server/app.py, 127.0.0.1
 | `spelare.py`, `granser.py`, `sparrar.py`, `hemkallade.py`, `omplacering.py` | spelarnyckeln; gränserna, spärrarna och reglerna mot sabotage |
 | `medbatar.py` | hur många medbåtar som är ute, och lasten |
 | `handelser.py`, `statistik.py`, `dotid.py`, `admin.py` | händelseloggen, siffrorna ur den, `k114-admin` |
+| `felplats.py` | var i koden ett fel uppstod, utan dess text |
+| `last.py` | lasten per hav: processorn, minnet och sparandet |
 
 I datamappen (`$STATE_DIRECTORY`): `omraden/` (per hav `<nyckel>.json.gz`, `.lage.json` som lobbyn och menyn läser utan att öppna havet, och
 `.fall.json`; `kopior/`, `fel/`, `arkiv/`), `varldslaget.json`, `overfarter.json`, `overgivna.json`, `slut.json`, `hemkallade.json`, `hamnen.json`,
@@ -226,6 +228,13 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
   men inte att spela upp förbi en order. Arkiven från före SP1, och `fore-varlden/`,
   rensas en gång med `k114-admin rensa-arkiv --ja` (kaptenens beslut 2026-12-23; `sparande.clean_archives`): haven står kvar, och haven som spelas rörs inte.
+- **Kopiorna före varje byte av version** (ST4, `deploy/k114-gemensamt`; inte installerat på servern ännu, § 5): `k114-byt` packar världens filer
+  till `/opt/k114/kopior`, som bara root läser: haven i `omraden/` med lägesfilerna (`<nyckel>.lage.json`) och minnet av fallen (`<nyckel>.fall.json`), och
+  `overfarter.json`, `varldslaget.json`, `hemkallade.json`, `overgivna.json`, `slut.json` och `hamnen.json`. Haven har kaptenernas text som
+  huvudfilen har den (order högst 15 dygn, och `fel`-texterna). Spelarna står som i filerna, bara med nyckelns SHA-256; de avtrycken ligger alltså kvar i kopian
+  i högst 15 dygn, också de i `slut.json`, som annars glöms efter 24 timmar. Aldrig med: loggen, saltet, spärrarna, havens egna kopior och arkivet. Högst tre kopior,
+  och ingen äldre än 15 dygn (`KOPIA_DYGN`, gallrat varje minut): 15 + 15 är de 30 dygnen ovan. Tar världen slut finns texten kvar där i högst 15 dygn.
+  Under en backning ligger det som gick i `/opt/k114/backning` (också bara root) och tas bort när den är klar.
 - **I menyn** står det i klarspråk på sidan **Det servern sparar** (`web/client/src/sparas.ts`); ändras något här ändras det där och i README.
 - **Prov:** `tests/test_spelarnas_text.py`.
 
@@ -352,7 +361,8 @@ slutade. Haven talar aldrig med varandra:
   före det första fallet, och faller den också den före (`Area._go_back`). Båtarna är filens, som lobbyn känner dem: en som finns i kopian
   ligger där den låg då, en som kommit in sedan dess får en plats med sitt skick, och en som gått vidare finns inte kvar. Kaptenerna
   förlorar högst tiden sedan kopian (kopiorna tas en gång i timmen). Filen som faller ligger i `omraden/arkiv/<nyckel>-fallen-<tid>`; de tas
-  aldrig bort av sig själva. Raden `aterstalld` i händelseloggen, och servern skriver "klockan har fallit eller hängt" i sin logg: felsök den.
+  aldrig bort av sig själva. Raden `aterstalld` i händelseloggen, och servern skriver "klockan har fallit eller hängt" i sin logg: felsök den. Var i koden den
+  föll står i raden `fallen`, en för varje fall, också det första (ST2, Var i koden, nedan).
   **Ett fel som hänger klockan räknas likadant:** lobbyn skriver minnet när den dödar processen (`AreaProcess._note_hang`), med havets tid som
   processen sade den senast (ramen `g`, var 30:e spelsekund). Hänger havet medan det läses in (`LOAD_HUNG_S`) två gånger i rad läses filen
   inte igen: båtarna tas ur platserna i den och ur `lage.json`, och den som kommit in efter kopian får en ny båt. Hänger också en kopia tas
@@ -537,6 +547,21 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   en rad per spärr och timme), `sparkad`, `starta_om` och `rum_fel` (ett privat rum kastade: bara det stängs, kaptenerna får
   "rummet stängdes: ett fel i spelet", och de andra rummen går vidare; S3). Personerna står som `spelare` (spelarnyckelns SHA-256) och
   `adress` (adressens saltade hash), de 16 första tecknen: aldrig nyckeln eller adressen själv.
+- **Var i koden** (ST2, `server/felplats.py`): ett fel som servern fångar skrivs i tjänstens logg som sorten och de sista sex anropen,
+  `nord3: klockan: KeyError i server/omrade.py:2003 _serve.<locals>.clock > … > sim/sonar.py:412 Sonar.tick`, och felet som orsakade
+  det efter `; efter`. Aldrig felets egen text, ett värde eller källraden: de kan bära en order, en nyckel eller en adress. Kvar är bara
+  systemets ord om en fil utan dess namn ("No space left on device") och sparandets egna ord om en klass, ett fält eller en version. Samma
+  sak gäller det ingen fångat: Pythons egen spårning och asyncios och websockets varningar (`felplats.quiet`). Faller ett havs klocka blir
+  det raden `fallen` i händelseloggen: havet, havets tid, `fel` (sorten), `plats` (raden där det kastades) och `anrop`. `k114-admin logg --slag
+  fallen` visar dem, och `statistik` räknar dem (inte ett hav som hängde och dödades: det kastar inget). `rum_fel` har också `plats`. Fel i spelarnas webbläsare samlas inte in: det kräver ett
+  eget beslut och en rad i § 3. Prov: `tests/test_felplats.py`.
+- **Lasten per hav** (ST5, `server/last.py`): vilket hav som är tungt, i siffror och inget om spelarna. Havets puls till lobbyn, var femte
+  sekund, har processorn (i kärnor), eftersläpningen (andelen av tiden som havets klocka låg efter), processens minne (RSS, ur `/proc`;
+  tomt på Mac), hur länge det senaste sparandet höll klockan stilla och filens storlek. `k114-admin last` frågar lobbyn om det senaste, och
+  läser dygnets högsta ur loggen: raden `last`, en gång i timmen per öppet hav och när det stänger (inte om det var öppet under en minut, utom när ett sparande var långsamt), med medlet, det
+  högsta och antalet sparningar. Tar ett sparande över en sekund skrivs `sparning_lang` och en rad i journalen, högst en gång i timmen medan havet är öppet.
+  Går servern inte visas bara loggen. **Kostnaden, mätt 2026-12-25** (Linux, en kärna): pulsen 14 µs mot 4 förut, alltså 0,0003 % av de fem
+  sekunderna; ett sparande 1 µs mer av 60–110 ms; timraden 30 µs. Minnet stämde med `ps` på 0,1 MB när och processortiden med `/proc/<pid>/stat`. Prov: `tests/test_last.py`.
 - **Spärrlistan** (`server/sparrar.py`) i `$STATE_DIRECTORY/sparrar.json` (0600), som överlever en omstart: en spelare
   (nyckelns hash) eller en adress (den saltade hashen, IPv4-adressen eller IPv6-nätet /64), som hashens början (minst 12
   tecken), med utgångstid och ett skäl. Lobbyn prövar adressen när en anslutning kommer (före rummen och världen) och
@@ -553,6 +578,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   | `batar [--json]` | båtarna per område: plats, båtens id, läget (kapten, starpom, borta, vila, ledig, slut), ägaren och adressen (hasharnas början), när den senast hade sin kapten; rummen med kod |
   | `logg [-n 50] [--omrade K] [--slag S] [--vem HASH] [--json]` | loggens senaste händelser, i tidsordning (`--typ` är detsamma som `--slag`) |
   | `statistik [OMRADE] [--dygn N] [--json]` | antal och tider ur loggen (S1, nedan) |
+  | `last [--json]` | lasten per hav: processorn, eftersläpningen, minnet, hur länge sparandet tog och filens storlek, det senaste och dygnets högsta (ST5, nedan) |
   | `sparka HASH` | ta ut spelaren eller adressen: i ett område tar starpom befälet genast (ingen väntan), och klienten försöker inte igen (men en omladdad sida går in: spärra för att hålla någon ute) |
   | `sparra spelare\|adress HASH TID [--skal TEXT]` | spärra till en tid (`30m`, `12h`, `7d`, `2w`); den som är inne tas ut |
   | `hav HASH` | häv spärren |
@@ -731,7 +757,8 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   `uv.lock` och skickar paketet över SSH till `k114-deploy`. Det tvingade kommandot kontrollerar paketet,
   packar upp det som nästa version och kör `uv sync --frozen --extra server` där.
 - `k114-byt` byter när `/k114/halsa` visar `"alla_rum": 0`, varje minut tills dess (`k114-byt.timer`); svarar den
-  nya inte inom 15 s läggs den förra tillbaka. Läget i `/opt/k114/lage`.
+  nya inte inom 15 s läggs den förra tillbaka. Läget i `/opt/k114/lage`. Sedan ST4 packas världen först, med tjänsten stoppad
+  (Bytet och backningen, nedan; **inte installerat på servern ännu**).
 - Ändras protokollet läggs servern ut före sidan; klienten skickar sin protokollversion och servern säger
   ifrån om de inte passar ("Ladda om sidan").
 - *Byggt 2026-12-17 (M1.9):* `deploy/` med `installera.sh` (användaren `k114-deploy` med tvingat kommando, sudo
@@ -757,7 +784,7 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   och `k114-byt` byter bara koden. Kopiera `deploy/` till servern och kör som root `sh installera.sh "<publik nyckel>"` igen
   (samma nyckel som i `/home/k114-deploy/.ssh/authorized_keys`). Den startar inte om tjänsten: gör det **före** utläggningen, så
   startar bytet den, eller kör `systemctl restart k114` när ingen spelar. **V4 kräver det** (`MemoryMax` 1G ⇒ 1536M).
-  Detsamma gäller `deploy/k114-admin` (`/usr/local/bin/k114-admin`): **båda installeras för hand efter varje ändring.** Det glömdes en
+  Detsamma gäller `deploy/k114-backa`, `deploy/k114-gemensamt` och `deploy/k114-admin` (`/usr/local/bin/`): **allt installeras för hand efter varje ändring.** Det glömdes en
   gång: tjänsten gick i över ett dygn med filen från före M5, utan `StateDirectory`, och sparade inget (rättat för hand
   2026-12-21 06.54). Sedan U2 säger provet efter utläggningen det (nedan).
   Kontrollera med `systemctl show k114 -p MemoryMax,StateDirectory`: `StateDirectory=k114`, och `MemoryMax`: `1610612736`. Under 1 GB släpper lobbyn in åtta kaptener i världen, inte tolv.
@@ -800,7 +827,66 @@ uv run python kalibrering/sparprov.py                    # den som pages.yml sen
   vars steg `Skicka` gick bra. Väntar servern på att rum ska stängas kan en ännu äldre version gå där: då provas inte den.
 - `tests/test_sparprov.py` har en sparad fil i formatet från 2026-12-21 (`tests/data/sparprov/`), som ska gå att läsa framöver.
 
-### Att backa en utläggning (2026-12-24)
+### Bytet och backningen (ST4, 2026-12-25)
+
+**Inte installerat på servern.** Skripten är byggda och provade på en egen dator och under systemd i en Linuxbehållare (nedan, Prövat); på servern går `k114-byt` från före
+ST4, utan kopia, tills kaptenen kört det här. Det ändrar inget i spelet och startar inte om tjänsten:
+
+```bash
+# på datorn, i repots mapp med den version som ska installeras
+scp -r deploy <administratören>@<servern>:
+ssh <administratören>@<servern>
+# på servern
+cd ~/deploy
+NYCKEL=$(sudo sed -n 's/^restrict,command="[^"]*" //p' /home/k114-deploy/.ssh/authorized_keys)
+sudo sh installera.sh "$NYCKEL"                                          # samma nyckel som förut
+systemctl show k114-byt.service -p ReadWritePaths,TimeoutStartUSec       # ska ha /var/lib/private/k114, och 5min
+sudo k114-backa                                                          # "ingen kopia av världen …": rätt, tills nästa byte
+# efter nästa utläggning
+cat /opt/k114/lage                                                       # "utlagd: … (kopia av världen: …)"
+sudo ls -l /opt/k114/kopior
+```
+
+Stryk då "inte installerat" här och i § 3.
+
+- **Bytet** (`k114-byt`, när inget rum finns): stoppa tjänsten (haven sparas), packa världen till `/opt/k114/kopior/<tid>-<den gamla versionens
+  id>.tar`, flytta pekaren, starta. Kopian får sitt namn först när den är hel och läst tillbaka: en halv ersätter aldrig en gammal. Tjänsten är nere några sekunder.
+- **Kopiorna:** en per version (den nyaste), de tre senaste, högst 15 dygn. Bara root läser dem (0700 och 0600). Vad som är med, och varför så länge: § 3, Spelarnas text.
+- **Går något fel** startas den förra versionen igen och skälet står i `/opt/k114/lage` ("fel: … byttes inte, kopian av världen: packningen
+  misslyckades (full disk?)"): full disk, en trasig kopia, en packning över 45 s, en tjänst som inte går att stoppa, en ny version som inte svarar. Den nya prövas då
+  inte igen förrän vid nästa utläggning, så tjänsten stoppas inte varje minut; samma version igen: kör om `pages` i Actions. En ny version som startade men
+  inte svarade kan ha skrivit i världen (lobbyn läser och sparar `varldslaget.json` innan den lyssnar), fast ingen kunnat gå in: då läggs kopian från före bytet tillbaka
+  innan den förra startar. Kopian tas inte heller om världen är över 500 MB eller disken har mindre än tre gånger så mycket ledigt. Går det inte att skriva i `/opt/k114` stoppas inget alls.
+- **Dödas bytet mitt i** (systemds gräns, 5 min) startar skriptet själv den förra. Hinner det inte (strömavbrott) gör nästa körning det, inom en minut, eller två efter att datorn startat (`/opt/k114/byter`
+  har vägen tillbaka). Svarar tjänsten redan då rörs den inte.
+- **`sudo k114-backa`** visar vilken version och vilken kopia det blir, vad som försvinner, vilka hav som sparats sedan dess och hur många som är inne, och gör
+  inget. **`sudo k114-backa --ja`** gör det: tjänsten stoppas, det som går nu packas som en egen kopia, världens filer byts mot kopians, den förra versionen startas, och den
+  nya prövas inte igen förrän vid nästa utläggning. Går något fel, eller svarar den gamla inte, läggs allt tillbaka och den nuvarande går som förut. Går filerna inte att
+  lägga tillbaka står tjänsten still, läget säger vilken kopia som är världen, och `k114-byt` försöker igen varje minut. Väntar en ännu nyare version stoppas den också, och skriptet säger vilken. Dödas det mitt i gör `k114-byt` det
+  inom en minut. Skriptet och timern delar ett lås (`/opt/k114/las`), så timern behöver inte stoppas. En gång till backar inte ett steg till: då säger det att ingen förra version finns.
+- **En väg tillbaka:** backningen, ångrandet och ett byte som misslyckats använder samma `lagg_tillbaka` (`k114-gemensamt`): stoppa, packa upp kopian i en mapp som bara root når, ta
+  bort världens filer, flytta in kopians. Går tjänsten inte att stoppa flyttas inget. Medan filerna flyttas finns `/opt/k114/flyttar`, och då startar systemd inte tjänsten
+  (`k114.service`), inte heller om datorn startar om: `k114-byt` gör om steget från början. Går tjänsten redan när `k114-byt` kommer rörs den inte.
+- **Havens egna kopior** (`omraden/kopior`) följer inte med tillbaka och rörs inte, utom av ett hav som öppnats först efter kopian: de flyttas till `/opt/k114/losa` (bara root läser) och tas bort när backningen gått igenom; ångras den läggs de tillbaka (går det inte ligger de kvar där i högst 15 dygn, och läget säger det). Den gamla versionen hade annars öppnat havet
+  ur dem, och en båt som gått dit hade funnits på två ställen.
+- **Root i tjänstens mapp:** skripten går som root utanför tjänstens lås, och datamappen kan tjänsten skriva i. De tar därför bara vanliga filer med vanliga namn i roten och `omraden/`,
+  säger nej om någon av de två mapparna är en länk (en länk i en fils ställe tas bort), och packar upp i `/opt/k114/backning`, aldrig i datamappen.
+- **En halv värld** (läget säger det, och tjänsten står still): filerna flyttades när datorn dog, och anteckningen om vilken kopia som gäller gick förlorad, eller så är versionen som världen hör
+  till borttagen. Inget byte görs ovanpå den. Saknas versionen: lägg ut den igen, så gör nästa minut klart. Saknas anteckningen: `ls -l /opt/k114/kopior` och `readlink /opt/k114/aktuell`; med
+  `k114-byt.timer` stoppad, packa upp den nyaste kopian av den versionen enligt *Att backa en utläggning för hand* (steg 2, men med den kopian), ta bort `/opt/k114/flyttar`, starta `k114` och sedan timern.
+- **Finns ingen kopia** (före installationen, eller äldre än 15 dygn) säger skriptet nej. Då gäller stegen för hand nedan.
+- **Prövat med riktiga filer** på en egen dator: Karibien sparat av version 6 (`967438b6`), bytet, öppnat och sparat av den nya koden (format 8), `k114-backa --ja`, och version 6
+  öppnar havet med samma fyra båtar och ägare. Bytet tog 1,3 s.
+- **Prövat under systemd 2026-12-25** (Ubuntu 24.04, systemd 255 i en behållare; `StateDirectory`, `DynamicUser` och tjänstens lås som på servern, utläggningen genom riktig ssh): från den
+  gamla installationen till den nya, med en ändrad `k114.service` som `installera.sh` lade tillbaka utan att starta om tjänsten; bytet med kopia (ungefär en sekund nere), väntan på öppna hav, en trasig
+  version och `k114-backa --ja` (1,3 s), med samma båtar, ägare och filrättigheter; full disk (kopiorna, inoderna och hela `/opt/k114`); en packning som hänger till systemds gräns; 120 dödade byten
+  och backningar på slumpade ställen; och ett strömavbrott medan filerna flyttas, där tjänsten står still tills timern lagt tillbaka världen, två minuter efter starten.
+- **Vad som inte gick att pröva där:** serverns egen dator och Caddy, dess systemd och cgroup v2 (behållaren har v1, så `MemoryMax` och `CPUQuota` är lästa men inte
+  belastade), ARM, och ett verkligt strömavbrott med skivans cache. Är hela `/opt/k114` full går inte heller läget att skriva: tjänsten går, men `lage` säger det gamla.
+
+### Att backa en utläggning för hand (2026-12-24)
+
+Så här görs det utan `k114-backa`, och därför behövs kopian. När ST4 är installerat är det här reserven.
 
 En äldre version läser inte en nyare sparfil: havets format står i filen (`sim.state.FORMAT_VERSION`: 8 sedan det första uppdraget i utläggning 10, 7 sedan utläggning 7, före den 6) och
 migreringarna går bara framåt. Att bara byta tillbaka koden tar därför båtarna från kaptenerna. **Prövat 2026-12-24** på en egen dator: filer
@@ -844,7 +930,6 @@ systemctl start k114-byt.timer
   båt som börjat efter kopian finns inte: kaptenen får en ny. Den som flyttat sin båt till en annan webbläsare sedan dess har den i den förra igen.
 - **Finns ingen kopia** är säkerhetskopiorna i `omraden/kopior/` reserven, och bara de som är från före utläggningen. Backa då inom
   tolv timmar, eller rätta framåt i stället: den nya versionen läser alla äldre filer.
-- **`k114-byt` som backar av sig självt** (den nya svarar inte inom 15 s) behöver inget av detta: inget hav har då öppnats av den nya.
 - **Sidan** backas inte av det här: Pages har kvar den nya klienten. En push av den gamla koden stoppas av `sparprov` (den läser inte den utlagda
   versionens filer), och det är rätt så: rätta framåt.
 
@@ -967,7 +1052,7 @@ båt i tid 10, `ja` var 20:e s, kurs var 30:e spelminut, med det fasta kortet so
   `CPUQuota` höjdes därför till 150 % (2026-12-22): i 100 % ryms det nästan utan marginal när alla tolv går i tid 10 samtidigt. Räcker det inte går haven
   långsammare än tid 10, och svaren blir segare; inget går sönder. 150 % ger marginal (ett beslut).
 - Summorna är processernas RSS och räknar delade bibliotek flera gånger: tjänstens minne i systemd är något lägre. På
-  servern läses det med `systemctl show k114 -p MemoryPeak,CPUUsageNSec`.
+  servern läses det med `systemctl show k114 -p MemoryPeak,CPUUsageNSec`, och per hav med `k114-admin last` (ST5, § 3).
 
 *Ett hav åt gången med alla platser tagna, mätt på Macen 2026-12-25* (UT3, `kalibrering/havsminne.py`): havets process utan nät, i fred, en bot
 per båt med det fasta kortet, 24 verkliga minuter i tid 10 (3,1–3,9 h speltid), en körning per hav. RSS i MB; andra raden är en ny process som läser filen:

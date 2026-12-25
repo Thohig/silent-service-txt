@@ -22,6 +22,7 @@ from sim.net import DEFAULT_PORT, serve as serve_tcp
 from sim.scenario import ROOMS
 
 from .app import ORIGINS, PREFIX, run
+from .felplats import quiet
 
 
 def main() -> None:
@@ -52,6 +53,7 @@ def main() -> None:
             def ready(port: int) -> None:
                 print(f"Lobbyn lyssnar: ws://{args.host}:{port}{PREFIX}, hälsan http://{args.host}:{port}{PREFIX}/halsa",
                       flush=True)
+            quiet()                                  # bara platsen i koden i loggen, aldrig felets text (ST2)
             asyncio.run(run(args.host, port, None if args.alla_origin else ORIGINS, ready=ready, data=args.data,
                             seed=args.seed, choose_sea=args.valj_hav))
     except KeyboardInterrupt:

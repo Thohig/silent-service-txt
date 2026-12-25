@@ -180,6 +180,7 @@ remembers your boat. The orders you type are kept only while they may be needed 
 most 30 days in a sea somebody plays in. Text that is not an order is not kept. If you report a fault with `fel …`, the first 80
 characters are kept until the world ends, so write nothing private there. A log of who came aboard and who fired, with fingerprints
 instead of both names and network addresses, is deleted after 30 days. When a world is over the sea is archived, but not what you typed.
+Before each new version of the server a backup is made of the seas, with what you typed; it is deleted after 15 days at most.
 
 A few orders to start with, in English or Swedish (more in [docs/PLAYING.md](docs/PLAYING.md)):
 

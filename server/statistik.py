@@ -12,6 +12,7 @@ Bara antal och tider: aldrig en spelares eller adress hash, ett namn eller ett s
   tillbaka på minst ett dygn: där tappar spelet folk.
 - **Patrullerna** (`patruller`): hur båtarnas patruller slutat, också de som slutade medan kaptenen var borta.
 - **Medbåtarna** (`medbatar`, M10.2): de datorstyrda båtarna för sig, aldrig bland spelarna, skotten eller förlusterna.
+- **Klockan** (`klockan_foll`, ST2): hur många gånger ett havs klocka fallit (raden `fallen`); var i koden står i loggen.
 - **Dötiden** (`server/dotid.py`, speltid): luckorna mellan händelserna i varje besök, som i `kalibrering/`. Mäts sedan S1;
   `besok` är hur många besök som har en mätning.
 
@@ -192,6 +193,7 @@ def _numbers(rows: list[dict], vs: list[Visit], runs: list[list[Visit]], last: l
                           "bifallna": sum(bool(r.get("omplaceras")) for r in votes),
                           "fallna": sum(not r.get("omplaceras") for r in votes),
                           "utforda": sum(r.get("vad") == "utford" for r in moves)},
+        "klockan_foll": n["fallen"],
         "medbatar": {"ute": sum(r.get("vad") == "in" for r in crew), "platsen_behovdes": sum(r.get("skal") == "plats" for r in crew),
                      **{k: sum(r["slag"] == slag for r in crew) for k, slag in
                         (("skott", "skott"), ("sankta", "sankt"), ("forlorade", "bat_sankt"))}},
@@ -285,6 +287,8 @@ def _block(name: str, n: dict) -> list[str]:
                f"båtar {f['antal']} (av en egen båt {f['av_egen_bat']}, med kaptenen borta {f['kaptenen_borta']})")
     out.append(f"  omplaceringar: begärda {o['begarda']}, nekade {o['nekade']}, bifallna {o['bifallna']}, fallna {o['fallna']}, "
                f"utförda {o['utforda']}")
+    if n["klockan_foll"]:
+        out.append(f"  havets klocka föll {n['klockan_foll']} gånger (var i koden: k114-admin logg --slag fallen)")
     if (m := n["medbatar"])["ute"]:
         out.append(f"  medbåtar (datorstyrda, inte i siffrorna ovan): ute {m['ute']}, skott {m['skott']}, sänkta fartyg {m['sankta']}, "
                    f"förlorade {m['forlorade']}, lämnade plats {m['platsen_behovdes']}")

@@ -47,7 +47,7 @@ from sim import utbrottet
 from sim.bevis import CALM, EVIDENCE, strikes, struck
 from sim.state import EPOCH
 
-from . import sparande
+from . import felplats, sparande
 from .overfarter import Crossings
 
 FILE = "varldslaget.json"
@@ -136,7 +136,7 @@ class WorldState:
             self._catch_up()
             return
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
-            print(f"{self.path}: {type(e).__name__}: {e}: läget tas ur haven", file=sys.stderr, flush=True)
+            print(f"{self.path}: {felplats.tell(e)}: läget tas ur haven", file=sys.stderr, flush=True)
             aside = self.path.with_name(f"{self.path.name}.olasbar-{int(self.clock())}")
             try:
                 os.replace(self.path, aside)

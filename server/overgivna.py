@@ -17,6 +17,8 @@ import os
 import sys
 from pathlib import Path
 
+from . import felplats
+
 FILE = "overgivna.json"
 KEPT = 500                      # så många som inte kommit tillbaka, och så många nummer, minns lobbyn (de äldsta faller bort)
 
@@ -39,7 +41,7 @@ class Abandoned:
         except FileNotFoundError:
             pass
         except (OSError, ValueError) as e:
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
 
     def add(self, id: str, owner: str, area: str, boat: str, end: str | None = None, facit: dict | None = None,
             aboard: bool = False) -> bool:
@@ -80,5 +82,5 @@ class Abandoned:
             os.replace(tmp, self.path)
             return True
         except OSError as e:
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
             return False

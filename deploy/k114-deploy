@@ -84,8 +84,10 @@ fi
 anmal
 echo "mottagen: $ID"
 
-# Behåll den som går, den förra, den som väntade (timerns byte kan just ha läst den) och den nya.
-keep="$(readlink "$DIR/aktuell" 2> /dev/null || true) $(readlink "$DIR/forra" 2> /dev/null || true) $U/versioner/$FORE $U/versioner/$ID"
+# Behåll den som går, den förra, den som väntade (timerns byte kan just ha läst den) och den nya, och dem som ett avbrutet byte
+# eller en avbruten backning ska tillbaka till.
+AVBRUTNA=$(cat "$DIR/byter" "$DIR/backar" 2> /dev/null | grep -Eo '[0-9a-f]{12}' | sed "s|^|$U/versioner/|" | tr '\n' ' ' || true)
+keep="$AVBRUTNA$(readlink "$DIR/aktuell" 2> /dev/null || true) $(readlink "$DIR/forra" 2> /dev/null || true) $U/versioner/$FORE $U/versioner/$ID"
 for v in "$U"/versioner/*; do
   [ -d "$v" ] || continue
   case "$v" in *.ny) continue ;; esac

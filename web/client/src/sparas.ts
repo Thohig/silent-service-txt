@@ -10,6 +10,7 @@ export const SPARAS = [
   "Rapporterar ni ett fel i spelet med ordern \"fel\" och en text sparas textens 80 första tecken tills världen tar slut: skriv inget privat där.",
   "En logg över vem som gick in och vem som sköt har avtryck i stället för både namn och nätadress, och gallras efter 30 dygn. När en värld är slut "
     + "sparas havet, men inte det ni skrev.",
+  "Före varje ny version av servern tas en säkerhetskopia av haven, med det ni skrev. Den tas bort efter högst 15 dygn.",
 ];
 
 export class SparasSida implements Sida {

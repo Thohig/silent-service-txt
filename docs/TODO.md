@@ -26,7 +26,7 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Serverns last och trafik en vecka efter bytet** (M8.6, *den 27 december 2026 eller senare*; bytet lades ut
   2026-12-20): på servern `systemctl show k114 -p CPUUsageNSec,MemoryPeak,MemoryCurrent,IPIngressBytes,IPEgressBytes,
   ActiveEnterTimestamp` (`IPAccounting`; räknarna börjar om vid omstart, så räkna per dygn sedan starten), `/k114/halsa`
-  och `/k114/omraden` några gånger om dagen, journalens fulla områden och tappade anslutningar. Skriv siffrorna i
+  och `/k114/omraden` några gånger om dagen, journalens fulla områden och tappade anslutningar. Efter utläggning 13 också `k114-admin last` (per hav, ST5). Skriv siffrorna i
   `docs/SERVER.md` § 6 ("Mätt efter bytet") och `docs/ANDRINGAR.md`, mot målet 8 båtar, ~½–¾ kärna och ~120 MB. Kräver
   din SSH: du gör det, eller jag på din uttryckliga order. Klientens storlek och starttid på Pages mättes om samtidigt
   med `cd web/client && node mat_pages.mjs`.
@@ -45,7 +45,10 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   - `kontroll.py` mot baslinjen: stridslarmet och spaningen är ändrade, och spela sedan in en ny med `--spara`.
   - Lasten på servern med alla fyra haven, medbåtarnas egna platser och passen samtidigt (`docs/SERVER.md` § 6): räknat 0,54 kärna på Macen, aldrig mätt i en körning.
   - `varld.py takt` med medbåtarnas platser i hav med många frånvarande: jagad tid och förluster är bara mätta i hav med lediga platser.
-  - Backas utläggningen: version 6 läser inte sparformat 7 (`sim/state.py`). Bestäm före utläggningen vad som då görs med havens filer (kopiorna från före?).
+  - Backas utläggningen: `k114-backa` lägger tillbaka versionen och världen tillsammans (ST4), men **skripten är inte installerade på servern**: på kaptenens ord, med
+    kommandona i `docs/SERVER.md` § 5, Bytet och backningen, före utläggning 13. Se efter nästa byte att `/opt/k114/lage` nämner kopian.
+  - **Pythons version på servern** (hittat i Linuxprovet av ST4, 2026-12-25): `k114-deploy` kör uv med `UV_NO_CONFIG=1`, och då läses inte `.python-version`: behållaren fick 3.15.3 i
+    stället för 3.12. Se efter på servern (`/opt/k114/aktuell/.venv/bin/python -V`). Rättningen är `--python "$(cat .python-version)"` i `k114-deploy`, men den byter Python under världen: beslut.
   - Bildprovet av världskartan ombord är ostadigt: 1 av 5 på en belastad Mac (och hyttens första körning). `pageshow` eller `online` väcker klienten,
     provets låtsasserver är tyst, och provets klocka går förbi `VAKNA_S`: "förbindelsen dog medan sidan vilade" står i loggraden på bilden.
 

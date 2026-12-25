@@ -89,6 +89,7 @@ minns båten. Orderna du skriver sparas så länge de behövs för att räkna om
 i ett hav där någon spelar. Skriver du något som inte är en order sparas det inte. Skriver du `fel …` för att anmäla ett fel sparas de 80
 första tecknen tills världen tar slut: skriv inget privat där. Servern för också en logg över vem som gick in och sköt, med avtryck i
 stället för både namn och nätadress; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
+Före varje ny version av servern tas en säkerhetskopia av haven, med det du skrev; den tas bort efter högst 15 dygn.
 
 **En båt åt gången.** Har du en båt ute kommer du alltid till den. Vill du till ett annat hav går du dit med den (Överfarten). Är havet
 fullt när ni kommer fram väntar båten vid kanten: då kan du lämna den i menyn, och staben ger dig en ny i ett annat hav. Den som sänkts eller

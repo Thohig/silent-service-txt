@@ -24,6 +24,8 @@ from pathlib import Path
 
 from sim.overfart import AREA, PASS_AREAS, leg, past, trip_lines
 
+from . import felplats
+
 FILE = "overfarter.json"
 TRIP_BASE_S = 60.0              # hytten under överfarten: så länge …
 TRIP_PER_DAY_S = 5.0            # … och så mycket till per dygn i spelets tid …
@@ -63,7 +65,7 @@ class Crossings:
         except FileNotFoundError:
             return
         except (OSError, ValueError) as e:
-            print(f"{self.path}: {type(e).__name__}: {e}: inga överfarter", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}: inga överfarter", file=sys.stderr)
             return
         if not isinstance(raw, dict):
             return
@@ -125,7 +127,7 @@ class Crossings:
             self.save()
             return True
         except OSError as e:
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
             return False
 
     def find(self, owner: str, area: str) -> dict | None:

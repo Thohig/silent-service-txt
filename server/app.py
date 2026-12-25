@@ -68,7 +68,7 @@ from sim.en import giltigt
 from sim.overfart import AREA, AREA_NAMES, DEEP, PASS_AREAS, WORLD, hours, leg
 from sim.remote import PROTOCOL
 
-from . import granser, handelser, intradet
+from . import felplats, granser, handelser, intradet, last
 from .forbindelse import LIFE_CHECK_S, VOYAGE_LIFE, Link, Links, order_fields, seen_end, seen_text
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
@@ -360,7 +360,7 @@ class Server:
         if box is None:
             def failed(error: BaseException) -> None:
                 if not isinstance(error, (Full, ConnectionClosed)):
-                    print(f"sändningen: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
+                    print(f"sändningen: {felplats.tell(error)}", file=sys.stderr, flush=True)
                 self._cut(ws)
 
             async def send(text: str, numbered: bool) -> None:
@@ -428,7 +428,7 @@ class Server:
         k, now = (what, type(e).__name__), time.monotonic()
         if now - self._oopsed.get(k, -math.inf) >= OOPS_EVERY_S:
             self._oopsed[k] = now
-            print(f"{what}: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
+            print(f"{what}: {felplats.tell(e)}", file=sys.stderr, flush=True)
 
     def prune_logs(self) -> None:
         """Händelseloggens gamla rader (SP1), högst en gång i timmen: lobbyns egen, och de områdens vars process är borta (en
@@ -555,7 +555,7 @@ class Server:
         except (Full, ConnectionClosed, asyncio.TimeoutError):
             pass
         except Exception as e:                      # ett fel i servern: syns i loggen, stänger bara den anslutningen
-            print(f"anslutning: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
+            print(f"anslutning: {felplats.tell(e)}", file=sys.stderr, flush=True)
             release()
             await self._error(ws, "felaktigt meddelande")
         finally:
@@ -1228,6 +1228,8 @@ class Server:
                 rooms = [{"kod": code, "rum": e.room.key, "kaptener": e.room.connected}
                          for code, e in self.lobby.rooms.items()]
                 return {"ok": True, "omraden": areas, "rum": rooms}
+            if op == "last":                        # lasten per hav (ST5)
+                return {"ok": True, "omraden": self.areas.load(), "lobbyn_mb": last.memory_mb()}
             if op == "sparka":
                 return {"ok": True, "sparkade": self.kick(str(req.get("vem", "")), req.get("slag"))}
             if op == "sparra":
@@ -1267,7 +1269,7 @@ class Server:
         except (asyncio.TimeoutError, ConnectionError, asyncio.LimitOverrunError):
             pass
         except Exception as e:                      # ett fel i verktyget stoppar aldrig servern
-            print(f"k114-admin: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
+            print(f"k114-admin: {felplats.tell(e)}", file=sys.stderr, flush=True)
         finally:
             writer.close()
 
@@ -1307,8 +1309,8 @@ class Server:
         """Rummen som kastat är redan ute ur lobbyn (`Lobby.fail`): säg det till deras kaptener och skriv det i loggen."""
         while self.lobby.broken:
             code, e = self.lobby.broken.popitem()
-            print(f"rummet {code}: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
-            self.events.write("rum_fel", rum=code, fel=type(e).__name__)
+            print(f"rummet {code}: {felplats.tell(e)}", file=sys.stderr, flush=True)
+            self.events.write("rum_fel", rum=code, fel=type(e).__name__, plats=felplats.place(e))
             for seat, ws in list(self.conns.items()):
                 if seat.room.code == code:
                     del self.conns[seat]                # inget mer ur det rummet
