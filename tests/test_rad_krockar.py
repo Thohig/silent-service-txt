@@ -104,7 +104,7 @@ def test_the_plot_waits_with_its_leg_while_the_navigator_wants_us_off_the_land()
     """"Bara 20 meter vatten framåt, kurs 330", och 21 s senare plottets "kurs 210" (provköraren, Clyde frö 1)."""
     g = _task_game()
     plot, nav = g.station(PlotTeam), g.station(NavigationStation)
-    for key in ("land", "shoal_turn", "chart_land"):
+    for key in ("land", "shoal_turn", "chart_land", "area"):
         nav._suggested = {}
         assert not plot._land_ahead()
         nav._suggested[key] = g.now - 20
