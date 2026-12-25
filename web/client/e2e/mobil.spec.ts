@@ -529,7 +529,7 @@ test("menyn och världen på telefonen", async ({ page }) => {
   // världens läge i beskrivningen, och frågan om båten i ett annat hav, ryms
   await haven(page);
   await page.locator("[data-id=_omrade_clyde]").tap();
-  await expect(page.locator(".utfalld .beskrivning")).toContainText(/Världen \(epok 1\): (fred|kris|krig)/);
+  await expect(page.locator(".utfalld .beskrivning")).toContainText(/Världen \(epok 1\): den \d+ oktober/);
   await matten(page);
   await page.getByRole("button", { name: "Gå ombord" }).tap();
   await expect(page.getByRole("button", { name: "Lämna båten och gå in i Firth of Clyde" })).toBeInViewport({ ratio: 1 });

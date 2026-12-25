@@ -54,6 +54,7 @@ export type Skede = "fred" | "kris" | "krig" | "avtal";
 /** Den gemensamma världen (V1, server/varldslaget.py `WorldState.status`): alla haven har samma läge. */
 export interface Varldslage {
   nummer: number; datum: string; lage: Skede; slut_nara: boolean;
+  dold?: boolean;                                       // spelarens båt har inte hört om det är krig (`utanKriget`): menyn säger bara datumet
   skede?: Skede;                                        // läget när en äldre sida inte känner det; `hamtaLage` lägger det i `lage`
   forra: { epok: number; skal: string; datum: string | null } | null;
 }
@@ -128,18 +129,24 @@ export function batINyaVarlden(alla: Omradena | null | undefined, bat: Senast | 
   return { ...bat, slut: VARLDEN_SLUT };
 }
 
-/** Läget som menyn får visa (UT10): har spelaren en båt ute som inte hört om kriget står det kris, som före utbrottet, överallt i menyn.
- * Servern vet inte vem som frågar, så klienten avgör, på det den har sett ombord (`hort`); vet den inget är kriget okänt. Inget sägs om att
- * något fattas. Den som inte har någon båt ser läget som det är. */
+/** Läget som menyn får visa (UT10, UT11): har spelaren en båt ute som inte hört om något krig säger menyn bara världens datum, vilket läge det
+ * än är. Kris, krig och avtal ger exakt samma svar, så inte heller det som fattas säger att det är krig; fred skiljer bara fjärrskrivarens
+ * meddelanden (`hunna`). Servern vet inte vem som frågar, så klienten avgör, på det den har sett ombord (`hort`); vet den inget är läget
+ * okänt. Den som inte har någon båt ser läget som det är. */
 export function utanKriget(alla: Omradena | null, bat: Senast | null, hort: number | null): Omradena | null {
   const v = alla?.varlden, b = batINyaVarlden(alla, bat);
   if (!alla || !v || !b || b.slut) return alla;
-  if (!b.pavag && typeof b.epok === "number" && b.epok < v.nummer) {      // båten spelar klart förra världen: hur den slutade
-    return v.forra?.skal === "krigsslut" && v.forra.epok === b.epok && hort !== b.epok ? { ...alla, varlden: { ...v, forra: null } } : alla;
-  }
-  if (v.lage !== "krig" || hort === v.nummer) return alla;
-  return { ...alla, varlden: { ...v, lage: "kris", skede: "kris", slut_nara: false },      // slutet räknas från utbrottet
-    omraden: alla.omraden.map((o) => o.lage === "krig" ? { ...o, lage: "kris" as const } : o) };
+  if (hort === v.nummer) return alla;
+  // båten spelar klart förra världen: inte heller hur den slutade, vilket slut det än var
+  const forra = !b.pavag && typeof b.epok === "number" && b.epok < v.nummer && v.forra?.epok === b.epok && hort !== b.epok ? null : v.forra;
+  const lage = v.lage === "fred" ? "fred" : "kris";
+  return { ...alla, varlden: { nummer: v.nummer, datum: v.datum, lage, slut_nara: false, forra, dold: true },      // slutet räknas från utbrottet
+    omraden: alla.omraden.map(({ lage: _, dygn_av: __, havet_slut_s: ___, ...o }) => o) };
+}
+
+/** "Världen (epok 3): krig, den 27 oktober.", eller bara datumet när läget är dolt. */
+function varldsrad(v: Varldslage): string {
+  return v.dold ? `Världen (epok ${v.nummer}): den ${v.datum}.` : `Världen (epok ${v.nummer}): ${v.lage}, den ${v.datum}.`;
 }
 
 /** Beskrivningens rader om området: läget och epoken, kaptenerna, spelarens förra värld. `alla` undefined: frågar.
@@ -151,7 +158,7 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   bat = batINyaVarlden(alla, bat);
   if (alla === undefined) return ["Frågar servern om läget …"];
   if (alla?.varlden && MENY.passen.some((x) => x.nyckel === nyckel)) {      // ett pass (V4) står inte i serverns lista
-    return [`Världen (epok ${alla.varlden.nummer}): ${alla.varlden.lage}, den ${alla.varlden.datum}.`];
+    return [varldsrad(alla.varlden)];
   }
   const o = alla?.omraden.find((x) => x.nyckel === nyckel);
   if (!alla || !o) return ["Servern svarar inte just nu. Menyn försöker igen av sig själv."];
@@ -163,7 +170,7 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   const v = alla.varlden;
   const plats = bat && !bat.slut && bat.omrade === nyckel ? null : nastaPlats(o, nu);       // den som har en båt här har sin plats
   if (v) {
-    ut.push(`Världen (epok ${v.nummer}): ${v.lage}, den ${v.datum}. Läget är detsamma i alla hav.`);
+    ut.push(`${varldsrad(v)}${v.dold ? "" : " Läget är detsamma i alla hav."}`);
     if (v.slut_nara) ut.push("Världen är snart slut: staben kallar hem alla båtar.");
   }
   if (v && o.ny) ut.push("Ingen har varit i det här havet i den här världen än.");
@@ -628,7 +635,7 @@ export class Startmeny {
     if (flyttad) ut.push(el("p", "", omplaceradText(flyttad, omradesNamn)));
     const stangt = v.stangt?.();
     if (stangt) ut.push(el("p", "", stangtText(stangt, omradesNamn)));
-    if (varld) ut.push(el("p", "dim", `Världen (epok ${varld.nummer}): ${varld.lage}, den ${varld.datum}.${varld.slut_nara ? " Den är snart slut: staben kallar hem alla båtar." : ""}`));
+    if (varld) ut.push(el("p", "dim", `${varldsrad(varld)}${varld.slut_nara ? " Den är snart slut: staben kallar hem alla båtar." : ""}`));
     if (val || !this.lage?.staben) ut.push(el("p", "dim tangenttips", "Enter går ombord."));
     return ut;
   }
@@ -776,7 +783,7 @@ export class Startmeny {
     this.o.ljud?.ruta(remsa.skriver && !remsa.tom, radio?.nummer ?? null);
     const m = meddelande(remsa);
     const B = MENY.beredskap;
-    const niva = v ? VARLDSNIVA[v.lage] ?? m.niva : m.niva;
+    const niva = v && !v.dold ? VARLDSNIVA[v.lage] ?? m.niva : m.niva;       // dolt: meddelandets egen, som när servern är nere
     const [ru, sv, blink] = B.nivaer[niva] as [string, string, boolean];
     this.beredskap.replaceChildren(el("span", "dim", `${B.ru} · `),
       el("span", `niva niva${niva}${blink && !lit ? " slackt" : ""}`, ` ${ru} `),

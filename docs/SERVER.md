@@ -426,7 +426,7 @@ filen med journalen som servern spelade den; kommandot som hämtar filerna står
 
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`), och
 världen (`varlden`: numret, datumet, läget (`skede`; `lage` säger kris i stället för avtal, för äldre sidor), om slutet är nära och hur den förra slutade; läget är det sanna,
-detsamma till alla, för svaret vet inte vem som frågar. Klienten visar kris tills spelarens båt hört om kriget, `utanKriget` i `meny.ts`, UT10; varningen och orsaken står aldrig här):
+detsamma till alla, för svaret vet inte vem som frågar. Har spelaren en båt ute visar klienten bara datumet tills båten hört om ett krig, `utanKriget` i `meny.ts`, UT10 och UT11; varningen och orsaken står aldrig här):
 per område epoken, om världen börjar om (`borjar_om`: `havet` eller `driftsattning`; ett hav som är slut med kaptener
 inne har `borjar_om_kl`, unix-tiden då det senast börjar om, och menyn visar klockslaget), läget (`lage`: fred, kris, krig, avtal),
 hur den förra epoken slutade (`forra`: epoken, skälet, datumet), hur en ny värld börjar (`nasta`: datumet och läget), havets tid, dygn (`dygn`, `dygn_av`,
@@ -487,7 +487,8 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   60 s och spelarens nyckel inte fått havet att vänta de senaste 10 min; annars tar starpom befälet genast. Väntan räknas
   per nyckel (två spelare bakom samma adress har var sin) och bara när den ges, alltså när andra är kvar i området: den
   siste lämnar ändå båten åt starpom, så en vanlig utloggning tar ingen väntan (`Server._grace`). Utan det höll en
-  spelare som gick in och ut havet stilla.
+  spelare som gick in och ut havet stilla. Tappar en kapten nätet i hytten, där starpom redan har befälet, går havet vidare utan att vänta (`Seat.covered`, UT11):
+  platsraden säger starpom, och inom 120 s är han kvar i hytten när han kommer tillbaka. Lobbyn vet inte var han var, så hans väntan räknas ändå som given.
 - **`/k114/omraden`** läser filerna högst en gång i sekunden (och när någon gått in eller ut).
 - **Fuzzprovet** (`kalibrering/fuzzprov.py`, `kalibrering/README.md`): servern startad lokalt med gränserna, två ärliga
   kaptener och angripare med trasiga, överfulla och snabba meddelanden och många anslutningar; larm om kaptenerna

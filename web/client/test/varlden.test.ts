@@ -228,7 +228,7 @@ describe("spelarens båt i menyn (H2)", () => {
     const m = new Startmeny({ ...bas, adress: S, varlden: v });
     await new Promise((r) => setTimeout(r, 0));
     expect(forsta(m).textContent).toContain("Fortsätt i Björnöpassagen");
-    expect(m.el.textContent).toContain("Världen (epok 5): kris, den 23 oktober.");
+    expect(m.el.textContent).toContain("Världen (epok 5): den 23 oktober.");
     m.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
     expect(v.ga).toHaveBeenCalledWith("bjorno");
     const tom = new Startmeny({ ...bas, adress: S, varlden: varlden(null) });

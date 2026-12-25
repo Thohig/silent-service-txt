@@ -1,5 +1,5 @@
 // Rutan som står över flikarna i alla vyer (MV1): förbindelsen, ordern som väntar på Ge order, besättningens förslag
-// eller fråga med Ja och Nej, rundturen och slutet. Tom: den tar ingen plats.
+// eller fråga med Ja och Nej, kaptenen som havet väntar på, rundturen och slutet. Tom: den tar ingen plats.
 import { el, medNamn } from "../dom";
 import ORD from "../ord.json";
 import type { Forslag } from "../orderrad";
@@ -20,8 +20,8 @@ export function ruta(klass: string, vad: string | null, t: string, val: readonly
     knappar.length ? el("div", "val", ...knappar) : null);
 }
 
-export type Plats = "nere" | "order" | "forslag" | "tid" | "rundtur" | "slut";
-const ORDNING: Plats[] = ["nere", "order", "forslag", "tid", "rundtur", "slut"];
+export type Plats = "nere" | "order" | "forslag" | "tid" | "vantar" | "rundtur" | "slut";
+const ORDNING: Plats[] = ["nere", "order", "forslag", "tid", "vantar", "rundtur", "slut"];
 
 export class Fraga {
   readonly el = el("div", "fraga");

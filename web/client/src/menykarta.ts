@@ -12,7 +12,7 @@ export function menylage(alla: Omradena | null | undefined, egen: Senast | null,
   const rad = (b: { namn: string; borta?: boolean }, hav: string, till: string | null): Kartbat =>
     ({ namn: b.namn, hav, till, ...(b.borta ? { borta: true } : {}), ...(b.namn === min ? { egen: true } : {}) });
   return {
-    rubrik: v ? V.lage.replace("{datum}", v.datum).replace("{lage}", v.lage) : "",
+    rubrik: !v ? "" : v.dold ? `${v.datum} 1962` : V.lage.replace("{datum}", v.datum).replace("{lage}", v.lage),
     ...(alla === undefined ? { not: V.fragar } : alla === null ? { not: V.nere } : {}),
     batar: [...(alla?.omraden ?? []).flatMap((o) => (o.batar ?? []).map((b) => rad(b, o.nyckel, null))),
       ...(alla?.i_pass ?? []).flatMap((o) => o.batar.map((b) => rad(b, o.nyckel, null))),

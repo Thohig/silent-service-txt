@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
-// Menyn döljer kriget för den som har en båt ute som inte hört om det (UT10): servern säger läget, klienten avgör.
+// Menyn döljer kriget för den som har en båt ute som inte hört om det (UT10, UT11): servern säger läget, klienten avgör. Då står bara datumet,
+// i kris, krig och avtal lika, så att det som fattas inte heller säger något.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Forvaring } from "../src/anslutning";
 import { Klient } from "../src/main";
 import { hortKriget, type Senast, sparaHort } from "../src/minbat";
-import { type Omradena, Startmeny, utanKriget } from "../src/meny";
+import { omradesRader, type Omradena, Startmeny, utanKriget } from "../src/meny";
 import { MENY } from "../src/menytext";
+import { sattOrdbok, T } from "../src/sprak";
 import { Tal } from "../src/tal";
 
 class Minne implements Forvaring {
@@ -56,11 +58,15 @@ describe("kriget i menyn", () => {
     const dold = allt(await meny(krig(), ute, null, telefon, utveckling));
     if (!utveckling) expect(dold.match(/.{0,60}(?<!\p{L})krig(?!\p{L}).{0,20}/iu)?.[0]).toBeUndefined();       // där heter ett uppdrag Krig
     expect(dold).not.toContain("snart slut");
-    expect(dold).toContain("Världen (epok 3): kris, den 27 oktober.");
-    expect(dold).toContain("27 oktober 1962 · kris");
-    // exakt det som en värld i kris visar: inget säger att något fattas
-    const kris = krig({ lage: "kris", slut_nara: false }, { lage: "kris", dygn_av: 9 });
-    expect(dold).toBe(allt(await meny(kris, ute, null, telefon, utveckling)));
+    expect(dold).toContain("Världen (epok 3): den 27 oktober.");
+    expect(dold).not.toMatch(/Läget är detsamma|(kris|fred|avtal), den/);
+    expect(dold).toContain("27 oktober 1962");
+    expect(dold).not.toContain("1962 · ");
+    // exakt det som en värld i kris, eller med avtal, visar: inget säger att något fattas
+    for (const lage of ["kris", "avtal"] as const) {
+      const annan = krig({ lage, slut_nara: lage === "avtal" }, { lage, dygn_av: 9 });
+      expect(allt(await meny(annan, ute, null, telefon, utveckling))).toBe(dold);
+    }
     if (!utveckling) expect(dold).toContain("Havet är inne på dygn 7, 27 oktober.");
     const hord = allt(await meny(krig(), ute, 3, telefon, utveckling));
     expect(hord).toContain("Världen (epok 3): krig, den 27 oktober.");
@@ -75,27 +81,50 @@ describe("kriget i menyn", () => {
     }
   });
 
+  it.each(["28 oktober", "30 oktober", "2 november"])("efter överenskommelsen, den %s: krig och avtal ser lika ut", async (datum) => {
+    const text = async (lage: "krig" | "avtal", hort: number | null) => allt(await meny(krig({ lage, datum, slut_nara: lage === "avtal" }, { lage, datum }), ute, hort));
+    const dold = await text("krig", null);
+    expect(dold).toContain(`Världen (epok 3): den ${datum}.`);
+    expect(dold).toBe(await text("avtal", null));
+    expect(await text("krig", 3)).toContain(`Världen (epok 3): krig, den ${datum}.`);
+  });
+
+  it("på engelska: bara datumet", async () => {
+    const f = join(process.cwd(), "src", "ord.en.json");
+    const { Ordbok } = await import("../src/ordbok");
+    sattOrdbok(new Ordbok(JSON.parse(readFileSync(f, "utf8"))));
+    try {
+      expect(T("Världen (epok 3): den 27 oktober.")).toBe("The world (epoch 3): 27 October.");
+      expect(T("Världen (epok 3): den 2 november.")).toBe("The world (epoch 3): 2 November.");
+      expect(T("27 oktober 1962")).toBe("27 October 1962");
+      expect(T("2 november 1962")).toBe("2 November 1962");
+    } finally { sattOrdbok(null); }
+  });
+
   it("också för en båt på väg mellan två hav, med epoken från ett gammalt besök, och en utan epok", () => {
     for (const bat of [{ ...ute, pavag: true, epok: 1 }, { ...ute, epok: null }, { omrade: "clyde", bat: "B-59", nar: "", slut: null }]) {
-      expect(utanKriget(krig(), bat, null)!.varlden!.lage).toBe("kris");
-      expect(utanKriget(krig(), bat, 2)!.varlden!.lage).toBe("kris");          // ett krig i en äldre värld räknas inte
+      expect(utanKriget(krig(), bat, null)!.varlden!.dold).toBe(true);
+      expect(utanKriget(krig(), bat, 2)!.varlden!.dold).toBe(true);            // ett krig i en äldre värld räknas inte
       expect(utanKriget(krig(), bat, 3)!.varlden!.lage).toBe("krig");
     }
   });
 
-  it("spelar båten klart förra världen säger menyn inte att den slutade i krig, om hon inte vet det", () => {
-    const l = krig({ nummer: 4, lage: "fred", slut_nara: false, forra: { epok: 3, skal: "krigsslut", datum: "2 november" } }, { lage: "krig", gammal_varld: true });
-    expect(utanKriget(l, ute, null)!.varlden!.forra).toBeNull();
-    expect(utanKriget(l, ute, 3)!.varlden!.forra).not.toBeNull();
-    expect(utanKriget(l, null, null)).toBe(l);
+  it("spelar båten klart förra världen säger menyn inte hur den slutade, om hon inte vet det", () => {
+    const l = (skal: string) => krig({ nummer: 4, lage: "fred", slut_nara: false, forra: { epok: 3, skal, datum: "2 november" } }, { lage: "krig", gammal_varld: true });
+    expect(utanKriget(l("krigsslut"), ute, null)!.varlden!.forra).toBeNull();
+    expect(utanKriget(l("avtal"), ute, null)).toEqual(utanKriget(l("krigsslut"), ute, null));
+    expect(utanKriget(l("krigsslut"), ute, 3)!.varlden!.forra).not.toBeNull();
+    const ny = l("krigsslut");
+    expect(utanKriget(ny, null, null)).toBe(ny);
   });
 
-  it("andra lägen rörs inte, och inte en server som inte svarar", () => {
-    for (const lage of ["fred", "kris", "avtal"] as const) {
-      const l = krig({ lage });
-      expect(utanKriget(l, ute, null)).toBe(l);
-    }
+  it("fred, kris, krig och avtal: samma rad, och inget rörs utan en värld eller en server", () => {
+    const rad = (lage: "fred" | "kris" | "krig" | "avtal") => omradesRader("clyde", utanKriget(krig({ lage }, { lage }), ute, null), 3, true, ute);
+    for (const lage of ["fred", "kris", "avtal"] as const) expect(rad(lage)).toEqual(rad("krig"));
+    expect(utanKriget(krig({ lage: "kris" }), ute, null)).toEqual(utanKriget(krig(), ute, null));
     expect(utanKriget(null, ute, null)).toBeNull();
+    const { varlden: _, ...aldre } = krig();               // en server från före den gemensamma världen
+    expect(utanKriget(aldre, ute, null)).toBe(aldre);
   });
 
   it("minnet är per server och värld", () => {
@@ -144,6 +173,6 @@ describe("kriget i menyn", () => {
     expect(hortKriget(minne, S)).toBe(3);
     expect(await varldensLage()).toContain("Världen (epok 3): krig");
     minne.removeItem("k114.hort");
-    expect(await varldensLage()).toContain("Världen (epok 3): kris");
+    expect(await varldensLage()).toContain("Världen (epok 3): den 27 oktober.");
   });
 });

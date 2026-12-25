@@ -9,9 +9,11 @@ import { Startmeny } from "../src/meny";
 import { FLIKAR, type Fliknamn, Mobilskarm } from "../src/mobil/skarm";
 import { foljYtan } from "../src/mobil/yta";
 import ORD from "../src/ord.json";
+import { Ordbok } from "../src/ordbok";
 import { Installningar } from "../src/sidor";
 import { Spel } from "../src/spel";
 import { standard } from "../src/installning";
+import { sattOrdbok } from "../src/sprak";
 import { Tal } from "../src/tal";
 import { STILLA_MS } from "../src/tryck";
 
@@ -254,6 +256,55 @@ describe("förbindelsen", () => {
     skarm.nere("epoken är slut", null);
     knapp(M.till_menyn)!.click();
     expect(menyn).toBe(1);
+  });
+});
+
+describe("kaptenen borta, vi väntar (UT11)", () => {
+  const med = (spel: Spel, skarm: Mobilskarm, seats: [string, string][], mer: object = {}) => {
+    spel.lage = { ...spel.lage!, over: false, ...mer, seats } as typeof spel.lage;
+    skarm.sandning(spel, []);
+  };
+  const text = (skarm: Mobilskarm) => skarm.fraga.el.querySelector(".vantar")?.textContent ?? null;
+
+  it("står i alla flikar medan havet väntar, med platsradens ord, och försvinner när starpom tar befälet", () => {
+    const { skarm, spel, flik } = telefon();
+    med(spel, skarm, [["K-114", "kapten"], ["K-119", "kapten"]]);
+    expect(text(skarm)).toBeNull();
+    med(spel, skarm, [["K-114", "kapten"], ["K-119", "borta"]]);
+    for (const f of FLIKAR) {
+      flik(f);
+      expect(text(skarm)).toBe("K-119: kaptenen borta, vi väntar");
+    }
+    expect(skarm.fraga.el.querySelectorAll(".vantar button")).toHaveLength(0);
+    med(spel, skarm, [["K-114", "kapten"], ["K-119", "borta"], ["K-120", "borta"]]);
+    expect(text(skarm)).toBe("K-119: kaptenen borta, vi väntar. K-120: kaptenen borta, vi väntar");
+    for (const plats of ["starpom", "vila", "kapten", "slut"]) {
+      med(spel, skarm, [["K-114", "kapten"], ["K-119", "borta"]]);
+      med(spel, skarm, [["K-114", "kapten"], ["K-119", plats]]);
+      expect(text(skarm)).toBeNull();
+    }
+  });
+
+  it("försvinner när den egna förbindelsen bryts, och efter slutet", () => {
+    const { skarm, spel } = telefon();
+    const borta: [string, string][] = [["K-114", "kapten"], ["K-119", "borta"]];
+    med(spel, skarm, borta);
+    skarm.nere("förbindelsen bröts", 1);
+    expect(text(skarm)).toBeNull();
+    skarm.hello(spel);
+    med(spel, skarm, borta);
+    expect(text(skarm)).not.toBeNull();
+    med(spel, skarm, borta, { over: true });
+    expect(text(skarm)).toBeNull();
+  });
+
+  it("på engelska", () => {
+    sattOrdbok(new Ordbok(JSON.parse(readFileSync(join(process.cwd(), "src", "ord.en.json"), "utf8"))));
+    try {
+      const { skarm, spel } = telefon();
+      med(spel, skarm, [["K-114", "kapten"], ["K-119", "borta"], ["K-120", "borta"]]);
+      expect(text(skarm)).toBe("K-119: captain away, we are waiting. K-120: captain away, we are waiting");
+    } finally { sattOrdbok(null); }
   });
 });
 

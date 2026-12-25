@@ -2420,6 +2420,7 @@
 "Vänta på en plats": "Wait for a place",
 "Väntar på {}": "Waiting for {}",
 "Väntläget": "the waiting position",
+"Världen (epok {n}): den {}": "The world (epoch {}): {}",
 "Världen (epok {n}): {}, den {}": "The world (epoch {}): {}, on {}",
 "Världen har börjat om (epok {n}), och ni har en ny båt": "The world has started over (epoch {}), and you have a new boat",
 "Världen är full just nu ({n} kaptener på servern)": "The world is full right now ({} captains on the server)",

@@ -46,3 +46,23 @@ test("signallampan på kontakten", async ({ page }, info) => {
   await expect.poll(() => v.order).toContain("signalera S-3 tack");
   expect(fel).toEqual([]);
 });
+
+test("havet väntar in en kapten: det står i alla flikar, och går bort (UT11)", async ({ page }, info) => {
+  const fel = felPaSidan(page), v = await fejkvarld(page, () => {}, false);
+  await page.goto(`/?server=${encodeURIComponent(FEJK)}&omrade=norska`);
+  const ruta = page.locator(".ruta.vantar");
+  await expect(page.locator(".flikar")).toBeVisible();
+  await expect(ruta).toHaveCount(0);
+  v.platser([["K-8", "kapten"], ["B-59", "borta"]]);
+  await expect(ruta).toHaveText("B-59: kaptenen borta, vi väntar");
+  for (const f of ["Styr", "Karta", "Läget"]) {
+    await page.getByRole("tab", { name: f, exact: true }).tap();
+    await stilla(page);
+    await expect(ruta).toBeInViewport({ ratio: 1 });
+    await bild(page, `vantar-${f === "Läget" ? "laget" : f.toLowerCase()}`, info.project.name);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  v.platser([["K-8", "kapten"], ["B-59", "starpom"]]);
+  await expect(ruta).toHaveCount(0);
+  expect(fel).toEqual([]);
+});
