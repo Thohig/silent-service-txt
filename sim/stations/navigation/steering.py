@@ -6,9 +6,11 @@ import math
 import numpy as np
 
 from ...advice import Level, hearing
-from ...geo import bearing_to, distance, norm360, offset_starboard
+from ...geo import angle_diff, bearing_to, distance, norm360, offset_starboard
+from ...moteskurs import AWAY, Meet, rendezvous
+from ...ownship import ELECTRIC_KN
 from ...reports import Quality
-from ..engineering import CREEP_AFTER_HUNT_S
+from ..engineering import CREEP_AFTER_HUNT_S, SetPropulsion
 from .common import (
     ATTACK_IN_POSITION_H,
     ATTACK_IN_POSITION_NM,
@@ -24,6 +26,7 @@ from .common import (
     FAIRWAY_RIGHT_NM,
     FAIRWAY_SUGGEST_S,
     FAIRWAY_TURN_NM,
+    SetSpeed,
     WAIT_ARRIVED_NM,
     WAIT_MIN_DEPTH_M,
     WAIT_NAME,
@@ -34,11 +37,14 @@ from .common import (
     WAIT_SUGGEST_S,
     WAIT_TRANSIT_KN,
 )
+from .ice import STILL_KN
 from .tasks import Attack, Fairway, Follow, Wait
 
 OTHER_TASKS = frozenset({"frakt", "linjen", "jagad", "följ", "bevakning", "inspelning", "fyrar", "råken", "första",
                          "svansen", "duell", "övningsduell"})   # stabens uppdrag som inte är anfall (9.2–9.6)
 PEACE_TASKS = frozenset({"patrull", "foto"})       # … och de som är det först när ordern säger krig
+MOVES_KN = 0.5            # går målet långsammare än så ligger det stilla
+MEET_TOLD_DEG = 3         # en ny fart som flyttar möteskursen mindre än så ändrar inget, och navigatören tiger
 ATTACK_UNHELD_S = 300     # anfallet styr så länge på lösningen efter att kontakten tappats
 
 class SteeringMixin:
@@ -510,7 +516,13 @@ class SteeringMixin:
             self.say("nav.steer.none", {"name": name, "known": known})
             return
         wx, wy = wp.at(self.now)                # ett rörligt mål: framräknat med meddelad kurs
-        c = round(bearing_to(self.est_x, self.est_y, wx, wy)) % 360
+        b = bearing_to(self.est_x, self.est_y, wx, wy)
+        c, moves = round(b) % 360, {}
+        if self._moves(wp):
+            kn, still = self._meet_speed()
+            way = self._way(wp, kn)
+            c, moves = way.course, {"bearing": b, "speed": kn, **self._way_data(way), **({"still": True} if still else {})}
+            self._meet, self._meet_due = (wp.name, kn, way.kind), False
         self.vak = None
         self.steer = None
         self.course_set_t = self.now
@@ -518,7 +530,72 @@ class SteeringMixin:
         self.heading_for = (wp.name, c)          # sonars lyssningsgir drar oss inte av den här kursen
         self.say("nav.steer", {"name": wp.name, "course": c,
                                "range": distance(self.est_x, self.est_y, wx, wy),
-                               "sigma": wp.sigma(self.now) + self.uncertainty()}, kind="ack")
+                               "sigma": wp.sigma(self.now) + self.uncertainty(), **moves}, kind="ack")
+
+    # --- möteskursen: ett mål som går ----------------------------------------------
+    def _moves(self, wp) -> bool:
+        """Går målet, enligt staben? Ett läge som gäller senare (Polarisbåten passerar där klockan …) är en plats tills dess."""
+        return wp is not None and wp.motion is not None and wp.motion[1] >= MOVES_KN and wp.t <= self.now
+
+    def _way(self, wp, kn: float) -> Meet:
+        wx, wy = wp.at(self.now)
+        return rendezvous(wx - self.est_x, wy - self.est_y, wp.motion, kn)
+
+    @staticmethod
+    def _way_data(way: Meet) -> dict:
+        return {"way": way.kind, **({} if way.kind == AWAY else {"minutes": way.hours * 60, "nearest": way.nearest})}
+
+    def _meet_speed(self) -> tuple[float, bool]:
+        """Farten mötet räknas i, och om den är antagen: den beordrade, eller den som står efter på samma rad; ligger vi stilla (eller
+        backar) farten navigatören själv skulle föreslå."""
+        s, own = self.ship, self.own
+        kn, limit = 0.0 if s.ordered_astern else s.ordered_speed, own.max_speed()
+        for o in self.game.rest_of_line():
+            if isinstance(o, SetPropulsion):
+                limit = own.turbine_max_speed() if o.mode == "turbine" else ELECTRIC_KN
+            elif isinstance(o, SetSpeed) and (o.astern or o.speed <= limit):       # en fart vi inte orkar nekas: den gamla gäller
+                kn = 0.0 if o.astern else o.speed
+        kn = min(kn, limit)
+        return (kn, False) if kn >= 1 else (float(STILL_KN), True)
+
+    def course_to(self, name: str) -> int | None:
+        """Kursen `kurs mot <plats>` ger nu: mötet med ett mål som går, annars bäringen dit."""
+        wp = self.game.knowledge.waypoints.get(name)
+        if wp is None:
+            return None
+        return self._way(wp, self._meet_speed()[0]).course if self._moves(wp) else \
+            round(bearing_to(self.est_x, self.est_y, *wp.at(self.now))) % 360
+
+    def _meet_again(self) -> None:
+        """Kaptenen ändrade farten medan vi håller möteskursen: räkna om den, och säg den nya om den flyttat sig. Aldrig när han beordrat
+        en annan kurs (`on_order` glömmer då mötet), när något annat styr, under jakten eller med en torped i vattnet."""
+        if not self._meet_due:
+            return
+        self._meet_due = False
+        if self._meet is None:
+            return
+        (name, kn, kind), s, k = self._meet, self.ship, self.game.knowledge
+        wp = k.waypoints.get(name)
+        if k.hunted(self.now) or k.torpedo_alarm(self.now) or not self._moves(wp) or self.steer is not None or self.vak is not None \
+                or s.ordered_astern or self.heading_for is None or self.heading_for[0] != name \
+                or abs(angle_diff(s.ordered_course, self.heading_for[1])) >= 0.5:
+            self._meet = None
+            return
+        v = s.ordered_speed
+        if v < 1 or abs(v - kn) < 0.5:
+            return                      # stopp: kursen väntar på farten
+        way = self._way(wp, v)
+        turned = abs(angle_diff(way.course, s.ordered_course)) >= MEET_TOLD_DEG
+        self._meet = (name, v, way.kind)
+        if not turned and way.kind == kind:
+            return
+        wx, wy = wp.at(self.now)
+        self.course_set_t = self.now
+        s.order_course(way.course)
+        self.heading_for = (name, way.course)
+        self.say("nav.steer.speed", {"name": name, "course": way.course, "bearing": bearing_to(self.est_x, self.est_y, wx, wy),
+                                     "range": distance(self.est_x, self.est_y, wx, wy), "speed": v,
+                                     "sigma": wp.sigma(self.now) + self.uncertainty(), **self._way_data(way)})
 
     def _chart_has_bank(self) -> bool:
         from ...seabed import Bank

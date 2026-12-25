@@ -883,6 +883,23 @@ def test_direktivet_haller_moteskursen_mot_ett_mal_som_gar(g, monkeypatch):
     assert len(seen) == 1 and seen != {45}
 
 
+def test_direktivet_ger_navigatorens_kurs_en_gang_mot_det_vi_inte_hinner(g, monkeypatch):
+    """Kursen som tar oss närmast är inte bäringen: jämförs den med bäringen beordrar starpom den om och om igen."""
+    from sim.events import OrderIssued
+    quiet(g, monkeypatch)
+    moving(g, 14.0, 0.0, 200.0, 12.0)
+    g.command("djup 60, fart 6")
+    run(g, 60)
+    orders = []
+    g.bus.subscribe(OrderIssued, lambda e: orders.append(e.text))
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    run(g, 1200)
+    nav = g.station(NavigationStation)
+    assert [o for o in orders if o.startswith("kurs")] == ["kurs mot Styrkan"]
+    assert g.boat.state.ordered_course == nav.course_to("Styrkan") != round(bearing_to(nav.est_x, nav.est_y, *g.knowledge.waypoints["Styrkan"].at(g.now)))
+
+
 def test_i_vantlaget_ar_vi_framme(monkeypatch):
     """Ankomsten räknas till gränsen där navigatören är framme (0,1 sjömil): tiden stannar före, och starpom säger framme."""
     from sim.stations.navigation.common import WAIT_ARRIVED_NM, WAIT_NAME

@@ -292,7 +292,7 @@ class DirectiveMixin:
                 return None
             if way.course is not None:
                 return f"kurs {fmt_course(way.course)}"
-        c = bearing_to(*self.game.own_position_estimate(), x, y)
+        c = nav.course_to(k.task_place)     # också mot det vi inte hinner: navigatörens kurs, inte bäringen
         return order if abs(angle_diff(c, self.own.state.ordered_course)) > 5 else None
 
     # patrullera

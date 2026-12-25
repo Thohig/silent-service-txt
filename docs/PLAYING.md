@@ -25,7 +25,7 @@ full, and the crew never offers to fire.
 |---|---|
 | Answers | `yes` (`y`) · `no` (`n`) · `recommendations` · `other recommendation` |
 | Steering | `course 090` · `port 30` · `starboard 30` · `speed 5` · `all stop` · `astern 3` · `depth 100` · `below the layer` · `periscope depth` · `antenna depth` · `surface` |
-| Navigation | `position` · `fix` · `current` · `sounding` · `trail S-1` · `attack S-1` (to a firing position, nothing is fired) · `polynya` · `bottom` |
+| Navigation | `position` · `fix` · `current` · `sounding` · `trail S-1` · `course for <place>` (a convoy the staff has named is met, not chased, if we can make it) · `attack S-1` (to a firing position, nothing is fired) · `polynya` · `bottom` |
 | Search | `situation` · `S-1` (the plot's solution) · `periscope` · `periscope S-3` · `radar` · `active sonar` (gives the range, and gives us away) · `photograph` |
 | Weapons | `torpedo room` · `load tube 7 SET-53` · `fire at S-1` · `salvo S-1` · `fire tube 1 course 045` · `cut the wire` · `decoy` |
 | Radio | `send report` · `send short report` · `monitor traffic` · `radio moscow` · `request mission` · `request clyde` |

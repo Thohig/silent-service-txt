@@ -64,7 +64,7 @@ A = {CONVOY: "EN KONVOJ", TANKER: "ETT TANKFARTYG", TRANSPORT: "ETT TRANSPORTFAR
      PATROL: "EN PATRULLBÅT"}
 NOBODY = "ingen båt"             # följden: beskedet att ingen annan båt kan gå dit
 SHIP_KINDS = ("transport", "tanker", "destroyer")
-STAFF_NEAR_NM = 2.0             # en medbåt ska ligga på målets väg när det kommer: hon går i 8 knop och hinner aldrig ifatt det
+STAFF_NEAR_NM = 2.0             # så nära målet ska en medbåt hinna: i 8 knop når hon aldrig det som redan gått förbi
 HEAR_NM = {"anfall": 4.0, "spaning": 9.0, "följ": 9.0, "bevakning": 1.0}
 
 

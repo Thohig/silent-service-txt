@@ -6,7 +6,7 @@ from pathlib import Path
 SIM = Path(__file__).resolve().parents[1] / "sim"
 
 # Kunskapen: byggs bara av händelser på bussen.
-KNOWLEDGE = ("knowledge", "advice", "tma", "zigzag", "icemap", "periscope", "chart", "profile", "sonar_view", "overview", "rooms",
+KNOWLEDGE = ("knowledge", "advice", "moteskurs", "tma", "zigzag", "icemap", "periscope", "chart", "profile", "sonar_view", "overview", "rooms",
              "war", "systems", "reports", "events", "dispatch", "headquarters", "logbook", "patrol_report")
 
 # Sanningen och det som håller den (bara sensorer och stationer får läsa dem).

@@ -12,6 +12,7 @@ from sim import en, foljder, medbatar, phrases, svaret
 from sim.dispatch import ReportedContact, ReportedConvoy, SentReport
 from sim.epok import CRISIS, PEACE, WAR
 from sim.game import Game
+from sim.geo import bearing_to
 from sim.goals import report_summary
 from sim.overfart import LEGS
 from sim.ownship import boat_name
@@ -60,14 +61,17 @@ def _english(ms):
         assert not en.saknas(m.text), (m.text, en.saknas(m.text))
 
 
-def _on(what="transportfartyg, amerikansk", q=GOD, convoy=False, **kw):
+def _on(what="transportfartyg, amerikansk", q=GOD, convoy=False, toward=None, **kw):
+    """toward: målet går mot den andra båten (True) eller bort från den (False); annars rakt österut."""
     sea, games, th = _pair_sea(**kw)
     w, (g, o) = sea.world, games[:2]
     at = _spot(th, w, g, o)
+    to_him = bearing_to(*at, o.boat.state.x, o.boat.state.y)
+    course = 90.0 if toward is None else to_him if toward else (to_him + 180.0) % 360
     if convoy:
         r = _report(th, w, g, convoy=ReportedConvoy(*at, 90.0, 8.0, q, 4, 2))
     else:
-        r = _report(th, w, g, [_contact(w, at, what, q)])
+        r = _report(th, w, g, [_contact(w, at, what, q, course=course)])
     return sea, games, th, at, r
 
 
@@ -137,15 +141,23 @@ def test_another_boat_is_sent_and_the_reporter_is_told(what, phase, staff):
 
 @pytest.mark.parametrize("key,nm", [("karibien", 14.0), ("clyde", 8.0), ("norska", 14.0), ("nord3", 10.0)])
 def test_a_medbat_is_sent_in_every_sea(key, nm):
-    """En ensam kapten i vart och ett av världens hav: medbåten skickas, och kaptenen får veta det."""
+    """En ensam kapten i vart och ett av världens hav: medbåten skickas mot ett mål som kommer hennes väg, och kaptenen får veta det."""
     ice = key == "nord3"
-    sea, games, th, at, r = _on("atomdriven ubåt, amerikansk" if ice else "transportfartyg, amerikansk", key=key, staff=True, nm=nm)
+    sea, games, th, at, r = _on("atomdriven ubåt, amerikansk" if ice else "transportfartyg, amerikansk", key=key, staff=True, nm=nm, toward=None if ice else True)
     w, (g, o) = sea.world, games[:2]
     assert foljder.taken(w, g.boat.id, r.number) == "skickad"
     assert th.assignment(o.boat).task.kind == (POST if ice else "spaning")
     mine = _urgent(th, w, g)
     assert any(boat_name(o.boat.id) in m.text and "HAR FÅTT ORDER ATT" in m.text for m in mine)
     _english(mine)
+
+
+@pytest.mark.parametrize("key,nm", [("karibien", 14.0), ("clyde", 8.0), ("norska", 14.0)])
+def test_a_medbat_is_not_sent_after_a_ship_that_draws_away(key, nm):
+    """Hon går i 8 knop: ett mål lika fort på väg bort från henne når hon aldrig (`STAFF_NEAR_NM`), hur väl navigatören än räknar mötet."""
+    sea, games, th, at, r = _on(key=key, staff=True, nm=nm, toward=False)
+    w, (g, o) = sea.world, games[:2]
+    assert foljder.taken(w, g.boat.id, r.number) != "skickad" and th.assignment(o.boat).task is None
 
 
 def test_the_order_says_only_what_was_reported():

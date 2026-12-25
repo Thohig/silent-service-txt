@@ -1133,6 +1133,23 @@ transport- och tankfartygen i de här haven går 10–16 knop, också fortare ä
 7,9 nm. En gräns på farten också för dem skulle nästan aldrig skicka någon; det som kan hjälpa är ett krav på att hon ligger före målet (`_meet` räknar med att hon
 hör på 9 nm), eller att hon får gå fortare dit. Inte prövat.
 
+**Möteskursen** (`sim/moteskurs.py`, 2026-12-25). Tre versioner av medbåten, alla med kravet att hon hinner till inom 2 nm från målet (`STAFF_NEAR_NM`):
+
+| | frön 1–4, båda haven, fred och krig: fann målet | Norska havet i fred, frön 5–12 (7 spel med en medbåt) |
+|---|---|---|
+| hon räknar mötet själv (före) | 3 av 16 | 0 av 7 |
+| navigatören räknar, 8 knop hela vägen | 0 av 16 | – |
+| navigatören räknar, 4 knop inom 6 nm (vald) | 0 av 16 | 3 av 7 |
+| navigatören räknar, 4 knop inom 10 nm | 0 av 16 | 1 av 7 |
+
+Tillsammans 3 av 23 före och 3 av 23 efter: **ingen skillnad som går att se**, och valet mellan 6 och 10 nm vilar på tre spel. Hon kom inom 5 nm i ungefär
+hälften av de 16 spelen både före och efter. Två spel följda minut för minut (Karibien i fred frö 4, Norska havet i fred frö 2): kursen var rätt räknad ur
+stabens bild, men fartyget gick inte som stabens kurs sade (128–248° mot 250°), och på dess väg hörde eskorten henne och drev bort henne från det.
+
+`krig` med ja-boten, 40 frön, före ⇒ efter: klar 37 ⇒ 38, förlorad 0 ⇒ 1, foton 17 ⇒ 16, rapporter om styrkan 4 ⇒ 0, konvojer sänkta 0 ⇒ 0. Fyra mot noll
+kan vara slump (p ≈ 0,1), men håll ögonen på det. `krig-kort` (16 frön) har samma utfall och tider. Konvoj, clyde-in, svansen och de andra scenarierna
+har ingen plats som går: fingeravtrycket (60 min, två frön) är oförändrat i alla utom `krig`. Baslinjen är inte ändrad.
+
 ## Lägesbilden och bevisen
 
 `krislaget.py` (RA3 och RA4, 2026-12-24): blir kriget vanligare eller tidigare, och förloras fler båtar? Samma spel utan delarna ("utan", som före) och med.
