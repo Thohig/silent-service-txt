@@ -1,0 +1,13 @@
+{
+ "gron": false,
+ "hela": true,
+ "fallna_ur": null,
+ "korda": 5045,
+ "hoppade": 0,
+ "hoppade_jobb": [],
+ "mot": [],
+ "fallna": [
+  "jobbet e2e-chromium-2",
+  "jobbet klient"
+ ]
+}
