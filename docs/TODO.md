@@ -159,8 +159,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
 - Lasten på servern med tolv kaptener (7.10, mätt på Macen, `docs/SERVER.md` § 6; `MemoryMax=1536M` sedan V4, läggs in för hand före
   utläggningen, och `CPUQuota=150%`): mät där när fler spelar (`systemctl show k114 -p MemoryPeak,CPUUsageNSec`).
-- Sjökortet (SK1–SK4): prova på en riktig telefon (nyp och drag, från närmast till världskartan och tillbaka, Clyde med det streckade). Bildprovens referenser
-  behöver göras om på Macen (`npm run bilder:uppdatera`): kortets land och kurvor ritas nu i lager. Också översiktens sju: instrumentbandets spalter är nya (SM1; Linux är gjord).
+- Sjökortet (SK1–SK4): prova på en riktig telefon (nyp och drag, från närmast till världskartan och tillbaka, Clyde med det streckade).
 - Minnet i Clyde (7.10): ~400–440 MB med 8 kaptener mot ~160 i Karibien. Sjökortets fasta delar är egna objekt per båt och
   står i varje båts `remote.ChartItems`; delade mellan båtarna vore det en bråkdel. En inläsning av områdets fil i bitar
   sänker toppen när det öppnas (`sim/state.py` `_Loader` läser `src` också efter att objektet är fyllt, `key`).
