@@ -7,6 +7,7 @@ import pytest
 from test_karibiens_uppdrag import _judge, _reports, _tell
 from test_uppdrag import _run, _sea
 
+from sim.advice import Followed, Level
 from sim.dispatch import ICE_REPORT_NM, ICE_REPORT_SIGMA_NM, at_ice_place, compose, report_text
 from sim.epok import CRISIS, PEACE, WAR
 from sim.events import PositionReported, ReportDelivered
@@ -14,13 +15,14 @@ from sim.game import Game
 from sim.geo import distance
 from sim.icemap import IceSoundingObs, Opening
 from sim.isuppdrag import ICE_SEEN_NM, ICE_TOLD_NM, ICE, ICE_AHEAD_S, ICE_GRACE_S, ICE_MAX_S, ICE_NM, ICE_SIGMA_NM, ICE_THIN_M, ICE_WIDE_NM
-from sim.knowledge import Waypoint
+from sim.knowledge import ContactTrack, Waypoint
 from sim.phrases import render
-from sim.reports import Report
+from sim.reports import Quality, Report
 from sim.scenario import build_scenario
 from sim.stations.navigation import NavigationStation
 from sim.stations.navigation.tasks import Lead
 from sim.stations.radio import RadioStation
+from sim.tma import Solution
 
 
 def _two(phase=PEACE, seed=1):
@@ -783,25 +785,182 @@ def test_with_the_radio_time_far_off_the_radio_proposes_the_depth():
     assert not radio.stays() and any(r.type == "radio.suggest.leave" for r in seen) and not any(r.type == "radio.stay" for r in seen)
 
 
-@pytest.mark.parametrize("danger", ["air", "hunted"])
+def _warship(g, nav, cls):
+    """Plottet har fartyget på 2,5 sjömil med god lösning."""
+    tr = g.knowledge.tracks.setdefault("S-7", ContactTrack("S-7", g.now, cls))
+    tr.classification, tr.class_quality, tr.held = cls, Quality.GOD, True
+    x, y = nav.est_x + 2.5, nav.est_y
+    tr.solution = Solution(t=g.now, t_ref=g.now, state=(x, y, 0, -10), x=x, y=y, course=270.0, speed=10.0, range_nm=2.5, bearing=90.0, range_sigma=0.3,
+                           course_sigma=5.0, speed_sigma=1.0, quality=Quality.GOD, n_obs=20, span_s=900, own_maneuvered=True, rms_residual=0.5)
+    g.invalidate_views()
+
+
+WARSHIPS = ["jagare, ångturbiner, två axlar", "ubåt, atomdriven"]
+DANGERS = ["air", "hunted", "torpedo", *WARSHIPS]
+
+
+def _danger(g, nav, danger):
+    k = g.knowledge
+    if danger in WARSHIPS:
+        _warship(g, nav, danger)
+    else:
+        setattr(k, {"air": "air_close_now", "hunted": "hunted", "torpedo": "torpedo_alarm"}[danger], lambda *a, **kw: True)
+        g.invalidate_views()
+
+
+@pytest.mark.parametrize("danger", DANGERS)
 def test_a_danger_goes_before_the_radio_time_in_the_lead(danger):
     sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
-    k = g.knowledge
-    if danger == "air":
-        k.air_close_now = lambda: True
-    else:
-        k.hunted = lambda now, *a: True
+    _danger(g, nav, danger)
     radio._leave_advice()
-    assert not radio.stays()
+    assert not radio.stays() and "leave" in radio._suggested
+    _run(games, sea, 4)
+    assert not any(r.type == "radio.stay" for r in seen)
+
+
+@pytest.mark.parametrize("danger", DANGERS)
+def test_a_danger_during_the_wait_in_the_lead_ends_it(danger):
+    """Jagaren på 2,5 sjömil: radion låg kvar i råken, och ingen föreslog att gå ned."""
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(14)
+    radio._leave_advice()
+    _run(games, sea, 30)
+    assert radio.stays()
+    for _ in range(60):
+        _danger(g, nav, danger)
+        _run(games, sea, 1)
+        assert not radio.stays()
+    if danger in WARSHIPS:
+        assert [r.data["order"] for r in seen if r.type == "radio.suggest.leave"] == ["djup 100"]
+
+
+def test_the_depth_is_proposed_after_the_wait_when_an_aircraft_passed_and_the_captain_said_no():
+    """Väntan tog tyst slut när flyget kom: "går ned sedan" sades aldrig, och båten låg kvar uppe en halvtimme."""
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
+    radio._leave_advice()
+    _run(games, sea, 30)
+    _danger(g, nav, "air")
+    for n in range(1500):
+        if n == 90:
+            del g.knowledge.air_close_now
+        _run(games, sea, 1)
+        if g.active_suggestion() is not None and g.active_suggestion()[0] == "djup 60":
+            g.command("nej")
+    assert s.ordered_depth == 0 and i in radio._handled
+    assert any(r.type == "radio.suggest.leave" and r.data["order"] == "djup 100" for r in seen)
+    assert sum(r.type == "radio.stay" for r in seen) == 1
+
+
+def test_a_long_hunt_does_not_swallow_the_depth_after_the_wait():
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
+    radio._leave_advice()
+    _run(games, sea, 30)
+    _danger(g, nav, "hunted")
+    _run(games, sea, 1500)
+    assert not radio.stays() and not any(r.type == "radio.suggest.leave" for r in seen)       # rådet ned är vakthavandes
+    del g.knowledge.hunted
+    s.depth = s.ordered_depth = 0.0
+    g.suggestion = None
+    _run(games, sea, 300)
+    assert any(r.type == "radio.suggest.leave" for r in seen)
+
+
+def test_a_broken_radio_in_the_lead_ends_the_wait_with_the_depth():
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
+    radio._leave_advice()
+    _run(games, sea, 30)
+    g.boat.sys.health["radio"] = 0.1
+    _run(games, sea, 60)
+    assert not radio.stays() and any(r.type == "radio.suggest.leave" for r in seen)
 
 
 def test_the_wait_in_the_lead_ends_when_we_go_down():
     sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
     radio._leave_advice()
-    assert radio.stays() and any(c.why == "window" for c in radio.concerns())
+    assert radio.stays() and any(c.why == "stay" for c in radio.concerns())
     g.command("djup 60")
+    _run(games, sea, 60)
+    assert not radio.stays() and not any(c.why == "stay" for c in radio.concerns())
+    assert not any(r.type == "radio.suggest.leave" for r in seen)
+
+
+def test_the_wait_in_the_lead_is_no_reason_to_break_advice_or_to_ask_again_after_a_no():
+    """"Sambandstiden är öppen. Vi avbryter vägen mot uppgiften", en kvart innan den var det."""
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(14)
+    g.knowledge.order_tasks_t = 0
+    g.declined = (("radio.suggest.intercept", "avlyssna", g.now - 5),)
+    g.followed = (Followed("course", 90.0, g.now - 60, Level.MISSION, "nav.suggest.task"),)
+    assert g.declined_wait("radio.suggest.intercept", "avlyssna", Level.LEARN)
+    assert g.advice_wait("kurs 200", Level.MISSION).rule == "steady"
     _run(games, sea, 3)
-    assert not radio.stays() and not any(c.why == "window" for c in radio.concerns())
+    radio._leave_advice()
+    g.invalidate_views()
+    assert radio.stays() and g.declined_wait("radio.suggest.intercept", "avlyssna", Level.LEARN)
+    assert g.advice_wait("kurs 200", Level.MISSION).rule == "steady"
+    assert g.advice_wait("kurs 200", Level.LEARN).why == "stay"         # men den spärrar det som kan vänta
+
+
+@pytest.mark.parametrize("answer", ["ja", "nej"])
+def test_the_wait_in_the_lead_is_told_not_proposed_and_says_how_to_go_down(answer):
+    """"Föreslår att vi ligger kvar": ja gav "det finns inget förslag", och nej ändrade inget."""
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
+    radio._leave_advice()
+    _run(games, sea, 20)
+    r, = [r for r in seen if r.type == "radio.stay"]
+    english = Report(r.t_due, "", r.type, dict(r.data), role=r.role)
+    render(english, g.clock_str, lang="en")
+    assert "Föreslår" not in r.text and "Vill ni ned nu: djup 100." in r.text and "Предлагаю" not in r.speech
+    assert "ecommend" not in english.text and "depth 100" in english.text and g.active_suggestion() is None
+    g.command(answer)
+    _run(games, sea, 20)
+    assert radio.stays() and s.ordered_depth == 0
+    g.command("djup 100")
+    _run(games, sea, 3)
+    assert not radio.stays() and s.ordered_depth == 100
+
+
+def test_the_wait_in_the_lead_is_told_once_and_is_the_forewarning():
+    """Förvarningen om långvåg och flytkabeln kom en sekund efter beskedet, och beskedet igen efter varje sändning."""
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(14)
+    radio._leave_advice()
+    _run(games, sea, 60)
+    _send(g, sea, games)
+    _run(games, sea, 400)
+    kinds = [r.type for r in seen]
+    assert radio.stays() and kinds.count("radio.stay") == 1 and not any(k.startswith("radio.prewarn") for k in kinds)
+
+
+def test_the_staffs_answer_never_starts_a_silent_wait():
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
+    radio._reply_t = g.now + 1
+    radio._ice_soon = lambda: True
+    _run(games, sea, 20)
+    assert radio._reply_t is None and not radio.stays() and not any(r.type == "radio.stay" for r in seen)
+
+
+def test_a_wait_in_the_lead_survives_saving():
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
+    ice = sea.world.env.ice
+    del ice.thickness_at
+    ice.thickness[:], ice.draft[:] = 0, 0
+    radio._leave_advice()
+    _run(games, sea, 60)
+    c = Game.from_state(json.loads(json.dumps(g.to_state())))
+    again = _reports(c)
+    seen.clear()
+    assert c.station(RadioStation).stays()
+    _run(games, sea, 700)
+    _run(c.sea.games, c.sea, 700)
+    assert [r.text for r in seen] == [r.text for r in again] and any(r.type == "radio.suggest.leave" for r in again)
+
+
+def test_the_first_officer_in_command_waits_in_the_lead_and_goes_down_after():
+    sea, games, g, nav, s, radio, i, seen = _up_after_the_report(9)
+    g.command("starpom har befälet")
+    radio._leave_advice()
+    _run(games, sea, 9 * 60)
+    assert radio.stays() and s.ordered_depth == 0
+    _run(games, sea, 400)
+    assert i in radio._handled and s.ordered_depth >= 60
 
 
 def test_the_way_to_the_next_post_waits_for_the_radio_time_in_the_lead():

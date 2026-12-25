@@ -15,6 +15,7 @@ RISK_MID_NM = 15.0
 PREWARN_S = 600
 LEAVE_WAIT_S = 900           # ur en råk: så länge efter djupförslaget gäller rådet om farten därifrån
 ICE_STAY_S = 900              # uppe i en råk med så här kort tid till sambandstiden: kvar i den, inte ned och upp igen
+ICE_LEAVE_S = 7200           # så länge kommer rådet att gå ned ur råken efter väntan, om en fara dröjer
 LEAVE_DEPTH = 100            # efter en sändning i världen: radiomannen föreslår att lämna platsen, hit om botten tillåter …
 LEAVE_KN = 8                 # … i den här farten på turbinen (4 på smygmotorn), aldrig så att propellern kaviterar
 LOOK_WAIT_S = 120            # rundblicken före lägesrapporten (3.10): så länge väntar sändningsförslaget på den

@@ -719,7 +719,7 @@ class Game:
         if not Level.MISSION <= level <= Level.ROUTINE:
             return False
         return any(m == mark and o == order and self.now - t < advice.DECLINED_S and
-                   not any(c.level <= level and c.since > t and c.step is None for c in self.concerns()) for m, o, t in self.declined)
+                   not any(c.level <= level and c.since > t and c.new for c in self.concerns()) for m, o, t in self.declined)
 
     def follow(self, order: str, by: dict[str, Any] | None, type: str = "") -> None:
         """Kaptenen (eller starpom med befälet) följer rådet `by` (`Report.data["advice"]`): det står fast."""
