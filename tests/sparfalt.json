@@ -129,6 +129,7 @@
 "sim.events:ContactSunk": "designation",
 "sim.events:ConvoyAssessed": "estimate",
 "sim.events:CouncilHeld": "attacked attacked_q order s_why starpom z_why zampolit",
+"sim.events:DeadlineMoved": "until",
 "sim.events:Event": "t",
 "sim.events:EventBus": "_handlers published",
 "sim.events:EventSighted": "bearing kind range_nm",
