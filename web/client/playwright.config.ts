@@ -37,7 +37,7 @@ export default defineConfig({
   webServer: [
     {
       // världens områden sparas i en tillfällig mapp, aldrig i utvecklarens (~/.local/state/k114)
-      command: `uv run python -m server --alla-origin --seed 1 --port ${SERVER_PORT} --data "$(mktemp -d)"`,
+      command: `uv run python -m server --alla-origin --valj-hav --seed 1 --port ${SERVER_PORT} --data "$(mktemp -d)"`,
       cwd: "../..",
       url: `http://127.0.0.1:${SERVER_PORT}/k114/halsa`,
       reuseExistingServer: false,

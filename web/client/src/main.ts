@@ -200,6 +200,7 @@ export class Klient {
         nyckel: () => spelarNyckel(this.m.forvaring, this.m.adress) !== null,
         ga: (area: string) => this.varlden(area),
         staben: (f) => this.varlden(STABEN, [], f),
+        lamna: () => this.lamnaVantande(),
         omplacerad: () => omplacerad(this.m.forvaring, this.m.adress),
         stangt: () => omplacerad(this.m.forvaring, this.m.adress, undefined, STANGT_NYCKEL),
         bat: () => {                    // en båt sparad före V2 har epoken där spelaren senast gick in
@@ -287,8 +288,8 @@ export class Klient {
     };
   }
 
-  /** Världens område över servern (M5, menyns rad sedan 5.6; också `?omrade=karibien`): båten som hör till
-   * spelarens nyckel, eller en ny. `lamna`: haven där han lämnar sin båt för den här (H2). `fraga`: staben väljer havet (IN1). */
+  /** Världen över servern (M5): `area` är havet där spelarens båt är, eller `STABEN` med `fraga` (IN1). Servern avgör (UT9): har han ingen båt i
+   * `area` (också `?omrade=karibien`) väljer staben havet, och hälsningens `bytt` säger varför. `lamna`: haven där han lämnar sin båt (H2). */
   varlden(area: string, lamna: string[] = [], fraga?: Stabensfraga): void {
     this.valdRad = fraga ? "_ga_in" : `_omrade_${area}`;
     const oppning = iOmradet(this.m.forvaring, this.m.adress, area);
@@ -298,6 +299,14 @@ export class Klient {
     }
     const erbjud = kvarAttErbjuda(this.m.forvaring, this.m.adress);
     this.anslut({ oppning: { ...oppning, ...fraga, ...(lamna.length ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning });
+  }
+
+  /** Båten väntar vid ett fullt hav: spelaren får lämna henne, och staben ger honom en ny i ett annat hav (UT9). */
+  private lamnaVantande(): void {
+    const bat = senasteBat(this.m.forvaring, this.m.adress), meny = this.menyn;
+    if (!bat || !meny) return;
+    meny.oppnaSida(new LamnaBaten({ bat: bat.bat, dar: omradesNamn(bat.omrade), hit: null, pavag: true, stanna: () => this.varlden(bat.omrade),
+      lamna: () => this.varlden(STABEN, [bat.omrade], { ny: false, senast: bat.omrade, forslag: null }), tillbaka: () => meny.stangSida() }));
   }
 
   /** Spelaren har en båt i ett annat hav (H2): menyn frågar en gång om han lämnar den. `lamnat`: haven han redan svarat om
@@ -316,7 +325,7 @@ export class Klient {
   private platsenBorta(plats: Borta, text: string): void {
     if (plats.stangt) this.stangs(plats.stangt);
     sparaBat(this.m.forvaring, this.m.adress, { omrade: plats.omrade, bat: plats.bat, nar: "", slut: plats.slut ?? PLATSEN_BORTA });
-    this.start(`${text.charAt(0).toUpperCase()}${text.slice(1)}. Välj hav, så får ni en ny båt.`);
+    this.start(`${text.charAt(0).toUpperCase()}${text.slice(1)}. Gå in i världen, så ger staben er en ny båt.`);
     if (!arFacit(plats.facit)) { slutLast(this.m.forvaring, this.m.adress); return; }     // båten slutade medan han var borta (SF1): beskedet först, en gång, utan de sista sekunderna
     const blad = new Slutblad({ ...plats.facit, sista: [] }, `${plats.bat} ${plats.slut}`,
       () => slutLast(this.m.forvaring, this.m.adress), null, "Till menyn");
@@ -370,9 +379,9 @@ export class Klient {
           this.skarm.slutLast = () => { slutLast(this.m.forvaring, this.m.adress); a.slutLast(); };
           this.skarm.vidSlut = () => this.minnsBaten(a.spel, omrade);       // också om fliken stängs här
           const hav = spel.hello?.area ?? omrade;
-          if (!MENY.passen.some((p) => p.nyckel === hav)) this.skarm.nyBat = () => {     // SF1: samma hav igen; säger servern nej står
-            lamna();                                                                    // det i menyn. Ett pass väljer ingen
-            this.varlden(hav);
+          if (!MENY.passen.some((p) => p.nyckel === hav)) this.skarm.nyBat = () => {     // SF1: en ny båt genast, i havet som staben
+            lamna();                                                                    // väljer (UT9); säger servern nej står det i menyn
+            this.varlden(STABEN, [], { ny: false, senast: hav, forslag: null });
           };
           this.skarm.vidErbjudet = (vad) => harErbjudits(this.m.forvaring, this.m.adress, vad);
         }
@@ -397,7 +406,7 @@ export class Klient {
       overfart: (o, ga) => {
         this.pavag = true;
         if (o.omplacerad) sparaOmplacerad(this.m.forvaring, this.m.adress, o.omplacerad);
-        sparaBat(this.m.forvaring, this.m.adress, { omrade: o.till, bat: o.bat, nar: "", slut: null, pavag: true });
+        sparaBat(this.m.forvaring, this.m.adress, { omrade: o.till, bat: o.bat, nar: "", slut: null, pavag: true, ...(o.lamnas ? { lamnas: true } : {}) });
         if (this.skarm) this.skarm.resan(a.spel);
         else text(status, o.rader.join(" "));
         if (!ga) return;

@@ -5,12 +5,12 @@ MONTHS_EN = "January February March April May June July August September October
 ORD: dict[str, str] = {
     "syns helt": "fully visible",
     # menyn: världen och havens läge
-    "ER BÅT": "YOUR BOAT", "VÄRLDEN": "THE WORLD", "välj hav": "choose a sea", "Fortsätt i {}": "Continue in {}", "Fortsätt i rum {}": "Continue in room {}",
+    "ER BÅT": "YOUR BOAT", "VÄRLDEN": "THE WORLD", "Fortsätt i {}": "Continue in {}", "Fortsätt i rum {}": "Continue in room {}",
     "Frågar servern om läget …": "Asking the server for the situation …", "Servern svarar inte just nu": "The server is not answering right now",
     "Servern svarar inte just nu: världen går inte att nå": "The server is not answering right now: the world cannot be reached",
     "Menyn försöker igen av sig själv": "The menu keeps trying by itself",
     "Hamnen i Poljarnyj är stängd, och er båt där är hemkallad": "The harbor at Polyarny is closed, and your boat there has been recalled",
-    "Välj ett hav, så får ni en ny båt": "Choose a sea, and you get a new boat", "Välj hav, så får ni en ny båt": "Choose a sea, and you get a new boat",
+    "Gå in i världen, så ger staben er en ny båt": "Enter the world, and the staff gives you a new boat",
     "en kärnladdning avfyrades": "a nuclear warhead was fired", "kriget hade pågått i en vecka": "the war had gone on for a week",
     "havets tid var slut": "the sea's time was up", "spelet hade ändrats, och staben kallade hem alla båtar":
         "the game had changed, and the staff recalled all boats",
@@ -35,7 +35,7 @@ ORD: dict[str, str] = {
     "Havet är inne på dygn {n}, {}": "The sea is in day {}, {}", "Havet är inne på dygn {n} av {n}, {}": "The sea is in day {} of {}, {}",
     "Havet är inne på {}": "The sea is at {}", "Epok {n}": "Epoch {}", "Epok {n}, {}": "Epoch {}, {}", "epok {n}": "epoch {}",
     "Kaptenerna i det här havet spelar klart den förra världen, i högst en timme": "The captains in this sea are finishing the previous world, for an hour at most",
-    "Er båt är med tills dess, om den inte har slutat": "Your boat is in it until then, unless its patrol has ended", "Välj ett annat hav så länge": "Choose another sea meanwhile",
+    "Er båt är med tills dess, om den inte har slutat": "Your boat is in it until then, unless its patrol has ended", "Tills dess får ingen en ny båt här": "Until then nobody gets a new boat here",
     "Området är fullt just nu: alla {n} båtar har sin kapten": "The area is full right now: all {} boats have their captain",
     "Världen är full just nu ({n} kaptener på servern)": "The world is full right now ({} captains on the server)", "Försök senare": "Try again later",
     "En kapten i havet just nu": "One captain in the sea right now", "Ingen kapten i havet just nu": "No captain in the sea right now",
@@ -139,7 +139,7 @@ ORD: dict[str, str] = {
     "hemkallad till Poljarnyj för skott mot stabens order: en ny båt i världen tidigast {}": "recalled to Polyarny for firing against the staff's orders: a new boat in the world {} at the earliest",
     "Två gånger på ett dygn spärrar er från servern ett dygn": "Twice in a day bars you from the server for a day", "okänd begäran": "unknown request", "okänd begäran {}": "unknown request {}", "rummet är stängt": "the room is closed",
     "rummet stängdes: ett fel i spelet": "the room was closed: an error in the game",
-    "hamnen är stängd": "the harbor is closed", "Ladda om sidan och välj ett hav i menyn": "Reload the page and choose a sea in the menu",
+    "hamnen är stängd": "the harbor is closed", "Ladda om sidan och gå in i världen": "Reload the page and enter the world",
     "servern tog er ur spelet: ni har lämnat båten för ett annat hav": "the server took you out of the game: you have left the boat for another sea",
     "servern hann inte svara, försök igen om en stund": "the server did not answer in time, try again in a while", "båten är på väg till ett annat hav, försök igen om en stund": "the boat is on her way to another sea, try again in a while",
     "världen är full, försök senare": "the world is full, try again later", "epoken är slut: en ny epok börjar, gå in igen i menyn": "the epoch is over: a new epoch is beginning, go in again from the menu",

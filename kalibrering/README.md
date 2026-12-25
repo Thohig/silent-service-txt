@@ -287,7 +287,8 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `tillsammans.py` | `båtar=2`, `skede=`, `hav=`, `timmar=6`, `frön=`, `rot=KATALOG` | ja-botar i samma hav: förluster, råd per timme och tiden som jagad, också med en äldre version (`rot`) |
 | `sparmatning.py` | `hav= timmar= båtar= frö= läge= ut=`, `in=fil` | hur länge havet står still när det sparas: kodningen, skrivningen och storleken per klass; `in=` mäter ett sparat hav (en fil från en äldre version går bra) |
 | `sparprov.py` | `--fran COMMIT` (standard: den utlagda), `--timmar`, `--omrade`, `--behall` | ja-botar genom serverns område: den gamla versionen bygger områdenas sparfiler, koden här läser dem, spelar vidare med världsoraklet och startar lobbyn med dem; felkod 1 om något inte går. Krävs före varje utläggning av servern (`docs/SERVER.md` § 5) |
-| `utlaggningsprov.py` | `--sida URL`, `--commit SHA`, `--server VÄRD` eller `ws://127.0.0.1:8802`, `--vantar` | en bot i världen i ~30 s: efter en utläggning provar den klienten på Pages, serverns hälsa och områden, och går in, ger en order, loggar ut, kommer tillbaka och avbryter patrullen; felkod 1 om något inte går. Sist i `pages.yml` (`docs/SERVER.md` § 5) |
+| `utlaggningsprov.py` | `--sida URL`, `--commit SHA`, `--server VÄRD` eller `ws://127.0.0.1:8802`, `--vantar` | en bot i världen i ~30 s: efter en utläggning provar den klienten på Pages, serverns hälsa och områden, och går in dit staben skickar den (den väljer inget hav, UT9), ger en order, loggar ut, kommer tillbaka och avbryter patrullen; felkod 1 om något inte går. Sist i `pages.yml` (`docs/SERVER.md` § 5) |
+| `intradet_fordelning.py` | inträden per spelare, frön | ingen bot och ingen server: vart staben skickar 1, 2, 5 och 12 spelare, med och utan turordningen (Vart staben skickar båtarna) |
 | `lage.py` | ett scenario och frö (`--batar N` i världen), en sparfil eller ett områdes fil från servern; ändringar med `-a` eller en JSON-fil | ingen bot (`--ja` ja-boten): ställer upp ett läge, kör det och skriver rapporterna per båt, sanningen mellan enheter, plottet mot sanningen, översikten och sjökortet; se Lägesbyggaren nedan |
 
 Provspel 2026-11-25: `kaos.py` alla 22 scenarier, frön 101–102, 90 min (inga anmärkningar; loggarna lästa för
@@ -1268,6 +1269,25 @@ har ingen plats som går: fingeravtrycket (60 min, två frön) är oförändrat 
 Fyra av tolv hörde det genast (antennen eller flytkabeln uppe), fyra inom drygt två timmar, och fyra inte på tre timmar. I Norska havet (följt i loggen, frö 5) lät besättningen
 sambandstiden gå på 200 m (`radio.wait`, `radio.missed`). Ordningen var alltid varningen, telegrammet, starpoms ord, Moskvas tystnad och sedan orsaken. Moskva säger orsaken nästa
 gång antennen är uppe, 84–155 min efter utbrottet. En falsk varning (Karibien, frö 1): Moskva och staben sade den, och inget mer hände.
+
+## Vart staben skickar båtarna
+
+UT9 (2026-12-25): `uv run python kalibrering/intradet_fordelning.py`, reglerna i `server/intradet.py` med tjugo inträden per spelare och 200 frön, i fred.
+Alla spelar i snitt en timme, är borta i två, och förlorar var tredje båt. Före: "Gå in i världen" som i utläggning 12 (den som valde själv räknas inte).
+
+| Spelare | Regler | Karibien | Clyde | Barents | Norska havet | såg alla fyra | längsta följd i samma hav (median, värst) |
+|---|---|---|---|---|---|---|---|
+| 1 | före | 50 % | 0 % | 0 % | 50 % | 0 % | 1, 1 |
+| 1 | efter | 30 % | 20 % | 10 % | 40 % | 100 % | 1, 1 |
+| 2 | före | 52 % | 0 % | 0 % | 48 % | 0 % | 3, 5 |
+| 2 | efter | 31 % | 20 % | 11 % | 38 % | 98 % | 2, 5 |
+| 5 | före | 53 % | 1 % | 0 % | 46 % | 0 % | 6, 14 |
+| 5 | efter | 37 % | 17 % | 9 % | 37 % | 82 % | 5, 10 |
+| 12 | före | 42 % | 15 % | 0 % | 43 % | 4 % | 5, 10 |
+| 12 | efter | 35 % | 19 % | 7 % | 38 % | 73 % | 4, 8 |
+
+I krig såg 100, 97, 78 och 67 % alla fyra. Samma hav igen när ett annat var lika bra: aldrig. Ingen började i Barents hav. Följderna som är kvar kommer av att
+sällskap går före turen (regel 3): är andra kaptener i ett enda hav skickas nästa också dit. `tests/test_staben_valjer.py` vaktar det.
 
 ## Lägesbilden och bevisen
 

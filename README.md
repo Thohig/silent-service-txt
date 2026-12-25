@@ -42,8 +42,8 @@ position.
 ## What there is to play
 
 Everything is played on the game's server. Choose **Enter the world** in the menu and you are aboard a new boat at
-once. The staff picks the sea: preferably one where a few captains already are, and the Caribbean the first time. The menu says which
-and why. **Choose a sea yourself** shows all four and the world map:
+once. The staff always picks the sea: preferably one where a few captains already are, the Caribbean the first time, and otherwise by turns, so
+that you get to see all four. The menu says which and why. **The world map** in the menu shows the seas and our boats, only to look at:
 
 - **The Caribbean:** north of Cuba. The US Navy, the quarantine, then the blockade, convoys and the hunt.
 - **The Firth of Clyde:** Scotland's west coast. Polaris boats go out; you listen and report.
@@ -79,8 +79,8 @@ whom, and one button asks the others for faster time; a hunted captain is never 
 three when you are alone (one in the Clyde), none when you are four. They are run by the computer, and the game says so: in the telegrams and in the menu, which
 counts them separately. They never take your place, your task or your target. Don't shoot at them: they are ours, like the other captains' boats.
 
-You have **one boat at a time**. Choose another sea and the menu asks once whether you leave the boat you have. To bring
-it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
+You have **one boat at a time**, and with a boat out you always come back to it. If the sea she is bound for is full she waits at its edge, and then
+you can leave her in the menu and get a new one in another sea. To see another sea, take her there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
 your cabin. If you asked for the trip yourself (`request clyde`) you take the boat through the guarded passes on the way, the Bear Island passage
 and the Faroe–Iceland passage: about 21 nautical miles, usually 25–30 minutes at 10× speed, past hydrophones, patrol ships and aircraft. When the
 staff sends you on, the starpom takes her through and only asks: deep and slow, or fast. If you were heard the enemy is ready for you.

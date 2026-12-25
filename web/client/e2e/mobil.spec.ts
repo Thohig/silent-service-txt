@@ -485,12 +485,14 @@ test("gå in i världen på telefonen: ett tryck, med havet och skälet under", 
   const fel = felPaSidan(page);
   await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
   await expect(page.locator(".utfalld .beskrivning")).toContainText("I Karibien börjar nya kaptener.");
-  await expect(page.getByRole("option", { name: "Norska havet" })).toBeHidden();
+  await expect(page.locator("[data-id^=_omrade_]")).toHaveCount(0);                // spelaren väljer aldrig hav (UT9)
   await matten(page);
-  await page.getByRole("option", { name: "Välj hav själv" }).tap();
-  await page.getByRole("button", { name: "Visa haven" }).tap();
-  await expect(page.getByRole("option", { name: "Norska havet" })).toBeVisible();
+  await page.getByRole("option", { name: "Världskartan" }).tap();
+  await page.getByRole("button", { name: "Öppna" }).tap();
+  await page.locator(".varldskarta g[data-hav=nord3]").tap();                      // bara till att titta på
   await matten(page);
+  await page.getByRole("button", { name: "Tillbaka till menyn" }).tap();
+  await expect(page.getByRole("option", { name: "Världskartan" })).toHaveClass(/markerad/);
   await page.getByRole("option", { name: "Gå in i världen" }).tap();
   await page.getByRole("button", { name: "Gå ombord" }).tap();
   await befalet(page);
@@ -526,7 +528,7 @@ test("menyn och världen på telefonen", async ({ page }) => {
   await expect(page.getByRole("option", { name: "Fortsätt i Norska havet" })).toBeVisible();
   // världens läge i beskrivningen, och frågan om båten i ett annat hav, ryms
   await haven(page);
-  await page.getByRole("option", { name: "Firth of Clyde", exact: true }).tap();
+  await page.locator("[data-id=_omrade_clyde]").tap();
   await expect(page.locator(".utfalld .beskrivning")).toContainText(/Världen \(epok 1\): (fred|kris|krig)/);
   await matten(page);
   await page.getByRole("button", { name: "Gå ombord" }).tap();

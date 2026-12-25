@@ -87,6 +87,7 @@ export type Handelse = ReportDelivered | SoundHeard | OwnSoundMade | TimeScaleCh
  * och hur länge den tar i verklig tid. `vantar`: området eller världen är full, båten väntar vid kanten. */
 export interface Overfart {
   fran: string; till: string; bat: string; resa_s: number; kvar_s: number; vantar: boolean; rader: string[];
+  lamnas?: boolean;                                     // havet är fullt, och båten får lämnas för en ny (server/overfarter.py)
   liv?: boolean;                                        // servern ger livstecken under resan (server/forbindelse.py VOYAGE_LIFE)
   omplacerad?: Omplacerad;                              // staben skickade båten dit (planens A4)
 }

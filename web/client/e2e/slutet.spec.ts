@@ -1,9 +1,9 @@
-// Slutet på datorn (SF1): tangentbordet hela vägen, en ny båt i samma hav, lugn skärm, och beskedet till den som var borta.
+// Slutet på datorn (SF1): tangentbordet hela vägen, en ny båt dit staben vill, lugn skärm, och beskedet till den som var borta.
 // Det riktiga slutet går mot jaktens server (utan gränserna per adress): annars tar provet en av varlden.spec.ts tre nya spelare.
 import { expect, test } from "@playwright/test";
 import { FACIT, FEJK, fejkvarld, LAGET } from "./fejkvarld";
 import { JAKT_PORT } from "../playwright.config";
-import { haven } from "./menyn";
+import { GA_IN, haven } from "./menyn";
 import { tillSlutet } from "./slutet";
 
 for (const farger of ["ljusa", "morka"] as const) {
@@ -51,17 +51,15 @@ test("båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt
     if ((JSON.parse(String(m)) as { op: string }).op === "enter") ws.send(JSON.stringify(svar));
   }));
   await page.goto(`/?server=${encodeURIComponent(FEJK.replace("/k114", ""))}`);
-  await haven(page);
-  await page.getByRole("option", { name: "Norska havet", exact: true }).dblclick();
+  await page.getByRole("option", { name: GA_IN }).dblclick();
   const blad = page.locator(".slutblad");
   await expect(blad).toContainText("K-8 är förlorad");
   while (await blad.count()) await page.keyboard.press("Enter");
-  await expect(page.locator("body")).toContainText("Välj hav, så får ni en ny båt.");
+  await expect(page.locator("body")).toContainText("Gå in i världen, så ger staben er en ny båt.");
   svar = { error: "er förra båt slutade nyss i Norska havet, och havet är för litet för en ny på annat håll. Det öppnar för er kl. 16.32 (UTC); de andra haven är öppna",
     stangt: { omrade: "norska", till: 3600 } };
   const oppnar = await page.evaluate(() => `Det öppnar för er kl. ${new Date(3600_000).toTimeString().slice(0, 5).replace(":", ".")}`);
-  await haven(page);
-  await page.getByRole("option", { name: "Norska havet", exact: true }).dblclick();
+  await page.getByRole("option", { name: GA_IN }).dblclick();
   await expect(page.locator("body")).toContainText(oppnar);              // spelarens egen tid, ur `till`
   await page.waitForTimeout(3000);                 // klienten försöker inte igen av sig själv
   await expect(page.locator("body")).toContainText(oppnar);

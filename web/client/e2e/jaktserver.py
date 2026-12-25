@@ -35,4 +35,4 @@ if __name__ == "__main__":
     sim.net.GRACE_S = 6.0
     lift()                                     # alla telefoner i provet kommer från samma adress
     register_room(dataclasses.replace(ROOMS["duell-ovning"], build=hunted_room))
-    asyncio.run(run(port=int(sys.argv[1]), origins=None, data=Path(tempfile.mkdtemp())))
+    asyncio.run(run(port=int(sys.argv[1]), origins=None, data=Path(tempfile.mkdtemp()), choose_sea=True))   # proven väljer hav (UT9)

@@ -12,6 +12,7 @@ export const ERBJUDANDEN = ["rundtur", "manöverprov", "första uppdraget"];
 
 export interface Senast { omrade: string; bat: string; nar: string; slut: string | null;   // slut: slutrapportens text
   pavag?: boolean;                                                     // på väg till området (7.7)
+  lamnas?: boolean;                                                    // … och väntar vid kanten: havet är fullt, och han får lämna henne
   epok?: number | null }                                               // världen den var i (V2); null: servern sade bara att den finns
 
 /** Menyns lägesrapport om en båt vars plats gått till en annan kapten (7.10). */
@@ -81,7 +82,7 @@ export function omplaceradText(o: Omplacerad, namn: (omrade: string) => string):
 /** Havet är stängt för spelaren en stund efter att hans båt slutade där (SF1), med klockslaget i hans egen tid. */
 export function stangtText(o: Omplacerad, namn: (omrade: string) => string): string {
   return `Er förra båt slutade nyss i ${namn(o.omrade)}, och havet är för litet för en ny på annat håll. Det öppnar för er kl. `
-    + `${klockan(o.till)}; de andra haven är öppna.`;
+    + `${klockan(o.till)}, och tills dess skickar staben er till ett annat hav.`;
 }
 
 /** Lägesrapporten om båten i menyn. */

@@ -40,9 +40,10 @@ fram mot den 28 oktober.
 
 ### Världen
 
-Allt spel sker på spelets server. Välj **Gå in i världen** i menyn, så är du ombord direkt i en ny båt. Staben väljer havet: helst där
-det redan finns några kaptener, och första gången i Karibien. Menyn säger vilket hav och varför, och skälet står i ordern. Hinner havet
-bli fullt får du det näst bästa och får veta det. **Välj hav själv** visar de fyra haven och världskartan:
+Allt spel sker på spelets server. Välj **Gå in i världen** i menyn, så är du ombord direkt i en ny båt. Staben väljer alltid havet: helst där
+det redan finns några kaptener, första gången i Karibien, och annars i tur och ordning, så att du får se alla fyra. Menyn säger vilket hav och
+varför, och skälet står i ordern. Hinner havet bli fullt får du det näst bästa och får veta det. **Världskartan** i menyn visar haven och
+våra båtar, bara till att titta på:
 
 - **Karibien**: kvadraterna norr om Kuba. Amerikanska flottan, karantänen, sedan blockaden, konvojer och jakten.
 - **Firth of Clyde**: Skottlands västkust. Polarisbåtarna går ut, och du lyssnar och rapporterar.
@@ -89,9 +90,9 @@ i ett hav där någon spelar. Skriver du något som inte är en order sparas det
 första tecknen tills världen tar slut: skriv inget privat där. Servern för också en logg över vem som gick in och sköt, med avtryck i
 stället för både namn och nätadress; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
 
-**En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir
-då ledig, och det går inte att ångra. Vill du ta med båten går du dit med den (Överfarten). Den som sänkts eller gått hem
-väljer hav igen.
+**En båt åt gången.** Har du en båt ute kommer du alltid till den. Vill du till ett annat hav går du dit med den (Överfarten). Är havet
+fullt när ni kommer fram väntar båten vid kanten: då kan du lämna den i menyn, och staben ger dig en ny i ett annat hav. Den som sänkts eller
+gått hem får en ny båt av staben, i havet där den behövs.
 
 **Första gången ombord** håller starpom en kort genomgång och erbjuder sedan en rundtur: han visar vyerna en i taget,
 stationerna presenterar sig, och du provar en fråga hos dem (`vidare` eller `Esc` går till nästa, `rundtur slut`
@@ -341,7 +342,7 @@ cd silent-service-txt
 uv run pytest             # snabba tester
 uv run pytest --slow      # alla tester, även hela spel
 uv run python web/bygg.py # startsidan till web/dist: klienten (om web/client är installerad), ljudet, ensamspelets paket
-uv run python -m server --alla-origin   # serverns lobby, rummen och världens områden på port 8802
+uv run python -m server --alla-origin   # serverns lobby, rummen och världens områden på port 8802 (--valj-hav: ?utveckling=1 får välja hav)
 cd web/client && npm ci && npm run check && npm run e2e   # klienten: typer, vitest och Playwright
 ```
 

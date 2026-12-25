@@ -365,7 +365,7 @@ def test_frames_carry_any_text():
 def lobby(tmp_path):
     box = {}
     ready = threading.Event()
-    srv = Server(data=tmp_path)
+    srv = Server(data=tmp_path, choose_sea=True)        # proven väljer hav; på den riktiga väljer staben (UT9, `test_staben_valjer`)
 
     def go():
         loop = asyncio.new_event_loop()

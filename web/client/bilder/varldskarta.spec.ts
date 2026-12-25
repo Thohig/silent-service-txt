@@ -1,5 +1,4 @@
 // Världskartan (V3) i bildjämförelsen: ombord och i menyn, ur en inspelad värld (e2e/fejkvarld.ts), stilla som de andra.
-import { haven } from "../e2e/menyn";
 import { expect, test } from "@playwright/test";
 import { FEJK, fejkvarld } from "../e2e/fejkvarld";
 import { bild, FARGER, forbered, harText, tills } from "./stilla";
@@ -28,7 +27,6 @@ test("världskartan i menyn", async ({ page }) => {
   await forbered(page, "morka");
   await fejkvarld(page);
   await page.goto(`/?server=${server}`);
-  await haven(page);
   await page.getByRole("option", { name: "Världskartan" }).dblclick();
   await tills(page, harText(page.locator(".varldskarta"), "B-130"));
   await bild(page, "varldskarta-meny");
