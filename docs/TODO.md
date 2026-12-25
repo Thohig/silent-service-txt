@@ -95,8 +95,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
     öppning och 52 s senare ned till 60 m för nästa post (nord3 krig och kris ja 91 22.07.04); `anfall S-2` fem gånger på 56 min, ja varje gång
     (norska krig borta 91 20.19.02).
   - Väntläget, `sänd kort rapport` och plottets ben kommer tätt efter kaptenens nej.
-  - Inträdet: bara Clyde i krig, i ett hav som gått några timmar med flera båtar (12 av 180 inträden under 6 nm, närmast 3,5). Kravet där är 5 nm
-    (`start_clear_nm`), oraklets gräns 6. Större avstånd ändrar svårigheten: kaptenens beslut (2026-12-25).
 - **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): oraklet räknar starpoms "Verkställ" till fyra olika förslag på 40 s som en upprepning (`upprepar`, boten stavfel).
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
