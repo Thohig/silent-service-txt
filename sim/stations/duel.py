@@ -118,6 +118,8 @@ class DuelMixin:
                                                                        "exercise": exercise}, order=f"kurs {c:03d}", cooldown=CHASE_EVERY_S,
                                    level=Level.MISSION, follows=PLAN)
             return
+        if self.in_world and any(f.mark.startswith("off.suggest.duel_chase") and now - f.t < HOLD_S for f in self.game.followed):
+            return                          # kaptenen gick nyss mot den vi tappade: inte nästa sökben två minuter senare
         r = distance(ex, ey, wp.x, wp.y)
         if r > SEARCH_NM:
             self._duel_go(k.task_place, r, bearing_to(ex, ey, wp.x, wp.y), exercise)

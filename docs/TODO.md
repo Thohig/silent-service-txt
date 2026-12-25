@@ -101,6 +101,9 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   - `radio.suggest.leave` och fem minuter senare upp för nästa fyr (fyrarna frö 22); `radio.clear` "inga hot nära längre" en halv minut efter nära pingar (linjen frö 11);
     `trim.heave` mot djup 25 medan radion sänder (duellen frö 6). Radions och trimmens filer.
   - Svansen: på 50 m mitt i det uppdraget föreslår ingen skiktet när en jagare närmar sig (`_layer_unwanted`, frö 7). Med avsikt, men ingen säger att det är så.
+  - Fler frön (21–28, alla fyra haven, 384 spel): 71 larm före rättelserna och 56 efter, mest i isen, och de flesta fanns redan före. Flytkabelns 40 m och en halv till två minuter
+    senare vägen ned till 60 m för nästa post eller råk (nord3 fred och kris ja 28, sänder 25, slump 27; `nav.vak.search` är rättad, inte `task_dive` och `lead`). Kölarna tar oss
+    ned och radion upp igen, och båten ligger sedan stilla (nord3 ja 22). Clyde: `radio.prewarn_vlf` och fyra minuter senare tillbaka till väntläget (stavfel 28).
   - Posten (`bevakning`): staben räknar 5 nm från båtens sanna läge, radion 3,5 nm efter besticket. De är oense i upp till 20 min.
   - Inträdet: en jagare 5–6 nm bort när ingen prövad plats uppfyller båda kraven (`entry.place`).
 - **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): radion ber om fart 3 för flytkabeln när båten bara

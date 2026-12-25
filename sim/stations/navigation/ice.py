@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-from ...advice import ANY, Level
+from ...advice import ANY, MASTS_M, Level
 from ...events import IceSounded, OpeningNotFound
 from ...acoustics import ASTERN_TRANSIENT_MIN_KN
 from ...geo import NM_IN_M, angle_diff, bearing_to, distance, norm360
@@ -357,8 +357,19 @@ class IceMixin:
             self.suggest("vak_next", "nav.vak.next", self.opening_data(nxt), order="vak",
                          cooldown=0, quality=nxt.quality(self.now), level=Level.MISSION, follows=ANY)
         else:
-            self.suggest("vak_search", "nav.vak.search", {"depth": SAFE_ICE_DEPTH},
-                         order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=0, level=Level.MISSION, follows=ANY)
+            depth = self._search_depth()
+            self.suggest("vak_search", "nav.vak.search", {"depth": depth},
+                         order=f"fart 5, djup {depth}", cooldown=0, level=Level.MISSION, follows=ANY)
+
+    def _search_depth(self) -> int:
+        """Djupet att söka vidare på. I världen: är flytkabeln ute (`VLF_DEPTH`) stannar vi där, kabeln tål de fem knopen: radion hade nyss
+        bett om djupet, och navigatören tog oss ned en halv minut senare."""
+        from ..radio import RadioStation
+        from ..radio.common import VLF_DEPTH
+        depth = self.ship.ordered_depth
+        if self.in_world and MASTS_M < depth <= VLF_DEPTH and self.game.station(RadioStation).needs_mast():
+            return int(depth)
+        return SAFE_ICE_DEPTH
 
     # --- stöten i isen ---------------------------------------------------------------
     def _keel_watch(self) -> None:

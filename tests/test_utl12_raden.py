@@ -318,3 +318,30 @@ def test_the_same_look_is_not_asked_for_again_from_the_same_place():
     assert off._looked_here(2.0) and not off._looked_here(1.5)
     g.world.time += PHOTO_AGAIN_S
     assert not off._looked_here(2.1)
+
+
+def test_the_next_search_leg_waits_after_the_course_to_the_lost_boat():
+    """Mot den tappade ubåten på 353, och 2,5 minuter senare sökbenet 070 (norska fred frö 2)."""
+    from sim.duellen import DUEL
+    from sim.knowledge import Waypoint
+    g = _sea_game(depth=120.0, speed=4.0)
+    off, k, asked = g.station(OfficerStation), g.knowledge, []
+    k.tracks.clear()
+    k.order_tasks, k.task_place = frozenset({DUEL}), "rutan"
+    k.waypoints["rutan"] = Waypoint("rutan", *g.own_position_estimate(), 0.1, g.now)
+    off.suggest = lambda key, *a, **kw: asked.append(key) or True
+    g.followed = (Followed("course", 353.0, g.now - 130, Level.MISSION, "off.suggest.duel_chase:S-4"),)
+    off._duel_watch()
+    assert not asked
+    g.followed = (Followed("course", 353.0, g.now - HOLD_S, Level.MISSION, "off.suggest.duel_chase:S-4"),)
+    off._duel_watch()
+    assert asked == ["duel_search"]
+
+
+def test_the_search_for_another_opening_stays_at_the_cables_depth(monkeypatch):
+    """Radion bad om 40 meter för flytkabeln, och navigatören om 60 en halv minut senare (nord3 krig frö 2)."""
+    from sim.stations.radio import RadioStation
+    for depth, needs, search in ((40.0, True, 40), (40.0, False, 60), (17.0, True, 60), (60.0, True, 60)):
+        g = _sea_game(depth=depth)
+        monkeypatch.setattr(g.station(RadioStation), "needs_mast", lambda n=needs: n)
+        assert g.station(NavigationStation)._search_depth() == search
