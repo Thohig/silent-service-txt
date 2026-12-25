@@ -12,8 +12,10 @@ frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 
 
 ## Efter utläggning 10
 
-Inget är beställt än. Beslut som väntar på kaptenen: ska starpom hålla avstånd till eskorten när kaptenen är utloggad under ett anfall? Ska han
-ringa kaptenen innan han går upp för en rapport han inte får sända, och gå ned igen när frågan stått obesvarad i tio minuter?
+| Utläggning | Innehåll | Läge |
+|---|---|---|
+| 11 | starpom ringer före rapporten, går ned efter tio minuter och håller avstånd till eskorten; kalibreringen på sex jobb | godkänd |
+| 12 | de kända småfelen, SM1–SM3 (`docs/uppdrag/utl12-smafelen.md`) | beställd 2026-12-25, byggs efter 11 |
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
 
