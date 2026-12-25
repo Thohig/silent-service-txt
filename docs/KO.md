@@ -12,7 +12,8 @@ frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 
 
 ## Efter utläggning 10
 
-Inget är beställt än. Beslut som väntar på kaptenen: ska starpom hålla avstånd till eskorten när kaptenen är utloggad under ett anfall?
+Inget är beställt än. Beslut som väntar på kaptenen: ska starpom hålla avstånd till eskorten när kaptenen är utloggad under ett anfall? Ska han
+ringa kaptenen innan han går upp för en rapport han inte får sända, och gå ned igen när frågan stått obesvarad i tio minuter?
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
 
