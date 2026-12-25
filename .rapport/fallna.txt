@@ -1,0 +1,217 @@
+15 jobb klara, 3 fallna
+  success    plan
+  success    klient
+  failure    bilder
+  failure    e2e (webkit)
+  success    pytest (2)
+  success    pytest (3)
+  success    e2e (chromium 1/2)
+  success    pytest (6)
+  success    e2e (chromium 2/2)
+  success    e2e (firefox)
+  success    pytest (5)
+  success    pytest (1)
+  success    pytest (4)
+  success    sparprov / sparprov
+  failure    bevis
+
+== bilder: failure, 6 fallna tester
+  ✘   3 [chromium] › bilder/bilder.spec.ts:128:5 › kuba-kort, morka (11.4s)
+  ✘   4 [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka (14.7s)
+  ✘   5 [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa (14.6s)
+  [chromium] › bilder/bilder.spec.ts:128:5 › kuba-kort, morka ────────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka ──────────────────────────────────
+  [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa ──────────────────────────────────
+  -- slutet av loggen
+      attachment #1: konvoj-kort-morka-sonar (image/png) ─────────────────────────────────────────────
+      Expected: bilder/referens/linux/konvoj-kort-morka-sonar.png
+      Received: bilder-resultat/bilder-konvoj-kort-morka-chromium/konvoj-kort-morka-sonar-actual.png
+      Diff:     bilder-resultat/bilder-konvoj-kort-morka-chromium/konvoj-kort-morka-sonar-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/bilder-konvoj-kort-morka-chromium/error-context.md
+  
+    3) [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa ─────────────────────────────────
+  
+      Error: expect(page).toHaveScreenshot(expected) failed
+  
+        1405 pixels (ratio 0.01 of all image pixels) are different.
+  
+        Snapshot: konvoj-kort-ljusa-sonar.png
+  
+      Call log:
+        - Expect "soft toHaveScreenshot(konvoj-kort-ljusa-sonar.png)" with timeout 5000ms
+          - verifying given screenshot expectation
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - 1405 pixels (ratio 0.01 of all image pixels) are different.
+        - waiting 100ms before taking screenshot
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - captured a stable screenshot
+        - 1405 pixels (ratio 0.01 of all image pixels) are different.
+  
+  
+         at stilla.ts:45
+  
+        43 |   await page.evaluate(() => document.fonts.ready);
+        44 |   // alla bilder jämförs, också efter en som flyttat; DOLJ tar snabbtelefonens lampa i översikten ur bilden
+      > 45 |   await expect.soft(page).toHaveScreenshot(`${namn}.png`, { stylePath: DOLJ });
+           |                           ^
+        46 | }
+        47 |
+        48 | /** Stilla: spelet `s` sekunder framåt, och vänta tills sändningen kommit (klockan i `tid`). */
+          at bild (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/stilla.ts:45:27)
+          at vy (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/bilder.spec.ts:39:3)
+          at allaVyer (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/bilder.spec.ts:70:3)
+          at /home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/bilder.spec.ts:133:7
+  
+      attachment #1: konvoj-kort-ljusa-sonar (image/png) ─────────────────────────────────────────────
+      Expected: bilder/referens/linux/konvoj-kort-ljusa-sonar.png
+      Received: bilder-resultat/bilder-konvoj-kort-ljusa-chromium/konvoj-kort-ljusa-sonar-actual.png
+      Diff:     bilder-resultat/bilder-konvoj-kort-ljusa-chromium/konvoj-kort-ljusa-sonar-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/bilder-konvoj-kort-ljusa-chromium/error-context.md
+  
+    3 failed
+      [chromium] › bilder/bilder.spec.ts:128:5 › kuba-kort, morka ────────────────────────────────────
+      [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, morka ──────────────────────────────────
+      [chromium] › bilder/bilder.spec.ts:128:5 › konvoj-kort, ljusa ──────────────────────────────────
+    11 passed (47.1s)
+  ##[error]Process completed with exit code 1.
+
+== e2e (webkit): failure, 3 fallna tester
+  ✘   6 [telefon-webkit] › e2e/signaler.mobil.spec.ts:50:1 › havet väntar in en kapten: det står i alla flikar, och går bort (UT11) (6.6s)
+  ✘   7 [telefon-webkit] › e2e/signaler.mobil.spec.ts:50:1 › havet väntar in en kapten: det står i alla flikar, och går bort (UT11) (retry #1) (6.8s)
+  [telefon-webkit] › e2e/signaler.mobil.spec.ts:50:1 › havet väntar in en kapten: det står i alla flikar, och går bort (UT11)
+  -- slutet av loggen
+    ✓   5 [webkit] › e2e/engelska.spec.ts:23:3 › webbläsaren på nb-NO: menyn på sv, och raden Språk byter (1.4s)
+    ✓   6 [webkit] › e2e/engelska.spec.ts:23:3 › webbläsaren på da-DK: menyn på sv, och raden Språk byter (1.2s)
+    ✓   7 [webkit] › e2e/engelska.spec.ts:23:3 › webbläsaren på en-US: menyn på en, och raden Språk byter (1.0s)
+    ✓   8 [webkit] › e2e/engelska.spec.ts:23:3 › webbläsaren på de-DE: menyn på en, och raden Språk byter (1.3s)
+    ✓   9 [webkit] › e2e/engelska.spec.ts:39:1 › en långsam förbindelse: menyn kommer på engelska, och aldrig först på svenska (3.9s)
+    ✓   2 [webkit] › e2e/ensam.spec.ts:5:1 › ett uppdrag ur menyn går i workern till slutrapporten (16.2s)
+    ✓  10 [webkit] › e2e/engelska.spec.ts:48:1 › menyns sida om det servern sparar är på engelska (1.1s)
+    ✓  11 [webkit] › e2e/ensam.spec.ts:33:1 › inställningarna och handboken i menyn (1.3s)
+    ✓  12 [webkit] › e2e/engelska.spec.ts:60:3 › går ordboken inte att hämta (orden) är spelet på svenska, och menyn säger det på engelska (2.4s)
+    ✓  14 [webkit] › e2e/engelska.spec.ts:72:3 › ett enstaka fel (orden) märks inte: ordboken hämtas igen (1.2s)
+    ✓   1 [webkit] › e2e/avbrott.spec.ts:5:1 › förbindelsen dör tyst under en överfart: klienten går in igen av sig själv (20.8s)
+    ✓  15 [webkit] › e2e/engelska.spec.ts:60:3 › går ordboken inte att hämta (motorn) är spelet på svenska, och menyn säger det på engelska (3.3s)
+    ✓  16 [webkit] › e2e/avbrott.spec.ts:7:1 › världen började om under avbrottet: skärmen säger det, skriver ut den nya ordern och börjar loggen om (3.2s)
+    ✓  18 [webkit] › e2e/flytt.spec.ts:12:1 › startsidan är klienten (1.2s)
+    ✓  17 [webkit] › e2e/engelska.spec.ts:72:3 › ett enstaka fel (motorn) märks inte: ordboken hämtas igen (1.4s)
+    ✓  19 [webkit] › e2e/flytt.spec.ts:23:1 › flerspel/ skickar vidare till startsidan med frågan och # (5.8s)
+    ✓  21 [webkit] › e2e/flytt.spec.ts:37:1 › det sparade följer med från flerspel/ till startsidan (905ms)
+    ✓  22 [webkit] › e2e/flytt.spec.ts:59:3 › ett litet fönster på en dator › har datorns skärm, inte mobilvyn, med hela orderraden i fönstret (4.7s)
+    ✓  23 [webkit] › e2e/start.spec.ts:59:1 › menyns rubriker ryms i listan (1.1s)
+    ✓  20 [webkit] › e2e/engelska.spec.ts:83:1 › svarar ingen på hämtningen av ordboken kommer menyn ändå (13.3s)
+  hytten i workern: 646 spelsekunder på 11.2 s, 58×
+    ✓  24 [webkit] › e2e/start.spec.ts:72:1 › menyn på engelska: ingen rad klipps i kolumnen (1.4s)
+    ✓  13 [webkit] › e2e/ensam.spec.ts:46:1 › hytten i ett uppdrag: tiden i 60× tills telefonen ringer (22.1s)
+  webkit klienten utan workern: 0.87 MB (app.js, flerspel/index.html, fonts/k114-mono-bold.woff2, fonts/k114-mono-boldoblique.woff2, fonts/k114-mono-oblique.woff2, fonts/k114-mono.woff2, index.html, k114-180.png, k114-32.png, stil.css)
+    ✓  25 [webkit] › e2e/engelska.spec.ts:90:1 › språket byts mitt i spelet: samma båt, och rummet får veta det (1.9s)
+  webkit: menyn efter 0.6 s, första uppdragets order efter 8.0 s; hämtat: klienten 1.00 MB, pyodide 8.12 MB, sim 1.36 MB
+    ✓  28 [webkit] › e2e/engelska.spec.ts:106:3 › ingen text klipps på engelska där den svenska ryms, 1280×720 (7.4s)
+    ✓  26 [webkit] › e2e/start.spec.ts:89:1 › storleken och starttiden (8.8s)
+    ✓  30 [webkit] › e2e/start.spec.ts:122:1 › startsidan när servern ligger nere: menyn säger det, försöker igen och erbjuder inget ensamspel (1.8s)
+    ✓  31 [webkit] › e2e/start.spec.ts:142:3 › första gången › inledningen visas en gång, och igen ur menyn (1.6s)
+    ✓  29 [webkit] › e2e/engelska.spec.ts:106:3 › ingen text klipps på engelska där den svenska ryms, 1600×1000 (8.3s)
+    ✓  32 [webkit] › e2e/start.spec.ts:158:1 › det spelaren hade i den gamla webben (11.3s)
+    ✓  33 [webkit] › e2e/engelska.spec.ts:144:1 › besättningen talar engelska med en engelsk röst, från den riktiga servern (6.5s)
+  webkit arktis-kort: ordern efter 6.4 s, befälet efter 8.7 s, ja på ett förslag
+    ✓  35 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget arktis-kort i workern @uppdrag (40.8s)
+  webkit kuba-kort: ordern efter 7.0 s, befälet efter 9.5 s, inget förslag
+    ✓  34 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget kuba-kort i workern @uppdrag (41.6s)
+  webkit provtur: ordern efter 6.5 s, befälet efter 7.5 s, ja på ett förslag
+    ✓  37 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget provtur i workern @uppdrag (39.2s)
+  webkit clyde-in: ordern efter 7.6 s, befälet efter 13.1 s, ja på ett förslag
+    ✓  36 [webkit] › e2e/uppdrag.spec.ts:108:3 › uppdraget clyde-in i workern @uppdrag (44.9s)
+    ✓  27 [webkit] › e2e/uppdrag.spec.ts:69:1 › ett kort uppdrag till slutet: slutrapporten och Enter till menyn @uppdrag (6.2m)
+  
+    37 passed (7.1m)
+  ##[notice]  37 passed (7.1m)
+  
+  > k114-klient@0.1.0 e2e
+  > playwright test --project=telefon-webkit --project=telefon-webkit-liggande
+  
+  
+  Running 40 tests using 3 workers
+  
+    ✓   3 [telefon-webkit] › e2e/mobil.spec.ts:40:1 › det servern sparar: raden och sidan på telefonen (2.7s)
+    ✓   1 [telefon-webkit] › e2e/signaler.mobil.spec.ts:10:1 › signalerna i radiohytten (4.0s)
+    ✓   5 [telefon-webkit] › e2e/signaler.mobil.spec.ts:35:1 › signallampan på kontakten (2.5s)
+    ✘   6 [telefon-webkit] › e2e/signaler.mobil.spec.ts:50:1 › havet väntar in en kapten: det står i alla flikar, och går bort (UT11) (6.6s)
+    ✓   2 [telefon-webkit] › e2e/avbrott.mobil.spec.ts:5:1 › förbindelsen dör tyst under en överfart: klienten går in igen av sig själv (16.7s)
+    ✓   8 [telefon-webkit] › e2e/avbrott.mobil.spec.ts:7:1 › världen började om under avbrottet: skärmen säger det, skriver ut den nya ordern och börjar loggen om (3.3s)
+    ✘   7 [telefon-webkit] › e2e/signaler.mobil.spec.ts:50:1 › havet väntar in en kapten: det står i alla flikar, och går bort (UT11) (retry #1) (6.8s)
+  
+  ##[error]  1) [telefon-webkit] › e2e/signaler.mobil.spec.ts:50:1 › havet väntar in en kapten: det står i alla flikar, och går bort (UT11)
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+  SHA256 digest of downloaded artifact is 7ef73a331a38b5d3322acc6e6ab85c06b600c23eec1e49f86ecd1c7bec4639fc
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is fa7d5bf394502087ab5b267f4d9388872e9391848499966ec79d0cc2a8d15083
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 1d61b5b3ac8574b99a9f2cbc51f1c675679f15ac073b07e80b608c73bce64789
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is ef9f9b7b5d07bb0d1d5f65e17adbe6c6c003aa4cb9b6626e194a770b8973e8c1
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is b3a274ee729ea5be16a3a1dfd7c44d5d387cf74aea9b564656951ac2e6ab36cb
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 41d56ddf6ef124188192827ca0115eda627a1bdea35632165b0a28410a0235d0
+  Artifact download completed successfully.
+  Total of 10 artifact(s) downloaded
+  Download artifact has finished successfully
+  ##[group]Run python3 tests/urval.py bevis bevis
+  python3 tests/urval.py bevis bevis
+  shell: /usr/bin/bash -e {0}
+  env:
+    NEEDS: {
+    "plan": {
+      "result": "success",
+      "outputs": {
+        "jobb": "[\"klient\", \"sparprov\", \"bilder\"]",
+        "e2e": "[{\"webblasare\": \"chromium\", \"del\": 1}, {\"webblasare\": \"chromium\", \"del\": 2}, {\"webblasare\": \"firefox\", \"del\": 1}, {\"webblasare\": \"webkit\", \"del\": 1}]",
+        "delar": "[1, 2, 3, 4, 5, 6]"
+      }
+    },
+    "pytest": {
+      "result": "success",
+      "outputs": {}
+    },
+    "sparprov": {
+      "result": "success",
+      "outputs": {}
+    },
+    "klient": {
+      "result": "success",
+      "outputs": {}
+    },
+    "e2e": {
+      "result": "failure",
+      "outputs": {}
+    },
+    "bilder": {
+      "result": "failure",
+      "outputs": {}
+    }
+  }
+    ALLA: true
+  ##[endgroup]
+  pytest: 5744 gröna, 0 fallna, 3 överhoppade av pytest själv
+  delarna: 1136, 558, 440, 379, 708, 889 s, snitt 685, längsta +66 % (testsekunder 3400, 2149, 1685, 1365, 2663, 3403)
+  Hela sviten: inget hoppades över.
+  386 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 83, engelska 50, epoken 1, felplats 4, flera_batar 1, forbindelse 2, forkontroll 16, granser 2, hangt_hav 3, intradet 7, klientkontrakt 3, ko 19, last 2, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacering 2, omraden 
+    startade också av: tests/ci.py, tests/forkontroll.py, tests/ko.py, tests/valj.py
+  FEL: jobbet bilder: failure
+  FEL: jobbet e2e: failure
+  FEL: jobbet e2e-webkit-1 är inte klart
+  
+  ##[error]Process completed with exit code 1.
