@@ -1,0 +1,47 @@
+6 delar, 268–647 s var
+kuba         passiv {'patrol_end': 8}  median min {'patrol_end': 210}
+kuba         ja     {'patrol_end': 8}  median min {'patrol_end': 210}
+kuba-kort    passiv {'report_missed': 8}  median min {'report_missed': 35}
+kuba-kort    ja     {'patrol_end': 1, 'report_missed': 1, 'reported': 6}  median min {'patrol_end': 45, 'report_missed': 35, 'reported': 35}
+arktis       passiv {'lost': 8}  median min {'lost': 210}
+arktis       ja     {'lost': 1, 'patrol_end': 1, 'station_reached': 6}  median min {'lost': 232, 'patrol_end': 360, 'station_reached': 247}
+arktis-kort  passiv {'patrol_end': 8}  median min {'patrol_end': 55}
+arktis-kort  ja     {'patrol_end': 5, 'station_reached': 3}  median min {'patrol_end': 55, 'station_reached': 50}
+duell        passiv {'escaped': 2, 'lost': 6}  median min {'escaped': 126, 'lost': 30}
+duell        ja     {'escaped': 3, 'patrol_end': 5}  median min {'escaped': 83, 'patrol_end': 240}
+duell-kort   passiv {'lost': 6, 'patrol_end': 2}  median min {'lost': 12, 'patrol_end': 43}
+duell-kort   ja     {'lost': 3, 'patrol_end': 5}  median min {'lost': 30, 'patrol_end': 43}
+duell-torped passiv {'lost': 8}  median min {'lost': 8}
+duell-torped ja     {'escaped': 2, 'patrol_end': 6}  median min {'escaped': 16, 'patrol_end': 22}
+svansen-kort passiv {'lost': 5, 'patrol_end': 3}  median min {'lost': 29, 'patrol_end': 33}
+svansen-kort ja     {'patrol_end': 4, 'shaken': 4}  median min {'patrol_end': 33, 'shaken': 26}
+jagad        passiv {'lost': 8}  median min {'lost': 48}
+jagad        ja     {'escaped': 8}  median min {'escaped': 37}
+jagad-kort   passiv {'lost': 4, 'patrol_end': 4}  median min {'lost': 26, 'patrol_end': 30}
+jagad-kort   ja     {'escaped': 8}  median min {'escaped': 21}
+sundet       passiv {'patrol_end': 8}  median min {'patrol_end': 420}
+sundet       ja     {'patrol_end': 8}  median min {'patrol_end': 420}
+sundet-in    passiv {'patrol_end': 8}  median min {'patrol_end': 45}
+sundet-in    ja     {'patrol_end': 8}  median min {'patrol_end': 45}
+sundet-ut    passiv {'patrol_end': 8}  median min {'patrol_end': 34}
+sundet-ut    ja     {'patrol_end': 8}  median min {'patrol_end': 34}
+clyde        passiv {'grounded': 16}  median min {'grounded': 142}
+clyde        ja     {'clyde_done': 2, 'record_missed': 14}  median min {'clyde_done': 495, 'record_missed': 416}
+clyde-in     passiv {'patrol_end': 16}  median min {'patrol_end': 48}
+clyde-in     ja     {'patrol_end': 3, 'recorded': 13}  median min {'patrol_end': 48, 'recorded': 31}
+konvoj       passiv {'convoy_missed': 15, 'lost': 1}  median min {'convoy_missed': 99, 'lost': 199}
+konvoj       ja     {'convoy_missed': 16}  median min {'convoy_missed': 105}
+konvoj-kort  passiv {'patrol_end': 16}  median min {'patrol_end': 80}
+konvoj-kort  ja     {'convoy_missed': 2, 'patrol_end': 14}  median min {'convoy_missed': 74, 'patrol_end': 80}
+konvoj-mot   passiv {'convoy_attacked': 2, 'convoy_missed': 1, 'patrol_end': 5}  median min {'convoy_attacked': 24, 'convoy_missed': 32, 'patrol_end': 34}
+konvoj-mot   ja     {'convoy_attacked': 3, 'convoy_missed': 3, 'patrol_end': 2}  median min {'convoy_attacked': 28, 'convoy_missed': 25, 'patrol_end': 33}
+ovning       passiv {'grounded': 8}  median min {'grounded': 16}
+ovning       ja     {'training_done': 8}  median min {'training_done': 126}
+ovning-kort  passiv {'patrol_end': 8}  median min {'patrol_end': 64}
+ovning-kort  ja     {'training_done': 8}  median min {'training_done': 52}
+krig         passiv {'patrol_end': 8}  median min {'patrol_end': 840}
+krig         ja     {'patrol_done': 8}  median min {'patrol_done': 699}
+krig-kort    passiv {'lost': 1, 'patrol_end': 15}  median min {'lost': 146, 'patrol_end': 175}
+krig-kort    ja     {'patrol_done': 6, 'patrol_end': 10}  median min {'patrol_done': 148, 'patrol_end': 175}
+0 s
+som baslinjen
