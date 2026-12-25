@@ -227,6 +227,26 @@ describe("ljudbordet (SoundBoard)", () => {
     expect(roster()).toBe(1);
   });
 
+  it("inget kortvågsbrus medan Suliko går, inte heller när havet går fort och raden redan är nästa nyhet", async () => {
+    const { b, ctx } = await bord({ "meny/static": { slinga: true } });
+    const rad = (key: string, cues: unknown[]) => ({ _typ: "RoomsView", at: "radiohytt", captain_at: "radiohytt", glows: [], senses: [], cues,
+      call: null, lines: [{ _typ: "RoomLine", key, text: "Text.", tone: "" }] }) as unknown as RoomsView;
+    const nyhet = rad("radio.moscow", [{ _typ: "Cue", name: "kortvagsbrus", level: 0.4, t: null }]);
+    const brus = () => "rum:kortvagsbrus" in b.mixer.lagerNu;
+    b.lage(status(), [], undefined, nyhet);
+    await vanta();                                           // bruset hämtas
+    b.lage(status(), [], undefined, nyhet);
+    expect(brus()).toBe(true);
+    b.lage(status(), [], undefined, rad("radio.music", []));
+    expect([ctx.spelar(`radio/${ORD.ljud.moskva.musik}`).length, brus()]).toEqual([1, false]);
+    ctx.currentTime = 30;
+    b.lage(status(), [], undefined, nyhet);
+    expect(brus()).toBe(false);
+    ctx.currentTime = 64;                                    // klippet är slut
+    b.lage(status(), [], undefined, nyhet);
+    expect(brus()).toBe(true);
+  });
+
   it("musiken i radiohytten (SU1) tystnar vid larm och jakt", async () => {
     const hytten = { _typ: "RoomsView", at: "radiohytt", captain_at: "radiohytt", glows: [], senses: [], cues: [], call: null,
       lines: [{ _typ: "RoomLine", key: "radio.music", text: "Musik.", tone: "" }] } as unknown as RoomsView;
@@ -301,10 +321,14 @@ describe("menyns ljud (MenuSound)", () => {
     m.ruta(true, null, 0);
     m.ruta(true, null, 0);
     expect(ctx.spelar(fil)).toHaveLength(1);
-    expect(Object.keys(m.mixer.lagerNu).sort()).toEqual(["harbor", "static"]);
+    expect(Object.keys(m.mixer.lagerNu).sort()).toEqual(["harbor"]);          // och inget kortvågsbrus om den
     tider.at(-1)![0]();
     m.ruta(true, null, null);
     expect(Object.keys(m.mixer.lagerNu).sort()).toEqual(["harbor", "music", "teleprinter"]);
+    m.ruta(false, 1);                                        // nästa nyhet: bruset är tillbaka med rösten
+    expect(m.mixer.lagerNu["static"]).toBe("meny/static");
+    tider.at(-1)![0]();
+    m.ruta(true, null, null);
     m.mixer.pa = false;                                      // ljudet av: inget spelas
     m.ruta(true, null, 2);
     expect(ctx.spelar(fil)).toHaveLength(1);

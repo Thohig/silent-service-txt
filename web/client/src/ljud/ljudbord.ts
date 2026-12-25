@@ -126,7 +126,9 @@ export class Ljudbord {
     this.klocka(s);
     const mal: Record<string, Mal> = {};
     for (const [k, m] of Object.entries(bakgrund(s, sparen, plottetsFarter(oversikt)))) mal[k] = { ...m, ljud: `ombord/${m.ljud}` };
-    this.mixer.satt(this.rumsljuden.lager(mal, rum, s));
+    const lager = this.rumsljuden.lager(mal, rum, s);
+    if (this.radion.musikenGar(this.nu())) delete lager["rum:kortvagsbrus"];
+    this.mixer.satt(lager);
     if (this.pa) this.rumsljuden.slag(rum, takt ?? s.time_scale, t, this.nu());
     if (this.pa) this.radion.hogtalaren(rum, this.nu(), s.hunted);
   }

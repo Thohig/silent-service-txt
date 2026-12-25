@@ -112,6 +112,11 @@ export class Moskva {
     return this.band !== null && nu < this.slut;
   }
 
+  /** Går musiken ur högtalaren nu? Då är det inget brus om den, inte heller när havet går fort och raden redan är nästa nyhet. */
+  musikenGar(nu: number): boolean {
+    return this.musiken && this.band === null && nu < this.slut;
+  }
+
   /** Larm eller jakt, eller talet av: bandet stannar, och börjar inte av sig självt igen. */
   stoppaBandet(): void {
     if (this.band) this.tyst();
