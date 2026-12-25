@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING
 from .air import AirDef
 from .environment import TIDE_PERIOD_S, ArcticProfile, Clouds, Environment, TidalStream
 from .clyde import POLARIS_ROUTE
-from .entry import NORTHEAST, Entry
+from .entry import FIRM, NORTHEAST, Entry
 from .seabed import CLYDE_HOLY_LOCH, CLYDE_LIGHTS, CLYDE_SIZE_NM, Lighthouse
 from .traffic import Lane, TrafficDef
 from .weather import Showers, Weather
@@ -374,6 +374,12 @@ class AreaDef:
     # havet hör till världen på servern (7.8, V1): dagen då den börjar, samma för alla haven (`epok.WORLD_DAY`; klockan är
     # där världens, inte `start_clock`). Tomt: havet har ingen epok. Ett hav som pågår minns sin egen dag (`epok.Epoch.start`)
     epoch_start: str = ""
+
+    @property
+    def clear_firm(self) -> bool:
+        """Går `start_clear_nm` före avståndet till de andra båtarna (`entry.FIRM`)? Ur nyckeln, inte ett fält: ett hav som sparats
+        före regeln har den också."""
+        return self.key in FIRM
 
     def crisis_t(self, c: Crisis) -> int:
         """Simtiden för en händelse i krisens kalender (0 = när området börjar)."""

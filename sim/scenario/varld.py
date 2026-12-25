@@ -235,7 +235,7 @@ def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[Ow
     började ligger var kalendern lagt det), djupt vatten runt om, och långt från de andra båtarna."""
     st = own.state
     st.x, st.y, st.course = place(world, st.x, st.y, st.course, others, rng, entries_for(adef, leg), adef.apart_nm,
-                                  adef.start_clear_nm)
+                                  adef.start_clear_nm, firm=adef.clear_firm)
     st.ordered_course = st.course
 
 

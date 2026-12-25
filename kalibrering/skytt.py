@@ -238,7 +238,7 @@ TASKS = {"svansen": ("norska", "_tail_task", "krig"), "duell": ("norska", "_duel
 # Råd som krockar står par för par, i den ordning de kom, med fallen i `docs/TODO.md` (Provkörarens fynd): ett annat par är nytt
 KNOWN = (
     ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten några minuter efter jakten (`SIGN_REPORT_S`: lösningen åldras)"),
-    ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "ingen prövad plats uppfyller båda kraven (`entry.place` tar den närmaste)"),
+    ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "inom kravet vid inträdet (Clyde: 5 nm, `entry.FIRM`), eller på väg förbi strax efter"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
 )
 _TYPE = re.compile(r"\b(?:nav|sonar|plot|off|radio|eng|torp|dc|trim|passage)\.[a-z_.]+")

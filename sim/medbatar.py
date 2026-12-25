@@ -88,7 +88,7 @@ def draws_hunters(theatre: WorldTheatre, world: World, boat_id: str, x: float, y
     return theatre.adef.apart_nm >= NEAR_NM and all(distance(x, y, b.state.x, b.state.y) >= NEAR_NM for b in players(world))
 
 
-def beside(world: World, got: tuple[float, float, float], rest: tuple) -> tuple[float, float, float]:
+def beside(world: World, got: tuple[float, float, float], rest: tuple, firm: bool = False) -> tuple[float, float, float]:
     """Var en medbåt går in: bland några platser som `entry.place` godtar, den närmast en spelares båt."""
     from .entry import place
     crowd = [b.state for b in players(world)]
@@ -96,7 +96,7 @@ def beside(world: World, got: tuple[float, float, float], rest: tuple) -> tuple[
 
     def near(p: tuple[float, float, float]) -> float:
         return min((distance(p[0], p[1], s.x, s.y) for s in crowd), default=0.0)
-    more = [place(world, s.x, s.y, 0.0, *rest) for s in crowd[:1] for _ in range(ENTRIES)]     # platsen är tagen: en annan dras
+    more = [place(world, s.x, s.y, 0.0, *rest, firm=firm) for s in crowd[:1] for _ in range(ENTRIES)]     # platsen är tagen: en annan dras
     return min((p for p in (got, *more) if near(p) >= 1.2 * apart), key=near, default=got)
 
 

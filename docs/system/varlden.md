@@ -56,6 +56,7 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   (`Room.move_rule`, `staff_question`, `move_out`). Den utpekade får aldrig veta om omröstningen.
 - **Inträdet** (7.9, `sim/entry.py`): var en båt börjar i ett område (`AreaDef.entries`, `apart_nm`, `start_clear_nm`; `Leg.entries`
   på en överfart). Väljs när havet skapas och igen när båten går in (`Sea.wake(fresh=True)`, `WorldTheatre.entry_place`).
+  I Clyde (`entry.FIRM`) går `start_clear_nm` före avståndet till de andra båtarna, och en patrullbåt som ingen kan märka eller har i uppdrag får gå hem (`undan.make_way`).
 
 ## Uppdragen och båtarna i dem
 - **Uppläggen** (9.1, `sim/scenario/varldsupplagg.py`): ett scenarios styrkor runt en båt i världen, med scenariernas byggare

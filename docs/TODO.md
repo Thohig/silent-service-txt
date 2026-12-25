@@ -88,8 +88,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   - Fler frön (21–28, alla fyra haven, 384 spel): 71 larm före rättelserna och 56 efter, mest i isen, och de flesta fanns redan före. Flytkabelns 40 m och en halv till två minuter
     senare vägen ned till 60 m för nästa post eller råk (nord3 fred och kris ja 28, sänder 25, slump 27; `nav.vak.search` är rättad, inte `task_dive` och `lead`). Kölarna tar oss
     ned och radion upp igen, och båten ligger sedan stilla (nord3 ja 22). Clyde: `radio.prewarn_vlf` och fyra minuter senare tillbaka till väntläget (stavfel 28).
-  - Inträdet: bara Clyde i krig, i ett hav som gått några timmar med flera båtar (12 av 180 inträden under 6 nm, närmast 3,5). Kravet där är 5 nm
-    (`start_clear_nm`), oraklets gräns 6. Större avstånd ändrar svårigheten: kaptenens beslut (2026-12-25).
 - **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): oraklet räknar starpoms "Verkställ" till fyra olika förslag på 40 s som en upprepning (`upprepar`, boten stavfel).
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
