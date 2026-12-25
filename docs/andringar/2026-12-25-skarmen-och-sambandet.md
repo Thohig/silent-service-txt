@@ -1,6 +1,7 @@
 ## 2026-12-25 – Småfelen på skärmen och i sambandet (utläggning 12, SM1, SM2 och SM5 punkt 1)
 
-- **Lutningen** ryms i instrumentbandet från 1440 punkter och uppåt, på båda språken ("13,2° akterlig", "13.2° stern down").
+- **Lutningen** ryms i instrumentbandet från 1440 punkter och uppåt, på båda språken ("13,2° akterlig", "13.2° stern down"). Telegrafens
+  "smygmotor" får också plats, med hela namnet.
 - **Namnen i sjökortets kant** hålls inom kortet och skrivs aldrig över skalstrecket, rosen eller rutnätets tal. Två namn i samma hörn får båda plats.
 - **"Kaptenen borta, vi väntar"** står på platsraden medan havet väntar in den som nyss försvann. Sedan står det starpom, som förut.
 - **Telegrammen efter en omladdad sida:** de 60 senaste mottagna kommer tillbaka i loggen (staben, Radio Moskva, Washington), på spelarens språk. Aldrig

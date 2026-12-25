@@ -164,7 +164,7 @@ test("klassningen ligger aldrig på vattenfallets spår, också i ett lågt fön
 
 test("instrumentbandets avläsningar ryms i breda fönster, på båda språken", async ({ page }) => {
   let ned = false;
-  await fejkvarld(page, (v) => Object.assign(v["status"].f, { captain_at: "central", pitch: ned ? 13.2 : -13.2, depth: 100, ordered_depth: 200,
+  await fejkvarld(page, (v) => Object.assign(v["status"].f, { captain_at: "central", pitch: ned ? 13.2 : -13.2, depth: 100, ordered_depth: 200, propulsion: "electric",
     changing: { __t: ["course", "depth", "speed"] }, plane_load: 0.35 }), false);
   for (const sprak of ["sv", "en"]) for (const width of [1440, 1600, 1920]) for (ned of [false, true]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -172,6 +172,8 @@ test("instrumentbandets avläsningar ryms i breda fönster, på båda språken",
     const a = page.locator(".instrumentband.stor .bandmatare .avlasning");
     await expect(a).toHaveCount(11);
     await expect(a.nth(6)).toContainText(sprak === "sv" ? (ned ? "13,2° förlig" : "13,2° akterlig") : ned ? "13.2° bow down" : "13.2° stern down");
-    expect(await a.evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), `${sprak} ${width}`).toEqual([]);
+    // telegrafens namn kortas med … i sin egen ruta, så att avläsningen aldrig blir för bred: namnen prövas också
+    expect(await a.evaluateAll((l) => l.filter((e) => [e, e.querySelector(".namn")!].some((x) => x.scrollWidth > x.clientWidth + 1 && x.clientWidth > 0))
+      .map((e) => e.textContent)), `${sprak} ${width}`).toEqual([]);
   }
 });
