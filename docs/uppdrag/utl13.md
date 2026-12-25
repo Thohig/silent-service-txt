@@ -106,5 +106,5 @@ Bygg 1 när UT7 och UT9 är hopslagna, 2–4 när UT8 del 1 och 3 är klara (sam
 ## MU. Musiken (kaptenen: ja, 2026-12-25; flyttad hit från utläggning 14)
 1. **Suliko (SU1)** på Radio Moskva, i startmenyn och radiohytten: spelets egen instrumentala version, långsam (70 slag i minuten), i D-dur, utan brus, med ordlös manskör. Aldrig under
    jakt, larm, krig eller Kennedys tal. Ingen annans inspelning eller arrangemang.
-2. **Körstycket i startmenyn (MM1):** ett eget, större stycke i stället för dagens musik, som inte liknar någon känd melodi. Dagens musik är kvar om kaptenen säger nej.
-**Kaptenen lyssnar på och godkänner båda klippen** före utläggningen. Är ett klipp inte godkänt i tid går utläggning 13 utan det.
+2. ~~Körstycket i startmenyn (MM1)~~: byggt och avböjt av kaptenen efter lyssning 2026-12-25; dagens menymusik är kvar.
+**Kaptenen lyssnar på och godkänner klippet** före utläggningen. Är det inte godkänt i tid går utläggning 13 utan det.
