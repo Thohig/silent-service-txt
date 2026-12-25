@@ -1172,6 +1172,31 @@ reglerna ställdes in (2026-12-24, åtta frön per ruta: små skillnader säger 
 - **Konvojen** är svår för botarna, också ensamma. Spanaren rapporterade den i 3 av 8 (två spelare) och 2 av 8 (medbåt), men skottet kom en gång.
 - Inga förluster i de gemensamma uppdragen. Kaptener som väntar in varandra kan göra det bättre än botarna, som inte känner till varandra; det är inte mätt.
 
+### Två som valt att segla ihop (BK2, 2026-12-25)
+
+`segla_tillsammans.py`, frön 101–108, fyra timmar från att de parades ihop, åtta spel per ruta (små skillnader säger inget). Båt 1 har varit ute i 20 min, båt 2
+går in 8–15 sjömil bort med en ny kapten som får rundturen. Ensamma: samma båtar på samma platser utan paret, och tiden är tills båda har en order.
+
+| | ordern till båda, median (längst) | inom 30 min | gemensamma: lösta, missade | egna uppdrag lösta/missade, par ⇒ ensamma | förlorade båtar, par ⇒ ensamma |
+|---|---|---|---|---|---|
+| Karibien, fred | 15 (19) min | 8 av 8 | 5, 2 | 14/3 ⇒ 10/9 | 0 ⇒ 0 |
+| Karibien, krig | 15 (25) | 8 | 2, 0 | 9/1 ⇒ 4/8 | 0 ⇒ 0 |
+| Clyde, fred | 18 (32) | 7 | 8, 0 | 23/0 ⇒ 13/1 | 0 ⇒ 0 |
+| Clyde, krig | 22 (33) | 7 | 11, 0 | 26/0 ⇒ 20/2 | 3 ⇒ 2 |
+| nord3, fred | 15 (23) | 8 | 12, 0 | 27/0 ⇒ 26/0 | 0 ⇒ 0 |
+| nord3, krig | 15 (23) | 8 | 11, 0 | 26/0 ⇒ 27/0 | 0 ⇒ 0 |
+| Norska havet, fred | 15 (15) | 8 | 6, 3 | 17/3 ⇒ 2/14 | 0 ⇒ 0 |
+| Norska havet, krig | 15 (22) | 8 | 5, 1 | 15/2 ⇒ 2/16 | 0 ⇒ 0 |
+
+- **Ordern** hann fram inom 30 min i 62 av 64 spel. De två andra (32 och 33 min) är samma frö i Clyde: värden väntade på en Polarisbåt som skulle förbi inom en halvtimme.
+- **Vakten** löstes alla 60 gånger den avslutades. Avledningen missades alla 5 gånger och konvojen den enda, som väntat av ja-boten (ovan). De egna uppdragen räknar också var och
+  ens del av vakten, som är lättare än spaningen: jämförelsen säger att paret får något de klarar, inte att de seglar bättre.
+- I 20 av 64 spel var den första vakten inte avslutad efter fyra timmar. I de två som lästes, båda i Karibien i krig, jagades den ena bort från sin post i ett par timmar.
+- **Förlusterna:** 3 på 533 båttimmar mot 2, alla i Clyde i krig. Åtta spel räcker inte för att säga att de skiljer sig.
+- **Konvojen** (verktygsboten, `ny=0`, krig, Karibien och Norska havet): 8 avslutade, ingen löst. Ordern kom efter 2 min i 14 av 16; i två efter knappt tre timmar,
+  när värden först skulle göra klart sin egen uppgift.
+- **Kris med en tredje båt** (två timmar, fyra frön per hav): ordern inom 30 min i 15 av 16 (längst 31), 4 vakter lösta, 0 missade, inga förluster.
+
 `tillsammans.py`, två och tre ja-botar i samma hav, 4 h, frön 101–106, före (2b14a90) ⇒ efter:
 
 | | förluster | råd per timme | jagade |

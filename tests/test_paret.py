@@ -2,8 +2,8 @@
 import json
 
 import pytest
-from test_samarbete import _on, _pair_sea, _report, _run
-from test_uppdrag import W, _sea, _telegrams
+from test_samarbete import _on, _pair_sea, _run
+from test_uppdrag import W, _sea
 
 from sim import medbatar, samarbete
 from sim.campaign import FriendlyBoat
@@ -13,7 +13,7 @@ from sim.forsta import FIRST
 from sim.game import Game
 from sim.geo import distance
 from sim.ownship import boat_name
-from sim.paret import (ASKED, AWAY, BROKEN_UP, FILL_S, LEAVING, LOST, NO, NOT_IN, OVER, READY_S, SAME, SENT_OFF, STAFFED, TAKEN, TASKED, WAITING,
+from sim.paret import (ASKED, AWAY, BROKEN_UP, FILL_S, LEAVING, LOST, NO, NOT_IN, OVER, REPORT_KEPT_S, SAME, SENT_OFF, STAFFED, TAKEN, TASKED, WAITING,
                        CompanyWord)
 from sim.samarbete import ANSWER_S, AWAY_S, CONVOY, DECOY, DIVERT, GUARD, SPOT, CoopAsk
 from sim.stations.harbor_officer import HarborOfficer
@@ -232,6 +232,17 @@ def test_an_attack_is_finished_first():
     th._resolve_for(w, th.assignment(games[0].boat), "missad")
     _run(games[:2], 25)
     assert th.companies[0].state == TASKED
+
+
+def test_following_a_reported_target_holds_the_pair_for_an_hour_at_most():
+    """Uppgiften löper i tre timmar, och så länge fick en inbjuden kamrat vänta."""
+    sea, games, th = _pair_sea()
+    w, a = sea.world, th.assignment(games[0].boat)
+    t = _busy(sea, th, games[0], FOLLOW)
+    t.origin = (1, w.time, "S-1", 0.0, 0.0, 0.0, 0.0)
+    assert not th._company_ready(w, games[0].boat.id)
+    a.told_t -= REPORT_KEPT_S
+    assert th._company_ready(w, games[0].boat.id)
 
 
 def test_a_photo_already_taken_is_reported_first():

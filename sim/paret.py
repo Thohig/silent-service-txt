@@ -47,9 +47,10 @@ SAME, NOT_IN, STAFFED, TAKEN, LEAVING = "samma båt", "inte inne", "medbåt", "r
 REFUSALS = (SAME, NOT_IN, STAFFED, TAKEN, LEAVING)
 # varför ett par tog slut
 NO, BROKEN_UP, AWAY, LOST, SENT_OFF = "nej", "brutet", "borta", "förlorad", "annan order"
-# det som görs klart före det gemensamma (utöver mål ur en rapport): anfallet, jakten, ubåtsduellerna och det första uppdraget
+# det som görs klart före det gemensamma: anfallet, jakten, ubåtsduellerna och det första uppdraget
 KEPT = ("anfall", "jagad", TAIL, DUEL, EXERCISE, FIRST)
 RECORD_SOON_S = 30 * 60         # … och inspelningen, när Polarisbåten går förbi så snart (annars väntade kamraten i upp till tre timmar)
+REPORT_KEPT_S = 60 * 60         # … och målet ur en rapport så länge: staben vill höra om det igen efter en halvtimme, men uppgiften löper i tre
 READY_S = 27 * 60               # så länge väntar den andra utan uppdrag på en ny kamrat: `passage.SHOWN_S`, `ORDERS_S` och lite till
 # posten så långt från båten som ska dit, i den ordningen: längre bort än de 3,5 sjömil där radion räknar båten som framme (annars räcker det ofta att
 # rapportera det som redan hörs), sedan som i de gemensamma uppdragen, och för två som är långt isär längre bort
@@ -157,7 +158,7 @@ class CompanyMixin:
         t = a.task
         if t is None or a.told_t is None:
             return True
-        if t.kind in KEPT or t.origin is not None:
+        if t.kind in KEPT or t.origin is not None and world.time - a.told_t < REPORT_KEPT_S:
             return False
         if t.kind == "inspelning":
             from .uppdrag import RECORD_AFTER_S
