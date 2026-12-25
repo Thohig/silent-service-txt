@@ -61,7 +61,7 @@ ORD: dict[str, str] = {
     "FULL STRIDSBEREDSKAP": "FULL COMBAT READINESS", "OPERATIONSPLAN 2 TRÄDER I KRAFT": "OPERATION PLAN 2 NOW IN FORCE",
     "BEKRÄFTA MOTTAGANDET": "ACKNOWLEDGE RECEIPT",
     # Radio Moskva i menyn
-    "… brus, visslingar …": "… static, whistles …", "Här är Moskva": "This is Moscow",
+    "… brus, visslingar …": "… static, whistles …", "Här är Moskva": "This is Moscow", "Musik: Suliko": "Music: Suliko",
     "Ett meddelande från TASS: USA:s regering har utlyst sjöblockad mot Kuba":
         "A statement from TASS: the government of the USA has declared a naval blockade of Cuba",
     "Sovjetregeringen förklarar: blockaden är sjöröveri": "The Soviet government declares: the blockade is piracy",

@@ -1,14 +1,17 @@
 // Radio Moskva ombord (radiohytten, sim/broadcasts.py): sändningarna som är inspelade spelas upp ur högtalaren när kaptenen
 // sitter i radiohytten, och när radiomannen fått in dem (`radio moskva`, radio.moscow). En sändning utan inspelning är text
 // och tal som förut. Också bandet med Kennedys tal (KT1, `data.clip`): hans egen röst, en gång när radiomannen lägger på det, i
-// verklig tid hur fort havet än går. Det tystnar vid larm och jakt. Inspelningarna görs på en Mac (web/spela_in_radio.py); ord.json säger vilka som finns.
+// verklig tid hur fort havet än går. Det tystnar vid larm och jakt. Mellan nyheterna spelar Moskva musik i högtalaren (SU1, raden
+// radio.music, web/suliko.py): den tystnar också vid larm och jakt, och för Kennedy och telegrafisten. Inspelningarna görs på en Mac (web/spela_in_radio.py); ord.json säger vilka som finns.
 import type { Report, RoomsView } from "../kontrakt";
 import ORD from "../ord.json";
 import type { Mixer } from "./mixer";
 
 /** Märket på rösten: den räknas inte mot mixerns tak, så den tränger aldrig undan ett larm. */
 export const MOSKVA = "moskva";
-const M = ORD.ljud.moskva as { rad: string[]; inslag: [string, string][] };
+const M = ORD.ljud.moskva as { rad: string[]; inslag: [string, string][]; musik: string };
+/** Musiken bland inslagen: ingen nyhet har den texten. */
+const MUSIK = "♪";
 const STYRKA = 0.5, BANDET = 0.7;
 /** Så länge efter rapporten (s) får bandet börja, om det inte var hämtat än. */
 const HAMTA_S = 20;
@@ -24,30 +27,33 @@ export class Moskva {
   private hort: string | null = null;
   private slut = -Infinity;
   private urHogtalaren = false;
+  /** Det som senast började ur högtalaren var musiken. */
+  private musiken = false;
   /** Bandet som går, eller som hämtas: filen och när det begärdes. */
   private band: { fil: string; t: number } | null = null;
   private filer: Map<string, string>;
 
   /** inslag: den svenska texten och filen i radio/. */
   constructor(private mixer: Mixer, private styrka: number, inslag: readonly [string, string][] = M.inslag) {
-    this.filer = new Map(inslag);
+    this.filer = new Map([...inslag, [MUSIK, M.musik]]);
   }
 
   /** Rummets läge: inslaget i högtalaren, om det är inspelat. */
   hogtalaren(v: RoomsView | undefined, nu: number): void {
     if (this.band && nu >= this.slut) this.spelaBandet(nu);
     if (this.band) return;
-    const rad = v?.at === "radiohytt" ? v.lines.find((l) => l.key === "radio.moscow") : undefined;
+    const rad = v?.at === "radiohytt" ? v.lines.find((l) => l.key === "radio.moscow" || l.key === "radio.music") : undefined;
     if (!rad) {
       if (this.urHogtalaren && nu < this.slut) this.tyst();       // han gick, eller radiomannen tog mottagaren
       this.hort = null;
       return;
     }
-    const text = rad.text.slice(M.rad[0]!.length, rad.text.length - M.rad[1]!.length);
+    const text = rad.key === "radio.music" ? MUSIK : rad.text.slice(M.rad[0]!.length, rad.text.length - M.rad[1]!.length);
     if (text === this.hort || nu < this.slut) return;
     if (this.spela(text, nu)) {
       this.hort = text;
       this.urHogtalaren = true;
+      this.musiken = text === MUSIK;
     }
   }
 
@@ -93,6 +99,11 @@ export class Moskva {
     if (this.band) this.tyst();
   }
 
+  /** Larm, jakt eller ljudet av: musiken tystnar, och börjar inte om i samma inslag. */
+  stoppaMusiken(nu: number): void {
+    if (this.musiken && !this.band && nu < this.slut) this.tyst();
+  }
+
   /** Bandet börjar om det är hämtat och inte har gått; är det slut, eller dröjde hämtningen, är det av. */
   private spelaBandet(nu: number): void {
     const b = this.band!;
@@ -108,6 +119,7 @@ export class Moskva {
 
   private tyst(): void {
     this.band = null;
+    this.musiken = false;
     this.mixer.tysta(MOSKVA);
     this.slut = -Infinity;
   }

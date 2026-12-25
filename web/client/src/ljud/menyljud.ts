@@ -25,6 +25,9 @@ export class Menyljud {
   avfard = false;
   sander = false;                 // radion sänder
   private skrivs = false;
+  /** Suliko går i radion (SU1): menyns egen musik och fjärrskrivaren är tysta så länge. */
+  private musiken = false;
+  private musikNu: number | null = null;
   private radioNu: number | null = null;
   private av: unknown = null;
 
@@ -41,7 +44,7 @@ export class Menyljud {
   private mal(): void {
     const m: Record<string, Mal> = {};
     if (!this.avfard) {
-      m["music"] = slinga("music", VOLYM["music"]! * (this.sander ? M.under_radio : 1));
+      if (!this.musiken) m["music"] = slinga("music", VOLYM["music"]! * (this.sander ? M.under_radio : 1));
       m["harbor"] = slinga("harbor", VOLYM["harbor"]!);
       if (this.sander) m["static"] = slinga("static", VOLYM["static"]!);
     }
@@ -58,9 +61,10 @@ export class Menyljud {
   }
 
   /** En bildruta i menyn: remsan skriver, och en ny sändning börjar (radioVid ger dess nummer). */
-  ruta(skriver: boolean, radio: number | null): void {
+  ruta(skriver: boolean, radio: number | null, musik: number | null = null): void {
     if (this.avfard) return;
-    this.skriver(skriver && radio === null);
+    if (musik !== null && musik !== this.musikNu) this.spelaMusik(musik);
+    this.skriver(skriver && radio === null && !this.musiken);
     if (radio !== null && radio !== this.radioNu) this.sandning(radio);
     this.radioNu = radio;
   }
@@ -81,9 +85,25 @@ export class Menyljud {
     this.av = this.klocka.setTimeout(() => this.slutSandt(), (langd + M.efter_s) * 1000);
   }
 
+  /** Musiken mellan nyheterna. Klippet hämtas först nu; är det inte här än försöker nästa bildruta igen. */
+  private spelaMusik(nummer: number): void {
+    const { bank } = this.mixer;
+    if (this.sander || this.stangd || !this.mixer.pa || bank.ctx.state === "suspended") return;
+    const fil = `radio/${RADIO.musik.fil}`;
+    const langd = this.mixer.spela(fil, M.rost, null, "radio");
+    if (langd <= 0) {
+      void bank.ladda(fil);
+      return;
+    }
+    this.musikNu = nummer;
+    this.sander = this.musiken = true;
+    this.mal();
+    this.av = this.klocka.setTimeout(() => this.slutSandt(), (langd + M.efter_s) * 1000);
+  }
+
   private slutSandt(): void {
     this.av = null;
-    this.sander = false;
+    this.sander = this.musiken = false;
     if (!this.stangd) this.mal();
   }
 
@@ -91,7 +111,7 @@ export class Menyljud {
   avfarden(): number {
     if (this.avfard) return 0;
     this.avfard = true;
-    this.sander = false;
+    this.sander = this.musiken = false;
     if (this.av !== null) this.klocka.clearTimeout(this.av);
     this.mixer.tysta("radio");
     const langd = this.mixer.spela("meny/telegraph", M.telegraf);

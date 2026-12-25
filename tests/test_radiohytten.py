@@ -111,6 +111,47 @@ def test_moscow_is_heard_only_when_the_aerial_is_up():
     assert "radio.moscow" not in lines and "radio.deaf" in lines
 
 
+def _at(g, st, second):
+    """Så många sekunder in i inslaget (`MOSCOW_EVERY_S`)."""
+    g.world.time += -g.now % cabin.MOSCOW_EVERY_S + second
+
+
+def test_music_between_the_news():
+    """Suliko (SU1): i andra halvan av varje inslag. Nyheten räknas som förut, så inget i spelet rörs."""
+    from sim.en import saknas
+    g, st = _game()
+    _at(g, st, 0)
+    news = cabin._on_air(st)
+    assert "radio.moscow" in _view(g)[0] and "radio.music" not in _view(g)[0]
+    _at(g, st, cabin.MUSIC_FROM_S)
+    lines, cues = _view(g)
+    assert "musik: Suliko" in lines["radio.music"] and "radio.moscow" not in lines and "kortvagsbrus" in cues
+    assert cabin.hears_moscow(st) and news.ru
+    assert not saknas(lines["radio.music"])
+    _open(g, st)                                        # sambandet går före
+    assert "radio.music" not in _view(g)[0]
+
+
+@pytest.mark.parametrize("why", ["hunted", "torpedo_alarm", "at_war", "deep", "speech", "last_days"])
+def test_no_music_when_it_is_serious(monkeypatch, why):
+    from sim.broadcasts import broadcasts_for
+    g, st = _game()
+    _at(g, st, cabin.MUSIC_FROM_S)
+    assert "radio.music" in _view(g)[0]
+    k = g.knowledge
+    if why in ("hunted", "torpedo_alarm"):
+        monkeypatch.setattr(type(k), why, lambda self, now: True)
+    elif why == "at_war":
+        monkeypatch.setattr(type(k), "at_war", lambda self: (True, None))
+    elif why == "speech":
+        monkeypatch.setattr(type(st), "_speech_waits", lambda self: True)
+    elif why == "deep":
+        g.boat.state.depth = 80.0
+    else:
+        monkeypatch.setattr(cabin, "_on_air", lambda st: broadcasts_for(27)[0])
+    assert "radio.music" not in _view(g)[0]
+
+
 def test_moscow_silent_is_nobody_speaking():
     g, _ = _game(key="konvoj")                          # den 28 oktober: bara bärvåg
     lines, _ = _view(g)
@@ -229,12 +270,12 @@ def test_the_client_knows_which_broadcasts_are_recorded(monkeypatch, tmp_path):
     from web import exportera, ljud
     from web.spela_in_radio import write_wav
     monkeypatch.setattr(menu_audio, "RECORDINGS", tmp_path)
-    assert exportera.sound()["moskva"]["inslag"] == [] and set(ljud.radio()) == {"kennedy"}      # hans egen röst, ingen talsyntes
+    assert exportera.sound()["moskva"]["inslag"] == [] and set(ljud.radio()) == {"kennedy", "suliko"}      # hans egen röst, ingen talsyntes
     b = next(b for b in BROADCASTS if b.ru)
     path = menu_audio.recording_path(b.ru)
     write_wav(path, np.sin(np.arange(11025) / 5) * 0.5, menu_audio.RECORDING_RATE)
     m = exportera.sound()["moskva"]
-    assert m["inslag"] == [[b.sv, path.stem]] and list(ljud.radio()) == [path.stem, "kennedy"]
+    assert m["inslag"] == [[b.sv, path.stem]] and list(ljud.radio()) == [path.stem, "kennedy", "suliko"]
     before, after = m["rad"]
     assert rooms.text("radio.moscow", {"text": b.sv}) == before + b.sv + after      # klienten finner texten i raden
 

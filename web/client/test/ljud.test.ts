@@ -2,7 +2,7 @@
 // mot en låtsas-AudioContext.
 import { describe, expect, it } from "vitest";
 import FIX from "./fixturer/ljudmal.json";
-import type { HeardContact, Report, StatusSnapshot } from "../src/kontrakt";
+import type { HeardContact, Report, RoomsView, StatusSnapshot } from "../src/kontrakt";
 import { bakgrund, kontaktljud } from "../src/ljud/mal";
 import { franCentralen, glas, larmFor, Ljudbord, talEffekt, volymAv } from "../src/ljud/ljudbord";
 import ORD from "../src/ord.json";
@@ -108,7 +108,7 @@ describe("ljudbordet (SoundBoard)", () => {
   const ALLT = {
     "larm/general": { langd: 4 }, "larm/attention": { langd: 1 }, "larm/suggest": { langd: 0.5 },
     "larm/bells3": { langd: 2 }, "hydrofon/ping": {}, "hydrofon/nuclear": {}, "hydrofon/explosion": {},
-    "hydrofon/own_ping": {}, "radio/kennedy": { langd: 60 }, "ombord/reactor": { slinga: true }, "larm/phone": { langd: 2 }, "larm/knock": { langd: 1 },
+    "hydrofon/own_ping": {}, "radio/kennedy": { langd: 60 }, "radio/suliko": { langd: 63 }, "ombord/reactor": { slinga: true }, "larm/phone": { langd: 2 }, "larm/knock": { langd: 1 },
   };
   async function bord() {
     const f = fejkljud(ALLT);
@@ -205,6 +205,24 @@ describe("ljudbordet (SoundBoard)", () => {
     b.lage(status({ over: true }));
     expect(b.mixer.lagerNu).toEqual({});
   });
+
+  it("musiken i radiohytten (SU1) tystnar vid larm och jakt", async () => {
+    const hytten = { _typ: "RoomsView", at: "radiohytt", captain_at: "radiohytt", glows: [], senses: [], cues: [], call: null,
+      lines: [{ _typ: "RoomLine", key: "radio.music", text: "Musik.", tone: "" }] } as unknown as RoomsView;
+    for (const stanna of ["larm", "jakt"]) {
+      const { b, ctx } = await bord();
+      const gar = () => ctx.spelar(`radio/${ORD.ljud.moskva.musik}`).length;
+      b.lage(status(), [], undefined, hytten);
+      await vanta();
+      b.lage(status(), [], undefined, hytten);
+      expect(gar(), stanna).toBe(1);
+      if (stanna === "larm") b.rapport(rapport({ alarm: true, role: "sonar" }));
+      else b.lage(status({ hunted: true }), [], undefined, hytten);
+      expect(gar(), stanna).toBe(0);
+      b.lage(status(), [], undefined, hytten);
+      expect(gar(), stanna).toBe(0);
+    }
+  });
 });
 
 describe("menyns ljud (MenuSound)", () => {
@@ -212,6 +230,7 @@ describe("menyns ljud (MenuSound)", () => {
     "meny/music": { slinga: true }, "meny/harbor": { slinga: true }, "meny/teleprinter": { slinga: true },
     "meny/static": { slinga: true }, "meny/telegraph": { langd: 2.2 }, "meny/tuning": { langd: 2.5 },
     ...Object.fromEntries((ORD.meny.radio.inspelningar.filter((x) => x) as string[]).map((x) => [`radio/${x}`, { langd: 6 }])),
+    [`radio/${ORD.meny.radio.musik.fil}`]: { langd: 63 },
   };
   async function meny() {
     const f = fejkljud(MENY);
@@ -250,6 +269,24 @@ describe("menyns ljud (MenuSound)", () => {
     tider[0]![0]();
     expect(m.sander).toBe(false);
     expect(m.mixer.lagerNu["static"]).toBeUndefined();
+  });
+
+  it("Suliko mellan nyheterna: hämtas då, menyns egen musik tiger, och allt kommer tillbaka", async () => {
+    const { m, ctx, tider } = await meny();
+    const fil = `radio/${ORD.meny.radio.musik.fil}`;
+    expect(m.mixer.bank.buffert(fil)).toBeFalsy();
+    m.ruta(false, null, 0);
+    await vanta();
+    m.ruta(true, null, 0);
+    m.ruta(true, null, 0);
+    expect(ctx.spelar(fil)).toHaveLength(1);
+    expect(Object.keys(m.mixer.lagerNu).sort()).toEqual(["harbor", "static"]);
+    tider.at(-1)![0]();
+    m.ruta(true, null, null);
+    expect(Object.keys(m.mixer.lagerNu).sort()).toEqual(["harbor", "music", "teleprinter"]);
+    m.mixer.pa = false;                                      // ljudet av: inget spelas
+    m.ruta(true, null, 2);
+    expect(ctx.spelar(fil)).toHaveLength(1);
   });
 
   it("avfärden: telegrafklockan, musiken tonar bort, fjärrskrivaren skriver ordern", async () => {
