@@ -23,6 +23,7 @@ import random
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from . import skiktet
 from .campaign import AIR_GAP_S, NOTICE_AT, STEP_S, Assignment, CrisisNews, WorldTheatre
 from .enemy import Datum, DestroyerAI
 from .entities import Vessel
@@ -376,8 +377,9 @@ class PassTheatre(WorldTheatre):
     def standing_orders(self, world: World, boat) -> list[RadioMessage]:
         return []
 
-    def urgent(self, world: World, boat) -> list[RadioMessage]:
-        """Det kaptenen måste få veta genast (kris, krig och överenskommelsen): på långvåg, utan mast."""
+    def urgent(self, world: World, boat, reach: bool = True) -> list[RadioMessage]:
+        """Det kaptenen måste få veta genast (kris, krig och överenskommelsen): på långvåg, utan mast. Här finns inga
+        sambandstider att vänta på, så det kommer hur djupt båten än går."""
         a = self.assignment(boat)
         a.queue = [i for i in a.queue if isinstance(i, CrisisNews) and i.kind in LAGEN]
         return self.deliver(world, boat) if a.queue else []
@@ -413,6 +415,7 @@ class PassTheatre(WorldTheatre):
             return
         if world.epoch is not None:
             world.epoch.step(world, self)
+            skiktet.step(world, self.adef.key)          # språngskiktet över dygnet (UT4)
         self._spawn_due(world)
         self._boat_torpedoes(world)
         self._staff(world)

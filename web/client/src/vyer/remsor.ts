@@ -148,11 +148,13 @@ export function slutrader(s: Sammanfattning): Rad[] {
     if (w["df"]) rader.push(["Sändningar pejlade av fienden", String(w["df"])]);
   }
   // världens epok (7.8): när krisen och kriget kom, och vilka båtar som utlöste dem i förtid
-  for (const e of (s["epoch"] as { phase: string; day: number; clock: string; boats: string[]; shots: number; sunk: number }[]
+  for (const e of (s["epoch"] as { phase: string; day: number; clock: string; boats: string[]; shots: number; sunk: number; why?: string }[]
     | null | undefined) ?? []) {
     const dag = e.day <= 31 ? `${e.day} oktober` : `${e.day - 31} november`;
     const vem = e.boats.length ? `, utlöst av ${e.boats.join(" och ")} (skarpa skott: ${e.shots}, sänkta fartyg: ${e.sunk})` : "";
-    rader.push([e.phase === "kris" ? "Krisen kom" : e.phase === "avtal" ? "Krisen löstes" : "Kriget kom", `den ${dag} kl ${e.clock}${vem}`]);
+    // `why`: kriget kom av en händelse som ingen spelare styrde (UT7); en äldre server skickar det inte
+    const varfor = e.why ? `: ${e.why} (spelets historia; i verkligheten löstes krisen den 28 oktober)` : "";
+    rader.push([e.phase === "kris" ? "Krisen kom" : e.phase === "avtal" ? "Krisen löstes" : "Kriget kom", `den ${dag} kl ${e.clock}${vem}${varfor}`]);
   }
   // båtarna som gick upp på jagarnas övningsladdningar (B1)
   for (const c of (s["calms"] as { day: number; clock: string; boat: string }[] | null | undefined) ?? []) {

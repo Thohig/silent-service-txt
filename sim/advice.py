@@ -25,7 +25,10 @@ Reglerna (`Game.advice_wait` prövar dem när förslaget görs, när det leverer
     (`about`) väntar inte på pingar, och kortast efter jakt, radar och flyg;
 (f) uppdragets pågående steg (`Step`, `stations/steps.py`) skyddar djupet, kursen och farten det behöver mot råden på nivå
     4–5, så länge det pågår och inte bara i tio minuter. Nivå 1–2 går före. Försiktighet utan fara är ingen fara då
-    (`Station.precaution`).
+    (`Station.precaution`);
+(g) i världen: två råd åt var sitt håll kommer inte tätt inpå varandra. Det senare väntar `APART_S`, vad kaptenen än svarar
+    på det första och också när båda är steg i samma plan, om inget viktigt hänt (`Game.lately`, `apart`). Det som bara gäller
+    medan öppningen är ovanför oss (`FLEETING`) väntar inte, och inte vägen bort från havets kant när en fara är nära (`EDGE`).
 
 Ett nej minns besättningen också (`Game.declined`, `DECLINED_S`): samma råd med samma order på nivå 3–5 väntar.
 
@@ -40,6 +43,7 @@ from typing import Any, Iterable
 
 DECLINED_S = 1800           # ett nej: samma råd med samma order på nivå 3–5 kommer inte igen inom så här lång tid
 HOLD_S = 600                # så länge står ett följt råd fast
+APART_S = 120               # … och så länge väntar ett råd åt ett annat håll än det besättningen nyss gett (g)
 DRIVEN_S = 3600             # nedjagade från masterna, eller jagade: så länge ska området ha varit tyst innan vi föreslår vägen upp
 DRIVEN_MAX_S = 10800        # … dubbelt så länge för varje gång till, högst så här länge
 DRIVEN_NEEDED_S = 1800      # det nödvändiga (rapporten ordern kräver), och båten som flyttat sig
@@ -54,6 +58,8 @@ DEADLINE_LEFT_S = 300       # en frist: skulle vänta till senare än så här l
 STEPS = {"depth": 30.0, "speed": 3.0, "course": 45.0}   # en mindre ändring än så vänder inget
 WAY_OFF_DEG = 60.0          # på väg till uppgiften: en kurs mer än så från vägen dit lämnar den
 ANY = "*"                   # `follows`: nästa steg i en plan kaptenen redan valt; väntar aldrig
+EDGE = "nav.suggest.area"   # bort från havets kant: med en fara nära väntar det inte på ett råd åt ett annat håll (g)
+FLEETING = ("nav.suggest.stop_here", "nav.suggest.station_stop")    # gäller bara medan öppningen är ovanför oss: en väntan är ett nej (g)
 GROUND = ("nav.suggest.shoal", "nav.suggest.land")     # `follows`: kursen är prövad mot kortet, grundet är rundat
 DRIVES = ("off.suggest.down", "off.suggest.shake", "bridge.suggest.dive")     # råden som driver ned oss från masterna
 TELLS_RISK = ("radio.suggest.air_clear",)       # säger redan själva när flyget hördes
@@ -135,6 +141,12 @@ class Concern:
     answers: tuple[str, ...] = ()
     eases: int = 0
     step: Step | None = None        # uppdragets pågående steg (nivå 3): det det behöver, inte en nyhet
+    waits: bool = False             # vi väntar bara på något (radion i råken): spärrar, men är ingen nyhet och häver inget nej
+
+    @property
+    def new(self) -> bool:
+        """Kan det vara ett skäl att ändra ett råd?"""
+        return self.step is None and not self.waits
 
     def news_t(self, f: Followed) -> int:
         """När det blev något nytt för det följda rådet `f`."""
@@ -162,7 +174,7 @@ class Followed:
 
 @dataclass(frozen=True)
 class Wait:
-    """Varför ett råd väntar: `rule` "danger" (a), "steady" eller "driven" (c), "step" (f), `why` faran, det följda rådets typ eller steget,
+    """Varför ett råd väntar: `rule` "danger" (a), "steady" eller "driven" (c), "step" (f), "apart" (g), `why` faran, det följda rådets typ eller steget,
     `until` när det senast släpper (None: när faran är över)."""
     rule: str
     why: str
@@ -231,7 +243,7 @@ def differs(axis: str, a: float | str, b: float | str) -> bool:
 def _news(c: Concern, level: Level) -> bool:
     """Är det som hänt ett skäl för ett råd på den här nivån? En fara för råden som räddar eller undkommer, stabens nya
     order för uppdraget (inte att ett steg i det börjat)."""
-    return c.step is None and (c.level <= level <= Level.ESCAPE or c.level == level == Level.MISSION)
+    return c.new and (c.level <= level <= Level.ESCAPE or c.level == level == Level.MISSION)
 
 
 def danger(level: Level, orders: Iterable[Any], ordered_depth: float, concerns: Iterable[Concern],
@@ -285,6 +297,22 @@ def steady(level: Level, orders: Iterable[Any], followed: Iterable[Followed], co
         if deadline is not None and f.t + HOLD_S > deadline - DEADLINE_LEFT_S:
             continue
         return Wait("steady", f.mark.split(":")[0], f.t + HOLD_S)
+    return None
+
+
+def apart(level: Level, orders: Iterable[Any], lately: Iterable[Followed], concerns: Iterable[Concern], now: int,
+          follows: str | tuple[str, ...] = "", deadline: int | None = None, mark: str = "", danger: bool = False) -> Wait | None:
+    """Regel (g). lately: råden som nyss gavs, besvarade eller inte; `mark`: rådets eget, som inte väntar på sig självt. danger: en verklig
+    fara pågår (`Game.danger_now`), och då väntar inte vägen bort från kanten (`EDGE`)."""
+    if not Level.MISSION <= level <= Level.ROUTINE or follows in (ANY, ASKED) or deadline is not None:
+        return None
+    concerns, kind = list(concerns), mark.split(":")[0]
+    if kind in FLEETING or danger and kind == EDGE:
+        return None
+    recent = [f for f in lately if now - f.t < APART_S and f.mark.split(":")[0] != kind]
+    for f in recent:
+        if (new := settings(orders).get(f.axis)) is not None and differs(f.axis, f.new, new) and reason(f, level, concerns) is None:
+            return Wait("apart", f.mark.split(":")[0], f.t + APART_S)
     return None
 
 

@@ -231,7 +231,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
     def _task_course_again(self) -> bool:
         """Kursen mot stabens nya uppgift fick vänta (jakten, fixen, eller ett råd vi nyss följt)."""
-        if self.game.knowledge.hunted(self.now) or self.fix_first() or self.ice_fix_first():
+        if self.game.knowledge.hunted(self.now) or self.fix_first() or self.ice_fix_first() or self._radio_stays():
             return False
         if self._task_name not in self.game.knowledge.waypoints or self.steer is not None:
             return True
@@ -277,7 +277,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         wp = self.game.knowledge.waypoints.get(name)
         if wp is None:
             return
-        if self.fix_first() or self.ice_fix_first():        # kursrådet trängde undan fixen, och båten låg kvar uppe utan den
+        if self.fix_first() or self.ice_fix_first() or self.in_world and "fix" in self.tasks or self._radio_stays():
+            # kursrådet trängde undan fixen, och båten låg kvar uppe utan den; eller radion väntar på sambandstiden i råken
             self._task_name = name
             self.later("_task_course_again", TASK_AGAIN_S)
             return
@@ -285,12 +286,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         r = distance(self.est_x, self.est_y, wx, wy)
         if self.ice_first():
             # i isen: först ned under kölarna, sedan kursen och farten (ur råken i 8 knop tog vi i isen varje gång)
-            if self.suggest(f"task_dive_{name}", "nav.suggest.task_dive",
+            if self.ship.ordered_depth >= SAFE_ICE_DEPTH:
+                self._task_dive, self.waits = name, None        # redan på väg ned: "djup 60" hade stannat oss på väg till radions 100
+            elif self.suggest(f"task_dive_{name}", "nav.suggest.task_dive",
                             {"name": name, "range": r, "course": bearing_to(self.est_x, self.est_y, wx, wy), "depth": SAFE_ICE_DEPTH},
                             order=f"djup {SAFE_ICE_DEPTH}", cooldown=cooldown, level=Level.MISSION, follows=("nav.", "radio.")):
                 self._task_dive = name
-            elif self.ship.ordered_depth >= SAFE_ICE_DEPTH:
-                self._task_dive = name          # redan på väg ned
             return
         order = f"kurs mot {name}"
         # en fast plats långt bort och inget hot i plottet: marschfart på turbinen (under
@@ -656,7 +657,9 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 limit = self.own.max_speed()
                 if v > limit:
                     self.say("nav.limit", {"what": "speed", "limit": limit})
-                    return
+                    if not self.in_world or self.game.captains_own() or limit < 1:
+                        return
+                    v = float(int(limit))       # besättningens eget råd med en skadad maskin: så fort vi kan, inte samma råd och nej igen
                 if v > 0:
                     self._lift()                # först när farten går: en nekad order lättar inte
                 s.max_speed = limit             # turbinen kan just ha kopplats in på samma rad

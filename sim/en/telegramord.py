@@ -23,6 +23,7 @@ anlänt  arriv|reach
 anmäl  report
 annan  another|other
 använd  use|using|employ
+atlanten  atlantic
 atomubåt  nuclear submarine|nuclear boat
 annat  another|other
 att  -
@@ -36,14 +37,20 @@ arbete  work
 avslutad  over|end|finish
 avslutat  over|end|finish
 beräknat  estimated|calculated
+beskjutit  exchanged fire|fire
 bli  be
 bra  good
 båda  both
+drabbat  clash
 främmande  foreign
+förhandlingarna  negotiation
 förra  last|previous
 försöker  try|attempt
 hur  how
 kvar  still|remain|left
+lastfartyg  freighter|cargo
+missa  miss
+några  hours|a few|some
 når  reach|get
 band  tape
 dämpar  eas
@@ -53,13 +60,18 @@ oron  tension
 radien  radius
 reda  find|out
 men  but
+samlar  mass|gather
+samman  clash|together
 skickar  send
+spänningen  tension
 stämmer  agree
 svar  answer|reply
 svaret  answer
 sjöss  sea
 skärper  rais
 sänt  sent|forward|transmit
+trögt  little progress|slow
+tätt  close
 vad  what
 räcker  enough
 söker  look|seek|search
@@ -639,6 +651,7 @@ vapenanvändning  weapon
 vapenbruk  weapon
 var  was|were|every|where|each|stand
 vara  be|unless|being
+varandra  each other|exchang
 varför  why
 varit  been
 varje  every|each
@@ -671,11 +684,13 @@ ytan  surface
 ytfartyg  surface ship
 ytläge  surface
 än  than|yet|still
+ändras  change
 ändring  change
 är  is|are|was|be|'s|'re
 återvänd  return
 ö  e
 ökad  increas|height
+ökar  rising|increas
 öppet  open
 öppna  open
 öppnas  open

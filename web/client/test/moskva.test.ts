@@ -59,6 +59,97 @@ describe("Radio Moskva ombord", () => {
   });
 });
 
+describe("musiken mellan nyheterna (SU1)", () => {
+  const musik = { ...rum("radiohytt"), lines: [{ _typ: "RoomLine", key: "radio.music", text: "Musik.", tone: "" }] } as unknown as RoomsView;
+  const FIL = `radio/${ORD.ljud.moskva.musik}`;
+  async function hytten() {
+    const f = fejkljud({ "radio/a": { slinga: false, langd: 5 }, "radio/b": { slinga: false, langd: 5 }, "radio/kennedy": { slinga: false, langd: 60 }, [FIL]: { slinga: false, langd: 63 } });
+    const mixer = f.ljud.mixer();
+    const m = new Moskva(mixer, 1, [["Skörden.", "a"], ["Konserten.", "b"]]);
+    await Promise.all(["radio/a", "radio/b", "radio/kennedy"].map((n) => mixer.bank.ladda(n)));
+    await vanta();
+    const gar = () => f.ctx.spelar(FIL).length;
+    return { m, mixer, f, gar };
+  }
+
+  it("hämtas när den ska spelas, går en gång till slut och sedan kommer nyheten", async () => {
+    const { m, mixer, f, gar } = await hytten();
+    m.hogtalaren(rum("radiohytt", "Skörden."), 0);
+    expect(mixer.bank.buffert(FIL)).toBeFalsy();
+    m.hogtalaren(musik, 90);
+    await vanta();
+    m.hogtalaren(musik, 91);
+    m.hogtalaren(musik, 92);
+    expect(gar()).toBe(1);
+    m.hogtalaren(rum("radiohytt", "Konserten."), 100);       // fort hav: nyheten väntar på musiken
+    expect([gar(), f.ctx.spelar("radio/b").length]).toEqual([1, 0]);
+    m.hogtalaren(rum("radiohytt", "Konserten."), 155);
+    expect([f.ctx.spelar("radio/a").length, f.ctx.spelar("radio/b").length]).toEqual([1, 1]);
+    m.hogtalaren(musik, 170);                                // nästa inslags musik
+    expect(gar()).toBe(2);
+  });
+
+  it("nyheten börjar inte tala när jakten tar musiken, och musiken inte om i samma inslag; nästa nyhet hörs", async () => {
+    // vad som hördes före, om musiken gick när jakten började, och nyheten på raden då (en ny om havet går fort)
+    for (const [fore, jakt, rad] of [["Skörden.", 100, "Skörden."], [null, 100, "Skörden."], ["Skörden.", 160, "Skörden."],
+      [null, 160, "Skörden."], ["Konserten.", 100, "Skörden."]] as [string | null, number, string][]) {
+      const namn = `${fore} ${jakt}`, { m, f, gar } = await hytten();
+      const roster = () => f.ctx.kallor.filter((k) => k.startad && ["radio/a", "radio/b"].includes(k.buffer?.namn ?? "")).length;
+      if (fore) m.hogtalaren(rum("radiohytt", fore), 0);
+      m.hogtalaren(musik, 90);
+      await vanta();
+      m.hogtalaren(musik, 91);
+      expect(gar(), namn).toBe(1);
+      const innan = roster();
+      m.stoppaMusiken(jakt);
+      for (const t of [jakt, jakt + 1, jakt + 10]) m.hogtalaren(rum("radiohytt", rad), t, true);
+      m.hogtalaren(musik, jakt + 15);
+      expect(roster(), namn).toBe(innan);
+      expect(f.ctx.kallor.filter((k) => k.buffer?.namn === FIL), namn).toHaveLength(1);
+      m.hogtalaren(rum("radiohytt", "Konserten."), 190, true);
+      expect(roster(), namn).toBe(innan + 1);
+    }
+  });
+
+  it("föll hämtningen försöker nästa inslag igen, men inte varje läge", async () => {
+    const { m, f, gar } = await hytten();
+    const bank = f.ljud.bank as unknown as { hamta: (url: string) => Promise<ArrayBuffer> };
+    const hamta = bank.hamta, borta = vi.fn(() => Promise.reject(new Error("nätet är borta")));
+    bank.hamta = borta;
+    for (const t of [90, 91, 92]) {
+      m.hogtalaren(musik, t);
+      await vanta();
+    }
+    expect(borta).toHaveBeenCalledTimes(1);
+    bank.hamta = hamta;
+    m.hogtalaren(rum("radiohytt", "Skörden."), 180);
+    m.hogtalaren(musik, 270);
+    await vanta();
+    m.hogtalaren(musik, 271);
+    expect(gar()).toBe(1);
+  });
+
+  it("tystnar vid larm utan att börja om, för telegrafisten och för Kennedy", async () => {
+    for (const avbrott of ["larm", "morse", "kennedy"]) {
+      const { m, f, gar } = await hytten();
+      m.hogtalaren(musik, 0);
+      await vanta();
+      m.hogtalaren(musik, 1);
+      expect(gar(), avbrott).toBe(1);
+      if (avbrott === "larm") m.stoppaMusiken(5);
+      else if (avbrott === "morse") m.hogtalaren(rum("radiohytt"), 5);
+      else expect(m.rapport({ _typ: "Report", type: "radio.kennedy", data: { clip: "kennedy" } } as unknown as Report, 5)).toBe(true);
+      expect(gar(), avbrott).toBe(0);
+      if (avbrott !== "morse") m.hogtalaren(musik, 6);
+      expect(gar(), avbrott).toBe(0);                          // börjar inte om i samma inslag
+      if (avbrott === "kennedy") {
+        m.stoppaMusiken(7);                                    // rör inte bandet
+        expect(m.talar(8)).toBe(true);
+      }
+    }
+  });
+});
+
 describe("bandet med Kennedys tal (KT1)", () => {
   const talet = (mer = {}) => ({ _typ: "Report", type: "radio.kennedy", data: { clip: "kennedy", ...mer } }) as unknown as Report;
   async function band(hamtad = true) {

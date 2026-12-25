@@ -16,6 +16,8 @@ import sys
 import time
 from pathlib import Path
 
+from . import felplats
+
 FILE = "hemkallade.json"
 WAIT_S = 30 * 60.0              # väntan på en ny båt efter en hemkallelse
 WINDOW_S = 24 * 3600.0          # två hemkallelser inom ett dygn …
@@ -37,7 +39,7 @@ class Recalls:
         except FileNotFoundError:
             return
         except (OSError, ValueError) as e:
-            print(f"{self.path}: {type(e).__name__}: {e}: inga hemkallade", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}: inga hemkallade", file=sys.stderr)
             return
         out: dict[str, list[float]] = {}
         for h, ts in (raw.get("hemkallade", {}) if isinstance(raw, dict) else {}).items():
@@ -66,7 +68,7 @@ class Recalls:
         try:
             self.save()
         except OSError as e:                        # väntan gäller ändå medan lobbyn går
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
         return len(self.times[h])
 
     def wait_until(self, h: str) -> float | None:

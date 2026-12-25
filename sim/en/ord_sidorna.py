@@ -7,10 +7,10 @@ _ANTAL = {"Ingen": "No", "En": "One", "Två": "Two", "Tre": "Three", "Fyra": "Fo
 _VANTAR = "väntar på kaptener som är borta"
 
 ORD: dict[str, str] = med_punkt({
-    "Alla hav har samma läge: världen börjar i fred den 21 oktober, krisen kommer den 22 och är löst den 28, om inte kaptenerna "
-    "skjuter den till krig, i vilket hav det än är":
+    "Alla hav har samma läge: världen börjar i fred den 21 oktober, krisen kommer den 22 och är löst den 28, om den inte "
+    "blir krig före det":
         "Every sea is in the same situation: the world begins in peace on 21 October, the crisis comes on the 22nd and is resolved on "
-        "the 28th, unless the captains shoot it into war, in whichever sea that may be",
+        "the 28th, unless it turns to war before then",
     "Björnöpassagen: mellan Barents hav och Norska havet": "The Bear Island passage: between the Barents Sea and the Norwegian Sea",
     "Björnöpassagen: mellan Barents hav och Norska havet, oktober 1962":
         "The Bear Island passage: between the Barents Sea and the Norwegian Sea, October 1962",
@@ -29,10 +29,15 @@ ORD: dict[str, str] = med_punkt({
     "är havet fullt kan er plats gå till en annan kapten när ni varit borta i ett dygn":
         "if the sea is full your place may go to another captain when you have been away for a day",
     # ------------------------------------------------------------------ gå in i världen
-    "Gå in i världen": "Enter the world", "Välj hav själv": "Choose a sea yourself", "Välj ett av haven": "Choose one of the seas",
-    "De fyra haven, vilka som är där, och världskartan": "The four seas, who is there, and the world map",
-    "Enter döljer haven": "Enter hides the seas", "Enter visar haven": "Enter shows the seas", "dölj": "hide", "visa": "show", "fyra hav": "four seas",
-    "Visa haven": "Show the seas", "Dölj haven": "Hide the seas",
+    "Gå in i världen": "Enter the world", "Staben väljer havet när ni går in": "The staff chooses the sea when you enter", "fyra hav": "four seas",
+    "Staben väljer havet, och behöver er mer i {} än i {} just nu": "The staff chooses the sea, and needs you more in {} than in {} right now",
+    "Er båt är i {}, och en kapten har en båt åt gången": "Your boat is in {}, and a captain has one boat at a time",
+    "Lämna {}": "Leave {}", "Lämna båten": "Leave the boat", "Vänta på en plats": "Wait for a place", "Enter frågar först": "Enter asks first",
+    "{} väntar på en plats i {}": "{} is waiting for a place in {}", "Lämnar ni båten ger staben er en ny i ett annat hav":
+        "If you leave the boat the staff gives you a new one in another sea",
+    "{} väntar på en plats i {}, och en kapten har en båt åt gången": "{} is waiting for a place in {}, and a captain has one boat at a time",
+    "Lämnar ni båten går {} hem med starpom, och staben ger er en ny i ett annat hav":
+        "If you leave the boat {} goes home with the starpom, and the staff gives you a new one in another sea",
     "Den är snart slut: staben kallar hem alla båtar": "It is nearly over: the staff is recalling all boats",
     "krisen löstes, och alla båtar kallades hem": "the crisis was resolved, and all boats were recalled",
     **{f"{sv} {ord} är där{p}": f"{en} {word} there{q}" for sv, en in _ANTAL.items()
@@ -62,11 +67,11 @@ ORD: dict[str, str] = med_punkt({
     "En båt under stabens befäl, styrd av datorn": "One boat under staff command, run by the computer",
     "{n} båtar under stabens befäl, styrda av datorn": "{} boats under staff command, run by the computer",
     "Har ni en båt här går ni in som vanligt": "If you have a boat here, enter as usual",
-    "Annars: välj ett annat hav så länge": "Otherwise: choose another sea for now",
     "Sidan gick inte att hämta": "The page could not be loaded", "Ladda om sidan i webbläsaren och försök igen": "Reload the page in the browser and try again",
     "inget hav har plats för en ny båt åt er just nu": "no sea has a place for a new boat for you right now",
     "det finns inget sådant område att börja i: ni har ingen båt i {}": "there is no such area to begin in: you have no boat in {}",
-    "Välj ett hav i menyn": "Choose a sea in the menu",
+    "Gå in i världen i menyn": "Enter the world in the menu",
+    "Gå in i världen i menyn, så skickar staben er till ett annat hav": "Enter the world in the menu, and the staff sends you to another sea",
     # ------------------------------------------------------------------ båten som slutade
     "{} gick förlorad i {}": "{} was lost in {}", "{} gick förlorad i {} medan ni var borta": "{} was lost in {} while you were away",
     "gick förlorad i {}": "was lost in {}", "gick förlorad i {} medan ni var borta": "was lost in {} while you were away",
@@ -76,6 +81,9 @@ ORD: dict[str, str] = med_punkt({
     **{f"{er} förra båt slutade nyss i {{}}, och havet är för litet för en ny på annat håll. Det öppnar för er kl. {{n}}{utc}; de andra "
        f"haven är öppna": f"{your} last boat ended just now in {{}}, and the sea is too small for a new one elsewhere in it. It opens to you "
        f"at {{}}{utc}; the other seas are open" for er, your in (("Er", "Your"), ("er", "your")) for utc in ("", " (UTC)")},
+    "Er förra båt slutade nyss i {}, och havet är för litet för en ny på annat håll. Det öppnar för er kl. {n}, och tills dess skickar staben er till ett annat hav":
+        "Your last boat ended just now in {}, and the sea is too small for a new one elsewhere in it. It opens to you at {}, and until then the staff sends you to another sea",
+    "Ni har en båt åt gången": "You have one boat at a time",
     **{f"Krisen löstes den 28 oktober, och epoken är slut: världen har börjat om{sv}, och ni har en ny båt":
        f"The crisis was resolved on 28 October, and the epoch is over: the world has begun again{en}, and you have a new boat"
        for sv, en in (("", ""), (" (epok {n})", " (epoch {})"))},
@@ -93,5 +101,8 @@ ORD: dict[str, str] = med_punkt({
     "En logg över vem som gick in och vem som sköt har avtryck i stället för både namn och nätadress, och gallras efter 30 dygn":
         "A log of who entered and who fired holds fingerprints in place of both name and network address, and is cleared after 30 days",
     "När en värld är slut sparas havet, men inte det ni skrev": "When a world is over the sea is saved, but not what you typed",
+    "Före varje ny version av servern tas en säkerhetskopia av haven, med det ni skrev":
+        "Before each new version of the server a backup is made of the seas, with what you typed",
+    "Den tas bort efter högst 15 dygn": "It is deleted after 15 days at most",
     "Tab nästa": "Tab next", "Enter trycker på knappen": "Enter presses the button",
 })

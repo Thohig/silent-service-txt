@@ -15,10 +15,13 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   tiden borta för kamraten till den som har sin del kvar. Är din del klar och kamraten vilar med sin kvar står uppdraget som pågående, och staben ger dig inget nytt
   så länge han vilar. Rättat för dem som valt att segla ihop (`paret._company_in`), men inte för stabens egna par: det ändrar spelet för dem som spelar i dag. Rättningen är att
   alltid räkna båda (stryk villkoret `both`).
-- **Uppdragsråd mellan två jaktlarm** (2026-12-23, inte rättat): kursen mot uppgiften, sambandet eller fixen kan komma i luckan när jaktfönstret just gått ut och dras
-  undan samma minut (18 gånger på 1 237 h). Pröva att låta faran "hunted" hålla nivå 3–5 i några minuter till, och mät om rapporterna då uteblir oftare.
+- **Uppdragsråd mellan två jaktlarm** (prövat 2026-12-25, ingen ändring): 13 av 3 382 uppdragsråd drogs undan av jakten på 552 timmar. Lät vi faran "hunted" hålla nivå 3–5 i
+  åtta minuter till blev det 21, och 87 klara uppgifter mot 90 (96 spel, frön 11–16). Ta inte upp det igen utan en ny idé.
 - **Målrapporten och det vanliga sambandet i duellen** (2026-12-25): går ja-boten upp för sambandstiden före rapporten om ubåten rapporterar den i 40 av 87 spel,
-  annars i 37 av 41. Så var det också före rådens ordning (41 av 78, 46 av 50). Ska sambandet vänta när plottet snart har målet? Kaptenens beslut.
+  annars i 37 av 41. Siffrorna 87 och 40 gick inte att återskapa ("Radion efter klockan" i `kalibrering/README.md`). Så var det också före
+  rådens ordning (41 av 78, 46 av 50). Att låta sambandet vänta högst 15 min när plottet har en möjlig ubåt är prövat (UT8) och borttaget: 63 ⇒ 62 rapporterade av 128. Ta inte upp det igen utan en ny idé.
+- **Färre rapporterade ubåtar i duellen efter rådens ändringar till utläggning 12?** (2026-12-25, 2e4b790 ⇒ 8e3905a7, Norska havet i krig): 71 ⇒ 63 av 128 (p 0,08), på 128 nya
+  frön 70 ⇒ 67 (p 0,65). Inte visat och inte uteslutet. Mät 256 nya frön till (2256–2511, i Actions) innan någon letar orsaken bland d73e5613, 876de578 och 63158199.
 - **`kontroll.py` mot baslinjen** efter rådens ordning och rättelserna: inte kört efter de sista ändringarna (~30 min).
 - **Mobilvyn på en riktig telefon** (MV1, 2026-12-23; provad bara i emulerad telefon): iPhone med Safari och helst en Android med
   Chrome. Tangentbordet mot orderfältet (också med förslagsraden), urtaget och hemstrecket stående och liggande, drag och
@@ -30,7 +33,7 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Serverns last och trafik en vecka efter bytet** (M8.6, *den 27 december 2026 eller senare*; bytet lades ut
   2026-12-20): på servern `systemctl show k114 -p CPUUsageNSec,MemoryPeak,MemoryCurrent,IPIngressBytes,IPEgressBytes,
   ActiveEnterTimestamp` (`IPAccounting`; räknarna börjar om vid omstart, så räkna per dygn sedan starten), `/k114/halsa`
-  och `/k114/omraden` några gånger om dagen, journalens fulla områden och tappade anslutningar. Skriv siffrorna i
+  och `/k114/omraden` några gånger om dagen, journalens fulla områden och tappade anslutningar. Efter utläggning 13 också `k114-admin last` (per hav, ST5). Skriv siffrorna i
   `docs/SERVER.md` § 6 ("Mätt efter bytet") och `docs/ANDRINGAR.md`, mot målet 8 båtar, ~½–¾ kärna och ~120 MB. Kräver
   din SSH: du gör det, eller jag på din uttryckliga order. Klientens storlek och starttid på Pages mättes om samtidigt
   med `cd web/client && node mat_pages.mjs`.
@@ -41,15 +44,18 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   Samtidigt i `web/README.md` (Bildjämförelsen): listan säger centralen, som nu är instrumentpanelen (`*-instrument`),
   och att referenserna bara finns för macOS; snabbtelefonens lampa tas ur bilderna (`bilder/dolj.css`).
 
-- **Vraket under jakt** (`nav.suggest.wreck`, `wreck_settle`): föreslås än när de har oss. Bara två förslag om att lägga sig vid vraket i
-  mätningen 2026-12-22, så det är inte prövat om det skadar som den öppna botten gör.
+- **Vraket under jakt** (`nav.suggest.wreck`; mätt 2026-12-25, 96 spel): rådet skadar inte, 6 båtar förlorade med det och 6 utan, jagade 34 % mot 35 % av tiden. Kvar: det kan
+  komma några sekunder efter vakthavandes undanmanöver, och då gäller kaptenens ja vraket; och fyra gånger på en timme fast han sagt ja (clyde kris sänder 14).
 
 - **Efter hopslagningen till utläggning 7** (2026-12-24):
   - Linux-referensbilderna för hytten, båtremsan och skrivbordet är från före H1: `tests/ci.py bilder=1`, och bilderna in i `web/client/bilder/referens/linux/`.
   - `kontroll.py` mot baslinjen: stridslarmet och spaningen är ändrade, och spela sedan in en ny med `--spara`.
   - Lasten på servern med alla fyra haven, medbåtarnas egna platser och passen samtidigt (`docs/SERVER.md` § 6): räknat 0,54 kärna på Macen, aldrig mätt i en körning.
   - `varld.py takt` med medbåtarnas platser i hav med många frånvarande: jagad tid och förluster är bara mätta i hav med lediga platser.
-  - Backas utläggningen: version 6 läser inte sparformat 7 (`sim/state.py`). Bestäm före utläggningen vad som då görs med havens filer (kopiorna från före?).
+  - Backas utläggningen: `k114-backa` lägger tillbaka versionen och världen tillsammans (ST4), men **skripten är inte installerade på servern**: på kaptenens ord, med
+    kommandona i `docs/SERVER.md` § 5, Bytet och backningen, före utläggning 13. Se efter nästa byte att `/opt/k114/lage` nämner kopian.
+  - **Pythons version på servern:** `k114-deploy` tar sedan 2026-12-25 den som står i `.python-version` (3.12); förut tog den nyaste som fanns. Gäller när skripten är installerade, från nästa
+    utläggning med ändrat paket. Se efter då: `/opt/k114/aktuell/.venv/bin/python -V`.
   - Bildprovet av världskartan ombord är ostadigt: 1 av 5 på en belastad Mac (och hyttens första körning). `pageshow` eller `online` väcker klienten,
     provets låtsasserver är tyst, och provets klocka går förbi `VAKNA_S`: "förbindelsen dog medan sidan vilade" står i loggraden på bilden.
 
@@ -82,44 +88,42 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 ## Utreda
 
 
-- **Provkörarens fynd** (VK1, 2026-12-23, `skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat.
-  - **Råden som ännu krockar med rådens nya ordning** (version 6, frön 80–84 och 91–92; hav skede bot frö, kl. i spelet). Varje par är en rad i `KNOWN`:
-    - Kanten av havet: navigatören tar oss tillbaka, 23 s senare vill sonar ha den gamla kursen: nord3 fred ja 81 21.02.50.
-    - `sök råk` på 60 m medan båten trycker sig upp genom nyisen: nord3 fred borta 83 20.52.02, krig 20.22.02.
-    - `fart 4` för att höra, strax tillbaka till marschfart, eller mot den fart mötesplatsen behöver: karibien fred ja 81 15.12.18, norska
-      fred borta 83 20.20.48, krig borta 84 20.13.15, kris borta 81 21.59.26 och 22.00.04, clyde kris borta 83 21.30.04.
-    - Under skiktet, och två minuter senare upp för titten på lasten: karibien kris borta 80 14.55.34, fred slump 82 15.31.04.
-    - Plottets ben på väg till fraktfartyget, och kursen dit tillbaka inom minuten: karibien fred ja och borta 261. Utan benen missades fler (18 av 24
-      rapporterade mot 21).
-    - Radion föreslår `fart 8`, och 20 s senare `fart 3` för kabeln: karibien fred borta 83 15.16.17.
-    - Upp för rapporten fem minuter efter att vakthavande tagit oss ned för helikoptern: karibien krig borta 84 15.45.35.
-  - Samma råd om och om igen fast kaptenen sagt ja: rapporten uppe (karibien krig borta 84 15.45.35).
-  - Fart 4 kvar i 30 min efter att sonar hört klart: norska fred borta 83 21.16.00. Inget undantag.
-  - Nya i frön 91–92, inget undantag: plottets ben och 29 s senare passets kurs åt andra hållet (bjorno fred och kris borta 91 21.53.04); upp i en
-    öppning och 52 s senare ned till 60 m för nästa post (nord3 krig och kris ja 91 22.07.04); `anfall S-2` fem gånger på 56 min, ja varje gång
-    (norska krig borta 91 20.19.02).
-  - Väntläget, `sänd kort rapport` och plottets ben kommer tätt efter kaptenens nej.
-  - Inträdet: bara Clyde i krig, i ett hav som gått några timmar med flera båtar (12 av 180 inträden under 6 nm, närmast 3,5). Kravet där är 5 nm
-    (`start_clear_nm`), oraklets gräns 6. Större avstånd ändrar svårigheten: kaptenens beslut (2026-12-25).
+- **Provkörarens fynd** (`skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat. Råden som krockade är genomgångna
+  (utläggning 12, 2026-12-25, `docs/andringar/2026-12-25-radens-krockar.md`). Kvar:
+  - Upp för rapporten några minuter efter att vakthavande tagit oss ned, eller efter sonars skikt för en avlägsen pingare (karibien krig ja 1, norska krig borta 1 och slump 1):
+    plottets lösning är ny och åldras, och rapporten väntar bara 3 min efter jakt och radar (`SIGN_REPORT_S`). Rådet säger själv vad det bryter. Ett kaptensbeslut.
+  - `radio.suggest.leave` och fem minuter senare upp för nästa fyr (fyrarna frö 22); `radio.clear` "inga hot nära längre" en halv minut efter nära pingar (linjen frö 11);
+    `trim.heave` mot djup 25 medan radion sänder (duellen frö 6). Radions och trimmens filer.
+  - Svansen: på 50 m mitt i det uppdraget föreslår ingen skiktet när en jagare närmar sig (`_layer_unwanted`, frö 7). Med avsikt, men ingen säger att det är så.
+  - Fler frön (21–28, alla fyra haven, 384 spel): 71 larm före rättelserna och 56 efter, mest i isen, och de flesta fanns redan före. Flytkabelns 40 m och en halv till två minuter
+    senare vägen ned till 60 m för nästa post eller råk (nord3 fred och kris ja 28, sänder 25, slump 27; `nav.vak.search` är rättad, och `task_dive` ber inte om 60 m när vi redan
+    är på väg djupare; kvar är `lead` och `task_dive` från kabelns djup). Kölarna tar oss
+    ned och radion upp igen, och båten ligger sedan stilla (nord3 ja 22). Clyde: `radio.prewarn_vlf` och fyra minuter senare tillbaka till väntläget (stavfel 28).
+- **Linjeuppdraget löst ombord men inte hos staben** (karibien krig ja frö 102, 1 av 6 spel, 2026-12-25): rapporten räknas av staben inom 15 sjömil från platsen
+  (`LINE_NEAR_NM` i `sim/uppdrag.py`) i det sanna läget, 18,4, medan plottets lösning låg 10,6 fel och radion sade "Uppgiften är löst". Uppdraget kan då stå kvar i fyra timmar
+  (`LINE_MAX_S`). Förslag: avgör linjen på besättningens besked, som posten (`post_done`), eller godta rapportens läge med dess osäkerhet.
+- **Kanten under jakt** (2026-12-25): regel g håller inte tillbaka `nav.suggest.area` i en fara, men medan de har oss väntar rådet ändå på undanmanövern (regel a), och kursen bort
+  från pingaren prövas mot kortets djup, inte mot havets kant. Läst i koden, inte sett i spel.
 - **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): oraklet räknar starpoms "Verkställ" till fyra olika förslag på 40 s som en upprepning (`upprepar`, boten stavfel).
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
   protokollet, och `tal ryska` i verkstaden. Ordlistan (`WORDS`, `ru()`), all rysk text och Radio Moskvas `ru` ska stå kvar.
-- B-36 som hålls nere i världspatrullen (M3b 3.12): i två spel av 32 hölls den nere 7 gånger på ett dygn, och staben
-  säger det varje gång. Pröva för hand om telegrammen blir tjat (en gång per nedhållning, eller bara den första på
-  några timmar) och om B-36 borde gå ifrån platsen där den hölls innan den snorklar igen.
+- B-36 som hålls nere i världspatrullen (M3b 3.12): staben säger det nu högst en gång på sex timmar per båt. Kvar att pröva för hand: borde B-36 gå ifrån platsen
+  där den hölls innan den snorklar igen?
 
 - Instrumentbandet: batteriets "80 % urladdning" (reaktorn stoppad) och backens fart på engelska ("BK 2.4 ▸ BK 4") klipps i sina spalter från 1440
   punkter. Så var det också före SM1. Länsmätaren blev synligt mindre av SM1: dess spalt är 89 punkter vid 1440, mot 123 när alla var lika breda.
 - Loggboken efter en omladdad sida (M4.14): ordern och de senaste telegrammen kommer tillbaka (SM1, `sim/telegrammen.py`), resten inte. Hela
   loggboken hör ihop med att patrullens loggbok sparas (M5).
 
-- **Starpom utloggad i ett anfall girar ännu ofta** (`sim/stations/keep_off.py`, 2026-12-25, 36 spel à högst 2 timmar, frö 41–58, Karibien och Norska havet): 84 girar
-  på minst 90 grader på 66 timmar (62 på main, 103 före `GAIN_NM`), och 22 kursorder ändrade inom en minut (inga på main, 112 före). De som är kvar är mest nya lösningar i
-  plottet som gör den egna kursen farlig, och råd som sonars lyssning. Och säger han nej till vägen tillbaka efter en lyssning akterut kan båten ligga kvar i 4 knop en
-  stund. Utred om det märks i spel innan mer görs.
-  Samtidigt: `GAIN_NM` jämför det minsta avståndet över 90 minuter, så nära en jagare kan han hålla en sämre kurs i högst fem minuter (anfall-norska frö 68).
-  Tiden som jagad ökade 2,6 min per spel över 58 spel (medelfel 1,4), oklart om det är slump.
+- **Starpom utloggad i ett anfall girar ofta** (`sim/stations/keep_off.py`, 2026-12-25, 36 spel à högst 2 timmar, frö 41–58, Karibien och Norska havet): 68 girar på minst
+  90 grader på 66 timmar, en i timmen, sonars lyssning och plottets ben inräknade. Två ändringar prövade på samma frön, ingen rättad: tio minuter mellan hans girar (`TURN_S` 600) ger 69,
+  och ett förbud att vända om i 40 minuter (`FLIP_S` 2400) ger 56 men mer tid inom 3 sjömil från eskorten (408 minuter mot 381) och 0,1 sjömil närmare i snitt.
+  Pröva på nytt bara om det märks i spel.
+
+- **Tid 10 efter ett nytt larm** (granskat 2026-12-25): står båten redan i tid 1 och har kaptenen inte gett någon order på fem minuter gäller en annan
+  kaptens tid 10 trots ett nytt larm (`Room._judge` ser larmet bara som att takten sänks, och 1 kan inte sänkas). Samma sak när telefonen ringer en andra
+  gång i hytten. Fanns före utläggning 12. Förslag: anteckna larmets tid där spelet begär tid 1, och jämför den.
 
 ## Beslut som väntar på kaptenen
 
@@ -151,6 +155,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   område (~0,7 MB per fil med 8 båtar efter en timme): rätt, eller fler/färre? Ingen kopia lämnar servern.
 - Epoken (7.8, 2026-12-22), valt utan beslut: de tre händelserna räknas med 30 min emellan; att en ensam kapten så kan tippa med tre båtar; och att
   samma nätadress är en kapten. (Gränserna själva, två kaptener eller tre händelser inom ett dygn, är beslutade: `docs/PLAN_EN_VARLD.md`.)
+- UT7 (2026-12-25): kör `web/spela_in_radio.py` på Macen, sedan `web/exportera.py`: tio nya sändningar (`sim/utbrottet.py`, `BROADCASTS`) är bara text. Undantagen för dem i
+  `tests/test_menu_audio.py`, `test_krisdagar.py` och `test_webbljud.py` kan strykas efteråt.
 - `dygn` i överfartens meddelande (`server/overfarter.py`, `Crossings.message`): bara för sidor som laddades före V2. Ta bort
   fältet när V2 varit utlagt en utläggning.
 - Haven direkt (H2, 2026-12-21), valt utan beslut: den som lämnar sin båt för ett annat hav kan inte ångra det, och båten går hem
@@ -164,9 +170,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - Lasten på servern med tolv kaptener (7.10, mätt på Macen, `docs/SERVER.md` § 6; `MemoryMax=1536M` sedan V4, läggs in för hand före
   utläggningen, och `CPUQuota=150%`): mät där när fler spelar (`systemctl show k114 -p MemoryPeak,CPUUsageNSec`).
 - Sjökortet (SK1–SK4): prova på en riktig telefon (nyp och drag, från närmast till världskartan och tillbaka, Clyde med det streckade).
-- Minnet i Clyde (7.10): ~400–440 MB med 8 kaptener mot ~160 i Karibien. Sjökortets fasta delar är egna objekt per båt och
-  står i varje båts `remote.ChartItems`; delade mellan båtarna vore det en bråkdel. En inläsning av områdets fil i bitar
-  sänker toppen när det öppnas (`sim/state.py` `_Loader` läser `src` också efter att objektet är fyllt, `key`).
+- Toppen när ett hav öppnas: en inläsning av områdets fil i bitar sänker den (`sim/state.py` `_Loader` läser `src` också efter att
+  objektet är fyllt, `key`).
 - Helikopterns Mk 44 (`HeloDef.torpedo`) är av: med den förlorade ja-boten 6 av 8 i krig. Ska den på med en
   mildare regel (t.ex. två eko i rad, eller bara i krig-kort)?
 - Snorkel: K-114 har ingen i spelet. Hade den riktiga 627A en (för dieselgeneratorerna)? I så fall kan det bli
@@ -177,6 +182,4 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 ### Efter omprovet av rådens ordning (2026-12-23, frön 600–619, 654 h per sida)
 
 - **Packisen, det som är kvar** (2026-12-25, 72 spel på 5 h): slingan med fixen är borta (13 ⇒ 0), vägarna upp 280 ⇒ 266. Kvar:
-  - 27 gånger på 72 spel säger radion "djup 100" efter rapporten ur råken och fem minuter senare "stoppa här" för nästa sambandstid. `vak` bär inget djup, så regeln
-    om tio minuter ser det inte. Att låta den gälla tar bort 16 av de 27 och kostar sambandstider (missade 38 ⇒ 54): kaptenens beslut.
   - Ungefär var sjätte väg upp bryts av att isen driver in under de fyra minuterna. Navigatören mäter inte isens drift och kan inte räkna på den.

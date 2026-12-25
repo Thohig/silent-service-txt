@@ -105,7 +105,7 @@ MOBIL = {
                "rummet": "Avdelningarna", "kartan": "Världskartan",
                "almanackan": "Almanackan: {datum}.", "overfart": "Överfarten", "pavag": "{bat} är på väg", "tak": "Högst {tak}×: ni ligger främst i världen.",
                "vantar": "{bat} väntar vid kanten"},
-    "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "visa_haven": "Visa haven", "dolj_haven": "Dölj haven", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
+    "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "lamna": "Lämna båten", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
              "farger": "Spelets vyer i ljusa eller mörka färger. Orden färger, sjökort ljust och sjökort mörkt gör samma "
                        "sak i spelet."},
 }
@@ -115,7 +115,7 @@ VARLDSKARTA = {
     "namn": "världskarta", "ord": ["världskarta", "världskartan", "världen"],
     "rubrik": "VÄRLDSKARTAN", "skala": "ej i skala",
     "utanfor": "Världskartan finns bara i världen.",
-    "fot": "← → väljer hav · Esc tillbaka", "fot_meny": "← → välj hav · Enter till havet i listan · Esc tillbaka",
+    "fot": "← → visar ett hav · Esc tillbaka", "fot_meny": "← → visar ett hav · Esc tillbaka",
     "i_menyn": "Haven, vägarna mellan dem och våra båtar, som staben ser dem nu.", "meny": "Världskartan",
     "i_menyn_enter": "Enter öppnar kartan.",
     "lage": "{datum} 1962 · {lage}", "fragar": "Frågar servern om läget …",
@@ -129,7 +129,7 @@ VARLDSKARTA = {
     "enligt": "enligt staben {nar}", "borta": "kaptenen är borta",
     "ingen": "Staben har inte sagt något om någon annan båt här.", "ingen_nu": "Ingen båt här nu.",
     "antal": ["1 båt", "{n} båtar"], "gar_till": "Härifrån går vägen till {haven}.", "genom": "{hav} genom {passet}",
-    "beskrivning": "Karta över världens fyra hav. Pilarna väljer hav, och texten under kartan säger vad som finns där.",
+    "beskrivning": "Karta över världens fyra hav. Pilarna går mellan haven, och texten under kartan säger vad som finns där.",
 }
 
 # Bäringsdriftens provvärden (sim/sonar_view.py drift_words), grader per minut; None: okänd.
@@ -171,6 +171,7 @@ def menu() -> dict:
     from ui import menu as m, menu_audio as ma, menu_scene as sc, menutext as mt
     from sim.scenario import ROOMS
     from server.omrade import AREA_MENU, HARBOR, PASS_MENU, WORLD_AREAS
+    from web import suliko
     stamps = {mt.STAMP_TRAINING: "tjanst", mt.STAMP_SECRET: "hemligt", mt.STAMP_TOP_SECRET: "strangt",
               mt.STAMP_SPECIAL: "sarskild"}
     groups = []
@@ -203,7 +204,10 @@ def menu() -> dict:
                   "sandningar": [[b.ru, b.sv, mt.radio_show_s(b)] for b in mt.BULLETINS],
                   # inspelningen per sändning (`web/ljud.py` radio/<namn>); null: ingen, bara brus
                   "inspelningar": [ma.recording_path(b.ru).stem if ma.recording_path(b.ru).is_file() else None
-                                   for b in mt.BULLETINS]},
+                                   for b in mt.BULLETINS],
+                  # musiken mellan nyheterna (SU1, web/suliko.py)
+                  "musik": {"fil": suliko.NAME, "text": suliko.MENU_TEXT, "efter": list(suliko.MENU_AFTER),
+                            "paus_s": suliko.MENU_PAUSE_S, "start_s": suliko.MENU_START_S}},
         "avdelningar": [list(x) for x in m.SECTIONS],
         "uppdrag": groups,
         "rum": [{"nyckel": r.key, "titel": r.title, "om": r.summary, "minuter": r.minutes} for r in ROOMS.values()],
@@ -231,6 +235,7 @@ def sound() -> dict:
     from sim.krisdagar import SPOKEN
     from sim.stations.torpedo_room import RELOAD_CLANK_S, RELOAD_QUIET_S, RELOAD_S
     from ui import ambience, audio, menu_audio
+    from web import suliko
     return {
         "mixervolym": ambience.MIX_VOLUME,
         "glid_s": ambience.SMOOTH_S,
@@ -249,7 +254,7 @@ def sound() -> dict:
                  "telegraf": menu_audio.TELEGRAPH_GAIN, "ratt": menu_audio.TUNING_GAIN, "rost": menu_audio.RADIO_GAIN,
                  "efter_s": menu_audio.OFF_AIR_S},
         # Radio Moskva ombord (ljud/moskva.ts): radiohyttens rad före och efter texten, och de sändningar som är inspelade
-        "moskva": {"rad": rooms.text("radio.moscow", {"text": "|"}).split("|"),
+        "moskva": {"rad": rooms.text("radio.moscow", {"text": "|"}).split("|"), "musik": suliko.NAME,
                    "inslag": [[b.sv, menu_audio.recording_path(b.ru).stem] for b in SPOKEN
                               if menu_audio.recording_path(b.ru).is_file()]},
     }

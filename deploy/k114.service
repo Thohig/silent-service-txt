@@ -4,6 +4,8 @@ After=network-online.target
 Wants=network-online.target
 # Versionen kommer med utläggningen (k114-deploy) och byts av k114-byt när ingen spelar.
 ConditionPathExists=/opt/k114/aktuell/.venv/bin/python
+# Finns medan världens filer flyttas (k114-gemensamt): startar datorn om då väntar tjänsten tills k114-byt lagt dem rätt.
+ConditionPathExists=!/opt/k114/flyttar
 
 [Service]
 WorkingDirectory=/opt/k114/aktuell

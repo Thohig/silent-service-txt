@@ -63,7 +63,7 @@ from dataclasses import dataclass, field
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from . import facit
+from . import facit, skiktet
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .bevis import Evidence, EvidenceMixin
 from .buoys import BuoySearch
@@ -96,7 +96,9 @@ from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
+from .undan import make_way
 from .uppdrag import FIRST, FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, RECORD, TaskingMixin, TaskReply
+from .utbrottet import WARNING
 from .weapons import Torpedo
 
 if TYPE_CHECKING:
@@ -443,6 +445,7 @@ class Assignment:
     ice_told_t: int = -10**9        # då platsen i ordern om råken senast prövades mot båtens läge (9.5)
     first: bool = False             # uppgiften är det första uppdraget (FU1, `forsta.py`): staben svarar på rapporten
     quiet_t: int = -1               # då avgjordes senast en uppgift där rapporten har ett eget svar (`svaret.QUIET`)
+    unheard: bool = False           # tillfället gick förbi utan att båten hörde ordern: inget nytt anfall förrän den hört något (UT6)
 
 
 @dataclass
@@ -755,20 +758,23 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         for b in world.all_boats:
             if not b.sunk:
                 a = self.assignment(b)
-                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind in ("dag", *LAGEN))]
-                a.queue.append(CrisisNews(phase, text=text))
+                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind in ("dag", WARNING, *LAGEN))]
+                a.queue.insert(0 if phase == WAR else len(a.queue), CrisisNews(phase, text=text))       # kriget läses först
                 if phase == AGREEMENT:
                     self._world_ends(a)
 
     # ------------------------------------------------------------------ krisen dag för dag (E3, `krisdagar.py`)
-    def crisis_day(self, world: World, floor: float, text: str | None) -> None:
+    def crisis_day(self, world: World, floor: float | None, text: str | None, kind: str = "dag", drop: tuple[str, ...] = ()) -> None:
         """En av krisens dagar: beredskapen, och telegrammet i kön till alla båtar. Bara den nyaste dagens står där, och den säger
-        det om beredskapen (ingen `Notice` till)."""
-        self._raise_notice(self.readiness.raise_floor(world.time, floor))
+        det om beredskapen (ingen `Notice` till). `floor` None: läget hårdnar (UT7, `kind`
+        `WARNING`), men fiendens beredskap är dagens. `drop`: slag som också går ur kön (`krisdagar.step`)."""
+        if floor is not None:
+            self._raise_notice(self.readiness.raise_floor(world.time, floor))
+        old, news = ((kind, *drop), [CrisisNews(kind, text=text)]) if text is not None else (drop, [])
         for b in world.all_boats:
-            if text is not None and not b.sunk:
+            if not b.sunk:
                 a = self.assignment(b)
-                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind == "dag")] + [CrisisNews("dag", text=text)]
+                a.queue = [i for i in a.queue if not (isinstance(i, CrisisNews) and i.kind in old)] + news
 
     def stand_down(self, world: World) -> None:
         """Krisen är löst: fiendens beredskap sjunker, och staben kallar hem alla båtar (`_world_ends`)."""
@@ -776,10 +782,12 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         self.readiness.calm(world.time)
         self.world_ending = True
 
-    def urgent(self, world: World, boat) -> list[RadioMessage]:
-        """Vändpunkten, kriget eller överenskommelsen, att en övning är slut (ÖT) och det gemensamma uppdragets order och rapporter (KM2) sänds genast på långvåg till alla båtar i havet i samma stund
+    def urgent(self, world: World, boat, reach: bool = True) -> list[RadioMessage]:
+        """Vändpunkten, kriget (`reach`: när antennen eller flytkabeln når upp, annars väntar det på nästa sambandstid, UT7) eller överenskommelsen, att en övning är slut (ÖT) och det gemensamma uppdragets order och rapporter (KM2) sänds genast på långvåg till alla båtar i havet i samma stund
         (`stations/passage.py`), med hemkallelsen om den hör till; resten av kön väntar på sambandstillfället."""
         a = self.assignment(boat)
+        if not reach and any(isinstance(i, CrisisNews) and i.kind == WAR for i in a.queue):
+            return []                               # inget annat får avslöja kriget före telegrammet om det (en inställd övning, UT7)
         if a.hurry:
             a.hurry = False
             return self.deliver(world, boat)
@@ -1255,9 +1263,12 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         if world.epoch is not None:                         # inte mitt i en annan båts uppdrag heller (9.2)
             others = [*others, *self.busy_places(world, boat)]
         rest = (others, rng, entries_for(self.adef, leg), self.adef.apart_nm, self.adef.start_clear_nm)
-        got = place(world, st.x, st.y, st.course, *rest, world.mission.get("avoid", {}).pop(boat.id, None))
+        got = place(world, st.x, st.y, st.course, *rest, world.mission.get("avoid", {}).pop(boat.id, None),
+                    firm=self.adef.clear_firm)
         if is_staff(world, boat.id):                        # en medbåt i rutan bredvid en spelares, inte i andra änden av havet
-            got = beside(world, got, rest)
+            got = beside(world, got, rest, self.adef.clear_firm)
+        if self.adef.clear_firm:
+            got = make_way(self, world, got, rest)
         return None if got[:2] == (st.x, st.y) else got
 
     def boarded(self, world: World, boat) -> None:
@@ -1396,6 +1407,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             return True
         slot = self._window_after(world.time)
         passed, a.slot = a.slot is not None and slot > a.slot, slot
+        a.unheard = a.unheard or passed
         return passed and a.task.kind not in AT_BOAT
 
     def _withdraw(self, a: Assignment) -> None:
@@ -1478,8 +1490,10 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                 if a.task is not None and a.told_t is None:
                     # tillfället missades: hinner båten inte längre fram dras uppgiften tillbaka (och blir en
                     # underrättelse nedan), annars sänds den igen med nytt läge
-                    x, y, _ = self._staff_picture(world, boat, a)
-                    if self._missed(world, a) and self._reach(world, a.task, (x, y), self._window_after(now)) is None \
+                    # (ett anfall också när staben inte längre vet var båten är: konvojen kan vara förbi, UT6)
+                    x, y, sig = self._staff_picture(world, boat, a)
+                    lost = world.epoch is not None and a.task.kind == "anfall" and sig > OWN_KNOWN_NM
+                    if self._missed(world, a) and (lost or self._reach(world, a.task, (x, y), self._window_after(now)) is None) \
                             or self._too_late(world, a.task, (x, y), self._window_after(now)):
                         self._withdraw(a)
                 if a.task is None and not a.entry:      # den som gått in får sin första order av `standing_orders` (9.2)
@@ -1845,7 +1859,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                     item.t_done = world.time + HUNT_MAX_S + PACE_REACH_S
                 elif item.kind == TAIL:
                     self._tail_told(world, item)
-        a.queue = []
+        a.queue, a.unheard = [], False
         if comrades or a.comrades is not None:
             a.comrades = comrades
         if (m := self._deeds_message(world, boat, a)) is not None:
@@ -1871,6 +1885,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             return
         if world.epoch is not None:
             world.epoch.step(world, self)
+            skiktet.step(world, self.adef.key)          # språngskiktet över dygnet (UT4)
             self._tell_elsewhere(world)
         self._spawn_due(world)
         self._boat_torpedoes(world)

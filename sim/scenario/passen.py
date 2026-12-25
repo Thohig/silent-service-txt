@@ -9,6 +9,7 @@ from __future__ import annotations
 import dataclasses
 import random
 
+from .. import skiktet
 from ..air import AirPatrol
 from ..area import AreaDef
 from ..epok import CRISIS, PEACE, Epoch, date_text
@@ -72,10 +73,10 @@ def pass_scenario(world: World, scenario: Scenario) -> Scenario:
 
 
 def pass_room(rng: random.Random, adef: AreaDef, boats: int = BOATS, led: bool = False,
-              state: dict | None = None) -> list[Scenario]:
+              state: dict | None = None, number: int | None = None) -> list[Scenario]:
     """Passet i världens läge `state` (ordern `varlden`; None: världens första dag), ett `Scenario` per plats."""
     from .varld import _clear_start, _outcomes, _start_state
-    ep = Epoch.begin(adef.key, led=led, state=state)
+    ep = Epoch.begin(adef.key, led=led, state=state, number=number)
     ground, adef = adef, ep.adef
     end = ep.end() if state is None else state["slut_w"] - ep.base_s
     horizon = max(ep.horizon() if ep.phase in (PEACE, CRISIS) else end, 86400)      # som i haven (`world_patrol_room`)
@@ -93,6 +94,7 @@ def pass_room(rng: random.Random, adef: AreaDef, boats: int = BOATS, led: bool =
                           news_read=[i["id"] for i in (state or {}).get("nyheter", ())])
     theatre.populate(world)
     ep.open(world, theatre)
+    skiktet.step(world, adef.key)
     start_rng = random.Random(rng.random())
     for k, b in enumerate(own):
         _clear_start(b, world, start_rng, own[:k], adef)

@@ -268,6 +268,9 @@ def ending_rows(summary: dict) -> list[tuple[str, str]]:
     return rows
 
 
+WAR_IS_FICTION = "spelets historia; i verkligheten löstes krisen den 28 oktober"
+
+
 def epoch_rows(steps: list[dict] | None) -> list[tuple[str, str]]:
     """Världens epok (`sim/epok.py`): när krisen och kriget kom, och vilka av våra båtar som utlöste dem i förtid."""
     rows = []
@@ -276,6 +279,8 @@ def epoch_rows(steps: list[dict] | None) -> list[tuple[str, str]]:
         text = f"den {day} kl {s['clock']}"
         if s["boats"]:
             text += f", utlöst av {' och '.join(s['boats'])} (skarpa skott: {s['shots']}, sänkta fartyg: {s['sunk']})"
+        if s.get("why"):                # ingen spelare tippade det (UT7)
+            text += f": {s['why']} ({WAR_IS_FICTION})"
         rows.append(({"kris": "Krisen kom", "avtal": "Krisen löstes"}.get(s["phase"], "Kriget kom"), text))
     return rows
 

@@ -2,7 +2,7 @@
 
 `Room` håller havet (`sim.sea.open_room`), en `Seat` per båt och klockan: `advance(dt)` stegar alla båtar i den
 lägsta takt någon ansluten kapten valt (`tid 8` …), så snart en kapten är ansluten: en båt som ingen tagit än för
-starpom tills dess kapten kommer, och en kapten som tappat anslutningen väntar havet in i `GRACE_S`.
+starpom tills dess kapten kommer, och en kapten som tappat anslutningen väntar havet in i `GRACE_S`, om han inte är i hytten.
 Efter ett steg ger `Seat.push()` det som hänt för den båten: händelserna, läget och, om versionen ändrats,
 alla vyer (`remote.VIEWS`; sjökortets delar som nummer, `ChartItems`). Klienten skickar bara order
 (`{"op": "command", "a": [text]}`). Det första meddelandet till en ny anslutning är `{"hello": …}` (båten,
@@ -144,6 +144,7 @@ class Seat:
         self.connected = False
         self.left_t: float | None = None
         self.starpom = False
+        self.left_cabin = False             # han var i hytten, med starpom i befälet, när anslutningen försvann (`Room.release`)
         self.starpom_t: int | None = None   # speltiden när starpom tog befälet (båten som kaptenen lämnat)
         self._sent_v: list | None = None
         self._sent_seats: list | None = None
@@ -161,6 +162,7 @@ class Seat:
         self.hold_since: float | None = None
         self.lifted = False
         self.cabin_real = -math.inf         # när kaptenen senast var i hytten (`gone_idle`), i `Room.real_s`
+        self.cabin_seen = False             # var han i hytten när rummet senast såg honom (`Room._judge`)?
         self.scale_seen = room.games[n].time_scale  # båtens takt när rummet senast såg den (ett larm som sänker den)
 
     def hello(self) -> str:
@@ -195,9 +197,16 @@ class Seat:
             return "staben"                 # också när den är slut: platsraden visar den aldrig (`skarm.ts`)
         if self.resting:                    # en ledig båt i ett område väntar i vila tills någon tar den (M5.4)
             return "slut" if self.room.games[self.n].over else "vila" if self.claimed else "ledig"
-        if self.starpom or self.claimed and self.room.games[self.n].over:     # en förlorad båt väntar ingen på
+        if self.starpom or self.claimed and (self.room.games[self.n].over or self.covered):    # en förlorad båt väntar ingen på
             return "starpom"
         return "borta" if self.claimed else "ledig"
+
+    @property
+    def covered(self) -> bool:
+        """Kaptenen tappade nätet i hytten och starpom har befälet som förut (UT11): havet väntar inte på honom, och kommer han
+        inom `GRACE_S` är han kvar i hytten. Kallas han till centralen under tiden tar starpom båten i nästa `Room.tend`; ropet kommer
+        mitt i ett steg, så fram till dess gäller detta ändå, annars läser de andra "borta" i en sändning."""
+        return self.left_cabin and not self.connected
 
     @property
     def looks(self) -> str:
@@ -227,7 +236,7 @@ class Seat:
         self.room.record(self.n, "in")
         fresh = not self.claimed
         self.claimed = self.connected = True
-        self.left_t = None
+        self.left_t, self.left_cabin = None, False
         self.order_real = self.touch_real = self.room.real_s
         self.hold_since, self.lifted = None, False
         self.scale_seen = self.room.games[self.n].time_scale
@@ -585,17 +594,20 @@ class Room:
         return seat
 
     def release(self, seat: Seat, now: float | None = None) -> None:
-        """Anslutningen är borta. Havet väntar `GRACE_S` på kaptenen (`tend`)."""
+        """Anslutningen är borta. Havet väntar `GRACE_S` på kaptenen (`tend`), men inte på den som är i hytten (`Seat.covered`)."""
         self.record(seat.n, "ut")
+        seat.left_cabin = seat.in_cabin
         seat.connected = False
         seat.left_t = time.monotonic() if now is None else now
 
     def tend(self, now: float | None = None) -> None:
-        """Starpom tar befälet på en båt vars kapten varit borta `GRACE_S`; har han haft det `REST_AFTER_S`
+        """Starpom tar befälet på en båt vars kapten varit borta `GRACE_S`, eller genast om han tappade nätet i hytten och högtalaren
+        sedan kallat honom till centralen: ingen är där, och havet har inte väntat på honom (UT11). Har han haft det `REST_AFTER_S`
         spelsekunder medan havet gått vilar båten."""
         now = time.monotonic() if now is None else now
         for s in self.seats:
-            if not s.connected and not s.starpom and s.left_t is not None and now - s.left_t >= GRACE_S:
+            if not s.connected and not s.starpom and s.left_t is not None and \
+                    (now - s.left_t >= GRACE_S or s.left_cabin and not s.in_cabin and not self.games[s.n].over):
                 s.hand_over()
             game = self.games[s.n]
             if s.starpom and s.claimed and not s.connected and not s.resting and not game.over and \
@@ -617,8 +629,8 @@ class Room:
     def manned(self) -> bool:
         """Havet kan gå: minst en kapten är ansluten, och varje annan båt har en kapten, starpom, eller är ledig
         (ingen har tagit den än; starpom tar den när havet börjar gå) eller är slut. En kapten som nyss försvann väntas
-        in."""
-        return self.connected > 0 and all(s.connected or s.starpom or not s.claimed or self.games[s.n].over
+        in, om han inte var i hytten (`Seat.covered`)."""
+        return self.connected > 0 and all(s.connected or s.starpom or not s.claimed or self.games[s.n].over or s.covered
                                           for s in self.seats)
 
     def _starpom_on_free_boats(self) -> None:
@@ -667,6 +679,12 @@ class Room:
         båt (takten 1) räknas som hans önskan och som en order: en jagad kapten håller havet i tid 1 högst 10 min för
         de andra, också om han tiger. De andra är alla anslutna kaptener i havet, också de som inte gett någon order på
         `IDLE_SCALE_S`: den som tiger håller inte havet nere, men vill han högre räknas det mot den som håller det."""
+        for s in self.seats:
+            cabin = s.connected and s.in_cabin
+            # kallad till centralen (hans egen order har redan satt `order_real`): ett larm, också om telefonen redan sänkt tiden till 1
+            if s.cabin_seen and not cabin:
+                s.order_real = self.real_s
+            s.cabin_seen = cabin
         live = self._live()
         for s, g in live:
             if g.time_scale < s.scale_seen:         # sänkt utan hans order (ordern har redan satt `order_real`): ett larm

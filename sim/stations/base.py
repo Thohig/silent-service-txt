@@ -310,8 +310,16 @@ class Station:
 
     @property
     def patrol_end(self) -> int | None:
-        """Tidsgränsen i simtid (står i ordern): båtens, räknat från dess inträde i ett område (`World.boat_patrol_end`)."""
-        return self.game.world.boat_patrol_end(self.own.id)
+        """Tidsgränsen i simtid (står i ordern): båtens, räknat från dess inträde i ett område (`World.boat_patrol_end`).
+        Kriget flyttar havets slut: den gränsen gäller ombord först när båten hört att det är krig (UT7)."""
+        world = self.game.world
+        unheard = world.epoch is not None and world.epoch.at_war and not self.game.knowledge.at_war()[0]
+        return world.boat_patrol_end(self.own.id, world.epoch.end_before_war() if unheard else None)
+
+    @property
+    def in_world(self) -> bool:
+        """Är vi i ett av världens hav på servern (`World.epoch`), inte i ett scenario? Det säger ordern."""
+        return self.game.world.epoch is not None
 
     @property
     def on_world_patrol(self) -> bool:

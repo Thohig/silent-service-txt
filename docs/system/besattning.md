@@ -347,6 +347,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   (`crisis_story.FACTS`) till den dag vi senast hörde något, och kriget när ordern eller ett telegram sagt det
   (`Knowledge.at_war`), aldrig epokens läge ur världen. En inspelad
   sändning hörs i klienten (`ljud/moskva.ts`, `docs/system/granssnitt.md`). Tester: `tests/test_radiohytten.py`.
+  *Musiken* (SU1, raden `radio.music`): varje inslag är 180 s, och de sista 90 (`MUSIC_FROM_S`) spelar Moskva Suliko, utan kortvågsbruset. Bruset ligger kvar i läget (`Cue`) och klienten tystar det bara medan klippet går, så det kommer tillbaka när ett larm bryter musiken och när den är slut. Bara raden byts: nyheten är densamma, och
+  Moskva räknas som hörd, så inget i spelet rörs. Ingen musik jagade, vid torpedlarm, i krig, medan Kennedy talar eller från den 27 oktober (utom efter överenskommelsen).
   *Kennedys tal* (KT1, `sim/kennedy.py`, `stations/radio/president.py`; bara i världens hav, `World.epoch`): när krisen kommer i havet
   (`Epoch.phase_t`, 22 oktober 23.00 UTC) talar han i 18 min. Med antennen uppe i 20 s (`SPEECH_UP_S`) säger radiomannen till
   (`radio.kennedy`, `clip`), klippet går i högtalaren och hela översättningen står i loggen på en gång (remsan `washington`; på engelska
@@ -364,7 +366,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
 - **Hytten som utloggning och vilan** (5.3, 2026-12-20; `sim/net.py`, `sim/sea.py`, `server/omrade.py`; `docs/VARLDEN.md`
   § 7): att logga ut är att gå till hytten. Ensam i området tar starpom befälet genast (`Area.leave`, `Seat.hand_over`;
   hade kaptenen redan lämnat över behåller starpom det) och havet står still tills någon kommer; lobbyn sparar och
-  stänger området. Spelar andra väntar havet `GRACE_S` (120 s) på kaptenen, sedan för starpom båten, och har han haft
+  stänger området. Spelar andra väntar havet `GRACE_S` (120 s) på kaptenen, sedan för starpom båten (var kaptenen redan i hytten med starpom i
+  befälet väntar havet inte alls, `Seat.covered`: inom 120 s är han kvar i hytten när han kommer tillbaka, och ropar högtalaren under tiden tar starpom båten
+  genast, `Room.tend`, UT11), och har han haft
   befälet `REST_AFTER_S` (900 spelsekunder, `Seat.starpom_t`, sparat med området) går båten till vila (`Sea.rest`):
   den tas ur `World.boats` till `World.resting`, hörs inte, syns inte, går inte att sänka och väntar ingen på
   (låstakten räknar den inte, `Room.scale` inte heller); platsen heter då `vila`. Kaptenen som kommer tillbaka
@@ -545,6 +549,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     rädda båten, 2 `ESCAPE` undkomma, 3 `MISSION` uppdraget och sambandet, 4 `LEARN` veta mer, 5 `ROUTINE`. Utanför ordningen:
     `ORDER` (följdrådet på kaptenens egen order: `anfall`, omladdningen efter hans skott) och `LESSON` (övningen, rundturen).
     Några beror på läget: kavitationen och skiktet är 2 med ett hot i plottet, annars 4; vägen ut är 2 när vi är jagade.
+    *Skiktet som flyttat sig* (`sonar.suggest.layer_moved`, `stations/layer.py`, i världen): ligger vi nu ovanför det föreslår sonar ett djup under
+    det (nivå som skiktet; med ett hot 60 m under, annars 20), ligger vi under det ett djup 15 m över, nivå 4 och bara utan hot i plottet: med ett
+    hot är vi gömda där vi ligger, och sonar är tyst. Under jakt, när uppdraget vill ha oss uppe eller när det inte finns något djup att föreslå säger
+    han bara var skiktet är (`sonar.layer.moved`). Rådet väntar som de andra (`later`), och en ny djuporder tar bort det.
+    I världen kommer *ett råd om skiktet i taget* (`_layer_known`): det här, `sonar.suggest.layer` och det lediga förslaget delar en halvtimmes spärr, och
+    den som ligger kvar på samma djup får det igen först efter fyra timmar i fred, eller i krig utan hot (`QUIET_S`). Jagade, eller när
+    någon pingar nära, kommer det ändå. Djupet 60 m under skiktet är detsamma i alla råd (`_hiding_depth`).
   - *(a) Lägre väntar på högre:* stationerna säger vad som pågår (`Station.concerns`, `Concern`: jakt, flyg, stark radar, torped,
     torpedluckor) och vad det spärrar (`blocks`: jakten allt som rör djup, fart, kurs, motor och master; radarn och flyget bara vägen upp till masterna).
     Råd på nivå 3–5 väntar då, och ett som redan står dras tillbaka (`Game._drop_vetoed`). Bottenfixen rör inget och går fram.
@@ -587,6 +598,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     30 när vi drivits ned. Rapporten om ett fartyg (`about`, `radio.suggest.task_report`) väntar 3 min efter jakt, radar och flyg och inte alls på
     pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. Har vi drivits ned härifrån de
     senaste tre timmarna (`Game.driven_lately`) väntar spaningens titt och rapport som det nödvändiga. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
+  - *(g) Två minuter isär* (`advice.apart`, `APART_S`, `Game.lately`, bara i världen): ett råd på nivå 3–5 som vänder ett råd givet för mindre än två minuter
+    sedan väntar, också när det rådet är obesvarat eller hör till ett annat steg i planen. En fara (nivå 1–2), en frist, `förslag` och `follows=ANY` väntar inte, men
+    det gör nästa steg i en plan (`follows` med rådets typ), utom när det är samma slags råd (nästa ben). `FLEETING` ("stanna här" under en öppning i isen) väntar inte,
+    och inte vägen bort från havets kant (`EDGE`) medan en verklig fara pågår (`Game.danger_now`).
+    Under isen på flytkabelns djup, bland kölarna, söker navigatören vidare i 3 knop och föreslår vägen ned när radion är klar (`_search_deeper`).
+    Plottets ben: samma kurs kommer inte tillbaka för nästa kontakt sedan kaptenen låtit bli den (`_leg_worn`, 30 min), och högst tre gånger i timmen.
+    Pingar någon inom tre sjömil medan vi ligger över skiktet föreslår sonar det igen (`_near_pinger_watch`); flytkabeln får vänta, ett ärende vid masterna inte.
   - *(f) Uppdragets pågående steg* (`Step`, `stations/steps.py`, 2026-12-24): vakthavande säger vilket steg i ordern som pågår och vad det
     behöver: masterna (`up`: fraktfartyget inom 5 nm, fotot, fyrarna, rapporten som går att sända), kursen dit (`way`, högst 60° ifrån,
     `WAY_OFF_DEG`) och farten (`speed`, 5 kn), läget navigatören håller (`stay`: väntläget, råken) eller posten (`afloat`: inte till botten).
@@ -631,6 +649,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     `nav.suggest.fix_now` är då nivå 3 och kursen mot uppgiften väntar på fixen. Flyget, en ping och jakten avbryter den.
   - *Ärendet uppe* (`SonarRoom.mast_errand`): medan fixen, titten eller sambandet pågår är en ny kontakt inget skäl att gå ned, och botten
     föreslås inte. Stabens svar håller oss uppe (`RadioStation.concerns`, "answer").
+  - *Väntan i råken* (`RadioStation.stays`, 2026-12-25): är vi uppe i en råk när rapporten är sänd (eller stabens svar kommit) och nästa sambandstid börjar inom 15 min
+    (`ICE_STAY_S`) eller pågår, säger radion att vi ligger kvar tills vi tagit emot (`radio.stay`). Det är ett besked, inte ett råd att svara på: det nämner djupet för den som
+    vill ned nu, kommer en gång per sambandstid och räknas som förvarningen. Under tiden väntar råden på nivå 4–5 om djupet nedåt, kursen och farten, och navigatörens väg till
+    nästa plats (`_radio_stays`). Väntan är bara en spärr (`Concern.waits`): inget skäl att vända på ett följt råd (c), och den häver inget nej.
+    *Den tar slut* när vi tagit emot eller tiden stängt, när kaptenen går ned, eller när en fara kommer (`_stay_danger`): jakt, flyg, radar, torped, eller ett örlogsfartyg eller
+    en okänd ubåt inom radions 5 nm eller nyss tappad. Finns faran redan från början blir det ingen väntan. Också en trasig radio och is över antennen bryter den. Är vi då kvar
+    uppe kommer "djup 100" (`_leave_after_radio`, prövas i upp till två timmar, `ICE_LEAVE_S`); under jakt, flyg och torped är rådet ned vakthavandes, och radions väntar tills
+    det är över. Är tiden fortfarande nära när faran gått över fortsätter väntan, utan nytt besked.
   - *Duellen och Svansen:* sökbenen väntar på sambandet, fixen och plottets ben (10 min); ubåten som ska rapporteras är inget hot för
     radion förrän den är rapporterad (`_sought`); under Svansen föreslår sonar inte skiktet om vi inte är jagade (`_layer_unwanted`).
   - *(d) Säg varför:* bryts ett följt råd bär rapporten `data["change"]`, och `phrases.render` lägger till vad som avbryts och skälet.

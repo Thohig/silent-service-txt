@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import FIX from "./fixturer/meny.json";
 import { avrunda, bild } from "../src/menybild";
-import { hunna, MENY, pmod, radioVid, remsaVid, stilCss } from "../src/menytext";
+import { hunna, MENY, musikVid, pmod, radioVid, remsaVid, stilCss } from "../src/menytext";
 
 describe("fjärrskrivaren och radion", () => {
   it("skriver kalendern i samma takt som Textual-menyn", () => {
@@ -20,6 +20,19 @@ describe("fjärrskrivaren och radion", () => {
         expect(r!.sedan).toBeCloseTo(sedan!, 6);
       }
     }
+  });
+
+  it("musiken kommer mellan nyheterna, aldrig medan en läses och inte efter den sista", () => {
+    const efter = new Set<number>();
+    for (let t = 0; t < 2000; t += 0.5) {
+      const m = musikVid(t);
+      if (!m) continue;
+      efter.add(m.nummer);
+      expect(radioVid(t), `t = ${t}`).toBeNull();
+      expect(radioVid(t + 66), `t = ${t}`).toBeNull();        // klippet (63 s) hinner klart före nästa nyhet
+    }
+    expect([...efter]).toEqual(MENY.radio.musik.efter);
+    expect(Math.max(...efter)).toBeLessThan(MENY.radio.sandningar.length - 1);
   });
 
   it("kalendern går till den 28 oktober och full beredskap", () => {

@@ -5,7 +5,7 @@ sparfil tills lobbyn kvitterat, och kommer hit i en ram (`f`). Resan tar `trip_s
 kaptenen är i hytten så länge (klienten), eller borta. Sedan går båten in i nästa område när kaptenen är där: lobbyn
 skickar packningen med `enter`, och områdets process kvitterar (`k`) när den sparat havet med båten. Är området fullt
 (`w`) väntar båten vid kanten, och lobbyn försöker igen var `EDGE_RETRY_S`. Väntan har ingen övre gräns, så kaptenen
-kan lämna båten i menyn och välja ett annat hav (H2, `drop`): båten på väg är spelarens båt, och han har bara en.
+kan lämna båten i menyn, och staben ger honom en ny i ett annat hav (H2 och UT9, `drop`): båten på väg är spelarens båt, och han har bara en.
 
 Båten försvinner aldrig och blir aldrig två: varje överfart har ett eget nummer. Den som skickas en gång till (lobbyn eller
 processen dog före kvittensen) känns igen, av lobbyn här (`done`) och av området (`Area.arrived`).
@@ -23,6 +23,8 @@ import time
 from pathlib import Path
 
 from sim.overfart import AREA, PASS_AREAS, leg, past, trip_lines
+
+from . import felplats
 
 FILE = "overfarter.json"
 TRIP_BASE_S = 60.0              # hytten under överfarten: så länge …
@@ -63,7 +65,7 @@ class Crossings:
         except FileNotFoundError:
             return
         except (OSError, ValueError) as e:
-            print(f"{self.path}: {type(e).__name__}: {e}: inga överfarter", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}: inga överfarter", file=sys.stderr)
             return
         if not isinstance(raw, dict):
             return
@@ -125,7 +127,7 @@ class Crossings:
             self.save()
             return True
         except OSError as e:
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
             return False
 
     def find(self, owner: str, area: str) -> dict | None:
@@ -175,4 +177,4 @@ class Crossings:
             "dygn": math.ceil(b["hours"] / 24.0),
             "resa_s": round(max(1.0, post["due"] - post["left"]), 1), "kvar_s": round(self.left_s(post), 1),
             **({"omplacerad": {"omrade": b["from"], "till": b["moved"]}} if b.get("moved") else {}),      # A4
-            "vantar": waiting is not None, "liv": True, "rader": trip_lines(b, waiting)}}, ensure_ascii=False)
+            "vantar": waiting is not None, **({"lamnas": True} if waiting == AREA else {}), "liv": True, "rader": trip_lines(b, waiting)}}, ensure_ascii=False)

@@ -544,8 +544,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   sekunderna sedan dess; havets W är `Epoch.base_s + World.time`. **Krisen** kommer vid W 100 800 (22 oktober 23.00 UTC, när Kennedy talade): staben
   telegraferar karantänen, och beredskapen sjunker inte under 1,0; i Karibien dras karantänlinjen den 24 kl 10.00. Sedan följer den
   de verkliga dagarna (nedan), och den 28 oktober 14.00 UTC (`AGREEMENT_W`) är den **löst**: läget blir `avtal`, beredskapen sjunker
-  till noll, staben kallar hem alla båtar, och ett dygn senare slutar världen. **Kriget** kommer bara av spelarna (E3, 2026-12-23;
-  förut kom det av kalendern den 28): staben telegraferar, jagarna fäller skarpt, jaktubåtarna får krigets regler, och
+  till noll, staben kallar hem alla båtar, och ett dygn senare slutar världen. **Kriget** kommer av spelarna (nedan) eller av
+  en händelse som ingen av dem styr (UT7, nedan): staben telegraferar, jagarna fäller skarpt, jaktubåtarna får krigets regler, och
   krisens kalender ovan börjar (Clyde och Barents: högsta beredskap första kvällen). Då slutar världen en vecka efter
   krigsutbrottet, senast den 4 november (`epok.end_at`). I fred och kris är konvojerna örlogsstyrkor som staben vill ha rapporter om, aldrig
   mål. Klockorna i haven är lokala (`epok.local_time`: `AreaDef.utc_offset_h`, annars longituden/15): världen börjar 20.00 i
@@ -555,9 +555,22 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   och den 27, den svarta lördagen, skjuts ett U-2 ned (golvet 3,0: ännu en jagare, och ordern att gå djupt och tyst). Telegrammen väntar på
   sambandstillfället, och bara den nyaste dagens ligger i kön. Ett hav som öppnas mitt i krisen har dagens beredskap utan telegram
   (`Epoch.days_w`). Ett krig den 27 tar inte med sig den dagens golv: krigets beredskap är dess egen.
-  *Vändpunkten är gemensam:* kriget och överenskommelsen sänds på långvåg till alla båtar i havet i samma stund, vilket djup de än har
-  (`WorldTheatre.urgent`, `stations/passage.py`), hemkallelsen med överenskommelsen, och starpom säger ett ord. Resten av kön väntar som vanligt.
-  *Radio Moskva* följer världens läge (`krisdagar.moscow`), och radion hör dagens nyhet av sig själv en gång när antennen varit uppe en minut.
+  *Kriget som ingen spelare styr* (UT7, 2026-12-25, `sim/utbrottet.py`): i ungefär sex världar av tio bryter kriget ut av sig självt under krisen, den 24 i 15 %, den 25
+  i 10 %, den 26 i 10 % och den 27 i 25 % (`WAR_ODDS`), någon gång mellan `HOURS` (UTC); resten löses den 28. Ödet (`plan`) dras ur världens nummer och ett
+  hemligt tal per värld (`WorldState.secret`, `odets_tal` i filen: numret syns i menyn och koden är offentlig) med en egen ström: bestämt när världen börjar, samma efter en
+  omstart, en backning och en förlorad fil (haven har talet och `odet_fran` i sina lägen), och oberoende av spelare och medbåtar.
+  Lobbyn läser det för alla hav (`WorldState._advance`, steget med `orsak`), ett hav utan lobby själv (`Epoch.number`; None: aldrig). En värld som gick före UT7 får bara
+  det som ligger framför den (`odet_fran` i `varldslaget.json`). Händelsen (`CAUSES`: ett sänkt lastfartyg vid karantänlinjen, eld mot ett tankfartyg, strid
+  på Atlanten, anfall mot luftvärnet eller en luftstrid över Kuba) är spelets påhitt: ingen verklig person, ingen spelares båt, och slutrapporten säger att krisen löstes i verkligheten.
+  Tippar spelarna läget i samma stund är det händelsen som står; spelarna kan som förut ta kriget tidigare.
+  *Varningen:* två till fem timmar före hårdnar läget i stabens telegram (ett eget slag i kön, `WARNING`: det och dagens telegram tar inte bort varandra, men en ny dag tar bort en varning äldre än fem timmar) och i Radio
+  Moskva (`WARNINGS`, dagen ut och minst fem timmar), lika ofta de dagar inget krig
+  kommer (`FALSE_WARNINGS`): hälften av varningarna stämmer. Fiendens beredskap rörs inte av dem.
+  *Vändpunkten:* överenskommelsen sänds på långvåg till alla båtar i havet i samma stund, vilket djup de än har, med hemkallelsen. Kriget (också det spelarna tippat) når
+  den som har antennen uppe eller flytkabeln vid ytan (högst 50 m, 5 knop, `RadioStation.hears_staff`) inom en halv minut; den som ligger djupt får det vid nästa
+  sambandstid, först av telegrammen, eller så fort den kommer upp: staben sänder om (UT7). Till dess vet besättningen inget, inte heller genom en inställd övning eller ett gemensamt uppdrag, vars telegram väntar bakom det, och "Tiden ut" i översikten räknar med havets gamla slut (`Station.patrol_end`); men fienden skjuter redan. Menyn, utanför båten, visar läget genast (`docs/SERVER.md`). I passen, som inte har
+  några sambandstider, kommer det genast (`WorldTheatre.urgent`, `stations/passage.py`). Starpom säger ett ord när telegrammet är läst. Resten av kön väntar som vanligt.
+  *Radio Moskva* följer världens läge (`krisdagar.moscow`; vid ett krig som ingen spelare styr tiger Moskva i en timme och säger sedan varför), och radion hör dagens nyhet av sig själv en gång när antennen varit uppe en minut.
   Före den hörs Kennedys tal, som öppnar krisen (KT1, `docs/system/besattning.md`, Radiohytten); Moskva svarar dagen därpå.
   *Kamraterna* (KM1, `sim/kamrater.py`): staben samlar de andra spelarnas bragder (`Deed`: `sänkt`, `uppdrag`, `tyst`) i ett telegram,
   högst ett per tillfälle och tre per dygn. En sänkning är känd när båten sänt en rapport som nämner den, en förlorad båt när den varit
@@ -609,7 +622,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   förbjuder den även i självförsvar.
   *Slutet:* en vecka efter krigsutbrottet (`epoch_over`), för alla båtar i alla hav. Ett dygn före (världstid) kallar staben hem
   alla båtar, vad deras egen klocka än är (`WorldTheatre._world_ends`). Slutrapporten säger när krisen och kriget kom och vilka båtar som
-  utlöste dem, med havet ("K-114 i Norska havet"; raderna "Krisen kom" och "Kriget kom"). Sedan börjar en ny värld med nya frön; inget följer med.
+  utlöste dem, med havet ("K-114 i Norska havet"; raderna "Krisen kom" och "Kriget kom"), eller händelsen som gjorde det (`why`). Sedan börjar en ny värld med nya frön; inget följer med.
   Att alla åtta båtar i ett hav slutat avslutar inte världen: platserna förnyas.
   *Den som går in senare* får en order efter läget med dagens datum (`Sea.wake`, `WorldTheatre.brief`,
   `varld.epoch_order`), och karantänlinjen på kortet där den ligger då (`WorldTheatre.marks`). Kunskapen får epoken bara så och genom telegrammen. Siffrorna är valda, inte
@@ -797,6 +810,13 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     jagare eller patrullbåt inom 12 nm; inte under isen, där ubåten är för tyst och rapporten kräver en öppning) eller **bevakning** (en post vid en led 3–6 nm bort, minst
     15 nm från de andras uppdrag, i små hav en fjärdedel av havet). Inte samma slag två gånger i rad om det går. Inget anfall i
     fred och kris.
+  - *Anfallen i krig* (UT6, `_attack_task`): en kapten som haft minst ett uppdrag i havet (`ATTACK_FIRST`, också före kriget), och sedan tre andra sedan det förra
+    anfallet (`ATTACK_EVERY`), får härnäst en konvoj: kalenderns om hon når den, annars `konvoj` runt båten (högst ett upplägg per 3 h, som förut). Aldrig två
+    anfall i rad om något annat går att ge, aldrig åt en båt som ska hem för torpedernas eller skrovets skull. Ett ohört anfall dras tillbaka när
+    tillfället missats och stabens bild av båten är osäkrare än `OWN_KNOWN_NM`, och inget nytt ges förrän båten hört staben (`Assignment.unheard`).
+    Inget anfall på tur de sista två timmarna före hemkallelsen (`ATTACK_LEFT_S`); kaptenens egen begäran prövas som förut. Medbåtarna får inga konvojer
+    utlagda. Bara Karibien och Norska havet har konvojer. I Clyde och Barents finns inget att ge: trånga vatten med patrullbåtar och Polaris, där ordern är
+    inspelningen, och packisen, där jaktubåten är duellens och bevakningens sak. Där får fienden angripas efter de andra ordrarna, som förut.
   - *Följ* är klart när en rapport vi sänt bär fartyget (`rapporterad`), missat efter 3 h. *Bevakning* är klar när vi
     rapporterat ett fartyg från posten eller legat där en timme (`genomförd`, stabens radie 5 nm), missad efter 4 h. Ombord
     räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull.
@@ -949,6 +969,17 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   - Nord-3 (20 nm): **5,5 nm**. Åtta platser med 6 nm emellan i söder och väster; resten av rutan är T-3:s och jaktubåtens.
   - Clyde: **4,5 nm**. Det djupa vattnet söder om bevakningen är 14 × 12 nm, och åtta punkter ryms där med högst 5 nm emellan.
     `start_clear_nm` är 5: hydrofonlinjens patrullbåtar är aldrig längre bort än så från hela mynningen.
+    Där **går gränsen före allt annat** (`entry.FIRM`, 2026-12-25; den bryts bara när jagare täcker hela mynningen): i krig patrullerar beredskapens båtar samma vatten som inträdesplatserna, och
+    en plats inom 5 nm från fienden är sämre än varje annan, också en nära en annan båt (`place`, `firm`); båtarna går i sin tur före
+    platserna där deras uppdrag pågår. Räcker inte försöken prövas hela
+    vattnet kring platserna i ett rutnät (`_sweep`), och där blir avståndet till de andra så stort det går. Finns ändå ingen plats går patrullbåten
+    i vägen hem i hamn, som när beredskapen sjunker (`undan.make_way`): bara en som varken söker eller har någon och inte är med i ett uppdrag,
+    längre bort än 6 nm och sikten från varje spelare, vars gång och pingar ingen spelare kan höra och vars radar ingen radarvarnare tar
+    (`unnoticed`). Annars tas den plats som ligger längst från fienden (4,6 nm i ett uppställt läge); i krig pingar patrullbåtarna ofta, så då hjälper
+    det sällan. Efter en förlust (`avoid`, SF1) går 30 nm från slutplatsen före båtarna där det går att nå, men aldrig inom `FLOOR_NM` (1,5) från en
+    annan; annars går båtarna före slutplatsen, som är densamma för alla som förlorat en båt.
+    Mätt i 47 begagnade krigslägen: under 5 nm 70 av 188 ⇒ 0; priset är båtar som närmast 1,6 nm från varandra (förut 2,9). Regeln går
+    på havets nyckel, så ett hav som sparats före den har den också.
   - Från Clyde till Norska havet: åtta platser i två rader längs södra kanten, nästan 12 nm emellan. Till Karibien: nordost.
   Mätt, åtta båtar, 40 frön, närmaste paret i median (som minst), före ⇒ efter: Karibien 9,4 (5,6) ⇒ 14,8 (13,2), Norska
   havet 5,3 (2,0) ⇒ 15,1 (11,2), Clyde 1,4 (1,2) ⇒ 4,8 (4,6), Nord-3 1,8 (1,5) ⇒ 5,8 (3,4; med

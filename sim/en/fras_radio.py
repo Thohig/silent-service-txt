@@ -253,6 +253,10 @@ PHRASES = {
         "go there." if d.get("no") else "We have no opening logged; we need to find open water."),
     "radio.opening_now": lambda d: f"Captain, radio. The navigator has {tr(d['kind'])} overhead now, and the {d['clock']} "
     "radio schedule isn't done. Recommend we stop here.",
+    "radio.stay": lambda d: "Captain, radio. The report is sent, and " + (
+        f"the next radio schedule is at {d['clock']}, in {minutes(d['minutes'])}" if d["minutes"] else "the radio schedule is open")
+    + ". We're staying in the opening until we've received, and I'll report when we can go down."
+    + (f" If you want to go down now: depth {d['depth']}." if d.get("depth") else ""),
     "radio.suggest.air_clear": lambda d: f"Captain, radio. Aircraft radar was heard close by {minutes(d['minutes'])} ago, "
     f"and the radio schedule closes at {d['close']}. Recommend periscope depth: the radar warning receiver tells us if the "
     "aircraft are gone, and then we transmit.",

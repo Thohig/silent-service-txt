@@ -5,6 +5,7 @@ import json
 import random
 import re
 import sys
+import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,8 @@ from sim.net import Room
 from sim.remote import ChartItems, ChartTable
 from sim.scenario.varld import WORLD_SCENARIOS, build_world
 from sim.sea import open_room
+from sim.seabed import Firth
+from sim.stations.navigation.bottom import contour_items
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
 import kortfiler  # noqa: E402
@@ -133,6 +136,67 @@ def test_the_fixed_parts_keep_their_numbers_when_the_tables_forget(monkeypatch):
         resets += packet["reset"]
         assert table.unpack(packet) == moved
     assert resets >= 1
+
+
+@pytest.fixture
+def one_sea():
+    """Som i områdets process: ett hav, så att kortets delar är samma objekt i filen och hos båtarna (`contour_items` minns fyra kort)."""
+    contour_items.cache_clear()
+    fixed_chart.cache_clear()
+    yield
+    fixed_chart.cache_clear()
+
+
+def test_boats_in_the_same_sea_share_the_fixed_chart(one_sea):
+    """Minnet per kapten (UT3): kortets delar och nummer finns en gång i havet (Clyde ~32 000 delar, förut 5,5 MB per båt)."""
+    f = fixed_chart("clyde")
+    view = Game(build_world("clyde-varld", random.Random(5)), seed=5, truth_log=None).chart()
+    ids = dict(f.ids)
+    ChartItems(f).pack(view)                                # det som räknas en gång per hav
+    tracemalloc.start()
+    try:
+        before = tracemalloc.get_traced_memory()[0]
+        boats = [ChartItems(f) for _ in range(4)]
+        packets = [b.pack(view)["ids"] for b in boats]
+        assert tracemalloc.get_traced_memory()[0] - before < 4 * 500_000
+    finally:
+        tracemalloc.stop()
+    assert packets[0] == packets[1] and f.ids == ids        # det delade ändras aldrig
+
+
+def test_the_boats_old_parts_are_forgotten_whatever_the_size_of_the_chart(one_sea):
+    """Det som fallit ur vyn glöms efter båtens egna delar: förut fick ~33 000 gamla ligga kvar per båt i Clyde."""
+    f = fixed_chart("clyde")
+    view = Game(build_world("clyde-varld", random.Random(5)), seed=5, truth_log=None).chart()
+    items, table = ChartItems(f), ChartTable(f.items)
+    own = len(view.items) - len(f.items)
+    for n in range(12):
+        moved = dataclasses.replace(view, items=view.items + [Mark(n, k / 100, "@", "own") for k in range(100)])
+        assert table.unpack(items.pack(moved)) == moved
+        assert len(items.ids) <= 2 * (own + 100) + ChartItems.PRUNE_SLACK
+    assert len(items.by_id.map) <= 2 * len(items.ids) + 2 * ChartItems.PRUNE_SLACK + 200
+
+
+def test_a_fixed_part_that_left_the_view_gets_a_new_number_after_pruning(monkeypatch):
+    """Klienten glömmer vid `pruned` allt som inte är med, också kortets delar: kommer en tillbaka skickas den."""
+    f = fixed_chart("karibien")
+    monkeypatch.setattr(ChartItems, "PRUNE_SLACK", 0)
+    view = Game(build_world("karibien", random.Random(5)), seed=5, truth_log=None).chart()
+    gone = f.items[3]
+    less = dataclasses.replace(view, items=[i for i in view.items if i != gone])
+    items, table, other = ChartItems(f), ChartTable(f.items), ChartItems(f)
+    marks = [Mark(n, 2.0, "@", "own") for n in range(3 * len(view.items))]
+    for v in (view, dataclasses.replace(view, items=view.items + marks), less, view, less, view):
+        assert table.unpack(items.pack(v)) == v
+    assert items.ids[gone] >= len(f.items) and not items.base
+    assert not other.pack(view)["pruned"] and other.base is f.ids and len(f.ids) == len(f.items)     # de andra båtarna märker inget
+
+
+def test_the_same_firth_shares_its_grid():
+    """Botten och kortet ur sparfilen är andra objekt än områdets, med samma rutnät (6 MB)."""
+    a = next(x for x in fixed_chart("clyde").chart.features if isinstance(x, Firth))
+    b = dataclasses.replace(a)
+    assert a is not b and a._grid[1] is b._grid[1]
 
 
 def test_the_site_gets_a_file_per_area_and_the_list(tmp_path):

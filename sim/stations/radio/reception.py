@@ -172,6 +172,11 @@ class ReceptionMixin:
         if msg.signal is not None and self.muted(msg.signal[0]):
             return                          # kaptenen har stängt av signalerna från den båten (KM3)
         self._telegram(msg.text, via, world=msg.world)
+        if msg.flags.get("war") and msg.world is not None:      # också vid en sambandstid (UT7): starpom säger vad det betyder
+            from ..passage import PassageStation
+            for st in self.game.stations:
+                if isinstance(st, PassageStation):
+                    st.turned = (msg.world.phase, self.received)
         if "nuclear" in msg.flags or "war" in msg.flags:
             self.game.bus.publish(NuclearOrderRead(self.now, msg.flags.get("nuclear"),
                                                    msg.flags.get("war"),

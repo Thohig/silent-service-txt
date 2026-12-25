@@ -295,7 +295,7 @@ def test_a_danger_may_turn_a_lower_advice_and_a_told_reason_is_a_reason():
         g.world.time += 700
         o.tick()
         _advise(g, o, "nav.suggest.fix", "periskopdjup")
-        o.followed["djup"] = (*o.followed["djup"][:4], 4)
+        o.followed["djup"] = (*o.followed["djup"][:4], 4, o.followed["djup"][5])
         g.world.time += 240
         o.tick()
         data = {"order": "djup 120", "made_t": g.now, "layer": 60, "depth": 120}
@@ -370,9 +370,10 @@ def test_the_captain_who_misspells_orders_and_an_exception_in_the_clock_is_an_al
 def test_the_known_faults_are_counted_apart_and_a_loss_needs_more_than_chance():
     import skytt
     assert skytt.known({"typ": "råd_mot_varandra", "text": "nav.suggest.fix 'periskopdjup' och 50 s senare sonar.suggest.layer 'djup 120'"}) is None
-    assert skytt.known({"typ": "råd_vänds", "text": "nav.suggest.area (kurs 50 ⇒ 170), 0 min senare sonar.baffles.clear 'kurs 050'"})
+    assert skytt.known({"typ": "råd_vänds", "text": "off.suggest.shake (djup 17 ⇒ 120), 5 min senare radio.suggest.task_report 'periskopdjup'"})
+    assert skytt.known({"typ": "råd_vänds", "text": "nav.suggest.area (kurs 50 ⇒ 170), 0 min senare sonar.baffles.clear 'kurs 050'"}) is None
     assert skytt.known({"typ": "råd_vänds", "text": "sonar.baffles.clear (kurs 170 ⇒ 50), 0 min senare nav.suggest.area 'kurs 170'"}) is None
-    assert skytt.known({"typ": "samma_råd", "text": "nav.suggest.record_wait 'väntläget' 4 gånger"})
+    assert skytt.known({"typ": "samma_råd", "text": "nav.suggest.record_wait 'väntläget' 4 gånger"}) is None      # rättat 2026-12-25
     assert skytt.known({"typ": "stilla", "text": "nav.suggest.fix sonar.suggest.layer"}) is None
     assert skytt.known({"typ": "oense_om_uppdraget", "text": "staben avgjorde uppdrag 2 (frakt: rapporterad)"}) is None
     rows = [{"key": "duell krig ja", "med": i < 12, "utan": False} for i in range(24)]
@@ -411,3 +412,112 @@ def test_the_way_home_is_played_and_only_in_the_seas():
     g.world.time += skytt.HOME_S
     keep()
     assert g.world.epoch.phase == "avtal" and g.scenario.theatre.world_ending
+
+
+# --- utläggning 12: larmen som var oraklets fel -------------------------------------------------------
+def test_the_captains_own_words_after_did_you_mean_are_not_the_crews_advice():
+    """"Menade ni djup 30?" ja: hans egen order, inte navigatörens "ytläge" från nyss (nord3 stavfel frö 1)."""
+    for asked in (False, True):
+        g, o = _sea()
+        g.command("djup 100")
+        g.world.time += 700
+        o.tick()
+        _advise(g, o, "sonar.suggest.layer", "djup 30", yes=False)
+        g.world.time += 100
+        o.tick()
+        if asked:
+            _deliver(g, "order.did_you_mean", {"order": "djup 30", "text": "djup 3o"}, kind="suggest")
+        g.suggestion = ("djup 30", "", g.now)
+        g.command("ja")
+        o.tick()
+        g.world.time += 30
+        _advise(g, o, "radio.suggest.task_report", "djup 100", yes=False)
+        assert ("råd_vänds" in _kinds(o)) is not asked
+
+
+def test_a_reason_between_the_advice_and_the_captains_yes_counts():
+    """Laddningarna föll två sekunder före hans ja till grundrådet: rådet undan dem har ett skäl (fyrar krig frö 24)."""
+    for between in (False, True):
+        g, o = _sea()
+        g.command("djup 100")
+        g.world.time += 700
+        o.tick()
+        _advise(g, o, "sonar.suggest.layer", "djup 60", yes=False)
+        if between:
+            g.world.time += 10
+            o.reason_t = g.now
+        g.world.time += 10
+        o.tick()
+        g.suggestion = ("djup 60", "", g.now)
+        g.command("ja")
+        o.tick()
+        g.world.time += 5
+        _advise(g, o, "radio.suggest.task_report", "djup 100", yes=False)
+        assert ("råd_vänds" in _kinds(o)) is not between
+
+
+def test_the_low_speed_is_not_left_behind_while_a_threat_is_heard(monkeypatch):
+    """Fyra knop nära ett örlogsfartyg vi hör har ett skäl (karibien kris stavfel frö 2)."""
+    for near in (False, True):
+        g, o = _game()
+        monkeypatch.setattr(g.knowledge, "threat_held", lambda n=near: n)
+        st = g.boat.state
+        st.depth = st.ordered_depth = 60.0
+        st.order_speed(10)
+        _deliver(g, "sonar.suggest.clear_baffles", {"minutes": 11, "course": 65, "speed": 4, "order": "kurs 065, fart 4"}, kind="suggest", role="sonar")
+        st.order_speed(4)
+        for _ in range(SLOW_S // 60 + 3):
+            g.world.time += 60 - g.now % 60
+            o.tick()
+        assert ("låg_fart_kvar" in _kinds(o)) is not near
+
+
+def test_the_cavitation_after_the_captains_own_way_up_and_the_next_steps_are_planned():
+    _, o = _sea()
+    assert not o._planned("fart", "off.suggest.shake", "eng.suggest.cavitation")
+    o.own_up_t = o.g.now
+    assert o._planned("fart", "off.suggest.shake", "eng.suggest.cavitation")
+    for axis, first, then in (("djup", "off.suggest.shake", "passage.suggest.ridge"), ("fart", "nav.suggest.land_astern", "nav.suggest.way"),
+                              ("djup", "nav.suggest.up", "nav.suggest.task_dive"), ("djup", "off.suggest.shake", "off.suggest.shake")):
+        assert o._planned(axis, first, then) and not o._planned(axis, then, "sonar.suggest.slow")
+
+
+def test_bombs_need_no_advice_when_the_boat_can_go_neither_deeper_nor_faster(monkeypatch):
+    """Över botten i Clyde med reaktorn nere: inget djup och ingen fart kvar att föreslå (clyde krig ja frö 1 och 2, fyrarna frö 24)."""
+    from sim.stations.navigation import NavigationStation
+    for limit, kn, escape, ago, alarms in ((70.0, 2.0, None, 0, 0), (200.0, 2.0, None, 0, 1), (70.0, 12.0, None, 0, 1), (70.0, 12.0, 9.0, 60, 0),
+                                           (70.0, 28.0, 4.0, 60, 1), (70.0, 28.0, 9.0, 3600, 1)):    # i smygfart, eller på ett gammalt råd: farten finns kvar
+        g, o = _sea()
+        st = g.boat.state
+        st.depth = st.ordered_depth = 70.0
+        monkeypatch.setattr(g.station(NavigationStation), "depth_limit", lambda limit=limit: limit)
+        monkeypatch.setattr(g.boat, "max_speed", lambda kn=kn: kn)
+        st.ordered_speed = 9.0 if escape is None else escape
+        o.escape_t = g.now - ago
+        o.escape = None if escape is None else (80.0, escape)      # redan i den fart de föreslog, grundare för bottens skull
+        o.danger["sjunkbomb"], o.answered_t = g.now, -10**9
+        g.world.time += 61
+        o._dangers()
+        assert len([a for a in o.larm if a[0] == "fara_utan_råd"]) == alarms
+
+
+def test_a_destroyer_counts_from_when_the_crew_can_know_that_it_is_close(monkeypatch):
+    """Svaga pingar och ingen lösning: besättningen vet inte att jagaren är inne på tre sjömil (jagad frö 9). Det räknas när den vet."""
+    from types import SimpleNamespace
+    g, o = _sea()
+    st = g.boat.state
+    v = SimpleNamespace(id="U9E1", kind="destroyer", side="enemy", sunk=False, state=SimpleNamespace(x=st.x + 4.0, y=st.y))
+    monkeypatch.setattr(type(g.world), "contacts", property(lambda self: [v]), raising=False)
+    monkeypatch.setattr(g.knowledge, "hunted", lambda *a, **k: True)
+    monkeypatch.setattr(o, "_held", lambda v: True)
+    known = [False]
+    monkeypatch.setattr(o, "_known_near", lambda v: known[0])
+    o._destroyers()
+    v.state.x = st.x + 2.5
+    for _ in range(10):
+        g.world.time += 30
+        o._destroyers()
+    assert "jagare" not in o.danger
+    known[0] = True
+    o._destroyers()
+    assert o.danger["jagare"] == g.now

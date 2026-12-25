@@ -1,5 +1,5 @@
 // Huvudmenyns ljud (6.3), som ui/menu_audio.py MenuSound: musiken och hamnen, fjärrskrivaren medan remsan skriver,
-// Radio Moskva (ratten och kortvågsbruset, musiken sänks, sedan rösten ur inspelningen) och avfärden (telegrafklockan,
+// Radio Moskva (ratten och kortvågsbruset, musiken sänks, sedan rösten ur inspelningen; Suliko utan brus) och avfärden (telegrafklockan,
 // musiken och hamnen tonar bort, fjärrskrivaren låter medan ordern skrivs ut). Stängs när kaptenen tar befälet.
 import ORD from "../ord.json";
 import type { Mal } from "./mal";
@@ -25,6 +25,11 @@ export class Menyljud {
   avfard = false;
   sander = false;                 // radion sänder
   private skrivs = false;
+  /** Suliko går i radion (SU1): menyns egen musik, fjärrskrivaren och kortvågsbruset är tysta så länge. */
+  private musiken = false;
+  private musikNu: number | null = null;
+  /** Tillfället som filen senast begärdes för: ett nytt får hämta den igen om nätet föll. */
+  private begard: number | null = null;
   private radioNu: number | null = null;
   private av: unknown = null;
 
@@ -41,9 +46,9 @@ export class Menyljud {
   private mal(): void {
     const m: Record<string, Mal> = {};
     if (!this.avfard) {
-      m["music"] = slinga("music", VOLYM["music"]! * (this.sander ? M.under_radio : 1));
+      if (!this.musiken) m["music"] = slinga("music", VOLYM["music"]! * (this.sander ? M.under_radio : 1));
       m["harbor"] = slinga("harbor", VOLYM["harbor"]!);
-      if (this.sander) m["static"] = slinga("static", VOLYM["static"]!);
+      if (this.sander && !this.musiken) m["static"] = slinga("static", VOLYM["static"]!);
     }
     if (this.skrivs) m["teleprinter"] = slinga("teleprinter", VOLYM["teleprinter"]!);
     this.mixer.satt(m);
@@ -57,10 +62,12 @@ export class Menyljud {
     }
   }
 
-  /** En bildruta i menyn: remsan skriver, och en ny sändning börjar (radioVid ger dess nummer). */
-  ruta(skriver: boolean, radio: number | null): void {
+  /** En bildruta i menyn: remsan skriver, och en ny sändning börjar (radioVid ger dess nummer). Kommer kriget bryts musiken. */
+  ruta(skriver: boolean, radio: number | null, musik: number | null = null, krig = false): void {
     if (this.avfard) return;
-    this.skriver(skriver && radio === null);
+    if (krig && this.musiken) this.brytMusiken();
+    if (musik !== null && musik !== this.musikNu) this.spelaMusik(musik);
+    this.skriver(skriver && radio === null && !this.musiken);
     if (radio !== null && radio !== this.radioNu) this.sandning(radio);
     this.radioNu = radio;
   }
@@ -81,9 +88,33 @@ export class Menyljud {
     this.av = this.klocka.setTimeout(() => this.slutSandt(), (langd + M.efter_s) * 1000);
   }
 
+  /** Musiken mellan nyheterna. Klippet hämtas först nu; är det inte här än försöker nästa bildruta igen. */
+  private spelaMusik(nummer: number): void {
+    const { bank } = this.mixer;
+    if (this.sander || this.stangd || !this.mixer.pa || bank.ctx.state === "suspended") return;
+    const fil = `radio/${RADIO.musik.fil}`;
+    if (nummer !== this.begard) bank.forsokIgen(fil);
+    this.begard = nummer;
+    const langd = this.mixer.spela(fil, M.rost, null, "radio");
+    if (langd <= 0) {
+      void bank.ladda(fil);
+      return;
+    }
+    this.musikNu = nummer;
+    this.sander = this.musiken = true;
+    this.mal();
+    this.av = this.klocka.setTimeout(() => this.slutSandt(), (langd + M.efter_s) * 1000);
+  }
+
+  private brytMusiken(): void {
+    if (this.av !== null) this.klocka.clearTimeout(this.av);
+    this.mixer.tysta("radio");
+    this.slutSandt();
+  }
+
   private slutSandt(): void {
     this.av = null;
-    this.sander = false;
+    this.sander = this.musiken = false;
     if (!this.stangd) this.mal();
   }
 
@@ -91,7 +122,7 @@ export class Menyljud {
   avfarden(): number {
     if (this.avfard) return 0;
     this.avfard = true;
-    this.sander = false;
+    this.sander = this.musiken = false;
     if (this.av !== null) this.klocka.clearTimeout(this.av);
     this.mixer.tysta("radio");
     const langd = this.mixer.spela("meny/telegraph", M.telegraf);

@@ -63,6 +63,7 @@ class CoopMixin:
 
     # --- avledningen ----------------------------------------------------------------
     def _decoy_at(self, position) -> bool:
+        """Ligger positionen på platsen i ordern (avledningens, eller bevakningens i en äldre sparfil)?"""
         k = self.game.knowledge
         wp = k.waypoints.get(k.task_place)
         return wp is not None and distance(*position[:2], wp.x, wp.y) <= POST_NEAR_NM

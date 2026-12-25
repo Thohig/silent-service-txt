@@ -135,6 +135,8 @@ isen (`ice.py`), vädret (`weather.py`) och himlen (`sky.py`). Ett hav beskrivs 
   vidare" (`nav.suggest.resume`) inte medan någon annan öppning föreslagits.
   Uppe i en råk med osäkert bestick går fixen före vägen till nästa uppgift (`ice_fix_first`, 2 min på svaret): förut trängde "djup 60 först,
   sedan går vi dit" undan den, och båten stoppade för samma fix i nästa råk, upp till fyra gånger på 45 minuter (2026-12-25).
+  Är nästa sambandstid närmare än 15 min när rapporten ur råken är sänd ligger vi kvar i den tills vi tagit emot, i stället för att gå ned och upp i samma råk
+  (`RadioStation.stays`; gränserna och hur den tar slut: *Väntan i råken* i `docs/system/besattning.md`).
 - **Havsbotten:** `seabed.py` är sanning (`Environment.bottom_at`; bara ekolodet läser den).
   Scenariot ger också `chart_seabed`, det gamla sjökortets bild (`Seabed.chart_copy`:
   formerna flyttade, ingen ojämnhet, ibland utan berg) som blir `Knowledge.bathymetry`.
@@ -248,6 +250,16 @@ isen (`ice.py`), vädret (`weather.py`) och himlen (`sky.py`). Ett hav beskrivs 
   föreslår han periskopdjup, och där den korta rapporten eller fixen (`off.suggest.before_weather`), bara om staben
   väntar en lägesrapport inom 6 h som räknas redan nu (`RadioStation.report_ahead`) eller besticket är osäkrare än
   1 nm och fixen äldre än 2 h; aldrig jagade, i anfall, med flyget nära eller ett hot inom 5 nm.
+- **Språngskiktet över dygnet** (`sim/skiktet.py`, UT4 2026-12-25; bara i världens hav, `World.epoch`): skiktet ligger i medel på
+  60 m, stiger till 16 på eftermiddagen och sjunker till 4 på natten efter havets egen klocka, en cosinus utan slump i hela meter:
+  Karibien ±10 m, Norska havet och Färö-Islandspassagen ±6, Björnöpassagen ±5, Clyde ±4 (`SWING_M`); Nord-3 har inget skikt.
+  Skådeplatsens steg sätter det (`WorldTheatre.step`, `PassTheatre.step`), ur tabellen med områdets nyckel, så att ett hav ur en äldre
+  sparfil också får det. Scenarierna har sitt fasta skikt. **Kunskapen** (`stations/layer.py`, `LayerMixin`): `SonarRoom.layer_depth()` är
+  det termografen mätte senast båten var i skiktet (`SEEN_M` 3 m), inte djupet nu; profilen, `under skiktet` och råden räknar på det.
+  Vattnet runt båten säger alltid vilken sida vi är på: är det varmare eller kallare än mätningen lovat följer mätningen med båten tills vi
+  hittar skiktet, och djupet är då bara en gräns (`_layer_bound`): sonar säger "grundare än 68 meter" och föreslår ett djup med 20 m
+  till godo (`BOUND_M`). En ny båt mäter när den går in; en som vaknat har kvar sin gamla mätning. Har skiktet gått förbi oss medan vi låg på samma djup säger sonar det och
+  föreslår ett nytt (`sonar.suggest.layer_moved`, *Rådens ordning* i `besattning.md`). Mätningen av svårigheten: `kalibrering/README.md`.
 - **Regn och dimma** (`weather.Showers`, `Environment.showers`; 2026-11-25): episoder som kommer och går (egen
   slumpström `Game.rng_for("showers")`, `rain_per_h`/`fog_per_h`, 15–60 min). Regn höjer havsbruset 3–8 dB
   (`Environment.noise_at`) och ger klotter på jagarens radar mot master (`RAIN_RADAR_F` 0,7); sonar hör det börja och
@@ -258,6 +270,19 @@ isen (`ice.py`), vädret (`weather.py`) och himlen (`sky.py`). Ett hav beskrivs 
   scenario: kuba regn 0,25/h, jagad 0,2, konvoj och krig regn 0,2 och dimma 0,08, Clyde 0,3 och 0,15, sundet 0,1
   och 0,2, övning och svansen 0,15 och 0,05, Arktis och duellen dimma 0,1;
   Karibien som krig, Norska havet 0,25 och 0,05, passen 0,2–0,25 och 0,05 (`AreaDef.rain_per_h`, `fog_per_h`).
+- **Djurljuden** (`sim/wildlife.py`, `stations/animals.py`; UT4 2026-12-25): i gryningen och skymningen (solen mellan −12° och 6°) kan en
+  flock valar, och i varmt vatten (söder om 35°) räkor som knäpper med klorna, låta 15–30 min vid en bank (bottendjup 20–300 m) 2–8 nm
+  från en spelares båt: chansen är 0,5 per båt och skymning (`CHANCE`), och finns ingen bank där blir det inget. Aldrig under packisen.
+  `Wildlife` är en spawner med egen ström (`Game.rng_for("wildlife")`); flocken (`Pod`) har ett läge men är inget fartyg i
+  `World.contacts`, och låter med `Transient("whale")` (172 dB) och `Transient("shrimp")` (166 dB). `SonarStation._animal` samlar
+  lyssningen med kontakternas trösklar (varje läte räknas som 3 s) och ger kvaliteten; bäringsbruset har strömmen `sonar:animals`.
+  Sonar säger att något låter utan maskin (`sonar.animal`, osäker) och sedan vad det är (`sonar.animal.classified`, god), båda rutin.
+  Tystnar flocken innan han vet säger han det efter 3 min (`sonar.animal.gone`, `SILENT_S`), efter faran om en pågår. Håller han en
+  kontakt inom 10° från ljudet (`SAME_DEG`) nämns den i raden som något annat, så att "inget fartyg" inte tas för den.
+  Ljudet är ingen kontakt i plottet (inget S-nummer, inget i `Knowledge.tracks`), så det kan inte ge larm, råd eller en rad till staben.
+  Högst två flockar på en patrull (`PER_PATROL`, packningens `animals` över haven), 8 h emellan, tyst under jakt och fara
+  (`Game.danger_now`). I vattenfallet står `≈` medan han lyssnar ("djur" i sonarvyns teckenförklaring); i klienten hörs `hydrofon/whale` och `hydrofon/shrimp`.
+  Ett hav ur en äldre sparfil har inga djur förrän det byggs om.
 - **Vrak** (`seabed.Wreck`, `Seabed.wrecks`, `place_wrecks`; 2026-11-25): tre vrak på Karibiens västra banken och ett
   på bankkanten i nordost (tankfartyg och fraktfartyg sänkta 1942; på Karibiens fasta kort sedan 7.3, i kvadrat 7 det i
   nordost), två på banken i jagad (`kuba_seabed`), två på kustbanken i sundet, tre i Clyde; egen slump ur scenariots värden. Kortet

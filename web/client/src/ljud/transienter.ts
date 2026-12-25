@@ -1,12 +1,12 @@
 // Det sonaren hör utom pingarna, glesat i verklig tid (L1, 2026-12-22): isen, undervattenstelefonen, avlägsna detonationer,
-// plask och bojar upprepas utan att säga något nytt. Allt avgörs ur SoundHeard (slaget, bäringen, signalöverskottet).
+// djuren, plask och bojar upprepas utan att säga något nytt. Allt avgörs ur SoundHeard (slaget, bäringen, signalöverskottet).
 // Det nära går alltid fram: sprängningar och plask över sonarrummets gränser, kärnladdningen, avfyringar och brytningsljud.
 import type { SoundHeard } from "../kontrakt";
 
 /** Sonarrummets gränser för "nära" (NEAR_SE; plask 45, sonar_room.py). */
 export const NARA_SE: Record<string, number> = { explosion: 110, splash: 45 };
 /** Så långt emellan (s, verklig tid) för det som upprepas. Slag som inte står här hörs alltid. */
-export const GLES: Record<string, number> = { uwt: 60, explosion: 60, splash: 30, buoy: 30 };
+export const GLES: Record<string, number> = { uwt: 60, explosion: 60, splash: 30, buoy: 30, whale: 40, shrimp: 40 };
 /** Isen: så långt emellan, slumpat inom gränserna så att den inte går i takt (1–2 i minuten). */
 export const IS_S: readonly [number, number] = [30, 50];
 /** En skarp detonation långt bort (inte signalladdningar): tätare. */

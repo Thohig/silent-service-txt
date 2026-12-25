@@ -92,3 +92,25 @@ Kaptenens ord: "jag tycker inte spelare ska få välja vilket hav de går in i. 
   gången), och ingen ska hamna i samma hav gång på gång när ett annat är lika bra. Justera så lite som behövs, och redovisa fördelningen före och efter.
 - **Oförändrat:** överfarterna och passen, omplaceringen, stängda hav efter ett slut, platserna, samma båt efter en omladdning. Ingen ny uppgift om spelaren sparas.
 - README på båda språken, `docs/SERVER.md`, `docs/system/varlden.md` och `granssnitt.md` i takt. Nya referensbilder av menyn, granskade.
+
+## UT10. Fyra frågor ur granskningarna (kaptenen: ja till alla fyra, 2026-12-25)
+1. **Menyn döljer kriget** för den som har en båt ute, tills båten själv hört om det (radion). Den som inte har en båt ser det genast. Menyn och `/k114/omraden` vet inte vem som frågar:
+   klienten avgör på det den redan vet, och säger inget som avslöjar att något döljs. Gäller också den som vilar eller har starpom i befälet, världskartan, skälen till havet och engelskan.
+2. **Kriget når båten på djupet:** har någon skjutit skarpt på oss, eller har vi missat sambandstider under krisen, och faran är över, föreslår radion antenndjup för att lyssna, och säger
+   varför. Aldrig under jakt, aldrig mot rådens ordning, inget tjat. **Krav:** färre än 4 av 12 båtar okunniga tre timmar efter utbrottet på samma frön, inte fler förlorade.
+3. **Rapporten efter jakten** väntar tills det varit lugnt i tio minuter (`SIGN_REPORT_S`, i dag 3 min). Bråttom-rapporter som staben begärt med frist följer fristen. **Krav:** inte fler
+   förlorade och mindre tid som jagad; blir tydligt färre rapporter av utan att båten blir säkrare lämnas det som det är, med siffrorna.
+4. **Svansen:** närmar sig en jagare medan uppdraget håller båten över skiktet säger sonar eller vakthavande det, en gång per jagare, och vad det kostar att gå ned. Inget nytt råd om vapen.
+Bygg 1 när UT7 och UT9 är hopslagna, 2–4 när UT8 del 1 och 3 är klara (samma filer).
+
+## MU. Musiken (kaptenen: ja, 2026-12-25; flyttad hit från utläggning 14)
+1. **Suliko (SU1)** på Radio Moskva, i startmenyn och radiohytten: spelets egen instrumentala version, långsam (70 slag i minuten), i D-dur, utan brus, med ordlös manskör. Aldrig under
+   jakt, larm, krig eller Kennedys tal. Ingen annans inspelning eller arrangemang.
+2. ~~Körstycket i startmenyn (MM1)~~: byggt och avböjt av kaptenen efter lyssning 2026-12-25; dagens menymusik är kvar.
+**Kaptenen lyssnar på och godkänner klippet** före utläggningen. Är det inte godkänt i tid går utläggning 13 utan det.
+
+## UT11. Tre små ändringar (kaptenen: ja, alla tre, 2026-12-25)
+1. **Menyn när kriget döljs** (UT10 del 1): den som har en båt ute, och vars radio inte berättat om kriget, ser bara datumet på raden om världen. Det gäller också efter
+   den 28 oktober och i en värld med avtal: raden får inte genom det den utelämnar eller säger avslöja att det är krig.
+2. **Tappat nät i hytten:** har starpom redan befälet när kaptenen i hytten tappar nätet väntar havet inte in honom (120 s) för de andra. Han kommer tillbaka till sin båt som förut.
+3. **"Kaptenen borta, vi väntar"** visas också i telefonens vy medan havet väntar in den som försvann, på svenska och engelska.

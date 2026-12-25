@@ -294,6 +294,8 @@ class BafflesMixin:
         new = [t for d, t in k.tracks.items() if d not in self._clear_known]
         self._clear_new = any(not (t.benign or t.friendly) for t in new)
         if self._clear_new or k.hunted(self.now):
+            if self.in_world and old_kn > CLEAR_KN and round(st.ordered_speed) == CLEAR_KN:
+                self._back_asked = (self.now, old_kn)       # farten: sonar påminner när det är lugnt, annars blev båten kvar i 4 knop
             # något nytt som kan vara ett hot (inte handel eller övningsfartyget): kaptenen beslutar
             return                                      # sonar har redan sagt vad den hört
         self._clear_empty += 1
@@ -308,18 +310,29 @@ class BafflesMixin:
         step = self.game.step()
         if back is not None and step is not None and step.breaks(self.game._parts(f"kurs {back:03d}"), st.ordered_depth):
             back = None             # bort från platsen i ordern: bara farten igen, navigatören har vägen dit
-        kn = self._back_speed(old_kn)
+        if back is not None and self.in_world and nav is not None and nav.turn_asked_t() > self._clear_asked_t:
+            back = None             # navigatören bad om en gir från kanten eller landet medan vi lyssnade: den gamla kursen gäller inte
+        cable = self._cable_out()
+        kn = None if cable else self._back_speed(old_kn)
         if back is None:
             # ingen kurs nära den gamla går: tillbaka till farten, navigatören tar kursen
             if kn is not None and self.suggest("baffles_back", "sonar.baffles.clear", {"speed": kn},
                                                order=f"fart {kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
                 self._back_t, self._back_asked = self.now, (self.now, kn)
+            elif cable and old_kn > CLEAR_KN:
+                self._back_asked = (self.now, old_kn)       # ingen kurs och ingen fart nu: farten när radion är klar
             return
         kn = round(st.ordered_speed) if kn is None else kn
         if self.suggest("baffles_back", "sonar.baffles.clear", {"course": back, "speed": kn},
                      order=f"kurs {back:03d}, fart {kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
             self._back_t = self.now
-            self._back_asked = (self.now, kn) if kn > CLEAR_KN else None
+            self._back_asked = (self.now, old_kn if cable else kn) if cable and old_kn > CLEAR_KN or kn > CLEAR_KN else None
+
+    def _cable_out(self) -> bool:
+        """I världen: ligger vi på flytkabelns djup för ett sambandstillfälle? Kabeln tål inte farten: sonar bad om 7 knop, och radion om 3
+        en minut senare. Den gamla farten kommer när radion är klar."""
+        from .radio.common import VLF_DEPTH
+        return self.in_world and self.own.state.ordered_depth <= VLF_DEPTH and self._up_for_radio()
 
     def _back_again(self, st) -> bool:
         """Svarade kaptenen inte på den gamla farten, och ligger vi kvar i lyssningsfarten, påminner sonar en gång efter
@@ -329,7 +342,7 @@ class BafflesMixin:
             self._back_asked = None
             return False
         k, nav = self.game.knowledge, self._navigator()
-        if self.now - t < CLEAR_COOLDOWN_S or k.hunted(self.now) or k.threat_held() or self.own.sys.propulsion == "electric" \
+        if self.now - t < CLEAR_COOLDOWN_S or k.hunted(self.now) or k.threat_held() or self._cable_out() or self.own.sys.propulsion == "electric" \
                 or nav is not None and (nav.steer is not None or nav.vak is not None):
             return False
         if (kn := self._back_speed(kn)) is None:

@@ -176,7 +176,8 @@ först och klienten under "I klienten".
 - **Takten i huvudraden** (klienten, M5.4): i ett rum eller område med flera båtar står havets takt (den lägsta önskan,
   på servern högst 10× med mer än en båt i havet) och kaptenens egen önskan efter pilen när de skiljer sig
   (`TAKT 10× ▸ 60×`). Platsraden visar båtarna och vem som för dem; i ett område inte de lediga.
-  "Kaptenen borta, vi väntar" står bara medan havet väntar in den som nyss försvann (`GRACE_S`); sedan står det starpom.
+  "Kaptenen borta, vi väntar" står bara medan havet väntar in den som nyss försvann (`GRACE_S`); sedan står det starpom, och genast om han var i hytten. På telefonen, som inte har
+  platsraden, står samma ord i rutan över flikarna så länge (`Mobilskarm.visaVantan`, UT11).
 - **Huvudraden och sjögången:** kontakterna hot först i sitt slags färg (`StatusSnapshot.contact_kinds`,
   `track_kind`), hot blinkar när vi är jagade, resten `+n`; sonarpanelen räknar (`contacts_text`).
   Sjögången `Environment.sea_state` (Beaufort; Kuba 3, konvoj 5, sundet och övningen 2, Arktis 1) syns
@@ -383,10 +384,10 @@ först och klienten under "I klienten".
   `menykarta.ts` i menyn): de fyra haven, vägarna och passen över en egen grov kustlinje, "ej i skala", med datum och läge överst. Den
   egna båten är fylld och flyttas med restiden under en överfart; kamraternas båtar står vid namn i det hav staben skickat dem till,
   eller på vägen. Det valda havet står också som text, med allt kartan visar där.
-  - *Orden* `världskarta`, `världskartan`, `världen`, raden på skrivbordet i hytten (också på väg) och raden överst under VÄRLDEN i
+  - *Orden* `världskarta`, `världskartan`, `världen`, raden på skrivbordet i hytten (också på väg) och raden under "Gå in i världen" i
     menyn. Inte i Tab-ordningen. `Esc` eller samma ord: vyn kaptenen kom från; `Tab`: översikten
-    (på väg, eller i ett rum medan starpom har befälet: tillbaka dit kaptenen är). ← → väljer hav, som foten på datorn säger; i
-    menyn går Enter till havet i listan. Kaptenen byter inte plats, och servern får inte veta att kartan är öppen.
+    (på väg, eller i ett rum medan starpom har befälet: tillbaka dit kaptenen är). ← → visar ett hav, som foten på datorn säger; i
+    menyn är den bara till att titta på (UT9), och Enter och Esc går tillbaka till raden. Kaptenen byter inte plats, och servern får inte veta att kartan är öppen.
   - *Två källor som aldrig blandas.* Ombord: det båten hört. Läget och båtarna står i ordern när kaptenen går in (VÅRA ANDRA BÅTAR),
     och ändringarna kommer samlade i högst ett telegram per sambandstillfälle; en båt som är borta sägs vara det först när den varit
     det i 30 min. `Knowledge.fleet` (`sim/world_map.py`) minns det med tiden, och kartan skriver "enligt staben den 26, kl. 14.00": en
@@ -444,7 +445,7 @@ först och klienten under "I klienten".
   (medietangenter på Mac) och ctrl-tangenter som orderraden (`Input`) redan använder.
 - **Världskartan** (En värld V3, `docs/system/vyer.md`, bara webbklienten): ett blad (`web/client/src/varldskarta.ts`) med två källor som
   aldrig blandas: ombord det staben sagt båten (`sim/world_map.py`, `Knowledge.fleet`, `Game.world_map`), i menyn lobbyns läge
-  (`batar`, `pa_vag` i `/k114/omraden`). Bara namn, hav och väg; aldrig läge, ägare, omplacering eller fienden. Passen har sin plats (`data-pass`).
+  (`batar`, `pa_vag` i `/k114/omraden`; kriget först när spelarens båt hört om det, `utanKriget`). Bara namn, hav och väg; aldrig läge, ägare, omplacering eller fienden. Passen har sin plats (`data-pass`).
 - **Sjökortets omgivning och detaljer** (SK1–SK4, `docs/system/vyer.md`, bara webbklienten): statiska filer (`web/sjokortsfiler.py` ⇒ `sjokort/`) ur Natural Earth,
   `web/kortnamn.json` och sjökortet (kunskapen), aldrig ur den sanna botten eller `World`. Servern och kortfilernas nummer är orörda. Ändras ett områdes kust:
   kör om `web/omgivning.py`. Det fasta på kortet ritas en gång (`fastlager.ts`): lägg inget som rör sig där.

@@ -1,4 +1,4 @@
-"""Sonars fraser på engelska (`sim/stations/sonar_room.py`, `recording.py`, `baffles.py`)."""
+"""Sonars fraser på engelska (`sim/stations/sonar_room.py`, `recording.py`, `baffles.py`, `animals.py`)."""
 from __future__ import annotations
 
 from typing import Any
@@ -45,6 +45,10 @@ def _explosion(d: dict[str, Any]) -> str:
             + (" Live charges." if d.get("quality", 0) >= Quality.GOD else ""))
 
 
+def _animal_other(d: dict[str, Any]) -> str:
+    return f" {d['other']} in the same direction is something else, I'm still holding it." if d.get("other") else ""
+
+
 def _buoy(d: dict[str, Any]) -> str:
     if d.get("high"):
         return (f"Captain, sonar. Heavy splash, bearing {fmt_course(d['bearing'])}, as if dropped from high up, no engine "
@@ -60,6 +64,14 @@ def _dip(d: dict[str, Any]) -> str:
     return (f"{ru('Tovarisjtj komandir')}, sonar! Short, high-pitched pings, bearing {fmt_course(d['bearing'])}, from a "
             "fixed point" + (", very strong" if d.get("near") else "")
             + ". No engine noise: dipping sonar from a helicopter. It moves between dips.")
+
+
+def _layer_moved(d: dict[str, Any]) -> str:
+    if d.get("bound"):
+        return f"Captain, sonar. The layer has {'sunk' if d['above'] else 'risen'} and lies " \
+            f"{'deeper' if d['above'] else 'shallower'} than {d['layer']:.0f} meters. We're now {'above' if d['above'] else 'below'} it."
+    return f"Captain, sonar. The layer has {'sunk' if d['above'] else 'risen'} to {d['layer']:.0f} meters, and we're now " \
+        + ("above it." if d["above"] else "below it.")
 
 
 def _layer_refused(d: dict[str, Any]) -> str:
@@ -163,12 +175,23 @@ PHRASES = {
     "sonar.suggest.quiet": lambda d: "Captain, sonar. Recommend the creep motor, so the buoys hear us less well.",
     "sonar.ice": lambda d: f"Cracking ice, bearing {fmt_course(d['bearing'])}"
     + (", loud. The ice is ridging close by." if d.get("near") else ". The ice is ridging."),
+    "sonar.animal": lambda d: f"Captain, sonar. Faint sound, bearing {fmt_course(d['bearing'])}, no propellers and no machinery. "
+    "Probably animals, I'm listening." + _animal_other(d),
+    "sonar.animal.classified": lambda d: f"Captain, sonar. The sound on bearing {fmt_course(d['bearing'])} is "
+    + ("whales. Not a ship, I'm letting it go." if d["kind"] == "whale" else
+       "shrimp snapping their claws, a whole colony of them. Not a ship, I'm letting it go.") + _animal_other(d),
+    "sonar.animal.gone": lambda d: f"Captain, sonar. The sound on bearing {fmt_course(d['bearing'])} has stopped. "
+    "No propellers, probably animals." + _animal_other(d),
     "sonar.active.none": lambda d: "Active sonar: no echoes.",
     "sonar.active.echo": lambda d: f"Active sonar: echo {d['designation']}, bearing {fmt_course(d['bearing'])}, range "
     f"{nm(d['range'])} miles.",
     "sonar.active.refused": lambda d: f"Captain, {tr(d['reason'])}.",
     "sonar.suggest.layer": lambda d: f"Captain, sonar. {_layer_new(d)} above the layer, which lies at {d['layer']:.0f} meters. "
     f"Recommend depth {d['depth']:.0f}; below the layer we're harder to hear.",
+    "sonar.layer.moved": _layer_moved,
+    "sonar.suggest.layer_moved": lambda d: _layer_moved(d) + (
+        f" Recommend depth {d['depth']:.0f}, that puts us back below it." if d["above"] else
+        f" We hear the ships less well. Recommend depth {d['depth']:.0f}, that puts us back above it."),
     "sonar.layer.go": lambda d: f"The layer lies at {d['layer']:.0f} meters. {d['depth']:.0f} meters takes us below it.",
     "sonar.layer.already": lambda d: f"The layer lies at {d['layer']:.0f} meters. "
     + (f"We're already on our way down to {d['depth']:.0f}, below it." if d["down"] else

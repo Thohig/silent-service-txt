@@ -237,19 +237,8 @@ TASKS = {"svansen": ("norska", "_tail_task", "krig"), "duell": ("norska", "_duel
 # (typ, texten, varför). Stryk raden när felet är rättat
 # Råd som krockar står par för par, i den ordning de kom, med fallen i `docs/TODO.md` (Provkörarens fynd): ett annat par är nytt
 KNOWN = (
-    ("råd_", r"plot\.suggest .*passage\.suggest\.course", "plottets ben strax före passets kurs"),
-    ("råd_", r"plot\.suggest .*off\.suggest\.freight_course", "plottets ben på väg till fraktfartyget (utan benen missas fler: 18 av 24 mot 21)"),
-    ("råd_", r"nav\.suggest\.area .*sonar\.baffles\.clear", "sonar tillbaka mot kanten av havet"),
-    ("råd_", r"nav\.suggest\.up .*nav\.suggest\.lead", "ned igen medan vi bryter nyisen"),
-    ("råd_", r"sonar\.suggest\.slow .*(sonar\.baffles\.|off\.suggest\.duel_go)|off\.suggest\.duel_go .*sonar\.suggest\.slow",
-     "farten sonar vill ha mot den båten behöver, fram och tillbaka"),
-    ("råd_", r"sonar\.suggest\.layer .*off\.suggest\.freight_up", "under skiktet strax före titten på lasten"),
-    ("råd_", r"radio\.suggest\.leave .*radio\.cable\.fast", "radion vill bort och strax därefter ha kabeln ute"),
-    ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten fem minuter efter jakten"),
-    ("tjatar", r"nav\.suggest\.record_wait|radio\.suggest\.report|plot\.suggest", "samma förslag tätt efter kaptenens nej"),
-    ("samma_råd", r"nav\.suggest\.record_wait|plot\.suggest|radio\.suggest\.task_report", "samma råd om och om igen fast kaptenen sagt ja"),
-    ("fara_utan_råd", r"sjunkbomb.*fart [0-5],", "bombad i smygfart eller stilla utan råd"),
-    ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "ingen prövad plats uppfyller båda kraven (`entry.place` tar den närmaste)"),
+    ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten några minuter efter jakten (`SIGN_REPORT_S`: lösningen åldras)"),
+    ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "inom kravet vid inträdet (Clyde: 5 nm, `entry.FIRM`), eller på väg förbi strax efter"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
 )
 _TYPE = re.compile(r"\b(?:nav|sonar|plot|off|radio|eng|torp|dc|trim|passage)\.[a-z_.]+")
@@ -476,7 +465,7 @@ def run_sea(job) -> dict:
         out = (g.world.boat_outcome(g.boat.id) or g.world.outcome or {}).get("outcome") or "pågår"
         larm = _larm(oracle.larm)
         write({"utfall": out, "minuter": (g.now - t0) // 60, "larm": larm})
-    return {**base, "out": out, "mins": (g.now - t0) // 60, "larm": larm}
+    return {**base, "out": out, "mins": (g.now - t0) // 60, "larm": larm, "mått": oracle.measure}
 
 
 def offer(g: Game, kind: str):
@@ -535,7 +524,8 @@ def run_pair(job) -> dict:
         row[name] = bool(x.boat.sunk)
         row["mins"] += (x.now - t0) // 60
         if name == "med":
-            row["larm"] = _larm(oracle.larm)
+            row["larm"], row["mått"] = _larm(oracle.larm), oracle.measure
+            row["mins_med"] = (x.now - t0) // 60
     row["out"] = f"med {'sänkt' if row['med'] else 'kvar'}, utan {'sänkt' if row['utan'] else 'kvar'}"
     return row
 
@@ -603,6 +593,22 @@ def _job(j) -> dict:
                 "larm": _larm([("undantag", "00:00:00", lines[-1], lines[-12:])])}
 
 
+def measures(rows: list[dict]) -> None:
+    """Måtten bredvid larmen (`HavsOrakel.measure`), skede och bot för sig: samma frön före och efter en ändring av råden går att jämföra."""
+    by = defaultdict(list)
+    for r in rows:
+        if "mått" in r:
+            by[" ".join(r["key"].split()[1:]) if "med" not in r else "uppdrag"].append(r)
+    if by:
+        print("\n## måtten: spel, förlorade, jagad andel av tiden, råd per timme, uppdragsråd, undandragna av jakten, klara uppgifter, vraket medan jagad")
+    for key, rs in sorted(by.items()):
+        m = {k: sum(r["mått"][k] for r in rs) for k in rs[0]["mått"]}
+        hours = sum(r.get("mins_med", r["mins"]) for r in rs) / 60 or 1
+        lost = sum(r["med"] if "med" in r else r["out"] in ("lost", "sunk", "grounded", "crushed") for r in rs)
+        print(f"   {key:14} {len(rs):4} {lost:4} {m['jagad'] / hours / 36:6.1f} % {m['råd'] / hours:6.1f} {m['uppdragsråd']:6} {m['undandragna']:4} "
+              f"{m['klara']:4} {m['vrak_jagad']:4}".replace(".", ","))
+
+
 def sea_report(rows: list[dict]) -> int:
     """Sammanfattningen; svarar antalet nya larm (de kända fynden, `KNOWN`, står för sig)."""
     old = Counter(why for r in rows for a in r["larm"] if (why := known(a)))
@@ -613,6 +619,7 @@ def sea_report(rows: list[dict]) -> int:
         print("\n## råden som krockar, par för par")
         for pair, n in crossed.most_common(15):
             print(f"   {n:4} {pair}")
+    measures(rows)
     if old:
         print("\n## kända fynd (`KNOWN`)")
         for why, n in old.most_common():

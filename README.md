@@ -42,8 +42,8 @@ position.
 ## What there is to play
 
 Everything is played on the game's server. Choose **Enter the world** in the menu and you are aboard a new boat at
-once. The staff picks the sea: preferably one where a few captains already are, and the Caribbean the first time. The menu says which
-and why. **Choose a sea yourself** shows all four and the world map:
+once. The staff always picks the sea: preferably one where a few captains already are, the Caribbean the first time, and otherwise by turns, so
+that you get to see all four. The menu says which and why. **The world map** in the menu shows the seas and our boats, only to look at:
 
 - **The Caribbean:** north of Cuba. The US Navy, the quarantine, then the blockade, convoys and the hunt.
 - **The Firth of Clyde:** Scotland's west coast. Polaris boats go out; you listen and report.
@@ -53,7 +53,10 @@ and why. **Choose a sea yourself** shows all four and the world map:
 The four seas are one world and share one situation. It starts on 21 October 1962, at peace. The quarantine comes on the 22nd, and the
 crisis opens with Kennedy's address, in his own voice if your aerial is up, and then follows the real days, with a telegram from
 headquarters and news on Radio Moscow for each. On the 28th it is resolved and every
-boat is called home, unless captains have opened fire and tipped the world into war, in whichever sea, but never on a single shot.
+boat is called home, unless war has come first. In about six worlds out of ten it breaks out over an event no captain controls, at the
+quarantine line, in the Atlantic or over Cuba. You hear of it by radio: at once with the aerial or the floating cable up, at the next radio
+schedule if you are deep. The news hardens a few hours before, but sometimes also when no war follows. With a boat out, the menu does not mention the war until your boat has heard of it and you have been aboard. Captains who open fire can tip the
+world into war too, in whichever sea, but never on a single shot.
 
 **Your reports matter.** When several boats have reported from the same area the staff draws a situation picture on everyone's chart, and it
 fades with time. Pictures and tapes go on to Moscow: they ease or raise the tension a little, and Radio Moscow sometimes mentions it.
@@ -76,8 +79,8 @@ whom, and one button asks the others for faster time; a hunted captain is never 
 three when you are alone (one in the Clyde), none when you are four. They are run by the computer, and the game says so: in the telegrams and in the menu, which
 counts them separately. They never take your place, your task or your target. Don't shoot at them: they are ours, like the other captains' boats.
 
-You have **one boat at a time**. Choose another sea and the menu asks once whether you leave the boat you have. To bring
-it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
+You have **one boat at a time**, and with a boat out you always come back to it. If the sea she is bound for is full she waits at its edge, and then
+you can leave her in the menu and get a new one in another sea. To see another sea, take her there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
 your cabin. If you asked for the trip yourself (`request clyde`) you take the boat through the guarded passes on the way, the Bear Island passage
 and the Faroe–Iceland passage: about 21 nautical miles, usually 25–30 minutes at 10× speed, past hydrophones, patrol ships and aircraft. When the
 staff sends you on, the starpom takes her through and only asks: deep and slow, or fast. If you were heard the enemy is ready for you.
@@ -177,6 +180,7 @@ remembers your boat. The orders you type are kept only while they may be needed 
 most 30 days in a sea somebody plays in. Text that is not an order is not kept. If you report a fault with `fel …`, the first 80
 characters are kept until the world ends, so write nothing private there. A log of who came aboard and who fired, with fingerprints
 instead of both names and network addresses, is deleted after 30 days. When a world is over the sea is archived, but not what you typed.
+Before each new version of the server a backup is made of the seas, with what you typed; it is deleted after 15 days at most.
 
 A few orders to start with, in English or Swedish (more in [docs/PLAYING.md](docs/PLAYING.md)):
 

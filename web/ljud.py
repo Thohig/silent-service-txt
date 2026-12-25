@@ -12,7 +12,7 @@ Filerna är MP3 (libsndfile genom `soundfile`, högst 2,5 MB i allt utom radiohy
     larm/      larmen, klockorna och kortvågen (`audio.synth_cues`)
     hydrofon/  det sonaren hör och de egna ljuden (`audio.synth_transients`)
     meny/      menyns slingor och engångsljud (`menu_audio.synth_menu`, `synth_oneshots`)
-    radio/     sändningarna, filnamnet som inspelningens (textens kontrollsumma)
+    radio/     sändningarna, filnamnet som inspelningens (textens kontrollsumma), Kennedys band och musiken (`suliko.py`)
     avdelning/ avdelningarnas egna ljud (`synth_avdelning`, slingorna 6 s, och `synth_avdelning1`), till rummen
                i båten som karta; klienten känner dem med namn (`src/ljud/avdelning.ts`, `AVDELNINGSLJUD`)
     handelser/ det som händer i slingorna (L2): knak, droppar, slag, repliker, var för sig (`synth_handelser`)
@@ -47,7 +47,7 @@ MANIFEST = "ljud.json"
 
 
 # Hydrofonens ljud i flera varianter: så många av var (den första är verkstadens och har namnet utan nummer).
-VARIANTER = {"ping": 4, "explosion": 4, "splash": 3, "ice": 4, "breakup": 3, "launch": 3}
+VARIANTER = {"ping": 4, "explosion": 4, "splash": 3, "ice": 4, "breakup": 3, "launch": 3, "whale": 3}
 
 # Slingan ⇒ (händelserna i den, sekunder emellan (minst, mest; oftare kort än långt), styrka mot lagret).
 HANDELSER = {
@@ -88,12 +88,14 @@ def radio() -> dict[str, np.ndarray]:
     som i Textual-versionen utan Milena."""
     from sim.krisdagar import SPOKEN
     from ui import menu_audio, menutext
+    from web import suliko
     out = {}
     for i, b in enumerate([*menutext.BULLETINS, *SPOKEN]):       # menyns, och radiohyttens
         x = menu_audio.recorded(b.ru)
         if x is not None and len(x):
             out[menu_audio.recording_path(b.ru).stem] = menu_audio.radio_voice(x, seed=i + 1)
     out["kennedy"] = kennedy()
+    out[suliko.NAME] = suliko.mono()            # filen är stereo och finare packad: `suliko.mp3`, i `build`
     return out
 
 
@@ -420,6 +422,11 @@ def build(out: Path) -> dict:
             (out / f"{key}.mp3").write_bytes(data)
             sounds[key] = {"fil": f"{key}.mp3", "slinga": loops, "rutor": int(len(x)),
                            "v": hashlib.sha1(data).hexdigest()[:10]}
+    from web import suliko
+    data = suliko.mp3()                         # i stället för den i mono
+    key = f"radio/{suliko.NAME}"
+    (out / f"{key}.mp3").write_bytes(data)
+    sounds[key]["v"] = hashlib.sha1(data).hexdigest()[:10]
     for name, count in VARIANTER.items():
         sounds[f"hydrofon/{name}"]["varianter"] = [f"hydrofon/{name}_{i}" for i in range(2, count + 1)]
     for key, (names, between, gain) in HANDELSER.items():

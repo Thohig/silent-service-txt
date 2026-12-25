@@ -161,7 +161,8 @@ All slump är seedad: stationerna och vädret drar ur egna strömmar (`game.rng_
   utan dem som inte gett någon order på 5 min (`IDLE_SCALE_S`), och på servern högst 10× när flera båtar är i havet, medbåtarna oräknade, `SHARED_SCALE_CAP`)
   och skickar (`Seat.push`: händelserna direkt, vyerna högst 4/s, sjökortets delar en gång som nummer i sträckor,
   långa spår i block om 32 punkter; sjökortets, sonarns och profilens tabeller glömmer delar som fallit ur vyn,
-  `pruned`, och numren återanvänds aldrig);
+  `pruned`, och numren återanvänds aldrig; områdets fasta kort har sina nummer en gång per hav, delade av båtarna och bara till
+  läsning, `chartfile.FixedChart`);
   spelarnas klient är `web/client/src/spel.ts` (`Spel`), som bara skickar order. `remote.PushGame` är detsamma i Python, för verkstaden
   (`--anslut`) och botarna: den läser i `poll()` (gränssnittet varje bildruta).
 - **Händelsebussen** (`events.py`) är synkron. `Knowledge` registreras före

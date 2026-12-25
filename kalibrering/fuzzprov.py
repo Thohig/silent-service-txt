@@ -63,7 +63,7 @@ TRUTH_ID = re.compile(r"^(OWN\d*(-\d+)?|[A-Z][A-Z0-9]*-?\d+(-\d+)?)$")
 START = """import asyncio
 from pathlib import Path
 from server.app import run
-asyncio.run(run('127.0.0.1', {port}, ready=lambda p: print('lyssnar', flush=True), data=Path({data!r})))
+asyncio.run(run('127.0.0.1', {port}, ready=lambda p: print('lyssnar', flush=True), data=Path({data!r}), choose_sea=True))
 """
 
 

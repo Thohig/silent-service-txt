@@ -4,7 +4,7 @@ Från 7.6 till H2 började varje båt vid kajen i Poljarnyj (`kola`). Nu väljer
 (`omrade.HARBOR_ENV`). Ligger en hamn kvar i datamappen när lobbyn startar utan miljövariabeln stängs den en gång:
 
 - en båt som lämnat fjorden men inte mottagits av lobbyn går till `Crossings`, och kommer fram som andra (`overfart.leg`);
-- ägarna till båtarna som låg kvar skrivs i `<datamapp>/hamnen.json`: de väljer hav i menyn som alla andra, och
+- ägarna till båtarna som låg kvar skrivs i `<datamapp>/hamnen.json`: de går in i världen i menyn som alla andra, och
   hälsningen säger en gång varför båten är borta (`epoch_end: "hamnen"`);
 - filen och kopiorna läggs i arkivet (`omraden/arkiv/kola-epok<n>-<tid>/`), inget raderas.
 
@@ -17,7 +17,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import sparande
+from . import felplats, sparande
 from .overfarter import Crossings
 
 FILE = "hamnen.json"
@@ -37,7 +37,7 @@ class ClosedHarbor:
         except FileNotFoundError:
             pass
         except sparande.READ_ERRORS as e:
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
 
     def close(self, crossings: Crossings) -> bool:
         """Stäng en hamn som finns kvar i datamappen; sant om det fanns en. Går något inte att skriva står hamnens fil
@@ -52,7 +52,7 @@ class ClosedHarbor:
                 state = migrate(sparande.read(path))
                 break
             except (*sparande.READ_ERRORS, *SHAPE_ERRORS) as e:
-                print(f"{path}: {type(e).__name__}: {e}", file=sys.stderr)
+                print(f"{path}: {felplats.tell(e)}", file=sys.stderr)
         try:
             if state is not None:
                 if not all([crossings.add(p) for p in state["posts"]]):
@@ -64,7 +64,7 @@ class ClosedHarbor:
             where = store.end_epoch(state["epoch"] if state is not None else max(store.epochs(), default=0) + 1)
             store.summary_path.unlink(missing_ok=True)
         except OSError as e:
-            print(f"hamnen kunde inte stängas: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"hamnen kunde inte stängas: {felplats.tell(e)}", file=sys.stderr)
             return False
         print(f"hamnen är stängd: {len(self.owed)} spelare får veta det, arkiverad i {where}", file=sys.stderr)
         return True
@@ -80,7 +80,7 @@ class ClosedHarbor:
         try:
             self._save()
         except OSError as e:
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
 
     def _save(self) -> None:
         if not self.owed:

@@ -15,7 +15,7 @@ from websockets.sync.client import connect as ws_connect
 from server import granser, omrade
 from server import lobby as server_lobby
 from server.app import ALL_FULL
-from server.intradet import COMPANY_MAX, STAFF, TAKES, TASKS, choose, closed, offer, pick, ranked, taken_last
+from server.intradet import COMPANY_MAX, STAFF, TAKES, TASKS, choose, closed, offer, ranked, taken_last
 from server.omrade import AREA_FULL, BOATS, NO_ANSWER, WORLD_AREAS, Area, area_path
 from server.spelare import new_key, owner
 
@@ -70,9 +70,7 @@ def test_nobody_takes_an_absent_captains_place_while_another_sea_has_a_free_one(
     rows = [_row("karibien", 2, ledig=False), _row("clyde"), _row("nord3"), _row("norska")]
     assert _seas(rows, new=True) == ["norska", "clyde", "karibien"]
     order = ranked(rows, "fred", True, NOW)
-    assert pick(order, "karibien")["hav"] == "norska" and pick(order, "clyde")["hav"] == "clyde"
-    assert pick(order, "karibien", shut={"norska", "clyde"})["hav"] == "karibien"
-    assert pick(order, "karibien", shut=set(WORLD_AREAS)) is None and pick(order, ["x"])["hav"] == "norska"
+    assert choose(order)["hav"] == "norska" and choose(order, shut={"norska", "clyde"})["hav"] == "karibien"
     assert _seas([r | {"ledig": False} for r in rows], new=True)[0] == "norska"        # ingen ledig alls: som vanligt
     # läget sade att det fanns en ledig, havet självt att det inte gjorde det
     free = ranked(_rows(), "fred", True, NOW)

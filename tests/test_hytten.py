@@ -943,6 +943,34 @@ def test_starpom_sager_nar_han_inte_hinner_till_malet(g, monkeypatch):
     assert "won't reach" in tr(text)
 
 
+@pytest.mark.parametrize("gain, first", [(0.5, "inte närmare posten"), (3.0, "hinner inte fram till Styrkan")])
+def test_starpoms_tva_lappar_om_vagen_sager_inte_emot_varandra(g, monkeypatch, gain, first):
+    """Kanten hindrar mötet: "vi kommer inte närmare posten" och fem minuter senare "som närmast 4 sjömil om 30 minuter", i samma fart."""
+    from sim.moteskurs import AREA, AWAY, NEAR, Meet
+    quiet(g, monkeypatch)
+    moving(g, 8.0, 0.0, 0.0, 14.0)
+    g.command("djup 60, fart 6")
+    run(g, 60)
+    nav = g.station(NavigationStation)
+    left = [gain]
+
+    def way(self, name):
+        d = distance(nav.est_x, nav.est_y, *g.knowledge.waypoints["Styrkan"].at(g.now))
+        return Meet(NEAR, round(g.boat.state.ordered_course) % 360, d - left[0], 0.5, AREA) if left[0] else Meet(AWAY, 0, d, 0.0, AREA)
+    monkeypatch.setattr(NavigationStation, "way_to", way)
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    said = lambda: [x for _, x in xo(g).notes if "närmare posten" in x or "hinner inte" in x]        # noqa: E731
+    run(g, 350)
+    assert len(said()) == 1 and first in said()[0]
+    left[0] = 3.5 - gain                                    # vinsten går över gränsen, åt andra hållet: samma fart, samma väg
+    run(g, 350)
+    assert len(said()) == 1
+    left[0] = 0                                             # nu går målet verkligen ifrån oss
+    run(g, 60)
+    assert "inte närmare posten" in said()[-1] and len(said()) == (1 if gain < 1 else 2)
+
+
 def test_starpom_tiger_nar_motet_gar_ihop(g, monkeypatch):
     quiet(g, monkeypatch)
     moving(g, 0.0, 10.0, 180.0, 10.0)

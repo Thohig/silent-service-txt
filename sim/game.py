@@ -56,6 +56,7 @@ from .kamrater import SOLVED
 from .goals import NuclearFired, PeaceBroken, council_summary, report_summary
 from .theatre import task_summary
 from .truthlog import TruthLog
+from . import wildlife
 from .world_map import WorldMapView
 
 S = TypeVar("S", bound=Station)
@@ -316,6 +317,8 @@ class Game:
             env.weather.rng = self.rng_for("weather")
         if first and env.showers is not None:   # regn och dimma: likaså
             env.showers.rng = self.rng_for("showers")
+        if first:                               # djuren vid bankerna (sim/wildlife.py): likaså
+            wildlife.settle(self.world, self.rng_for("wildlife"))
         if env.date is None:                 # datumet ur orderns DATUM-rad (solen och månen)
             day = order_day(scenario.secret_order or "")
             env.date = (1962, 10, day) if day and day <= 31 else (1962, 11, day - 31) if day else None
@@ -510,6 +513,7 @@ class Game:
             self.suggestion_by = r.speaker
             self.suggestion_alarm = r.alarm
             self.suggestion_advice = _advice(r)
+            self._note_lately(r)
             r.data.pop("advice", None)          # nivån är besättningens, inte rapportens
             self.last_suggestion_t = self.now
             self.suggested_at[r.data["order"]] = self.now
@@ -607,7 +611,20 @@ class Game:
         depth = self.boat.state.ordered_depth
         return advice.danger(level, parts, depth, self.concerns(), follows, self.now, deadline, mark) or \
             advice.steady(level, parts, self.followed, self.concerns(), self.now, follows, deadline) or \
-            advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved(), about)
+            advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved(), about) or \
+            advice.apart(level, parts, self.lately, self.concerns(), self.now, follows, deadline, mark,
+                         danger=mark == advice.EDGE and self.danger_now() is not None)
+
+    lately: tuple[Followed, ...] = ()       # råden som nyss gavs, i världen (regel g; i klassen: ett hav sparat före 2026-12-25 har dem inte)
+
+    def _note_lately(self, r: Report) -> None:
+        """Rådet når kaptenen: ett råd åt ett annat håll väntar en stund (`advice.apart`)."""
+        a = _advice(r)
+        if self.world.epoch is None or a is None or a["level"] in (Level.ORDER, Level.LESSON):
+            return
+        new = advice.settings(self._parts(r.data["order"]))
+        self.lately = (*(f for f in self.lately if f.axis not in new and self.now - f.t < advice.APART_S),
+                       *(Followed(axis, v, self.now, Level(a["level"]), a["mark"]) for axis, v in new.items()))
 
     def _drives_now(self) -> tuple[int, ...]:
         return tuple(t for t in self.drives if self.now - t < advice.DRIVEN_MAX_S)
@@ -702,7 +719,7 @@ class Game:
         if not Level.MISSION <= level <= Level.ROUTINE:
             return False
         return any(m == mark and o == order and self.now - t < advice.DECLINED_S and
-                   not any(c.level <= level and c.since > t and c.step is None for c in self.concerns()) for m, o, t in self.declined)
+                   not any(c.level <= level and c.since > t and c.new for c in self.concerns()) for m, o, t in self.declined)
 
     def follow(self, order: str, by: dict[str, Any] | None, type: str = "") -> None:
         """Kaptenen (eller starpom med befälet) följer rådet `by` (`Report.data["advice"]`): det står fast."""

@@ -23,6 +23,8 @@ from pathlib import Path
 
 from sim.entry import AVOID_NM as CLEAR_NM      # så långt från slutet går den nya båten in i samma hav
 
+from . import felplats
+
 FILE = "slut.json"
 CLOSED_S = 2 * 3600.0           # annars är havet stängt så länge
 KEPT_S = 24 * 3600.0
@@ -56,7 +58,7 @@ class Ends:
         except FileNotFoundError:
             pass
         except (OSError, ValueError, AttributeError) as e:
-            print(f"{self.path}: {type(e).__name__}: {e}: inga slut", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}: inga slut", file=sys.stderr)
 
     @staticmethod
     def _valid(p) -> bool:
@@ -81,6 +83,11 @@ class Ends:
         p = self.posts.get(h, {}).get(area)
         return p if p is not None and self._counts(p) else None
 
+    def last(self, h: str) -> str | None:
+        """Havet där ägarens senaste båt slutade, eller None (inget slut som räknas: äldre, i en förra värld, eller avbrutet)."""
+        rows = [p for p in self.posts.get(h, {}).values() if self._counts(p)]
+        return max(rows, key=lambda p: p["tid"])["omrade"] if rows else None
+
     def avoid(self, h: str, area: str) -> list[float] | None:
         """Platsen den nya båten ska ligga långt från i havet: [x, y], eller None."""
         p = self._of(h, area)
@@ -104,4 +111,4 @@ class Ends:
                 os.fsync(f.fileno())
             os.replace(tmp, self.path)
         except OSError as e:                        # regeln gäller ändå medan lobbyn går
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)

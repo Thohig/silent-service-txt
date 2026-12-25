@@ -11,6 +11,7 @@ from sim.sea import Sea
 from sim.stations import FirstOfficer
 from sim.stations.officer import OfficerStation
 from sim.stations.navigation.tasks import NavTask
+from sim.stations.periscope import PeriscopeWatch
 from sim.stations.radio import RadioStation
 from sim.stations.report_ascent import UNANSWERED_S
 from sim.stations.starpom import REPEAT_S, reason_text
@@ -111,6 +112,7 @@ def _asked(out=False):
     """Båten är uppe, och radion har frågat om sändningen."""
     sea, games, g, seen, radio, xo = _deep(out)
     g.boat.state.depth = g.boat.state.ordered_depth = 17.0
+    g.station(PeriscopeWatch).last_look_t = 10**6       # inget svep mitt i de tio minuterna: under det väntar han med att gå ned
     _run(games, sea, 5)
     _ask(radio)
     _run(games, sea, 10)
@@ -298,9 +300,10 @@ def test_a_sent_report_is_not_said_to_be_unsent():
     g.command("sänd kort rapport")
     _run(games, sea, 120)
     assert radio.sent
+    n = len(seen)                               # det han sade före sändningen var sant då
     g.command("lägesrapport")
     _run(games, sea, 10)
-    assert not any("Rapporten är inte sänd" in r.text for r in seen if r.type.startswith("xo."))
+    assert not any("Rapporten är inte sänd" in r.text for r in seen[n:] if r.type.startswith("xo."))
 
 
 def test_with_ring_only_in_danger_the_question_is_said_once():
@@ -435,3 +438,68 @@ def test_two_reports_by_turns_do_not_keep_the_boat_up():
                       {"now": True, "designation": "S-9", "n": 2, "seconds": 20, "risk": "liten"}, order="sänd rapport", cooldown=0, level=Level.MISSION)
         _run(games, sea, 90)
     assert any(r.type == "xo.unanswered" for r in seen)
+
+
+# --- utläggning 12: rapporten om varje fartyg är sin egen fråga ----------------------------------------------------------------
+def _ask_about(radio, designation, n=0):
+    return radio.suggest(f"about{designation}{n}", "radio.suggest.task_report",
+                         {"now": True, "designation": designation, "seconds": 20, "risk": "liten"}, order="sänd rapport", cooldown=0, level=Level.MISSION)
+
+
+def test_a_no_about_one_ship_does_not_silence_the_report_about_the_next():
+    """Nejet räknades på rådets typ: rapporten om nästa fartyg ringde aldrig, och ingen tid gick för den."""
+    sea, games, g, seen, radio, xo = _asked()
+    g.command("svara")
+    g.command("nej")
+    _run(games, sea, 5)
+    assert xo._send_asked_t is None
+    n, t = _rings(seen), g.now
+    assert _ask_about(radio, "S-12")
+    _run(games, sea, 30)
+    assert _rings(seen) == n + 1 and xo._send_asked_t is not None and xo._send_asked_t >= t
+
+
+def test_a_new_ship_every_other_minute_does_not_keep_the_boat_up():
+    sea, games, g, seen, radio, xo = _asked()
+    t = xo._send_asked_t
+    for n in range(20):
+        _ask_about(radio, f"S-{20 + n}")
+        _run(games, sea, 120)
+        if g.boat.state.ordered_depth > 30:
+            break
+    down = g.now
+    _run(games, sea, 10)                        # beskedet ska hinna fram
+    assert any(r.type == "xo.unanswered" for r in seen)
+    assert UNANSWERED_S + 60 < down - t <= 2 * UNANSWERED_S + 150      # längre än för en enda rapport, men inte utan gräns
+
+
+def test_the_next_ship_after_the_handover_gets_its_ten_minutes():
+    """Frågan om det första fartyget stod en kvart i centralen, och för nästa gick båten ned efter tre minuter."""
+    sea, games, g, seen, radio, xo = _central(asks=False)
+    assert _ask_about(radio, "S-9")
+    _run(games, sea, 900)
+    g.command("starpom har befälet", by=BY_ROOM)
+    _run(games, sea, 120)
+    assert _ask_about(radio, "S-12")
+    _run(games, sea, UNANSWERED_S - 120 - 20)
+    assert g.boat.state.ordered_depth == 17
+    _run(games, sea, 120 + 60)
+    assert g.boat.state.ordered_depth == 60
+
+
+def test_the_no_is_noted_on_the_report_the_captain_answered():
+    """Två frågor stod: om S-12, och påminnelsen om S-9 som kaptenen svarade nej på. Nejet hamnade på S-12, den senast tillagda."""
+    sea, games, g, seen, radio, xo = _asked()
+    assert _ask_about(radio, "S-12")
+    _run(games, sea, 30)
+    assert _ask_about(radio, "S-9", 2)
+    _run(games, sea, 30)
+    assert g.suggestion_advice["mark"].endswith(":S-9")
+    g.command("svara")
+    g.command("nej")
+    _run(games, sea, 5)
+    assert [w.rpartition(":")[2] for w in xo._send_no] == ["S-9"]
+    n = _rings(seen)
+    assert _ask_about(radio, "S-12", 3)         # den har han inte svarat om
+    _run(games, sea, 30)
+    assert _rings(seen) == n + 1 and xo._send_asked_t is not None

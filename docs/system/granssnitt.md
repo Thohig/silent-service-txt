@@ -9,17 +9,24 @@ verkstaden och förlagan: menyns texter exporteras därifrån till `ord.json` (`
 förrenderas ur samma syntes (`web/ljud.py`). Ändras menyn eller ljudet för spelarna: ändra förlagan om texten eller
 syntesen bor där, och klienten annars; Textual-versionen får inga nya funktioner (planens beslut 6).
 
-- **Klientens startmeny** (`web/client/src/meny.ts`, sedan H2, 2026-12-21): bara haven. ER BÅT överst när spelaren har en ute
+- **Klientens startmeny** (`web/client/src/meny.ts`, sedan UT9, 2026-12-25): ingen väljer hav. ER BÅT överst när spelaren har en ute
   ("Fortsätt i Karibien", markerad), annars **Gå in i världen** (IN1, markerad): staben väljer havet, och beskrivningen säger vilket och varför
   (`gaInText`, ur `staben` i `/k114/omraden`; reglerna står i `server/intradet.py`, och servern väljer på nytt vid inträdet, `docs/SERVER.md` § 3).
-  Under den **Välj hav själv** (`visaHaven`; på telefonen säger knappen "Visa haven" eller "Dölj haven"), som fäller ut världskartan (V3, `menykarta.ts`: båtarnas namn och hav,
-  Enter går till havet i listan; `docs/system/vyer.md`) och sedan de fyra haven (`omraden` i `ord.json`), kaptenerna i högra kolumnen och datum,
-  dygn och epok i beskrivningen. I utvecklingsläget är haven alltid utfällda. `minbat.ts` minns senaste båten (`k114.hamn`:
+  Under den **Världskartan** (V3, `menykarta.ts`: båtarnas namn och hav, bara till att titta på; `docs/system/vyer.md`). De fyra haven på egna rader (`omraden` i
+  `ord.json`, kaptenerna i högra kolumnen) finns bara i utvecklingsläget, för proven och en server med `--valj-hav`. `minbat.ts` minns senaste båten (`k114.hamn`:
   havet, namnet, klockan, slutrapportens mening) och vad starpom erbjudit (`k114.erbjudet`), per server och bara i webbläsaren.
-  Har spelaren en båt i ett annat hav svarar servern med den, och menyn frågar en gång (`LamnaBaten` i `sidor.ts`: fortsätt med
-  båten, lämna den, tillbaka). En båt som låg i hamnen när den stängde: en rad om att välja hav. Menyn frågar servern om läget
+  Väntar båten vid ett fullt hav (`lamnas`) står **Lämna B-59** under "Fortsätt i …", och menyn frågar en gång (`LamnaBaten` i `sidor.ts`: vänta, lämna den,
+  tillbaka); staben ger då en ny i ett annat hav. Menyn frågar servern om läget
   var 30:e sekund, och var 10:e när
   den inte svarar (`FRAGA_S`, `FRAGA_NERE_S`); då står `SERVERN_NERE` under sidhuvudet, och inget ensamspel erbjuds.
+  **Kriget döljs** (UT10, UT11, `utanKriget` i `meny.ts`): har spelaren en båt ute som inte hört om något krig säger menyn bara världens datum ("Världen (epok 3):
+  den 27 oktober."), vilket läge det än är: kris, krig och avtal ser exakt likadana ut, så inte heller det som fattas röjer kriget. Beredskapen följer då fjärrskrivarens
+  meddelanden i stället för läget, meddelandena går högst till krisens, världskartans rubrik är datumet, och menyn säger inte att världen snart är slut. Läget filtreras på ett
+  ställe, i `nyttLage`: nytt i menyn läser `this.lage`, aldrig serverns svar, och skriver läget bara om `varlden.dold` inte är satt. Klienten minns världen där båten hört
+  om kriget (`k114.hort`, ur `world_map.phase` ombord). Hör båten om det medan starpom har befälet visar menyn det först när kaptenen varit ombord. Den som inte har en båt,
+  eller vars båt slutat, ser läget genast.
+  Raden om havets dygn säger aldrig "av M" i den gemensamma världen, i något läge: sista dygnet (`dygn_av`) följer utbrottet.
+  **Det datumet säger står kvar:** en värld med avtal slutar ett dygn efter den 28 oktober kl. 14.00 UTC (`epok.AGREEMENT_W`), så ett senare datum finns bara i en värld i krig.
   Raden **Det servern sparar** (SP1, `sparas.ts`) säger vad servern sparar om spelaren och hur länge, också när servern är nere.
   Sidan är en egen fil (`sparas.js`, `bygg.mjs`) som hämtas när raden öppnas.
   Hör ett havs platser till frånvarande kaptener säger menyn "fullt" och när nästa tidigast blir ledig (SP3, `nastaPlats`), först i beskrivningen.
@@ -121,6 +128,10 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   *Bandet med Kennedys tal* (KT1; `data.clip` i rapporten, `radio/kennedy`): hans egen röst, i verklig tid hur fort havet än går. Det hörs på talnivåerna `allt`,
   `viktigt` och `lugnt` när radiomannen lägger på det, på `larm` bara när kaptenen begär bandet och aldrig på `av`. Medan det går läses bara larm, förslag
   och svaret på nästa order upp. Larm, jakt, `tal av` och ljudet av stannar det; det börjar inte om av sig självt. Är filen inte hämtad börjar det när den kommit, inom 20 s; föll hämtningen görs den om nästa gång.
+  *Suliko* (SU1, `web/suliko.py`, `radio/suliko`, hämtas när den ska spelas): i menyn efter första, tredje och femte sändningen (`musikVid`, `Menyljud.spelaMusik`; remsan
+  visar "Musik: Suliko" i 10 s, menyns egen musik, fjärrskrivaren och kortvågsbruset tiger), aldrig när världen är i krig, och kommer kriget medan den går bryts den. I radiohytten på raden `radio.music` (`Moskva`): en gång per
+  inslag, till slut och utan brus också när havet går fort (`musikenGar`; medan den hämtas, när den bryts och när den är slut hörs bruset); larm, jakt, sambandet, Kennedys band och att kaptenen går tystar den. Bryts den börjar
+  varken musiken om eller nyheten tala i samma inslag. Föll hämtningen görs den om vid nästa tillfälle. Verkstaden har den inte.
 - **Ljudet i webbklienten** (`web/client/src/ljud/`, M6.2): samma ljud förrenderade (`web/ljud.py`, MP3 i
   `ljud/` bredvid sidan) och samma regler i TypeScript: `mal.ts` (`ambient_targets`, provad mot `ljudmal.json`),
   `mixer.ts` (`Ambience` med Web Audio: slingorna loopar exakt slingan inne i det vikta, glidningen med

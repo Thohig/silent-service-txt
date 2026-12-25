@@ -2,7 +2,7 @@
 
 Är ett hav fullt får den som vill in platsen vars kapten varit borta längst, om det är minst `omrade.ABANDONED_S`
 (`Area._reclaim`). Den som förlorat platsen får veta det nästa gång han går in någonstans i världen: lobbyn svarar med
-beskedet i stället för att släppa in honom (`app.LostPlace`), klienten visar det i menyn, och han väljer hav igen. Har han en
+beskedet i stället för att släppa in honom (`app.LostPlace`), klienten visar det i menyn, och staben ger honom en ny båt när han går in. Har han en
 levande båt då är beskedet gammalt och stryks (`app.Server._lost_place`).
 
 Områdets process säger till med en ram (`t`), när den sparat havet utan hans båt, och stryker honom ur sin fil när lobbyn
@@ -16,6 +16,8 @@ import json
 import os
 import sys
 from pathlib import Path
+
+from . import felplats
 
 FILE = "overgivna.json"
 KEPT = 500                      # så många som inte kommit tillbaka, och så många nummer, minns lobbyn (de äldsta faller bort)
@@ -39,7 +41,7 @@ class Abandoned:
         except FileNotFoundError:
             pass
         except (OSError, ValueError) as e:
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
 
     def add(self, id: str, owner: str, area: str, boat: str, end: str | None = None, facit: dict | None = None,
             aboard: bool = False) -> bool:
@@ -80,5 +82,5 @@ class Abandoned:
             os.replace(tmp, self.path)
             return True
         except OSError as e:
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
             return False

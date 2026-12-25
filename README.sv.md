@@ -40,9 +40,10 @@ fram mot den 28 oktober.
 
 ### Världen
 
-Allt spel sker på spelets server. Välj **Gå in i världen** i menyn, så är du ombord direkt i en ny båt. Staben väljer havet: helst där
-det redan finns några kaptener, och första gången i Karibien. Menyn säger vilket hav och varför, och skälet står i ordern. Hinner havet
-bli fullt får du det näst bästa och får veta det. **Välj hav själv** visar de fyra haven och världskartan:
+Allt spel sker på spelets server. Välj **Gå in i världen** i menyn, så är du ombord direkt i en ny båt. Staben väljer alltid havet: helst där
+det redan finns några kaptener, första gången i Karibien, och annars i tur och ordning, så att du får se alla fyra. Menyn säger vilket hav och
+varför, och skälet står i ordern. Hinner havet bli fullt får du det näst bästa och får veta det. **Världskartan** i menyn visar haven och
+våra båtar, bara till att titta på:
 
 - **Karibien**: kvadraterna norr om Kuba. Amerikanska flottan, karantänen, sedan blockaden, konvojer och jakten.
 - **Firth of Clyde**: Skottlands västkust. Polarisbåtarna går ut, och du lyssnar och rapporterar.
@@ -52,7 +53,11 @@ bli fullt får du det näst bästa och får veta det. **Välj hav själv** visar
 Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22, och sedan
 följer krisen de verkliga dagarna. Den börjar med Kennedys tal, i hans egen röst om antennen är uppe. Varje dag därefter har ett
 telegram från staben och en nyhet på Radio Moskva, och den 27 söker fienden med allt.
-Den 28 är krisen löst och alla kallas hem, om kaptenerna inte har skjutit världen in i krig före dess. Det räcker aldrig med ett enda
+Den 28 är krisen löst och alla kallas hem, om det inte har blivit krig före dess. I ungefär sex världar av tio bryter kriget ut av en händelse
+som ingen kapten styr, vid karantänlinjen, på Atlanten eller över Kuba. Ni får veta det på radion: den som har antennen eller flytkabeln uppe
+genast, den som ligger djupt vid nästa sambandstid. Läget hårdnar i radion några timmar före, men ibland också när det inte blir krig.
+Har du en båt ute säger menyn inget om kriget förrän båten har hört om det och du har varit ombord.
+Kaptenerna kan också skjuta världen in i krig. Det räcker aldrig med ett enda
 skott, men det spelar ingen roll i vilket hav de faller. Den som skjuter i fred utan att vara angripen, eller avfyrar en kärnladdning, kallas
 hem och får vänta på en ny båt. Ett krig pågår i en vecka. När världen är slut börjar en ny, och menyn säger hur den förra slutade.
 
@@ -85,10 +90,11 @@ minns båten. Orderna du skriver sparas så länge de behövs för att räkna om
 i ett hav där någon spelar. Skriver du något som inte är en order sparas det inte. Skriver du `fel …` för att anmäla ett fel sparas de 80
 första tecknen tills världen tar slut: skriv inget privat där. Servern för också en logg över vem som gick in och sköt, med avtryck i
 stället för både namn och nätadress; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
+Före varje ny version av servern tas en säkerhetskopia av haven, med det du skrev; den tas bort efter högst 15 dygn.
 
-**En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir
-då ledig, och det går inte att ångra. Vill du ta med båten går du dit med den (Överfarten). Den som sänkts eller gått hem
-väljer hav igen.
+**En båt åt gången.** Har du en båt ute kommer du alltid till den. Vill du till ett annat hav går du dit med den (Överfarten). Är havet
+fullt när ni kommer fram väntar båten vid kanten: då kan du lämna den i menyn, och staben ger dig en ny i ett annat hav. Den som sänkts eller
+gått hem får en ny båt av staben, i havet där den behövs.
 
 **Första gången ombord** håller starpom en kort genomgång och erbjuder sedan en rundtur: han visar vyerna en i taget,
 stationerna presenterar sig, och du provar en fråga hos dem (`vidare` eller `Esc` går till nästa, `rundtur slut`
@@ -251,7 +257,8 @@ en del säger de vilken, och resten verkställs ändå. Ett värde utanför det 
 | Döda sektorn akterut | Rakt akterut (±30°) skymmer skrovet och skruven sonaren, mer ju fortare vi går. Har vi gått rakt i tio minuter i minst 6 knop föreslår sonar en gir och låg fart för att lyssna i kölvattnet; var lyssningen tom väntar sonar dubbelt så länge till nästa (20, sedan 40 minuter) tills en ny kontakt hörs. Inte medan navigatören styr eller vi håller en kurs mot en plats (`kurs mot …`). Ligger en kontakt vi nyss tappat akterut föreslår sonar en gir som lägger den tvärs. |
 | Roder, barlast, skrov | Djupändring kräver fart. Under provdjup (300 m) knakar skrovet; 450 m krossar det. |
 | Sjögång och väder | Sjögången (Beaufort) är dålig för båda sidor. Havsbruset ökar med vinden, så sonar hör kortare; jagarens ping blir sämre i hård vind; flygets och jagarens radar och utkikar ser masterna mycket sämre bland vågtopparna; sikten minskar i sjörök; vågorna döljer små båtar och plask, och utkikens avstånd och kurs blir osäkrare (kvaliteten säger det). Nära ytan suger sjön båten uppåt: i låg fart på periskopdjup i hård vind kan tornet bryta ytan och synas. Trimmaren ser djupmätaren slå och föreslår mer fart eller djupare i tid. Vädret ändras långsamt under uppdraget mot prognosen i ordern (`VÄDER:`); utkiken, periskopet och sonaren (havsbruset) säger till när det slagit om. I världen faller barometern några timmar före grövre sjö: vakthavande säger det och föreslår att sända lägesrapporten eller ta en fix innan, om det behövs. |
-| Livet runt omkring | Regnskurar (sonar hör smattret, kortare hörbarhet) och dimbankar (periskopet och bryggan ser nästan inget; handelsfartygen tutar i mistluren). Vrak på botten: står de på kortet ger ekolodet en fix över dem, och jagade kan vi gömma oss bredvid ett. Trålare på bankerna, vars trål kan fånga propellern (fiskaren ropar på radion); fiskelamporna syns på natten. Vid Kuba en sovjetisk spaningstrålare som jagaren skuggar, en helikopter med doppingsonar som pingar från en fast punkt och flyttar sig, och B-36, en sovjetisk dieselubåt som snorklar ibland: sonar vet först inte om den är vår eller deras. |
+| Språngskiktet | Under det hör jagarna er sämre, och ni hör fartygen sämre. I världens hav stiger det på eftermiddagen och sjunker på natten, mest i Karibien. Sonar vet djupet från när ni senast gick genom det, och säger till och föreslår ett nytt djup när det gått förbi er |
+| Livet runt omkring | Regnskurar (sonar hör smattret, kortare hörbarhet) och dimbankar (periskopet och bryggan ser nästan inget; handelsfartygen tutar i mistluren). Vrak på botten: står de på kortet ger ekolodet en fix över dem, och jagade kan vi gömma oss bredvid ett. Trålare på bankerna, vars trål kan fånga propellern (fiskaren ropar på radion); fiskelamporna syns på natten. I gryningen och skymningen kan sonar höra valar eller räkor vid bankerna, och klassar bort dem. Vid Kuba en sovjetisk spaningstrålare som jagaren skuggar, en helikopter med doppingsonar som pingar från en fast punkt och flyttar sig, och B-36, en sovjetisk dieselubåt som snorklar ibland: sonar vet först inte om den är vår eller deras. |
 | Trim och flytkraft | Djupet, språngskiktet, isens smältvatten, torpederna och läckor gör båten tung eller lätt. I fart bär djuprodret det; i smygfart driver en otrimmad båt mot ytan eller djupet. Trimmaren trimmar själv på turbinen men ber först på smygmotorn, eftersom pumparna hörs. Ubåtsvyn visar tankarna och panelen TRIM; i centralen står djuprodret ute med lasten och libellen visar lutningen. Båten lutar också när den byter djup (cirka 13° i 12 knop); när det brådskar (jagade, torped i vattnet) väljer navigatören brant vinkel, som går fortare men får lösa föremål att slamra över 15° så att det hörs i vattnet. Torpedrummet skjuter inte med mer än 7° lutning: en skottorder medan båten lutar verkställs när den är rak (högst 2 minuter). |
 | Skadekontroll | Skadan sitter där laddningen small: akter om oss rodren och nionde avdelningen, förut sonaren och tuberna. En läcka har en plats och en sort (packbox, rörgenomföring, svetsfog, spricka) och ger mer vatten ju djupare vi är. Avdelningens folk tätar den; en spricka läcker kvar. Besättningen stänger skotten, vattnet ligger i sin avdelning och lutar båten, och en avdelning som blir halvfull lämnas: där tätas och lagas inget. Länspumparna tar mindre på djupet, hörs och står i tystnad tills vattnet blir farligt. Maskin lagar en sak i taget, hörbart med slag eller tyst i halva takten; svåra skador och saltvatten går inte att laga helt till sjöss. Ett skadat skrov sänker provdjupet. Djuprodret kan fastna i dykläge (back hjälper). Ett fartyg som går över oss på periskopdjup slår i tornet (periskopet och radion), och en jagare med skarpa order rammar en ubåt den ser i ytläge; sonar ropar när ett fartyg kommer rakt på med stående bäring. Full fart länge värmer lagren, kavitation gröper propellern och djupkörning nära provdjupet får packboxarna att släppa; maskin varnar först. |
 | Skador, läckor, nödblåsning | Sjunkbomber ger skador och vatteninträngning; reparationer tar tid. |
@@ -338,7 +345,7 @@ cd silent-service-txt
 uv run pytest             # snabba tester
 uv run pytest --slow      # alla tester, även hela spel
 uv run python web/bygg.py # startsidan till web/dist: klienten (om web/client är installerad), ljudet, ensamspelets paket
-uv run python -m server --alla-origin   # serverns lobby, rummen och världens områden på port 8802
+uv run python -m server --alla-origin   # serverns lobby, rummen och världens områden på port 8802 (--valj-hav: ?utveckling=1 får välja hav)
 cd web/client && npm ci && npm run check && npm run e2e   # klienten: typer, vitest och Playwright
 ```
 
@@ -410,7 +417,7 @@ sim/                 ren Python, ingen Textual
   campaign.py        SANNING: krigsskådeplatsen i världen: det som rör sig, stabens order per båt
   uppdrag.py         SANNING: stabens uppdrag i världen (isuppdrag, norska, forsta, samarbete, vilan)
   foljder.py         SANNING: vad en rapport leder till (svaret, lagesbilden, bevis, pejlplatsen)
-  epok.py            SANNING: fred, kris och krig, och hur spelarna tippar läget; krisdagar.py dagarna
+  epok.py            SANNING: fred, kris och krig, och hur spelarna tippar läget; krisdagar.py dagarna, utbrottet.py kriget som kommer av sig självt
   overfart.py        vägen mellan haven; passteatern.py passen som spelas
   advice.py          rådens ordning: vilket förslag som går först
   rooms.py           avdelningarna: rummet kaptenen är i, som text och ljud

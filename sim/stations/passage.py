@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from ..advice import Level
+from ..advice import HOLD_S, Level
 from .. import phrases
 from .. import russian as R
 from ..broadcasts import day_now, day_words, first_day
@@ -272,13 +272,13 @@ class PassageStation(Station):
 
     # --- i ett spelat pass (V4) -----------------------------------------------------
     def _urgent(self) -> None:
-        """Det viktiga från staben genast, på långvåg: i ett pass, och i haven vändpunkten (kriget eller överenskommelsen, E3),
-        som når alla båtar i samma stund. Starpom säger vad den betyder ombord. Den som just gått in läser först sin order."""
+        """Det viktiga från staben genast, på långvåg: i ett pass, och i haven vändpunkten (E3): överenskommelsen når
+        alla båtar i samma stund, kriget den som har antennen eller flytkabeln uppe; den som ligger djupt får det nästa sambandstid (UT7). Starpom säger vad den betyder ombord. Den som just gått in läser först sin order."""
         if self.reading() is not None:
             return
         staff = getattr(self.game.scenario.theatre, "urgent", None)
-        for msg in staff(self.world, self.own) if staff is not None else ():
-            radio = self.game.station(RadioStation)
+        radio = self.game.station(RadioStation)
+        for msg in staff(self.world, self.own, radio.hears_staff()) if staff is not None else ():
             radio.relayed(msg, via="vlf")
             phase = msg.world.phase if msg.world is not None else None
             if phase in TURNED:
@@ -416,7 +416,8 @@ class PassageStation(Station):
                 "pass_ridge", "passage.suggest.ridge", {"shoal": round(shoal, -1), "dist": dist, "depth": up},
                 order=f"djup {up}", cooldown=1200, level=Level.MISSION, follows=PLAN)
         deep = min(self.deep_m, clear)
-        if not self._off_way() and deep >= max(st.ordered_depth + DEEP_GAIN_M, self.deep_m - DEEP_NEAR_M):       # i ett steg, inte vartefter
+        lifted = self.now - self._suggested.get("pass_ridge", -10**9) < HOLD_S      # upp för ryggen nyss: inte ned igen en minut senare
+        if not lifted and not self._off_way() and deep >= max(st.ordered_depth + DEEP_GAIN_M, self.deep_m - DEEP_NEAR_M):       # i ett steg, inte vartefter
             return self.suggest("pass_deep", "passage.suggest.deep", {"depth": deep}, order=f"djup {deep}", cooldown=1200,
                                 level=Level.MISSION, follows=(PLAN, "nav.suggest.shoal"))
         return False

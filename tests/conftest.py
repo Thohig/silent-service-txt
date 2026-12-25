@@ -6,6 +6,7 @@ import ast
 import inspect
 import json
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -237,6 +238,13 @@ def weapons_free(request, monkeypatch):
         return
     from sim.stations.torpedo_room.firing import FiringMixin
     monkeypatch.setattr(FiringMixin, "_weapons_hold", lambda self, type_key: False)
+
+
+@pytest.fixture(autouse=True)
+def fate_of_the_number(monkeypatch):
+    """Världarnas öde (UT7) dras ur numret utan det hemliga talet: annars kom kriget av sig självt i ett slumpat prov."""
+    if (m := sys.modules.get("server.varldslaget")) is not None and hasattr(m, "new_secret"):
+        monkeypatch.setattr(m, "new_secret", lambda: "")
 
 
 @pytest.fixture

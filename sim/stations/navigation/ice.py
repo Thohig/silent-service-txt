@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-from ...advice import ANY, Level
+from ...advice import ANY, MASTS_M, Level
 from ...events import IceSounded, OpeningNotFound
 from ...acoustics import ASTERN_TRANSIENT_MIN_KN
 from ...geo import NM_IN_M, angle_diff, bearing_to, distance, norm360
@@ -51,6 +51,8 @@ from .tasks import Lead
 from .tasks import Station as StationSteer
 
 VAK_TRIES = 2                   # så många gånger lägger vi om mot mitten innan vi tar det vi har
+SEARCH_KN = 5                   # sök vidare efter en öppning, under kölarna (frasens fart när inget annat sägs)
+SEARCH_WAIT_S = 3600            # så länge väntar vägen ned från flytkabelns djup på att radion blir klar
 NARROW_STATION_S = 600          # så länge efter "för smal vid stationen" föreslås inget nytt stopp där
 
 
@@ -357,8 +359,40 @@ class IceMixin:
             self.suggest("vak_next", "nav.vak.next", self.opening_data(nxt), order="vak",
                          cooldown=0, quality=nxt.quality(self.now), level=Level.MISSION, follows=ANY)
         else:
-            self.suggest("vak_search", "nav.vak.search", {"depth": SAFE_ICE_DEPTH},
-                         order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=0, level=Level.MISSION, follows=ANY)
+            self._suggest_search()
+
+    def _suggest_search(self) -> None:
+        """Öppningen är borta och ingen annan är loggad: sök vidare."""
+        depth = self._search_depth()
+        kn = SEARCH_KN if depth >= SAFE_ICE_DEPTH else int(VAK_SPEED)       # bland kölarna går vi aldrig fortare än mot en öppning
+        self.suggest("vak_search", "nav.vak.search", {"depth": depth, **({"speed": kn} if kn != SEARCH_KN else {})},
+                     order=f"fart {kn}, djup {depth}", cooldown=0, level=Level.MISSION, follows=ANY)
+        if depth < SAFE_ICE_DEPTH:
+            self.later("_search_deeper", SEARCH_WAIT_S)
+
+    def _search_depth(self) -> int:
+        """Djupet att söka vidare på. I världen: är flytkabeln ute (`VLF_DEPTH`) stannar vi där, sakta: radion hade nyss
+        bett om djupet, och navigatören tog oss ned en halv minut senare. När radion är klar: ned under kölarna (`_search_deeper`)."""
+        from ..radio import RadioStation
+        from ..radio.common import VLF_DEPTH
+        depth = self.ship.ordered_depth
+        if self.in_world and MASTS_M < depth <= VLF_DEPTH and self.game.station(RadioStation).needs_mast():
+            return int(depth)
+        return SAFE_ICE_DEPTH
+
+    def _search_deeper(self) -> bool:
+        """Radion är klar med flytkabeln: sök vidare under kölarna i vanlig fart. Sant när det är sagt, eller när läget är ett annat."""
+        from ..radio import RadioStation
+        s = self.ship
+        if self.vak is not None or self.steer is not None or not MASTS_M < s.ordered_depth < SAFE_ICE_DEPTH or self.icemap.latest(self.now) is None \
+                or not self._keels_below() or s.ordered_speed > VAK_SPEED:
+            return True             # redan under kölarna, på väg till en öppning eller i kaptenens egen fart (då säger `_ice_advice` till)
+        if self.game.station(RadioStation).needs_mast() or self.game.knowledge.hunted(self.now) or self.game.active_suggestion() is not None:
+            return False
+        if s.ordered_speed == 0:
+            return True             # stilla: `_still_watch` och `nav.suggest.resume`
+        return self.suggest("vak_search", "nav.vak.search", {"depth": SAFE_ICE_DEPTH},
+                            order=f"fart {SEARCH_KN}, djup {SAFE_ICE_DEPTH}", cooldown=0, level=Level.MISSION, follows=("nav.", "radio."))
 
     # --- stöten i isen ---------------------------------------------------------------
     def _keel_watch(self) -> None:
@@ -577,6 +611,14 @@ class IceMixin:
         from ..radio import RadioStation
         try:
             return self.game.station(RadioStation).window_pending() is not None
+        except KeyError:
+            return False
+
+    def _radio_stays(self) -> bool:
+        """Väntar radion på en sambandstid i råken vi ligger i (`RadioStation.stays`)?"""
+        from ..radio import RadioStation
+        try:
+            return self.game.station(RadioStation).stays()
         except KeyError:
             return False
 
