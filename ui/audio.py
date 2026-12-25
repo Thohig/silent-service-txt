@@ -1020,7 +1020,7 @@ def synth_whale(variant: int = 0) -> np.ndarray:
     rng = np.random.default_rng(71 + 300 * variant)
     parts: list[np.ndarray] = []
     for _ in range(int(rng.integers(2, 4))):
-        secs = float(rng.uniform(0.9, 1.8))
+        secs = float(rng.uniform(0.8, 1.2))
         t = _t(secs)
         points = rng.uniform(150, 420, 4)               # tonhöjden glider mellan fyra slumpade lägen
         f = np.interp(t, np.linspace(0, secs, 4), points)
@@ -1029,20 +1029,20 @@ def synth_whale(variant: int = 0) -> np.ndarray:
         voice = np.sin(phase) + 0.4 * np.sin(2 * phase) + 0.15 * np.sin(3 * phase)
         rough = 1 + 0.35 * np.sin(2 * np.pi * rng.uniform(18, 30) * t)
         parts += [voice * rough * np.sin(np.pi * t / secs) ** 0.7 * rng.uniform(0.6, 1.0),
-                  np.zeros(int(RATE * rng.uniform(0.25, 0.7)))]
-    return _fade(_norm(_far_tail(np.concatenate(parts), 1.6, 2.5, 100, 900, 72 + 300 * variant, 0.5), 0.6), 0.05, 0.4)
+                  np.zeros(int(RATE * rng.uniform(0.15, 0.35)))]
+    return _fade(_norm(_far_tail(np.concatenate(parts), 1.2, 3.0, 100, 900, 72 + 300 * variant, 0.5), 0.6), 0.05, 0.4)
 
 
 def synth_shrimp(variant: int = 0) -> np.ndarray:
     """Räkor som knäpper med klorna: hundratals korta torra knäppar, som fett i en stekpanna."""
-    secs = 3.0
+    secs = 2.0
     rng = np.random.default_rng(81 + 300 * variant)
     out = np.zeros(int(RATE * secs))
-    for _ in range(260):
+    for _ in range(170):
         n = int(RATE * rng.uniform(0.002, 0.006))
         a = int(rng.uniform(0, len(out) - n))
         out[a:a + n] += rng.standard_normal(n) * np.exp(-np.arange(n) / (n / 5)) * rng.uniform(0.05, 1.0) ** 2
-    return _fade(_norm(_band(out, 1500, 7500), 0.6), 0.4, 0.6)
+    return _fade(_norm(_band(out, 1500, 6000), 0.6), 0.3, 0.5)
 
 
 def _air(seconds: float, seed: int, cutoff: float) -> np.ndarray:

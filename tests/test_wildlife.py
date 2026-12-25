@@ -105,6 +105,9 @@ def test_silent_while_we_are_in_danger(monkeypatch):
     _pod(g)
     _run(g, 600)
     assert not _told(reports) and not sounds
+    monkeypatch.undo()                                  # faran är över, och han vet redan vad det är: en rad
+    _run(g, 120)
+    assert [r.type for r in _told(reports)] == ["sonar.animal.classified"]
 
 
 def test_they_come_at_dawn_and_dusk_near_the_banks_only():

@@ -56,8 +56,9 @@ class AnimalsMixin:
             self._animal = self._animal_last = ev.no
             self._animal_t = self.now
             self.animals_told += 1
-            self._say_animal("sonar.animal", {"bearing": ev.bearing}, ev.quality)
-        elif ev.quality >= Quality.GOD:
+            if ev.quality < Quality.GOD:
+                self._say_animal("sonar.animal", {"bearing": ev.bearing}, ev.quality)
+        if ev.quality >= Quality.GOD:           # också genast, när han hört dem under en fara och vet vad det är
             self._animal = None
             self._say_animal("sonar.animal.classified", {"bearing": ev.bearing, "kind": ev.kind}, ev.quality)
         self.game.bus.publish(SoundHeard(self.now, ev.kind, ev.bearing, None, se=ev.se))
