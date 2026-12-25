@@ -479,3 +479,42 @@ def test_the_cavitation_after_the_captains_own_way_up_and_the_next_steps_are_pla
     for axis, first, then in (("djup", "off.suggest.shake", "passage.suggest.ridge"), ("fart", "nav.suggest.land_astern", "nav.suggest.way"),
                               ("djup", "nav.suggest.up", "nav.suggest.task_dive"), ("djup", "off.suggest.shake", "off.suggest.shake")):
         assert o._planned(axis, first, then) and not o._planned(axis, then, "sonar.suggest.slow")
+
+
+def test_bombs_need_no_advice_when_the_boat_can_go_neither_deeper_nor_faster(monkeypatch):
+    """Över botten i Clyde med reaktorn nere: inget djup och ingen fart kvar att föreslå (clyde krig ja frö 1 och 2, fyrarna frö 24)."""
+    from sim.stations.navigation import NavigationStation
+    for limit, kn, escape, alarms in ((70.0, 2.0, None, 0), (200.0, 2.0, None, 1), (70.0, 12.0, None, 1), (70.0, 12.0, 9.0, 0)):
+        g, o = _sea()
+        st = g.boat.state
+        st.depth = st.ordered_depth = 70.0
+        monkeypatch.setattr(g.station(NavigationStation), "depth_limit", lambda limit=limit: limit)
+        monkeypatch.setattr(g.boat, "max_speed", lambda kn=kn: kn)
+        st.ordered_speed = 9.0
+        o.escape = (70.0, escape)                       # redan i den fart de föreslog
+        o.danger["sjunkbomb"], o.answered_t = g.now, -10**9
+        g.world.time += 61
+        o._dangers()
+        assert len([a for a in o.larm if a[0] == "fara_utan_råd"]) == alarms
+
+
+def test_a_destroyer_counts_from_when_the_crew_can_know_that_it_is_close(monkeypatch):
+    """Svaga pingar och ingen lösning: besättningen vet inte att jagaren är inne på tre sjömil (jagad frö 9). Det räknas när den vet."""
+    from types import SimpleNamespace
+    g, o = _sea()
+    st = g.boat.state
+    v = SimpleNamespace(id="U9E1", kind="destroyer", side="enemy", sunk=False, state=SimpleNamespace(x=st.x + 4.0, y=st.y))
+    monkeypatch.setattr(type(g.world), "contacts", property(lambda self: [v]), raising=False)
+    monkeypatch.setattr(g.knowledge, "hunted", lambda *a, **k: True)
+    monkeypatch.setattr(o, "_held", lambda v: True)
+    known = [False]
+    monkeypatch.setattr(o, "_known_near", lambda v: known[0])
+    o._destroyers()
+    v.state.x = st.x + 2.5
+    for _ in range(10):
+        g.world.time += 30
+        o._destroyers()
+    assert "jagare" not in o.danger
+    known[0] = True
+    o._destroyers()
+    assert o.danger["jagare"] == g.now
