@@ -574,7 +574,7 @@ def sea_plan(a: dict) -> list[tuple]:
     words = lambda k: [x for x in a[k].split(",") if x]       # noqa: E731
     seeds = seeds_of(a["frön"]) if a["frön"] else None
     hours = float(a["timmar"]) if a["timmar"] else None
-    if a["övergång"]:
+    if a.get("övergång"):
         import overgangar
         ways = [] if a["övergång"] == "alla" else words("övergång")
         return overgangar.plan(words("uppdrag"), words("hav"), words("skede"), words("steg"), ways, seeds or [1], a["läge"] == "fullt")

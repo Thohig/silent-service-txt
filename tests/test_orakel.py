@@ -334,7 +334,7 @@ def test_tasks_the_staff_could_not_give_are_told(capsys):
     rows = [{"key": "frakt krig ja", "seed": s, "mins": 0, "larm": [], "shots": [], "out": "", "ej_givet": True} for s in range(3)]
     assert skytt.sea_report(rows) == 0 and "frakt krig ja: 0 av 3 gick att ge" in capsys.readouterr().out
     plan = skytt.sea_plan({"läge": "fullt", **dict.fromkeys(("hav", "skede", "bot", "frön", "timmar", "uppdrag"), "")})
-    assert {j[1] for j in plan if j[0] == "par"} == set(skytt.TASKS) and {j[2] for j in plan if j[1] == "frakt"} == {"kris"}
+    assert {j[1] for j in plan if j[0] == "par"} == set(skytt.TASKS) and {j[2] for j in plan if j[:2] == ("par", "frakt")} == {"kris"}
 
 
 def test_truth_ids_in_a_reports_data_are_flagged_but_not_designations():
