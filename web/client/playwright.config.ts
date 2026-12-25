@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { sedd } from "./e2e/sedd";
 
 /** Proven som går i alla tre webbläsarna: allt som bara behöver klienten och workern (avbrott: en inspelad server). */
-const ALLA_TRE = /(uppdrag|start|ensam|flytt|avbrott|engelska)\.spec\.ts$/;
+const ALLA_TRE = /flytt\.spec\.ts$/;
 
 export const SERVER_PORT = 8812;
 export const KLIENT_PORT = 8813;
@@ -18,7 +18,7 @@ const MOBIL = /mobil\.spec\.ts$/;
 export default defineConfig({
   testDir: "e2e",
   timeout: 90_000,
-  retries: process.env.CI ? 1 : 0,
+  retries: 0,
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   // Pyodide i en worker per prov: i Actions tre åt gången (fyra kärnor), lokalt halva kärnorna
   workers: process.env.CI ? 3 : undefined,

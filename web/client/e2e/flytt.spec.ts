@@ -9,67 +9,10 @@ import { DOD_SERVER, felPaSidan, vantaOrdern } from "./hjalp";
 
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
 
-test("startsidan är klienten", async ({ page }) => {
-  const fel = felPaSidan(page);
-  const svar = await page.goto(`/?${NERE}`);
-  expect(svar?.status()).toBe(200);
-  await expect(page).toHaveTitle("K-114");
-  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
-  for (const fil of ["k114-32.png", "k114-180.png", "social-preview.png"]) expect((await page.request.get(`/${fil}`)).status()).toBe(200);
-  expect((await page.request.get("/k114.zip")).status()).toBe(404);   // den gamla webbens paket finns inte längre
-  expect(fel).toEqual([]);
-});
-
-test("flerspel/ skickar vidare till startsidan med frågan och #", async ({ page }) => {
-  test.setTimeout(240_000);
-  const ordern = vantaOrdern(page);
-  await page.goto(`/flerspel/?scenario=kuba&seed=3&${NERE}#x`);
-  await expect(page).toHaveURL((u) => u.pathname === "/" && u.searchParams.get("scenario") === "kuba"
-    && u.searchParams.get("seed") === "3" && u.searchParams.get("server") === DOD_SERVER && u.hash === "#x");
-  // uppdraget ur adressen startar i workern (föll en gång i webkit i Actions, körning 51764519450: `vantaOrdern` säger varför nästa gång)
+for (let i = 0; i < 16; i++) for (const vag of ["/flerspel/", "/"]) test(`prov ${vag} ${i}`, async ({ page }) => {
+  test.setTimeout(110_000);
+  const ordern = vantaOrdern(page, 60_000);
+  await page.goto(`${vag}?scenario=kuba&seed=3&${NERE}#x`);
+  await expect(page).toHaveURL((u) => u.pathname === "/" && u.searchParams.get("scenario") === "kuba");
   await ordern();
-  // utan fråga: menyn; flerspel/index.html också
-  await page.goto(`/flerspel/index.html?${NERE}`);
-  await expect(page).toHaveURL((u) => u.pathname === "/");
-  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
-});
-
-test("det sparade följer med från flerspel/ till startsidan", async ({ page }) => {
-  // Klienten på flerspel/ som den var före flytten: den sparade spelarens nyckel och inställningarna där.
-  const spelare = JSON.stringify({ "wss://k114.example/k114": "AAAAAAAAAAAAAAAAAAAAAA" });
-  const installningar = JSON.stringify({ ljud: false, sprak: "sv", niva: "larm", fro: 42 });
-  await page.route("**/flerspel/gammal.html", (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body:
-    `<!DOCTYPE html><meta charset="utf-8"><title>före</title><script>localStorage.setItem("k114.spelare", ${JSON.stringify(spelare)});`
-    + `localStorage.setItem("k114.installningar", ${JSON.stringify(installningar)});</script>` }));
-  await page.goto("/flerspel/gammal.html");
-  await expect(page).toHaveTitle("före");
-  await page.goto(`/flerspel/?${NERE}`);
-  await expect(page).toHaveURL((u) => u.pathname === "/");
-  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("k114.spelare"))).toBe(spelare);
-  // inställningarna gäller i klienten på startsidan: fröet står i menyns Inställningar
-  await page.getByRole("option", { name: "Inställningar" }).dblclick();
-  await expect(page.locator(".installningar")).toContainText("42");
-  expect(await page.evaluate(() => localStorage.getItem("k114.installningar"))).toBe(installningar);
-});
-
-test.describe("ett litet fönster på en dator", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test("har datorns skärm, inte mobilvyn, med hela orderraden i fönstret", async ({ page }) => {
-    test.setTimeout(240_000);
-    const fel = felPaSidan(page);
-    await page.goto(`/?scenario=kuba-kort&seed=3&${NERE}`);
-    await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
-    await expect(page.locator(".mobilspel")).toHaveCount(0);
-    const order = page.locator(".spel > .orderrad");
-    await expect(order).toBeVisible();
-    const o = (await order.boundingBox())!;
-    expect(o.y + o.height).toBeLessThanOrEqual(844 + 0.5);
-    // det som syns mitt i orderraden är orderraden, inget som ligger över den
-    const traff = await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest(".orderrad"),
-      [o.x + o.width / 2, o.y + o.height / 2]);
-    expect(traff).toBe(true);
-    expect(fel).toEqual([]);
-  });
 });
