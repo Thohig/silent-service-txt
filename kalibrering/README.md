@@ -1280,6 +1280,11 @@ Fyra av tolv hörde det genast (antennen eller flytkabeln uppe), fyra inom drygt
 sambandstiden gå på 200 m (`radio.wait`, `radio.missed`). Ordningen var alltid varningen, telegrammet, starpoms ord, Moskvas tystnad och sedan orsaken. Moskva säger orsaken nästa
 gång antennen är uppe, 84–155 min efter utbrottet. En falsk varning (Karibien, frö 1): Moskva och staben sade den, och inget mer hände.
 
+**Radions råd att gå upp och lyssna** (UT10, 2026-12-25, `sim/stations/radio/listen.py`), före ⇒ efter på samma frön, samma upplägg som ovan. Ovanstående tolv båtar: okunniga efter 3 h
+0 ⇒ 0 (de fyra ovan hördes redan av ändringarna sedan UT7), sena över 90 min 4 ⇒ 2, förlorade 0 ⇒ 0. Frön 11–14 i alla fyra haven (48 båtar): okunniga 3 ⇒ 2, sena 9 ⇒ 8,
+median 13 ⇒ 10 min, förlorade 1 ⇒ 1, jagade 2 279 ⇒ 2 253 min. 18 råd på 60 båtar. De okunniga är jagade eller har ett örlogsfartyg nära nästan hela tiden: gränserna
+(`CALM_S`, `_listen_calm`) ska inte lättas för deras skull.
+
 ## Vart staben skickar båtarna
 
 UT9 (2026-12-25): `uv run python kalibrering/intradet_fordelning.py`, reglerna i `server/intradet.py` med tjugo inträden per spelare och 200 frön, i fred.

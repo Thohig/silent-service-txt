@@ -252,6 +252,14 @@ PHRASES = {
     "radio.suggest.air_clear": lambda d: f"Captain, radio. Aircraft radar was heard close by {minutes(d['minutes'])} ago, "
     f"and the radio schedule closes at {d['close']}. Recommend periscope depth: the radar warning receiver tells us if the "
     "aircraft are gone, and then we transmit.",
+    "radio.suggest.listen": lambda d: "Captain, radio. " + (
+        "They have fired live weapons at us, and the staff hasn't said it's war: things may have changed without our hearing of it."
+        if d["why"] == "shot" else
+        f"We missed the radio schedule at {d['clock']}, and the crisis may have moved on since then.")
+    + " It's quiet now. Recommend antenna depth, so we hear if the staff is transmitting.",
+    "radio.listened": lambda d: "Captain, radio. We've listened, and the staff has nothing new on the situation."
+    + (f" The next radio schedule is at {d['clock']}." if d.get("clock") else "")
+    + (f" Recommend depth {d['depth']} again." if d.get("depth") else ""),
     "radio.intercept.start": lambda d: "Monitoring American traffic, one minute.",
     "radio.intercept.lost": lambda d: "Intercept broken off, the antenna went under.",
     "radio.intercept": _intercept,

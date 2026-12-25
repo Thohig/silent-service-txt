@@ -139,6 +139,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   `goals.report_summary` ⇒ `summary["radio"]` i `Game._end`; slutrapporten
   (`ui/widgets.radio_rows`) visar sambandstillfällen med rapport, största felet i rapporterat eget
   läge och kontakternas medianfel. Bara i slutrapporten: staben vet inget om felen.
+- **Upp för att lyssna** (UT10, 2026-12-25, `radio/listen.py`, bara i världens hav): kriget sägs genast för den som har antennen eller flytkabeln uppe, men
+  den som ligger djupt hör det först vid en sambandstid. Radion vet inte att det blivit krig, bara två saker: att någon skjutit skarpt på oss utan att staben sagt
+  att det är krig (en torped, eld i ytläge eller skarpa laddningar nära), och att en sambandstid gått förbi ohörd medan krisen pågår. Då föreslår han `antenndjup`
+  och säger vilket av skälen det är, en gång per skäl och inte igen efter ett nej (`radio.suggest.listen`, uppdragets nivå, `needed`: rådens ordning gäller som för allt annat nödvändigt).
+  Aldrig förrän det varit lugnt i fem minuter (`CALM_S`), inte med ett örlogsfartyg eller flyg nära, inte strax före eller under en sambandstid (då gäller dess egna råd),
+  inte i passen eller under isen. Har staben nått oss i 90 s (`HEARD_S`) är skälet borta; kom inget nytt säger han det och föreslår det gamla djupet (`radio.listened`).
+  Orden är desamma vare sig kriget kommit eller inte.
 - **Radiospaning** (R6, `avlyssna`): på antenndjup (masten fri, radion hel) avlyssnar radiomannen
   amerikansk trafik i `INTERCEPT_S` (60 s; avbryts om antennen går under). Sensor i radion:
   flygplan i luften inom 150 nm, jagare inom 60 nm, och om någon av dem haft datum de senaste 10 min

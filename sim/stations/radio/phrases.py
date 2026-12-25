@@ -271,6 +271,14 @@ PHRASES = {
     "radio.suggest.air_clear": lambda d: f"Kapten, radio. Flygradarn hördes nära för "
     f"{minutes(d['minutes'])} sedan, och sambandstillfället stänger kl {d['close']}. Föreslår "
     "periskopdjup: radarvarnaren säger om flyget gått, och då sänder vi.",
+    "radio.suggest.listen": lambda d: "Kapten, radio. " + (
+        "De har skjutit skarpt på oss, och staben har inte sagt att det är krig: läget kan ha ändrats utan att vi hört det."
+        if d["why"] == "shot" else
+        f"Vi missade sambandstiden kl {d['clock']}, och läget i krisen kan ha ändrats sedan dess.")
+    + " Nu är det lugnt. Föreslår antenndjup, så hör vi om staben sänder.",
+    "radio.listened": lambda d: "Kapten, radio. Vi har lyssnat, och staben sänder inget nytt om läget."
+    + (f" Nästa sambandstid är kl {d['clock']}." if d.get("clock") else "")
+    + (f" Föreslår djup {d['depth']} igen." if d.get("depth") else ""),
     "radio.intercept.start": lambda d: "Avlyssnar amerikansk trafik, en minut.",
     "radio.intercept.lost": lambda d: "Avlyssningen avbröts, antennen kom under ytan.",
     "radio.intercept": _intercept_sv,
@@ -392,6 +400,11 @@ RU_PHRASES = {
     "radio.intercept": _intercept_ru,
     "radio.suggest.intercept": lambda d: f"{R.CAPTAIN}, радист. Антенна поднята. Предлагаю минуту "
     "послушать американский трафик, узнаем, нет ли рядом самолётов и эсминцев.",
+    "radio.suggest.listen": lambda d: f"{R.CAPTAIN}, радист. " + (
+        "По нам применили боевое оружие. " if d["why"] == "shot" else f"Мы пропустили сеанс связи в {d['clock']}. ")
+    + "Обстановка могла измениться. Предлагаю подвсплыть и послушать штаб.",
+    "radio.listened": lambda d: f"{R.CAPTAIN}, радист. Прослушали, нового от штаба нет."
+    + (f" Предлагаю глубину {R.count(d['depth'], R.METER)}." if d.get("depth") else ""),
     "radio.suggest.air_clear": lambda d: f"{R.CAPTAIN}, радист. Самолёт слышали рядом "
     f"{R.count(d['minutes'], R.MINUTE_ACC)} назад, сеанс связи кончается в {d['close']}. Предлагаю "
     "перископную глубину: станция предупреждения покажет, ушёл ли самолёт, и тогда передадим.",
