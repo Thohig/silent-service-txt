@@ -25,7 +25,7 @@
 - **Provköraren** räknar nu också jagad tid, råd per timme, råd som jakten drar undan och klara uppgifter, så att samma frön går att jämföra före och efter.
   Oraklet skiljer på besättningens råd och kaptenens egna order efter "Menade ni …?", räknar skälet också mellan rådet och kaptenens ja, och larmar inte om bomber när båten
   varken kan gå djupare eller fortare.
-- **Mätningen** (provköraren i fullt läge i Actions, samma frön före och efter, 3 138 speltimmar): 60 nya larm före, SLUTLARM efter; `fara_utan_råd` 10 ⇒ SLUTFARA. Fler frön (384 spel per
+- **Mätningen** (provköraren i fullt läge i Actions, samma frön före och efter, 3 138 speltimmar): 60 nya larm före, 6 efter; `fara_utan_råd` 10 ⇒ 1. Fler frön (384 spel per
   arm, frön 21–28): förlorade båtar 21 ⇒ 18, klara uppgifter 289 ⇒ 295, tiden som jagad oförändrad (30,0 ⇒ 29,5 %), råd per spel 58 ⇒ 57.
   Sju av de gamla farorna larmar än på den gamla koden med det nya oraklet, så rättelserna i oraklet döljer dem inte.
 - **Prövat och lämnat:** att låta jakten hålla uppdragsråden åtta minuter till (fler undandragna råd, inte färre), att ta bort rådet om vraket under jakt (ingen skillnad i
