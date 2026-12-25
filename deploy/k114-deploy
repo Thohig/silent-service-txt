@@ -69,11 +69,15 @@ rm -rf "$TMP"
 mkdir "$TMP"
 tar -xzf "$NEW" -C "$TMP" --no-same-owner || fel "paketet gick inte att packa upp"
 rm -f "$NEW"
-# Python (versionen i .python-version) och paketen under utlagg. Servern behöver inte Textual eller ljudet,
+# Versionen anges för hand: med UV_NO_CONFIG läser uv inte .python-version och tar den nyaste Python som finns.
+PYVER=$(head -c 32 "$TMP/.python-version" | grep -Ex '3\.[0-9]{1,2}(\.[0-9]{1,2})?') || fel ".python-version är ingen Pythonversion"
+# Python och paketen under utlagg. Servern behöver inte Textual eller ljudet,
 # men låsfilen gäller hela projektet; --no-install-project: spelet körs ur mappen.
 ( cd "$TMP" && HOME="$U" UV_NO_CONFIG=1 UV_PYTHON_INSTALL_DIR="$U/python" UV_CACHE_DIR="$U/cache" UV_PYTHON_PREFERENCE=only-managed \
-    "$UV" sync --frozen --no-dev --extra server --no-install-project --compile-bytecode --quiet ) \
+    "$UV" sync --frozen --no-dev --extra server --no-install-project --compile-bytecode --quiet --python "$PYVER" ) \
   || fel "uv sync misslyckades"
+( cd "$TMP" && .venv/bin/python -c 'import sys; v = sys.argv[1].split("."); sys.exit([str(x) for x in sys.version_info[:len(v)]] != v)' "$PYVER" ) \
+  || fel "fel Python, inte $PYVER"
 ( cd "$TMP" && .venv/bin/python -c "import server.app, sim.net" ) || fel "servern går inte att importera"
 rm -rf "$U/versioner/$ID"
 mv "$TMP" "$U/versioner/$ID"

@@ -752,7 +752,7 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   bara för `systemctl start k114-byt.service`, uv 0.13.15 med kontrollsumma i `/opt/k114/bin`), `k114.service`,
   `k114-deploy`, `k114-byt` med timern, och `packa.py` (`sim/`, `server/`, `pyproject.toml`, `uv.lock` och
   `.python-version`; samma källor ger samma paket). `k114-deploy` tar bara vanliga filer i de mapparna, kör
-  `uv sync --frozen --no-dev --extra server --no-install-project` med Python 3.12 under `/opt/k114/python` och
+  `uv sync --frozen --no-dev --extra server --no-install-project` med Python ur `.python-version` (3.12; en annan nekas) under `/opt/k114/utlagg/python` och
   provar att servern går att importera.
   **Vem skriver var** (efter granskningen samma dag: importkontrollen kör paketets kod som `k114-deploy`, så det
   som den användaren äger räknas som paketets): `k114-deploy` skriver bara i `/opt/k114/utlagg` (versionerna i

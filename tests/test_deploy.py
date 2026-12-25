@@ -65,7 +65,7 @@ def _tgz(path: Path, files: dict[str, bytes], link: str | None = None) -> Path:
     return path
 
 
-GOOD = {"pyproject.toml": b"", "uv.lock": b"", ".python-version": b"3.12\n", "server/__main__.py": b"",
+GOOD = {"pyproject.toml": b"", "uv.lock": b"", ".python-version": b"%d.%d\n" % sys.version_info[:2], "server/__main__.py": b"",
         "server/app.py": b"", "server/__init__.py": b"", "sim/__init__.py": b"", "sim/net.py": b""}
 
 
@@ -116,6 +116,20 @@ def test_deploy_refuses_what_is_not_the_server(env, tmp_path, files, link, why):
     assert r.returncode == 1 and why in r.stderr
     assert not (d / "utlagg" / "nasta").exists() and not list(d.glob("utlagg/versioner/*"))
     assert not list(d.glob("utlagg/inkommande*"))
+
+
+def test_deploy_asks_for_the_packages_python_and_takes_no_other(env, tmp_path):
+    """`UV_NO_CONFIG` gör att uv inte läser `.python-version`: utan `--python` togs den nyaste (3.15 i stället för 3.12, Linuxprovet av ST4)."""
+    e, d = env
+    uv = Path(e["K114_UV"])
+    uv.write_text(uv.read_text() + f'echo "$@" > {tmp_path}/uv-anrop\n')
+    here = f"{sys.version_info[0]}.{sys.version_info[1]}"
+    r = _deploy(e, _tgz(tmp_path / "ok.tgz", {**GOOD, ".python-version": f"{here}\n".encode()}))
+    assert r.returncode == 0 and f"--python {here}" in (tmp_path / "uv-anrop").read_text(), r.stderr
+    for wrong, why in ((b"3.99\n", "fel Python, inte 3.99"), (b"--help\n", "ingen Pythonversion"), (b"", "ingen Pythonversion")):
+        r = _deploy(e, _tgz(tmp_path / "fel.tgz", {**GOOD, ".python-version": wrong}))
+        assert r.returncode == 1 and why in r.stderr
+        assert len(list(d.glob("utlagg/versioner/*"))) == 1
 
 
 def test_deploy_refuses_garbage_and_nothing(env, tmp_path):
