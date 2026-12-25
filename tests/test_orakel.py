@@ -479,3 +479,18 @@ def test_the_cavitation_after_the_captains_own_way_up_and_the_next_steps_are_pla
     for axis, first, then in (("djup", "off.suggest.shake", "passage.suggest.ridge"), ("fart", "nav.suggest.land_astern", "nav.suggest.way"),
                               ("djup", "nav.suggest.up", "nav.suggest.task_dive"), ("djup", "off.suggest.shake", "off.suggest.shake")):
         assert o._planned(axis, first, then) and not o._planned(axis, then, "sonar.suggest.slow")
+
+
+def test_bombs_need_no_advice_when_the_boat_can_go_neither_deeper_nor_faster(monkeypatch):
+    """Över botten i Clyde med reaktorn nere: inget djup och ingen fart kvar att föreslå (clyde krig ja frö 1 och 2, fyrarna frö 24)."""
+    from sim.stations.navigation import NavigationStation
+    for limit, kn, alarms in ((70.0, 2.0, 0), (200.0, 2.0, 1), (70.0, 12.0, 1)):
+        g, o = _sea()
+        st = g.boat.state
+        st.depth = st.ordered_depth = 70.0
+        monkeypatch.setattr(g.station(NavigationStation), "depth_limit", lambda limit=limit: limit)
+        monkeypatch.setattr(g.boat, "max_speed", lambda kn=kn: kn)
+        o.danger["sjunkbomb"], o.answered_t = g.now, -10**9
+        g.world.time += 61
+        o._dangers()
+        assert len([a for a in o.larm if a[0] == "fara_utan_råd"]) == alarms

@@ -656,7 +656,9 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 limit = self.own.max_speed()
                 if v > limit:
                     self.say("nav.limit", {"what": "speed", "limit": limit})
-                    return
+                    if not self.in_world or self.game.captains_own() or limit < 1:
+                        return
+                    v = float(int(limit))       # besättningens eget råd med en skadad maskin: så fort vi kan, inte samma råd och nej igen
                 if v > 0:
                     self._lift()                # först när farten går: en nekad order lättar inte
                 s.max_speed = limit             # turbinen kan just ha kopplats in på samma rad

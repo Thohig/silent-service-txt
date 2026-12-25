@@ -205,7 +205,7 @@ class EvasionMixin:
         from .officer import AIR_HOLD_S, ESM_STRONG_S
         from .radio.common import AIR_QUIET_S
         k, now, out = self.game.knowledge, self.now, super().concerns()
-        if k.hunted(now) and not (self.own.surfaced and k.followed(now)):
+        if k.hunted(now, 480) and not (self.own.surfaced and k.followed(now)):
             out.append(Concern(Level.ESCAPE, "hunted", k.hunts[-1].t0 if k.hunts else k.hunt_t, EVERYTHING,
                                last=k.hunt_t, answers=EVASIONS))
         if now - self._air_close_t <= AIR_HOLD_S:

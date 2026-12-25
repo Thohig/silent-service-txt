@@ -146,7 +146,8 @@ class DuelMixin:
         kn = TRANSIT_KN
         if self.in_world:           # åtta knop på femtio meter kaviterar: maskin bad om sex, och rådet kom igen fyra gånger på en halvtimme
             kn = max(SEARCH_KN, min(kn, int(cavitation_speed(min(s.depth, s.ordered_depth)))))
-        fast = r > TRANSIT_NM and s.ordered_speed < kn - 1
+        crept = self.in_world and any(f.mark == "eng.suggest.creep" and self.now - f.t < HOLD_S for f in self.game.followed)
+        fast = r > TRANSIT_NM and s.ordered_speed < kn - 1 and not crept        # maskin bad nyss om smygmotorn: kursen, inte turbinen
         if abs(angle_diff(course, s.ordered_course)) <= OFF_DEG and not fast:
             self._heeded("duel_go")
             return
