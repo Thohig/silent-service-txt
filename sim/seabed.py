@@ -23,7 +23,7 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass, field, replace
-from functools import cached_property
+from functools import cached_property, lru_cache
 
 from typing import TYPE_CHECKING
 
@@ -335,10 +335,8 @@ class Firth:
     @cached_property
     def _grid(self):
         """_exact på ett rutnät (FIRTH_GRID_NM) över kortet, en gång: bilinjärt mellan punkterna.
-        Utanför rutnätet räknas det exakt."""
-        xs = np.arange(FIRTH_GRID_LO, FIRTH_GRID_HI + FIRTH_GRID_NM / 2, FIRTH_GRID_NM)
-        gx, gy = np.meshgrid(xs, xs)                    # [rad=y, kolumn=x]
-        return xs, self._exact(gx, gy)
+        Utanför rutnätet räknas det exakt. Lika bassänger och öar delar rutnätet (`_firth_grid`)."""
+        return _firth_grid(self)
 
     def _field(self, x, y):
         x = np.asarray(x, dtype=float)
@@ -366,6 +364,16 @@ class Firth:
         isl = tuple((ix + rng.gauss(0, f), iy + rng.gauss(0, f), rx, ry, rot)
                     for ix, iy, rx, ry, rot in self.islands)
         return replace(self, basins=basins, islands=isl)
+
+
+@lru_cache(maxsize=2)
+def _firth_grid(firth: Firth) -> tuple[np.ndarray, np.ndarray]:
+    """Rutnätet (6 MB), ett per innehåll i processen: botten och kortet ur sparfilen är andra objekt än områdets (UT3)."""
+    xs = np.arange(FIRTH_GRID_LO, FIRTH_GRID_HI + FIRTH_GRID_NM / 2, FIRTH_GRID_NM)
+    gx, gy = np.meshgrid(xs, xs)                    # [rad=y, kolumn=x]
+    z = firth._exact(gx, gy)
+    xs.flags.writeable = z.flags.writeable = False
+    return xs, z
 
 
 def _polyline_south_open(x, y, path):
