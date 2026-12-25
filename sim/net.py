@@ -44,7 +44,7 @@ REST_AFTER_S = 900             # starpom har haft befälet så här länge (spel
 SHARED_SCALE_CAP = 10          # takten på servern när flera båtar är i havet (planens beslut 5, M5.4): hyttens
                                # 60× bara för den som är ensam i havet
 # platsraden i klienten (`Seat.who`, web/exportera.py): det som behöver förklaras; kapten, starpom och ledig står som de är
-SEAT_WORDS = {"borta": "kaptenen borta, starpom för", "vila": "kaptenen borta, båten vilar",
+SEAT_WORDS = {"borta": "kaptenen borta, vi väntar", "vila": "kaptenen borta, båten vilar",
               "slut": "patrullen slut"}
 STARPOM_TAKES = "starpom har befälet"
 CAPTAIN_TAKES = "jag har befälet"
@@ -181,7 +181,7 @@ class Seat:
 
     @property
     def who(self) -> str:
-        """Vem som för båten: kapten, vila (ur havet), starpom, borta (väntar på kaptenen), ledig (ingen har
+        """Vem som för båten: kapten, vila (ur havet), starpom, borta (havet väntar på kaptenen, `Room.manned`), ledig (ingen har
         kommit), staben (en medbåt, M10.2: datorn för den) eller slut (patrullen är slut och båten ur havet, `Sea.retire`)."""
         if self.connected:
             return "kapten"
@@ -189,16 +189,18 @@ class Seat:
             return "staben"                 # också när den är slut: platsraden visar den aldrig (`skarm.ts`)
         if self.resting:                    # en ledig båt i ett område väntar i vila tills någon tar den (M5.4)
             return "slut" if self.room.games[self.n].over else "vila" if self.claimed else "ledig"
-        return "starpom" if self.starpom else "borta" if self.claimed else "ledig"
+        if self.starpom or self.claimed and self.room.games[self.n].over:     # en förlorad båt väntar ingen på
+            return "starpom"
+        return "borta" if self.claimed else "ledig"
 
     @property
     def looks(self) -> str:
-        """`who` för de andra kaptenerna om en förlorad båt som staben inte saknat än (KM1): kaptenen är borta, starpom tar den
-        och den går till vila, som vilken båt som helst. "Slut" utan ett telegram sade att den var förlorad."""
+        """`who` för de andra kaptenerna om en förlorad båt som staben inte saknat än (KM1): starpom tar den när kaptenen gått
+        och den går till vila, som vilken båt som helst. Aldrig "borta": havet väntar inte på den. "Slut" utan ett telegram sade att den var förlorad."""
         if self.connected or self.staffed or not self.claimed:
             return self.who
         if not self.starpom or self.starpom_t is None:
-            return "borta"
+            return "starpom"
         return "vila" if self.room.games[self.n].world.time - self.starpom_t >= REST_AFTER_S else "starpom"
 
     def hand_over(self) -> None:

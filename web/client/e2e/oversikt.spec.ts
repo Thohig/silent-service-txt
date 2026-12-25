@@ -1,6 +1,7 @@
 // Översikten (GR1) i riktiga fönster: förslaget byter aldrig layout, och det som inte ryms i höger spalt klipps mellan hela rader, med faran
 // först och antalet som inte syns. Uppdraget går i workern med tiden stilla (&stilla); skadorna läggs in i sändningen.
 import { expect, type Page, test } from "@playwright/test";
+import { FEJK, fejkvarld } from "./fejkvarld";
 import { DOD_SERVER, felPaSidan } from "./hjalp";
 
 type Rad = { __c: string; f: Record<string, unknown> };
@@ -158,5 +159,19 @@ test("klassningen ligger aldrig på vattenfallets spår, också i ett lågt fön
     });
     expect(m.rad !== null, `raden vid ${width}×${height}`).toBe(syns);
     if (m.rad !== null) expect(m.spar, `${width}×${height}`).toBeLessThanOrEqual(m.rad + 1);
+  }
+});
+
+test("instrumentbandets avläsningar ryms i breda fönster, på båda språken", async ({ page }) => {
+  let ned = false;
+  await fejkvarld(page, (v) => Object.assign(v["status"].f, { captain_at: "central", pitch: ned ? 13.2 : -13.2, depth: 100, ordered_depth: 200,
+    changing: { __t: ["course", "depth", "speed"] }, plane_load: 0.35 }), false);
+  for (const sprak of ["sv", "en"]) for (const width of [1440, 1600, 1920]) for (ned of [false, true]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto(`/?sprak=${sprak}&server=${encodeURIComponent(FEJK)}&omrade=norska`);
+    const a = page.locator(".instrumentband.stor .bandmatare .avlasning");
+    await expect(a).toHaveCount(11);
+    await expect(a.nth(6)).toContainText(sprak === "sv" ? (ned ? "13,2° förlig" : "13,2° akterlig") : ned ? "13.2° bow down" : "13.2° stern down");
+    expect(await a.evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), `${sprak} ${width}`).toEqual([]);
   }
 });

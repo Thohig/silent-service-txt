@@ -174,7 +174,7 @@ def test_a_lost_boat_is_only_away_until_the_staff_misses_it():
         g.tick()
     assert games[b.n].over and seen() == "kapten"           # han läser sin slutrapport
     room.release(b, now=1000.0)
-    assert (b.who, seen()) == ("slut", "borta") and dict(room.seats_for(b.n))[b.name] == "slut"
+    assert room.manned and (b.who, seen()) == ("slut", "starpom") and dict(room.seats_for(b.n))[b.name] == "slut"
     room.tend(1000.0 + GRACE_S)
     assert seen() == "starpom"
     w.time += REST_AFTER_S
@@ -182,6 +182,25 @@ def test_a_lost_boat_is_only_away_until_the_staff_misses_it():
     w.time += SILENT_S
     th._note_deeds(w)                                       # staben saknar den nu, och säger det
     assert seen() == "slut"
+
+
+# ------------------------------------------------------------------ SM1: platsraden säger "vi väntar" just när havet väntar
+def test_the_seat_line_says_we_wait_exactly_while_the_sea_waits():
+    from sim.en import tr
+    from sim.net import GRACE_S, SEAT_WORDS, Room
+    word = SEAT_WORDS["borta"]
+    assert "väntar" in word and "starpom" not in word and "starpom" not in tr(word) != word
+    room = Room("duell-ovning", 4)
+    a, b = room.take(), room.take()
+    room.release(b, now=1000.0)
+    room.tend(1000.0 + GRACE_S - 1)
+    assert dict(room.seats_for(a.n))[b.name] == "borta" and room.advance(5.0) == 0          # havet står still
+    room.tend(1000.0 + GRACE_S)
+    assert dict(room.seats_for(a.n))[b.name] == "starpom" and room.advance(5.0) == 5
+    room.take(token=b.token)
+    room.games[b.n].over = True
+    room.release(b, now=2000.0)
+    assert room.manned and dict(room.seats_for(a.n))[b.name] != "borta"                     # ingen väntar på en båt som är slut
 
 
 # ------------------------------------------------------------------ L12: en full disk stänger inte havet när världen börjar om
