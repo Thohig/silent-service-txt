@@ -58,7 +58,7 @@ test("havet väntar in en kapten: det står i alla flikar, och går bort (UT11)"
   for (const f of ["Styr", "Karta", "Läget"]) {
     await page.getByRole("tab", { name: f, exact: true }).tap();
     await stilla(page);
-    await expect(ruta).toBeInViewport({ ratio: 1 });
+    await expect(ruta).toBeInViewport({ ratio: 0.98 });   // WebKit rundar en halv bildpunkt
     await bild(page, `vantar-${f === "Läget" ? "laget" : f.toLowerCase()}`, info.project.name);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
