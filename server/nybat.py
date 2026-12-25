@@ -23,6 +23,8 @@ from pathlib import Path
 
 from sim.entry import AVOID_NM as CLEAR_NM      # så långt från slutet går den nya båten in i samma hav
 
+from . import felplats
+
 FILE = "slut.json"
 CLOSED_S = 2 * 3600.0           # annars är havet stängt så länge
 KEPT_S = 24 * 3600.0
@@ -56,7 +58,7 @@ class Ends:
         except FileNotFoundError:
             pass
         except (OSError, ValueError, AttributeError) as e:
-            print(f"{self.path}: {type(e).__name__}: {e}: inga slut", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}: inga slut", file=sys.stderr)
 
     @staticmethod
     def _valid(p) -> bool:
@@ -104,4 +106,4 @@ class Ends:
                 os.fsync(f.fileno())
             os.replace(tmp, self.path)
         except OSError as e:                        # regeln gäller ändå medan lobbyn går
-            print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)

@@ -208,7 +208,7 @@ def spelarens_kallor() -> list[Path]:
     botkaptenen och serverns verktyg."""
     ut = [p for m in ("sim/**/*.py", "server/*.py", "web/client/src/**/*.ts") for p in sorted(ROOT.glob(m))]
     return [ROOT / "web/client/src/ord.json"] + [p for p in ut if not re.search(
-        r"/sim/(en|botkapten)/|/sim/(truthlog|sonar|enemy|state)\.py|/server/(__main__|admin|dotid|statistik)\.py|"
+        r"/sim/(en|botkapten)/|/sim/(truthlog|sonar|enemy|state)\.py|/server/(__main__|admin|dotid|felplats|last|statistik)\.py|"
         r"/src/(kontrakt|ordbok|sprak)\.ts", str(p))]
 
 

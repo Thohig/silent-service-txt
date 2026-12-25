@@ -22,6 +22,8 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from . import felplats
+
 FILE = "sparrar.json"
 KINDS = ("spelare", "adress")
 MIN_PREFIX = 12
@@ -73,7 +75,7 @@ class Bans:
             return
         except (OSError, ValueError) as e:
             if not keep:
-                print(f"{self.path}: {type(e).__name__}: {e}: inga spärrar", file=sys.stderr)
+                print(f"{self.path}: {felplats.tell(e)}: inga spärrar", file=sys.stderr)
                 self.bans = []
             return
         out = []

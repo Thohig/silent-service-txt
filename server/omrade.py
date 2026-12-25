@@ -73,9 +73,10 @@ from sim.sea import Sea
 from sim.state import EPOCH
 from sim.weapons import Torpedo
 
-from . import forbindelse, handelser, intradet, sparande
+from . import felplats, forbindelse, handelser, intradet, sparande
 from .handelser import EventLog, Stay, Watch, short
-from .medbatar import Crew, Governor, Meter, from_env
+from .last import SHORT_S, Load
+from .medbatar import Crew, Governor, from_env
 from .omplacering import Moves
 from .spelare import NO_KEY, owner, valid_key
 from .varldslaget import PEACE_END, REBUILD_AWAY_S, REBUILD_BEHIND_S
@@ -438,6 +439,7 @@ class Area:
         # ska skickas i nästa `frame`, och numren på de som kommit in hit
         self.posts: dict[str, dict] = {}
         self.arrived: list[str] = []
+        self.load = Load()                          # lasten (ST5): bara siffror, inget ur havet
         # kaptenerna vars plats gått till en annan (`_evict`) och som lobbyn inte kvitterat: numret → {id, spelare, bat, ev. slut}
         self.taken: dict[str, dict] = {}
         self._ends: list[dict] = []                 # båtarna som slutat, till lobbyn (ramen `n`, SF1)
@@ -471,7 +473,7 @@ class Area:
                 self.store.keep_rebuilt()
                 self.save()
             except OSError as e:                    # den gamla filen gäller än: nästa sparning, eller nästa öppning
-                print(f"{key}: kunde inte spara det ombyggda havet: {e}", file=sys.stderr)
+                print(f"{key}: kunde inte spara det ombyggda havet: {felplats.tell(e)}", file=sys.stderr)
         if self.went_back is not None:              # … och likadant här
             fall, taken = self._fall, self.store.taken_at(self.went_back)
             try:
@@ -480,7 +482,7 @@ class Area:
                 self.store.write_fall({**fall, "i_rad": min(fall["i_rad"], 1), "fore": min(fall["fore"], taken), "hangt": 0,
                                        "provar": None} if fall["i_rad"] else None)
             except OSError as e:
-                print(f"{key}: kunde inte spara havet ur kopian: {e}", file=sys.stderr)
+                print(f"{key}: kunde inte spara havet ur kopian: {felplats.tell(e)}", file=sys.stderr)
         elif self.rebuilt:
             self.store.write_fall(None)             # ett annat hav
         self._opened_t = self.room.games[0].now
@@ -509,14 +511,14 @@ class Area:
             try:
                 raw = sparande.read(path)
             except sparande.READ_ERRORS as e:
-                print(f"{path}: {type(e).__name__}: {e}", file=sys.stderr)
+                print(f"{path}: {felplats.tell(e)}", file=sys.stderr)
                 continue
             if first is None and isinstance(raw, dict):
                 first = raw
             try:
                 state = migrate(raw)                # också formen: en fil med fel form är som en trasig
             except SHAPE_ERRORS as e:
-                print(f"{path}: {type(e).__name__}: {e}", file=sys.stderr)
+                print(f"{path}: {felplats.tell(e)}", file=sys.stderr)
                 continue
             if self.world is not None and state["epoch"] < self.world["nummer"]:       # havet hör till en värld som är slut
                 return self._new_epoch(seed, state, self._world_why())
@@ -525,7 +527,7 @@ class Area:
             try:
                 sea = Sea.from_state(state["sea"])
             except Exception as e:                  # en klass eller ett fält som koden inte längre känner
-                print(f"{path}: {type(e).__name__}: {e}", file=sys.stderr)
+                print(f"{path}: {felplats.tell(e)}", file=sys.stderr)
                 continue
             if len(sea.games) < boats_of(self.key):              # ett hav byggt för färre båtar (före M5.4) får inga fler
                 return self._new_epoch(seed, state, "driftsattning")
@@ -550,11 +552,16 @@ class Area:
         return self._new_epoch(seed, first, "driftsattning")
 
     # ------------------------------------------------------------------ ett fel som består (S2)
-    def fell(self) -> None:
-        """Klockan föll: minns det, så att nästa öppning vet om felet består (`_go_back`). Läget sparas som förut efteråt."""
+    def fell(self, e: Exception | None = None) -> None:
+        """Klockan föll: minns det, så att nästa öppning vet om felet består (`_go_back`). Läget sparas som förut efteråt. Felet e
+        blir en händelse med platsen i koden (ST2), aldrig med felets text."""
         t, old = self.room.games[0].now, self._fall
         self._fall = next_fall(old, t, self._opened_t, self.store.now())
-        self.store.write_fall(self._fall)
+        try:
+            self.store.write_fall(self._fall)       # först: det styr nästa öppning
+        finally:
+            self.events.write("fallen", omrade=self.key, hav=int(t), fel=type(e).__name__ if e is not None else None,
+                              plats=felplats.place(e) if e is not None else None, anrop=felplats.calls(e) or None if e is not None else None)
 
     def _go_back(self, seed: int) -> Room | None:
         """Har klockan fallit `FALLS_BACK` gånger i rad består felet i filen, och ingen kapten kom in i havet mer: då öppnas den
@@ -577,7 +584,7 @@ class Area:
             # hängde det medan det lästes in läses det inte igen: båtarna ur platserna och läget bredvid filen
             sea = None if hung else Sea.from_state(bad["sea"])
         except Exception as e:                      # går inte att läsa: kopiorna, som vanligt
-            print(f"{main[0]}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{main[0]}: {felplats.tell(e)}", file=sys.stderr)
             return None
         if self.world is not None and bad["epoch"] < self.world["nummer"] or bad["code_epoch"] < EPOCH or \
                 (summary.get("over") and not over if sea is None else sea.world.outcome is not None or self._behind(sea, bad)):
@@ -601,7 +608,7 @@ class Area:
                 store.write_fall({**fall, "provar": store.taken_at(path)})      # hänger den också tar nästa öppning en äldre
                 sea = Sea.from_state(state["sea"])
             except Exception as e:
-                print(f"{path}: {type(e).__name__}: {e}", file=sys.stderr)
+                print(f"{path}: {felplats.tell(e)}", file=sys.stderr)
                 continue
             if sea.world.outcome is not None or len(sea.games) < boats_of(self.key):
                 continue
@@ -630,7 +637,7 @@ class Area:
             try:
                 bag = rebuilt(g)
             except Exception as e:
-                print(f"{g.boat.id}: går inte att packa: {type(e).__name__}: {e}", file=sys.stderr)
+                print(f"{g.boat.id}: går inte att packa: {felplats.tell(e)}", file=sys.stderr)
                 bag = None
             out[s["owner"]] = (g.scenario.boat_name, s["seen"], bag)
         return out
@@ -834,7 +841,7 @@ class Area:
             where = self.store.end_epoch(epoch)
             self.store.write_fall(None)
         except OSError as e:                        # den gamla filen ligger kvar tills det nya havet sparas över den
-            print(f"{self.key}: kunde inte arkivera epok {epoch}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.key}: kunde inte arkivera epok {epoch}: {felplats.tell(e)}", file=sys.stderr)
         print(f"{self.key}: epok {epoch} slut ({why}){f', arkiverad i {where}' if where else ''}", file=sys.stderr)
         room = self._build(seed)
         self.epoch = epoch + 1 if self.world is None else self.world["nummer"]
@@ -930,7 +937,7 @@ class Area:
             try:
                 self.save()
             except Exception as e:                      # inget är sagt som inte är sparat: nästa gång
-                print(f"{self.key}: kunde inte spara händelsen: {type(e).__name__}: {e}", file=sys.stderr)
+                print(f"{self.key}: kunde inte spara händelsen: {felplats.tell(e)}", file=sys.stderr)
                 return []
             self._unsaved = False
         waiting = sorted((r for r in self.reports if r["kvitt"] < r["rev"]), key=lambda r: r["t"])
@@ -988,7 +995,7 @@ class Area:
         try:
             self.save()
         except OSError as e:                        # en full disk (L12): världen börjar om ändå, och den senaste filen är arkivets
-            print(f"{self.key}: kunde inte spara den gamla världen: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.key}: kunde inte spara den gamla världen: {felplats.tell(e)}", file=sys.stderr)
         cap = self.room.world_cap
         seed = random.Random(f"{self.room.seed}:epok{self.epoch}").randrange(1_000_000)
         world = self.room.games[0].world
@@ -1145,7 +1152,7 @@ class Area:
             try:
                 self.save()
             except OSError as e:
-                print(f"{self.key}: kunde inte spara den tagna platsen: {e}", file=sys.stderr)
+                print(f"{self.key}: kunde inte spara den tagna platsen: {felplats.tell(e)}", file=sys.stderr)
         elif new:
             self._write_summary()                           # lobbyn läser om det finns en plats (`Areas.place_free`)
         out += self._notices()                              # först havet, sedan beskedet till lobbyn
@@ -1268,7 +1275,7 @@ class Area:
         try:
             self.save()
         except OSError as e:                        # lobbyn får båten ändå: dess fil är den som gäller sedan
-            print(f"{self.key}: kunde inte spara överfarten: {e}", file=sys.stderr)
+            print(f"{self.key}: kunde inte spara överfarten: {felplats.tell(e)}", file=sys.stderr)
         out = [(self._post_conn.pop(i, -1), "f", json.dumps(self.posts[i])) for i in self._unsent if i in self.posts]
         self._unsent = []
         return out
@@ -1315,7 +1322,7 @@ class Area:
             try:
                 self.save()
             except OSError as e:
-                print(f"{self.key}: kunde inte spara den förlorade båten: {e}", file=sys.stderr)
+                print(f"{self.key}: kunde inte spara den förlorade båten: {felplats.tell(e)}", file=sys.stderr)
 
     @staticmethod
     def _end_post(id: str, h: str | None, g, aboard: bool) -> dict:
@@ -1478,7 +1485,7 @@ class Area:
             if had is not None:
                 self.moves.after(seat.n, had, self.addrs.get(c))
         except Exception as e:                              # vad som helst från klienten stänger bara den
-            print(f"{self.key}: anslutning {c}: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.key}: anslutning {c}: {felplats.tell(e)}", file=sys.stderr)
             return [(c, "e", "felaktigt meddelande")]
         new = bool(self.room.marks) and self.room.marks[-1] is not last
         if self.room.marks is not None and (new or seat.noted):
@@ -1528,7 +1535,7 @@ class Area:
             self.save()
             self.store.mark_copy()
         except Exception as e:                              # spelet går vidare; markeringen står i nästa sparning
-            print(f"{self.key}: kunde inte spara markeringen: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{self.key}: kunde inte spara markeringen: {felplats.tell(e)}", file=sys.stderr)
 
     def leave(self, c: int, grace: bool = True, why: str | None = None) -> None:
         """Kaptenen går (loggar ut = går till hytten, `docs/VARLDEN.md` § 7). Är han den siste i området tar starpom
@@ -1683,15 +1690,23 @@ class Area:
     def save(self) -> None:
         """Hela området till filen, packat och atomärt (en halv fil blir aldrig kvar), med säkerhetskopior
         (`server/sparande.py`), och läget bredvid."""
-        self._save_tried_t = time.monotonic()
+        self._save_tried_t = t0 = time.monotonic()
         self._forget_text()
-        self.store.save(self.state_parts())
+        size = self.store.save(self.state_parts())
         self._new_boat = False
         self._saved_game_t, self._saved_real_t = self.room.games[0].now, time.monotonic()
         if self._fall is not None and self._saved_game_t > self._fall["hav"] + FALL_NEAR_S:
             self._fall = None                       # havet gick förbi stället där klockan föll
             self.store.write_fall(None)
         self._write_summary()
+        if self.load.saved(s := time.monotonic() - t0, size):
+            self.events.write("sparning_lang", omrade=self.key, hav=int(self.room.games[0].now), ms=round(s * 1000), kb=round(size / 1024))
+            print(f"{self.key}: att spara tog {s:.1f} s ({size >> 10} kB): havet stod still", file=sys.stderr)
+
+    def log_load(self, least_s: float = 0.0) -> None:
+        """Raden `last` i händelseloggen (ST5): lasten sedan den förra raden."""
+        if (row := self.load.hour(least_s)) is not None:
+            self.events.write("last", omrade=self.key, hav=int(self.room.games[0].now), **row)
 
     def summary(self) -> dict:
         """Läget som menyn visar innan man går in (planens 5.6): epoken, kodens epok, havets tid och slut, och om
@@ -1730,7 +1745,7 @@ class Area:
         try:
             self.store.write_summary(self.summary())
         except OSError as e:                                # menyn klarar sig utan läget
-            print(f"{self.key}: kunde inte skriva läget: {e}", file=sys.stderr)
+            print(f"{self.key}: kunde inte skriva läget: {felplats.tell(e)}", file=sys.stderr)
 
 
 def _why_over(world) -> str:
@@ -1923,7 +1938,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
         try:
             area.save()
         except Exception as e:                      # en fil som inte gick att skriva: spelet går vidare
-            print(f"{area.key}: kunde inte spara: {type(e).__name__}: {e}", file=sys.stderr)
+            print(f"{area.key}: kunde inte spara: {felplats.tell(e)}", file=sys.stderr)
 
     async def orders() -> None:
         try:
@@ -1977,7 +1992,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                     elif op == "close":
                         break
                 except Exception as e:              # en rad som inte går att läsa: nästa
-                    print(f"{area.key}: en order från lobbyn: {type(e).__name__}: {e}", file=sys.stderr)      # aldrig raden
+                    print(f"{area.key}: en order från lobbyn: {felplats.tell(e)}", file=sys.stderr)      # aldrig raden
         finally:
             stop.set()                              # stäng, eller lobbyn är borta: alltid sparat
 
@@ -1985,17 +2000,21 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
 
     async def clock() -> None:
         beat = last = time.monotonic()
-        meter = Meter()
+        area.load.start()
         said = area.room.games[0].now
         try:
             while True:
                 await asyncio.sleep(0.05)
                 now = time.monotonic()
-                meter.gap(now - last)
+                area.load.meter.gap(now - last)
                 last = now
                 if now - beat >= BEAT_S:
                     beat = now
-                    emit([(-1, "p", json.dumps({**meter.read(), "medbatar": len(area.crew.live())}))])
+                    row = area.load.beat()
+                    if area.load.due():
+                        area.log_load()
+                        row |= area.load.since()    # raden står i loggen: pulsen räknar inte samma timme en gång till
+                    emit([(-1, "p", json.dumps({**row, "medbatar": len(area.crew.live())}))])
                 emit(area.frame())
                 if abs((t := area.room.games[0].now) - said) >= SAY_SEA_S:
                     said = t
@@ -2005,12 +2024,12 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
         except asyncio.CancelledError:
             raise
         except Exception as e:                      # klockan föll: spara det som är och stäng
-            print(f"{area.key}: klockan: {type(e).__name__}: {e}", file=sys.stderr)
+            stop.set()                              # först: havet stängs vad som än händer här
+            print(f"{area.key}: klockan: {felplats.tell(e)}", file=sys.stderr)
             try:
-                area.fell()
+                area.fell(e)
             except Exception as why:
-                print(f"{area.key}: kunde inte minnas fallet: {type(why).__name__}: {why}", file=sys.stderr)
-            stop.set()
+                print(f"{area.key}: kunde inte minnas fallet: {felplats.tell(why)}", file=sys.stderr)
 
     tasks = [asyncio.ensure_future(orders()), asyncio.ensure_future(clock())]
     await stop.wait()
@@ -2018,6 +2037,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
         t.cancel()
     area.log_closed()
     save()
+    area.log_load(SHORT_S)
     emit(area.world_up(now=True))
     emit([(-1, "x", "")])
 
@@ -2027,6 +2047,7 @@ def main(argv: list[str] | None = None) -> None:
     out = os.fdopen(os.dup(1), "wb")                # ramarna; print och annat i sim/ går till stderr
     os.dup2(2, 1)
     sys.stdout = sys.stderr
+    felplats.quiet()
     asyncio.run(_run(key, Path(path), int(seed), out))
 
 
@@ -2060,6 +2081,7 @@ class AreaProcess:
         self.full = False                           # … och om världen är full (`tell_full`)
         self.beat: Callable[[str, dict], None] | None = None    # pulsens innehåll: lasten och medbåtarna (M10.3)
         self.staff = 0                              # medbåtarna i havet, som pulsen senast sade det
+        self.load: dict | None = None               # … och hela pulsen (ST5, `k114-admin last`)
         self.loaded = asyncio.Event()               # processen har läst eller byggt sitt hav (V2), eller är borta
         self.number: int | None = None              # världens nummer i havet, som processen sade det senast
         self.key, self.path, self.seed, self.deliver = key, path, seed, deliver
@@ -2168,7 +2190,7 @@ class AreaProcess:
                 t, opened = int((store.read_summary() or {}).get("sea_s") or 0), None
             store.write_fall(next_fall(store.read_fall(), t, opened, store.now()))
         except Exception as e:
-            print(f"{self.key}: kunde inte minnas att havet hängde: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+            print(f"{self.key}: kunde inte minnas att havet hängde: {felplats.tell(e)}", file=sys.stderr, flush=True)
 
     @staticmethod
     def _quiet(quiet: float, dt: float) -> float:
@@ -2203,7 +2225,7 @@ class AreaProcess:
                 elif kind == "g":
                     self.sea_t = int(text)
                 elif kind == "p" and text:
-                    row = json.loads(text)
+                    self.load = row = json.loads(text)
                     self.staff = int(row.get("medbatar", 0))
                     if self.beat is not None:
                         self.beat(self.key, row)
@@ -2213,20 +2235,20 @@ class AreaProcess:
                         if self.heard is not None and (acks := self.heard(self.key, json.loads(text))):
                             self._send({"op": "kvitto_handelser", "handelser": acks})
                     except Exception as e:
-                        print(f"{self.key}: världens läge: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                        print(f"{self.key}: världens läge: {felplats.tell(e)}", file=sys.stderr, flush=True)
                 elif kind == "h":
                     h = json.loads(text).get("spelare")
                     if self.recalled is not None and isinstance(h, str):
                         try:
                             self.recalled(h)
                         except Exception as e:      # lobbyn går vidare; raden står i områdets logg
-                            print(f"{self.key}: hemkallelsen: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                            print(f"{self.key}: hemkallelsen: {felplats.tell(e)}", file=sys.stderr, flush=True)
                 elif kind == "n":                   # en båts patrull är slut (SF1)
                     try:
                         if self.finished is not None:
                             self.finished(self.key, json.loads(text))
                     except Exception as e:
-                        print(f"{self.key}: slutet: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                        print(f"{self.key}: slutet: {felplats.tell(e)}", file=sys.stderr, flush=True)
                 elif kind == "m":
                     try:
                         h = str(json.loads(text)["spelare"])
@@ -2234,14 +2256,14 @@ class AreaProcess:
                             to, until = self.moved(self.key, h)
                             self._send({"op": "omplacera", "spelare": h, "till": to, "tid": until})
                     except Exception as e:
-                        print(f"{self.key}: omplaceringen: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                        print(f"{self.key}: omplaceringen: {felplats.tell(e)}", file=sys.stderr, flush=True)
                 elif kind == "t":
                     try:
                         post = json.loads(text)
                         if self.taken is not None and self.taken(self.key, post):
                             self._send({"op": "kvitto_plats", "id": post["id"]})
                     except Exception as e:
-                        print(f"{self.key}: den tagna platsen: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                        print(f"{self.key}: den tagna platsen: {felplats.tell(e)}", file=sys.stderr, flush=True)
                 elif kind in ("f", "k"):
                     try:
                         post = json.loads(text)
@@ -2250,7 +2272,7 @@ class AreaProcess:
                         elif kind == "f" and self.departed is not None and self.departed(c, post):
                             self._send({"op": "kvitto", "id": post["id"]})
                     except Exception as e:
-                        print(f"{self.key}: överfarten: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                        print(f"{self.key}: överfarten: {felplats.tell(e)}", file=sys.stderr, flush=True)
                 elif kind == "s":                   # en för sen order: kaptenen ska veta det också om han bytt förbindelse
                     await self.deliver(c, kind, text)
                 elif c >= 0 and c in self.conns:
@@ -2517,6 +2539,10 @@ class Areas:
             for p in self.open.values():
                 if not p.done.is_set():
                     p.tell_staff(self.governor.cap)
+
+    def load(self) -> dict[str, dict | None]:
+        """De öppna havens senaste puls (ST5); None: ingen än."""
+        return {k: p.load for k, p in self.open.items() if not p.done.is_set()}
 
     def staff(self) -> int:
         """Medbåtarna i alla öppna hav."""
