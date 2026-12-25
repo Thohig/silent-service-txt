@@ -385,10 +385,21 @@ def test_a_surely_hostile_boat_held_some_minutes_gives_ready_also_on_a_poor_solu
     sea.run(100)
     (r,) = [r for r in sea.said if r.type == "off.ready"]
     assert "Fientlig ubåt S-1 kan vara nära, avståndet är osäkert." in r.text and r.quality == Quality.DALIG
-    for label, war, nm, cq in ((SUB, False, 3.5, Quality.SAKER), ("trolig ubåt", True, 3.5, Quality.GOD), (SUB, True, 6.0, Quality.SAKER)):
+    for label, war, nm, cq in ((SUB, False, 3.5, Quality.SAKER), ("trolig ubåt", False, 3.5, Quality.GOD), (SUB, True, 6.0, Quality.SAKER),
+                               ("trolig ubåt", True, 3.5, Quality.OSAKER), ("trolig ubåt, diesel", True, 3.5, Quality.GOD)):
         sea = _war(Sea(), war)
         sea.place("S-1", label, nm, 0.0, quality=Quality.DALIG, class_quality=cq)
         assert sea.run(300).steps == [], label
+
+
+def test_a_probable_submarine_held_some_minutes_in_war_gives_ready_before_she_opens_her_doors():
+    """Duellens ubåt sköt innan sonar var säker på klassen i 6 av 16 spel, och då kom ingen beredskap före."""
+    sea = _war(Sea())
+    sea.place("S-1", "trolig ubåt", 3.5, 0.0, quality=Quality.DALIG, class_quality=Quality.GOD)
+    assert sea.run(120).steps == []
+    sea.run(100)
+    (r,) = [r for r in sea.said if r.type == "off.ready"]
+    assert "Okänd ubåt S-1 kan vara nära, avståndet är osäkert." in r.text and r.quality == Quality.DALIG
 
 
 # ---------------------------------------------------------------------- vad som tystar vad

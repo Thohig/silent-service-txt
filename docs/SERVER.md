@@ -152,7 +152,8 @@ för telegrammet. Processerna räknas in i
 tjänstens `MemoryMax` och `CPUQuota`. På Macen (5.6, `kalibrering/omraden_last.py`, servern startad lokalt, tid 10,
 6 h): ett område med 8 båtar 151 MB och ~⅓ kärna, två med 4 var 95 och 102 MB och lika mycket processor, lobbyn 29–49
 MB; att öppna ett område med 8 båtar efter 6 h tar ~215 MB (hela filen läses innan havet byggs). Området sparas i bitar
-(`Area.state_parts`, ett objekt i taget, packat medan det skrivs): som dict tog sparandet halva processens minne. Mäts
+(`Area.state_parts`, ett objekt i taget, packat medan det skrivs): som dict tog sparandet halva processens minne. Sonarrummets ljud (`HeardEvent`, `HeardMark`) packas som kolumner
+(`sim/ljudminnet.py`): de var fyra femtedelar av delarna i filen, och sparandet av ett hav med 8 båtar efter 4 h krig gick från 2,2 till 0,6 s. Mäts
 på servern i steget efter 5.6.
 
 **Spelaren och båten** (M5.2, `server/spelare.py`): ingen inloggning. Webbläsaren skapar en anonym nyckel (128

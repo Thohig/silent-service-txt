@@ -9,7 +9,7 @@ from test_uppdrag import _run, _sea
 
 from sim.dispatch import ICE_REPORT_NM, ICE_REPORT_SIGMA_NM, at_ice_place, compose, report_text
 from sim.epok import CRISIS, PEACE, WAR
-from sim.events import ReportDelivered
+from sim.events import PositionReported, ReportDelivered
 from sim.game import Game
 from sim.geo import distance
 from sim.icemap import IceSoundingObs, Opening
@@ -813,6 +813,46 @@ def test_the_fix_goes_before_the_way_when_the_order_comes_at_periscope_depth():
     while not any(r.type == "nav.suggest.lead" for r in seen) and g.now - t < 600:
         _run(games, sea, 1)
     assert g.now - t < 300 and nav.uncertainty() < 0.8     # strax efter fixen, inte tio minuter senare
+
+
+def test_the_fix_we_went_up_for_goes_before_the_way_to_the_next_post():
+    """Ned igen till nästa post 15 s efter förslaget om fixen, och stopp i nästa råk för samma fix: fyra gånger på 45 minuter."""
+    sea, games, th = _two()
+    g = games[0]
+    nav = _surface(g, sea.world, 10.0, 10.0)
+    s = g.boat.state
+    s.depth = s.ordered_depth = 17.0
+    nav.fix_sigma = 1.5
+    seen = _reports(g)
+    for _ in range(100):
+        _run(games, sea, 1)
+        if g.active_suggestion() is not None and g.active_suggestion()[0] == "fix":
+            break
+    g.knowledge.order_tasks, g.knowledge.task_place = frozenset({"bevakning"}), "posten 2"
+    g.bus.publish(PositionReported(g.now, "posten 2", 16.0, 10.0, 0.3, g.now, task=True))
+    _run(games, sea, 20)
+    assert g.active_suggestion()[0] == "fix" and not any(r.type == "nav.suggest.task_dive" for r in seen)
+    g.command("ja")
+    _run(games, sea, 400)
+    kinds = [r.type for r in seen]
+    assert kinds.index("nav.fix.done") < kinds.index("nav.suggest.task_dive")       # fixen, och sedan ned och dit
+
+
+def test_a_no_to_the_fix_lets_the_way_to_the_post_come():
+    sea, games, th = _two()
+    g = games[0]
+    nav = _surface(g, sea.world, 10.0, 10.0)
+    s = g.boat.state
+    s.depth = s.ordered_depth = 17.0
+    nav.fix_sigma = 1.5
+    for _ in range(100):
+        _run(games, sea, 1)
+        if g.active_suggestion() is not None and g.active_suggestion()[0] == "fix":
+            break
+    assert nav.ice_fix_first()
+    _run(games, sea, 2)
+    g.command("nej")
+    assert not nav.ice_fix_first()
 
 
 @pytest.mark.parametrize("off", [1.3, 9.3])
