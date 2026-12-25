@@ -64,6 +64,16 @@ def test_without_the_net_it_warns_and_goes_on(tmp_path, monkeypatch, capfd, fel)
     assert "VARNING: ruff@" in capfd.readouterr().err
 
 
+def test_a_version_that_does_not_exist_stops(tmp_path, monkeypatch):
+    """uv:s svar när indexet är läst men versionen saknas; samma svar utan nät (`UV_OFFLINE`) säger ingenting."""
+    uvx(tmp_path, monkeypatch, 'echo "  cause: Because there is no version of $1 and you require it" >&2; exit 1')
+    monkeypatch.delenv("UV_OFFLINE", raising=False)
+    with pytest.raises(SystemExit, match="finns inte: rätta versionen i tester.yml"):
+        forkontroll.namnen()
+    monkeypatch.setenv("UV_OFFLINE", "1")
+    assert forkontroll.namnen()
+
+
 @pytest.fixture
 def docs(tmp_path):
     """En egen logg i ett eget repo: en inbyggd post och en som väntar, båda spårade."""
@@ -94,6 +104,40 @@ def test_a_built_post_that_would_not_be_pushed_stops(docs):
                    cwd=docs.parent, check=True)
     fel, = forkontroll.loggen(False, docs)
     assert "2026-12-24-inbyggd.md" in fel and "git add" in fel
+
+
+def test_an_untracked_draft_only_warns(docs, capfd):
+    """Utkastet följer inte med pushen: det stannar varken en körning eller slutprovet, vad det än heter."""
+    forkontroll._bygg().build(docs)
+    for namn in ("2026-12-26-utkast.md", "Dalig.md"):
+        (docs / "andringar" / namn).write_text("## 2026-12-26 – x\n\n- rad\n")
+    assert forkontroll.loggen(False, docs) == forkontroll.loggen(True, docs) == []
+    err = capfd.readouterr().err
+    assert "2026-12-26-utkast.md är ospårad" in err and "Dalig.md är ospårad" in err
+    subprocess.run(["git", "add", "."], cwd=docs.parent, check=True)                # spårad följer den med, och då stannar den
+    fel, = forkontroll.loggen(False, docs)
+    assert "Dalig.md" in fel
+
+
+def test_a_log_out_of_step_stops(docs):
+    (docs / "andringar" / "2026-12-24-inbyggd.md").write_text("## 2026-12-24 – x\n\n- ändrad\n")
+    fel, = forkontroll.loggen(False, docs)
+    assert "stämmer inte" in fel
+
+
+def test_the_step_is_checked_in_one_place():
+    """Loggens test körs utom takten, som läser disken; namnet ska finnas, annars hoppas inget över."""
+    fil, namn = forkontroll.LOGGEN[-1].split("::")
+    assert f"def {namn}(" in (forkontroll.ROOT / fil).read_text(encoding="utf-8")
+
+
+def test_a_file_left_out_of_the_push_is_not_checked(tmp_path, monkeypatch, inget_pushas):
+    """`snapshot` lämnar filen utanför på grund av namnet: ruff får den inte heller. En ny fil som följer med prövas."""
+    anrop = uvx(tmp_path, monkeypatch, RENT)
+    monkeypatch.setattr(forkontroll, "osparade", lambda *a: ["kalibrering/token_x.py", "kalibrering/ny.py", "docs/token.md"])
+    with pytest.raises(RuntimeError, match="förbi"):
+        ci.run([])
+    assert anrop.read_text().splitlines()[1].split() == [*forkontroll.ruff_kommando()[1:], "--extend-exclude", "kalibrering/token_x.py"]
 
 
 @pytest.fixture

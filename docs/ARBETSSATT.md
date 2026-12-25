@@ -30,7 +30,8 @@ Actions gör och vad skripten lovar.
   `tests/ci.py` gröna.
   - **Först det billiga** (ST3, `tests/forkontroll.py`, ett par sekunder): innan något pushas kör `ci.py` ruff (F821, F823) och ändringsloggens
     test, och stannar vid fel. Med `alla=1` ska också varje post i `docs/andringar/` vara inbyggd. `valj.py` kör samma ruff när Python ändrats.
-    Kommandot med ruffs version läses ur `tester.yml`: byt den bara där. Utan nät blir ruff en varning. `ko.py` har inte kontrollerna.
+    Kommandot med ruffs version läses ur `tester.yml`: byt den bara där. Utan nät blir ruff en varning; en version som
+    inte finns stannar. Ospårade filer som inte följer med pushen stannar inget: ett utkast i `docs/andringar/` blir en varning. `ko.py` har inte kontrollerna.
   - **Bara det som behövs** (TK3, `tests/urval.py`): ett test hoppas över när ett bevis från de tre senaste dygnen har det grönt med samma kod,
     data och beroenden (`tests/beroenden.py`: importerna ur källan, filerna det läste när det kördes). Startar det en process är beroendet
     oklart, och då körs det alltid. `hela=1` kör allt. `fallna=<körning>` kör bara det som inte var grönt där och är **ingen hel svit**: kör
