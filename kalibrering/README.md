@@ -220,7 +220,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 
 | Skript | Scenario | Botar |
 |---|---|---|
-| `kontroll.py` (också i Actions: `kalibrering.yml`, söndagar och för hand) | alla utom världspatrullen (`UTAN`, mäts med `varld.py`) | passiv och ja-boten, 8 frön (16 där slumpen avgör, `FLER_FRÖN`), mot `baslinje.json` (`--par n` processer; `--spara` skriver den, med commit och utfall per frö, och visar först vad som flyttat mot den förra); listar fröna som bytt utfall och kommandot för `skillnad.py` |
+| `kontroll.py` (också i Actions: `kalibrering.yml`, söndagar och för hand) | alla utom världspatrullen (`UTAN`, mäts med `varld.py`) | passiv och ja-boten, 8 frön (16 där slumpen avgör, `FLER_FRÖN`), mot `baslinje.json` (`--par n` processer; `delar=n frö=i` och `ihop`: jobben i `matning_ci.py kontroll`; `--spara` skriver den, med commit och utfall per frö, och visar först vad som flyttat mot den förra); listar fröna som bytt utfall och kommandot för `skillnad.py` |
 | `radbyten.py` | scenarier eller `alla`, frön, timmar, `ja`/`passiv`, `--spara`, `--par` | hur ofta besättningen vänder på ett råd kaptenen följt, och vilka par |
 | `spaning.py` | hav:läge, frön, timmar | ja-boten i världen: spaningsuppdragen, upp till masterna och strax ned igen, och tiden utan fart efter botten |
 | `skillnad.py` | ett scenario, ett frö, `--mot COMMIT`, `--bot`, `--minuter`, `--sammanhang` | samma frö med arbetskopian och en äldre commit (utpackad i `logs/skillnad/`); första rapport som skiljer, med sammanhang från båda. `spela.py` spelar och skriver flödet som JSON |

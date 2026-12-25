@@ -22,7 +22,7 @@ Användning (från repots rot), samma argument som `varld.py`:
   uv run python kalibrering/matning_ci.py krislaget [hav=…] [skede=…] [timmar=8] [kaptener=6] [medbatar=0] [frön=1-8] [namn=…]   # RA3 och RA4 med och utan
   uv run python kalibrering/matning_ci.py sändningar [hav=…] [skede=kris,krig] [kapten=sällan,ofta,platsen] [fiende=före,efter] \
       [frön=1-24] [timmar=8] [namn=…]                       # vad sändningarna kostar (RA5), `kalibrering/sandningar.py`
-  uv run python kalibrering/matning_ci.py kontroll [scenarier=kuba,…] [frön=N] [namn=…]    # `kontroll.py` mot baslinjen, ett jobb
+  uv run python kalibrering/matning_ci.py kontroll [scenarier=kuba,…] [frön=N] [delar=6] [namn=…]    # `kontroll.py` mot baslinjen, sex jobb
   uv run python kalibrering/matning_ci.py hämta <namn>      # rapporten från en gren som ligger kvar
   Alla lägen: behåll=1 (grenen får ligga kvar)
   python3 kalibrering/matning_ci.py plan .matning.json      # i Actions: matrisen (GITHUB_OUTPUT), bara standardbiblioteket
@@ -168,15 +168,23 @@ def crisis_plan(config: dict) -> dict[str, str]:
             "seeds_csv": ",".join(map(str, seeds)), "timeout": "180"}
 
 
+CHECK_PARTS = 6        # med testsvitens 14 jobb blir det 20, så många som går samtidigt på kontot
+
+
 def check_plan(config: dict) -> dict[str, str]:
-    """`plan` för `kontroll.py` (VK2): ett enda jobb (det går parallellt inom sig), inga frön i matrisen."""
+    """`plan` för `kontroll.py` (VK2): spelen delas på `delar` jobb, och numret i matrisen är delen (som för haven)."""
     keys, n = config.get("scenarier", []), config.get("antal")
+    parts = config.get("delar") or CHECK_PARTS
+    if not isinstance(parts, int) or not 0 < parts <= 20:
+        raise SystemExit(f"delar {parts!r}: 1–20")
     if any(not isinstance(k, str) or not re.fullmatch(r"[a-z0-9-]+", k) for k in keys):
         raise SystemExit(f"scenarier {keys!r}")
     if n is not None and (not isinstance(n, int) or not 0 < n <= MAX_SEEDS):
         raise SystemExit(f"frön {n!r}: ett antal, 1–{MAX_SEEDS}")
     args = ([f"--bara {','.join(keys)}"] if keys else []) + ([f"--frön {n}"] if n else [])
-    return {"script": "kontroll", "mode": "", "args": " ".join(args), "seeds": "[0]", "seeds_csv": "0", "timeout": "90"}
+    numbers = list(range(1, parts + 1))
+    return {"script": "kontroll", "mode": "", "args": " ".join([*args, f"delar={parts}"]), "seeds": json.dumps(numbers),
+            "seeds_csv": ",".join(map(str, numbers)), "timeout": "90"}
 
 
 def plan(config: dict) -> dict[str, str]:
@@ -416,10 +424,10 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
                 "medbatar": int(o.get("medbatar", "0")), "frön": parse_seeds(o.get("frön", "1-8"))}, name
     if rest[:1] == ["kontroll"]:
         o = dict(x.split("=", 1) for x in rest[1:])
-        if set(o) - {"scenarier", "frön"} or not o.get("frön", "1").isdigit():
-            raise SystemExit("kontroll: scenarier=…, frön=<antal> och namn=")
+        if set(o) - {"scenarier", "frön", "delar"} or not all(o.get(k, "1").isdigit() for k in ("frön", "delar")):
+            raise SystemExit("kontroll: scenarier=…, frön=<antal>, delar=<antal jobb> och namn=")
         return {"läge": "kontroll", "scenarier": o["scenarier"].split(",") if "scenarier" in o else [],
-                "antal": int(o["frön"]) if "frön" in o else None}, name
+                "antal": int(o["frön"]) if "frön" in o else None, **({"delar": int(o["delar"])} if "delar" in o else {})}, name
     a = parse_args(rest)
     if a["mode"] == "ihop" or a["out"] or a["files"]:
         raise SystemExit("matning_ci: läge, timmar, botar, frön, scenario och namn= (inte ihop eller --ut)")

@@ -49,7 +49,8 @@ Actions gör och vad skripten lovar.
   den till en gren `matning/<namn>` (`.github/workflows/matning.yml`, ett frö per jobb, `varld.py ihop` slår ihop till
   samma rapport som lokalt), väntar, hämtar
   rapporten med git (jobbet lägger den som en commit överst på mätgrenen, `kalibrering/ci_rapport.py`, och skriver den i loggen: en molnsession når
-  inte artefakterna), sparar den i `.matning/` och tar bort grenen (`behåll=1`: den ligger kvar, `hämta <namn>` senare). `matning_ci.py kontroll` kör `kontroll.py` så. Grenarna
+  inte artefakterna), sparar den i `.matning/` och tar bort grenen (`behåll=1`: den ligger kvar, `hämta <namn>` senare). `matning_ci.py kontroll` kör `kontroll.py` så, delad på
+  sex jobb efter spelens längd (`delar=n`); saknas en del ger sammanslagningen inget omdöme. Grenarna
   `matning/*` får pushas för det; aldrig main. Commiten blir offentlig: av ospårade filer kommer bara spelets slag i spelets
   kataloger med (`sim/`, `ui/`, `tests/`, `kalibrering/`, `server/`, `web/`; `.py`, `.json`, `.md` …), aldrig sådant som liknar en hemlighet (`.env`, nycklar; `.gitignore` har dem) eller
   inbäddade repon (`matning_ci.split_untracked`). Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.

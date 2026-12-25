@@ -3,7 +3,7 @@
 # `kalibrering/matning_ci.py` gör av arbetsträdet som det är (också ocommittat) och tar bort efteråt.
 # Rapporten står i loggen för jobbet `ihop` och läggs som en commit på mätgrenen (`kalibrering/ci_rapport.py`), aldrig någon
 # annanstans; pushen görs med GITHUB_TOKEN och startar inget nytt.
-# Läget `kontroll` kör `kalibrering/kontroll.py` mot baslinjen i ett eget jobb i stället för fröna.
+# Läget `kontroll` kör `kalibrering/kontroll.py` mot baslinjen: ett jobb per del av spelen i stället för per frö.
 # Läget `passet` kör `kalibrering/passet.py` (passen mellan haven, V4) på samma sätt.
 # Mätningens argument står i `.matning.json` i den commiten (läge, timmar, botar, frön, scenario).
 # Jobben: planen (matrisen ur filen), ett jobb per frö (botarna parallellt, runnern har 4 kärnor), och sist
@@ -39,7 +39,6 @@ jobs:
   fro:
     name: frö ${{ matrix.seed }}
     needs: plan
-    if: ${{ needs.plan.outputs.script != 'kontroll' }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(needs.plan.outputs.timeout) }}
     strategy:
@@ -71,7 +70,7 @@ jobs:
 
   ihop:
     needs: [plan, fro]
-    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.script != 'kontroll' }}
+    if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write                      # rapporten som en commit på mätgrenen
@@ -129,34 +128,6 @@ jobs:
           name: rapport
           path: rapport/
           retention-days: 7
-      - name: Rapporten till mätgrenen
-        if: ${{ always() }}
-        run: python3 kalibrering/ci_rapport.py commit rapport
-
-  kontroll:
-    needs: plan
-    if: ${{ needs.plan.outputs.script == 'kontroll' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write                      # rapporten som en commit på mätgrenen
-    timeout-minutes: ${{ fromJSON(needs.plan.outputs.timeout) }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
-        with:
-          enable-cache: true
-      - name: Installera Python och beroenden
-        run: |
-          uv python install 3.12
-          uv sync --locked
-      - name: Kontrollen mot baslinjen
-        env:
-          PYTHONHASHSEED: "0"
-          ARGS: ${{ needs.plan.outputs.args }}
-        run: |
-          set -o pipefail
-          mkdir -p rapport
-          uv run python kalibrering/kontroll.py $ARGS 2>&1 | tee rapport/rapport.txt
       - name: Rapporten till mätgrenen
         if: ${{ always() }}
         run: python3 kalibrering/ci_rapport.py commit rapport
