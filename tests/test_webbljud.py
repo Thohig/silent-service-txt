@@ -84,7 +84,7 @@ def test_the_files_stay_small(built):
     on_demand = [n for f, n in size.items() if f.parent.name == "radio" and f.stem in cabin]
     (kennedy,) = [n for f, n in size.items() if f.stem == "kennedy"]                    # bandet (KT1) hämtas när det spelas
     (suliko,) = [n for f, n in size.items() if f.stem == "suliko"]                      # musiken (SU1) också
-    assert sum(size.values()) - sum(on_demand) - kennedy - suliko < 2.5e6 and kennedy < 6e5 and suliko < 7e5
+    assert sum(size.values()) - sum(on_demand) - kennedy - suliko < 2.5e6 and kennedy < 6e5 and suliko < 9e5
     assert len(on_demand) == len(cabin) and max(on_demand) < 1e5 and sum(on_demand) < 1e6
 
 

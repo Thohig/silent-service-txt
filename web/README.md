@@ -71,7 +71,7 @@ Proven: `client/test/` (vitest, mot `test/fixturer/` ur `fixturer.py`), `client/
   (spelets texter och tabeller ur `sim/` och `ui/`). `--kolla` säger om filen är gammal, `tests/test_klientkontrakt.py` vaktar, och
   `tests/valj.py` gör om dem när `sim/` eller `ui/` ändrats.
 - `ljud.py` (M6.1): webbklientens ljud som filer, ur samma syntes som terminalen (`ui/ambience.py`,
-  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget; Kennedys band 0,33 MB och Suliko 0,65 MB, hämtade när de spelas)
+  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt, och radiohyttens sändningar för sig, högst 1 MB, hämtade en i taget; Kennedys band 0,33 MB och Suliko 0,63 MB, hämtade när de spelas)
   i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/`, `radio/`, `avdelning/` och `handelser/`, och `ljud.json` (fil, slinga
   eller inte, längd i rutor, kontrollsumma, varianterna och händelserna, L2). En slinga får 0,25 s av sig själv vikt runt i båda ändar, så att MP3-avkodarens
   fördröjning inte ger en skarv: klienten loopar exakt `rutor` rutor därinne. Klientens egna bygge (`bygg.mjs`) har
@@ -84,10 +84,14 @@ Proven: `client/test/` (vitest, mot `test/fixturer/` ur `fixturer.py`), `client/
   genom kortvågsmottagaren (`radio/kennedy`). Källa: John F. Kennedy Presidential Library, JFKWHA-142-001, public domain enligt bibliotekets
   sida. Originalfilen (sha256 börjar `2070f4eaac1d`) ligger inte i repot. Aldrig en konstgjord röst. Texterna: `sim/kennedy.py` och
   `sim/en/ord_radio.py` (`KENNEDY`).
-- Suliko (SU1): `web/suliko.py`, spelets egen instrumentala version (dragspel, stråkar, knäppta strängar; 75 s), gjord av
-  egen syntes (`radio/suliko`): dragspel med tre tungor per ton, sex fioler med var sitt vibrato, en strängmodell och ett rum. Stereo i 32 kHz, utan
-  brus och överstyrning, finare packad än de andra ljuden. Ingen inspelning, inga samplingar, ingen röst, ingen annans arrangemang: ackorden, andrastämman,
-  kompet och formen är spelets.
+- Suliko (SU1): `web/suliko.py`, spelets egen version (dragspel, stråkar, knäppta strängar och en ordlös manskör; 75 s), gjord av
+  egen syntes (`radio/suliko`): dragspel med tre tungor per ton, sex fioler med var sitt vibrato, en strängmodell, 23 räknade sångare i fyra stämmor och ett rum. Stereo i 32 kHz, utan
+  brus och överstyrning, finare packad än de andra ljuden. Ingen inspelning, inga samplingar, ingen verklig röst, ingen annans arrangemang: ackorden, andrastämman,
+  kompet, körsatsen och formen är spelets.
+  - *Kören:* andra basar, basar, barytoner och tenorer. Var sångare är stämband (övertoner som ljusnar med styrkan) genom munnens fem resonanser
+    (`VOWELS`: sluten mun, o, å, a), med egen intonation, eget vibrato efter ansatsen och en andning före frasen. Den nynnar under dragspelet och
+    stråkarna i versen; i omkvädet har tenorerna melodin. Satsen är skriven ur klippets egna ackord, och testerna vaktar stämföringen, läget och
+    att melodin är minst 3,5 dB över allt annat vid varje ton.
   - *Melodin är fri:* Varinka (Barbare) Tsereteli, 1874–1948, till Akaki Tseretelis (1840–1915) dikt från 1895. Skyddet, 70 år efter
     upphovsmannens död, gick ut med 2018. Åren: genderbarometer.ge; att musiken är hennes och från 1895: IMSLP och Wikipedia.
   - *Källan till tonerna:* den övre sångstämman i Muzgiz tryck, Leningrad 1937 (uppteckning av A. V. Megrelidze, på starinnye-noty.ru), jämförd
