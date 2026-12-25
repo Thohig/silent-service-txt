@@ -5,12 +5,68 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 <!-- posterna ur docs/andringar/, byggda av docs/andringar/bygg.py: ändra i filerna, inte här -->
 
+<!-- 2026-12-25-dokumentationen-mot-koden.md -->
+## 2026-12-25 – Dokumentationen beskriver spelet som det är byggt nu
+
+- **I spel:** inget ändrat. Bara dokumenten, lästa mot koden; beteenden i löptext och äldre mätsiffror är inte prövade en för en.
+- **Helheten:** `docs/system/arkitektur.md` börjar med delarna, vägen från sanningen till skärmen och tillbaka, ett tick, processerna på servern
+  och var nytt läggs. `docs/SERVER.md` har en skiss, en filkarta och datamappens filer, `web/README.md` klientens delar fil för fil, och
+  `docs/ARBETSSATT.md` flödena i Actions.
+- **Rättat:** världens hav, uppläggen, passen, vädret, takten, menyn och klientens vyer i `docs/system/`; README på båda språken.
+- **Planer och utredningar** (`VARLDEN`, `FLERSPEL`, `FLERA_UBATAR`, `PLAN_*`, `BYTET`, `GRAFIK_*`) säger överst vad som blev byggt och var det bor;
+  texten under är historik.
+
+<!-- 2026-12-25-forkontrollen.md -->
+## 2026-12-25 – Det billiga prövas före en svit i Actions
+
+- **I spel:** ingenting. Ett slutprov i utläggning 11 föll efter 25 minuter på att ändringsloggen inte var i takt, ett annat på ett odefinierat
+  namn. Båda går att se på ett par sekunder.
+- **Var:** `tests/forkontroll.py`. `tests/ci.py` kör ruff (F821, F823) och ändringsloggens test innan något pushas och stannar om något faller, med
+  allt som är fel på en gång. Med `alla=1` stannar den också om en post väntar på att byggas in, och alltid om en inbyggd posts fil är
+  ospårad (den följer inte med pushen). `tests/valj.py` kör samma ruff före testerna när Python ändrats.
+- **Ruffs version** står bara i `tester.yml`: kommandot läses därifrån, och ett test vaktar det. Går ruff inte att hämta blir det en varning;
+  finns versionen inte stannar den.
+- **Ospårat som inte följer med pushen** stannar inget: ett utkast till en post blir en varning.
+- **Provat:** kontrollerna tar ett par sekunder; planterade fel stannar före pushen (`tests/test_forkontroll.py`). Reglerna i `urval.far_valja` är orörda.
+
+<!-- 2026-12-25-haven-posten-isen.md -->
+## 2026-12-25 – Sparandet fyra gånger snabbare, posten, beredskapen för ubåten och fixen i råken
+
+- **Havet står still kortare när det sparas** (S10): 2,2 ⇒ 0,6 s för ett hav med åtta båtar efter fyra timmars krig. Sonarrummets ljud packas som kolumner i
+  filen (`sim/ljudminnet.py`). Ingenting gallras, och vyerna är oförändrade. Äldre filer läses som förut. En äldre version läser de nya men saknar då de gamla ljuden i profilen.
+- **Staben och besättningen är ense om posten** (`bevakning`) och avledningen: de är klara när besättningen säger det. Staben räknade på båtens sanna läge, som ingen
+  ombord vet, och kunde ge nästa order medan båten ännu bevakade.
+- **Starpom säger när han inte hinner:** når han inte målet med `direktiv posten` i farten han har ligger det en lapp om hur nära vi kommer, och när.
+- **Beredskapen för ubåten i krig** kommer också när sonar säger "trolig ubåt" och har hållit henne i tre minuter på en dålig lösning. I den korta duellen
+  kommer den före 19 av 24 torpeder (17 förut), på fröna där regeln ställdes in 30 av 32 (18). Inget falsklarm på de nya fröna, och lika många stridslarm.
+- **Under packisen** tas fixen i råken innan vi går ned mot nästa post. Förut trängdes den undan, och båten gick upp för samma fix upp till fyra gånger på 45 minuter.
+- **Rapporterna om fartygen efter rådens ordning:** 256 nya spel per version visar inget tapp i Karibien (34 av 128 båda) och ett som inte är säkert i duellen
+  (87 mot 77). Inget ändrat. Siffrorna i `kalibrering/README.md`.
+- **Prövat och förkastat:** att radion väntar tio minuter innan den vill upp igen i råken (missade sambandstider 38 ⇒ 54). Kvar som fråga, liksom avståndet till
+  patrullbåtarna vid inträdet i Clyde i krig (`docs/TODO.md`).
+
 <!-- 2026-12-25-kanten-fore-benet.md -->
 ## 2026-12-25 – Plottet väntar när navigatören vänder oss från havets kant
 
 - **I spel:** navigatören sade "vi är på väg ut ur Norska havet, kurs 200" och plottet bad 30 sekunder senare om 078. Nu väntar plottets ben i fem
   minuter, som det redan gjorde när navigatören varnat för land och grund.
 - **Var:** `sim/stations/navigation/bottom.py` (`turn_asked_t`). Funnet av provköraren (Norska havet, krig, `stavfel`, frö 1).
+
+<!-- 2026-12-25-kaptenen-i-hytten.md -->
+## 2026-12-25 – Kaptenen i hytten är inte borta
+
+- **Kvar i hytten:** har ni lämnat över till starpom och gått till hytten tas ni inte längre till menyn efter 20 minuter utan order, så telefonen kan
+  ringa er. Efter en timme utan en tangent gäller det också er: i tid 10 är det tio timmar i havet, mer än det längsta mellan två lägesrapporter.
+  Är havet eller världen full av kaptener är det 20 minuter som förut. Starpom har befälet hela tiden, och båten är er.
+- **När högtalaren ropar** får ni befälet, och har minst två minuter på er innan starpom tar det tillbaka och ni kommer till menyn.
+  Är havet eller världen full gäller 20 minuter utan påslag.
+- **Takten:** den som sovit i hytten i 20 minuter håller inte havet nere för de andra, och räknas inte heller som någon som vill gå fortare. Ropar
+  högtalaren på honom är båten i fara, och havet går i tid 1 tills han svarat eller tagits till menyn, i högst omkring två minuter om han tiger.
+- **Övergivna båtar och omplaceringen:** en båt vars kapten är i hytten är aldrig övergiven; dygnet räknas från när han gått. Han kan omplaceras och
+  frågas som de andra, och svarar han inte räknas han inte. Efter 20 minuter är han inte heller en av de tre kaptener som krävs för en begäran, så att den som
+  begär inte förbrukar sin timme på en fråga som ingen kan svara på.
+- **Var:** `Seat.gone_idle`, `Seat.dozing` och `Room._live` i `sim/net.py`, `Area._idle` och ordern `fullt` i `server/omrade.py`. Inget nytt sparas.
+  **Tester:** `tests/test_i_hytten.py`.
 
 <!-- 2026-12-25-kontrollen-i-delar.md -->
 ## 2026-12-25 – Kalibreringskontrollen på sex jobb i stället för ett
@@ -20,6 +76,20 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   och `matning.yml` (samma jobb som de andra mätningarna, eget jobb borta). Saknas ett spel, eller finns ett två gånger, ger `ihop` inget omdöme
   (felkod 2). Söndagarnas `kalibrering.yml` är som förut, ett jobb.
 - **Provat:** samma siffror i tre delar som i en körning (`tests/test_kontroll_delar.py` och tre korta scenarier).
+
+<!-- 2026-12-25-lokal-tid-och-takten.md -->
+## 2026-12-25 – Tiden i er egen klocka, och varför havet går fortare
+
+- **Egen klocka:** är ni spärrad eller hemkallad står tiden då ni får komma tillbaka i webbläsarens tid, på svenska och engelska, inte i UTC. Den som är
+  omplacerad, eller vars hav är stängt en stund efter slutet, såg redan sin egen tid.
+- **Takten:** går ett delat hav fortare än ni valt står skälet på raden om takten, på datorn och på telefonen (fliken Läget): ni har ensamma hållit tiden
+  under 5× i tio minuter, eller inte gett någon order på fem. Raden står så länge det gäller, säger hur ni ändrar det och nämner ingen annan. Förut
+  stod bara varför havet gick långsammare.
+- **Äldre sidor och servrar:** svaret har `kod`, `till` och `mall` bredvid texten. En äldre sida visar texten i UTC som förut, och den nya sidan gör det mot en
+  äldre server. Texten i UTC visas också i timmen som upprepas när sommartiden slutar, där klockslaget annars kunde betyda två tider.
+- **`staben ja` och `staben nej`** fanns redan i omplaceringen och de gemensamma uppdragen: frågan är struken ur `docs/TODO.md`.
+- **Var:** `server/app.py` (`Until`), `web/client/src/besked.ts` (ny), `sim/taktfragan.py` (`Tempo.faster`), `vyer/takt.ts`. **Tester:**
+  `tests/test_nej_med_tid.py`, `tests/test_taktfragan.py`, klientens `test/besked.test.ts` och `test/takt.test.ts`.
 
 <!-- 2026-12-25-moteskursen.md -->
 ## 2026-12-25 – Navigatören räknar möteskursen
@@ -40,6 +110,51 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   sändes rapporten om styrkan i 6 av 40 spel mot 4 innan. Skillnaderna kan vara slump. Målen håller inte stabens kurs, och eskorten har oss ofta när vi kommer. Se `kalibrering/README.md`.
 - **Var:** `sim/moteskurs.py` (`rendezvous`, `within`; `meeting` och `passing` flyttade dit från `freighter.py`), `navigation/steering.py` (`_steer_to`,
   `course_to`, `_meet_again`, `_room_h`, `_to_meeting`), `Game.rest_of_line`, `directives.py`, `botkapten/uppdrag.py`. Tester: `test_moteskurs.py`, `test_hytten.py`, `test_svaret.py`.
+
+<!-- 2026-12-25-prenumerationerna-i-aldre-batar.md -->
+## 2026-12-25 – Äldre båtar hör det som kommit till, och sparfilens fält vaktas (ST1)
+
+- **I spel:** en båt som sparats före utläggning 10 får nu stabens lägesbild på kortet, och en från före utläggning 9 hör också starpoms ord efter
+  vändpunkten. Bussens prenumerationer sparades och lästes som de var, så det som kommit till senare hördes aldrig ombord, utan att något fel syntes.
+  Nya spel är oförändrade (fingeravtrycket detsamma).
+- **Inläsningen** kopplar kunskapen, stationerna och en medbåts botkapten på en tom buss, och lägger det som saknas sist på den riktiga. Loggboken
+  lämnas utanför: den kopplas på när kaptenen tar befälet. Har en klass fått en egen version av en metod sedan filen skrevs gäller dagens, inte båda.
+  Sparformatet är detsamma.
+- **Vakthavandes tystnadsfilter** låg i `attach` och hade lagts till en gång till vid varje inläsning. Det läggs nu när stationen skapas.
+- **Fälten:** ett nytt fält i en klass som redan sparas, utan värde i klassen, standardvärde eller migrering, faller nu i testet med sitt namn.
+- **Prövat** med hav sparade av den gamla koden (sparformat 5, 7 och 8, med starpom i befälet och en medbåt): de två prenumerationerna kom till, ingen
+  dubblerades, och en ny sparning ger samma ordning.
+- **Var:** `Game._couple` och `_recouple`, `EventBus.add_missing`, `Botkapten.attach`; `tests/sparfalt.py` med listan `sparfalt.json`. Tester:
+  `test_state.py`, `test_sparfalt.py`.
+
+<!-- 2026-12-25-skarmen-och-sambandet.md -->
+## 2026-12-25 – Småfelen på skärmen och i sambandet (utläggning 12, SM1, SM2 och SM5 punkt 1)
+
+- **Lutningen** ryms i instrumentbandet från 1440 punkter och uppåt, på båda språken ("13,2° akterlig", "13.2° stern down"). Telegrafens
+  "smygmotor" får också plats, med hela namnet.
+- **Namnen i sjökortets kant** hålls inom kortet och skrivs aldrig över skalstrecket, rosen eller rutnätets tal. Två namn i samma hörn får båda plats, också på
+  en liggande telefon där kortet är lägre än rosen.
+- **"Kaptenen borta, vi väntar"** står på platsraden medan havet väntar in den som nyss försvann. Sedan står det starpom, som förut.
+- **Telegrammen efter en omladdad sida:** de 60 senaste mottagna kommer tillbaka i loggen (staben, Radio Moskva, Washington), på spelarens språk. Aldrig
+  våra egna rapporter. Det som inte är från i dag har
+  dagen ("telegram från staben, 27 oktober"). Inget nytt sparas på servern, och en äldre sida mot en ny server, och tvärtom, går som förut.
+- **Sambandet efter vilan:** kaptenen som kommer tillbaka får inga gamla sambandsrader ("Sambandstillfälle kl 20:08", "inga nya meddelanden till oss",
+  "vi missade …"), och staben anmärker inte på en lägesrapport från en tid då båten vilade. En tid som ännu är öppen när båten väcks går att använda.
+  Prövat i alla fyra haven, i fred och krig: 24 av 55 fall var fel före, inget efter.
+- **Kursen på botten:** navigatören säger att vi blir kvar på botten tills vi får fart eller ett nytt djup, också när farten eller djupet på samma rad nekas.
+  Nödblåsningen räknas som en väg upp när den verkligen går, och farten prövas mot maskineriet som raden byter till ("smygmotor, fart 12" nekas). Möteskursen räknas
+  likadant: "kurs mot konvoj 1, stäng reaktorn, fart 12" gav mötet i 12 knop, fast farten nekades, och vid skadad framdrivning räknades smygmotorn som hel.
+- **Radions råd att lämna platsen** gäller bara farten om kaptenen hunnit beordra ett större djup innan rådet sades. Förut tog ett ja båten upp igen.
+- **Flytkabeln:** radion ber inte om fart 3 när båten bara passerar kabelns djup, på väg till masten eller ned.
+- **Övningsduellen:** stabens startplats för den andra båten stämmer med ordern (avståndet på en sjömil när, och väderstrecket).
+- **"Fören ligger an, föreslår back 2"** efter botten var redan rättat i utläggning 8: 18 lättningar i Karibien gav inget sådant råd, utan spärren alla 18.
+- **Ordern som inte kom på tre minuter i Safari** (nattens körning på utläggning 10) gick inte att återskapa: 32 starter av 32 i WebKit i Actions, 16 genom
+  `flerspel/` och 16 direkt, på cirka 4 s var. Inget är ändrat i spelet. Kommer det igen säger provet vad som stod på sidan och vilka hämtningar som hängde.
+- **Mätt på samma frön, före och efter:** provköraren (492 spel, 3139 h) 60 nya larm mot 59 och 8 förlorade båtar mot 8. I sambandet för sig (96 spel, 378 h):
+  4 förlorade mot 4, 85 missade sambandstider mot 85, 3455 förslag mot 3456, och bönen om fart 3 för kabeln 7 gånger mot 2.
+- **Var:** `sim/telegrammen.py` (ny), `Seat` i `sim/net.py`, `web/client/src/vyer/logg.ts` och `kortritning.ts`, `RadioStation._after_rest` och
+  `_deeper_ordered`, `ReceptionMixin._receive`, `NavigationStation._lying`, `sim/scenario/duell_ovning.py`. **Tester:** `tests/test_telegrammen.py`,
+  `tests/test_samband_botten.py`, `tests/test_smafelen.py`, `loggbok.test.ts`, `sjokortsgrund.test.ts`, `oversikt.spec.ts`.
 
 <!-- 2026-12-25-slutgranskningen-utlaggning-10.md -->
 ## 2026-12-25 – Slutgranskningen av utläggning 10: sjutton små fynd
