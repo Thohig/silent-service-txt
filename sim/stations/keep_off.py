@@ -19,6 +19,13 @@ SCREEN_NM = 2.0             # eskorten går så långt ut från styrkans mitt: l
 SLACK_NM = 0.5              # kursen vi har duger om den inte för oss närmare än så innanför
 AHEAD_MIN = range(6, 91, 6)         # så långt fram räknas avstånden: styrkan är fortare än vi, och framför den hinner vi inte undan i sista stund
 ROOM_MIN = 30               # så länge ska vi kunna gå kursen innan havet tar slut
+LEG_MIN = 20                # lyssningen akterut och plottets ben är korta: så långt fram räknas de
+LEG_S = 600                 # … och så länge får de löpa sedan han sagt ja
+LEGS = ("sonar.suggest.clear_baffles", "sonar.suggest.astern_lost", "plot.suggest")
+MARCH_KN = 5.0              # kurserna räknas minst med den farten: lyssningens 4 knop är tillfällig
+FLIP_DEG = 90               # tvärt om: inte igen …
+FLIP_S = 1200               # … inom så här lång tid, om kursen vi har håller avståndet …
+FLIP_MIN = 30               # … så här långt fram
 STEP_DEG = 15               # kurserna han väljer bland
 NUDGE_DEG = 10              # en ny kurs undan: inte för mindre än så
 TURN_DEG = 30               # tillbaka mot målet: först när det är värt en gir …
@@ -28,6 +35,7 @@ TURN_S = 300                # … och inte oftare än så
 class KeepOffMixin:
     """Del av `FirstOfficer`. Klassens värden gäller också båtar ur äldre sparfiler."""
     _kept_off: tuple[int, int] | None = None        # (när, kursen) han senast lade för avståndets skull
+    _off_turn_t: int = -10**9                       # när han senast girade för det, också sedan vägen blivit fri
 
     def _keeps_off(self) -> bool:
         return self.in_command and self.logged_out and "anfall" in self.game.knowledge.order_tasks and not self.game.recalled()
@@ -54,18 +62,27 @@ class KeepOffMixin:
             out.append((*wp.at(self.now), wp.motion[1] * math.sin(c), wp.motion[1] * math.cos(c), SCREEN_NM))
         return out
 
-    def _nearest_ahead(self, course: float, kn: float, ships) -> float:
-        """Så nära eskorten kommer vi den närmaste tiden (`AHEAD_MIN`) i den här kursen."""
+    def _nearest_ahead(self, course: float, kn: float, ships, until: int = AHEAD_MIN[-1]) -> float:
+        """Så nära eskorten kommer vi den närmaste tiden (`AHEAD_MIN`, högst `until` minuter) i den här kursen."""
         ex, ey = self.game.own_position_estimate()
         b = math.radians(course)
         return min(distance(ex + kn * math.sin(b) * h, ey + kn * math.cos(b) * h, x + vx * h, y + vy * h) - out
-                   for x, y, vx, vy, out in ships for h in (m / 60.0 for m in AHEAD_MIN))
+                   for x, y, vx, vy, out in ships for h in (m / 60.0 for m in AHEAD_MIN if m <= until))
 
     def _way_in(self) -> float:
         """Kursen till målet i ordern, annars den vi går."""
         nav, k = self._nav(), self.game.knowledge
         c = nav.course_to(k.task_place) if k.task_place in k.waypoints else None
         return float(c) if c is not None else self.own.state.ordered_course
+
+    def _march(self) -> float:
+        return max(kn, MARCH_KN) if (kn := self.own.state.ordered_speed) >= 1 else 1.0
+
+    def _on_a_leg(self, ships) -> bool:
+        """Lyssnar vi akterut eller mäter plottet, på ett råd han nyss sagt ja till, och hinner det klart innan vi är för nära?"""
+        st = self.own.state
+        return any(f.axis == "course" and f.mark.partition(":")[0] in LEGS and self.now - f.t < LEG_S and f.new == st.ordered_course
+                   for f in self.game.followed) and self._nearest_ahead(st.ordered_course, max(st.ordered_speed, 1.0), ships, LEG_MIN) >= KEEP_NM
 
     def _keep_off(self) -> bool:
         """Var `STEP_S`: håll avståndet. Sant medan vägen till målet är stängd av eskorten; då väntar direktivets kurs."""
@@ -76,11 +93,13 @@ class KeepOffMixin:
         if not ships:
             self._kept_off = None
             return False
-        want, kn = self._way_in(), max(st.ordered_speed, 1.0)
+        want, kn = self._way_in(), self._march()
         shut = self._nearest_ahead(want, kn, ships) < KEEP_NM
         now_ok = self._nearest_ahead(st.ordered_course, kn, ships) >= KEEP_NM - SLACK_NM
         if now_ok and self._kept_off is None and not shut:
             return False                    # kursen vi har och vägen in går fria: uppdragets egna råd styr
+        if self._on_a_leg(ships):
+            return True                     # lyssningen eller benet löper klart, också för uppdragets kurs
         if now_ok and self._kept_off is not None and self.now - self._kept_off[0] < TURN_S:
             return shut
         speed = None if now_ok else self._away_speed()
@@ -88,6 +107,9 @@ class KeepOffMixin:
         if course is None:
             return shut
         turn = abs(angle_diff(course, st.ordered_course))
+        if turn > FLIP_DEG and self.now - self._off_turn_t < FLIP_S and \
+                self._nearest_ahead(st.ordered_course, kn, ships, FLIP_MIN) >= KEEP_NM - SLACK_NM:
+            return shut                     # inte fram och tillbaka för varje ny lösning i plottet
         parts = [f"kurs {fmt_course(course)}"] if turn > (TURN_DEG if now_ok else NUDGE_DEG) else []
         if speed is not None:
             parts.append(f"fart {speed}")
@@ -96,6 +118,7 @@ class KeepOffMixin:
                 self._leave_note({"kind": "kept_off", "nm": KEEP_NM, "clock": self.game.clock_str()[:5]})
             self._directs(", ".join(parts), Level.ESCAPE, TURN_S // 5)
             self._kept_off = (self.now, course) if shut else None
+            self._off_turn_t = self.now
         return shut
 
     def _free_course(self, want: float, kn: float, ships) -> int | None:
@@ -117,11 +140,11 @@ class KeepOffMixin:
         if not self._keeps_off() or a is None or a["level"] < Level.MISSION or report.type == "nav.suggest.area" or not (ships := self._escorts()):
             return None
         st, nav = self.own.state, self._nav()
-        kn = max(st.ordered_speed, 1.0)
+        kn, until = self._march(), LEG_MIN if report.type in LEGS else AHEAD_MIN[-1]
         for o in parts:
             if isinstance(o, AttackApproach):
                 return {"why": "escort", "nm": KEEP_NM}
             c = o.course if isinstance(o, SetCourse) else nav.course_to(o.name) if isinstance(o, SteerTo) and nav is not None else None
-            if c is not None and self._nearest_ahead(c, kn, ships) < min(KEEP_NM, self._nearest_ahead(st.ordered_course, kn, ships)):
-                return {"why": "escort", "nm": KEEP_NM}
+            if c is not None and self._nearest_ahead(c, kn, ships, until) < min(KEEP_NM, self._nearest_ahead(st.ordered_course, kn, ships, until)):
+                return {"why": "escort", "nm": KEEP_NM, "course": True}
         return None

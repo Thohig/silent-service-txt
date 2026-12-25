@@ -36,6 +36,7 @@ RADAR_AGAIN_S = 10800           # … inom så här lång tid
 WARSHIPS = ("patrullbåt", "eskort")     # utöver det som kan jaga oss (`hunter_class`)
 SAME_NM = 8.0                   # en kontakt längre från stabens läge är inte den ordern gäller
 FREIGHT_UP_NM = 5.0             # fraktfartyget så nära: masterna behövs nu eller strax (`freighter.LOOK_NM`)
+PHOTO_SOON_H = 1 / 6             # tio minuter från bilderna går båten inte ned för rapportens skull
 PLACED = frozenset({"foto", "linjen", "följ", "bevakning", "fyrar", "råken", "inspelning", "avledning", "rapport", "anfall"}) | DUELS
 LISTEN = ("off.suggest.duel", "sonar.suggest.clear_baffles",)               # duellens egna sökben, och att lyssna akterut i tre minuter: sonar tar oss tillbaka till kursen
 HEARS = ("linjen", "följ", "bevakning", "rapport", "anfall")     # här är plottets ben om ett örlogsfartyg själva uppdraget
@@ -133,8 +134,24 @@ class StepMixin:
         t = self.game.knowledge.order_tasks
         if not t & (PLACED | {"frakt"}) or FIRST in t or self.game.recalled():
             return False
-        step = self._freight_step() if "frakt" in t else self._place_step()
+        if "frakt" in t:                        # samma villkor som rådet om att gå upp (`_freighter_watch`), annars pendlar båten
+            return (step := self._freight_step()) is not None and step.up and not self._freight_ship_near()
+        if "foto" in t:
+            return self._photo_soon()
+        step = self._place_step()
         return step is not None and step.up and not self.threat_close()
+
+    def _photo_soon(self) -> bool:
+        """Är bilden nära: föreslår vakthavande vägen upp för den nu, eller inom tio minuter som vi går (`_photo_task_watch`)?"""
+        from .officer import PHOTO_SAFE_NM, PHOTO_TASK_NM
+        from .radio.common import RADIO_SAFE_NM
+        if (at := self.task_waits()) is None:
+            return False
+        ex, ey, k, st = *self.game.own_position_estimate(), self.game.knowledge, self.own.state
+        r = distance(ex, ey, *at)
+        nears = abs(angle_diff(bearing_to(ex, ey, *at), st.ordered_course)) <= WAY_OFF_DEG
+        return r <= PHOTO_TASK_NM + k.waypoints[k.task_place].sigma(self.now) + (st.ordered_speed * PHOTO_SOON_H if nears else 0.0) and \
+            self.warship_close(PHOTO_SAFE_NM if r <= PHOTO_TASK_NM else RADIO_SAFE_NM) is None
 
     def _freight_step(self) -> Step | None:
         if self._photographed() or (place := self._freighter_place()) is None:

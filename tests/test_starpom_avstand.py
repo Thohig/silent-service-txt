@@ -98,4 +98,49 @@ def test_he_says_no_to_the_attack_and_to_a_course_in():
         why = xo._objection(SimpleNamespace(type=type, alarm=False, role="navigator", data={"advice": g.suggestion_advice}), order)
         assert (why is not None) == no, order
         if why:
-            assert "cirka 5 sjömil till eskorten" in _why_not(why) and "about 5 miles" in why_not_en(why)
+            sv, en = ("cirka 5 sjömil till eskorten", "about 5 miles") if "attack" in type else ("närmare eskorten än 5 sjömil", "closer to the escort")
+            assert sv in _why_not(why) and en in why_not_en(why)
+
+
+def _follow(g, order, mark):
+    """Starpom har sagt ja till rådet."""
+    g.follow(order, {"level": int(Level.LEARN), "mark": mark})
+    g.command(order, by="starpom")
+
+
+def test_a_leg_he_said_yes_to_is_run_unless_it_takes_us_too_near():
+    """"Verkställ" till sonars lyssning, och en annan kurs några sekunder senare: lyssningen blev aldrig av."""
+    for nm, order, kept in ((10.0, "kurs 000, fart 4", True), (5.5, "kurs 000, fart 4", False)):
+        sea, games, g, seen, xo = _attack()
+        ex, ey = g.own_position_estimate()
+        _escort(g, (ex, ey + nm))
+        xo._kept_off = (g.now - 400, 90)
+        _follow(g, order, "sonar.suggest.clear_baffles")
+        course = g.boat.state.ordered_course
+        xo._keep_off()
+        assert (g.boat.state.ordered_course == course) == kept, nm
+
+
+def test_a_short_leg_far_away_gets_no_no():
+    sea, games, g, seen, xo = _attack()
+    ex, ey = g.own_position_estimate()
+    g.boat.state.ordered_course = 180.0
+    _escort(g, (ex, ey + 12.0), v=(0.0, -4.0))
+    for type, no in (("sonar.suggest.clear_baffles", False), ("plot.suggest", False), ("nav.suggest.search", True)):
+        g.suggestion_advice = {"level": int(Level.MISSION if no else Level.LEARN), "mark": type}
+        why = xo._against_escort(SimpleNamespace(type=type), g._parts("kurs 000, fart 4"))
+        assert (why is not None) == no, type
+
+
+def test_he_does_not_turn_to_and_fro():
+    """En ny lösning i plottet vände båten tvärt om var femte minut, med styrkan långt borta."""
+    sea, games, g, seen, xo = _attack()
+    ex, ey = g.own_position_estimate()
+    g.boat.state.ordered_course = 180.0
+    xo._off_turn_t, xo._kept_off = g.now - 400, (g.now - 400, 180)
+    _escort(g, (ex, ey - 12.0))                 # nu söderut, men långt bort: kursen håller en halvtimme till
+    xo._keep_off()
+    assert g.boat.state.ordered_course == 180
+    _escort(g, (ex, ey - 6.0))                  # för nära: då girar han
+    xo._keep_off()
+    assert abs(angle_diff(g.boat.state.ordered_course, 180.0)) > 30
