@@ -254,7 +254,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Valet står kvar under tiden, högst en halvtimme (`GIVE_UP_S`; vaken och sambandet räknas inte). Har kaptenen valt en annan plats än uppdragets
   får också uppdragets kursråd nej. Ett mål som går räknas till mötet (`freighter.meeting`, för fraktfartyget där vakthavande har det); hinner vi inte
   dit i den fart vi har säger starpom nej genast (`too_fast`). Framme: 0,3 sjömil från en plats, 1 från ett mål som går, och i väntläget
-  navigatörens gräns. `direktiv posten` håller samma möteskurs. Med flera kaptener i havet gäller
+  navigatörens gräns. `direktiv posten` håller samma möteskurs. Hindrar områdets
+  kant eller patrulltiden mötet går starpom bara om vi kommer minst 1 sjömil närmare (`EDGE_GAIN_NM`), och går målet ifrån oss håller han kursen
+  och lägger en lapp (`_no_closer`). Med flera kaptener i havet gäller
   den lägsta takten, och hytten säger varför det går långsamt.
   *Direktiven* (`stations/directives.py`, `DirectiveMixin`): uppgiften (`direktiv posten`, `patrullera`, `följ S-3`, `håll undan`, `inget`),
   försiktigheten (`tyst` 4 kn på smygmotorn, `normal` 8 kn, `snabb` 14 kn på 150 m; alltid en knop under kavitationsfarten) och när han ringer

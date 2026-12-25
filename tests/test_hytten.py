@@ -887,7 +887,7 @@ def test_direktivet_ger_navigatorens_kurs_en_gang_mot_det_vi_inte_hinner(g, monk
     """Kursen som tar oss närmast är inte bäringen: jämförs den med bäringen beordrar starpom den om och om igen."""
     from sim.events import OrderIssued
     quiet(g, monkeypatch)
-    moving(g, 14.0, 0.0, 200.0, 12.0)
+    moving(g, 6.0, 0.0, 340.0, 12.0)
     g.command("djup 60, fart 6")
     run(g, 60)
     orders = []
@@ -898,6 +898,26 @@ def test_direktivet_ger_navigatorens_kurs_en_gang_mot_det_vi_inte_hinner(g, monk
     nav = g.station(NavigationStation)
     assert [o for o in orders if o.startswith("kurs")] == ["kurs mot Styrkan"]
     assert g.boat.state.ordered_course == nav.course_to("Styrkan") != round(bearing_to(nav.est_x, nav.est_y, *g.knowledge.waypoints["Styrkan"].at(g.now)))
+
+
+@pytest.mark.parametrize("dx, kn", [(14.0, 12.0), (6.0, 7.0)])
+def test_direktivet_foljer_inte_malet_ut_over_kanten(g, monkeypatch, dx, kn):
+    """Målet går ut ur området: starpom gick ut efter det, navigatören bad honom vända, och tio minuter senare gick han ut igen."""
+    from sim.events import OrderIssued
+    quiet(g, monkeypatch)
+    moving(g, dx, 0.0, 200.0, kn)
+    g.command("djup 60, fart 6")
+    run(g, 60)
+    orders, nearest, nav = [], 99.0, g.station(NavigationStation)
+    g.bus.subscribe(OrderIssued, lambda e: orders.append((g.now, e.text)))
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    for _ in range(7000):
+        g.tick()
+        nearest = min(nearest, distance(nav.est_x, nav.est_y, *g.knowledge.waypoints["Styrkan"].at(g.now)))
+    turned = [t for t, o in orders if o.startswith("kurs 3")]
+    assert len(turned) <= 2 and not [o for t, o in orders if o.startswith("kurs mot") and turned and t > turned[0]]
+    assert nearest < (10.0 if dx > 10 else 3.0) and sum("inte närmare posten" in t for _, t in xo(g).notes) == 1
 
 
 def test_i_vantlaget_ar_vi_framme(monkeypatch):

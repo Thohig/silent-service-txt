@@ -280,14 +280,17 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   än 30° ifrån den (tills vi är 3 nm från platsen eller plottet har ett hot); till en fast plats > 6 nm bort
   med marschfart (`turbin, fart 8`).
   **Möteskursen** (2026-12-25, `sim/moteskurs.py` `rendezvous`, `SteeringMixin._steer_to`): går platsen (`motion`, minst `MOVES_KN`) ger
-  `kurs mot <plats>` kursen till mötet, ur besticket, stabens kurs och fart och vår fart. Svaret `nav.steer` säger ett av tre: vi möts om N
-  minuter; vi hinner inte fram men kommer som närmast N sjömil om M minuter (kursen som ger det); eller målet går ifrån oss (då bäringen, som
-  förut). `course` är kursen vi styr och `bearing` var målet är. Farten är den beordrade, eller den som står efter på samma rad
+  `kurs mot <plats>` kursen till mötet, ur besticket, stabens kurs och fart och vår fart. Svaret `nav.steer` säger ett av fyra: vi möts om N
+  minuter; vi hinner inte fram men kommer som närmast N sjömil om M minuter (kursen som ger det); vi kommer närmare men det tar mer än tolv
+  timmar (`LATE`); eller målet går ifrån oss (då bäringen, som förut). Ligger mötet utanför området eller efter patrulltiden (`within`, `edge`) ger
+  han kursen som för oss närmast innan dess och säger det ("inom kvadrat 7", "innan patrullen är slut"); kanten är där han ändå ber oss vända
+  (`EDGE_NM`), och gäller inte hemkallade eller på väg till nästa hav. `course` är kursen vi styr och `bearing` var målet är. Farten är den beordrade, eller den som står efter på samma rad
   (`Game.rest_of_line`, "kurs mot konvoj 1, turbin, fart 8"); ligger vi stilla räknar han på 5 knop (`STILL_KN`) och säger det. Ändrar kaptenen
   farten medan vi håller kursen räknar navigatören om den (`_meet_again`) och säger den nya (`nav.steer.speed`) om den flyttat minst
-  `MEET_TOLD_DEG` (3°) eller svaret blivit ett annat, annars händer inget. Aldrig efter en annan kursorder, under jakt eller torpedlarm, eller
+  `MEET_TOLD_DEG` (3°) eller svaret blivit ett annat, annars händer inget. Finns inget möte i den nya farten säger han det och vi håller kursen (`held`). Aldrig när vi
+  är framme (`THERE_NM`, 1 nm) eller mötet har varit: då lyssnar kaptenen i låg fart. Aldrig efter en annan kursorder, under jakt eller torpedlarm, eller
   när något annat styr. Ett läge som gäller senare (Polarisbåten "passerar klockan …") är en plats tills dess, och en fast plats är som förut.
-  Han räknar inte med land eller områdets kant på vägen: där varnar han som vanligt. Radion föreslår rapporten under en spaningsuppgift när plottet har en
+  Medan mötet är framför oss föreslår han inget sökben (`_to_meeting`). Han räknar inte med land på vägen: där varnar han som vanligt. Radion föreslår rapporten under en spaningsuppgift när plottet har en
   lösning ≥ osäker på en kontakt som kommit efter uppgiften, eller hade en för högst en timme sedan (inte jagade, inget örlogsfartyg
   inom 3 nm; `docs/system/besattning.md`, Spaningen).
   Vakthavande föreslår periskopdjup och svep inom 3,5 nm (+ σ) från ankarplatsen; fotot föreslås efter

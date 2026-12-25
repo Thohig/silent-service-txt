@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ..icemap import OPEN_M
-from ..moteskurs import AWAY, NEAR
+from ..moteskurs import AREA, AWAY, LATE, NEAR
 from ..orders import UNREADABLE
 from ..russian import ru
 from ..stations.navigation.common import WAIT_SIDE_NM
@@ -21,10 +21,13 @@ def _minutes(m: float) -> str:
 
 def _way(d: dict) -> str:
     at = f"At {knots(d['speed'])} we "
+    edge = "" if not d.get("edge") else f" inside {tr(d['area'])}" if d["edge"] == AREA else " before the patrol ends"
+    if d["way"] == LATE:
+        return at + "get closer, but it takes more than twelve hours."
     if d["way"] == AWAY:
-        return at + "can't catch it: the target is drawing away from us."
+        return at + (f"can't reach it{edge}, and get no closer than now." if edge else "can't catch it: the target is drawing away from us.")
     if d["way"] == NEAR:
-        return at + f"won't get there, but pass {nm(d['nearest'])} miles from it at the closest, in {_minutes(d['minutes'])}."
+        return at + f"won't get there{edge}, but pass {nm(d['nearest'])} miles from it at the closest, in {_minutes(d['minutes'])}."
     return at + f"meet it in {_minutes(d['minutes'])}."
 
 
@@ -293,7 +296,8 @@ PHRASES = {
     + (f"{nm(d['range'])} miles, ± {nm(d['sigma'])}." if "way" not in d else
        f"now bearing {fmt_course(d['bearing'])}, {nm(d['range'])} miles, ± {nm(d['sigma'])}. "
        + ("We're stopped. " if d.get("still") else "") + _way(d)),
-    "nav.steer.speed": lambda d: f"Captain, navigator. New course {fmt_course(d['course'])} for {tr(d['name'])}. {_way(d)}",
+    "nav.steer.speed": lambda d: f"Captain, navigator. Holding course {fmt_course(d['course'])}, but we don't meet {tr(d['name'])}. {_way(d)}"
+    if d.get("held") else f"Captain, navigator. New course {fmt_course(d['course'])} for {tr(d['name'])}. {_way(d)}",
     "nav.suggest.task": lambda d: f"Captain, navigator. According to the staff, {tr(d['name'])} lies {nm(d['range'])} miles "
     f"off {'bearing' if 'way' in d else 'on course'} {fmt_course(d.get('bearing', d['course']))}, ± {nm(d['sigma'])}. "
     + (f"{_way({**d, 'speed': d['kn']})} " if "way" in d else "") + f"Recommend course for {tr(d['name'])}"

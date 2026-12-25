@@ -19,7 +19,6 @@ from ...geo import angle_diff, bearing_to, distance, norm360, velocity
 from ...ice import SAIL_TOP_M
 from ...icemap import Opening
 from ...lagesomrade import chart_items as situation_items
-from ...moteskurs import passing_on
 from ...orders import NUM, CommandSpec, Order, Unknown, num
 from ...overfart import TASK
 from ...ownship import ANTENNA_DEPTH, CRUSH_DEPTH, PERISCOPE_DEPTH
@@ -873,7 +872,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                                     {"sigma": sigma}, cooldown=1800, level=Level.LEARN))
         if self.game.escape_nm is None and not self.crossing() and self._quiet_contact_picture() \
                 and self.now - self.course_set_t >= SEARCH_LEG_S \
-                and self.vak is None and self.goal is None and s.ordered_speed > 0 and not self._freight_course_due():
+                and self.vak is None and self.goal is None and s.ordered_speed > 0 and not self._freight_course_due() \
+                and not self._to_meeting():       # inget sökben från mötet han själv räknat
             # gir 90° åt den sida som pekar mest mot kvadratens mitt
             size = self.area_nm
             to_mid = bearing_to(self.est_x, self.est_y, size / 2, size / 2)
@@ -920,7 +920,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             wx, wy = wp.at(self.now)
             d = distance(self.est_x, self.est_y, wx, wy)
             if s is None and self._moves(wp) and speed >= 0.5:      # målet går: vägen till mötet, eller dit vi kommer närmast
-                left = passing_on(wx - self.est_x, wy - self.est_y, wp.motion, self.ship.ordered_course, speed)[1]
+                left = self._passage(wp, self.ship.ordered_course, speed)[1]
                 if left > 0:
                     return name, speed * left, left * 3600
             if isinstance(s, Wait):

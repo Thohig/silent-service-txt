@@ -1146,8 +1146,9 @@ Tillsammans 3 av 23 före och 3 av 23 efter: **ingen skillnad som går att se**,
 hälften av de 16 spelen både före och efter. Två spel följda minut för minut (Karibien i fred frö 4, Norska havet i fred frö 2): kursen var rätt räknad ur
 stabens bild, men fartyget gick inte som stabens kurs sade (128–248° mot 250°), och på dess väg hörde eskorten henne och drev bort henne från det.
 
-`krig` med ja-boten, 40 frön, före ⇒ efter: klar 37 ⇒ 38, förlorad 0 ⇒ 1, foton 17 ⇒ 16, rapporter om styrkan 4 ⇒ 0, konvojer sänkta 0 ⇒ 0. Fyra mot noll
-kan vara slump (p ≈ 0,1), men håll ögonen på det. `krig-kort` (16 frön) har samma utfall och tider. Konvoj, clyde-in, svansen och de andra scenarierna
+`krig` med ja-boten, 40 frön, före ⇒ utan kanten ⇒ med områdets kant, patrullens slut och utan sökben från mötet (vald): klar 37 ⇒ 38 ⇒ 39, förlorad
+0 ⇒ 1 ⇒ 0, foton 17 ⇒ 16 ⇒ 20, rapporter om styrkan 4 ⇒ 0 ⇒ 6 (inställda 14 ⇒ 15 ⇒ 8), konvojer sänkta 0 i alla. Nollan kan ha varit slump, men sökbenet
+föreslogs före mötet i 15 av 16 spel (frön 16–31), och ja-boten följde det. Medbåtens 24 spel fick samma utfall med kanten som utan. `krig-kort` (16 frön) har samma utfall och tider. Konvoj, clyde-in, svansen och de andra scenarierna
 har ingen plats som går: fingeravtrycket (60 min, två frön) är oförändrat i alla utom `krig`. Baslinjen är inte ändrad.
 
 ## Lägesbilden och bevisen

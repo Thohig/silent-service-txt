@@ -7,7 +7,7 @@ import numpy as np
 
 from ...advice import Level, hearing
 from ...geo import angle_diff, bearing_to, distance, norm360, offset_starboard
-from ...moteskurs import AWAY, Meet, rendezvous
+from ...moteskurs import AREA, AWAY, GAIN_NM, LATE, MEET_MAX_H, TIME, Meet, passing_on, within
 from ...ownship import ELECTRIC_KN
 from ...reports import Quality
 from ..engineering import CREEP_AFTER_HUNT_S, SetPropulsion
@@ -45,6 +45,8 @@ OTHER_TASKS = frozenset({"frakt", "linjen", "jagad", "följ", "bevakning", "insp
 PEACE_TASKS = frozenset({"patrull", "foto"})       # … och de som är det först när ordern säger krig
 MOVES_KN = 0.5            # går målet långsammare än så ligger det stilla
 MEET_TOLD_DEG = 3         # en ny fart som flyttar möteskursen mindre än så ändrar inget, och navigatören tiger
+THERE_NM = 1.0            # så nära målet är vi framme: mötet räknas inte om för en ny fart
+EDGE_NM = 0.5             # så nära områdets kant ber navigatören oss vända (`nav.suggest.area`): dit räknar han en möteskurs
 ATTACK_UNHELD_S = 300     # anfallet styr så länge på lösningen efter att kontakten tappats
 
 class SteeringMixin:
@@ -539,11 +541,46 @@ class SteeringMixin:
 
     def _way(self, wp, kn: float) -> Meet:
         wx, wy = wp.at(self.now)
-        return rendezvous(wx - self.est_x, wy - self.est_y, wp.motion, kn)
+        return within(wx - self.est_x, wy - self.est_y, wp.motion, kn, lambda course: self._room_h(course, kn))
 
-    @staticmethod
-    def _way_data(way: Meet) -> dict:
-        return {"way": way.kind, **({} if way.kind == AWAY else {"minutes": way.hours * 60, "nearest": way.nearest})}
+    def _room_h(self, course: float, kn: float) -> tuple[float, str]:
+        """Timmarna vi kan gå `course` i `kn` knop, och vad som tar slut då: området (dit han ändå ber oss vända) eller patrulltiden.
+        På väg ut ur området (hemkallade, på väg till nästa hav) gäller inte kanten."""
+        end = self.patrol_end
+        left = (max(0.0, (end - self.now) / 3600.0) if end is not None else math.inf), TIME
+        if self.game.escape_nm is not None or self.crossing() or kn <= 0:
+            return left
+        b, out = math.radians(course), math.inf
+        for at, v in ((self.est_x, math.sin(b)), (self.est_y, math.cos(b))):
+            if v > 1e-9:
+                out = min(out, max(0.0, self.area_nm - EDGE_NM - at) / v)
+            elif v < -1e-9:
+                out = min(out, max(0.0, at - EDGE_NM) / -v)
+        return min(left, (out / kn, AREA))
+
+    def _passage(self, wp, course: float, kn: float) -> tuple[float, float]:
+        """Närmaste passagen av ett mål som går, i den här kursen och farten, innan området eller tiden tar slut: (sjömil, timmar dit;
+        0 när den varit)."""
+        wx, wy = wp.at(self.now)
+        dx, dy = wx - self.est_x, wy - self.est_y
+        near, hours = passing_on(dx, dy, wp.motion, course, kn)
+        if hours > (room := self._room_h(course, kn)[0]):
+            a, b, hours = math.radians(wp.motion[0]), math.radians(course), room
+            near = math.hypot(dx + (wp.motion[1] * math.sin(a) - kn * math.sin(b)) * hours,
+                              dy + (wp.motion[1] * math.cos(a) - kn * math.cos(b)) * hours)
+        return near, hours
+
+    def _to_meeting(self) -> bool:
+        """Håller vi en möteskurs (`kurs mot <plats>`) och har mötet, eller närmaste passagen, framför oss?"""
+        s, head = self.ship, self.heading_for
+        wp = self.game.knowledge.waypoints.get(head[0]) if head is not None else None
+        if not self._moves(wp) or s.ordered_astern or s.ordered_speed < 1 or abs(angle_diff(s.ordered_course, head[1])) >= 0.5:
+            return False
+        near, hours = self._passage(wp, s.ordered_course, s.ordered_speed)
+        return 0 < hours <= MEET_MAX_H and near <= distance(self.est_x, self.est_y, *wp.at(self.now)) - GAIN_NM
+
+    def _way_data(self, way: Meet) -> dict:
+        return {"way": way.kind, **({"edge": way.edge, "area": self.game.area_name} if way.edge else {}), **({} if way.kind in (AWAY, LATE) else {"minutes": way.hours * 60, "nearest": way.nearest})}
 
     def _meet_speed(self) -> tuple[float, bool]:
         """Farten mötet räknas i, och om den är antagen: den beordrade, eller den som står efter på samma rad; ligger vi stilla (eller
@@ -558,17 +595,24 @@ class SteeringMixin:
         kn = min(kn, limit)
         return (kn, False) if kn >= 1 else (float(STILL_KN), True)
 
+    def way_to(self, name: str) -> Meet | None:
+        """Vägen `kurs mot <plats>` ger nu mot ett mål som går. None: en fast plats, eller ingen."""
+        wp = self.game.knowledge.waypoints.get(name)
+        return self._way(wp, self._meet_speed()[0]) if self._moves(wp) else None
+
     def course_to(self, name: str) -> int | None:
         """Kursen `kurs mot <plats>` ger nu: mötet med ett mål som går, annars bäringen dit."""
         wp = self.game.knowledge.waypoints.get(name)
         if wp is None:
             return None
-        return self._way(wp, self._meet_speed()[0]).course if self._moves(wp) else \
-            round(bearing_to(self.est_x, self.est_y, *wp.at(self.now))) % 360
+        way = self.way_to(name)
+        return way.course if way is not None else round(bearing_to(self.est_x, self.est_y, *wp.at(self.now))) % 360
 
     def _meet_again(self) -> None:
         """Kaptenen ändrade farten medan vi håller möteskursen: räkna om den, och säg den nya om den flyttat sig. Aldrig när han beordrat
-        en annan kurs (`on_order` glömmer då mötet), när något annat styr, under jakten eller med en torped i vattnet."""
+        en annan kurs (`on_order` glömmer då mötet), när något annat styr, under jakten eller med en torped i vattnet, och aldrig när vi
+        är framme eller mötet har varit: då lyssnar han, och kursen ligger. Finns inget möte i den nya farten säger navigatören det, och
+        vi håller kursen."""
         if not self._meet_due:
             return
         self._meet_due = False
@@ -581,19 +625,28 @@ class SteeringMixin:
                 or abs(angle_diff(s.ordered_course, self.heading_for[1])) >= 0.5:
             self._meet = None
             return
+        near = distance(self.est_x, self.est_y, *wp.at(self.now))
+        if near <= THERE_NM or kn >= 1 and kind not in (AWAY, LATE) and self._passage(wp, s.ordered_course, kn)[1] <= 0:
+            self._meet = None
+            return
         v = s.ordered_speed
-        if v < 1 or abs(v - kn) < 0.5:
-            return                      # stopp: kursen väntar på farten
+        if v < 1:
+            self._meet = (name, 0.0, kind)      # stopp: kursen väntar på farten
+            return
+        if abs(v - kn) < 0.5:
+            return
         way = self._way(wp, v)
-        turned = abs(angle_diff(way.course, s.ordered_course)) >= MEET_TOLD_DEG
+        held = way.kind in (AWAY, LATE)         # inget möte att gira till
+        turned = not held and abs(angle_diff(way.course, s.ordered_course)) >= MEET_TOLD_DEG
         self._meet = (name, v, way.kind)
         if not turned and way.kind == kind:
             return
         wx, wy = wp.at(self.now)
-        self.course_set_t = self.now
-        s.order_course(way.course)
-        self.heading_for = (name, way.course)
-        self.say("nav.steer.speed", {"name": name, "course": way.course, "bearing": bearing_to(self.est_x, self.est_y, wx, wy),
+        if not held:
+            self.course_set_t = self.now
+            s.order_course(way.course)
+            self.heading_for = (name, way.course)
+        self.say("nav.steer.speed", {"name": name, "course": round(s.ordered_course) % 360, **({"held": True} if held else {}), "bearing": bearing_to(self.est_x, self.est_y, wx, wy),
                                      "range": distance(self.est_x, self.est_y, wx, wy), "speed": v,
                                      "sigma": wp.sigma(self.now) + self.uncertainty(), **self._way_data(way)})
 
