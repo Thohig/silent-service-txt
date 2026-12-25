@@ -20,7 +20,7 @@ CLEAR_M = 20.0                  # så långt under skiktet utan ett hot: nog fö
 BOUND_M = 20.0                  # så långt bortom en gräns kan skiktet ligga (det rör sig högst så mycket på ett dygn)
 SHALLOWEST_M = 35               # grundare än så går vi inte för att komma över ett skikt vi inte hittat
 ONCE_S = 1800                   # ett råd om skiktet i taget, vilket av de två det än är
-QUIET_S = 4 * 3600              # i världen, utan hot: ligger kaptenen kvar på samma djup har han hört det
+QUIET_S = 4 * 3600              # i världen, i fred eller utan hot: ligger kaptenen kvar på samma djup har han hört det
 
 RU_PHRASES = {
     "sonar.layer.moved": lambda d: _moved_ru(d),
@@ -127,15 +127,16 @@ class LayerMixin:
         self._layer_wrong = wrong
         return False
 
-    def _layer_known(self, level: Level) -> bool:
+    def _layer_known(self) -> bool:
         """Har kaptenen redan hört rådet om skiktet? Ett i taget, och i världen inte om och om igen till den som ligger kvar där han
-        ligger (60 meter på natten). Bara nivå 4: undan den som pingar nära eller ett hot kommer rådet ändå."""
-        if self.world.epoch is None or level != Level.LEARN:
+        ligger (60 meter på natten): i fred, eller utan hot i plottet. Jagade, eller när någon pingar nära, kommer rådet ändå."""
+        k = self.game.knowledge
+        if self.world.epoch is None or k.hunted(self.now) or self._layer_for == "ping":
             return False
         if any(m == "_suggest_layer_moved" for m, _ in self._later):
             return True                                 # det andra rådet väntar redan
-        stays = self._layer_told == self.own.state.ordered_depth and not self.game.knowledge.threat_held()
-        last = max(self._suggested.get(k, -10**9) for k in ("layer", "layer_moved"))
+        stays = self._layer_told == self.own.state.ordered_depth and not (k.at_war()[0] and k.threat_held())
+        last = max(self._suggested.get(key, -10**9) for key in ("layer", "layer_moved", "idle_layer"))
         return self.now - last < (QUIET_S if stays else ONCE_S)
 
     def _layer_moved_depth(self, wrong: str, threat: bool) -> int | None:

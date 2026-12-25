@@ -543,6 +543,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     det (nivå som skiktet; med ett hot 60 m under, annars 20), ligger vi under det ett djup 15 m över, nivå 4 och bara utan hot i plottet: med ett
     hot är vi gömda där vi ligger, och sonar är tyst. Under jakt, när uppdraget vill ha oss uppe eller när det inte finns något djup att föreslå säger
     han bara var skiktet är (`sonar.layer.moved`). Rådet väntar som de andra (`later`), och en ny djuporder tar bort det.
+    I världen kommer *ett råd om skiktet i taget* (`_layer_known`): det här, `sonar.suggest.layer` och det lediga förslaget delar en halvtimmes spärr, och
+    den som ligger kvar på samma djup får det igen först efter fyra timmar i fred, eller i krig utan hot (`QUIET_S`). Jagade, eller när
+    någon pingar nära, kommer det ändå. Djupet 60 m under skiktet är detsamma i alla råd (`_hiding_depth`).
   - *(a) Lägre väntar på högre:* stationerna säger vad som pågår (`Station.concerns`, `Concern`: jakt, flyg, stark radar, torped,
     torpedluckor) och vad det spärrar (`blocks`: jakten allt som rör djup, fart, kurs, motor och master; radarn och flyget bara vägen upp till masterna).
     Råd på nivå 3–5 väntar då, och ett som redan står dras tillbaka (`Game._drop_vetoed`). Bottenfixen rör inget och går fram.

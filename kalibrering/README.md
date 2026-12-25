@@ -1344,12 +1344,18 @@ Hela dygn med ja-boten (skiktet går hela vägen):
 | Norska havet, 28 | 4 ⇒ 1 | 28,2 ⇒ 30,5 (+2,2 ± 2,0) | 8,8 ⇒ 9,2 |
 | Karibien, 4 | 1 ⇒ 1 | 40,7 ⇒ 33,7 (−5,6 ± 4,9) | 3,6 ⇒ 6,8 |
 
-- **Varken tydligt svårare eller lättare med ja-boten**, så utslaget står kvar. Norska havets förluster 4 ⇒ 1 är fem frön som skiljer, fyra åt ena
+- **Ingen stor skillnad för ja-boten**, så utslaget står kvar; mer än så visar mätningen inte (95 %: −1,8 till +6,2 procentenheter jagad i Norska
+  havet). Han ligger på 120 meter eller på periskopdjup och prövar knappt ändringen. En kapten som håller 60 meter är inte mätt för jakt och förlust. Norska havets förluster 4 ⇒ 1 är fem frön som skiljer, fyra åt ena
   hållet (p 0,38); de fyra låg bland frön 1–16, och de tolv nya fröna 17–28 som kördes för att pröva det gav 0 ⇒ 1.
 - **Osäkert:** den som sänder ofta i Norska havet var jagad 6–8 procentenheter mer (åtta frön, ungefär två medelfel, ingen förlorad), och
   slumpboten i Karibien om natten 10 mer (± 6). Kör om med fler frön om någon klagar på jakten.
 - **Rådet när skiktet flyttat sig** (`sonar.suggest.layer_moved`) kom aldrig för ja-boten på 1 600 timmar: han ligger på 120 meter eller på
   periskopdjup. En kapten som ligger på 60 meter i fred får det två gånger om dygnet (två frön vardera i Karibien och Norska havet, 24 h).
+- **Den som ligger på 60 meter om natten** ligger över skiktet från omkring 22 till 10, och sonar föreslog djup 130 vid varje ny kontakt eller
+  avlägsen ping: Norska havet i fred från kl 19, frö 1 sex gånger på 10,7 h och frö 2 fem gånger på 9,6 h, första gången inom en minut från rådet om
+  det flyttade skiktet. Med ett råd i taget och fyra timmars vila (`_layer_known`): frö 1 tre gånger på 10,6 h och frö 2 en gång på 10,3 h, aldrig
+  direkt efter det andra rådet. Mätt med en kapten som inte svarar.
+- **Att mäta** i Actions: en bot som håller 60 meter och den som sänder ofta, Norska havet och Karibien, minst 24 frön över hela dygn.
 - Utan mätningens gräns (skiktet måste ha rört sig) gav en båt som gungar på 60 meter i scenarierna falska besked: fingeravtrycket fann det.
 
 ## Kalibreringen

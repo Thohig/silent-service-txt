@@ -239,8 +239,10 @@ def test_the_moved_layer_is_not_said_again_after_the_advice_to_go_below_it():
     assert len(_of(reports, "sonar.suggest.layer")) == 1 and not _of(reports, "sonar.suggest.layer_moved")
 
 
-def test_who_stays_above_the_layer_is_not_asked_every_half_hour():
-    """60 meter på natten: "djup 130" kom åtta gånger på tolv timmar, vid varje avlägsen ping."""
+@pytest.mark.parametrize("war", [False, True])
+def test_who_stays_above_the_layer_is_not_asked_every_half_hour(war, monkeypatch):
+    """60 meter på natten: "djup 130" kom åtta gånger på tolv timmar, vid varje avlägsen ping eller nytt örlogsfartyg.
+    I krig, med ett hot i plottet, kommer det som förut."""
     g, reports = _game(60)
     _epoch(g)
     sonar = g.station(SonarRoom)
@@ -249,13 +251,18 @@ def test_who_stays_above_the_layer_is_not_asked_every_half_hour():
     sonar._suggested.clear()                    # utan rådet om att det flyttat sig
     sonar._layer_told = None
     given = []
+    monkeypatch.setattr(type(g.knowledge), "threat_held", lambda self: True)
+    monkeypatch.setattr(type(g.knowledge), "at_war", lambda self: (war, None, None))
     sonar.say = lambda type_, *a, **kw: given.append((sonar.now, type_))
     start = sonar.now
     for minute in range(0, 6 * 60, 10):
         g.world.time = start + minute * 60
         g.last_command_t = g.world.time          # kaptenen är vaken och ger andra order: ingen gles upprepning
         assert sonar._suggest_layer("far")
-    assert [t for t, _ in given] == [start, start + 4 * 3600]
+    if war:
+        assert len(given) >= 8
+    else:
+        assert [t for t, _ in given] == [start, start + 4 * 3600]
 
 
 def test_a_bound_is_not_said_as_a_measured_depth():

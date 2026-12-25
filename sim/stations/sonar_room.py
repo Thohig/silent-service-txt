@@ -972,7 +972,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, LayerMixin, Station
         out = []
         d = self._below_layer(layer) if layer is not None else None
         if held and d is not None and st.ordered_depth < layer \
-                and not self._up_for_radio() and not self.own.surfaced and not self.own.bridge_open and not self._layer_unwanted():
+                and not self._up_for_radio() and not self.own.surfaced and not self.own.bridge_open and not self._layer_unwanted() \
+                and not self._layer_known():
             out.append(Proposal(2, "idle_layer", "sonar.suggest.layer",
                                 f"djup {d:.0f}", {"layer": layer, "depth": d}, level=self._layer_level()))
         # inte under jakt: då vill maskin springa (Kuba frö 31: fart 4, och 25 s senare fart 16)
@@ -1113,11 +1114,10 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, LayerMixin, Station
             d = self._below_layer(layer)
             if d is None:
                 return True
-            level = self._layer_level()
-            if self._layer_known(level):
+            if self._layer_known():
                 return True
             if self.suggest("layer", "sonar.suggest.layer", {"layer": layer, "depth": d, "new": self._layer_for},
-                            order=f"djup {d:.0f}", cooldown=1800, level=level,
+                            order=f"djup {d:.0f}", cooldown=1800, level=self._layer_level(),
                             follows="" if self.mast_errand() else "nav.suggest.fix"):
                 self._layer_told = st.ordered_depth
                 return True
