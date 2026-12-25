@@ -513,7 +513,7 @@ PHRASES = {
     "nav.vak.reposition": lambda d: "Tornet står i kanten av öppningen, för- eller akterskeppet "
     "har is ovanför. Lägger oss mitt i den först.",
     "nav.vak.search": lambda d: "Kapten, navigatören. Ingen annan öppning loggad. Föreslår att vi "
-    f"fortsätter söka, fart 5 på {d['depth']} meter.",
+    f"fortsätter söka, fart {d.get('speed', 5)} på {d['depth']} meter.",
     "nav.suggest.stop_here": lambda d: f"Kapten, navigatören. {d['kind'].capitalize()} ovanför oss nu. "
     f"Bestickets osäkerhet är {nm(d['sigma'])} sjömil. Föreslår att vi stoppar här för en fix.",
     "nav.vak.timeout": lambda d: "Kapten, vi hittar inte tillbaka till öppningen. Avbryter.",
@@ -671,7 +671,7 @@ RU_PHRASES = {
     "nav.vak.reposition": lambda d: "Рубка у края полыньи, над носом или кормой лёд. "
     "Сначала встанем посередине.",
     "nav.vak.search": lambda d: f"{_NAV} Других полыней не отмечено. Предлагаю продолжать поиск, "
-    f"ход пять узлов на {R.count(d['depth'], R.METER)}.",
+    f"ход {R.dec(d.get('speed', 5), R.KNOT)} на {R.count(d['depth'], R.METER)}.",
     "nav.vak.timeout": lambda d: f"{R.CAPTAIN}, полынью найти не можем. Прекращаем.",
     "nav.suggest.stop_here": lambda d: f"{_NAV} Над нами {R.ice_kind(d['kind'])}. Ошибка "
     f"счисления {R.dec(d['sigma'], R.MILE)}. Предлагаю остановиться здесь и определиться.",

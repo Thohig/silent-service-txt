@@ -6,7 +6,7 @@ import { arFacit, facitrader } from "./slutet";
 import ORD from "../ord.json";
 import { el } from "../dom";
 import { heltal, nm } from "../format";
-import { ra } from "../sprak";
+import { ra, T } from "../sprak";
 
 const L = ORD.loggbok;
 
@@ -48,12 +48,13 @@ function slagAv(s: unknown): Slag {
   return s === "order" || s === "outgoing" || s === "broadcast" || s === "washington" ? s : "telegram";
 }
 
-/** En remsa i loggboken: rubriken på fältet och texten under (pre-wrap, smalare än loggen, som papper). */
-export function remsa(nr: number | string, slag: unknown, klocka: string, text: string, not = ""): HTMLElement {
+/** En remsa i loggboken: rubriken på fältet och texten under (pre-wrap, smalare än loggen, som papper). dag: datumet när remsan inte
+ *  är från i dag ("27 oktober"). */
+export function remsa(nr: number | string, slag: unknown, klocka: string, text: string, not = "", dag = ""): HTMLElement {
   const s = slagAv(slag);
   const [v, h] = remsrubrik(nr, s, klocka, not);
   return el("div", `telegramremsa ${s}`,
-    el("div", "remsfalt", el("span", "ru", v), el("span", "sv", h)),
+    el("div", "remsfalt", el("span", "ru", v), el("span", "sv", dag ? ra(`${T(h)}, ${T(dag)}`) : h)),
     el("div", "remstext", text.replace(/^\n+|\n+$/g, "")));
 }
 

@@ -81,17 +81,21 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - **Provkörarens fynd** (`skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat. Råden som krockade är genomgångna
   (utläggning 12, 2026-12-25, `docs/andringar/2026-12-25-radens-krockar.md`). Kvar:
   - Upp för rapporten några minuter efter att vakthavande tagit oss ned, eller efter sonars skikt för en avlägsen pingare (karibien krig ja 1, norska krig borta 1 och slump 1):
-    plottets lösning är ny och åldras, och rapporten väntar bara 3 min efter jakt och radar (`SIGN_REPORT_S`). Rådet säger själv vad det bryter. Kaptenens beslut 2026-12-25: de tre minuterna står fast. Kvar är att
-    föra paren till oraklets `PLANNED`, så att de inte larmar.
+    plottets lösning är ny och åldras, och rapporten väntar bara 3 min efter jakt och radar (`SIGN_REPORT_S`). Rådet säger själv vad det bryter. Ett kaptensbeslut.
   - `radio.suggest.leave` och fem minuter senare upp för nästa fyr (fyrarna frö 22); `radio.clear` "inga hot nära längre" en halv minut efter nära pingar (linjen frö 11);
     `trim.heave` mot djup 25 medan radion sänder (duellen frö 6). Radions och trimmens filer.
   - Svansen: på 50 m mitt i det uppdraget föreslår ingen skiktet när en jagare närmar sig (`_layer_unwanted`, frö 7). Med avsikt, men ingen säger att det är så.
   - Fler frön (21–28, alla fyra haven, 384 spel): 71 larm före rättelserna och 56 efter, mest i isen, och de flesta fanns redan före. Flytkabelns 40 m och en halv till två minuter
-    senare vägen ned till 60 m för nästa post eller råk (nord3 fred och kris ja 28, sänder 25, slump 27; `nav.vak.search` är rättad, inte `task_dive` och `lead`). Kölarna tar oss
+    senare vägen ned till 60 m för nästa post eller råk (nord3 fred och kris ja 28, sänder 25, slump 27; `nav.vak.search` är rättad, och `task_dive` ber inte om 60 m när vi redan
+    är på väg djupare; kvar är `lead` och `task_dive` från kabelns djup). Kölarna tar oss
     ned och radion upp igen, och båten ligger sedan stilla (nord3 ja 22). Clyde: `radio.prewarn_vlf` och fyra minuter senare tillbaka till väntläget (stavfel 28).
-  - Posten (`bevakning`): staben räknar 5 nm från båtens sanna läge, radion 3,5 nm efter besticket. De är oense i upp till 20 min.
   - Inträdet: bara Clyde i krig, i ett hav som gått några timmar med flera båtar (12 av 180 inträden under 6 nm, närmast 3,5). Kravet där är 5 nm
     (`start_clear_nm`), oraklets gräns 6. Större avstånd ändrar svårigheten: kaptenens beslut (2026-12-25).
+- **Linjeuppdraget löst ombord men inte hos staben** (karibien krig ja frö 102, 1 av 6 spel, 2026-12-25): rapporten räknas av staben inom 15 sjömil från platsen
+  (`LINE_NEAR_NM` i `sim/uppdrag.py`) i det sanna läget, 18,4, medan plottets lösning låg 10,6 fel och radion sade "Uppgiften är löst". Uppdraget kan då stå kvar i fyra timmar
+  (`LINE_MAX_S`). Förslag: avgör linjen på besättningens besked, som posten (`post_done`), eller godta rapportens läge med dess osäkerhet.
+- **Kanten under jakt** (2026-12-25): regel g håller inte tillbaka `nav.suggest.area` i en fara, men medan de har oss väntar rådet ändå på undanmanövern (regel a), och kursen bort
+  från pingaren prövas mot kortets djup, inte mot havets kant. Läst i koden, inte sett i spel.
 - **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): oraklet räknar starpoms "Verkställ" till fyra olika förslag på 40 s som en upprepning (`upprepar`, boten stavfel).
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
@@ -100,7 +104,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   där den hölls innan den snorklar igen?
 
 - Instrumentbandet: batteriets "80 % urladdning" (reaktorn stoppad) och backens fart på engelska ("BK 2.4 ▸ BK 4") klipps i sina spalter från 1440
-  punkter. Så var det också före SM1.
+  punkter. Så var det också före SM1. Länsmätaren blev synligt mindre av SM1: dess spalt är 89 punkter vid 1440, mot 123 när alla var lika breda.
 - Loggboken efter en omladdad sida (M4.14): ordern och de senaste telegrammen kommer tillbaka (SM1, `sim/telegrammen.py`), resten inte. Hela
   loggboken hör ihop med att patrullens loggbok sparas (M5).
 
@@ -108,6 +112,10 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   90 grader på 66 timmar, en i timmen, sonars lyssning och plottets ben inräknade. Två ändringar prövade på samma frön, ingen rättad: tio minuter mellan hans girar (`TURN_S` 600) ger 69,
   och ett förbud att vända om i 40 minuter (`FLIP_S` 2400) ger 56 men mer tid inom 3 sjömil från eskorten (408 minuter mot 381) och 0,1 sjömil närmare i snitt.
   Pröva på nytt bara om det märks i spel.
+
+- **Tid 10 efter ett nytt larm** (granskat 2026-12-25): står båten redan i tid 1 och har kaptenen inte gett någon order på fem minuter gäller en annan
+  kaptens tid 10 trots ett nytt larm (`Room._judge` ser larmet bara som att takten sänks, och 1 kan inte sänkas). Samma sak när telefonen ringer en andra
+  gång i hytten. Fanns före utläggning 12. Förslag: anteckna larmets tid där spelet begär tid 1, och jämför den.
 
 ## Beslut som väntar på kaptenen
 
@@ -151,8 +159,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
 - Lasten på servern med tolv kaptener (7.10, mätt på Macen, `docs/SERVER.md` § 6; `MemoryMax=1536M` sedan V4, läggs in för hand före
   utläggningen, och `CPUQuota=150%`): mät där när fler spelar (`systemctl show k114 -p MemoryPeak,CPUUsageNSec`).
-- Sjökortet (SK1–SK4): prova på en riktig telefon (nyp och drag, från närmast till världskartan och tillbaka, Clyde med det streckade). Bildprovens referenser
-  behöver göras om på Macen (`npm run bilder:uppdatera`): kortets land och kurvor ritas nu i lager. Också översiktens sju: instrumentbandets spalter är nya (SM1; Linux är gjord).
+- Sjökortet (SK1–SK4): prova på en riktig telefon (nyp och drag, från närmast till världskartan och tillbaka, Clyde med det streckade).
 - Minnet i Clyde (7.10): ~400–440 MB med 8 kaptener mot ~160 i Karibien. Sjökortets fasta delar är egna objekt per båt och
   står i varje båts `remote.ChartItems`; delade mellan båtarna vore det en bråkdel. En inläsning av områdets fil i bitar
   sänker toppen när det öppnas (`sim/state.py` `_Loader` läser `src` också efter att objektet är fyllt, `key`).

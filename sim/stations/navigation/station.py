@@ -29,7 +29,7 @@ from ...sonar_view import KEEP_S as SONAR_KEEP_S
 from ...sonar_view import OwnHeading, own_turns
 from ...systems import DANGER, INFO, OK, WARN, Gauge
 from ..base import Proposal, Station
-from ..engineering import SetPropulsion
+from ..engineering import EmergencyBlow, EngineeringStation, SetPropulsion
 from .bottom import BottomMixin, light_items, wreck_items
 from .current import CurrentMixin, CurrentReport
 from .common import (
@@ -286,12 +286,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         r = distance(self.est_x, self.est_y, wx, wy)
         if self.ice_first():
             # i isen: först ned under kölarna, sedan kursen och farten (ur råken i 8 knop tog vi i isen varje gång)
-            if self.suggest(f"task_dive_{name}", "nav.suggest.task_dive",
+            if self.ship.ordered_depth >= SAFE_ICE_DEPTH:
+                self._task_dive, self.waits = name, None        # redan på väg ned: "djup 60" hade stannat oss på väg till radions 100
+            elif self.suggest(f"task_dive_{name}", "nav.suggest.task_dive",
                             {"name": name, "range": r, "course": bearing_to(self.est_x, self.est_y, wx, wy), "depth": SAFE_ICE_DEPTH},
                             order=f"djup {SAFE_ICE_DEPTH}", cooldown=cooldown, level=Level.MISSION, follows=("nav.", "radio.")):
                 self._task_dive = name
-            elif self.ship.ordered_depth >= SAFE_ICE_DEPTH:
-                self._task_dive = name          # redan på väg ned
             return
         order = f"kurs mot {name}"
         # en fast plats långt bort och inget hot i plottet: marschfart på turbinen (under
@@ -741,15 +741,23 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
     def _lying(self) -> dict:
         """Till kvittensen på en kurs: vi ligger på botten, och inget på samma rad lättar oss. Kursen gäller när vi har fart."""
-        return {"bottom": True} if self.own.sys.on_bottom and not any(self._lifts(o) for o in self.game.rest_of_line()) else {}
+        sys = self.own.sys
+        return {"bottom": True} if sys.on_bottom and not sys.blowing and not self._line_lifts() else {}
 
-    def _lifts(self, o: Order) -> bool:
-        """Lättar ordern oss från botten? Inte den som nekas (`nav.limit`)."""
-        match o:
-            case SetDepth(depth=d):
-                return d <= self.ship.max_depth
-            case SetSpeed(speed=v, astern=astern, level=level):
-                return bool(v > 0 or level) and (astern or v <= self.own.max_speed())
+    def _line_lifts(self) -> bool:
+        """Lättar något som står efter på samma rad oss från botten? Inte det som nekas (`nav.limit`), och farten prövas mot maskineriet som
+        det är när raden kommit dit: "smygmotor, fart 12" nekas fast vi går på turbinen nu."""
+        own = self.own
+        drive, power = own.sys.propulsion, own.power
+        for o in self.game.rest_of_line():
+            drive, power = self._engine_after(o, drive, power)
+            match o:
+                case EmergencyBlow() if self.game.station(EngineeringStation).will_blow():
+                    return True
+                case SetDepth(depth=d) if d <= self.ship.max_depth:
+                    return True
+                case SetSpeed(speed=v, astern=astern) if (astern or v > 0) and self._speed_taken(o, drive, power):
+                    return True
         return False
 
     def _crews_stop(self) -> bool:

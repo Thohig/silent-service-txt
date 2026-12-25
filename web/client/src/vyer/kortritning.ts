@@ -79,7 +79,8 @@ export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinde
       const p = e.kant ? platsInom(e, w, e.inom, [...tagna, ...hinder], [...tagna.slice(forsta), ...hinder]) : platsInom(e, w, e.inom, tagna, tagna.slice(forsta));
       if (p) {
         tagna.push(p.ruta);
-        const y = (p.ruta.y0 + p.ruta.y1) / 2, langt = Math.abs(y - p.vid[1]) > RAD_PX * 1.5;   // flyttad förbi en annan: en tunn linje till märket
+        const y = (p.ruta.y0 + p.ruta.y1) / 2;                  // flyttad förbi en annan: en tunn linje till märket
+        const langt = Math.abs(y - p.vid[1]) > RAD_PX * 1.5 || !!e.kant && Math.max(p.ruta.x0 - p.vid[0], p.vid[0] - p.ruta.x1) > e.dx + RAD_PX;
         ut.push({ x: p.ruta.x0 + 2, y, text: e.text, klass: e.klass, anchor: "start", ...(e.klar ? { klar: true } : {}), ...(langt ? { fran: p.vid } : {}) });
       }
       continue;
@@ -123,8 +124,26 @@ function platsInom(e: Etikett, w: number, h: number, tagna: Ruta[], etiketterna:
   for (let s = LANGS_STEG_PX; s <= langd * LANGS_DEL; s += LANGS_STEG_PX) prova(e.x + ux * s, e.y + uy * s, [0]);
   prova(e.x, e.y, [-2, 2, -3, 3, -4, 4, -5, 5]);
   if (e.kant) prova(e.x, e.y, [-6, 6, -7, 7, -8, 8, -9, 9]);       // förbi rosen i hörnet: hellre en längre linje än en pil utan namn
-  const ledig = (hinder: Ruta[]) => platser.find((p) => !hinder.some((t) => krockar(p.ruta, t)));
+  const ledig = (hinder: Ruta[]) => platser.find((p) => !hinder.some((t) => krockar(p.ruta, t))) ?? (e.kant ? inat(e, w, h, bredd, hinder) : null);
   return ledig(tagna) ?? ledig(etiketterna) ?? null;
+}
+
+/** Platserna för ett namn i kanten när raderna rakt ovanför och under inte räcker (en liggande telefon med tangentbordet uppe är lägre än
+ *  rosen, och ett långt namn är bredare än halva skärmen): längre in på kortet, den närmaste lediga. Letas
+ *  bara när det behövs: en stor skärm har tiotusentals platser, och kortet ritas flera gånger i sekunden. */
+function inat(e: Etikett, w: number, h: number, bredd: number, hinder: Ruta[]): { ruta: Ruta; vid: [number, number] } | null {
+  const sist = w - 2 - bredd;
+  let bast: Ruta | null = null, narmast = Infinity;
+  if (sist < 2) return null;
+  const intill = Math.min(sist, Math.max(2, e.vanster ? e.x - e.dx - bredd : e.x + e.dx));
+  for (let y = RAD_PX / 2; y <= h - RAD_PX / 2; y += RAD_PX / 2) for (let in_ = 0; in_ < w; in_ += RAD_PX) {
+    const x = e.vanster ? intill - in_ : intill + in_;
+    const langt = in_ + Math.abs(y - e.y);
+    if (x < 2 || x > sist || langt >= narmast) break;
+    const ruta = { x0: x - 2, y0: y - RAD_PX / 2, x1: x + bredd + 2, y1: y + RAD_PX / 2 };
+    if (!hinder.some((t) => krockar(ruta, t))) [bast, narmast] = [ruta, langt];
+  }
+  return bast && { ruta: bast, vid: [e.x, e.y] };
 }
 
 /** Innehållet på översiktens lilla kort (GR1): en kontakt har bara sitt namn ("S-3"; kvalitet, fart och ålder står i

@@ -35,7 +35,8 @@ först och klienten under "I klienten".
   sparad båt tas tillbaka) och slutrapporten är донесение och `ending_rows` sist i loggen, med boken öppen
   (fjärrskrivaren stängs först, så att ordern blir en remsa före). Stämplarna och staberna ur `ord.json loggbok`.
   Efter en omladdad sida är loggen tom: servern skickar då de 60 senaste mottagna telegrammen en gång per anslutning (`Seat.connect`,
-  `sim/telegrammen.py`, vyn `telegrams` som ren JSON), under raden "De senaste telegrammen under patrullen:". Aldrig våra egna rapporter, aldrig ett
+  `sim/telegrammen.py`, vyn `telegrams` som ren JSON), under raden "De senaste telegrammen under patrullen:", med dagen
+  på det som inte är från i dag i båtens tid (`Spel.annanDag`). Aldrig våra egna rapporter, aldrig ett
   telegram radiomannen ännu inte sagt till om, och inget till den som nyss fått båten. Efter ett avbrott fylls bara det som fattas i (`Logg.gamla`,
   numret och texten). En äldre sida låter vyn vara, en äldre server skickar den inte. Terminalen (`PushGame.telegrams`) visar dem inte.
 - **Slutet** i webbklienten (SF1, `web/client/src/vyer/slutet.ts`, dator och mobil): ett mörkt blad över skärmen när slutrapporten har facit. De sista

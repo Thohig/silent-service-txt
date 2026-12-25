@@ -332,6 +332,33 @@ describe("granskningen (SK4)", () => {
     for (const r of rutor) expect(new Kortkant().plats(k.ram(), o).rutor.filter((h) => krockar(h, r))).toEqual([]);
   });
 
+  it("skriver ut båda namnen också på en liggande telefon, där kortet kan vara lägre än rosen", async () => {
+    for (const [w, h] of [[600, 100], [740, 130], [844, 140], [740, 232]] as const) for (let v = 0; v < 360; v += 15) {
+      const mal = [v, v + 5].map((g, i) => ({ _typ: "Mark", x: 10 + Math.sin((g * Math.PI) / 180) * 400, y: 10 + Math.cos((g * Math.PI) / 180) * 400, symbol: "◆",
+        style: "waypoint", label: `ubåt (B-10${i}) ±1,7 nm`, quality: null, faded: false, layer: 4 }));
+      const k = new Sjokort();
+      k.bild.getBoundingClientRect = () => ({ width: w, height: h }) as DOMRect;
+      await kortet(k, FILER, { ...KORT, items: [...KORT.items.slice(0, 3), ...mal] } as never);
+      const namn = [...k.bild.querySelectorAll(".s-waypoint.etikett")], rutor = namn.map((e) => ({ x0: Number(e.getAttribute("x")),
+        x1: Number(e.getAttribute("x")) + e.textContent!.length * TECKEN_PX, y0: Number(e.getAttribute("y")) - 6, y1: Number(e.getAttribute("y")) + 6 }));
+      expect(namn.map((e) => e.textContent).sort(), `${w} × ${h}, ${v}°`).toEqual(mal.map((m) => m.label));
+      expect(krockar(rutor[0]!, rutor[1]!), `${w} × ${h}, ${v}°`).toBe(false);
+      for (const r of rutor) {
+        expect(r.x0 >= 0 && r.x1 <= w && r.y0 >= 0 && r.y1 <= h).toBe(true);
+        expect(new Kortkant().plats(k.ram(), o).rutor.filter((q) => krockar(q, r)), `${w} × ${h}, ${v}°`).toEqual([]);
+      }
+    }
+  });
+
+  it("skriver namnet i kanten också på en 5K-skärm: alla platser på kortet byggdes varje gång, och ritningen kastade", () => {
+    const e = { x: 5100, y: 1300, dx: 10, text: "Styrkan ±2,0 nm", lager: 4, klass: "s-waypoint", vanster: true, inom: 2700, kant: true };
+    expect(placera([e], [], 5120).length).toBe(1);
+    // allt intill är upptaget: den närmaste lediga platsen längre in
+    const [p] = placera([e], [], 5120, [{ x0: 4700, x1: 5120, y0: 900, y1: 1700 }]);
+    expect(p!.x + e.text.length * TECKEN_PX).toBeLessThanOrEqual(5120);
+    expect(p!.fran).toEqual([5100, 1300]);
+  });
+
   it("låter namnen gå före gradtalen, och vika för rutnätets tal", () => {
     const kant = new Kortkant(), ram = new Ram(2.5, 10, 10, 1200, 800), text = (g: SVGElement) => [...g.querySelectorAll("text")];
     const alla = text(kant.rita(ram, o)), t = alla.at(-1)!, x = Number(t.getAttribute("x")), y = Number(t.getAttribute("y"));

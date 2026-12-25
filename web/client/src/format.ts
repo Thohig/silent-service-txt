@@ -54,6 +54,11 @@ export function klocka(s: number): string {
   return `${p(Math.floor(t / 3600))}:${p(Math.floor((t % 3600) / 60))}:${p(t % 60)}`;
 }
 
+/** Dagen räknad från oktober som den skrivs (sim/broadcasts.py day_words): "27 oktober", "2 november" för 33. */
+export function datum(dag: number): string {
+  return dag <= 31 ? `${dag} oktober` : `${dag - 31} november`;
+}
+
 export const KVALITET: readonly string[] = ORD.kvalitet;
 
 export function kvalitet(q: number | null | undefined): string {

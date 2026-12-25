@@ -588,7 +588,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. Har vi drivits ned härifrån de
     senaste tre timmarna (`Game.driven_lately`) väntar spaningens titt och rapport som det nödvändiga. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
   - *(g) Två minuter isär* (`advice.apart`, `APART_S`, `Game.lately`, bara i världen): ett råd på nivå 3–5 som vänder ett råd givet för mindre än två minuter
-    sedan väntar, också när det rådet är obesvarat eller hör till ett annat steg i planen. En fara, en frist och nästa steg (`follows`) väntar inte.
+    sedan väntar, också när det rådet är obesvarat eller hör till ett annat steg i planen. En fara (nivå 1–2), en frist, `förslag` och `follows=ANY` väntar inte, men
+    det gör nästa steg i en plan (`follows` med rådets typ), utom när det är samma slags råd (nästa ben). `FLEETING` ("stanna här" under en öppning i isen) väntar inte,
+    och inte vägen bort från havets kant (`EDGE`) medan en verklig fara pågår (`Game.danger_now`).
+    Under isen på flytkabelns djup, bland kölarna, söker navigatören vidare i 3 knop och föreslår vägen ned när radion är klar (`_search_deeper`).
     Plottets ben: samma kurs kommer inte tillbaka för nästa kontakt sedan kaptenen låtit bli den (`_leg_worn`, 30 min), och högst tre gånger i timmen.
     Pingar någon inom tre sjömil medan vi ligger över skiktet föreslår sonar det igen (`_near_pinger_watch`); flytkabeln får vänta, ett ärende vid masterna inte.
   - *(f) Uppdragets pågående steg* (`Step`, `stations/steps.py`, 2026-12-24): vakthavande säger vilket steg i ordern som pågår och vad det

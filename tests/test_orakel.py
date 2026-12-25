@@ -485,13 +485,15 @@ def test_the_cavitation_after_the_captains_own_way_up_and_the_next_steps_are_pla
 def test_bombs_need_no_advice_when_the_boat_can_go_neither_deeper_nor_faster(monkeypatch):
     """Över botten i Clyde med reaktorn nere: inget djup och ingen fart kvar att föreslå (clyde krig ja frö 1 och 2, fyrarna frö 24)."""
     from sim.stations.navigation import NavigationStation
-    for limit, kn, escape, alarms in ((70.0, 2.0, None, 0), (200.0, 2.0, None, 1), (70.0, 12.0, None, 1), (70.0, 12.0, 9.0, 0)):
+    for limit, kn, escape, ago, alarms in ((70.0, 2.0, None, 0, 0), (200.0, 2.0, None, 0, 1), (70.0, 12.0, None, 0, 1), (70.0, 12.0, 9.0, 60, 0),
+                                           (70.0, 28.0, 4.0, 60, 1), (70.0, 28.0, 9.0, 3600, 1)):    # i smygfart, eller på ett gammalt råd: farten finns kvar
         g, o = _sea()
         st = g.boat.state
         st.depth = st.ordered_depth = 70.0
         monkeypatch.setattr(g.station(NavigationStation), "depth_limit", lambda limit=limit: limit)
         monkeypatch.setattr(g.boat, "max_speed", lambda kn=kn: kn)
-        st.ordered_speed = 9.0
+        st.ordered_speed = 9.0 if escape is None else escape
+        o.escape_t = g.now - ago
         o.escape = None if escape is None else (80.0, escape)      # redan i den fart de föreslog, grundare för bottens skull
         o.danger["sjunkbomb"], o.answered_t = g.now, -10**9
         g.world.time += 61

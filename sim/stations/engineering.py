@@ -556,13 +556,20 @@ class EngineeringStation(Station):
 
     def intercept(self, order: Order) -> bool:
         """Nödblåsning utan vatten i båten eller djupfara: fråga en gång (`confirm_once`)."""
-        if not isinstance(order, EmergencyBlow):
-            return False
-        s, st = self.own.sys, self.own.state
-        danger = s.flooding > 0.5 or s.leak_rate > 0 or s.hull < 0.7 or st.depth > self.own.test_depth() - 20
-        if danger or st.depth <= 20:
+        if not isinstance(order, EmergencyBlow) or not self._blow_unneeded():
             return False
         return self.confirm_once("blow", "eng.blow_confirm")
+
+    def _blow_unneeded(self) -> bool:
+        s, st = self.own.sys, self.own.state
+        danger = s.flooding > 0.5 or s.leak_rate > 0 or s.hull < 0.7 or st.depth > self.own.test_depth() - 20
+        return not danger and st.depth > 20
+
+    def will_blow(self) -> bool:
+        """Går nödblåsningen om den beordras nu: finns luften, och stannar den inte på frågan i `intercept`? Ändrar ingenting."""
+        s = self.own.sys
+        return s.hp_air > 0 and not s.blowing and not (
+            self.game.orders_are_asked() and self._blow_unneeded() and self.would_ask("blow"))
 
     def on_order(self, order: Order) -> None:
         own = self.own

@@ -245,9 +245,13 @@ class OwnShip(Vessel):
         return self.sys.reactor == "online"
 
     def max_speed(self) -> float:
+        return self.max_speed_on(self.sys.propulsion, self.power)
+
+    def max_speed_on(self, propulsion: str, power: bool) -> float:
+        """Högsta fart framåt på maskineriet `propulsion`, med eller utan reaktorn i drift."""
         s = self.sys
-        if s.propulsion == "electric" or not self.power:
-            if not self.power and s.battery <= 0:
+        if propulsion == "electric" or not power:
+            if not power and s.battery <= 0:
                 return 0.0
             return ELECTRIC_KN * max(s.health["propulsion"], 0.3)
         return self.turbine_max_speed()
@@ -259,12 +263,15 @@ class OwnShip(Vessel):
         return min(v, 16.0) if s.steam_leak else v
 
     def max_astern_speed(self) -> float:
+        return self.max_astern_speed_on(self.sys.propulsion, self.power)
+
+    def max_astern_speed_on(self, propulsion: str, power: bool) -> float:
         """Högsta fart akterut: propellern ger mindre bakåt, en tredjedel ungefär."""
-        ahead = self.max_speed()
+        ahead = self.max_speed_on(propulsion, power)
         if ahead <= 0:
             return 0.0
         s = self.sys
-        if s.propulsion == "electric" or not self.power:
+        if propulsion == "electric" or not power:
             return ASTERN_ELECTRIC_KN * max(s.health["propulsion"], 0.3)
         return min(ahead, ASTERN_TURBINE_KN * max(s.health["propulsion"], 0.3))
 

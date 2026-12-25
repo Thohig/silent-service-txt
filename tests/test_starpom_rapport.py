@@ -468,6 +468,20 @@ def test_a_new_ship_every_other_minute_does_not_keep_the_boat_up():
     assert UNANSWERED_S + 60 < g.now - t <= 2 * UNANSWERED_S + 150      # längre än för en enda rapport, men inte utan gräns
 
 
+def test_the_next_ship_after_the_handover_gets_its_ten_minutes():
+    """Frågan om det första fartyget stod en kvart i centralen, och för nästa gick båten ned efter tre minuter."""
+    sea, games, g, seen, radio, xo = _central(asks=False)
+    assert _ask_about(radio, "S-9")
+    _run(games, sea, 900)
+    g.command("starpom har befälet", by=BY_ROOM)
+    _run(games, sea, 120)
+    assert _ask_about(radio, "S-12")
+    _run(games, sea, UNANSWERED_S - 120 - 20)
+    assert g.boat.state.ordered_depth == 17
+    _run(games, sea, 120 + 60)
+    assert g.boat.state.ordered_depth == 60
+
+
 def test_the_no_is_noted_on_the_report_the_captain_answered():
     """Två frågor stod: om S-12, och påminnelsen om S-9 som kaptenen svarade nej på. Nejet hamnade på S-12, den senast tillagda."""
     sea, games, g, seen, radio, xo = _asked()

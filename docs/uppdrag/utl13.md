@@ -92,3 +92,13 @@ Kaptenens ord: "jag tycker inte spelare ska få välja vilket hav de går in i. 
   gången), och ingen ska hamna i samma hav gång på gång när ett annat är lika bra. Justera så lite som behövs, och redovisa fördelningen före och efter.
 - **Oförändrat:** överfarterna och passen, omplaceringen, stängda hav efter ett slut, platserna, samma båt efter en omladdning. Ingen ny uppgift om spelaren sparas.
 - README på båda språken, `docs/SERVER.md`, `docs/system/varlden.md` och `granssnitt.md` i takt. Nya referensbilder av menyn, granskade.
+
+## UT10. Fyra frågor ur granskningarna (kaptenen: ja till alla fyra, 2026-12-25)
+1. **Menyn döljer kriget** för den som har en båt ute, tills båten själv hört om det (radion). Den som inte har en båt ser det genast. Menyn och `/k114/omraden` vet inte vem som frågar:
+   klienten avgör på det den redan vet, och säger inget som avslöjar att något döljs. Gäller också den som vilar eller har starpom i befälet, världskartan, skälen till havet och engelskan.
+2. **Kriget når båten på djupet:** har någon skjutit skarpt på oss, eller har vi missat sambandstider under krisen, och faran är över, föreslår radion antenndjup för att lyssna, och säger
+   varför. Aldrig under jakt, aldrig mot rådens ordning, inget tjat. **Krav:** färre än 4 av 12 båtar okunniga tre timmar efter utbrottet på samma frön, inte fler förlorade.
+3. **Rapporten efter jakten** väntar tills det varit lugnt i tio minuter (`SIGN_REPORT_S`, i dag 3 min). Bråttom-rapporter som staben begärt med frist följer fristen. **Krav:** inte fler
+   förlorade och mindre tid som jagad; blir tydligt färre rapporter av utan att båten blir säkrare lämnas det som det är, med siffrorna.
+4. **Svansen:** närmar sig en jagare medan uppdraget håller båten över skiktet säger sonar eller vakthavande det, en gång per jagare, och vad det kostar att gå ned. Inget nytt råd om vapen.
+Bygg 1 när UT7 och UT9 är hopslagna, 2–4 när UT8 del 1 och 3 är klara (samma filer).

@@ -50,6 +50,25 @@ def test_an_opposite_advice_waits_a_moment_whatever_its_place_in_the_plan():
     assert apart(Level.MISSION, south, [_gave(10.0)], [step], 1004, mark="nav.suggest.task") is not None
 
 
+def test_the_edge_of_the_sea_does_not_wait_when_a_danger_is_near(monkeypatch):
+    """Sonar bad om en lyssningsgir mot kanten, och navigatören teg i 106 s med ett örlogsfartyg nära (norska krig frö 1)."""
+    g = _sea_game()
+    g.lately = (_gave(180.0, g.now - 5, mark="sonar.suggest.clear_baffles"),)
+    for why, waits in ((None, True), ("ship", False), ("hunted", False)):
+        monkeypatch.setattr(g, "danger_now", lambda deep=False, why=why: why)
+        assert (g.advice_wait("kurs 000", Level.MISSION, mark="nav.suggest.area") is not None) == waits
+        assert g.advice_wait("kurs 000", Level.MISSION, mark="off.suggest.duel_search").rule == "apart"
+
+
+def test_the_opening_overhead_does_not_wait_for_the_way_just_advised():
+    """"Stanna här, öppet vatten ovanför" väntade på navigatörens egen fart, och öppningen var förbi (nord3 krig frö 2)."""
+    g = _sea_game()
+    g.lately = (_gave(5.0, g.now - 31, "speed", "nav.suggest.still"), _gave("råkplatsen 1", g.now - 31, mark="nav.suggest.still"))
+    for mark, level in (("nav.suggest.stop_here", Level.LEARN), ("nav.suggest.station_stop", Level.MISSION)):
+        assert g.advice_wait("vak", level, mark=mark) is None
+    assert g.advice_wait("vak", Level.LEARN, mark="nav.suggest.fix_vak").rule == "apart"
+
+
 def test_the_game_remembers_the_advice_just_given_only_in_the_world():
     from sim.reports import Report
     for g, kept in ((_sea_game(), True), (_task_game(), False)):
@@ -298,6 +317,21 @@ def test_the_old_speed_waits_while_the_cable_is_out(monkeypatch):
     assert sonar._back_again(st) and asked[-1].startswith("fart ")
 
 
+def test_the_old_speed_is_remembered_with_the_cable_out_and_no_course_back(monkeypatch):
+    """Kabeln ute, och navigatören hade bett om en gir medan sonar lyssnade: inget råd, farten glömd och båten kvar i 4 knop."""
+    g = _sea_game(depth=40.0)
+    sonar, st, asked = _listened(monkeypatch, g)
+    monkeypatch.setattr(sonar, "_up_for_radio", lambda: True)
+    g.station(NavigationStation)._suggested["area"] = g.now - 60
+    sonar._clear_listen(st)
+    assert not asked and sonar._back_asked == (g.now, 9)
+    g.world.time += CLEAR_COOLDOWN_S
+    assert not sonar._back_again(st)
+    monkeypatch.setattr(sonar, "_up_for_radio", lambda: False)      # radion är klar
+    monkeypatch.setattr(g.knowledge, "threat_held", lambda: False)
+    assert sonar._back_again(st) and asked[-1].startswith("fart ")
+
+
 def test_the_turbine_is_not_asked_for_right_after_the_creeping_motor(monkeypatch):
     for ago, order in ((130, "kurs mot rutan"), (HOLD_S, "kurs mot rutan, turbin, fart 8")):
         g = _sea_game(depth=120.0, speed=3.0)
@@ -345,3 +379,32 @@ def test_the_search_for_another_opening_stays_at_the_cables_depth(monkeypatch):
         g = _sea_game(depth=depth)
         monkeypatch.setattr(g.station(RadioStation), "needs_mast", lambda n=needs: n)
         assert g.station(NavigationStation)._search_depth() == search
+
+
+def test_among_the_keels_the_search_goes_slowly_and_down_when_the_radio_is_done(monkeypatch):
+    """"Fart 5, djup 40" under isen med kölar ned till 45 meter: navigatören tog själv tillbaka rådet 24 sekunder senare (nord3 krig)."""
+    from types import SimpleNamespace
+
+    from sim.icemap import IceSoundingObs, Opening
+    from sim.stations.navigation.common import SAFE_ICE_DEPTH, VAK_SPEED
+    from sim.stations.radio import RadioStation
+    g = _sea_game(depth=40.0, speed=0.0)
+    nav, st, asked = g.station(NavigationStation), g.boat.state, []
+    radio = {"needs": True}
+    monkeypatch.setattr(g.station(RadioStation), "needs_mast", lambda: radio["needs"])
+    for name, value in (("under_ice", True), ("_keels_below", True), ("best_opening", None), ("near_station", False), ("opening_now", None)):
+        monkeypatch.setattr(nav, name, lambda value=value: value)
+    monkeypatch.setattr(nav.icemap, "latest", lambda now: SimpleNamespace(usable=False, open=False, thickness=3.0))
+    seen = IceSoundingObs(g.now, *nav.position_estimate(), 0.0, 0.1)
+    monkeypatch.setattr(nav, "suggest", lambda key, type, data, **kw: asked.append((type, kw["order"])) or True)
+    nav.vak, nav._vak_t = Opening(1, seen, seen), g.now
+    nav._vak_phase, nav._vak_stopping = "", True
+    nav._steer_to_opening()                                         # stilla, och ingen öppning här
+    assert asked == [("nav.vak.search", "fart 3, djup 40")]
+    st.speed = st.ordered_speed = VAK_SPEED
+    nav._ice_advice()
+    assert len(asked) == 1 and not nav._search_deeper()              # inget kölråd i den farten, och radion är inte klar
+    radio["needs"] = False
+    assert nav._search_deeper() and asked[-1] == ("nav.vak.search", f"fart 5, djup {SAFE_ICE_DEPTH}")
+    st.ordered_depth = 100.0
+    assert nav._search_deeper() and len(asked) == 2                  # redan på väg ned
