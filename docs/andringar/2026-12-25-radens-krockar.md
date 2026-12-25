@@ -13,6 +13,7 @@
 - **Farten till duellens ruta** är aldrig högre än den som är tyst på djupet: maskin bad annars om lägre fart 20 sekunder senare, om och om igen.
 - **Ankarplatsen, fraktfartyget, ryggen och fixen:** ingen ny titt när den förra visade att det är för långt; kursen till fraktfartyget väntar medan sonar lyssnar;
   navigatören går inte ned igen strax efter en rygg; och vägen till nästa plats väntar tills fixen är tagen.
+- **På väg ned ur råken:** har kaptenen sagt ja till radions 100 meter ber navigatören inte om 60 på vägen, utan ger kursen till nästa plats när båten är under kölarna.
 - **Flytkabeln och sonars fart:** medan kabeln är ute ber sonar inte om marschfarten igen; den kommer när radion är klar.
 - **Skadad båt:** föreslår besättningen en fart båten inte längre orkar går hon så fort hon kan. Förut blev det nej, och samma råd igen.
 - **Stilla båt:** plottet ber inte om ett mätben när båten ligger stilla (det ger inget, och trängde undan navigatörens råd om fart); turbinen till duellens ruta
