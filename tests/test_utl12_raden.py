@@ -408,3 +408,13 @@ def test_among_the_keels_the_search_goes_slowly_and_down_when_the_radio_is_done(
     assert nav._search_deeper() and asked[-1] == ("nav.vak.search", f"fart 5, djup {SAFE_ICE_DEPTH}")
     st.ordered_depth = 100.0
     assert nav._search_deeper() and len(asked) == 2                  # redan på väg ned
+
+
+# --- havets kant (utläggning 13, UT5) ----------------------------------------------------------------
+def test_the_edge_still_waits_on_the_advice_that_saves_us(monkeypatch):
+    """Undantaget i regel g gällde alla nivåer: navigatören vände tillbaka från kanten sekunderna efter "bara 20 meter vatten framåt"."""
+    g = _sea_game()
+    monkeypatch.setattr(g, "danger_now", lambda deep=False: "hunted")
+    for level, waits in ((Level.SAVE, True), (Level.ESCAPE, True), (Level.MISSION, False), (Level.LEARN, False), (Level.ROUTINE, False)):
+        g.lately = (_gave(180.0, g.now - 5, mark="nav.suggest.land", level=level),)
+        assert (g.advice_wait("kurs 000", Level.MISSION, mark="nav.suggest.area") is not None) == waits, level
