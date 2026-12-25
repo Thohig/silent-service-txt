@@ -37,15 +37,17 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   främsta havet går högst 10× när minst två spelare är med i världen (`WorldState.pace`), och varje hav har tolv egna båtnamn (`ownship.home_names`). `Area(world=None)` är ett hav för sig (testerna).
 
 ## Servern och platserna
-- **Haven öppnas direkt** (H2): en ny båt börjar i det hav spelaren väljer (`server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
+- **Haven öppnas direkt** (H2): en ny båt börjar i det hav staben väljer (UT9; `server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
   norska), en båt per spelare i hela världen (`app.Server._elsewhere`, `lamna`). Hamnen (`kola`, 7.6) och provturen är verkstad:
   kola öppnas bara med `K114_HAMNEN=1` på en lokal server (aldrig på den riktiga), menyn visar den bara med `?utveckling=1` mot en
   sådan. Ingen övning och inget ensamspel i menyn. Rundturen (`stations/harbor_officer.py`), manöverprovet
   (`stations/maneuver_trial.py`) och det första uppdraget erbjuds av starpom ombord, en gång per spelare (klienten minns, `erbjud`).
 - **Spelarnas text** (SP1, `docs/SERVER.md` § 3): journalen har orderna bara så långt bak som den äldsta kopian (`Area._forget_text`), arkivet
   har ingen text (`sparande.without_text`), händelseloggen gallras efter 30 dygn. Inget nytt som en kapten skriver sparas utan att det står där.
-- **Staben väljer havet** (IN1, `server/intradet.py`: alla regler och konstanter): menyns "Gå in i världen". Menyn visar, `Server._staff_sends`
-  avgör. Ett nytt skäl att stänga ett hav för en spelare: in i `Server._shut` och klientens `stangdaHav` (`meny.ts`), bara där.
+- **Staben väljer havet, aldrig spelaren** (IN1 och UT9, `server/intradet.py`: alla regler och konstanter): menyns "Gå in i världen". Menyn visar,
+  `Server._staff_sends` avgör, och det klienten ber om (`area`, `forslag`) ger bara beskedet `bytt`. Lika bra hav turas om efter hur många uppdrag staben har där
+  (`Turns`, `turordning.json`). Den som har en båt ute kommer till den. Proven väljer hav med `--valj-hav` (`Server(choose_sea=True)`), aldrig på den riktiga
+  servern. Ny regel eller ändrat antal uppdrag: kör `kalibrering/intradet_fordelning.py`. Ett nytt skäl att stänga ett hav för en spelare: in i `Server._shut` och klientens `stangdaHav` (`meny.ts`), bara där.
 - **Platserna i världen** (7.10): åtta båtar per område (`omrade.BOATS`, står i sparfilerna: höj aldrig utan migrering, då börjar
   världen om) och tolv kaptener inne på servern (`MAX_WORLD_BOATS`, räknar anslutna kaptener, inte båtar;
   åtta om tjänsten har under 1 GB minne, `Areas.max_boats`). Är ett område fullt tar

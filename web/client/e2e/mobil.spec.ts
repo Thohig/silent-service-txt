@@ -528,7 +528,7 @@ test("menyn och världen på telefonen", async ({ page }) => {
   await expect(page.getByRole("option", { name: "Fortsätt i Norska havet" })).toBeVisible();
   // världens läge i beskrivningen, och frågan om båten i ett annat hav, ryms
   await haven(page);
-  await page.getByRole("option", { name: "Firth of Clyde", exact: true }).tap();
+  await page.locator("[data-id=_omrade_clyde]").tap();
   await expect(page.locator(".utfalld .beskrivning")).toContainText(/Världen \(epok 1\): (fred|kris|krig)/);
   await matten(page);
   await page.getByRole("button", { name: "Gå ombord" }).tap();

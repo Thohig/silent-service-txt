@@ -59,6 +59,13 @@ def test_the_staff_locks_nobody_out_and_keeps_thirty_miles_in_the_big_sea(lobby,
         assert sent == [("karibien", [30.0, 30.0])]
         monkeypatch.setattr(srv.areas, "has_room", lambda k, *a: k == "clyde")             # inget annat hav har plats
         assert srv._shut(owner(key), "clyde") is None
+        status = srv.areas.status
+
+        def full():
+            s = status()
+            rows = [r | ({} if r["nyckel"] == "clyde" else {"kaptener": r["platser"]}) for r in s["omraden"]]
+            return s | {"staben": offer(s | {"omraden": rows})}
+        monkeypatch.setattr(srv.areas, "status", full)
         assert _in(st, addr, key, forslag="clyde")["hello"]["area"] == "clyde"
 
 

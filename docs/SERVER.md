@@ -33,7 +33,7 @@ webbläsaren ──wss──▶ Caddy ──▶ lobbyn (server/app.py, 127.0.0.1
 
 I datamappen (`$STATE_DIRECTORY`): `omraden/` (per hav `<nyckel>.json.gz`, `.lage.json` som lobbyn och menyn läser utan att öppna havet, och
 `.fall.json`; `kopior/`, `fel/`, `arkiv/`), `varldslaget.json`, `overfarter.json`, `overgivna.json`, `slut.json`, `hemkallade.json`, `hamnen.json`,
-`sparrar.json`, `salt`, `logg/`, `lobby.lock`, `admin.sock` och `fore-varlden/`.
+`turordning.json` (ett tal per hav, `intradet.Turns`), `sparrar.json`, `salt`, `logg/`, `lobby.lock`, `admin.sock` och `fore-varlden/`.
 
 Förslaget utgick från serverrepot `thohig-server-hetzner` (läst 2026-12-17:
 `README.md`, `docs/gemensam-server.md`, `caddy/`, `trafik/`) och från det som finns här: `sim/net.py`,
@@ -123,9 +123,9 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
 ### Världens områden (M5.1, 2026-12-20)
 
 Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "player": …}` går in i området
-(`server/omrade.py` `WORLD_AREAS`: `karibien`, `clyde`, `nord3`, `norska`). Alla fyra går att gå in i med en ny båt sedan H2.
+(`server/omrade.py` `WORLD_AREAS`: `karibien`, `clyde`, `nord3`, `norska`). Havet i `area` är en önskan: på den riktiga servern väljer alltid staben (UT9, *Staben väljer havet* nedan).
 
-**En båt i världen åt gången** (H2, 2026-12-21). Har nyckeln en båt i ett annat hav, eller på väg till ett, svarar lobbyn
+**En båt i världen åt gången** (H2, 2026-12-21; frågan om att lämna båten ställs sedan UT9 bara med `--valj-hav` och till den som har två båtar från före H2). Har nyckeln en båt i ett annat hav, eller på väg till ett, svarar lobbyn
 `{"error": "ni har redan en båt i …", "har": {"omrade", "bat", "pavag"}}`; klienten frågar spelaren en gång och går in igen
 med `"lamna": ["<området>"]`. Har han båtar i flera hav (från före H2) frågas han om en i taget, och listan växer. Lobbyn håller ett lås per ägare (`_chooses`), frågar varje annat hav (`Areas.boat_of`: läget bredvid
 sparfilen har `owners`, eller processen med `har`; `owners` går aldrig ut i `/k114/omraden`), låter spelaren in i det nya
@@ -143,7 +143,7 @@ minns det (`k114.erbjudet`); utan fältet (en äldre sida, en bot) erbjuds inget
 servern. Startar lobbyn utan den och datamappen har en hamn från förr stängs den en gång (`server/hamnen.py`): båtar som
 lämnat fjorden går till `overfarter.json`, ägarna till dem vid kajen skrivs i `hamnen.json` (0600, bara nyckelns SHA-256) och
 får veta varför i sin nästa hälsning (`epoch_end: "hamnen"`), och filen läggs i arkivet. En klientsida från före H2 som frågar
-efter `kola` får "det finns inget sådant område: hamnen är stängd. Ladda om sidan och välj ett hav i menyn" och försöker
+efter `kola` får "det finns inget sådant område: hamnen är stängd. Ladda om sidan och gå in i världen" och försöker
 inte igen; går den in i ett annat hav fungerar den som förut, utan erbjudanden, men frågan om båten blir ett fel i texten.
 
 **Överfarten** (7.7, `server/overfarter.py`): en båt med utfallet `transferred` packas av områdets process, sparas i dess
@@ -153,7 +153,8 @@ resan är slut (60 s + 5 s per dygn, högst 120). Då skickas `enter` med packni
 båten innan den kvitterar (ramen `k`). Fullt: ramen `w`, nytt försök var 10:e sekund. Numret gör att en överfart som
 skickas två gånger aldrig ger två båtar, och ett känt nummer kvitteras också när båten är borta. Går spelaren in i området
 han lämnat medan båten är på väg gäller resan, utom när båten väntar på en plats i ett fullt område (`full` i filen): då
-frågar lobbyn om han lämnar den, som för en båt i ett annat hav (H2).
+säger meddelandet `lamnas: true`, menyn har raden "Lämna B-59", och med
+`"area": "staben", "lamna": ["<målet>"]` ger staben honom en ny båt i ett annat hav.
 
 **De spelade passen** (V4, `sim/overfart.py` `PASS_AREAS`): Björnöpassagen (`bjorno`) och Färö-Islandspassagen (`giuk`) är områden med
 egen process och egen fil, men inga hav att välja. Därför finns två listor:
@@ -251,15 +252,24 @@ område. Är världen full är alla tolv alltså anslutna, och ingen av dem kan 
 Har tjänsten mindre än 1 GB (`memory.max` i dess cgroup, läst när lobbyn startar) är taket åtta som före 7.10
 (`Areas.max_boats`), och journalen säger det.
 
-**Staben väljer havet** (IN1, `server/intradet.py`, där reglerna och konstanterna står): klienten går in med `"area": "staben"`, `ny`,
+**Staben väljer havet** (IN1 och UT9, `server/intradet.py`, där reglerna och konstanterna står): klienten går in med `"area": "staben"`, `ny`,
 `senast` och `forslag` (havet menyn visade). `Areas.status` har ordningen i `staben` (`ny` och `van`, med skälet), menyn visar den
-första som gäller spelaren, och lobbyn väljer på nytt (`Server._staff_sends`): förslaget om det fortfarande tar emot, annars nästa.
+första som gäller spelaren, och lobbyn väljer på nytt ur samma ordning (`Server._staff_sends`).
+- **Klienten väljer aldrig.** Ber den om ett hav där spelaren inte har sin båt (en äldre sida, en egen websocket) räknas det som `staben`: han kommer in,
+  och `bytt` säger varför det blev ett annat. `forslag` ger bara det beskedet, `senast` läses inte, och `ny` gäller bara en spelare som servern inte känner
+  (varken ett slut i `slut.json` eller en plats bland världens kaptener). Den som har en båt, i ett hav, ett pass eller på väg, kommer alltid till den.
+- **Havet sist** vet servern ur `slut.json` och, för den som avbrutit patrullen, ur minnet (`Server._sent_to`, högst 500, borta vid en omstart). Inget nytt
+  om spelaren skrivs på disk. Då kan menyns förslag, som webbläsaren räknar ut, någon gång bli ett annat hav än serverns: `bytt` säger det.
+- **Turen** mellan lika bra hav (`intradet.Turns`) sparas i `turordning.json`: ett tal per hav.
+- **Proven och verktygen** får välja hav bara när servern startas så: `python -m server --valj-hav` eller `Server(choose_sea=True)`. Med `STATE_DIRECTORY`
+  (tjänsten på servern) startar den inte med flaggan, och inget meddelande från en klient slår på den. Provet efter utläggningen har ingen sådan väg (nedan).
+
 Säger havet självt nej, två om den sista platsen, prövas nästa utan att klienten ser felet (`_refusals`). Skälet till bytet står i
 hälsningens `bytt`, och skälet till havet i en ny båts order (`Room.sent_here`, `staben` i journalen). Den som redan har en båt kommer
 till den. En frånvarande kaptens plats tar staben bara när inget av haven som kan komma i fråga har en ledig, också åt en ny kapten (`TAKES`), och
 havet får veta det (`ledig` i ordern `enter`): hann den lediga platsen gå åt säger det nej i stället för att ta en frånvarandes. Svarar havet inte
 i tid kan spelaren ha fått en båt där: han får ett nej och prövar igen, aldrig en båt i ett annat hav (`NoAnswer`). Är processen död, och ingen båt
-sparad, prövas nästa hav. Inget nytt sparas om spelaren: klienten minns om han haft en båt och var. En spärr från ett hav (omplaceringen) gäller också här.
+sparad, prövas nästa hav. En spärr från ett hav (omplaceringen) gäller också här.
 
 **Övergivna båtar** (7.10, kaptenens beslut 2026-12-21; `Area._abandoned`, `_evict`): vill en kapten in i ett område där alla
 åtta platser hör till någon får han platsen vars kapten varit borta längst, om det är minst 24 timmar i verklig tid
@@ -275,7 +285,7 @@ sparad, prövas nästa hav. Inget nytt sparas om spelaren: klienten minns om han
 - Patrullen slutar som avbruten (utfallet `quit`), inte som en förlust, och händelseloggen får raden `overgiven` med
   `borta_h`.
 - Kaptenen får veta det en gång, nästa gång han går in i något hav: `{"error": "er plats i Karibien har gått till en annan
-  kapten …", "borta": {"omrade", "bat"}}`. Klienten visar det i menyn, och han väljer hav. Området säger till med ramen `t`
+  kapten …", "borta": {"omrade", "bat"}}`. Klienten visar det i menyn, och staben ger honom en ny båt. Området säger till med ramen `t`
   när havet är sparat, och lobbyn minns det i `$STATE_DIRECTORY/overgivna.json` (0600, nyckelns SHA-256, högst 500).
 - Samma besked, med `slut` och `facit`, får den vars båt slutade medan han var borta (SF1, i passen sedan V4; `Area._lost_away`), en gång.
   Också den som var ombord men inte läst klart: klienten kvitterar sista bladet (`{"op": "sedd", "sedd": n, "slut": true}`, `Area.end_seen`), och beskedet i
@@ -290,7 +300,7 @@ sparad, prövas nästa hav. Inget nytt sparas om spelaren: klienten minns om han
   SHA-256, havet, platsen, tiden) i 24 h. I samma hav går den nya båten in minst 30 nm därifrån (`undvik` till området, `entry.AVOID_NM`, i journalen
   som `undvik`). Når havet inte så långt (Clyde, packisen) är det stängt för honom i 2 h: `{"error": …, "stangt": {"omrade", "till"}}`. Är inget
   annat hav öppet med plats åt honom släpps han in ändå, så långt bort som möjligt. Gäller inte en lämnad eller övergiven båt, en överfart eller världens slut.
-- Beskedet prövas när spelaren väljer hav, igen när ordern går till området, och av området självt (ramen `b`): tas platsen
+- Beskedet prövas när spelaren går in, igen när ordern går till området, och av området självt (ramen `b`): tas platsen
   medan han är på väg in får han beskedet och ingen ny båt. Har han en levande båt någonstans är beskedet gammalt, till
   exempel när området inte hann skicka det förrän det öppnades nästa gång. Då stryks det och stoppar honom inte.
 - Det går inte att tränga ut någon som varit borta kortare tid, hur många som än försöker komma in, och A1:s gränser är
@@ -704,8 +714,8 @@ Det byggdes aldrig: planen (`docs/PLAN_VARLDEN_D3.md`, beslut 1) ersatte det med
   `K114_SERVER`, som byggs in av Pages-workflowen (`adress.ts`; `?server=` i adressen går före, och på localhost
   `ws://localhost:8802/k114`). Samma skärm går mot workern för uppdragen (`ensam.ts`, M6.4). Sedan bytet (M8.2) är den
   startsidan; `flerspel/` skickar vidare dit.
-- **Huvudmenyn** har "Gå in i världen" och under "Välj hav själv" en rad per hav (läget ur `/k114/omraden`, 5.6; `meny.ts`). Bara med
-  `?utveckling=1` visas de äldre uppdragen och **FLERSPEL**: "Övningsduellen – nytt rum" (koden visas medan vi väntar på den andra) och "Gå med i ett rum".
+- **Huvudmenyn** har "Gå in i världen", eller "Fortsätt i …" för den som har en båt ute, och världskartan (läget ur `/k114/omraden`, 5.6; `meny.ts`). Bara med
+  `?utveckling=1` visas en rad per hav (servern följer det med `--valj-hav`), de äldre uppdragen och **FLERSPEL**: "Övningsduellen – nytt rum" (koden visas medan vi väntar på den andra) och "Gå med i ett rum".
   I verkstaden finns `main.py --anslut` för den lokala servern.
 - **Om servern ligger nere** säger menyn det, och uppdragen går som vanligt i webbläsaren (BYTET § 4 punkt 6, provat
   i `e2e/start.spec.ts`).
@@ -853,8 +863,9 @@ blir körningen röd och raderna säger vad. Utläggningen är då redan gjord o
 - **De andra spelarna** ska märka så lite som möjligt. Boten går bara in där en plats är ledig (`"ledig"` i `/k114/omraden`),
   så att den aldrig tar en frånvarande kaptens plats (7.10), och aldrig i ett hav som står stilla med en frånvarande kaptens
   båt kvar i det (`"vilar"`: ingen sådan båt finns): havet hade börjat gå, med hans båt under starpom. Menyn läser inget av
-  dem. Boten väljer ett hav där ingen är inne om det finns ett; är någon inne ser han en båt till i havet en stund. Finns
-  inget hav att gå in i blir det en varning, och spelet i världen är då inte provat. Faller provet mitt i avbryter boten
+  dem. Boten är en spelare som andra: staben väljer havet (UT9). Den läser stabens ordning (`staben` i `/k114/omraden`) och går in som ny eller van
+  kapten, där havet som står först duger, helst ett där ingen är inne; är någon inne ser han en båt till i havet en stund. Duger inget av de två blir det
+  en varning, och spelet i världen är då inte provat (förut valde den bland alla fyra, så varningen kan komma något oftare). Faller provet mitt i avbryter boten
   patrullen om den är ansluten; annars ligger båten kvar tills någon behöver platsen.
 - **Varningar, inte fel:** världen är full, A1:s gränser släpper inte in boten (Actions adresser delas), eller servern väntar på
   att rummen ska stängas (`ny` från jobbet `server`): då kan den förra versionen gå, och den provas så långt det går. Saknar den ett nytt hav
