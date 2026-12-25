@@ -350,6 +350,15 @@ describe("granskningen (SK4)", () => {
     }
   });
 
+  it("skriver namnet i kanten också på en 5K-skärm: alla platser på kortet byggdes varje gång, och ritningen kastade", () => {
+    const e = { x: 5100, y: 1300, dx: 10, text: "Styrkan ±2,0 nm", lager: 4, klass: "s-waypoint", vanster: true, inom: 2700, kant: true };
+    expect(placera([e], [], 5120).length).toBe(1);
+    // allt intill är upptaget: den närmaste lediga platsen längre in
+    const [p] = placera([e], [], 5120, [{ x0: 4700, x1: 5120, y0: 900, y1: 1700 }]);
+    expect(p!.x + e.text.length * TECKEN_PX).toBeLessThanOrEqual(5120);
+    expect(p!.fran).toEqual([5100, 1300]);
+  });
+
   it("låter namnen gå före gradtalen, och vika för rutnätets tal", () => {
     const kant = new Kortkant(), ram = new Ram(2.5, 10, 10, 1200, 800), text = (g: SVGElement) => [...g.querySelectorAll("text")];
     const alla = text(kant.rita(ram, o)), t = alla.at(-1)!, x = Number(t.getAttribute("x")), y = Number(t.getAttribute("y"));
