@@ -426,7 +426,7 @@ filen med journalen som servern spelade den; kommandot som hämtar filerna står
 
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`), och
 världen (`varlden`: numret, datumet, läget (`skede`; `lage` säger kris i stället för avtal, för äldre sidor), om slutet är nära och hur den förra slutade; läget är det sanna,
-så menyn säger krig innan en båt på djupet hört det, men aldrig varningen eller orsaken):
+detsamma till alla, för svaret vet inte vem som frågar. Klienten visar kris tills spelarens båt hört om kriget, `utanKriget` i `meny.ts`, UT10; varningen och orsaken står aldrig här):
 per område epoken, om världen börjar om (`borjar_om`: `havet` eller `driftsattning`; ett hav som är slut med kaptener
 inne har `borjar_om_kl`, unix-tiden då det senast börjar om, och menyn visar klockslaget), läget (`lage`: fred, kris, krig, avtal),
 hur den förra epoken slutade (`forra`: epoken, skälet, datumet), hur en ny värld börjar (`nasta`: datumet och läget), havets tid, dygn (`dygn`, `dygn_av`,
@@ -434,7 +434,7 @@ räknade som datumet) och datum (inte för ett stängt hav: det kan byggas om p�
 per hav, på väg och i passen (`batar`, `pa_vag`, `i_pass`), och för "Gå in i världen" stabens ordning (`staben`). Lobbyn öppnar inget område
 för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.json`) när området öppnas och varje gång
 det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten
-minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och säger i menyn om den världen har slutat.
+minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och säger i menyn om den världen har slutat, och världen där båten hört om kriget (`k114.hort`).
 
 ### Medbåtarna (M10.2–M10.3, 2026-12-23)
 

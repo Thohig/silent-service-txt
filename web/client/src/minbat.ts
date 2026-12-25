@@ -62,6 +62,19 @@ export const OMPLACERAD_NYCKEL = "k114.omplacerad";
 /** Detsamma om havet som är stängt en stund efter att spelarens båt slutade där (SF1). */
 export const STANGT_NYCKEL = "k114.stangt";
 
+export const HORT_NYCKEL = "k114.hort";
+
+/** Båten har hört att det är krig i världen `epok` (radion ombord, `world_map.phase`): sedan visar menyn det (UT10). */
+export function sparaHort(f: Forvaring, adress: string | null, epok: number): void {
+  if (adress && hortKriget(f, adress) !== epok) spara(f, HORT_NYCKEL, adress, epok);
+}
+
+/** Världen där spelarens båt senast hörde att det är krig, eller null. */
+export function hortKriget(f: Forvaring, adress: string | null): number | null {
+  const e = adress ? alla(f, HORT_NYCKEL)[adress] : null;
+  return typeof e === "number" ? e : null;
+}
+
 /** Staben har omplacerat spelaren (planens A4): menyn säger det om området tills han får komma tillbaka. */
 export function sparaOmplacerad(f: Forvaring, adress: string | null, o: Omplacerad, nyckel = OMPLACERAD_NYCKEL): void {
   if (adress) spara(f, nyckel, adress, { omrade: o.omrade, till: o.till });

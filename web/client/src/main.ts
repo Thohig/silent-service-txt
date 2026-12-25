@@ -9,7 +9,7 @@ import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
 import { sattHamtare } from "./sjokortsdata";
-import { harErbjudits, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaOmplacerad, STANGT_NYCKEL, stangtText } from "./minbat";
+import { harErbjudits, hortKriget, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaHort, sparaOmplacerad, STANGT_NYCKEL, stangtText } from "./minbat";
 import { Handbok, Inledning, Installningar, LamnaBaten, type Sida } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
@@ -84,6 +84,7 @@ export class Klient {
   /** Det senaste uppdragets frö (inställningarnas hjälp). */
   senastFro: number | null = null;
   /** Menyns rad som öppnade den senaste förbindelsen (efter ett fel markeras den igen). */
+  private kriget: number | null = null;       // världen där kriget redan är antecknat (`minnsKriget`)
   private valdRad: string | null = null;
   /** Båten är på väg till ett annat område (7.7). */
   private pavag = false;
@@ -203,6 +204,7 @@ export class Klient {
         lamna: () => this.lamnaVantande(),
         omplacerad: () => omplacerad(this.m.forvaring, this.m.adress),
         stangt: () => omplacerad(this.m.forvaring, this.m.adress, undefined, STANGT_NYCKEL),
+        hort: () => hortKriget(this.m.forvaring, this.m.adress),
         bat: () => {                    // en båt sparad före V2 har epoken där spelaren senast gick in
           const b = senasteBat(this.m.forvaring, this.m.adress);
           return b && b.epok === undefined ? { ...b, epok: sparadEpok(this.m.forvaring, this.m.adress, b.omrade) } : b;
@@ -398,6 +400,10 @@ export class Klient {
     });
     const a: Anslutning = new Anslutning(this.m.adress!, v.oppning, {
       ...lyss,
+      sandning: (spel, h) => {
+        if (v.oppning.op === "enter") this.minnsKriget(spel);     // genast: fliken kan stängas utan "Till menyn"
+        lyss.sandning(spel, h);
+      },
       omplacerad: (o) => this.omplacerad(o),
       stangt: (o) => { this.stangs(o); this.start(stangtText(o, omradesNamn)); },
       stangs: (o) => this.stangs(o),
@@ -439,6 +445,14 @@ export class Klient {
     if (!h) return;
     sparaBat(this.m.forvaring, this.m.adress, { omrade, bat: h.name, slut: s?.text ?? null, ...(typeof h.epoch === "number" ? { epok: h.epoch } : {}),
       nar: `klockan ${klocka(spel.klocka).slice(0, 5)}` });
+  }
+
+  /** Har båten hört om kriget (radion, `world_map.phase`: det staben sagt) får menyn visa det (UT10). */
+  private minnsKriget(spel: Spel): void {
+    const epok = spel.hello?.epoch;
+    if (spel.vyer.world_map?.phase !== "krig" || typeof epok !== "number" || this.kriget === epok) return;
+    this.kriget = epok;
+    sparaHort(this.m.forvaring, this.m.adress, epok);
   }
 
   /** Sidan syns igen eller nätet är tillbaka: förbindelsen prövas genast (Anslutning.vakna). */

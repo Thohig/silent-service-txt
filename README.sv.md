@@ -56,6 +56,7 @@ telegram från staben och en nyhet på Radio Moskva, och den 27 söker fienden m
 Den 28 är krisen löst och alla kallas hem, om det inte har blivit krig före dess. I ungefär sex världar av tio bryter kriget ut av en händelse
 som ingen kapten styr, vid karantänlinjen, på Atlanten eller över Kuba. Ni får veta det på radion: den som har antennen eller flytkabeln uppe
 genast, den som ligger djupt vid nästa sambandstid. Läget hårdnar i radion några timmar före, men ibland också när det inte blir krig.
+Har du en båt ute säger menyn inget om kriget förrän båten har hört om det och du har varit ombord.
 Kaptenerna kan också skjuta världen in i krig. Det räcker aldrig med ett enda
 skott, men det spelar ingen roll i vilket hav de faller. Den som skjuter i fred utan att vara angripen, eller avfyrar en kärnladdning, kallas
 hem och får vänta på en ny båt. Ett krig pågår i en vecka. När världen är slut börjar en ny, och menyn säger hur den förra slutade.

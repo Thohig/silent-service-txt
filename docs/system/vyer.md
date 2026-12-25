@@ -444,7 +444,7 @@ först och klienten under "I klienten".
   (medietangenter på Mac) och ctrl-tangenter som orderraden (`Input`) redan använder.
 - **Världskartan** (En värld V3, `docs/system/vyer.md`, bara webbklienten): ett blad (`web/client/src/varldskarta.ts`) med två källor som
   aldrig blandas: ombord det staben sagt båten (`sim/world_map.py`, `Knowledge.fleet`, `Game.world_map`), i menyn lobbyns läge
-  (`batar`, `pa_vag` i `/k114/omraden`). Bara namn, hav och väg; aldrig läge, ägare, omplacering eller fienden. Passen har sin plats (`data-pass`).
+  (`batar`, `pa_vag` i `/k114/omraden`; kriget först när spelarens båt hört om det, `utanKriget`). Bara namn, hav och väg; aldrig läge, ägare, omplacering eller fienden. Passen har sin plats (`data-pass`).
 - **Sjökortets omgivning och detaljer** (SK1–SK4, `docs/system/vyer.md`, bara webbklienten): statiska filer (`web/sjokortsfiler.py` ⇒ `sjokort/`) ur Natural Earth,
   `web/kortnamn.json` och sjökortet (kunskapen), aldrig ur den sanna botten eller `World`. Servern och kortfilernas nummer är orörda. Ändras ett områdes kust:
   kör om `web/omgivning.py`. Det fasta på kortet ritas en gång (`fastlager.ts`): lägg inget som rör sig där.

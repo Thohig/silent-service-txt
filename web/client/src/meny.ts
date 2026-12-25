@@ -76,6 +76,7 @@ export interface Varlden {
   omplacerad?: () => Omplacerad | null;                 // staben har omplacerat spelaren (planens A4), tills han får komma igen
   stangt?: () => Omplacerad | null;                     // havet är stängt en stund efter att hans båt slutade där (SF1)
   bat?: () => Senast | null;                            // spelarens senaste båt (minbat.ts)
+  hort?: () => number | null;                           // världen där hans båt hört att det är krig (UT10)
 }
 
 /** Hamnen: verkstad sedan H2 (server/omrade.py HARBOR). */
@@ -125,6 +126,20 @@ export function batINyaVarlden(alla: Omradena | null | undefined, bat: Senast | 
   if (!v || !bat || bat.slut || bat.pavag || typeof bat.epok !== "number" || bat.epok >= v.nummer) return bat;
   if (alla?.omraden.find((x) => x.nyckel === bat.omrade)?.gammal_varld) return bat;
   return { ...bat, slut: VARLDEN_SLUT };
+}
+
+/** Läget som menyn får visa (UT10): har spelaren en båt ute som inte hört om kriget står det kris, som före utbrottet, överallt i menyn.
+ * Servern vet inte vem som frågar, så klienten avgör, på det den har sett ombord (`hort`); vet den inget är kriget okänt. Inget sägs om att
+ * något fattas. Den som inte har någon båt ser läget som det är. */
+export function utanKriget(alla: Omradena | null, bat: Senast | null, hort: number | null): Omradena | null {
+  const v = alla?.varlden, b = batINyaVarlden(alla, bat);
+  if (!alla || !v || !b || b.slut) return alla;
+  if (!b.pavag && typeof b.epok === "number" && b.epok < v.nummer) {      // båten spelar klart förra världen: hur den slutade
+    return v.forra?.skal === "krigsslut" && v.forra.epok === b.epok && hort !== b.epok ? { ...alla, varlden: { ...v, forra: null } } : alla;
+  }
+  if (v.lage !== "krig" || hort === v.nummer) return alla;
+  return { ...alla, varlden: { ...v, lage: "kris", skede: "kris", slut_nara: false },      // slutet räknas från utbrottet
+    omraden: alla.omraden.map((o) => o.lage === "krig" ? { ...o, lage: "kris" as const } : o) };
 }
 
 /** Beskrivningens rader om området: läget och epoken, kaptenerna, spelarens förra värld. `alla` undefined: frågar.
@@ -385,6 +400,7 @@ export class Startmeny {
 
   /** Läget ur servern har kommit: beskrivningen skrivs om om ett område är markerat (fokus står kvar). */
   nyttLage(l: Omradena | null): void {
+    l = utanKriget(l, this.o.varlden?.bat?.() ?? null, this.o.varlden?.hort?.() ?? null);
     const samma = JSON.stringify(l) === JSON.stringify(this.lage);
     this.lage = l;
     this.nere.hidden = l !== null;

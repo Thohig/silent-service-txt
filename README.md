@@ -55,7 +55,7 @@ crisis opens with Kennedy's address, in his own voice if your aerial is up, and 
 headquarters and news on Radio Moscow for each. On the 28th it is resolved and every
 boat is called home, unless war has come first. In about six worlds out of ten it breaks out over an event no captain controls, at the
 quarantine line, in the Atlantic or over Cuba. You hear of it by radio: at once with the aerial or the floating cable up, at the next radio
-schedule if you are deep. The news hardens a few hours before, but sometimes also when no war follows. Captains who open fire can tip the
+schedule if you are deep. The news hardens a few hours before, but sometimes also when no war follows. With a boat out, the menu does not mention the war until your boat has heard of it and you have been aboard. Captains who open fire can tip the
 world into war too, in whichever sea, but never on a single shot.
 
 **Your reports matter.** When several boats have reported from the same area the staff draws a situation picture on everyone's chart, and it
