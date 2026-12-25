@@ -1,0 +1,79 @@
+
+=== haven: 46 spel
+
+## larm låg_fart_kvar: 1 i 1 spel: norska krig stavfel 1
+   1× fart 4 beordrad i 30 min utan jakt eller uppdrag
+   sammanhang (norska krig stavfel 1 20:14:00):
+     20:09:56 nav.course.done: Kapten, kurs 034 påkommen.
+     20:11:29 nav.suggest.area: Kapten, vi är på väg ut ur Norska havet. Vi avbryter plottets ben. Föreslår kurs 198. [ja: kurs 198]
+     20:11:49 order.executing: Verkställer: kurs 198.
+     20:11:53 nav.course.ack: Jest, kurs 198.
+     20:11:56 sonar.lost.many: Kapten, sonar. Har tappat S-1 (217) och S-4 (233).
+     20:13:21 sonar.regained.many: Kapten, sonar. S-1 (214), S-4 (223) och S-3 (219) hörs igen.
+
+## larm råd_vänds: 1 i 1 spel: norska krig stavfel 1
+   1× nav.suggest.area (kurs 201 ⇒ 291), 1 min senare sonar.suggest.astern_lost 'kurs 226'
+   sammanhang (norska krig stavfel 1 21:36:35):
+     21:33:40 sonar.ping.first: Kapten, sonar! Aktiv sonar i bäring 101 från S-1. Någon söker. Svaga pingar, troligen långt bort.
+     21:34:24 order.did_you_mean: Kapten? Menade ni "styrbord 90"? [ja: styrbord 90]
+     21:34:44 order.executing: Verkställer: styrbord 90.
+     21:34:48 nav.course.ack: Jest, kurs 291.
+     21:36:17 nav.course.done: Kapten, kurs 291 påkommen.
+     21:36:35 sonar.suggest.astern_lost: Kapten, sonar. S-3 ligger akterut nu, sista bäringen 136, där skymmer skrovet och skruven. Föreslår kurs 226, så hör vi den igen. [ja: kurs 
+
+## utfall
+   clyde kris borta {'pågår': 1}
+   clyde kris passiv {'pågår': 1}
+   clyde krig sänder {'pågår': 1}
+   karibien krig borta {'pågår': 1}
+   norska fred passiv {'pågår': 1}
+   norska kris sänder {'pågår': 1}
+   karibien kris nej {'pågår': 1}
+   karibien kris stavfel {'pågår': 1}
+   nord3 krig borta {'pågår': 1}
+   nord3 fred ja {'pågår': 1}
+   nord3 fred slump {'pågår': 1}
+   nord3 hem ja  {'patrol_done': 1}
+   bjorno fred passiv {'pågår': 1}
+   bjorno kris sänder {'pågår': 1}
+   giuk kris passiv {'pågår': 1}
+   giuk krig sänder {'pågår': 1}
+   clyde krig ja {'pågår': 1}
+   clyde krig slump {'pågår': 1}
+   clyde hem ja  {'patrol_done': 1}
+   norska kris ja {'pågår': 1}
+   norska kris slump {'pågår': 1}
+   norska hem ja {'patrol_done': 1}
+   karibien krig passiv {'pågår': 1}
+   karibien fred sänder {'pågår': 1}
+   bjorno fred borta {'pågår': 1}
+   nord3 kris nej {'pågår': 1}
+   nord3 kris stavfel {'pågår': 1}
+   bjorno kris ja {'pågår': 1}
+   bjorno kris slump {'pågår': 1}
+   giuk krig ja  {'pågår': 1}
+   giuk krig slump {'pågår': 1}
+   clyde fred nej {'pågår': 1}
+   clyde fred stavfel {'pågår': 1}
+   norska fred borta {'pågår': 1}
+   norska krig nej {'pågår': 1}
+   norska krig stavfel {'pågår': 1}
+   karibien fred ja {'pågår': 1}
+   karibien fred slump {'pågår': 1}
+   karibien hem ja {'patrol_done': 1}
+   giuk kris borta {'pågår': 1}
+   nord3 krig passiv {'pågår': 1}
+   nord3 fred sänder {'pågår': 1}
+   bjorno krig nej {'pågår': 1}
+   bjorno krig stavfel {'pågår': 1}
+   giuk fred nej {'pågår': 1}
+   giuk fred stavfel {'pågår': 1}
+
+## råden som krockar, par för par
+      1 nav.suggest.area > sonar.suggest.astern_lost
+
+## kända fynd (`KNOWN`)
+      1 bombad i smygfart eller stilla utan råd
+      1 samma förslag tätt efter kaptenens nej
+
+2 nya larm på 152 speltimmar: 0,26 per 20 h
