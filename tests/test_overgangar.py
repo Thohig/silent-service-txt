@@ -109,7 +109,7 @@ def test_advice_about_a_task_the_crew_no_longer_has_is_flagged(saved):
     assert "bevakning" in k.order_tasks
     _say(w, "nav.suggest.course", kind="suggest", order=f"kurs mot {name}", made_t=w.play.world.time)
     assert not w.larm
-    k.order_tasks = ("patrull",)
+    k.order_tasks = frozenset({"patrull"})
     _say(w, "nav.suggest.course", kind="suggest", order=f"kurs mot {name}", made_t=w.play.world.time)
     assert _kinds(w) == ["råd_om_slut"]
 
@@ -117,17 +117,25 @@ def test_advice_about_a_task_the_crew_no_longer_has_is_flagged(saved):
 @pytest.mark.slow
 def test_the_staff_and_the_crew_disagree_after_a_broken_task(saved):
     w = _watch(saved)
-    w.agree()
-    assert not w.larm
+    assert not w.agree()
     a = w.play.order
     a.done.append({"n": a.n, "kind": "bevakning", "result": "avbruten"})
     a.task = None                           # staben bröt den, och inget telegram kom
-    w.agree()
-    assert _kinds(w) == ["uppdraget_oense"]
+    assert "bröt" in w.agree()
     w = _watch(saved)
-    w.play.game().knowledge.order_tasks = ("patrull",)
-    w.agree()
-    assert _kinds(w) == ["uppdraget_oense"]
+    w.play.game().knowledge.order_tasks = frozenset({"patrull"})
+    assert "har kvar" in w.agree()
+    w.play.game().knowledge.order_tasks = frozenset({"bevakning"})
+    w.back()
+    w.disagreed = True                      # oense första gången, ense en minut senare: inget larm
+    w.back_t -= ov.AGREE_S + 58
+    w.after(3)
+    assert "uppdraget_oense" not in _kinds(w)
+    w.play.game().knowledge.order_tasks = frozenset({"patrull"})
+    w.disagreed = True
+    w.back_t = w.play.world.time - ov.AGREE_S - 58
+    w.after(3)
+    assert "uppdraget_oense" in _kinds(w)
 
 
 @pytest.mark.slow
@@ -137,6 +145,10 @@ def test_the_wrong_man_in_command_is_flagged(saved):
     assert not w.larm
     w.command(away=True)
     assert _kinds(w) == ["fel_befäl"]
+    w = _watch(saved)
+    _say(w, "xo.handback")                  # kallad i högtalaren direkt: han är där igen
+    w.command(away=True)
+    assert not w.larm
 
 
 @pytest.mark.slow
@@ -197,7 +209,7 @@ def test_a_short_rest_drops_nothing_and_what_is_said_once_waits():
     for x in games[:2]:
         x.tick()
     def put():
-        for typ in ("sonar.lost", "sonar.torpedo", "plot.maybe_ours", "sonar.record.done"):
+        for typ in ("sonar.lost", "nav.depth.ack", "xo.accept", "sonar.torpedo", "plot.maybe_ours", "sonar.record.done"):
             g.queue.submit(Report(g.now + 5, "Besättningen", typ, {}, kind="contact"))
         nav = g.station(NavigationStation)
         nav._suggested.pop("fix", None)
@@ -217,5 +229,5 @@ def test_a_short_rest_drops_nothing_and_what_is_said_once_waits():
     w.time += 3600
     sea.wake(0)
     assert {"sonar.torpedo", "plot.maybe_ours", "sonar.record.done"} <= waiting()
-    assert not {"sonar.lost", "nav.suggest.fix"} & waiting()
+    assert not {"sonar.lost", "nav.suggest.fix", "nav.depth.ack", "xo.accept"} & waiting()
     assert "fix" not in nav._suggested                       # rådet nådde ingen: spärren gäller inte

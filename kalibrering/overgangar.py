@@ -373,6 +373,8 @@ class Watch:
         self.said: list[tuple] = []
         self.keys: set = set()
         self.back_t: int | None = None              # när kaptenen kom tillbaka
+        self.disagreed = False
+        self.called = False                         # kaptenen är tillbaka: starpom har lämnat ifrån sig befälet (också kallad i högtalaren)
         self.crew_done = False                      # besättningen har själv sagt att uppdraget är klart
         self.twice = self._twice()
         self.radio = play.game().station(RadioStation)
@@ -392,6 +394,8 @@ class Watch:
         self.said.append((now, r.type, r.text))
         if r.type in ("radio.task_done", "radio.post_done"):
             self.crew_done = True
+        if r.type == "xo.handback":
+            self.called = True
         made = r.data.get("made_t", r.t_due) if r.kind == "suggest" else r.t_due
         # ett råd får vänta på sin tur (`game.HELD_MAX_S`), en rapport inte
         if not r.type.startswith(ONCE) and now - made > (OLD_S + 180 if r.kind == "suggest" else OLD_S):
@@ -420,7 +424,7 @@ class Watch:
         xo = g.station(FirstOfficer)
         if g.over:
             return
-        if away and not xo.in_command:
+        if away and not xo.in_command and not self.called:
             self.flag("fel_befäl", "kaptenen är borta och starpom har inte befälet")
         if not away and (xo.in_command or xo.captain_at != "central" or seat.who != "kapten" or g.boat not in play.world.boats):
             self.flag("fel_befäl", f"kaptenen är tillbaka: starpom i befäl {xo.in_command}, kaptenen i {xo.captain_at}, platsen {seat.who}")
@@ -428,23 +432,27 @@ class Watch:
     def back(self) -> None:
         self.back_t = self.play.world.time
 
-    def agree(self) -> None:
-        """Är staben och besättningen ense om uppdraget, `AGREE_S` efter återkomsten?"""
+    def agree(self) -> str:
+        """Är staben och besättningen ense om uppdraget? Svaret säger hur de är oense."""
         play, t = self.play, self.task
         a, k = play.order, play.game().knowledge
         word = ORD.get(t["kind"], t["kind"])
         done = next((d for d in reversed(a.done) if d["n"] == t["n"]), None)
         if done is not None and done["result"] == "avbruten" and word in k.order_tasks and a.task is None:
-            self.flag("uppdraget_oense", f"staben bröt uppdrag {t['n']} ({t['kind']}) under vilan, ordern ombord är {', '.join(sorted(k.order_tasks))}")
+            return f"staben bröt uppdrag {t['n']} ({t['kind']}) under vilan, ordern ombord är {', '.join(sorted(k.order_tasks))}"
         if a.task is not None and a.told_t is not None and a.n == t["n"] and word not in k.order_tasks and not self.crew_done and t["open"]:
-            self.flag("uppdraget_oense", f"staben har kvar uppdrag {t['n']} ({t['kind']}), ordern ombord är {', '.join(sorted(k.order_tasks)) or 'ingen'}")
+            return f"staben har kvar uppdrag {t['n']} ({t['kind']}), ordern ombord är {', '.join(sorted(k.order_tasks)) or 'ingen'}"
+        return ""
 
     def after(self, seconds: int) -> None:
         for _ in range(seconds):
             if not self.play.step():
                 return
-            if self.back_t is not None and self.play.world.time - self.back_t == AGREE_S:
-                self.agree()
+            if self.back_t is not None and self.play.world.time - self.back_t in (AGREE_S, AGREE_S + 60):
+                now = self.agree()                  # två gånger: blev uppdraget klart just nu får båda en minut på sig
+                if now and self.disagreed:
+                    self.flag("uppdraget_oense", now)
+                self.disagreed = bool(now)
 
 
 def _away(play: Play, watch: Watch, way: str) -> str:
@@ -452,7 +460,7 @@ def _away(play: Play, watch: Watch, way: str) -> str:
     room, g, seat = play.room, play.game(), play.room.seats[0]
     if way == "hytten":
         g.command("gå hytten")
-        if not play.go(5):
+        if not play.go(15):                         # så att överlämningen hinner sägas om stridslarmet kallar tillbaka honom direkt
             return "förlorad"
         watch.command(away=True)
         if not play.go(CABIN_S):

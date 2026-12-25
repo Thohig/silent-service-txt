@@ -80,7 +80,7 @@ def test_a_real_danger_goes_first_and_the_mission_is_taken_up_again():
     assert "Vi lämnar fraktfartyget så länge, de har fått eko på oss." in said.text
     assert g.boat.state.ordered_depth == 120 and xo.left is not None
     so._echo_t = so._echo_last = -10**9
-    g.followed = ()                                     # tio minuter senare
+    g.followed = g.lately = ()                          # tio minuter senare
     asked = dict(g.station(OfficerStation)._suggested)
     _run(games, sea, 90)
     back = next(r for r in seen if r.type == "xo.resume")

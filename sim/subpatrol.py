@@ -70,6 +70,7 @@ HOLD_CONTACT_NM = 1.5           # pingarna når B-36 på djupet så här långt 
 HOLD_CONTACT_P = 0.5
 HOLD_FIX_SIGMA_NM = 1.0         # radarfixet på snorkeln (jagaren går dit)
 HELD_NEWS_S = 10 * 60           # staben får veta det när jagaren hållit B-36 så länge (inte en som släpps genast)
+HELD_AGAIN_S = 6 * 3600        # i världen: hålls samma båt nere igen inom så lång tid säger staben inget nytt
 
 
 @dataclass
@@ -168,6 +169,8 @@ class PatrolSSN(SubmarineAI):
 
 class SubFleet:
     """Ubåtarna i området efter kalendern (se modulens text)."""
+
+    _held_told: dict[str, int] = {}             # när staben senast berättat att båten hålls nere (klassvärde: äldre sparfiler)
 
     def __init__(self) -> None:
         self.n = 0
@@ -286,7 +289,9 @@ class SubFleet:
                 dd.state = "prosecute"
             if not h.told and now - h.t0 >= HELD_NEWS_S:
                 h.told = True
-                self.news.append(HeldNews(b.vessel.id, *h.at, h.t0, b.name))
+                if world.epoch is None or now - self._held_told.get(b.vessel.id, -10**9) >= HELD_AGAIN_S:
+                    self._held_told = {**self._held_told, b.vessel.id: now}
+                    self.news.append(HeldNews(b.vessel.id, *h.at, h.t0, b.name))
                 world.mission["b36_held"] = world.mission.get("b36_held", 0) + 1
         held = {id(h.b36) for h in self.holds}
         busy = {id(h.dd) for h in self.holds}

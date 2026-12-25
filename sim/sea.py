@@ -43,7 +43,7 @@ RETURN_LIFTED_M = 30.0      # en båt som lättat från botten: minst så djupt 
 RETURN_ICE_M = 10.0         # … och så långt under isen
 STALE_S = 60                # ett råd eller ett av orden nedan som legat i kön så länge genom en vila sägs inte (`_drop_stale`)
 STALE_WORDS = ("sonar.bearing", "sonar.new_contact", "sonar.classified", "sonar.lost", "sonar.regained", "sonar.ping", "plot.solution",
-               "plot.improved", "plot.no_", "plot.few_bearings", "off.esm")
+               "plot.improved", "plot.no_", "plot.few_bearings", "off.esm", "xo.accept", "order.executing")
 
 
 class Sea:
@@ -213,7 +213,7 @@ class Sea:
 
     @staticmethod
     def _drop_stale(game: Game) -> None:
-        """Det besättningen skulle ha sagt när båten gick till vila: bäringar, lösningar och råd är timmar gamla och sägs inte. Det som sägs
+        """Det besättningen skulle ha sagt när båten gick till vila: bäringar, lösningar, kvitton och råd är timmar gamla och sägs inte. Det som sägs
         en gång (telegrammen, bandet är klart, "det kan vara en av våra") väntar kvar. Ett råd som släpps nådde aldrig kaptenen."""
         advice: list[Report] = []
 
@@ -222,7 +222,7 @@ class Sea:
                 return False
             if r.kind == "suggest":
                 advice.append(r)
-            return r.kind == "suggest" or r.type.startswith(STALE_WORDS)
+            return r.kind == "suggest" or r.type.startswith(STALE_WORDS) or r.type.endswith(".ack")
         game.queue.drop(stale)
         for r in advice:
             game._put_back(r)

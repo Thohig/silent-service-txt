@@ -277,7 +277,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         wp = self.game.knowledge.waypoints.get(name)
         if wp is None:
             return
-        if self.fix_first() or self.ice_fix_first():        # kursrådet trängde undan fixen, och båten låg kvar uppe utan den
+        if self.fix_first() or self.ice_fix_first() or self.in_world and "fix" in self.tasks:
+            # kursrådet trängde undan fixen, och båten låg kvar uppe utan den
             self._task_name = name
             self.later("_task_course_again", TASK_AGAIN_S)
             return
@@ -656,7 +657,9 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 limit = self.own.max_speed()
                 if v > limit:
                     self.say("nav.limit", {"what": "speed", "limit": limit})
-                    return
+                    if not self.in_world or self.game.captains_own() or limit < 1:
+                        return
+                    v = float(int(limit))       # besättningens eget råd med en skadad maskin: så fort vi kan, inte samma råd och nej igen
                 if v > 0:
                     self._lift()                # först när farten går: en nekad order lättar inte
                 s.max_speed = limit             # turbinen kan just ha kopplats in på samma rad

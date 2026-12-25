@@ -587,6 +587,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     30 när vi drivits ned. Rapporten om ett fartyg (`about`, `radio.suggest.task_report`) väntar 3 min efter jakt, radar och flyg och inte alls på
     pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. Har vi drivits ned härifrån de
     senaste tre timmarna (`Game.driven_lately`) väntar spaningens titt och rapport som det nödvändiga. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
+  - *(g) Två minuter isär* (`advice.apart`, `APART_S`, `Game.lately`, bara i världen): ett råd på nivå 3–5 som vänder ett råd givet för mindre än två minuter
+    sedan väntar, också när det rådet är obesvarat eller hör till ett annat steg i planen. En fara, en frist och nästa steg (`follows`) väntar inte.
+    Plottets ben: samma kurs kommer inte tillbaka för nästa kontakt sedan kaptenen låtit bli den (`_leg_worn`, 30 min), och högst tre gånger i timmen.
+    Pingar någon inom tre sjömil medan vi ligger över skiktet föreslår sonar det igen (`_near_pinger_watch`); flytkabeln får vänta, ett ärende vid masterna inte.
   - *(f) Uppdragets pågående steg* (`Step`, `stations/steps.py`, 2026-12-24): vakthavande säger vilket steg i ordern som pågår och vad det
     behöver: masterna (`up`: fraktfartyget inom 5 nm, fotot, fyrarna, rapporten som går att sända), kursen dit (`way`, högst 60° ifrån,
     `WAY_OFF_DEG`) och farten (`speed`, 5 kn), läget navigatören håller (`stay`: väntläget, råken) eller posten (`afloat`: inte till botten).

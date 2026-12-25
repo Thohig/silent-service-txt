@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..advice import MASTS_M, goes_up
+from ..advice import MASTS_M, goes_up, mark
 from ..orders import Order
 from ..reports import Report
 from .navigation import NavigationStation, SetDepth, SettleOnBottom
@@ -33,7 +33,9 @@ NO_REPORT = ("area", "move", "task", "signal")      # sändningarna som inte är
 class ReportAscentMixin:
     """Del av `FirstOfficer`. Klassens värden gäller också båtar ur äldre sparfiler."""
     _send_asked_t: int | None = None    # sedan när frågan om sändningen står obesvarad med båten uppe
-    _send_asked: tuple[str, ...] = ()   # rapporterna den tiden gäller: rådets typ, eller sambandstiden som väntar lägesrapporten
+    _send_asked: tuple[str, ...] = ()   # rapporterna den tiden gäller: rådets typ och fartyget, eller sambandstiden som väntar lägesrapporten
+    _send_first_t: int | None = None    # när den första av de frågorna ställdes: ett nytt fartyg förlänger tiden, men inte utan gräns
+    _send_marks: tuple[tuple[str, str], ...] = ()       # rådet (typen och fartyget) → rapporten i `_send_asked`: vilken kaptenen svarar om
     _send_no: tuple[str, ...] = ()      # rapporterna kaptenen sagt nej till sedan båten kom upp: påminnelsen är ingen ny fråga
     _deep_m: float | None = None        # det senast beordrade djupet under masterna, sedan han tog befälet
     _task_up_t: int | None = None       # när uppgiften senast behövde masterna för annat än rapporten
@@ -111,17 +113,26 @@ class ReportAscentMixin:
     def _note_send_question(self, report: Report) -> bool:
         """Frågan om sändningen gick till kaptenen, också medan han har befälet: från den första räknas tiden, inte från påminnelserna.
         Gäller frågan en rapport han inte hört om sedan vi kom upp börjar tiden om (en gång per rapport). Då är svaret sant, och telefonen
-        ringer om den fast samma ordertext nyss ringt: annars gick tiden ut på en fråga som kaptenen aldrig fått."""
+        ringer om den fast samma ordertext nyss ringt: annars gick tiden ut på en fråga som kaptenen aldrig fått. Byter samma slags rapport
+        fartyg förlängs tiden också, men båten går ned senast dubbla tiden efter den första frågan."""
         if self.own.state.ordered_depth > MASTS_M or not self._sends(report.data["order"]):
             return False
         window = self._report_window()
-        what = report.type if window is None else f"window:{window}"
+        about = mark(report.type, report.data)
+        what = about if window is None else f"window:{window}"
+        self._send_marks = (*((m, w) for m, w in self._send_marks if m != about), (about, what))
         if what in self._send_no:
             return False
-        asked = () if self._send_asked_t is None else self._send_asked
+        if self._send_asked_t is None:
+            asked, self._send_first_t = (), self.now
+        else:
+            asked = self._send_asked
         if what in asked:
             return False
-        self._send_asked_t, self._send_asked = self.now, (*asked, what)
+        t = self.now
+        if window is None and self._send_first_t is not None and any(a.partition(":")[0] == report.type for a in asked):
+            t = min(t, self._send_first_t + UNANSWERED_S)       # ännu ett fartyg
+        self._send_asked_t, self._send_asked = t, (*asked, what)
         return True
 
     def _report_window(self) -> int | None:
@@ -151,7 +162,9 @@ class ReportAscentMixin:
         s = self.game.active_suggestion() if self.game.active_question() is None else None
         if s is not None and self._sends(s[0]):
             if self._send_asked_t is not None:
-                self._send_no = (*self._send_no, *self._send_asked[-1:])
+                advice = self.game.suggestion_advice        # nejet gäller rapporten i det rådet, inte den senast tillagda
+                what = dict(self._send_marks).get(advice["mark"]) if advice is not None else None
+                self._send_no = (*self._send_no, *((what,) if what is not None else self._send_asked[-1:]))
             self._send_asked_t = None
 
     def _unanswered_watch(self) -> None:

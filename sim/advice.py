@@ -25,7 +25,9 @@ Reglerna (`Game.advice_wait` prövar dem när förslaget görs, när det leverer
     (`about`) väntar inte på pingar, och kortast efter jakt, radar och flyg;
 (f) uppdragets pågående steg (`Step`, `stations/steps.py`) skyddar djupet, kursen och farten det behöver mot råden på nivå
     4–5, så länge det pågår och inte bara i tio minuter. Nivå 1–2 går före. Försiktighet utan fara är ingen fara då
-    (`Station.precaution`).
+    (`Station.precaution`);
+(g) i världen: två råd åt var sitt håll kommer inte tätt inpå varandra. Det senare väntar `APART_S`, vad kaptenen än svarar
+    på det första och också när båda är steg i samma plan, om inget viktigt hänt (`Game.lately`, `apart`).
 
 Ett nej minns besättningen också (`Game.declined`, `DECLINED_S`): samma råd med samma order på nivå 3–5 väntar.
 
@@ -40,6 +42,7 @@ from typing import Any, Iterable
 
 DECLINED_S = 1800           # ett nej: samma råd med samma order på nivå 3–5 kommer inte igen inom så här lång tid
 HOLD_S = 600                # så länge står ett följt råd fast
+APART_S = 120               # … och så länge väntar ett råd åt ett annat håll än det besättningen nyss gett (g)
 DRIVEN_S = 3600             # nedjagade från masterna, eller jagade: så länge ska området ha varit tyst innan vi föreslår vägen upp
 DRIVEN_MAX_S = 10800        # … dubbelt så länge för varje gång till, högst så här länge
 DRIVEN_NEEDED_S = 1800      # det nödvändiga (rapporten ordern kräver), och båten som flyttat sig
@@ -162,7 +165,7 @@ class Followed:
 
 @dataclass(frozen=True)
 class Wait:
-    """Varför ett råd väntar: `rule` "danger" (a), "steady" eller "driven" (c), "step" (f), `why` faran, det följda rådets typ eller steget,
+    """Varför ett råd väntar: `rule` "danger" (a), "steady" eller "driven" (c), "step" (f), "apart" (g), `why` faran, det följda rådets typ eller steget,
     `until` när det senast släpper (None: när faran är över)."""
     rule: str
     why: str
@@ -285,6 +288,19 @@ def steady(level: Level, orders: Iterable[Any], followed: Iterable[Followed], co
         if deadline is not None and f.t + HOLD_S > deadline - DEADLINE_LEFT_S:
             continue
         return Wait("steady", f.mark.split(":")[0], f.t + HOLD_S)
+    return None
+
+
+def apart(level: Level, orders: Iterable[Any], lately: Iterable[Followed], concerns: Iterable[Concern], now: int,
+          follows: str | tuple[str, ...] = "", deadline: int | None = None, mark: str = "") -> Wait | None:
+    """Regel (g). lately: råden som nyss gavs, besvarade eller inte; `mark`: rådets eget, som inte väntar på sig självt."""
+    if not Level.MISSION <= level <= Level.ROUTINE or follows in (ANY, ASKED) or deadline is not None:
+        return None
+    concerns, kind = list(concerns), mark.split(":")[0]
+    recent = [f for f in lately if now - f.t < APART_S and f.mark.split(":")[0] != kind]
+    for f in recent:
+        if (new := settings(orders).get(f.axis)) is not None and differs(f.axis, f.new, new) and reason(f, level, concerns) is None:
+            return Wait("apart", f.mark.split(":")[0], f.t + APART_S)
     return None
 
 
