@@ -30,6 +30,7 @@ STEP_DEG = 15               # kurserna han väljer bland
 NUDGE_DEG = 10              # en ny kurs undan: inte för mindre än så
 TURN_DEG = 30               # tillbaka mot målet: först när det är värt en gir …
 TURN_S = 300                # … och inte oftare än så
+GAIN_NM = 0.5               # innanför avståndet: hans egen kurs byts inom den tiden bara om en annan håller oss så mycket längre bort
 
 
 class KeepOffMixin:
@@ -100,7 +101,8 @@ class KeepOffMixin:
             return False                    # kursen vi har och vägen in går fria: uppdragets egna råd styr
         if self._on_a_leg(ships):
             return True                     # lyssningen eller benet löper klart, också för uppdragets kurs
-        if now_ok and self._kept_off is not None and self.now - self._kept_off[0] < TURN_S:
+        fresh = self.now - self._off_turn_t < TURN_S        # han girade nyss själv
+        if now_ok and fresh:
             return shut
         speed = None if now_ok else self._away_speed()
         course = self._free_course(want, speed or kn, ships)
@@ -110,6 +112,8 @@ class KeepOffMixin:
         if turn > FLIP_DEG and self.now - self._off_turn_t < FLIP_S and \
                 self._nearest_ahead(st.ordered_course, kn, ships, FLIP_MIN) >= KEEP_NM - SLACK_NM:
             return shut                     # inte fram och tillbaka för varje ny lösning i plottet
+        if fresh and self._nearest_ahead(course, speed or kn, ships) - self._nearest_ahead(st.ordered_course, speed or kn, ships) < GAIN_NM:
+            turn = 0.0                      # ingen tydlig vinst: varje ny lösning i plottet bytte annars kursen
         parts = [f"kurs {fmt_course(course)}"] if turn > (TURN_DEG if now_ok else NUDGE_DEG) else []
         if speed is not None:
             parts.append(f"fart {speed}")

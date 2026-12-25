@@ -12,6 +12,15 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   minuter, som det redan gjorde när navigatören varnat för land och grund.
 - **Var:** `sim/stations/navigation/bottom.py` (`turn_asked_t`). Funnet av provköraren (Norska havet, krig, `stavfel`, frö 1).
 
+<!-- 2026-12-25-kontrollen-i-delar.md -->
+## 2026-12-25 – Kalibreringskontrollen på sex jobb i stället för ett
+
+- **I spel:** ingenting. Kontrollen före en utläggning tog en timme i Actions, och testsviten bredvid 20 minuter, så utläggningen väntade på den.
+- **Var:** `kalibrering/kontroll.py` (`parts` delar spelen efter väntad längd ur baslinjen, `merge` slår ihop dem), `matning_ci.py kontroll [delar=6]`
+  och `matning.yml` (samma jobb som de andra mätningarna, eget jobb borta). Saknas ett spel, eller finns ett två gånger, ger `ihop` inget omdöme
+  (felkod 2). Söndagarnas `kalibrering.yml` är som förut, ett jobb.
+- **Provat:** samma siffror i tre delar som i en körning (`tests/test_kontroll_delar.py` och tre korta scenarier).
+
 <!-- 2026-12-25-moteskursen.md -->
 ## 2026-12-25 – Navigatören räknar möteskursen
 
@@ -53,6 +62,25 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   botten, lutningen i instrumentbandet och namnen i sjökortets kant.
 - **Var:** `first_mission.py`, `svaret.py`, `ice.py`, `plot.py`, `epok.py` (`Epoch.speech_t`), `radio/president.py`, `navigation/phrases.py`,
   `lagesbilden.py`, `stil.css`. Varje rättelse har ett prov som föll på den gamla koden, i samma delars testfiler och `e2e/oversikt.spec.ts`.
+
+<!-- 2026-12-25-starpom-ringer-forst.md -->
+## 2026-12-25 – Starpom ringer innan han går upp för en rapport
+
+- **Ring först:** är en rapport det enda skälet att gå upp till periskopdjup ringer starpom kaptenen före uppgången, och båten stannar på djupet tills
+  kaptenen sagt ja. Förut gick han upp på eget beslut och frågade där om sändningen, som bara kaptenen får besluta om. Säger kaptenen nej eller svarar han
+  inte händer ingenting, och samma fråga kommer högst var tionde minut. Är kaptenen utloggad stannar båten nere, och det står i lägesrapporten när han
+  är tillbaka. Bilden, titten och fixen är som förut, och sambandstiderna när de kräver masterna; räcker flytkabeln på 40 m ringer han.
+  Kaptenens ja eller nej gäller i en timme, fast förslaget annars går ut efter fem minuter.
+- **Ned igen:** har frågan om sändningen stått obesvarad i tio minuter med båten uppe går starpom ned igen och säger det. Upp för samma rapport går han
+  bara när kaptenen sagt ja. Han stannar uppe om något annat kräver det, eller om kaptenen själv beordrat djupet per telefon,
+  och när fraktfartyget eller ankarplatsen är nära tar han bilden först. Loggar kaptenen ut med frågan obesvarad räknas de tio minuterna från dess.
+  Varje rapport får egna tio minuter: öppnar en sambandstid medan en äldre fråga står obesvarad ligger båten kvar för lägesrapporten, och säger kaptenen
+  ja till vägen upp ringer telefonen alltid om själva sändningen där uppe.
+- **Avståndet till eskorten:** är kaptenen utloggad i ett anfall går starpom inte rakt in mot konvojen. Han håller cirka 5 sjömil till eskorten, så långt plottet
+  och stabens läge räcker, annars så nära vägen till målet det går, och säger nej till att gå till skjutläget. Uppdraget ger han inte upp. Lägesrapporten
+  säger det när kaptenen är tillbaka. Lyssningen akterut och plottets mätben får löpa klart, och han vänder inte fram och tillbaka: sin egen gir ändrar han inom fem minuter bara om det ger minst en halv sjömil. I hytten är det som förut.
+- **Var:** `sim/stations/report_ascent.py` (ny) och `FirstOfficer.on_suggestion` i `starpom.py`, `masts_for_task` i
+  `steps.py`, `sim/stations/keep_off.py` (ny). **Tester:** `tests/test_starpom_rapport.py`, `tests/test_starpom_avstand.py`.
 
 <!-- 2026-12-24-avbrotten.md -->
 ## 2026-12-24 – Avbrotten där något hänt under tiden: resan mellan haven, och världen som börjat om

@@ -117,8 +117,8 @@ def _asked(out=False):
     return sea, games, g, seen, radio, xo
 
 
-def _ask(radio):
-    return radio.suggest("task_report", "radio.suggest.task_report", {"now": True, "designation": "S-9", "seconds": 20, "risk": "liten"},
+def _ask(radio, key="task_report"):
+    return radio.suggest(key, "radio.suggest.task_report", {"now": True, "designation": "S-9", "seconds": 20, "risk": "liten"},
                          order="sänd rapport", cooldown=180, level=Level.MISSION)
 
 
@@ -336,3 +336,102 @@ def test_he_stays_a_while_after_the_task_needed_the_masts(monkeypatch):
     assert g.boat.state.ordered_depth == 17
     _run(games, sea, 240)
     assert g.boat.state.ordered_depth == 60
+
+
+# --- omgranskningen: samma ordertext, en annan fråga ----------------------------------------------------------------------------
+def _rings(seen):
+    return sum(r.type == "xo.ring" for r in seen)
+
+
+def test_after_a_yes_to_go_up_the_phone_rings_about_the_sending():
+    """Frågan uppe ringde, ingen svarade, och båten gick ned. Kaptenens ja tog den upp igen, men samma ordertext ringde inte om inom tio
+    minuter: han gick ned och sade att ingen hade svarat, fast kaptenen aldrig fått frågan."""
+    sea, games, g, seen, radio, xo = _asked()
+    _run(games, sea, UNANSWERED_S + 10)
+    xo._asked["suggestion:sänd rapport"] = g.now    # det ringde om samma ordertext också strax innan han gick ned
+    assert g.boat.state.ordered_depth == 60
+    for _ in range(20):                         # när läget tillåter det frågar radion om vägen upp
+        if _up(radio, cooldown=0):
+            break
+        _run(games, sea, 10)
+    _run(games, sea, 30)
+    g.command("svara")
+    g.command("ja")
+    _run(games, sea, 150)
+    assert g.boat.state.depth < 19 and g.now - xo._asked["suggestion:sänd rapport"] < REPEAT_S
+    n, t = _rings(seen), g.now
+    assert _ask(radio, "again")
+    _run(games, sea, 30)
+    assert _rings(seen) == n + 1 and xo._send_asked_t >= t and xo._decision() is not None
+
+
+def test_a_reminder_of_the_same_report_does_not_ring():
+    sea, games, g, seen, radio, xo = _asked()
+    t, n = xo._send_asked_t, _rings(seen)
+    _run(games, sea, 320)
+    assert _ask(radio, "again")
+    _run(games, sea, 30)
+    assert _rings(seen) == n and xo._send_asked_t == t
+
+
+def _opens(radio, t):
+    """En sambandstid öppnar vid t, och staben väntar lägesrapporten."""
+    radio.windows, radio.report_windows, radio._report_due = [t], {t}, lambda i: True
+
+
+@pytest.mark.parametrize("out", (False, True))
+def test_a_schedule_that_opens_gets_its_own_ten_minutes(out):
+    """Frågan om en annan rapport var nio minuter gammal när sambandstiden öppnade: båten gick ned en minut senare, med lägesrapporten nyss frågad."""
+    sea, games, g, seen, radio, xo = _asked(out)
+    t = g.now + UNANSWERED_S - 60
+    _opens(radio, t)
+    _run(games, sea, UNANSWERED_S + 20)
+    asked = xo._send_asked_t
+    assert g.boat.state.ordered_depth == 17 and t <= asked < t + 60      # radion har frågat om lägesrapporten
+    _run(games, sea, asked + UNANSWERED_S - 10 - g.now)
+    assert g.boat.state.ordered_depth == 17
+    _run(games, sea, 30)
+    assert g.boat.state.ordered_depth == 60     # obesvarad också den: ned, fast tiden ännu är öppen
+
+
+def test_a_no_in_an_open_schedule_is_not_asked_again_and_not_called_unanswered():
+    """Radion påminner var tredje minut i en öppen sambandstid. Efter kaptenens nej räknades varje påminnelse som en ny fråga: telefonen ringde
+    fem till sju gånger, och den som inte svarade igen fick höra att ingen svarat."""
+    sea, games, g, seen, radio, xo = _asked()
+    _opens(radio, g.now + 60)
+    _run(games, sea, 100)
+    assert xo._send_asked_t is not None and xo._send_asked[-1].startswith("window:")
+    g.command("svara")
+    g.command("nej")
+    _run(games, sea, 5)
+    rings, wake = [], xo._wake
+    xo._wake = lambda level, reason, fresh=False: (rings.append((reason["kind"], fresh)), wake(level, reason, fresh=fresh))
+    for _ in range(12):                         # radions påminnelser, arton minuter
+        _ask(radio, f"again{g.now}")
+        _run(games, sea, 90)
+        assert xo._send_asked_t is None
+    assert ("suggestion", True) not in rings    # telefonen får ringa om annat (telegram), och om samma fråga högst var tionde minut
+    assert not any(r.type == "xo.unanswered" for r in seen) and g.boat.state.ordered_depth == 17
+    g.command("djup 60")                        # nere är nejet förbrukat: nästa gång är det en ny fråga
+    _run(games, sea, 5)
+    assert xo._send_no == ()
+
+
+def test_he_waits_for_the_radio_to_ask_about_the_schedule():
+    sea, games, g, seen, radio, xo = _asked()
+    t = g.now + UNANSWERED_S - 60
+    _opens(radio, t)
+    radio._report_advice = lambda i, w0: None
+    _run(games, sea, UNANSWERED_S + 300)
+    assert g.boat.state.ordered_depth == 17
+    _run(games, sea, 300)                       # men inte hela tiden ut
+    assert g.boat.state.ordered_depth == 60
+
+
+def test_two_reports_by_turns_do_not_keep_the_boat_up():
+    sea, games, g, seen, radio, xo = _asked()
+    for n in range(16):
+        radio.suggest(f"turn{n}", ("radio.suggest.lights", "radio.suggest.task_report")[n % 2],
+                      {"now": True, "designation": "S-9", "n": 2, "seconds": 20, "risk": "liten"}, order="sänd rapport", cooldown=0, level=Level.MISSION)
+        _run(games, sea, 90)
+    assert any(r.type == "xo.unanswered" for r in seen)

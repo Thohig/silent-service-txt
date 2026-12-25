@@ -33,6 +33,8 @@ NO_REPORT = ("area", "move", "task", "signal")      # sändningarna som inte är
 class ReportAscentMixin:
     """Del av `FirstOfficer`. Klassens värden gäller också båtar ur äldre sparfiler."""
     _send_asked_t: int | None = None    # sedan när frågan om sändningen står obesvarad med båten uppe
+    _send_asked: tuple[str, ...] = ()   # rapporterna den tiden gäller: rådets typ, eller sambandstiden som väntar lägesrapporten
+    _send_no: tuple[str, ...] = ()      # rapporterna kaptenen sagt nej till sedan båten kom upp: påminnelsen är ingen ny fråga
     _deep_m: float | None = None        # det senast beordrade djupet under masterna, sedan han tog befälet
     _task_up_t: int | None = None       # när uppgiften senast behövde masterna för annat än rapporten
     _report_ask: tuple[str, str, str, dict[str, Any] | None, int] | None = None     # frågan han väntar svar på: order, text, vem, rådet, när
@@ -106,26 +108,50 @@ class ReportAscentMixin:
         self._send_asked_t, self._deep_m, self._captains_depth = self.now if waits else None, None, False
         self._task_up_t = self._report_ask = self._told_t = None
 
-    def _note_send_question(self, order: str) -> None:
-        """Frågan om sändningen gick till kaptenen, också medan han har befälet: från den första räknas tiden, inte från påminnelserna."""
-        if self._send_asked_t is None and self.own.state.ordered_depth <= MASTS_M and self._sends(order):
-            self._send_asked_t = self.now
+    def _note_send_question(self, report: Report) -> bool:
+        """Frågan om sändningen gick till kaptenen, också medan han har befälet: från den första räknas tiden, inte från påminnelserna.
+        Gäller frågan en rapport han inte hört om sedan vi kom upp börjar tiden om (en gång per rapport). Då är svaret sant, och telefonen
+        ringer om den fast samma ordertext nyss ringt: annars gick tiden ut på en fråga som kaptenen aldrig fått."""
+        if self.own.state.ordered_depth > MASTS_M or not self._sends(report.data["order"]):
+            return False
+        window = self._report_window()
+        what = report.type if window is None else f"window:{window}"
+        if what in self._send_no:
+            return False
+        asked = () if self._send_asked_t is None else self._send_asked
+        if what in asked:
+            return False
+        self._send_asked_t, self._send_asked = self.now, (*asked, what)
+        return True
+
+    def _report_window(self) -> int | None:
+        """Sambandstiden som är öppen och väntar vår lägesrapport (när den började)."""
+        radio = self._radio()
+        return next((w0 for i, w0 in enumerate(radio.windows) if w0 <= self.now < w0 + radio.window_len and radio._report_due(i)), None)
+
+    def _window_asks(self) -> bool:
+        """En sambandstid har öppnat och väntar lägesrapporten, men radion har inte frågat om den än: en äldre fråga tar oss inte ned."""
+        window = self._report_window()
+        return window is not None and self.now - window < UNANSWERED_S and f"window:{window}" not in self._send_asked
 
     def _note_answer(self, order: Order, by: str) -> None:
         """Kaptenens svar på frågan, och vems djupet är."""
         if isinstance(order, SendReport):
             self._send_asked_t = self._report_ask = None
+            self._send_no = ()                  # nästa rapport är en ny fråga
         elif isinstance(order, (SetDepth, SettleOnBottom, Hover)):
             self._captains_depth = by == "captain" and not self.game.accepting
             if self._captains_depth:
                 self._report_ask = None         # kaptenen har själv sagt vilket djup vi ska ha
             if not isinstance(order, SetDepth) or order.depth > MASTS_M:
-                self._send_asked_t = None       # på väg ned: uppe väntar ingen fråga längre
+                self._send_asked_t, self._send_no = None, ()        # på väg ned: uppe väntar ingen fråga längre
 
     def _note_no(self) -> None:
         """Kaptenen säger nej: gäller det sändningen är frågan besvarad."""
         s = self.game.active_suggestion() if self.game.active_question() is None else None
         if s is not None and self._sends(s[0]):
+            if self._send_asked_t is not None:
+                self._send_no = (*self._send_no, *self._send_asked[-1:])
             self._send_asked_t = None
 
     def _unanswered_watch(self) -> None:
@@ -136,7 +162,7 @@ class ReportAscentMixin:
         if self._officer().masts_for_task():
             self._task_up_t = self.now
         if deep > MASTS_M:
-            self._deep_m, self._send_asked_t = deep, None
+            self._deep_m, self._send_asked_t, self._send_no = deep, None, ()
             return
         if self._send_asked_t is None or self.now - self._send_asked_t < UNANSWERED_S or self._captains_depth or self._stays_up():
             return
@@ -157,7 +183,7 @@ class ReportAscentMixin:
         """Har båten ett annat skäl att vara uppe än rapporten? En fara har egna råd ned."""
         own, sys, radio, nav, scope = self.own, self.own.sys, self._radio(), self.game.station(NavigationStation), self.game.station(PeriscopeWatch)
         return self._in_danger() or own.surfaced or own.bridge_open or sys.on_bottom or bool(sys.settle) or sys.ventilating or \
-            radio.tx_done_t is not None or radio.awaits_reply() or radio.window_pending() is not None or \
+            radio.tx_done_t is not None or radio.awaits_reply() or radio.window_pending() is not None or self._window_asks() or \
             radio._listen_until is not None or radio._intercept_until is not None or \
             nav.vak is not None or nav.fix_first() or "fix" in nav.tasks or nav.goal == "attack" or \
             scope.mode in ("sweep", "look") or scope.mode == "hold" and not self.logged_out or \

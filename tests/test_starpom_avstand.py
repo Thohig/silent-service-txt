@@ -144,3 +144,24 @@ def test_he_does_not_turn_to_and_fro():
     _escort(g, (ex, ey - 6.0))                  # för nära: då girar han
     xo._keep_off()
     assert abs(angle_diff(g.boat.state.ordered_course, 180.0)) > 30
+
+
+def test_inside_the_distance_he_does_not_change_his_own_course_for_nothing():
+    """065, 020, 065 med en halv minut emellan: varje ny lösning i plottet flyttade den bästa kursen några grader."""
+    sea, games, g, seen, xo = _attack()
+    ex, ey = g.own_position_estimate()
+    _escort(g, (ex, ey + 3.0))
+    assert xo._keep_off()
+    first = g.boat.state.ordered_course
+    assert abs(angle_diff(first, 180.0)) <= 15
+    _escort(g, (ex + 1.5, ey + 2.6))            # bäringen flyttade sig 30 grader: några tiondelars sjömil
+    xo._keep_off()
+    assert g.boat.state.ordered_course == first
+    _escort(g, (ex, ey - 3.0))                  # men rakt mot en jagare går han inte
+    xo._keep_off()
+    assert abs(angle_diff(g.boat.state.ordered_course, first)) > 90
+    held = g.boat.state.ordered_course
+    xo._off_turn_t -= 330                       # och efter fem minuter väljer han fritt
+    _escort(g, (ex + 1.5, ey + 2.6))
+    xo._keep_off()
+    assert g.boat.state.ordered_course != held
