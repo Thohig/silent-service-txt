@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import io
 import os
+import re
+import shutil
+import signal
 import subprocess
 import sys
 import tarfile
+import time
 from pathlib import Path
 
 import pytest
@@ -18,7 +22,7 @@ import packa  # noqa: E402
 
 
 def test_the_scripts_are_valid_sh():
-    for name in ("installera.sh", "k114-deploy", "k114-byt", "k114-admin"):
+    for name in ("installera.sh", "k114-deploy", "k114-byt", "k114-gemensamt", "k114-backa", "k114-admin"):
         subprocess.run(["sh", "-n", str(DEPLOY / name)], check=True)
 
 
@@ -130,10 +134,10 @@ def _byt(tmp_path, d, health: str | None, comes_up: bool):
     sysctl = tmp_path / "systemctl"
     up = f"echo '{{\"rum\": 0, \"spelare\": 0, \"alla_rum\": 0}}' > {halsa}" if comes_up else f"rm -f {halsa}"
     # den nya versionen kommer upp eller inte; den förra kommer alltid upp
-    sysctl.write_text(f"#!/bin/sh\ncase \"$(readlink {d}/aktuell)\" in */{NY}) {up} ;; "
+    sysctl.write_text(f"#!/bin/sh\n[ $1 = restart ] || {{ [ $1 = stop ] && rm -f {halsa}; exit 0; }}\ncase \"$(readlink {d}/aktuell)\" in */{NY}) {up} ;; "
                       f"*) echo '{{\"alla_rum\": 0}}' > {halsa} ;; esac\n")
     sysctl.chmod(0o755)
-    e = dict(os.environ, K114_DIR=str(d), K114_HALSA=f"file://{halsa}", K114_SYSTEMCTL=str(sysctl))
+    e = dict(os.environ, K114_DIR=str(d), K114_DATA=str(tmp_path / "data"), K114_HALSA=f"file://{halsa}", K114_SYSTEMCTL=str(sysctl))
     return subprocess.run(["sh", str(DEPLOY / "k114-byt")], env=e, capture_output=True, text=True)
 
 
@@ -236,13 +240,14 @@ def chain(tmp_path, env):
     trasiga.write_text("")
     sysctl = tmp_path / "systemctl"
     sysctl.write_text(f"""#!/bin/sh
+[ $1 = restart ] || {{ [ $1 = stop ] && rm -f {halsa}; exit 0; }}
 v=$(basename "$(readlink {d}/aktuell)")
 if [ -n "$v" ] && ! grep -qx "$v" {trasiga}; then echo '{{"rum": 0, "spelare": 0, "alla_rum": 0}}' > {halsa}
 else rm -f {halsa}; fi
 """)
     sysctl.chmod(0o755)
     byt = f"sh {DEPLOY / 'k114-byt'}"
-    e = dict(e, K114_BYT=byt, K114_HALSA=f"file://{halsa}", K114_SYSTEMCTL=str(sysctl))
+    e = dict(e, K114_BYT=byt, K114_DATA=str(tmp_path / "data"), K114_HALSA=f"file://{halsa}", K114_SYSTEMCTL=str(sysctl))
     return e, d, trasiga, halsa
 
 
@@ -275,4 +280,518 @@ def test_deploy_and_byt_together(tmp_path, chain):
     # den som går och den förra finns; rensningen (före bytet) har sparat högst en till, och ingen .ny är kvar
     assert {_points(d, "aktuell"), _points(d, "forra")} <= kept and len(kept) <= 3
     assert not any(k.endswith(".ny") for k in kept)
-    assert {p.name for p in d.iterdir()} <= {"utlagg", "aktuell", "forra", "lage", "misslyckad", "lage.tmp"}
+    assert {p.name for p in d.iterdir()} <= {"utlagg", "aktuell", "forra", "lage", "misslyckad", "las"}
+
+
+# ---------------------------------------------------------------------- kopian av världen och backningen (ST4)
+WORLD = {"omraden/barents.json.gz": "gammalt hav", "omraden/barents.lage.json": "{}", "overfarter.json": "båtar på väg",
+         "varldslaget.json": "dag 3", "hemkallade.json": "[]"}
+STAYS = {"logg/lobby.jsonl": "logg", "salt": "salt", "sparrar.json": "spärrar", "lobby.lock": "",
+         "omraden/kopior/barents-20261224-120000-000.json.gz": "kopia", "omraden/arkiv/x.json.gz": "arkiv",
+         "omraden/fel/f.json.gz": "fel", "fore-varlden/omraden/a.json.gz": "före"}
+
+
+def _write(root: Path, files: dict[str, str]) -> None:
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
+
+
+def _world(root: Path) -> dict[str, str]:
+    return {str(p.relative_to(root)): p.read_text() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+class Server:
+    """Servern efter versions: en datamapp, en systemctl som skriver vad den gjort och en tjänst som går eller inte."""
+
+    def __init__(self, tmp: Path, d: Path):
+        self.tmp, self.d, self.data = tmp, d, tmp / "data"
+        self.health, self.calls, self.broken = tmp / "halsa.json", tmp / "anrop", tmp / "trasiga"
+        self.bin = tmp / "egna"
+        self.bin.mkdir()
+        self.broken.write_text("")
+        self.calls.write_text("")
+        _write(self.data, WORLD | STAYS)
+        self.up()
+        ctl = tmp / "systemctl"
+        ctl.write_text(f"""#!/bin/sh
+echo "$1" >> {self.calls}
+case "$1" in
+  stop) [ ! -e {tmp}/stoppar-inte ] || exit 1; rm -f {self.health} ;;
+  restart) [ ! -e {d}/flyttar ] || exit 0                                       # ConditionPathExists i k114.service
+    v=$(basename "$(readlink {d}/aktuell)")
+    if [ -e {tmp}/skriver ] && [ "$v" = {NY} ]; then echo "nytt format" > {self.data}/varldslaget.json; fi
+    if grep -qx "$v" {self.broken}; then rm -f {self.health}; else echo '{{"alla_rum": 0}}' > {self.health}; fi ;;
+esac
+""")
+        ctl.chmod(0o755)
+        self.env = dict(os.environ, K114_DIR=str(d), K114_DATA=str(self.data), K114_HALSA=f"file://{self.health}",
+                        K114_SYSTEMCTL=str(ctl), COPYFILE_DISABLE="1", PATH=f"{self.bin}{os.pathsep}{os.environ['PATH']}")
+
+    def up(self) -> None:
+        self.health.write_text('{"alla_rum": 0}')
+
+    def fake(self, name: str, body: str) -> None:
+        """Ett eget `name` före det riktiga ($RIKTIG) i PATH."""
+        (self.bin / name).write_text(f"#!/bin/sh\nRIKTIG={shutil.which(name)}\n{body}\n")
+        (self.bin / name).chmod(0o755)
+
+    def run(self, script: str, *args: str):
+        return subprocess.run(["sh", str(DEPLOY / script), *args], env=self.env, capture_output=True, text=True)
+
+    def copies(self) -> list[str]:
+        return sorted(p.name for p in (self.d / "kopior").iterdir()) if (self.d / "kopior").exists() else []
+
+    def assert_old_runs(self, why: str, files: dict[str, str] | None = None) -> None:
+        assert why in (self.d / "lage").read_text()
+        assert self.health.exists() and _points(self.d, "aktuell") == OLD
+        assert not (self.d / "byter").exists() and not any(c.startswith(".") for c in self.copies())
+        assert _world(self.data) == (files if files is not None else WORLD | STAYS)
+
+
+@pytest.fixture
+def server(tmp_path, versions):
+    return Server(tmp_path, versions)
+
+
+def _members(path: Path) -> dict[str, str]:
+    with tarfile.open(path) as t:
+        return {m.name.removeprefix("./"): t.extractfile(m).read().decode() for m in t.getmembers()}
+
+
+def test_the_switch_copies_the_world_while_the_service_is_stopped(server):
+    server.fake("tar", f'echo "tar" >> {server.calls}\nexec "$RIKTIG" "$@"')
+    os.symlink("/etc/passwd", server.data / "omraden" / "lank.json")               # tjänstens mapp: länkar följs inte
+    r = server.run("k114-byt")
+    assert r.returncode == 0, r.stderr
+    (name,) = server.copies()
+    assert re.fullmatch(rf"\d{{8}}-\d{{6}}-{OLD}\.tar", name) and f"utlagd: {NY} (kopia av världen: {name})" in r.stdout
+    assert server.calls.read_text().split() == ["stop", "tar", "tar", "reset-failed", "restart"]
+    assert _members(server.d / "kopior" / name) == WORLD                          # inte loggen, saltet eller äldre text
+    assert (server.d / "kopior").stat().st_mode & 0o777 == 0o700
+    assert (server.d / "kopior" / name).stat().st_mode & 0o777 == 0o600
+    assert not (server.d / "byter").exists() and not (server.d / "misslyckad").exists()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("tar,why", [
+    ("echo halv > {d}/kopior/.ny.tar; exit 2", "packningen misslyckades (full disk?)"),
+    ('case "$*" in *-cf*) "$RIKTIG" "$@"; head -c 700 {d}/kopior/.ny.tar > {d}/x; mv {d}/x {d}/kopior/.ny.tar ;; '
+     '*) exec "$RIKTIG" "$@" ;; esac', "läsa tillbaka"),
+    ("exec sleep 60", "tog mer än 45 s"),
+])
+def test_a_copy_that_fails_leaves_the_old_version_running(server, tar, why, tmp_path):
+    """Full disk, en halv kopia och en packning som hänger: tjänsten går, skälet i läget, den gamla kopian orörd."""
+    old = server.d / "kopior" / f"20261224-120000-{OLD}.tar"
+    _write(server.d, {f"kopior/{old.name}": "hel"})
+    server.fake("tar", tar.replace("{d}", str(server.d)))
+    if "sleep" in tar:                                                            # gränsen 45 s är för lång för ett prov
+        server.fake("timeout", 'case "$*" in *" 45 tar "*) shift 4; set -- 1 "$@" ;; esac; exec "$RIKTIG" "$@"')
+    r = server.run("k114-byt")
+    assert r.returncode == 1 and why in r.stdout and f"{OLD} är tillbaka" in r.stdout
+    server.assert_old_runs(f"fel: {NY} byttes inte, kopian av världen")
+    assert server.copies() == [old.name] and old.read_text() == "hel"
+    server.calls.write_text("")
+    assert server.run("k114-byt").stdout == "" and server.calls.read_text() == ""  # tjänsten stoppas inte varje minut
+    (server.bin / "tar").unlink()
+    (server.d / "utlagg" / "nasta").write_text(NY + " 2\n")                       # nästa utläggning prövar igen
+    assert f"utlagd: {NY}" in server.run("k114-byt").stdout
+
+
+@pytest.mark.slow
+def test_nothing_is_stopped_when_the_way_back_cannot_be_written(server):
+    server.d.chmod(0o555)
+    try:
+        r = server.run("k114-byt")
+        if os.geteuid() == 0:
+            pytest.skip("root skriver ändå")
+        assert r.returncode != 0 and "stop" not in server.calls.read_text() and server.health.exists()
+    finally:
+        server.d.chmod(0o755)
+
+
+@pytest.mark.slow
+def test_a_service_that_cannot_be_stopped_is_not_switched(server, tmp_path):
+    (tmp_path / "stoppar-inte").write_text("")
+    assert "gick inte att stoppa" in server.run("k114-byt").stdout
+    server.assert_old_runs("byttes inte")
+    assert server.copies() == []
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGKILL])
+def test_a_switch_that_is_killed_ends_with_a_running_service(server, sig, tmp_path):
+    """SIGTERM är systemds tidsgräns: skriptet startar den förra själv. Efter SIGKILL (eller strömavbrott) gör nästa minut det."""
+    server.fake("tar", f"touch {tmp_path}/packar; exec sleep 30")
+    p = subprocess.Popen(["sh", str(DEPLOY / "k114-byt")], env=server.env, start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(200):
+        if (tmp_path / "packar").exists():
+            break
+        time.sleep(0.05)
+    os.killpg(p.pid, sig)
+    p.wait(20)
+    if sig == signal.SIGKILL:
+        assert not server.health.exists()
+        assert server.run("k114-byt").returncode == 1
+    server.assert_old_runs("avbröts mitt i bytet")
+
+
+@pytest.mark.slow
+def test_a_killed_switch_does_not_touch_a_service_that_runs(server):
+    """Efter en omstart av datorn kan den nya versionen redan gå, med kaptener inne: den får vara."""
+    v = server.d / "utlagg" / "versioner"
+    _write(server.d, {"byter": f"{NY} 1\n{v / OLD}\n\n", "misslyckad": f"{NY} 1\n"})
+    os.symlink(v / NY, server.tmp / "l")
+    os.replace(server.tmp / "l", server.d / "aktuell")
+    assert f"utlagd: {NY}" in server.run("k114-byt").stdout
+    assert server.calls.read_text() == "" and not (server.d / "byter").exists() and _points(server.d, "aktuell") == NY
+
+
+@pytest.mark.slow
+def test_an_old_version_that_does_not_come_back_is_said(server):
+    server.broken.write_text(f"{NY}\n{OLD}\n")
+    assert f"{OLD} är tillbaka men svarar inte" in server.run("k114-byt").stdout
+    assert len(server.copies()) == 1                                              # den nya kan ha skrivit: kopian står kvar
+
+
+@pytest.mark.slow
+def test_three_copies_one_per_version_and_none_older_than_the_players_text_may_be(server):
+    ids = [c * 12 for c in "1234"]
+    names = [f"2026122{n}-120000-{v}.tar" for n, v in enumerate([ids[0], ids[1], ids[2], ids[2]])]
+    _write(server.d, {f"kopior/{n}": "x" for n in names} | {f"kopior/20261225-000000-{ids[3]}.tar": "x"})
+    old = server.d / "kopior" / f"20261225-000000-{ids[3]}.tar"
+    for days, there in ((14.5, True), (15.5, False)):
+        os.utime(old, (time.time() - days * 86400,) * 2)
+        if sys.platform == "darwin" and there:                                     # find rundar uppåt där: ett dygn tidigare
+            continue
+        (server.d / "misslyckad").write_text(NY + " 1\n")                         # inget byte: gallringen går ändå varje minut
+        server.run("k114-byt")
+        assert old.exists() is there
+    (server.d / "misslyckad").unlink()
+    server.run("k114-byt")
+    left = server.copies()
+    assert left[:2] == [names[1], names[3]] and len(left) == 3 and left[2].endswith(f"{OLD}.tar")
+
+
+def _play_on(server) -> dict[str, str]:
+    """Bytet gjort, och den nya versionen har skrivit i världen."""
+    assert server.run("k114-byt").returncode == 0
+    new = {"omraden/barents.json.gz": "nytt format", "overfarter.json": "tomt", "omraden/kara.json.gz": "nytt hav",
+           "logg/lobby.jsonl": "logg och mer", "sparrar.json": "en ny spärr",
+           "omraden/kopior/barents-20261225-120000-000.json.gz": "ny kopia"}
+    _write(server.data, new)
+    later = time.time() + 5
+    for f in ("barents", "kara"):
+        os.utime(server.data / "omraden" / f"{f}.json.gz", (later, later))
+    return _world(server.data)
+
+
+@pytest.mark.slow
+def test_backa_shows_what_is_lost_and_does_nothing_without_ja(server):
+    now = _play_on(server)
+    server.calls.write_text("")
+    r = server.run("k114-backa")
+    assert r.returncode == 2 and "Inget är gjort" in r.stdout and "--ja" in r.stdout
+    assert f"Går nu:      {NY}" in r.stdout and f"Backar till: {OLD}, med världen från 20" in r.stdout
+    assert "Försvinner" in r.stdout and "sparats sedan dess: barents kara" in r.stdout
+    assert server.calls.read_text() == "" and _world(server.data) == now and _points(server.d, "aktuell") == NY
+    assert server.run("k114-backa", "ja").returncode == 1 and server.run("k114-backa", "--ja", "x").returncode == 1
+
+
+def test_backa_puts_the_version_and_its_world_back(server):
+    now = _play_on(server)
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 0, r.stdout + r.stderr
+    kept = {k: v for k, v in now.items() if k.startswith(("logg/", "omraden/kopior/")) or k == "sparrar.json"}
+    assert _world(server.data) == WORLD | STAYS | kept                            # havet som tillkom är borta, loggen står kvar
+    assert _points(server.d, "aktuell") == OLD and server.health.exists() and f"backad: {OLD}" in r.stdout
+    assert not (server.d / "backar").exists() and not (server.d / "backning").exists()
+    mine = next(c for c in server.copies() if NY in c)                            # det som gick finns som en egen kopia
+    assert _members(server.d / "kopior" / mine)["omraden/barents.json.gz"] == "nytt format"
+    assert server.run("k114-byt").stdout == "" and _points(server.d, "aktuell") == OLD     # timern byter inte fram igen
+    assert "ingen förra version" in server.run("k114-backa", "--ja").stderr
+    (server.d / "utlagg" / "nasta").write_text(NY + " 2\n")
+    assert f"utlagd: {NY}" in server.run("k114-byt").stdout
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name,body,why", [
+    ("tar", 'case "$*" in *-xpf*) "$RIKTIG" "$@"; exit 2 ;; esac; exec "$RIKTIG" "$@"', "packa upp"),
+    ("tar", 'case "$*" in *-cf*) exit 2 ;; esac; exec "$RIKTIG" "$@"', "kunde inte packas"),
+    ("rm", 'case "$*" in *data/*overfarter*) [ -e {d}/en ] || { touch {d}/en; exit 1; } ;; esac; exec "$RIKTIG" "$@"', "flytta"),
+    ("mv", 'case "$*" in *backning/ny/*varldslaget*) [ -e {d}/en ] || { touch {d}/en; exit 1; } ;; esac; exec "$RIKTIG" "$@"', "flytta"),
+    ("mv", 'case "$*" in *aktuell.ny*) [ -e {d}/en ] || { touch {d}/en; exit 1; } ;; esac; exec "$RIKTIG" "$@"', None),
+])
+def test_a_rollback_that_fails_puts_everything_back(server, name, body, why):
+    now = _play_on(server)
+    server.fake(name, body.replace("{d}", str(server.tmp)))
+    r = server.run("k114-backa", "--ja")
+    if why is None:                                                               # flaggan för det andra systemet tog vid
+        assert r.returncode == (0 if sys.platform == "darwin" else 1)
+        if r.returncode == 0:
+            return
+        why = "byta"
+    assert r.returncode == 1 and why in r.stdout and f"{NY} går som förut" in r.stdout, r.stdout + r.stderr
+    assert _world(server.data) == now and _points(server.d, "aktuell") == NY and server.health.exists()
+    assert not (server.d / "backar").exists() and not (server.d / "backning").exists()
+    assert not (server.d / "misslyckad").exists() and len([c for c in server.copies() if OLD in c]) == 1
+
+
+@pytest.mark.slow
+def test_a_rollback_to_a_version_that_does_not_start_puts_everything_back(server):
+    now = _play_on(server)
+    server.broken.write_text(OLD + "\n")
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 1 and f"{OLD} svarade inte; {NY} går som förut" in r.stdout
+    assert _world(server.data) == now and _points(server.d, "aktuell") == NY and not (server.d / "backning").exists()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("cmd,at", [("rm", "*data/*overfarter*"), ("mv", "*backning/ny/*overfarter*")])
+def test_a_rollback_that_is_killed_is_put_back_by_the_timer(server, cmd, at):
+    now = _play_on(server)
+    server.fake(cmd, f'"$RIKTIG" "$@" || exit; case "$*" in {at}) kill -9 0 ;; esac')
+    p = subprocess.Popen(["sh", str(DEPLOY / "k114-backa"), "--ja"], env=server.env, start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    assert p.wait(30) == -signal.SIGKILL and not server.health.exists() and _world(server.data) != now
+    assert (server.d / "flyttar").exists()                                        # datorn startar om: systemd startar inte tjänsten
+    (server.bin / cmd).unlink()
+    assert "avbröts" in server.run("k114-backa", "--ja").stderr                   # inte en gång till ovanpå
+    assert "backningen avbröts" in server.run("k114-byt").stdout
+    assert _world(server.data) == now and _points(server.d, "aktuell") == NY and server.health.exists()
+    assert not any((server.d / f).exists() for f in ("backar", "backning", "flyttar"))
+
+
+@pytest.mark.slow
+def test_the_rollback_follows_nothing_planted_in_the_services_folder(server, tmp_path):
+    """Datamappen är tjänstens och kan ha fått vad som helst; skripten går som root, utanför tjänstens lås."""
+    now = _play_on(server)
+    etc = tmp_path / "etc"
+    _write(etc, {"passwd": "root", "ssh/key": "nyckel"})
+    before = _world(etc)
+    os.symlink(etc, server.data / ".backa-efter")                                 # en länk med ett namn som skripten använt
+    os.symlink(etc, server.data / "omraden" / "u")                                # en undermapp som är en länk
+    _write(server.data, {".backa-ny/overfarter.json": "URGAMMAL", "omraden/a\n--checkpoint-action=exec=x": "flagga"})
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert _world(etc) == before and _points(server.d, "aktuell") == OLD
+    assert (server.data / "overfarter.json").read_text() == WORLD["overfarter.json"]
+    mine = next(c for c in server.copies() if NY in c)
+    assert set(_members(server.d / "kopior" / mine)) == {k for k in now if k.count("/") == k.startswith("omraden/") and k not in STAYS}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", ["overfarter.json", "omraden/barents.json.gz"])
+def test_a_link_where_a_file_goes_is_removed_and_not_followed(server, name, tmp_path):
+    """mv till en länk till en mapp hade lagt filen i mappen den pekar på. Länken hindrar inte heller backningen."""
+    _play_on(server)
+    _write(tmp_path / "etc", {"passwd": "root"})
+    (server.data / name).unlink()
+    os.symlink(tmp_path / "etc", server.data / name)
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert _world(tmp_path / "etc") == {"passwd": "root"}
+    assert not (server.data / name).is_symlink() and (server.data / name).read_text() == WORLD[name]
+
+
+def test_a_linked_folder_of_seas_is_neither_switched_nor_rolled_back(server, tmp_path):
+    os.rename(server.data / "omraden", tmp_path / "annan")
+    os.symlink(tmp_path / "annan", server.data / "omraden")
+    r = server.run("k114-byt")
+    assert r.returncode == 1 and "inte som den ska" in r.stdout and _points(server.d, "aktuell") == OLD and server.health.exists()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("before", [True, False])
+def test_a_rollback_killed_at_the_end_stays_done(server, before):
+    """Den förra versionen svarar och går: nästa minut städar bara, och startar inte den nya på den gamla världen."""
+    _play_on(server)
+    mark = server.d / "backar"
+    die = "kill -9 0" if before else '"$RIKTIG" "$@"; kill -9 0'                  # just före eller efter att backar tas bort
+    server.fake("rm", f'case "$*" in *{mark}) {die} ;; esac; exec "$RIKTIG" "$@"')
+    p = subprocess.Popen(["sh", str(DEPLOY / "k114-backa"), "--ja"], env=server.env, start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    assert p.wait(30) == -signal.SIGKILL and mark.exists() is before
+    (server.bin / "rm").unlink()
+    server.calls.write_text("")
+    r = server.run("k114-byt")
+    assert r.returncode == 0 and f"backad: {OLD}" in (server.d / "lage").read_text() and server.calls.read_text() == ""
+    assert _points(server.d, "aktuell") == OLD and _world(server.data)["omraden/barents.json.gz"] == "gammalt hav"
+    assert not mark.exists() and not (server.d / "backning").exists()
+
+
+@pytest.mark.slow
+def test_a_world_that_cannot_be_put_back_keeps_the_service_down_until_it_can(server):
+    now = _play_on(server)
+    server.fake("mv", 'case "$*" in *backning/ny/*) exit 1 ;; esac; exec "$RIKTIG" "$@"')
+    server.calls.write_text("")
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 1 and "är inte tillbaka: filerna gick inte att flytta" in r.stdout and "som förut" not in r.stdout
+    assert server.run("k114-byt").returncode == 1
+    assert "restart" not in server.calls.read_text() and not server.health.exists()
+    assert (server.d / "flyttar").exists()
+    (server.bin / "mv").unlink()
+    assert f"{NY} går som förut" in server.run("k114-byt").stdout
+    assert _world(server.data) == now and server.health.exists() and not (server.d / "backar").exists()
+
+
+@pytest.mark.slow
+def test_a_new_version_that_did_not_answer_leaves_nothing_in_the_world(server):
+    """Den nya hann skriva i världen innan den föll: den förra får sin egen värld, och nästa bytes kopia är lika ren."""
+    server.broken.write_text(NY + "\n")
+    (server.tmp / "skriver").write_text("")
+    r = server.run("k114-byt")
+    assert r.returncode == 1 and f"{NY} svarade inte; {OLD} är tillbaka, med världen från före bytet" in r.stdout
+    server.assert_old_runs("svarade inte")
+    server.broken.write_text("")
+    (server.d / "utlagg" / "nasta").write_text(NY + " 2\n")
+    assert server.run("k114-byt").returncode == 0 and "nytt format" in (server.data / "varldslaget.json").read_text()
+    assert server.run("k114-backa", "--ja").returncode == 0 and _world(server.data) == WORLD | STAYS
+
+
+@pytest.mark.slow
+def test_a_failed_switch_whose_world_cannot_be_put_back_tries_again(server):
+    server.broken.write_text(NY + "\n")
+    (server.tmp / "skriver").write_text("")
+    server.fake("mv", 'case "$*" in *backning/ny/*) exit 1 ;; esac; exec "$RIKTIG" "$@"')
+    r = server.run("k114-byt")
+    assert r.returncode == 1 and "världen från före bytet är inte tillbaka" in r.stdout
+    assert not server.health.exists() and (server.d / "flyttar").exists() and (server.d / "byter").exists()
+    (server.bin / "mv").unlink()
+    server.run("k114-byt")
+    server.assert_old_runs(f"{OLD} är tillbaka, med världen från före bytet")
+    assert not (server.d / "flyttar").exists()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", ["backar", "byter"])
+@pytest.mark.parametrize("text", ["", "abc"])
+def test_an_unreadable_note_after_a_power_cut_leaves_the_service_alone(server, name, text):
+    (server.d / name).write_text(text)
+    (server.d / "misslyckad").write_text(NY + " 1\n")
+    assert "tjänsten rörs inte" in server.run("k114-byt").stdout
+    assert server.calls.read_text() == "" and server.health.exists() and _points(server.d, "aktuell") == OLD
+    assert not (server.d / name).exists() and server.run("k114-byt").stdout == ""
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("moved", [True, False])
+def test_a_rollback_cut_by_a_reboot_keeps_what_was_played_since(server, moved):
+    """Datorn startade om, och systemd startade tjänsten på en hel värld: den rörs inte, vilken version det än är."""
+    _play_on(server)
+    v = server.d / "utlagg" / "versioner"
+    (copy,) = server.copies()
+    _write(server.d, {"backar": f"{v / NY}\n\n{copy if moved else ''}\n", "misslyckad": f"{NY} 1\n"})
+    if moved:
+        os.symlink(v / OLD, server.tmp / "l")
+        os.replace(server.tmp / "l", server.d / "aktuell")
+    _write(server.data, {"overfarter.json": "spelat efter omstarten"})
+    now = _world(server.data)
+    server.calls.write_text("")
+    out = server.run("k114-byt").stdout
+    assert (f"backad: {OLD}" if moved else f"{NY} går som förut") in out
+    assert server.calls.read_text() == "" and _world(server.data) == now and not (server.d / "backar").exists()
+
+
+@pytest.mark.slow
+def test_no_file_is_moved_while_the_service_cannot_be_stopped(server, tmp_path):
+    """Ett avbrutet ångrande med tjänsten hängd: inget flyttas, backar står kvar, och nästa minut försöker igen."""
+    now = _play_on(server)
+    server.fake("mv", '"$RIKTIG" "$@" || exit; case "$*" in *backning/ny/*overfarter*) kill -9 0 ;; esac')
+    subprocess.Popen(["sh", str(DEPLOY / "k114-backa"), "--ja"], env=server.env, start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait(30)
+    (server.bin / "mv").unlink()
+    (tmp_path / "stoppar-inte").write_text("")
+    half = _world(server.data)
+    r = server.run("k114-byt")
+    assert r.returncode == 1 and "tjänsten gick inte att stoppa" in r.stdout and _world(server.data) == half
+    assert (server.d / "backar").exists()
+    (tmp_path / "stoppar-inte").unlink()
+    server.run("k114-byt")
+    assert _world(server.data) == now and server.health.exists() and _points(server.d, "aktuell") == NY
+
+
+@pytest.mark.slow
+def test_a_rollback_with_nothing_to_save_is_refused(server):
+    """Utan en kopia av det som gick finns inget att ångra till."""
+    _play_on(server)
+    for name in [n for n in _world(server.data) if n not in STAYS and "/kopior/" not in n]:
+        (server.data / name).unlink()
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 1 and "ingen värld att spara" in r.stdout and _points(server.d, "aktuell") == NY
+
+
+@pytest.mark.slow
+def test_a_huge_world_or_a_nearly_full_disk_is_not_packed(server):
+    with open(server.data / "omraden" / "jatte.json", "wb") as f:                  # gles: tar hade skrivit ut hela
+        f.truncate(600_000_000)
+    assert "mer än 500000" in server.run("k114-byt").stdout and server.copies() == [] and server.health.exists()
+    (server.data / "omraden" / "jatte.json").unlink()
+    server.fake("df", "echo rubrik; echo 'disk 100 99 1 99% /'")
+    (server.d / "utlagg" / "nasta").write_text(NY + " 2\n")
+    assert "för lite ledigt" in server.run("k114-byt").stdout
+    server.assert_old_runs("för lite ledigt")
+
+
+@pytest.mark.slow
+def test_backa_prints_no_names_and_no_lines_the_service_or_deploy_chose(server):
+    _play_on(server)
+    _write(server.data, {"omraden/x\x1b[2K\x07.json.gz": "x"})
+    later = time.time() + 5
+    for p in (server.data / "omraden").glob("*.gz"):
+        os.utime(p, (later, later))
+    (server.d / "utlagg" / "nasta").write_text("root:hemligt:1\n")
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 0 and "sedan dess: barents kara" in r.stdout and "\x1b" not in r.stdout and "\x07" not in r.stdout
+    assert "hemligt" not in r.stdout + (server.d / "lage").read_text()
+    assert not (server.d / "misslyckad").exists()
+
+
+@pytest.mark.slow
+def test_a_switch_killed_between_the_pointers_still_rolls_back_one_step(server):
+    v = server.d / "utlagg" / "versioner"
+    older = "9" * 12
+    os.symlink(v / older, server.d / "forra")
+    _write(server.d, {"byter": f"{NY} 1\n{v / OLD}\n{v / older}\n", "misslyckad": f"{NY} 1\n"})
+    os.symlink(v / NY, server.tmp / "l")
+    os.replace(server.tmp / "l", server.d / "aktuell")
+    assert f"utlagd: {NY}" in server.run("k114-byt").stdout and _points(server.d, "forra") == OLD
+
+
+@pytest.mark.slow
+def test_the_rollback_says_which_newer_version_it_stops(server):
+    _play_on(server)
+    assert "Väntar också" not in server.run("k114-backa").stdout
+    (server.d / "utlagg" / "nasta").write_text("9" * 12 + " 5\n")
+    assert f"Väntar också: {'9' * 12}" in server.run("k114-backa").stdout
+    server.run("k114-backa", "--ja")
+    assert f"{'9' * 12} väntade också" in (server.d / "lage").read_text()
+
+
+@pytest.mark.slow
+def test_backa_refuses_without_a_copy_of_that_version(server):
+    _play_on(server)
+    for c in (server.d / "kopior").iterdir():
+        c.unlink()
+    server.calls.write_text("")
+    r = server.run("k114-backa", "--ja")
+    assert r.returncode == 1 and "ingen kopia av världen" in r.stderr and server.calls.read_text() == ""
+
+
+def test_the_copies_follow_the_rule_for_the_players_text():
+    """docs/SERVER.md § 3: filernas order är högst COPY_TEXT_S gamla, kopian blir högst så gammal till, och summan TEXT_KEPT_S."""
+    from server import sparande
+    common = (DEPLOY / "k114-gemensamt").read_text()
+    days = int(re.search(r"^KOPIA_DYGN=(\d+)", common, re.M)[1])
+    assert days * 86400 + sparande.COPY_TEXT_S <= sparande.TEXT_KEPT_S
+    assert re.search(r"^KOPIOR_KVAR=3\b", common, re.M)
+
+
+def test_the_installer_and_the_unit_know_the_new_scripts():
+    text = (DEPLOY / "installera.sh").read_text()
+    assert text.index("install -m 644 k114-gemensamt /usr/local/bin/") < text.index("install -m 755 k114-byt /usr/local/bin/")
+    assert "install -m 755 k114-backa /usr/local/bin/k114-backa" in text
+    assert "ConditionPathExists=!/opt/k114/flyttar\n" in (DEPLOY / "k114.service").read_text()
+    unit = (DEPLOY / "k114-byt.service").read_text()
+    assert "ReadWritePaths=/opt/k114 -/var/lib/private/k114" in unit and "TimeoutStartSec=5min" in unit

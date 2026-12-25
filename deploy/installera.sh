@@ -3,8 +3,8 @@
 #
 #   sh installera.sh "<publik nyckel för utläggningen>"
 #
-# Filerna k114.service, k114-byt.service, k114-byt.timer, k114-deploy, k114-byt och k114-admin ska ligga i samma mapp
-# som skriptet. Servern ska redan vara uppsatt med cloud-init.yaml från serverrepot (thohig-server-hetzner),
+# Filerna k114.service, k114-byt.service, k114-byt.timer, k114-deploy, k114-byt, k114-gemensamt, k114-backa och k114-admin
+# ska ligga i samma mapp som skriptet. Servern ska redan vara uppsatt med cloud-init.yaml från serverrepot (thohig-server-hetzner),
 # där Caddy skickar /k114* till 127.0.0.1:8802. Skriptet rör inte Caddy, ufw eller de andra spelen. uv
 # (fast version, kontrollsumman nedan) och spelets egen Python ligger under /opt/k114. Själva servern
 # kommer med första utläggningen från GitHub Actions. docs/SERVER.md § 5.
@@ -24,12 +24,16 @@ case "$KEY" in
   *) echo "Ange den publika nyckeln (ssh-ed25519 …) som första argument." >&2; exit 1 ;;
 esac
 [ "$(id -u)" -eq 0 ] || { echo "Kör som root." >&2; exit 1; }
-command -v curl > /dev/null || { echo "curl saknas." >&2; exit 1; }
-for f in k114.service k114-byt.service k114-byt.timer k114-deploy k114-byt k114-admin; do
+for c in curl flock timeout tar; do
+  command -v "$c" > /dev/null || { echo "$c saknas." >&2; exit 1; }
+done
+for f in k114.service k114-byt.service k114-byt.timer k114-deploy k114-byt k114-gemensamt k114-backa k114-admin; do
   [ -f "$f" ] || { echo "$f saknas bredvid skriptet." >&2; exit 1; }
 done
 sh -n k114-deploy
 sh -n k114-byt
+sh -n k114-gemensamt
+sh -n k114-backa
 sh -n k114-admin
 
 # 1. Användaren som lägger ut. Får bara köra k114-deploy och starta bytet.
@@ -47,7 +51,11 @@ chown root:root /home/k114-deploy/.ssh/authorized_keys
 chmod 644 /home/k114-deploy/.ssh/authorized_keys
 
 install -m 755 k114-deploy /usr/local/bin/k114-deploy
+# Det gemensamma före de två som läser in det: timern kan köra k114-byt mitt i installationen.
+install -m 644 k114-gemensamt /usr/local/bin/k114-gemensamt
 install -m 755 k114-byt /usr/local/bin/k114-byt
+# Backningen, med världen som den var före bytet: bara root kör den, för hand (docs/SERVER.md § 5).
+install -m 755 k114-backa /usr/local/bin/k114-backa
 # Administratörsverktyget (server/admin.py): bara root kör det, som tjänstens användare (docs/SERVER.md § 7).
 install -m 755 k114-admin /usr/local/bin/k114-admin
 # /opt/k114 (pekarna aktuell och forra, läget) och uv ägs av root. k114-deploy skriver bara i utlagg, där
