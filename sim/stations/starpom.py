@@ -262,6 +262,8 @@ def _why_not(d: dict) -> str:
                 "follow": f"Vi följer {d['designation']}, enligt ert direktiv."}[d["task"]]
     if w == "step":
         return f"Uppdraget går före: {d['name']}."
+    if w == "escort" and d.get("course"):
+        return f"Den kursen för oss närmare eskorten än {d['nm']:.0f} sjömil."
     if w == "escort":
         return f"Vi håller cirka {d['nm']:.0f} sjömil till eskorten medan kaptenen är borta."
     if w == "report":
@@ -552,7 +554,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
         if not self.in_command or self.asking is None or self.ring_t is not None:
             return None
         sug = self.game.active_suggestion()
-        if sug is None or sug[0] != self.asking["proposed"]:
+        if (sug[0] if sug is not None else self._open_ask()) != self.asking["proposed"]:
             return None
         return f"{self.asking['who']} föreslår {self.asking['proposed']}"
 
@@ -602,7 +604,9 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
         if isinstance(order, (AcceptSuggestion, DeclineSuggestion)) and self.in_command and \
                 self.ring_t is not None:
             self._answer()                  # ja eller nej: kaptenen lyfter luren först
-        if isinstance(order, DeclineSuggestion) and self.in_command:
+        if isinstance(order, (AcceptSuggestion, DeclineSuggestion)) and self.in_command:
+            self._late_answer()
+        if isinstance(order, DeclineSuggestion):
             self._note_no()
         return False
 
@@ -811,9 +815,12 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
             return None
 
     def on_suggestion(self, report) -> bool:
-        if not self.in_command or report.type == "order.did_you_mean":
+        if report.type == "order.did_you_mean":
             return False                # "Menade ni …?" gäller kaptenens egen order: bara hans ja verkställer den, och ingen ringer om det
         order = report.data["order"]
+        if not self.in_command:
+            self._note_send_question(order)
+            return False
         if in_mandate(self.game, order) and (why := self._objection(report, order)) is not None:
             self.decisions.append((self.game.clock_str()[:5], f"nej till {order}"))
             self.say("xo.decline", {"who": report.speaker.split(" (")[0], "proposed": order, **why},
@@ -826,6 +833,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
             return False
         if in_mandate(self.game, order) and self._only_for_report(report, order):
             # sändningen är kaptenens beslut: fråga före uppgången, inte uppe vid ytan
+            self._ask_open(report)
             self._wake("question", {"kind": "suggestion", "who": report.speaker.split(" (")[0], "proposed": order,
                                     "why": _why_of(report), "report": "away" if self.logged_out else "ask"})
             return False
@@ -860,6 +868,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
                 self._wake("question", {"kind": "window", "clock": report.data.get("clock", "")})
             return True
         self._note_send_question(order)
+        if self._sends(order):
+            self._ask_open(report)
         self._wake("danger" if report.alarm else "question",
                    {"kind": "suggestion", "who": report.speaker.split(" (")[0],
                     "proposed": order, "why": _why_of(report)})
@@ -891,6 +901,8 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
                 if self.now - self._asked.get(key, -10**9) < REPEAT_S:
                     return
                 self._asked[key] = self.now
+        if reason.get("report") is not None:        # frågan om uppgången en gång i samtalet, inte en gång per påminnelse
+            self.pending = [r for r in self.pending if r.get("report") is None or r["proposed"] != reason["proposed"]]
         self.pending.append(reason)
         self.game.log(f"STARPOM väcker ({level}): {reason}")
         self._note(reason_text(reason), reason)
@@ -1017,6 +1029,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
             self.orderly_t = self.now
             self.say("xo.orderly", d, kind="system", extra_delay=-1)
         self._recall_watch()
+        self._drop_sent_notes()
         if self.now % WATCH_S == 0:
             self._watch()
             self._resume_watch()
@@ -1041,7 +1054,7 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Ke
         self.left = self._calm_t = None         # kaptenen har befälet: vad som tas upp igen är hans sak
         self.entered = None
         self.captain_at = "central"
-        self.spool = None
+        self.spool = self._report_ask = None
         self._end_task()
         self._clear_calls()
         self.decisions = []

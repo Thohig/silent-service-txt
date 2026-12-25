@@ -108,6 +108,8 @@ def _why_not(d: dict) -> str:
                 "follow": f"We're trailing {d['designation']}, by your directive."}[d["task"]]
     if w == "step":
         return f"The mission comes first: {STEPS.get(d['name']) or tr(d['name'])}."
+    if w == "escort" and d.get("course"):
+        return f"That course takes us closer to the escort than {d['nm']:.0f} miles."
     if w == "escort":
         return f"We're keeping about {d['nm']:.0f} miles from the escort while the captain is away."
     if w == "report":

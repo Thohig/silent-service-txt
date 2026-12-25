@@ -2,7 +2,7 @@
 import pytest
 
 from test_karibiens_uppdrag import _run
-from test_uppdragssteg import _placed
+from test_uppdragssteg import _freight, _placed
 
 from sim.advice import Level
 from sim.en.fras_befal import reason_text as reason_en
@@ -85,7 +85,7 @@ def test_other_reasons_to_go_up_are_as_before():
         elif case == "fix":
             assert off.suggest("p", "nav.suggest.fix", {"sigma": 2.0, "up": True}, order="periskopdjup", level=Level.MISSION, needed=True)
         elif case == "window":
-            radio.window_pending = lambda: 0
+            radio.window_pending, radio._report_pending = (lambda: 0), (lambda: True)      # staben väntar lägesrapporten: masterna
             assert _up(radio)
         else:
             assert off.suggest("p", "off.suggest.before_weather", {"up": True, "report": True, "fix": True, "night": False},
@@ -186,3 +186,153 @@ def test_the_clock_is_saved():
     del radio.window_pending                    # provets, inte båtens
     h = Sea.from_state(sea.to_state()).games[0]
     assert xo._send_asked_t is not None and h.station(FirstOfficer)._send_asked_t == xo._send_asked_t
+
+
+# --- granskningen av steget ---------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("out", (False, True))
+@pytest.mark.parametrize("type, data", (("radio.suggest.task_report", {}), ("radio.suggest.lights", {"n": 2, "seconds": 20, "risk": "liten"})))
+def test_a_schedule_the_cable_can_take_is_no_reason_to_go_up(out, type, data):
+    """Sambandstiden tas emot på 40 meter med flytkabeln: starpom gick ändå upp för rapporten utan att ringa."""
+    sea, games, g, seen, radio, xo = _deep(out)
+    radio.window_pending, radio._report_pending = (lambda: 0), (lambda: False)
+    g.command("djup 40", by="starpom")          # som han svarar på `radio.prewarn_vlf`
+    _run(games, sea, 30)
+    assert _up(radio, type=type, **data)
+    _run(games, sea, 15)
+    assert g.boat.state.ordered_depth == 40 and (xo.ring_t is None) == out
+    g.command("jag har befälet")
+    _run(games, sea, 5)
+    assert ("medan ni var borta" in next(r for r in seen if r.type == "xo.handback").text) == out
+
+
+def _central(asks=True):
+    """Kaptenen har befälet i centralen, uppe, och radion har frågat om sändningen."""
+    sea, games, g, seen = _placed("rapport", 20.0, xo=False)
+    radio = g.station(RadioStation)
+    radio.window_pending = lambda: None
+    g.command("djup 17")
+    g.boat.state.depth = 17.0
+    _run(games, sea, 5)
+    if asks:
+        assert _ask(radio)
+        _run(games, sea, 10)
+    return sea, games, g, seen, radio, g.station(FirstOfficer)
+
+
+def test_a_question_from_before_he_took_command_counts_from_then():
+    sea, games, g, seen, radio, xo = _central()
+    _run(games, sea, 200)
+    g.command("starpom har befälet", by=BY_ROOM)
+    _run(games, sea, UNANSWERED_S - 20)
+    assert g.boat.state.ordered_depth == 17
+    _run(games, sea, 40)                        # radion har inte frågat igen: dess spärr är längre
+    assert g.boat.state.ordered_depth == 60
+
+
+@pytest.mark.parametrize("how", ("nej", "ned och upp"))
+def test_a_question_answered_in_the_central_is_not_unanswered(how):
+    sea, games, g, seen, radio, xo = _central()
+    if how == "nej":
+        g.command("nej")
+    else:
+        g.command("djup 60")
+        g.command("djup 17")
+    g.command("starpom har befälet", by=BY_ROOM)
+    _run(games, sea, UNANSWERED_S + 60)
+    assert g.boat.state.ordered_depth == 17
+
+
+def test_a_late_no_is_a_no():
+    """Förslaget gick ut efter fem minuter, och efter tio sade han att ingen hade svarat."""
+    sea, games, g, seen, radio, xo = _asked()
+    _run(games, sea, 360)
+    assert g.active_suggestion() is None and xo._decision() is not None
+    g.command("nej")
+    _run(games, sea, UNANSWERED_S)
+    assert g.boat.state.ordered_depth == 17 and not any(r.type == "xo.unanswered" for r in seen)
+    assert xo._decision() is None
+
+
+def test_the_question_to_send_ends_when_the_boat_goes_down():
+    sea, games, g, seen, radio, xo = _asked()
+    _run(games, sea, 100)
+    assert xo._decision() is not None
+    g.command("djup 60", by="starpom")
+    _run(games, sea, 5)
+    assert xo._decision() is None
+
+
+def test_a_late_yes_is_a_yes():
+    sea, games, g, seen, radio, xo = _deep()
+    assert _up(radio)
+    _run(games, sea, 100)
+    g.command("djup 80", by="starpom")          # hans egna beslut om djupet tar inte frågan från kaptenen
+    _run(games, sea, 260)
+    assert g.active_suggestion() is None
+    g.command("ja")
+    _run(games, sea, 3)
+    assert g.boat.state.ordered_depth <= 18
+    assert not any(r.type == "order.no_suggestion" for r in seen)
+
+
+def test_the_captains_own_depth_ends_the_question_and_it_is_saved():
+    sea, games, g, seen, radio, xo = _deep()
+    assert _up(radio)
+    _run(games, sea, 360)
+    del radio.window_pending
+    h = Sea.from_state(sea.to_state()).games[0]
+    h.command("ja")
+    assert h.boat.state.ordered_depth <= 18
+    g.command("djup 100")
+    g.command("ja")
+    _run(games, sea, 15)
+    assert g.boat.state.ordered_depth == 100 and any(r.type == "order.no_suggestion" for r in seen)
+
+
+def test_a_sent_report_is_not_said_to_be_unsent():
+    sea, games, g, seen, radio, xo = _asked()
+    _run(games, sea, UNANSWERED_S + 10)
+    assert any(r["kind"] == "unanswered" for r in xo.pending)
+    g.command("periskopdjup")
+    _run(games, sea, 200)
+    g.command("sänd kort rapport")
+    _run(games, sea, 120)
+    assert radio.sent
+    g.command("lägesrapport")
+    _run(games, sea, 10)
+    assert not any("Rapporten är inte sänd" in r.text for r in seen if r.type.startswith("xo."))
+
+
+def test_with_ring_only_in_danger_the_question_is_said_once():
+    sea, games, g, seen, radio, xo = _deep()
+    g.command("direktiv ring fara")
+    for _ in range(3):
+        _up(radio, cooldown=30)
+        _run(games, sea, REPEAT_S + 300)
+    assert sum(r.get("report") == "ask" for r in xo.pending) == 1 and g.boat.state.ordered_depth == 60
+
+
+@pytest.mark.parametrize("kind", ("frakt", "foto"))
+def test_a_ship_of_unknown_range_does_not_take_us_from_the_picture(kind, monkeypatch):
+    """Fraktfartyget 1,6 sjömil bort och en trolig jagare utan avstånd i plottet: han gick ned för rapportens skull, och bilden togs aldrig."""
+    if kind == "frakt":
+        off = _freight(r=3.0)[2].station(OfficerStation)
+        monkeypatch.setattr(OfficerStation, "threat_close", lambda self, deep=False: True)      # jagaren utan avstånd räknas som nära där
+        assert off.masts_for_task()
+        monkeypatch.setattr(OfficerStation, "_freight_ship_near", lambda self: True)            # rådet om att gå upp väntar: då också detta
+        assert not off.masts_for_task()
+    else:
+        off = _placed("foto", 4.6)[2].station(OfficerStation)
+        off.game.boat.state.ordered_course = 180.0
+        assert not off.masts_for_task()
+        off.game.boat.state.ordered_course = 0.0        # på väg dit: bilderna är nära
+        assert off.masts_for_task()
+
+
+def test_he_stays_a_while_after_the_task_needed_the_masts(monkeypatch):
+    sea, games, g, seen, radio, xo = _asked()
+    monkeypatch.setattr(OfficerStation, "masts_for_task", lambda self: self.now < UNANSWERED_S)
+    _run(games, sea, UNANSWERED_S + 120)
+    assert g.boat.state.ordered_depth == 17
+    _run(games, sea, 240)
+    assert g.boat.state.ordered_depth == 60
