@@ -16,6 +16,11 @@ from .tal import count, fmt_course, hours, knots, minutes, nm, plural
 
 
 # --- starpom --------------------------------------------------------------------------
+# vägen upp för en rapport (`starpom.REPORT_UP_WORDS`)
+REPORT_UP_WORDS = {"ask": "I'm staying deep until you say yes: sending is your decision.",
+                   "away": "I didn't go up for it while you were away: sending is your decision."}
+
+
 def reason_text(d: dict[str, Any]) -> str:
     """Varför starpom väcker kaptenen, i en mening."""
     k = d["kind"]
@@ -46,6 +51,8 @@ def reason_text(d: dict[str, Any]) -> str:
                 "In firing range soon; firing is your decision.")
     if k == "window":
         return f"Radio schedule at {d['clock']}. The order requires the report."
+    if k == "suggestion" and (r := d.get("report")) is not None:
+        return f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)} " + REPORT_UP_WORDS[r]
     if k == "suggestion":
         return f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)}" + \
             (f" That means leaving {STEPS.get(d['step']) or tr(d['step'])}." if d.get("step") else "") + " That decision is yours."

@@ -252,6 +252,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   uppdragets råd kommer då genast, utan att vänta på sin spärr (`Game.resumed_t`). Får vägen upp till masterna ännu inte föreslås (rådens ordning e) säger
   han när ("Upp till masterna går vi tidigast om 19 minuter."). Tar kaptenen befälet, eller är uppgiften gjord (`OfficerStation.task_left`), glöms det. Botten utan en fara medan ett steg pågår är kaptenens beslut: han ringer,
   och är kaptenen utloggad blir det en lapp och uppdraget går vidare. Fotot och sändningen är kaptenens också då (mandatet).
+  *Rapporten som bara kaptenen får sända* (`stations/report_ascent.py`, `ReportAscentMixin`; kaptenens beslut 2026-12-25): är den enda skälet att gå upp
+  till masterna (`REPORT_UP`: uppgiftens rapport, fyrarna, bekräftelsen, avledningen, rapporten när mottagningen är klar; före ovädret när fixen inte
+  behövs) ringer han före uppgången, och båten stannar på djupet tills kaptenen sagt ja. Samma fråga högst var tionde minut (`REPEAT_S`), och efter
+  ett nej en halvtimme. Är kaptenen utloggad går han inte upp, och det står alltid i lägesrapporten (`_stays`). En sambandstid som väntar eller pågår är
+  också mottagning: då går han upp som förut, liksom för bilden, titten, fixen och sambandet. Tester: `tests/test_starpom_rapport.py`.
 - **Kaptenens hytt** (H1–H4, 2026-12-23; avdelning 2, `captain_at` = `cabin`): här leder kaptenen patrullen, i centralen manövrerar han
   båten. `gå hytten` (`gå 2`, `starpom har befälet`): starpom har alltid befälet. `gå centralen` (`jag har befälet`): kaptenen har det.
   *Tiden* (`stations/cabin.py`, `CabinMixin`, `Spool`): `tid till samband`, `målet`, `kontakt` eller `04:30`. 60× (`SPOOL_SCALE`), 10× de sista

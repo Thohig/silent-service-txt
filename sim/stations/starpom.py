@@ -50,6 +50,7 @@ from . import rooms as walk
 from .cabin import CabinMixin
 from .directives import STEP_S as DIRECT_S
 from .directives import DirectiveMixin
+from .report_ascent import ReportAscentMixin
 from .rooms import RoomsMixin
 from .engineering import EngineReport, SetPropulsion, Ventilate
 from .navigation import (AttackApproach, BottomFix, EchoSounder, FollowFairway, GoToOpening, GoToStation, SearchLead,
@@ -176,6 +177,11 @@ def in_mandate(game, order_text: str) -> bool:
 
 
 # --------------------------------------------------------------------------- fraser
+# vägen upp för en rapport: frågan i telefonen, och lappen till en kapten som loggat ut
+REPORT_UP_WORDS = {"ask": "Jag stannar på djupet tills ni svarat ja: sändningen är ert beslut.",
+                   "away": "Jag gick inte upp för den medan ni var borta: sändningen är ert beslut."}
+
+
 def reason_text(d: dict) -> str:
     """Varför starpom ringer kaptenen, i en mening."""
     k = d["kind"]
@@ -208,6 +214,8 @@ def reason_text(d: dict) -> str:
         return f"Sambandstillfälle klockan {d['clock']}. Ordern kräver rapporten."
     if k == "suggestion":
         step = f" Då lämnar vi {d['step']}." if d.get("step") else ""
+        if (r := d.get("report")) is not None:      # vägen upp bara för en rapport (`report_ascent.py`)
+            return f"{d['who']} föreslår {d['proposed']}.{_quoted(d)} " + REPORT_UP_WORDS[r]
         return f"{d['who']} föreslår {d['proposed']}.{_quoted(d)}{step} Det beslutet är ert."
     if k == "phone_order":
         return (f"{d['who']} föreslår {d['proposed']}.{_quoted(d)} Ni beordrade {d['ordered']} "
@@ -280,6 +288,11 @@ def _resumes(d: dict) -> str:
         return "Faran är över, men fraktfartyget har gått ifrån oss. Vi hinner inte ikapp det."
     up = f" Upp till masterna går vi tidigast om {minutes(d['minutes'])}." if d.get("minutes") else ""
     return f"Faran är över. {STEP_RESUMES.get(d['name'], 'Vi tar upp uppdraget igen.')}{up}"
+
+
+def _stays(reason: dict) -> bool:
+    """Lappen som alltid står i lägesrapporten till en kapten som varit utloggad: det starpom lät bli för att han inte var här."""
+    return reason.get("report") is not None
 
 
 def _why_of(report) -> dict:
@@ -404,7 +417,7 @@ RU_PHRASES = {
 phrases.register_ru(RU_PHRASES)
 
 
-class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
+class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, ReportAscentMixin, Station):
     role = Role.XO
     # båten kom tillbaka ur vilan på en annan plats (sjömil, kurs dit), till lägesrapporten; klassens värde:
     # en sparfil från före flytten
@@ -794,6 +807,11 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
             self._wake("question", {"kind": "phone_order", "who": report.speaker.split(" (")[0],
                                     "proposed": order, "why": _why_of(report), **ph})
             return False
+        if in_mandate(self.game, order) and self._only_for_report(report, order):
+            # sändningen är kaptenens beslut: fråga före uppgången, inte uppe vid ytan
+            self._wake("question", {"kind": "suggestion", "who": report.speaker.split(" (")[0], "proposed": order,
+                                    "why": _why_of(report), "report": "away" if self.logged_out else "ask"})
+            return False
         if in_mandate(self.game, order):
             step, a, why = self._step_broken(order), self.game.suggestion_advice, self.game.danger_now()
             escapes = a is not None and Level.SAVE <= a["level"] <= Level.ESCAPE
@@ -879,7 +897,9 @@ class FirstOfficer(CabinMixin, DirectiveMixin, RoomsMixin, Station):
         """Ingen kapten ombord: starpom behåller befälet, beslutar inom mandatet och lägger en lapp på skrivbordet. Det senaste av varje
         slag står i lägesrapporten när kaptenen kommer tillbaka."""
         key = lambda r: (r["kind"], r.get("type") or r.get("proposed"))       # noqa: E731
-        self.pending = [*(r for r in self.pending if key(r) != key(reason)), reason][-LOGGED_OUT_KEEP:]
+        notes = [*(r for r in self.pending if key(r) != key(reason)), reason]
+        rest = [r for r in notes if not _stays(r)][-LOGGED_OUT_KEEP:]
+        self.pending = [r for r in notes if _stays(r) or any(r is x for x in rest)]
         self.lamp = True
         self.game.log(f"STARPOM utan kapten ombord: {reason}")
         self._note(reason_text(reason))

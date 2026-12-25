@@ -135,12 +135,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
-- **Starpom och en rapport han inte får sända** (slutgranskningen av utläggning 10, 2026-12-25, inte ändrat): har starpom befälet går han upp på
-  periskopdjup när en rapport är färdig, också fem minuter efter en jakt (norska havet i krig, frö 57 båt 1: upp från 220 m, mycket stark radar, ned
-  och upp igen), men sända får bara kaptenen. Välj: (a) som nu; (b) ring kaptenen först och gå upp när han svarat. Och ska starpom gå ned igen när
-  frågan om sändning stått obesvarad en stund, till exempel tio minuter? Båten har legat på 17 m i upp till två timmar. Ett fartyg som är tappat sedan
-  över en halvtimme håller honom inte längre uppe i första uppdraget.
-
 - **Omplaceringen** (A4, 2026-12-22, `docs/SERVER.md` § 3; ja från två nätadresser är beslutat och byggt samma dag): (1) den som begärt
   räknas som ett ja, för med tre kaptener går det annars aldrig; (2) orden `staben ja` och `staben nej` i
   stället för `ja` och `nej`; (3) "fullt överallt" är grannområdena, för överfarterna går bara dit (från Karibien bara till
