@@ -28,7 +28,7 @@ from ..navigation import NavigationStation
 from ..navigation.common import SetDepth
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    ANSWER_S, ANSWERS, CoopAnswer, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, PlaySpeech, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
+    ANSWER_S, ANSWERS, CoopAnswer, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, ICE_STAY_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, PlaySpeech, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, TELEGRAM_GLOW_S,
 )
 from . import cabin
@@ -43,7 +43,7 @@ from .sending import SendingMixin
 
 
 # det radion säger om en sambandstid: har den stängt medan båten vilade sägs det inte (`_after_rest`)
-WINDOW_WORDS = ("radio.prewarn", "radio.window_open", "radio.opening_now", "radio.wait", "radio.clear", "radio.closing", "radio.missed", "radio.nothing",
+WINDOW_WORDS = ("radio.prewarn", "radio.window_open", "radio.opening_now", "radio.stay", "radio.wait", "radio.clear", "radio.closing", "radio.missed", "radio.nothing",
                 "radio.cable", "radio.ice", "radio.suggest.report", "radio.suggest.look", "radio.suggest.air_clear")
 
 
@@ -299,9 +299,10 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         return self._reply_t is not None and self._antenna_up()
 
     def concerns(self) -> list[Concern]:
-        """Stabens svar kommer om en minut: råden på en lägre nivå tar oss inte ned under tiden."""
+        """Stabens svar kommer om en minut, eller sambandstiden om en kvart (råken): råden på en lägre nivå tar oss inte ned under tiden."""
         return super().concerns() + ([Concern(Level.MISSION, "answer", self._reply_t - REPLY_S, ("down",))]
-                                     if self.awaits_reply() else [])
+                                     if self.awaits_reply() else []) \
+            + ([Concern(Level.MISSION, "window", self._stay_t, ("down", "course", "speed"))] if self.stays() else [])
 
     def _staff_reply(self) -> None:
         """Stabens svar på vår begäran, på samma frekvens medan antennen är uppe; går den ned kommer svaret vid nästa
@@ -312,6 +313,7 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
             self._reply_t = None
         elif self.now >= self._reply_t:
             self._reply_t = None
+            self._stay = self._stay_window()        # vägen till en ny plats väntar också (`stays`)
             for msg in self.theatre.deliver(self.world, self.own):
                 self.relayed(msg)
             self._leave_advice()
@@ -655,6 +657,8 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         rådet är bara farten; ger den inget mer föreslår han inget."""
         if self._ice_soon():
             return                              # inte förrän staben fått rapporten uppifrån isen (9.5)
+        if self._stay_said():
+            return                              # uppe i en råk strax före nästa sambandstid: kvar tills vi tagit emot
         depth, st = self.dive_depth(LEAVE_DEPTH), self.own.state
         ordered = st.ordered_depth > (depth or PERISCOPE_DEPTH)
         kn = LEAVE_KN if self.own.sys.propulsion == "turbine" else 4
@@ -681,6 +685,51 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         self.suggest("leave", "radio.suggest.leave", data,
                      order=f"fart {kn}" if depth is None else f"djup {depth}, fart {kn}", cooldown=0,
                      level=Level.ESCAPE, follows="radio.")
+
+    _stay: int | None = None        # sambandstiden (index) vi föreslagit att vänta på uppe i råken (klassvärde: äldre sparfiler)
+    _stay_t: int = 0                # … och sedan när
+
+    def _stay_window(self) -> int | None:
+        """Uppe i en råk med antennen fri: sambandstiden som börjar inom `ICE_STAY_S`, eller pågår och inte är avklarad. Förut sade radion
+        "djup 100", och fem minuter senare "stoppa här" i samma råk. En fara går före: då går vi ned som förut."""
+        nav, k = self._nav(), self.game.knowledge
+        if nav is None or not nav.ice_first() or not self._antenna_up() or self.own.state.ordered_depth > ANTENNA_DEPTH \
+                or k.hunted(self.now) or k.air_close_now() or k.torpedo_alarm(self.now):
+            return None
+        return next((i for i, w0 in enumerate(self.windows) if i not in self._handled and w0 - ICE_STAY_S < self.now < w0 + self.window_len), None)
+
+    def stays(self) -> bool:
+        """Väntar vi uppe i råken på sambandstiden? Navigatörens väg till nästa plats väntar med den."""
+        return self._stay is not None and self._stay not in self._handled
+
+    def _stay_said(self) -> bool:
+        """Föreslå att ligga kvar i öppningen till sambandstiden, om den är nära."""
+        i = self._stay = self._stay_window()
+        if i is None:
+            return False
+        self._stay_t = self.now
+        left = self.windows[i] - self.now
+        self.say("radio.stay", {"clock": self.game.clock_str(self.windows[i])[:5], "minutes": max(1, round(left / 60)) if left > 0 else 0})
+        return True
+
+    def _stay_watch(self) -> None:
+        """Vi väntar uppe i råken: tills vi tagit emot, och då ned. Går vi ned dessförinnan (isen, en fara, kaptenens order) är väntan slut."""
+        if self._stay in self._handled:
+            self._stay = None
+            self.later("_leave_after_radio")
+        elif self._stay_window() != self._stay:
+            self._stay = None
+
+    def _leave_after_radio(self) -> bool:
+        """Sambandet i råken är klart: lämna platsen, om inte navigatören redan tar oss ned mot en ny plats. Fixen får bli klar först."""
+        nav, asked = self._nav(), self.game.active_suggestion()
+        if nav is None or not nav.ice_first() or self.own.state.ordered_depth > ANTENNA_DEPTH:
+            return True
+        if self.game.queue.has_kind("suggest") or "fix" in nav.tasks or nav.ice_fix_first() \
+                or asked is not None and asked[0].startswith(("djup", "fix")):
+            return False
+        self._leave_advice()
+        return True
 
     def _layer_above(self, depth: int) -> bool:
         """Kommer vi under språngskiktet, som sonar mätt det?"""
@@ -728,6 +777,8 @@ class RadioStation(SpotMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixi
         self._awake_t = self.now
         if self._leave_t is not None:
             self._leave_deep()
+        if self._stay is not None:
+            self._stay_watch()
         if self._leave_again:               # hela raden är verkställd: gav den farten också är inget kvar att råda
             self._leave_again = False
             self._leave_advice()
