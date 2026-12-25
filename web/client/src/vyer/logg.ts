@@ -140,14 +140,14 @@ export class Logg {
   }
 
   /** Telegrammen från före anslutningen (SM1): de som inte redan står här, utan radiomannens rad.
-   *  nu: klockslaget på rubriken före dem; null utan rubrik. Rubriken är aldrig `sista` (telefonens rad under de andra flikarna). */
-  gamla(telegram: Omit<Telegram, "_typ">[], klocka: (t: number) => string, nu: string | null): void {
+   *  dag: datumet när det inte är i dag, annars tomt. nu: klockslaget på rubriken före dem; null utan rubrik. Rubriken är aldrig `sista` (telefonens rad under de andra flikarna). */
+  gamla(telegram: Omit<Telegram, "_typ">[], klocka: (t: number) => string, dag: (t: number) => string, nu: string | null): void {
     const nya = telegram.filter((m) => !this.mottagna.has(nyckel(m.number, m.text)));
     if (nya.length && nu !== null)
       this.skriv(el("div", "rad system rubrik", el("span", "tid", nu), el("span", "text", "De senaste telegrammen under patrullen:")));
     for (const m of nya) {
       this.mottagna.add(nyckel(m.number, m.text));
-      this.skriv(remsa(m.number, m.kind, klocka(m.t).slice(0, 5), m.text));
+      this.skriv(remsa(m.number, m.kind, klocka(m.t).slice(0, 5), m.text, "", dag(m.t)));
     }
   }
 

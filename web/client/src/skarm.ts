@@ -508,7 +508,7 @@ export class Spelskarm {
     }
     // en omladdad sida har en tom logg; efter ett avbrott fattas bara det som kom medan förbindelsen var nere
     if (spel.telegram.length) {
-      this.logg.gamla(spel.telegram, (t) => klocka((spel.hello?.start_clock ?? 0) + t),
+      this.logg.gamla(spel.telegram, (t) => klocka((spel.hello?.start_clock ?? 0) + t), (t) => spel.annanDag(t),
         tillbaka ? null : this.nu);
     }
     if (this.fjarr && spel.lage) this.ordernKl ??= this.nu;
