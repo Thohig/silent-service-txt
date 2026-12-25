@@ -236,6 +236,23 @@
   "OWN",
   "rör"
  ],
+ "sim/paret.py": [
+  "AVSLUTAT",
+  "CIRKA 7 SJÖMIL 7 7",
+  "DET GEMENSAMMA UPPDRAGET ÄR 7",
+  "LÖST",
+  "annan order",
+  "fråga",
+  "frågar",
+  "inte inne",
+  "medbåt",
+  "och löste 7 gemensamma uppdrag",
+  "och löste ett gemensamt uppdrag",
+  "på väg bort",
+  "redan i ett par",
+  "samma båt",
+  "väntar"
+ ],
  "sim/patrol_report.py": [
   "avbröt kaptenen patrullen",
   "bland dem",
@@ -324,6 +341,7 @@
   "CIRKA 7 SJÖMIL 7",
   "CIRKA 7 SJÖMIL 7 7",
   "UNDER STABENS BEFÄL",
+  "fortsättningen",
   "frågar",
   "inget mål",
   "inget svar",

@@ -90,7 +90,8 @@ class CompanyWord:
 
 
 class CompanyMixin:
-    """Paren, som `uppdrag.TaskingMixin` ärver."""
+    """Paren, som `uppdrag.TaskingMixin` ärver. Klassvärdet: äldre sparfiler."""
+    _company_read: int = 0
 
     # ------------------------------------------------------------------ gränssnittet
     def sail_together(self, world: World, host: str, guest: str, new: tuple[str, ...] = ()) -> str | None:
