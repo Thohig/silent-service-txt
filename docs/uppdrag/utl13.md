@@ -78,3 +78,17 @@ Var del står för sig. Klarar en del inte sitt krav lämnas den som den är, oc
    ska inte anmärka på ett samband som väntat av det skälet och sedan hållits. **Krav:** fler rapporterade än 40 av 87 när sambandet kommer först, inte fler förlorade; missade
    sambandstider redovisas.
 Del 1 och 3 rör radion och råden och byggs när molnets råd är inne i samlingsgrenen. Del 2 kan byggas genast.
+
+## UT9. Staben väljer havet, inte spelaren (kaptenen, 2026-12-25)
+Kaptenens ord: "jag tycker inte spelare ska få välja vilket hav de går in i. staben placerar dem i lämpligt hav". Ändrar IN1 (`docs/uppdrag/intradet.md`, `server/intradet.py`).
+- **Menyn:** raden "Välj hav själv" och de fyra havsraderna går bort, på dator och mobil, med tangentbord och tryck. Kvar: "Fortsätt i …" för den som har en båt ute,
+  annars "Gå in i världen" med havet och skälet, som i dag. Världskartan får en egen rad och är bara till att titta på. Texter som ber spelaren välja hav (efter förlust, stängt hav,
+  omplacering, hamnen, fullt) skrivs om: staben ger en ny båt. Engelskan med.
+- **Servern avgör:** en ny båt hamnar där staben säger, också om klienten ber om ett visst hav. En äldre klient som ber om ett hav ska komma in dit staben placerar den och få veta
+  varför, inte mötas av ett fel. Den som har en båt ute kommer alltid till sin båt. Verktyg och prov (`web/prov`, botarna, e2e, sparprov, provet efter utläggningen) som behöver ett
+  bestämt hav får det genom en väg som inte är öppen för spelare på den riktiga servern; hitta alla som gör så, och låt inget av dem sluta fungera vid en utläggning.
+- **Lämpligt hav:** reglerna i `server/intradet.py` gäller (aldrig fullt, stängt eller slutande; ny spelare i Karibien; helst där det finns kaptener, högst tre; inte samma som sist).
+  Nu är de enda vägen in, så räkna på dem: med en ensam spelare som går in 20 gånger, och med 2, 5 och 12 spelare, ska alla fyra haven komma i fråga över tid (Barents aldrig första
+  gången), och ingen ska hamna i samma hav gång på gång när ett annat är lika bra. Justera så lite som behövs, och redovisa fördelningen före och efter.
+- **Oförändrat:** överfarterna och passen, omplaceringen, stängda hav efter ett slut, platserna, samma båt efter en omladdning. Ingen ny uppgift om spelaren sparas.
+- README på båda språken, `docs/SERVER.md`, `docs/system/varlden.md` och `granssnitt.md` i takt. Nya referensbilder av menyn, granskade.
