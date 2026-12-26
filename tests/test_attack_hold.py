@@ -331,6 +331,25 @@ def test_while_the_shot_is_held_nobody_asks_for_a_depth_we_cannot_fire_from_nor_
     assert type == "off.suggest.attack_hold" and data["depth"] > 30
 
 
+@pytest.mark.parametrize("what", ["torped", "luckor"])
+def test_the_advice_away_from_a_torpedo_gets_through_the_second_after_we_held(monkeypatch, what):
+    """Sonar går före vakthavande i samma sekund, och rådet undan ges bara en gång: vetot mot djup får aldrig ta det."""
+    from sim.sonar import IncomingTorpedo
+    g = _game(monkeypatch)
+    off = g.station(OfficerStation)
+    _again(g)
+    off._evasion_watch()
+    assert off.vetoes("djup 180")
+    g.world.time += 1
+    sonar = off._sonar()
+    if what == "torped":
+        sonar._on_incoming(IncomingTorpedo(1, "new", 90.0, 12.0, 120.0))
+    else:
+        sonar._on_doors(90.0)
+    given = [r for r in g.queue.queued() if r.type.startswith("sonar.suggest") and r.data.get("order")]
+    assert given and any("djup" in r.data["order"] for r in given)
+
+
 def test_the_words_name_the_turbine_the_order_starts(monkeypatch):
     from sim.en.fras_befal import _attack_hold
     d = {"designation": "S-1", "range": 4.0, "within": 4, "sol": int(Quality.GOD), "hunted": True, "speed": 8, "course": 63, "turbine": True}

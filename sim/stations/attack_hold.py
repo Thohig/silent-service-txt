@@ -236,8 +236,8 @@ class AttackHoldMixin:
         """Medan anfallet hålls: tar rådet oss djupare än tuberna klarar? Sonar ville under skiktet, och vakthavande upp igen tio sekunder senare."""
         from .navigation.common import SetDepth
         from .torpedo_room.common import MAX_LAUNCH_DEPTH
-        if not 0 <= self.now - self._held_t <= 1:
-            return False
+        if not 0 <= self.now - self._held_t <= 1 or self._attack_threatened():
+            return False                # torpeden eller luckorna hörs innan vakthavande hunnit släppa hållet: rådet undan ges bara en gång
         return any(isinstance(o, SetDepth) and o.depth > MAX_LAUNCH_DEPTH for o in map(self.game.registry.parse, split_orders(order)))
 
     def _too_deep_to_shoot(self) -> bool:

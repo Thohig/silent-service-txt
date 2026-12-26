@@ -64,6 +64,23 @@ def test_bombed_on_the_bottom_in_shallow_water_the_engineer_lifts(monkeypatch, p
             assert g.registry.parse(part) is not None, part
 
 
+@pytest.mark.parametrize("limit, lifts", [(45.0, False), (50.0, False), (60.0, True), (90.0, True)])
+def test_the_lift_is_never_an_order_that_the_watch_officer_refuses(monkeypatch, limit, lifts):
+    from sim.stations.officer import OfficerStation
+    g = _game(monkeypatch, limit=limit, speed=0.0)
+    g.boat.sys.on_bottom = True
+    _bombed(g)
+    found = g.station(EngineeringStation)._lift_order()
+    assert (found is not None) is lifts and not (found and g.station(OfficerStation).vetoes(found[0]))
+
+
+@pytest.mark.parametrize("world", [True, False])
+def test_no_sprint_while_we_are_settling(monkeypatch, world):
+    g = _game(monkeypatch, world, limit=300.0)
+    g.boat.sys.settle = True
+    assert g.station(EngineeringStation).sprint() is None
+
+
 # --- helikoptern och rapporten (HE1) -----------------------------------------------------------------
 def _reporting(monkeypatch, world=True, tasks=("rapport",), until=None):
     from sim.stations.radio import RadioStation

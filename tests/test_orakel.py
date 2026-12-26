@@ -305,6 +305,17 @@ def test_a_shoal_in_the_middle_of_the_escape_does_not_end_it():
         assert o._evading("jagare", g.now) is not broken
 
 
+def test_a_shoal_long_after_the_escape_is_no_part_of_it():
+    g, o = _sea()
+    _advise(g, o, "sonar.suggest.depth_change", "djup 200", yes=True)
+    o.tick()
+    g.world.time += 1200
+    _advise(g, o, "nav.suggest.shoal", "djup 40", role="navigator", yes=True)
+    g.boat.state.depth = 40.0
+    o.tick()
+    assert not o._evading("jagare", g.now)
+
+
 @pytest.mark.parametrize("r, hunted, alarms", [(3.1, False, 0), (2.8, False, 1), (3.1, True, 1)])
 def test_a_destroyer_that_only_brushed_the_limit_is_no_danger_and_one_that_stays_is(monkeypatch, r, hunted, alarms):
     """Jagad frö 9: jagaren passerade på 2,98 sjömil och gick ifrån, utan jakt."""
@@ -316,7 +327,7 @@ def test_a_destroyer_that_only_brushed_the_limit_is_no_danger_and_one_that_stays
     monkeypatch.setattr(type(g.world), "contacts", property(lambda self: [v]), raising=False)
     monkeypatch.setattr(g.knowledge, "hunted", lambda *a, **k: hunted)
     o.escape, o.answered_t, o.evaded_t = (-1.0, -1.0), -10**9, -10**9
-    o.danger["jagare"], o.danger_by = g.now, v.id
+    o.danger["jagare"], o.danger_by = g.now, {v.id: g.now}
     g.world.time += 61
     o._dangers()
     assert len([a for a in o.larm if a[0] == "fara_utan_råd"]) == alarms
@@ -326,7 +337,41 @@ def test_the_watch_officer_who_says_why_we_stay_has_answered_the_destroyer():
     for told in ("off.tail_destroyer", "off.report"):
         g, o = _sea()
         _deliver(g, told, {"designation": "S-1", "range": None, "within": 3, "sneak": True, "now": 40, "depth": 120}, role="officer")
-        assert (o.answered_t == g.now) is (told == "off.tail_destroyer")
+        assert o.answered_t < g.now and (o.stays_t == g.now) is (told == "off.tail_destroyer")
+
+
+@pytest.mark.parametrize("danger, alarms", [("jagare", 0), ("torped", 1), ("sjunkbomb", 1)])
+def test_the_reason_why_we_stay_answers_only_the_destroyer(danger, alarms):
+    """Under ett håll teg oraklet om allt, också om en torped som ingen gav råd om."""
+    g, o = _sea()
+    g.boat.state.depth = g.boat.state.ordered_depth = 40.0
+    _deliver(g, "off.attack.hold", {"designation": "S-1", "range": None, "within": 3, "sol": None, "hunted": True}, role="officer")
+    g.world.time += 40
+    o.escape, o.answered_t, o.evaded_t = (-1.0, -1.0), -10**9, -10**9
+    o.danger[danger] = g.now
+    g.world.time += 61
+    o._dangers()
+    assert len([a for a in o.larm if a[0] == "fara_utan_råd"]) == alarms
+
+
+def test_a_second_destroyer_that_brushes_the_limit_does_not_hide_the_first(monkeypatch):
+    from types import SimpleNamespace
+    g, o = _sea()
+    st = g.boat.state
+    st.depth = st.ordered_depth = 40.0
+    a, b = (SimpleNamespace(id=i, kind="destroyer", side="enemy", sunk=False, state=SimpleNamespace(x=st.x + 3.2, y=st.y)) for i in "AB")
+    monkeypatch.setattr(type(g.world), "contacts", property(lambda self: [a, b]), raising=False)
+    monkeypatch.setattr(g.knowledge, "hunted", lambda *x, **k: False)
+    monkeypatch.setattr(o, "_held", lambda v: True)
+    monkeypatch.setattr(o, "_known_near", lambda v: True)
+    o.escape, o.answered_t, o.evaded_t = (-1.0, -1.0), -10**9, -10**9
+    for i in range(20):
+        g.world.time += 10
+        a.state.x = st.x + max(1.0, 3.2 - 0.08 * i)
+        b.state.x = st.x + (2.95 if 6 <= i <= 9 else 3.2)
+        o._destroyers()
+        o._dangers()
+    assert [x[0] for x in o.larm].count("fara_utan_råd") == 1
 
 
 def test_a_danger_may_turn_a_lower_advice_and_a_told_reason_is_a_reason():
@@ -543,14 +588,17 @@ def test_bombs_need_no_advice_when_the_boat_can_go_neither_deeper_nor_faster(mon
         assert len([a for a in o.larm if a[0] == "fara_utan_råd"]) == alarms
 
 
-@pytest.mark.parametrize("depth, limit, kn, alarms", [(70.0, 70.0, 7.0, 0), (150.0, 150.0, 11.0, 0), (70.0, 200.0, 7.0, 1), (70.0, 70.0, 6.0, 1), (70.0, 70.0, 14.0, 1)])
-def test_bombs_need_no_advice_when_the_boat_already_goes_as_fast_as_it_can_without_cavitating(monkeypatch, depth, limit, kn, alarms):
+@pytest.mark.parametrize("depth, limit, kn, bottom, alarms", [
+    (70.0, 70.0, 7.0, False, 0), (150.0, 150.0, 11.0, False, 0), (70.0, 200.0, 7.0, False, 1), (70.0, 70.0, 6.0, False, 1), (70.0, 70.0, 14.0, False, 1),
+    (70.0, 70.0, 7.0, True, 1)])
+def test_bombs_need_no_advice_when_the_boat_already_goes_as_fast_as_it_can_without_cavitating(monkeypatch, depth, limit, kn, bottom, alarms):
     """Inspelningen i Clyde och linjen frö 16: så djupt det går och i högsta tysta farten, på ett råd som är äldre än tio minuter."""
     from sim.stations.navigation import NavigationStation
     g, o = _sea()
     st = g.boat.state
     st.depth = st.ordered_depth = depth
-    st.ordered_speed = kn
+    st.speed = st.ordered_speed = kn
+    g.boat.sys.on_bottom = bottom
     monkeypatch.setattr(g.station(NavigationStation), "depth_limit", lambda: limit)
     monkeypatch.setattr(g.boat, "max_speed", lambda: 28.0)
     o.danger["sjunkbomb"], o.answered_t = g.now, -10**9

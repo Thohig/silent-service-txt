@@ -834,7 +834,7 @@ class EngineeringStation(Station):
         own, s, st = self.own, self.own.sys, self.own.state
         if own.surfaced and self.game.knowledge.followed(self.now):
             return None                 # de följer oss i ytläge utan att skjuta
-        if (s.on_bottom or s.settle and self.in_world) and not lift or not own.power and not lift:
+        if (s.on_bottom or s.settle) and not lift or not own.power and not lift:
             return None
         from .navigation import NavigationStation
         try:
@@ -895,11 +895,12 @@ class EngineeringStation(Station):
 
     def _shallow_lift(self) -> dict | None:
         """`sprint` från botten när vattnet är för grunt för språnget (Clyde, 100 m): lätta till djupet kortet tillåter, så fort det går utan
-        kavitation. Förut teg maskin där, och båten låg kvar under bomberna."""
+        kavitation. Förut teg maskin där, och båten låg kvar under bomberna. Inte där djupet blir så litet att vakthavande säger nej (`HUNTED_UP_DEPTH`)."""
         from .navigation import NavigationStation
+        from .officer import HUNTED_UP_DEPTH
         lim = self.game.station(NavigationStation).depth_limit()
         depth = self.hull_depth() if lim is None else min(lim, self.hull_depth())
-        if not self.in_world or depth >= SPRINT_MIN_DEPTH or self.own.sys.dmg.planes_jam:
+        if not self.in_world or not HUNTED_UP_DEPTH < depth < SPRINT_MIN_DEPTH or self.own.sys.dmg.planes_jam:
             return None
         speed = min(int(acoustics.cavitation_speed(depth)) - 1, int(self.own.turbine_max_speed() if self.own.power else self.own.max_speed()))
         if self.own.power and (cap := self._pass_kn()) is not None:

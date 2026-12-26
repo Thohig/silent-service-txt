@@ -599,7 +599,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     (165 dB, `ping_within`): plottet börjar ofta om lösningen just när jagaren girar in. Så gör också en jakt som pågått i 15 min utan skott, ett nej till rådet (resten av den
     jakten), och starpom med befälet (han får inte skjuta). Har kaptenen redan gått ned under 120 m hålls inget: ingen ber honom upp igen medan de har oss. Inom två minuter från rådet
     undan (`SHAKEN_S`) vänder ingen på det, och det som ligger i kön om att hålla släpps när rådet undan ges eller torpeden går (`_drop_hold`). Medan anfallet hålls får ingen
-    annan föreslå ett djup vi inte kan skjuta från (`_below_the_shot`, i `vetoes`), och är vi på väg upp mot masterna säger vakthavande skjutdjupet.
+    annan föreslå ett djup vi inte kan skjuta från (`_below_the_shot`, i `vetoes`; aldrig när något hotar båten: sonars råd undan en torped ges bara en gång), och är vi på väg upp mot masterna säger vakthavande skjutdjupet.
   - *(c) Stå fast:* `Game.followed` minns det följda rådet per axel (`Followed`, också starpoms beslut). Ett råd på samma eller lägre
     nivå som ändrar det mer än 30 m, 3 kn eller 45° väntar i 10 min (`HOLD_S`), om inget viktigt hänt sedan dess (en ny fara, skada,
     laddningar; för uppdraget stabens nya order) och ingen frist stänger (`deadline`, sambandstiden, målet tvärs i skjutläget). För ett
@@ -784,7 +784,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     knop under jagaren och lättade igen när bomberna föll (Karibien: förlorad 9 av 30 gånger inom 4 h med ja, 0 med nej). Vid ett
     vrak (`wreck_settle`) föreslås det än, men inte när skarpa laddningar fallit nära de senaste
     5 min (`Knowledge.charged_close`). Kaptenens egen `botten` gäller alltid. Ligger vi på botten och de bombar oss där föreslår maskin att lätta
-    (`eng.suggest.lift`, larm: turbin och sprintfart, `sprint(lift=True)`). I världen också medan vi lägger oss, och där vattnet är för grunt för språnget (Clyde, under 100 m):
+    (`eng.suggest.lift`, larm: turbin och sprintfart, `sprint(lift=True)`). I världen också medan vi lägger oss, och där vattnet är för grunt för språnget (Clyde, under 100 m, men så djupt att vi kommer under 50 m, `HUNTED_UP_DEPTH`):
     så djupt kortet tillåter och så fort det går utan kavitation (`_shallow_lift`). Där föreslås heller varken botten eller vraket medan de har oss och skarpa laddningar
     fallit de senaste fem minuterna, också en bit bort (`CHARGED_LATELY_S`).
     Har de bombat oss på botten föreslås den inte igen under jakten på `SETTLE_AFTER_BOMBED_S` (30 min;
