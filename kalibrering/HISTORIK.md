@@ -2,7 +2,8 @@
 
 Äldre mätningar ur `kalibrering/README.md`, flyttade hit ordagrant 2026-12-26 i samma ordning, med samma rubriker och datum. Värdena som
 gäller, varför, och de senaste siffrorna står i `README.md`; säger en text här något annat är det `README.md` och koden som gäller. "Ovan" och
-"nedan" kan syfta på den filen. Siffrorna räknas inte om.
+"nedan" kan syfta på den filen. Siffrorna räknas inte om. De kursiva raderna är
+tillagda vid flytten, där en tabell annars stod utan sin inledning.
 
 ## Kalibreringsbotar
 
@@ -23,10 +24,11 @@ med reglerna som de var då, och ingenting är omräknat efteråt. Alla nya larm
 | 21–22 | 59 | 1,82 | de första (0,71, som stod här förut, var omräknat efter att undantagen ändrats) |
 | 41–42 | 33 | 1,02 | efter granskningen: råden par för par, faran kräver ett råd som svarar, starpom följer råden. Lästa ett och ett: 5 falska |
 | 51–52 | 23 | 0,71 | före version 6 (undanmanövern som pågår, sprintens upprepning, paren från 41–42). Minst 3 falska: nyisen och klassningarna |
-
 | 81–82 | 76 | 2,35 | version 6 (rådens ordning), alla undantag för råd som krockar borttagna. Lästa: äkta krockar och åtta slag som är rätt |
 | 83–84 | 37 | 1,14 | nivån i rådens ordning läst, plottets ben och den smala råken undantagna |
 | 91–92 | 19 | 0,59 | de slutliga. Med de kända rådkrockarna och `samma_råd` inräknade: 33, 1,02; bara rådkrockarna: 31, 0,96 |
+
+*Världsoraklet (`varldsorakel.py`):*
 
 Första körningen (2026-12-20, 4 båtar, 12 h, frön 1–4, `blandat` 23 min och `skjut` 20 min med 4 processer var):
 kaptenerna gick ut 9–11 gånger per frö, båtarna vilade och vaknade 7–9 gånger, 1–3 båtar per frö förlorades (`lost`)
@@ -181,6 +183,8 @@ Snabbningarna (varje en commit; samma rapporter: fingeravtrycket 120 min × 3 fr
 | Trålaren räknar bottnen under trålen bara när ubåten är nära vajern | `fishing.Trawler._fouls` | trålarna 10× (kuba-kort 0,073 → 0,007) |
 
 ## Beredskap och stridslarm
+
+*SL1 (`stridslarm.py`), ja-boten och den passiva, nio korta scenarier 2 h (frön 200–207) och tre hav 4 h (200–204):*
 
 | | korta före | korta efter | haven före | haven efter |
 |---|---|---|---|---|
@@ -386,6 +390,8 @@ vattenfallets märken 1 MB), som inte gallras efter TMA-fönstret. Bäringarna g
 (2026-12-17, `ContactTrack.prune`): frö 1, ja, 6 h 4 157 ⇒ 1 832 bäringar och 2 380 ⇒ 1 516 kB, 24 h 9 910 ⇒ 2 696 och 6 056 ⇒ 3 102 kB.
 `gallring_ab.py` med och utan gallring: samma rapporter och vyer i karibien frö 1 och 3 (6 h), konvoj frö 1 (4 h),
 krig frö 1 (2,5 h) och 2 (6 h), krig-kort frö 1.
+
+*Riktmärkets utgångsläge (M3b, 2026-12-17, `varld.py riktmärke`, frön 1–8; karibien 24 h, krig 14 h; måtten förklaras i `README.md`):*
 
 | scenario, bot | lucka median | p90 | speltid i luckor > 30 min | vägd median | stunder/h | per dygn: kontakter / telegram / förslag |
 |---|---|---|---|---|---|---|

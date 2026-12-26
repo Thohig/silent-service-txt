@@ -6,7 +6,7 @@ samma rapporttyp 6+ gånger samma minut. Hela rapportflödet till logs/kaos/<sce
 
 Användning (från repots rot):
     uv run python kalibrering/kaos.py kuba,arktis 1,2,3 [minuter]     # NPROC=n processer (4)
-Provkörd 2026-11-21: 20 scenarier × 3 frön à 150 min, inga undantag (se kalibrering/README.md).
+Provkörd 2026-11-21: 20 scenarier × 3 frön à 150 min, inga undantag (se kalibrering/HISTORIK.md).
 """
 import sys as _sys
 from pathlib import Path as _Path

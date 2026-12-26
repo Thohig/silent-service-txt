@@ -1717,6 +1717,7 @@ provspel, och uppdatera här. Botarnas utfall står under Siffrorna nedan.
 | staben får veta efter 10 min att B-36 hålls nere | `subpatrol.HELD_NEWS_S` | inte om en jagare som genast släpper | 3.12 rättad |
 | när krisen höjer beredskapen är golvet 1,5 | `area.Crisis` | höjningen ska märkas; 1,0 gav samma dötid | 3.13 |
 | högst två fiskebåtar förtöjda per hamn | `fishing.PORT_MAX` | flottan växte för varje resa | 3.9 rättad |
+| Clydes, Kolafjordens och Nord-3:s botten och sjökort är desamma i alla frön (1962, 1952, 1962) | `area.CLYDE`, `KOLA`, `NORD3` (`chart_seed`) | samma hav i varje spel; utfallen i scenarierna höll sig | Clydes fasta kort, Barents fasta kort |
 | brant vinkel bara nedåt | `sim/ownship.py` (`steep`) | uppåt hördes slammret, och anfallet kom av sig | Stampvinkeln |
 | under 3 kn faller fartygens källnivå till 12 dB lägre | `acoustics.IDLE_KN`, `IDLE_DB` | stilla fartyg var för lätta mål för målsökarna | Stilla fartyg tystare |
 | trimmarens förslag väntar när ett annat väntar | `sim/stations/trim.py` | de tog platsen för navigatörens, och båtar kvävdes under isen | Trim |
