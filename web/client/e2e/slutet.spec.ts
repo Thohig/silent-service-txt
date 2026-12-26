@@ -67,9 +67,11 @@ test("båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt
 
 test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta", async ({ page }) => {
   test.setTimeout(240_000);
+  // ett hav som inget annat prov går in i på jaktens server: havet går i den lägsta takten någon valt, och väntar två minuter på en kapten som
+  // går (`GRACE_S`). I Karibien, där inbjudans prov lämnar sina båtar, stod klockan still tills provets tid var slut
   await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
   await haven(page);
-  await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();
+  await page.locator("[data-id=_omrade_nord3]").dblclick();
   const order = page.getByRole("textbox", { name: "Order" }), logg = page.locator(".spel section.logg"), blad = page.locator(".slutblad");
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
   await order.press("Enter");
@@ -88,7 +90,7 @@ test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan ladd
   await expect(blad).toContainText("är hemkallad");
   await page.reload();                             // inte läst än: beskedet ligger kvar hos servern
   await haven(page);
-  await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();
+  await page.locator("[data-id=_omrade_nord3]").dblclick();
   await expect(blad).toContainText("är hemkallad", { timeout: 30_000 });
   await page.waitForTimeout(1600);
   await page.keyboard.press("Enter");
@@ -97,7 +99,7 @@ test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan ladd
   await page.keyboard.press("Enter");
   await expect(blad).toHaveCount(0);
   await haven(page);
-  await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();     // läst: nu gäller nästa båt
+  await page.locator("[data-id=_omrade_nord3]").dblclick();     // läst: nu gäller nästa båt
   await expect(page.locator(".fjarrskrivare .orderhuvud, .meny, .beskrivning").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("body")).toContainText(/ШИФРОГРАММА|hemkallad till Poljarnyj/, { timeout: 30_000 });
 });

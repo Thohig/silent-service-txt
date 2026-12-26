@@ -55,7 +55,7 @@ test("webbläsaren nekar sidan sitt minne: menyn säger det, och havet går att 
   await page.goto(`/?utveckling=1&server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
   await page.keyboard.press("Escape");                       // inledningen: den här webbläsaren minns inte att den är läst
   await expect(page.locator(".fel")).toContainText("Webbläsaren låter inte sidan spara något");
-  // ett eget hav: havet väntar två minuter på en kapten som går (`GRACE_S`), och slutets prov skjuter i Karibien på samma server
+  // ett eget hav: havet väntar två minuter på en kapten som går (`GRACE_S`), och i Karibien på samma server går inbjudans prov
   await haven(page);
   await page.locator("[data-id=_omrade_clyde]").dblclick();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });

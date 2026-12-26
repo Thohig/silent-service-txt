@@ -118,7 +118,9 @@ test("knapparna viker för avläsningarna i ett litet fönster", async ({ page }
   await rad.fill("instrument");
   await rad.press("Enter");
   const knapp = page.locator(".central .k-periskopdjup");
-  for (const [w, h, syns] of [[640, 480, false], [760, 500, false], [800, 560, true], [1000, 650, true]] as const) {
+  // Varannan gång framme och varannan gömda, så att provet aldrig läser det förra läget innan sidan ritats om. 760x500 är inte med:
+  // där ryms allt med 2 px över på Linux, men på Macen är telefonens rad någon bildpunkt bredare och bryts.
+  for (const [w, h, syns] of [[800, 560, true], [640, 480, false], [1000, 650, true], [760, 470, false], [800, 560, true]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await expect(knapp).toBeVisible({ visible: syns });
     if (w < 1000) {                                 // raderna: ingen av dem ligger under något annat
@@ -133,6 +135,23 @@ test("knapparna viker för avläsningarna i ett litet fönster", async ({ page }
       expect(new Set(y).size).toBe(1);
     }
   }
+  // innehållet ändrar höjd i samma fönster (en lampa får ett ord till, typsnittet kommer): knapparna viker, och kommer tillbaka
+  const hojd = (px: string) => page.locator(".central .paneler").evaluate((e: HTMLElement, v) => { e.style.minHeight = v; }, px);
+  const central = page.locator(".central");
+  const bytt = await central.evaluateHandle((e) => {
+    const b = { antal: 0 };
+    new MutationObserver((l) => { b.antal += l.length; }).observe(e, { attributes: true, attributeFilter: ["class"] });
+    return b;
+  });
+  await hojd("165px");
+  await expect(knapp).toBeHidden();
+  expect(await central.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+  await hojd("");
+  await expect(knapp).toBeVisible();
+  await page.waitForTimeout(300);
+  const antal = await bytt.evaluate((b) => b.antal);
+  await page.waitForTimeout(1000);
+  expect(await bytt.evaluate((b) => b.antal)).toBe(antal);          // ingen pendling, och ingen mätning i varje bildruta
 });
 
 test("klick på instrumenten mot servern", async ({ page }) => {

@@ -221,6 +221,7 @@ export class Central implements Vy {
   readonly talat = new Map<string, number>();
   private loopar = false;
   private observator: ResizeObserver | null = null;
+  private innehall: ResizeObserver | null = null;
 
   /** Knapparna för de vanligaste orderna under mätarna. */
   readonly knappar: Knappar | null;
@@ -242,14 +243,18 @@ export class Central implements Vy {
     this.telefon.append(el("span", "panelnamn", "snabbtelefonen"),
       ...TELEFON.map(([roll, namn]) => el("span", `lampa roll-${roll}`, el("b", "", "○"), ` ${namn}`)));
     this.skylt.hidden = true;
+    const paneler = el("div", "paneler", this.telefon, this.julgran);
     this.el.append(
       el("div", "tak", this.larm[0], el("div", "massing", SKYLT), this.larm[1]),
       rum, this.rader, this.knappar?.el ?? "", undre,
-      el("div", "paneler", this.telefon, this.julgran),
+      paneler,
       this.skylt, this.rok, this.vatten);
     if (typeof ResizeObserver !== "undefined") {
       this.observator = new ResizeObserver(() => this.storlek());
       this.observator.observe(this.el);
+      // innehållet kan ändra höjd efter storleken: en lampa får ett ord till och raden bryts, typsnittet kommer
+      this.innehall = new ResizeObserver(() => { this.matOm = true; });
+      for (const e of [paneler, this.skylt, this.knappar?.el]) if (e) this.innehall.observe(e);
     }
   }
 
@@ -298,12 +303,16 @@ export class Central implements Vy {
     this.plats(`${Math.round(w)}x${Math.round(h)}`);
   }
 
-  /** I ett litet fönster viker knapparna för avläsningarna: ryms inte allt göms de. Mäts när storleken ändrats. */
+  /** I ett litet fönster viker knapparna för avläsningarna: ryms inte allt göms de. Mäts när storleken ändrats, och en gång till i
+   *  nästa bildruta när innehållet ändrat höjd (`matOm`). Alltid med knapparna framme, så att svaret inte beror på det förra: då
+   *  pendlar det inte. */
   private matt = "";
+  private matOm = false;
   private plats(yta: string): void {
     const nyckel = this.liten && this.rader.childElementCount ? yta : "";
-    if (nyckel === this.matt) return;
+    if (nyckel === this.matt && !this.matOm) return;
     this.matt = nyckel;
+    this.matOm = false;
     this.el.classList.remove("utan-knappar");
     if (nyckel) this.el.classList.toggle("utan-knappar", this.el.scrollHeight > this.el.clientHeight + 1);
   }
@@ -315,7 +324,7 @@ export class Central implements Vy {
     const m = matarna(s, this.visare.uppdatera(s, nu));
     if (this.liten) {
       this.visaRader(m);
-      if (!this.matt) this.storlek();            // raderna finns först nu: mät om knapparna ryms
+      if (!this.matt || this.matOm) this.storlek();     // raderna finns först nu, eller innehållet har växt: mät om knapparna ryms
     }
     else for (const [n, x] of this.instrument) x.visa(liggande(m[n]), s);
     this.lampor(nu);
