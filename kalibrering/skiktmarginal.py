@@ -93,7 +93,8 @@ def play(area: str, phase: str, who: str, clock: float, hours: float, seed: int,
                 over += env.layer_depth is not None and s.depth < env.layer_depth
     h, per = (g.now - start) / 3600, HUNT_SAMPLE_S / 3600
     return {"hav": area, "skede": phase, "kapten": who, "klocka": clock, "seed": seed, "arm": arm, "h": h, "lost": bool(g.boat.sunk), "jagad": hunted * per,
-            "sann": truly * per, "anfall": charges * per, "ligger": lying * per, "ovan": over * per, "djup": first, "sist": hold, "råd": dict(advised), "asked": sorted(asked)}
+            "sann": truly * per, "anfall": charges * per, "ligger": lying * per, "ovan": over * per, "djup": first, "sist": hold, "råd": dict(advised), "slut": [round(g.boat.state.depth), (g.world.boat_outcome(g.boat.id) or {}).get("outcome"), str((g.world.boat_outcome(g.boat.id) or {}).get("text", ""))[:80]],
+            "asked": sorted(asked)}
 
 
 def cell(job: tuple) -> list[dict]:
