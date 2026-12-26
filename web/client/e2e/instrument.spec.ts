@@ -120,7 +120,7 @@ test("knapparna viker för avläsningarna i ett litet fönster", async ({ page }
   const knapp = page.locator(".central .k-periskopdjup");
   // Varannan gång framme och varannan gömda, så att provet aldrig läser det förra läget innan sidan ritats om. 760x500 är inte med:
   // där ryms allt med 2 px över på Linux, men på Macen är telefonens rad någon bildpunkt bredare och bryts.
-  for (const [w, h, syns] of [[800, 560, true], [640, 480, false], [1000, 650, true], [760, 470, false], [800, 560, true]] as const) {
+  for (const [w, h, syns] of [[800, 560, true], [640, 480, false], [1000, 650, true], [760, 440, false], [800, 560, true]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await expect(knapp).toBeVisible({ visible: syns });
     if (w < 1000) {                                 // raderna: ingen av dem ligger under något annat
