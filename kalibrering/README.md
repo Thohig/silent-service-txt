@@ -1279,7 +1279,8 @@ varit ute i 20 min, båt 2 går in 8–15 sjömil bort med en ny kapten som får
 - **Kris med en tredje båt** (mätt före rättningarna, två timmar, fyra frön per hav): ordern inom 30 min i 15 av 16 (längst 31), 4 vakter lösta, 0 missade, inga förluster.
 - **Efter omgranskningen** (2026-12-26), på egna frön:
   - *Nästa post* (`nya_poster` i raderna; nord3 och Clyde, fred och krig, 520–522, 5 h): för den vars förra del avbröts låg den inom 3,5 sjömil från båten i 3 av 12 fall (närmast 1,2)
-    ⇒ 0 av 10 (närmast 4,3). För den som höll sin post 0 av 30 ⇒ 0 av 26.
+    ⇒ 0 av 10 (närmast 4,3), och 0 av 12 på fler frön (523–524, och Clyde i fred 501–503, 4 h). För den som höll sin post 0 av 30 ⇒ 0 av 26.
+  - *Utan par* är spelet detsamma före och efter, rapport för rapport (tre båtar, Karibien, Clyde och Norska havet, fred och krig, frö 611, 3 h).
   - *Avledningen går att lösa:* verktygsboten, två vana, bara avledningen (`slag=avledningen bot=verktyg ny=0`, 701–703, 5 h): 8 av 16 (Karibien 5 av 6, Norska havet 3 av 10). I nord3 och Clyde gick
     den aldrig att lägga ut. Ja-boten, som sällan går upp och tittar, löste 0 av 10 i tabellen: därför ligger avledningen kvar i valet.
   - *Konvojen:* 0 av 13 till (verktygsboten, två vana, 201–204, 4 h). Missar anfallaren utan att rapportera väntar båda 20 min på nästa ord (`REPORT_WAIT_S`): det är priset för att staben inte
