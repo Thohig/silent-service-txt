@@ -107,6 +107,12 @@ SPLASH_HEARD_S = 120        # hördes plasken så nyss har rådet om laddningarn
 # svaga pingar i rad släppte jakten mitt i patrullbåtens anfall på 0,3 nm).
 HUNT_FAR_PINGS = 3
 HUNT_FAR_SURE_S = 1800
+# Är pingarna en och samma sändares (`_pace_up`)? Mätt 2026-12-26 (6 800 pingpar från jagare som har oss): utanför 0,6 nm skiljer två pingar
+# i rad mindre än 1,3 dB i 98 % av fallen; närmare än så ändras styrkan fort.
+PACE_DB = 1.5
+PACE_CLOSE_RL, PACE_CLOSE_DB = 158.0, 6.0
+PACE_JITTER_S = 3           # så ojämnt pingar en jagare i lugn takt
+PACE_KEPT_S = 75            # så länge minns operatören pingarna för taktens skull
 PING_KEPT_S = 900           # så länge minns operatören en stark ping (`ping_within`)
 PING_LAYER_DB = 7.0         # operatörens tumregel för vad skiktet tar av en ping
 PING_FAR_REPORT_S = 900     # en avlägsen jakt från samma pingare rapporteras inte oftare
@@ -1296,7 +1302,7 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
                 # en missad ping ger ett långt mellanrum: minskad takt först efter två i rad
                 p["slow_n"] = p["slow_n"] + 1 if interval >= SLOW_PING_S else 0
                 # i världen blandas flera avlägsna pingare i samma bäring: deras takt räknas inte (ovan)
-                short = interval <= FAST_PING_S and (near or not world)
+                short = self._pace_up(p, ev.rl) and (near or not world)
                 if short and not p["fast"]:
                     p["fast"] = True
                     detail = "fast"
@@ -1338,6 +1344,7 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
             if world:
                 self._far_ping(ev, d, p, near, sure, listening, hunted)
             p["last"] = self.now
+            p["heard"] = [*(h for h in p.get("heard", ()) if self.now - h[0] <= PACE_KEPT_S), (self.now, ev.rl)]
         elif ev.kind == "splash":
             if self._dedupe("splash", 20):
                 self.say("sonar.splash", {**d, "near": ev.se > 45}, kind="contact", alarm=True)
@@ -1554,6 +1561,20 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
     def _note_ping(self, rl: float) -> None:
         level = self._ping_level(rl)            # en svagare ping säger inget nytt så länge en starkare gäller
         self._ping_levels = (*(p for p in self._ping_levels if self.now - p[0] < PING_KEPT_S and p[1] > level), (self.now, level))
+
+    def _pace_up(self, p: dict, rl: float) -> bool:
+        """Pingar en och samma sändare tätt? Två eskorter i nästan samma bäring blir en pingare i `_pings`, och mellanrummen mellan den enas
+        och den andras pingar såg ut som en jagare i anfall (AN2). Räknas gör bara mellanrummet till en ping av samma styrka, och ingen
+        pingare pingar tätare än `PING_MIN_GAP_S`. Är de lika starka avgör takten: kommer pingen i den lugna takt som redan hördes är den
+        däremellan troligen någon annans, och operatören väntar på nästa ping (högst `FAST_PING_S`); två täta mellanrum i rad räcker."""
+        tol = PACE_CLOSE_DB if self._ping_level(rl) >= PACE_CLOSE_RL else PACE_DB
+        same = [t for t, level in p.get("heard", ()) if abs(level - rl) <= tol and self.now - t >= PING_MIN_GAP_S]
+        if not same or self.now - same[-1] > FAST_PING_S:
+            return False
+        if len(same) >= 2 and same[-1] - same[-2] <= FAST_PING_S:
+            return True
+        return not any(t - before > FAST_PING_S and abs((self.now - t) - (t - before)) <= PACE_JITTER_S
+                       for i, t in enumerate(same[:-1]) for before in same[:i])
 
     def ping_within(self, nm: float, seconds: int) -> bool:
         """Har en ping de senaste `seconds` varit så stark att pingaren är inom `nm` (3 eller 5)? Tumregeln `PING_RANGE_DB`: styrkan
