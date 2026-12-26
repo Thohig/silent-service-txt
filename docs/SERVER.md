@@ -255,7 +255,7 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   `overfarter.json`, `varldslaget.json`, `hemkallade.json`, `overgivna.json`, `slut.json`, `hamnen.json` och `turordning.json`. Haven har kaptenernas text som
   huvudfilen har den (order högst 15 dygn, och `fel`-texterna). Spelarna står som i filerna, bara med nyckelns SHA-256; de avtrycken ligger alltså kvar i kopian
   i högst 15 dygn, också de i `slut.json`, som annars glöms efter 24 timmar. Aldrig med: loggen, saltet, spärrarna, havens egna kopior och arkivet. Högst tre kopior,
-  och ingen äldre än 15 dygn (`KOPIA_DYGN`, gallrat varje minut): 15 + 15 är de 30 dygnen ovan. Tar världen slut finns texten kvar där i högst 15 dygn.
+  och ingen äldre än 15 dygn (`KOPIA_DYGN`, gallrat varje minut, utom medan tjänsten står still och kopian är världen som ska läggas tillbaka): 15 + 15 är de 30 dygnen ovan. Tar världen slut finns texten kvar där i högst 15 dygn.
   Under en backning ligger det som gick i `/opt/k114/backning` (också bara root) och tas bort när den är klar.
 - **I menyn** står det i klarspråk på sidan **Det servern sparar** (`web/client/src/sparas.ts`); ändras något här ändras det där och i README.
 - **Prov:** `tests/test_spelarnas_text.py`.
@@ -855,6 +855,10 @@ före en push till main. Båda anropar `.github/workflows/sparprov.yml`. För ha
 ```bash
 uv run python kalibrering/sparprov.py --fran 9856930     # den utlagda commiten
 uv run python kalibrering/sparprov.py                    # den som pages.yml senast lade ut (frågar gh)
+
+# går den utlagda versionen på en annan Python (3.15.3 till och med utläggning 14) byggs de gamla filerna med den:
+UV_PROJECT_ENVIRONMENT=/tmp/k114-3.15 uv sync --frozen --no-dev --extra server --no-install-project --python 3.15.3
+uv run python kalibrering/sparprov.py --fran 0f741c17 --python-gammal /tmp/k114-3.15/bin/python
 ```
 
 - **De gamla filerna** byggs av den gamla koden själv (`git archive` av commiten i en tillfällig mapp): varje område den
@@ -879,28 +883,87 @@ uv run python kalibrering/sparprov.py                    # den som pages.yml sen
 ### Bytet och backningen (ST4, 2026-12-25)
 
 **Inte installerat på servern.** Skripten är byggda och provade på en egen dator och under systemd i en Linuxbehållare (nedan, Prövat); på servern går `k114-byt` från före
-ST4, utan kopia, tills kaptenen kört det här. Det ändrar inget i spelet och startar inte om tjänsten:
+ST4, utan kopia, tills det här är kört. Installationen ändrar inget i spelet, rör varken världen eller pekarna och startar inte om tjänsten.
+
+**Installera, när utläggning 14 är ute och ingen spelar.** På datorn, i repots mapp med den version som ska installeras (`main` har den först när utläggning 15 är inne):
 
 ```bash
-# på datorn, i repots mapp med den version som ska installeras
-scp -r deploy <administratören>@<servern>:
+test -f deploy/prova.sh && git log -1 --oneline -- deploy                      # finns, och är den granskade
+ssh <administratören>@<servern> rm -rf k114-skript
+scp -r deploy <administratören>@<servern>:k114-skript
 ssh <administratören>@<servern>
-# på servern
-cd ~/deploy
-NYCKEL=$(sudo sed -n 's/^restrict,command="[^"]*" //p' /home/k114-deploy/.ssh/authorized_keys)
-sudo sh installera.sh "$NYCKEL"                                          # samma nyckel som förut
-systemctl show k114-byt.service -p ReadWritePaths,TimeoutStartUSec       # ska ha /var/lib/private/k114, och 5min
-sudo k114-backa                                                          # "ingen kopia av världen …": rätt, tills nästa byte
-# efter nästa utläggning
-cat /opt/k114/lage                                                       # "utlagd: … (kopia av världen: …)"
-sudo ls -l /opt/k114/kopior
 ```
 
-Stryk då "inte installerat" här och i § 3.
+På servern. **1. Före** (läser bara; stämmer något inte: installera inte, fråga):
 
+```bash
+cat /opt/k114/lage; curl -fsS http://127.0.0.1:8802/k114/halsa; echo          # "utlagd: …", inget "väntar"; "alla_rum": 0
+systemctl show k114 -p MemoryMax,CPUQuotaPerSecUSec,StateDirectory,ActiveEnterTimestamp,DropInPaths
+#   MemoryMax=1610612736, CPUQuotaPerSecUSec=1.5s (kan stå som 1.500000s), StateDirectory=k114, inget i DropInPaths. Är någon gräns LÄGRE höjer installationen den, genast: fråga först
+diff /etc/systemd/system/k114.service ~/k114-skript/k114.service               # bara raden med /opt/k114/flyttar, och kommentarer
+df -h /opt; sudo du -sh /var/lib/private/k114                                  # ledigt: minst tre gånger världen, och 1 GB
+```
+
+**2. Installera** (de gamla filerna undan först, bara om de inte redan är det; `installera.sh` provar skripten med serverns egna verktyg i en tillfällig mapp, en halv minut, innan något ändras). Avbryts det:
+kör hela steget igen.
+
+```bash
+sudo test -e /root/k114-skript-fore.tar || { sudo tar -C / -cpf /root/k114-skript-fore.ny usr/local/bin/k114-deploy usr/local/bin/k114-byt usr/local/bin/k114-admin \
+  etc/systemd/system/k114.service etc/systemd/system/k114-byt.service etc/systemd/system/k114-byt.timer etc/sudoers.d/k114-deploy home/k114-deploy/.ssh/authorized_keys \
+  && sudo mv /root/k114-skript-fore.ny /root/k114-skript-fore.tar; }
+NYCKEL=$(sudo sed -n 's/^restrict,command="[^"]*" //p' /home/k114-deploy/.ssh/authorized_keys); echo "$NYCKEL"      # en rad: ssh-ed25519 …
+sudo tar -tf /root/k114-skript-fore.tar && sudo sh ~/k114-skript/installera.sh "$NYCKEL"      # åtta filer, och sist: "Klart. Tjänsten är inte omstartad; …"
+```
+
+**3. Kontrollera**, en dryg minut senare:
+
+```bash
+systemctl show k114 -p MemoryMax,CPUQuotaPerSecUSec,StateDirectory,ActiveEnterTimestamp       # exakt som i 1: samma gränser, inte omstartad
+systemctl show k114-byt.service -p ReadWritePaths,TimeoutStartUSec,Result      # /var/lib/private/k114 med, 5min, success
+systemctl list-timers k114-byt.timer                                           # nästa inom en minut
+cat /opt/k114/lage; curl -fsS http://127.0.0.1:8802/k114/halsa; echo           # som i 1
+sudo k114-backa                                                                # "Det finns ingen kopia av världen …": rätt, tills nästa byte
+```
+
+**4. Efter nästa utläggning:**
+
+```bash
+cat /opt/k114/lage                                                             # "utlagd: … (kopia av världen: …)"
+sudo ls -l /opt/k114/kopior                                                    # en fil, bara root läser
+/opt/k114/aktuell/.venv/bin/python -V                                          # 3.12 (den förra, som k114-backa går till, har kvar sin egen: 3.15.3)
+sudo k114-backa                                                                # visar versionen och kopian, gör inget
+```
+
+Kopiorna som tagits för hand i `/root` före varje utläggning (`k114-fore…`) har kaptenernas text och gallras inte av något skript: ta bort dem som är äldre än 15 dygn (§ 3).
+
+**Återgång till de gamla skripten**, om installationen krånglar. Raderna hänger ihop: går en inte stannar det där, och det sista startar timern igen. Kommer inte "De gamla skripten är tillbaka":
+finns `byter`, `backar` eller `flyttar` (de gamla skripten känner inte till dem), vänta en minut och kör om (står de kvar säger `lage` varför); annars kör `installera.sh` igen (de två sista raderna i 2, utan `tar -tf`), så är de nya hela.
+
+```bash
+sudo systemctl stop k114-byt.timer
+[ -z "$(ls /opt/k114 | grep -Ex 'byter|backar|flyttar')" ] \
+  && sudo tar -C / -xpf /root/k114-skript-fore.tar && ! grep -q k114-gemensamt /usr/local/bin/k114-byt \
+  && sudo rm -f /usr/local/bin/k114-backa /usr/local/bin/k114-gemensamt \
+  && sudo systemctl daemon-reload && echo "De gamla skripten är tillbaka"
+sudo systemctl start k114-byt.timer
+ls /opt/k114                                                                   # finns kopior gallrar inget den längre: nedan
+```
+
+Kopiorna där har kaptenernas text. Ta bort dem för hand senast 15 dygn efter den nyaste (§ 3): `sudo rm -rf /opt/k114/kopior /opt/k114/losa`. `k114-skript-fore.tar` gäller bara den här installationen: ta
+bort den när steg 4 stämmer. Tjänsten startas inte om av återgången heller. En utläggning som gått snett backas inte så här, utan med `k114-backa`.
+
+När det är gjort: stryk "inte installerat" här, ovan i § 5, i § 3 och i `docs/TODO.md`.
+
+- **Bytet från Python 3.15 till 3.12:** servern har gått på 3.15.3, för `k114-deploy` från före ST4 tog den nyaste som fanns. Det första ändrade paketet efter installationen byggs med 3.12; ett oförändrat
+  ger "oförändrad", och ett som redan byggts med de gamla skripten byggs inte om. **Prövat 2026-12-26** på en Mac: filer skrivna av utläggning 14
+  under 3.15.3 öppnas, spelas 25 minuter och sparas av samma kod under 3.12.16, och öppnas sedan igen och spelas vidare under 3.15.3; och filer byggda under 3.12.16 öppnas och spelas under 3.15.3. Tre frön, fyra hav och två pass, och lobbyn
+  med båtarna på väg: samma båtar, ägare och epok varje gång. Hela kedjan också, med riktig uv och riktig server: utläggning 14 med de gamla skripten (3.15.3), nästa version med de nya (3.12.16, kopian 5,5 MB) och `k114-backa --ja`
+  (3,4 s) till 3.15.3 igen, med samma båtar i alla hav. Koden var densamma på båda sidor: utläggning 15:s egen kod provas med sparprovet och `--python-gammal` (ovan) när den är hopslagen.
 - **Bytet** (`k114-byt`, när inget rum finns): stoppa tjänsten (haven sparas), packa världen till `/opt/k114/kopior/<tid>-<den gamla versionens
   id>.tar`, flytta pekaren, starta. Kopian får sitt namn först när den är hel och läst tillbaka: en halv ersätter aldrig en gammal. Tjänsten är nere några sekunder.
-- **Kopiorna:** en per version (den nyaste), de tre senaste, högst 15 dygn. Bara root läser dem (0700 och 0600). Vad som är med, och varför så länge: § 3, Spelarnas text.
+- **Hinner tjänsten inte svara** på hälsan inom 3 s väntar bytet ("väntar: …, servern hinner inte svara (försök 2 av 5)"): någon kan vara inne. Femte gången i rad, efter ungefär fyra minuter, räknas den som nere
+  och byts ut. Lyssnar ingen alls byts den direkt.
+- **Kopiorna:** en per version (den nyaste), de tre senaste, högst 15 dygn (medan ett avbrutet byte eller en avbruten backning väntar tas ingen bort för sin ålder: den kan vara den enda hela världen). Bara root läser dem (0700 och 0600). Vad som är med, och varför så länge: § 3, Spelarnas text.
 - **Går något fel** startas den förra versionen igen och skälet står i `/opt/k114/lage` ("fel: … byttes inte, kopian av världen: packningen
   misslyckades (full disk?)"): full disk, en trasig kopia, en packning över 45 s, en tjänst som inte går att stoppa, en ny version som inte svarar. Den nya prövas då
   inte igen förrän vid nästa utläggning, så tjänsten stoppas inte varje minut; samma version igen: kör om `pages` i Actions. En ny version som startade men
@@ -930,6 +993,10 @@ Stryk då "inte installerat" här och i § 3.
   gamla installationen till den nya, med en ändrad `k114.service` som `installera.sh` lade tillbaka utan att starta om tjänsten; bytet med kopia (ungefär en sekund nere), väntan på öppna hav, en trasig
   version och `k114-backa --ja` (1,3 s), med samma båtar, ägare och filrättigheter; full disk (kopiorna, inoderna och hela `/opt/k114`); en packning som hänger till systemds gräns; 120 dödade byten
   och backningar på slumpade ställen; och ett strömavbrott medan filerna flyttas, där tjänsten står still tills timern lagt tillbaka världen, två minuter efter starten.
+- **Serverns verktyg är andra än behållarens:** den har Ubuntu 26.04, där flera av grundverktygen (coreutils, sudo) är nyskrivna i Rust. Därför kör `installera.sh` först `deploy/prova.sh`: bytet med
+  rum öppna och stängda, kopian, en version som inte svarar och backningen, med serverns egna verktyg men låtsad tjänst och värld i en tillfällig mapp. Faller det avbryts installationen, och inget är ändrat. För hand: `sh prova.sh`.
+- **Installationen på en server som går:** varje fil byts i ett steg, så ett byte eller en utläggning som redan kör läser klart sin gamla fil; enheterna läggs in före skripten. Gränserna i `k114.service` gäller genast,
+  också för den som går: därför jämförs de före. `tests/test_deploy.py` kör `installera.sh` mot en låtsad server med en värld, pekare och en version som väntar: allt är orört efteråt.
 - **Vad som inte gick att pröva där:** serverns egen dator och Caddy, dess systemd och cgroup v2 (behållaren har v1, så `MemoryMax` och `CPUQuota` är lästa men inte
   belastade), ARM, och ett verkligt strömavbrott med skivans cache. Är hela `/opt/k114` full går inte heller läget att skriva: tjänsten går, men `lage` säger det gamla.
 

@@ -770,10 +770,10 @@ def unpack(ref: str, to: Path) -> str:
     return sha
 
 
-def run_self(script: Path, cwd: Path, *args: str) -> str:
-    """Skriptet i en egen process med koden i `cwd` (`-P`: skriptets egen mapp kommer aldrig före den)."""
+def run_self(script: Path, cwd: Path, *args: str, python: str | None = None) -> str:
+    """Skriptet i en egen process med koden i `cwd` (`-P`: skriptets egen mapp kommer aldrig före den); `python`: en annan än den här."""
     env = {**os.environ, "PYTHONPATH": str(cwd), "PYTHONHASHSEED": "0"}
-    p = subprocess.Popen([sys.executable, "-P", str(script), *args], cwd=cwd, env=env, stdout=subprocess.PIPE,
+    p = subprocess.Popen([python or sys.executable, "-P", str(script), *args], cwd=cwd, env=env, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, text=True)
     _running.add(p)
     try:
@@ -799,20 +799,21 @@ def _stop(*_) -> None:
     raise SystemExit(2)
 
 
-def build_old(ref: str, tmp: Path, minutes: float, only: list[str] | None, own: bool = False) -> tuple[str, dict]:
-    """Filerna från den gamla versionen i `tmp/data`; commiten och planen."""
+def build_old(ref: str, tmp: Path, minutes: float, only: list[str] | None, own: bool = False,
+              python: str | None = None) -> tuple[str, dict]:
+    """Filerna från den gamla versionen i `tmp/data`, skrivna under `python`; commiten och planen."""
     code, data = tmp / "kod", tmp / "data"
     code.mkdir()
     data.mkdir()
     sha = unpack(ref, code)
     script = code / SELF if (code / SELF).exists() and not own else ROOT / SELF
     try:
-        keys = [k for k in json.loads(run_self(script, code, "--omraden")) if not only or k in only]
+        keys = [k for k in json.loads(run_self(script, code, "--omraden", python=python)) if not only or k in only]
         if not keys:
             raise RuntimeError(f"inget av områdena {only} finns i den versionen")
         with ThreadPoolExecutor(os.cpu_count() or 4) as ex:
-            list(ex.map(lambda k: run_self(script, code, "--bygg", k, "--mapp", str(data), "--gammal", str(minutes)), keys))
-        run_self(script, code, "--samla", "--mapp", str(data))
+            list(ex.map(lambda k: run_self(script, code, "--bygg", k, "--mapp", str(data), "--gammal", str(minutes), python=python), keys))
+        run_self(script, code, "--samla", "--mapp", str(data), python=python)
     except RuntimeError as e:
         raise CannotRun(f"de gamla filerna gick inte att bygga med {sha[:9]}:\n{e}") from None
     return sha, json.loads((data / "plan.json").read_text())
@@ -845,6 +846,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--timmar", type=float, default=1.0, help="så länge spelas varje område vidare (spelets tid, standard 1; Actions kör 3)")
     p.add_argument("--egen", action="store_true", help="bygg de gamla filerna med den här kopians skript: nya lägen att pröva "
                    "(kaptenen i mässen och kojen) i en version som hade dem")
+    p.add_argument("--python-gammal", metavar="PYTHON", help="tolken som bygger de gamla filerna, när servern går på en annan Python "
+                   "än den här (en egen miljö: docs/SERVER.md § 5)")
     p.add_argument("--gammal", type=float, default=30.0, help="så många spelminuter har den gamla versionen gått (standard 30)")
     p.add_argument("--omrade", action="append", help="bara det området (flera gånger går)")
     p.add_argument("--behall", action="store_true", help="låt filerna ligga kvar, och skriv var")
@@ -878,7 +881,7 @@ def main(argv: list[str] | None = None) -> int:
     tmp = Path(tempfile.mkdtemp(prefix="k114-"))
     try:
         ref = args.fran or deployed()
-        sha, plan = build_old(ref, tmp, args.gammal, args.omrade, args.egen)
+        sha, plan = build_old(ref, tmp, args.gammal, args.omrade, args.egen, args.python_gammal)
         from_new = run_self(ROOT / SELF, ROOT, "--omraden")
         keys = [k for k in plan["omraden"] if k in json.loads(from_new)]
         print(f"sparfilerna från {sha[:9]} ({', '.join(plan['omraden'])}), byggda på {time.monotonic() - t0:.0f} s, "

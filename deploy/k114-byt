@@ -1,7 +1,7 @@
 #!/bin/sh
 # Byter till den version som väntar (id:t och utläggningens nummer i /opt/k114/utlagg/nasta), men bara när inget rum finns: hälsan visar
 # "alla_rum": 0 (också rum där starpom väntar på en kapten som tappat anslutningen), eller tjänsten svarar inte
-# alls. Körs som root av k114-byt.timer varje minut och av k114-deploy direkt. Läget står i /opt/k114/lage.
+# alls (hinner den inte svara i tid väntar bytet i några minuter). Körs som root av k114-byt.timer varje minut och av k114-deploy direkt. Läget står i /opt/k114/lage.
 #
 # Bytet: stoppa tjänsten (haven sparas), packa världen till /opt/k114/kopior (k114-gemensamt; k114-backa lägger tillbaka den),
 # flytta pekaren, starta. Går något fel på vägen, eller svarar den nya versionen inte inom 15 s, startas den förra
@@ -96,11 +96,25 @@ FORRA=$(readlink "$DIR/aktuell" 2> /dev/null || true)
 { [ -d "$NY" ] && [ ! -L "$NY" ] && [ -x "$NY/.venv/bin/python" ]; } || { lage "fel: version $ID saknas"; exit 1; }
 [ -n "$LEDIGT" ] || { lage "väntar: $ID, en backning pågår"; exit 0; }
 
-rum() {
-  R=$(curl -fsS -m 3 "$HALSA" 2> /dev/null || true)
+# Ska bytet vänta? HINDER är skälet: det finns rum, eller så hinner tjänsten inte svara (curl ger 28): då går den, och någon kan vara
+# inne. Har den inte svarat FORSOK gånger i rad (en gång i minuten) räknas den som nere, som när ingen lyssnar.
+FORSOK=5
+hinder() {
+  s=0
+  R=$(curl -fsS -m 3 "$HALSA" 2> /dev/null) || s=$?
+  if [ "$s" -eq 28 ]; then
+    n=$(awk -v rad="$ID $NR" '$1 " " $2 == rad { print $3 + 1 }' "$DIR/trog" 2> /dev/null || true)
+    n=${n:-1}
+    { echo "$ID $NR $n" > "$DIR/trog"; } 2> /dev/null || true
+    HINDER="servern hinner inte svara (försök $n av $FORSOK)"
+    [ "$n" -lt "$FORSOK" ]
+    return
+  fi
+  rm -f "${DIR:?}/trog"
+  HINDER="det finns rum ($(ren "$R"))"
   [ -n "$R" ] && ! printf '%s' "$R" | grep -Eq '"alla_rum": ?0[,}]'
 }
-if rum; then lage "väntar: $ID, det finns rum ($(ren "$R"))"; exit 0; fi
+if hinder; then lage "väntar: $ID, $HINDER"; exit 0; fi
 
 # Det som behövs för att hitta tillbaka skrivs innan tjänsten stoppas, och bytet räknas som misslyckat tills det gått. Går
 # det inte att skriva stoppas inget.
@@ -108,11 +122,12 @@ GAMLA_FORRA=$(readlink "$DIR/forra" 2> /dev/null || true)
 skriv_byter() { printf '%s\n%s\n%s\n%s\n' "$ID $NR" "$FORRA" "$GAMLA_FORRA" "$KOPIA" | skriv byter; }
 { echo "$ID $NR" | skriv misslyckad && skriv_byter; } \
   || { lage "fel: $ID byttes inte, $DIR går inte att skriva i (full disk?)"; exit 1; }
-if rum; then                               # någon gick in medan disken skrevs
+if hinder; then                            # någon gick in medan disken skrevs
   rm -f "${DIR:?}/byter" "${DIR:?}/misslyckad"
-  lage "väntar: $ID, det finns rum ($(ren "$R"))"
+  lage "väntar: $ID, $HINDER"
   exit 0
 fi
+rm -f "${DIR:?}/trog"
 AKTIV=1
 
 $SYSTEMCTL stop k114 || { tillbaka "byttes inte, tjänsten gick inte att stoppa"; exit 1; }

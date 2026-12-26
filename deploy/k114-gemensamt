@@ -36,9 +36,11 @@ skriv() {
     || { rm -f "${DIR:?}/$1.tmp"; return 1; }
 }
 
-# Pekaren $1 (aktuell eller forra) till $2, i ett enda steg: den saknas aldrig (flaggan heter olika på Linux och Mac).
+# Pekaren $1 (aktuell eller forra) till $2, i ett enda steg: den saknas aldrig (flaggan heter olika på Linux och Mac). Står den redan
+# rätt görs ingen ny: är disken full ska den gamla versionen kunna starta ändå.
 peka() {
   rm -f "${DIR:?}/${1:?}.ny"
+  [ "$(readlink "$DIR/$1" 2> /dev/null)" != "$2" ] || return 0
   ln -s "$2" "$DIR/$1.ny" || return 1
   mv -Tf "$DIR/$1.ny" "$DIR/$1" 2> /dev/null || mv -fh "$DIR/$1.ny" "$DIR/$1"
 }
@@ -121,10 +123,12 @@ hel() {
 # Kopiorna, nyast först (namnet börjar med tiden i UTC).
 kopiorna() { ls -r "$KOPIOR" 2> /dev/null | grep -E '^[0-9]{8}-[0-9]{6}-[0-9a-f]{12}\.tar$' || true; }
 
-# För gamla kopior bort, och det en avbruten packning lämnat: körs varje minut.
+# För gamla kopior bort, och det en avbruten packning lämnat: körs varje minut. Väntar världen på att läggas tillbaka kan kopian vara
+# den enda hela: då tas ingen bort för sin ålder förrän det är klart.
 gallra_aldern() {
   [ -d "$KOPIOR" ] || return 0
   stada_packningen
+  if [ -e "$DIR/byter" ] || [ -e "$DIR/backar" ] || [ -e "$DIR/flyttar" ]; then return 0; fi
   find "$KOPIOR" -type f -name '*.tar' -mtime "+$((KOPIA_DYGN - 1))" | while IFS= read -r f; do rm -f "${f:?}"; done
   [ ! -d "$LOSA" ] || find "$LOSA" -type f -mtime "+$((KOPIA_DYGN - 1))" | while IFS= read -r f; do rm -f "${f:?}"; done
   rmdir "$LOSA" 2> /dev/null || true       # bara när den är tom

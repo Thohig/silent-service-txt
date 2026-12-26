@@ -120,6 +120,15 @@ def test_a_boat_that_changed_hands_fails_the_check(prov, old):
     assert "har inte sin ägare kvar" in prov.check_area(root, plan, 0.01)["fel"][0]
 
 
+def test_the_old_files_can_be_built_by_another_python(prov, tmp_path):
+    """Servern kan gå på en annan Python än utvecklingen (3.15.3 före ST4): `--python-gammal` skriver filerna med den."""
+    other = tmp_path / "python"
+    other.write_text("#!/bin/sh\necho den andra: $2 $3\n")
+    other.chmod(0o755)
+    assert prov.run_self(tmp_path / "s.py", tmp_path, "--omraden", python=str(other)) == f"den andra: {tmp_path}/s.py --omraden\n"
+    assert prov.parser().parse_args(["--python-gammal", str(other)]).python_gammal == str(other)
+
+
 def test_the_commit_that_was_deployed_last(prov, monkeypatch):
     """Körningens namn går före `headSha`, och en körning där servern inte skickades räknas inte."""
     a, b, c = "a" * 40, "b" * 40, "c" * 40
