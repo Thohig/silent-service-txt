@@ -39,6 +39,7 @@ from .alert import AlertMixin
 from .barometer import BarometerMixin
 from .base import Proposal, Station
 from .escort_words import escort_ru, escort_sv
+from .attack_hold import AttackHoldMixin
 from .evasion import EvasionMixin
 from .freighter import FreighterMixin
 from .duel import DuelMixin
@@ -389,7 +390,7 @@ TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfall
              "duell": "söka upp ubåten", "övningsduell": "övningsduell"}
 
 
-class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMixin, BarometerMixin, Station):
+class OfficerStation(StepMixin, AlertMixin, AttackHoldMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMixin, BarometerMixin, Station):
     REACHES_WORLD = True        # radarn, radarvarnaren och kameran (sensorer)
     role = Role.OFFICER
     MAST_ORDERS = (RadarSweep, Photograph)

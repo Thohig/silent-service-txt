@@ -292,6 +292,8 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("djup", "radio.", "nav.suggest.resume"), ("djup", "radio.suggest.leave", "nav.suggest.up"),
     ("fart", "eng.suggest.cavitation", "eng.suggest.sprint"),                   # djupare kaviterar vi inte i den farten
     ("djup", "", "passage.suggest.ridge"),                                      # ryggen i passet är botten, den också
+    ("djup", "off.suggest.attack", "off.suggest.shake"), ("fart", "off.suggest.attack", "off.suggest.shake"),      # skjut först, vik undan sedan
+    ("kurs", "off.suggest.attack", "off.suggest.shake"), ("djup", "nav.suggest.attack", "off.suggest.shake"), ("fart", "nav.suggest.attack", "off.suggest.shake"),
     ("djup", "off.suggest.shake", "off.suggest.shake"),                         # de fick oss igen på det nya djupet: undan i steg
     ("fart", "nav.suggest.land_astern", "nav.suggest.way"),                     # stopp i backen, sedan framåt igen
     ("fart", "nav.suggest.ice_closing", "nav.suggest.resume"), ("djup", "nav.suggest.bumped", "nav.suggest.up"),    # isen: vidare, och nästa öppning
@@ -303,7 +305,7 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
 )
 # råden som svarar på en fara (`fara_utan_råd`): undan, ned, tyst eller skenmål. Alla andra råd räknas inte
 ANSWERS = ("sonar.suggest.depth_change", "sonar.suggest.evade", "sonar.suggest.spoil", "sonar.suggest.layer", "off.suggest.evade",
-           "off.suggest.down", "off.suggest.shake", "eng.suggest.lift", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
+           "off.suggest.down", "off.suggest.shake", "off.suggest.attack", "eng.suggest.lift", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
 NO_LEVEL = 9
 WAIT_S = 1200                   # ett följt råd om sambandet: så länge får båten ligga still och vänta på det
 _ID = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?")
@@ -445,6 +447,8 @@ class HavsOrakel(Orakel):
             m["vrak_jagad"] += r.type.startswith("nav.suggest.wreck") and g.knowledge.hunted(g.now)
         elif r.type == "order.suggestion_dropped" and g.knowledge.hunted(g.now) and g.now - self.task_advice_t <= WITHDRAWN_S:
             m["undandragna"] += 1
+        if r.type == "off.attack.hold":
+            self.answered_t = g.now                 # vakthavande har sett jagaren, och säger varför vi ligger kvar
         m["klara"] += r.type in ("radio.task_done", "radio.post_done")
 
     def _advice(self, r, order: str) -> None:

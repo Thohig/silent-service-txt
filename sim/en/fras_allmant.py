@@ -120,7 +120,7 @@ PHRASES = {
 # rapporttypens början -> det som avbryts; samma ordning som `phrases.BROKEN` (tests/test_engelska.py)
 BROKEN = (
     ("nav.suggest.fix", "the fix"), ("nav.suggest.starfix", "the star fix"), ("nav.suggest.bfix", "the bottom fix"),
-    ("nav.suggest.attack", "the attack"), ("nav.suggest.wait", "the quiet wait"), ("nav.suggest.exit", "the way out"),
+    ("nav.suggest.attack", "the attack"), ("off.suggest.attack", "the attack"), ("nav.suggest.wait", "the quiet wait"), ("nav.suggest.exit", "the way out"),
     ("nav.suggest.record", "the recording"), ("nav.suggest.wreck", "the run to the wreck"), ("nav.suggest.fairway", "the fairway"),
     ("nav.suggest.task", "the run to the task"), ("passage.", "the passage"), ("off.suggest.convoy", "the look at the convoy"),
     ("off.suggest.freight", "the look at the freighter"), ("off.suggest.photo", "the photographs"),

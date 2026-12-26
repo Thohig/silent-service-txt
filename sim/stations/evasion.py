@@ -39,6 +39,8 @@ class EvasionMixin:
     def _evasion_watch(self) -> None:
         k, now = self.game.knowledge, self.now
         t, cause = self._sonar().evade_call
+        if self._attack_hold_watch():
+            return              # skottet är nära: skjut först, vik undan sedan (`attack_hold.py`)
         fresh = t > self._call_seen and now - t <= CALL_S
         if k.doors_t >= now - 60 or k.torpedo_alarm(now) and not (
                 fresh and now - k.torpedo_t > TORPEDO_SILENT_S):
@@ -48,10 +50,17 @@ class EvasionMixin:
         # rådet gavs innan de hade oss (helikoptern doppade, en boj pingade) och gällde bara djupet: farten har ingen spärr
         run_now = k.hunted(now) and not self._shake_ran and bool(k.hunts) and k.hunts[-1].t0 >= last > 0
         slow = not fresh and self._bombed_slow() and now - last >= CHARGES_COOLDOWN_S
-        if not fresh and (not k.hunted(now) or now - last < RUN_COOLDOWN_S and not run_now and not slow):
+        fired = self.fired_lately() and not fresh
+        if not fresh and not fired and (not k.hunted(now) or now - last < RUN_COOLDOWN_S and not run_now and not slow):
             return
-        plan = self._shake_plan(cause if fresh else None)
+        plan = self._shake_plan(cause if fresh else None, fired=fired)
         if plan is None:
+            return
+        if fired:
+            if self.suggest("shake", "off.suggest.shake", plan[1], order=plan[0], alarm=True, level=Level.ESCAPE, cooldown=CHARGES_COOLDOWN_S,
+                            follows=("off.suggest.attack_hold", "nav.suggest.attack")):
+                self._fired_told, self._shake_order, self._shake_depth = self._fired_t, plan[0], (now, plan[1]["depth"])
+                self._shake_ran, self._shake_decoy = "speed" in plan[1], False
             return
         order, data = plan
         run_now, slow = run_now and "speed" in data, slow and "speed" in data
@@ -65,7 +74,7 @@ class EvasionMixin:
         if not charges and "course" in data and "kurs" in self._shake_order and now - last < RUN_COOLDOWN_S:
             return              # kursen bort är redan föreslagen, med skenmålet
         if self.suggest("shake_run" if run_now else "shake_slow" if slow else "shake_charges" if charges else "shake_ping" if fresh else "shake", "off.suggest.shake", data,
-                        order=order, alarm=fresh or run_now or slow, level=Level.ESCAPE,
+                        order=order, alarm=fresh or run_now or slow, level=Level.ESCAPE, follows="off.suggest.attack_hold",
                         cooldown=CHARGES_COOLDOWN_S if charges else SLOW_COOLDOWN_S if slow else PING_COOLDOWN_S if fresh else RUN_COOLDOWN_S):
             self._call_seen, self._shake_order = t, order
             self._shake_depth = (now, data["depth"])
@@ -99,13 +108,13 @@ class EvasionMixin:
             self._shake_decoy = False
             self._torpedo_room().decoy_back()
 
-    def _shake_plan(self, cause: str | None) -> tuple[str, dict] | None:
+    def _shake_plan(self, cause: str | None, fired: bool = False) -> tuple[str, dict] | None:
         """(ordern, data) för det samlade rådet, eller None när vi redan gör det. cause: det sonar nyss hörde
-        ("charges": laddningar i vattnet, "ping": de fick ekot), None medan jakten pågår."""
+        ("charges": laddningar i vattnet, "ping": de fick ekot), None medan jakten pågår. fired: vi sköt nyss, och de har hört det."""
         from .engineering import EngineeringStation
         k = self.game.knowledge
         eng = self.game.station(EngineeringStation)
-        hunted = k.hunted(self.now)
+        hunted = k.hunted(self.now) or fired
         depth = self._sonar().evasive_target() if cause is not None else None
         run = None
         t, last = self._shake_depth
@@ -139,7 +148,7 @@ class EvasionMixin:
         if depth is None and run is None and course is None:
             return None
         parts = ([f"djup {depth:.0f}"] if depth is not None else []) + ([f"kurs {course:03d}"] if course is not None else [])
-        data = {"depth": depth, "cause": cause, "pinged": k.hunt_t <= k.pinged_t or self.now - k.pinged_t <= 300}
+        data = {"depth": depth, "cause": cause, "pinged": k.hunt_t <= k.pinged_t or self.now - k.pinged_t <= 300, **({"fired": True} if fired else {})}
         if run is not None:
             parts += ["turbin", f"fart {run['speed']}"]
             data["speed"] = run["speed"]
@@ -188,7 +197,7 @@ class EvasionMixin:
         return max(depth, self.dive_depth(round(last)) or 0)
 
     def _idle_shake(self) -> list[Proposal]:
-        if not self.game.knowledge.hunted(self.now) or self.game.knowledge.torpedo_alarm(self.now) or \
+        if not self.game.knowledge.hunted(self.now) or self.game.knowledge.torpedo_alarm(self.now) or self.attack_first() is not None or \
                 (plan := self._shake_plan(None)) is None:
             return []
         order, data = plan
@@ -225,6 +234,8 @@ def _shake(d: dict) -> str:
     what = " och ".join(x for x in (", ".join(parts[:-1]), parts[-1]) if x)
     if d.get("cause") == "charges":
         return f"Kapten, vakthavande. Laddningar i vattnet! Föreslår {what}, så att de är inställda på fel djup."
+    if d.get("fired"):
+        return f"Kapten, vakthavande. Torpederna är ute, och de hör varifrån skotten kom. Föreslår {what}, bort härifrån."
     has = "De har oss på aktiv sonar" if d.get("pinged", True) else "De har oss"
     both = "Sonar och maskin är överens: föreslår" if d.get("depth") is not None and d.get("speed") else "Föreslår"
     return f"Kapten, vakthavande. {has}. {both} {what}, så att de tappar oss."
@@ -234,7 +245,7 @@ def _shake_ru(d: dict) -> str:
     parts = ([f"глубину {R.count(d['depth'], R.METER)}"] if d.get("depth") is not None else []) + \
         ([f"курс {R.course(d['course'])}"] if d.get("course") is not None else []) + ([f"турбину и ход {R.count(d['speed'], R.KNOT)}"] if d.get("speed") else []) + \
         (["имитатор"] if d.get("decoy") else [])
-    why = "Бомбы в воде!" if d.get("cause") == "charges" else \
+    why = "Бомбы в воде!" if d.get("cause") == "charges" else "Торпеды вышли, залп слышали." if d.get("fired") else \
         "Нас держат гидролокатором." if d.get("pinged", True) else "Нас держат."
     return f"{R.CAPTAIN}, вахтенный офицер. {why} Предлагаю {', '.join(parts)}."
 
