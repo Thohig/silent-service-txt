@@ -1,5 +1,5 @@
 """Bombade på grunt vatten i världens hav (AN1:s punkt 2, "fara utan råd"): inte till botten bland laddningarna, och upp från den där
-språnget inte går. Och helikoptern som doppar nära håller rapporten (HE1)."""
+språnget inte går."""
 import random
 
 import pytest
@@ -12,7 +12,6 @@ from sim.stations.base import Station
 from sim.stations.engineering import EngineeringStation
 from sim.stations.navigation import NavigationStation
 from sim.stations.navigation.bottom import CHARGED_LATELY_S
-from sim.stations.sonar_room import SonarRoom
 
 
 def _game(monkeypatch, world=True, limit=90.0, depth=85.0, speed=7.0, seed=1):
@@ -79,59 +78,3 @@ def test_no_sprint_while_we_are_settling(monkeypatch, world):
     g = _game(monkeypatch, world, limit=300.0)
     g.boat.sys.settle = True
     assert g.station(EngineeringStation).sprint() is None
-
-
-# --- helikoptern och rapporten (HE1) -----------------------------------------------------------------
-def _reporting(monkeypatch, world=True, tasks=("rapport",), until=None):
-    from sim.stations.radio import RadioStation
-    g = _game(monkeypatch, world, depth=85.0, speed=4.0)
-    radio, k = g.station(RadioStation), g.knowledge
-    monkeypatch.setattr(radio, "_task_target", lambda: ("S-1", Quality.GOD))
-    for name in ("_too_near_to_report", "_attacking", "_iced_over"):
-        monkeypatch.setattr(radio, name, lambda *a: False)
-    k.order_tasks, k.order_until = frozenset(tasks), until
-    asked = []
-    monkeypatch.setattr(radio, "suggest", lambda key, type, data=None, order="", **kw: asked.append((key, order)) or True)
-
-    def up():
-        """Föreslår radion vägen upp nu, när jakten (`hunted`) inte längre håller den?"""
-        asked.clear()
-        monkeypatch.setattr(k, "hunted", lambda *a, **kw: False)
-        radio._task_report_advice()
-        return ("task_report_up", "periskopdjup") in asked
-    return g, up
-
-
-def _dip(g, near=True, bearing=40.0):
-    from sim.sonar import TransientHeard
-    from sim.stations.sonar_room import PING_NEAR_RL
-    g.station(SonarRoom)._on_sound(TransientHeard("dip_ping", bearing, 60.0, None, rl=PING_NEAR_RL + (5 if near else -20)))
-
-
-def test_the_report_waits_while_a_helicopter_dips_near_but_never_for_long(monkeypatch):
-    from sim.stations.sonar_room import DIP_FRESH_S, HELO_MAX_S, HELO_NEAR_S
-    g, up = _reporting(monkeypatch)
-    assert up()
-    _dip(g, near=False)
-    assert up()                                         # långt bort: ingen väntan
-    _dip(g)
-    assert not up()
-    g.world.time += HELO_NEAR_S + 1
-    assert up()                                         # tyst längre än mellan två dopp
-    t0 = g.now
-    _dip(g)
-    assert not up()
-    while g.now - t0 < 2 * HELO_MAX_S:                  # samma helikopter doppar om och om igen: väntan tar slut
-        g.world.time += 240
-        _dip(g)
-    assert up()
-    g.world.time += DIP_FRESH_S + 1                     # … och en ny räknas för sig
-    _dip(g)
-    assert not up()
-
-
-def test_the_report_does_not_wait_for_the_helicopter_when_the_clock_does_not(monkeypatch):
-    for kw in ({"world": False}, {"tasks": ("rapport", "duell")}, {"until": 1800}):
-        g, up = _reporting(monkeypatch, **kw)
-        _dip(g)
-        assert up(), kw

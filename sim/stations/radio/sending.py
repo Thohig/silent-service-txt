@@ -19,7 +19,6 @@ from .common import (
     RISK_MID_S, RISK_NEAR_NM, UP_RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_UP_DEPTH, WAIT_SOON_S,
 )
 
-HELO_TIME_LEFT_S = 3600      # så nära orderns slut väntar rapporten inte på helikoptern
 NOT_THE_FORCE = frozenset({"följ", "bevakning", "frakt", "linjen", "fyrar", "råken", "avledning", "första"}) | DUELS     # `rapport` om något annat än styrkan
 
 
@@ -539,21 +538,12 @@ class SendingMixin:
                          {"now": True, "designation": best[0], "seconds": r.duration_s,
                           "risk": risk, **kind, **word, **self.spot_word(r.duration_s)},
                          order=order, cooldown=REPORT_SUGGEST_S, quality=q, level=Level.MISSION)
-        elif not self._iced_over() and not self._helo_waits():
+        elif not self._iced_over():
             self.suggest("task_report_up", "radio.suggest.task_report",
                          {"now": False, "designation": best[0], **kind, **word}, order="periskopdjup",
                          cooldown=REPORT_SUGGEST_S, quality=best[1], level=Level.MISSION, needed=True,
                          about="" if kept or self.scouting() and self.game.driven_lately() else best[0],
                          follows=EVASIONS)       # jakten är över och tyst: undanmanövern är klar
-
-    def _helo_waits(self) -> bool:
-        """Väntar vägen upp för rapporten på en helikopter som doppar nära (HE1)? Förut gick vi upp mellan två dopp, och ned igen en minut senare.
-        Inte när ordern har ett klockslag (duellen, eller strax före ordern går ut): där är en sen rapport ingen rapport."""
-        k = self.game.knowledge
-        if not self.in_world or k.order_tasks & DUELS or k.order_until is not None and k.order_until - self.now <= HELO_TIME_LEFT_S:
-            return False
-        from ..sonar_room import SonarRoom
-        return self.game.station(SonarRoom).helo_near()
 
     def _iced_over(self) -> bool:
         """Är det is vi inte kan bryta ovanför, enligt navigatörens isekolod? Då kommer masterna inte upp: vägen är `vak`

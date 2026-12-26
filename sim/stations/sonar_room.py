@@ -47,8 +47,6 @@ LISTEN_ABOVE_M = 15.0       # … och så långt över det lyssnar vi efter fart
 LAYER_CLEAR_M = 20.0       # så långt under språngskiktet måste vi för att gömma oss
 DIP_REPORT_S = 300         # doppingsonaren: en rad per ny doppunkt (bäringen i 30°-steg), högst så ofta
 DIP_NEW_DEG = 15.0         # ... och larm bara första doppet, när den flyttat så här mycket i bäring eller kommit närmare
-HELO_NEAR_S = 480           # doppade den nära så nyss letar den här ännu: mellan två dopp går det 4–8 min (`helo_near`) …
-HELO_MAX_S = 1800           # … men rapporten väntar aldrig längre än så på samma helikopter
 DIP_FRESH_S = 900          # ... eller när den inte hörts på så länge (en ny helikopter, eller samma igen)
 FOGHORN_REPORT_S = 900     # mistluren från samma fartyg (eller bäring) sägs högst så ofta
 CLASS_BATCH_S = 5          # klassningar samlas på en rad tills ingen ny kommit på så länge …
@@ -516,7 +514,6 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
     role = Role.SONAR
     # helikopterns senaste dopp som sagts: (tid, bäring, mycket starka); klassvärde för äldre sparfiler
     _dip_last: tuple[int, float, bool] | None = None
-    _dip_near: tuple[int, int] = (-10**9, -10**9)      # helikoptern som doppat nära: (första doppet, det senaste) (klassvärde)
     # flygets bojar i världen (D1): plasken som hörts, (tid, bäring); klassvärde för äldre sparfiler
     _buoys_heard: tuple[tuple[int, float], ...] = ()
     # detonationerna genom skrovet: (tid, skakade båten); klassvärde för äldre sparfiler
@@ -1396,8 +1393,6 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
                 self._dip_last = (self.now, ev.bearing, near)
                 self._call_evade("ping")
             if ev.rl >= PING_NEAR_RL:
-                first, last = self._dip_near
-                self._dip_near = (first if self.now - last <= DIP_FRESH_S else self.now, self.now)
                 bus.publish(HuntSigns(self.now, "ping"))
         elif ev.kind == "buoy":
             if self.on_world_patrol:
@@ -1586,11 +1581,6 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
         säger det också när plottets lösning just börjat om."""
         db = dict(PING_RANGE_DB)[nm]
         return any(self.now - t < seconds and level >= db for t, level in self._ping_levels)
-
-    def helo_near(self) -> bool:
-        """Letar en helikopter nära oss, efter doppen vi hört (HE1)? Aldrig längre än `HELO_MAX_S`, så att det som väntar kommer fram."""
-        first, last = self._dip_near
-        return self.now - last <= HELO_NEAR_S and self.now - first <= HELO_MAX_S
 
     def pingers_within(self, nm: float, seconds: int) -> list[str]:
         """Kontakterna vars pingar de senaste `seconds` är så starka att de är inom `nm` (3 eller 5), samma tumregel som `ping_within`."""

@@ -1532,10 +1532,14 @@ ja-boten följer råden och skjuter själv när plottet har målet. 3 h, samma h
 | 301–390 | efter granskningen | 27 ⇒ 55 | 7 ⇒ 18 | 0 ⇒ 2 | 25 ⇒ 36 min |
 
 - Inget frö i den första raden och ett i den andra gick åt andra hållet (sköt före, inte efter).
+- Rättningarna efter granskningen, mätta för sig (frön 301–390 mot `c48bf8d`): 67 ⇒ 55 skott och 22 ⇒ 18 sänkta. Tolv anfall sköt bara före. Spärren mot att vända på rådet undan (`SHAKEN_S`)
+  förklarar ett av dem; de andra beror på att en jagare nära eller på väg in stoppar hållet, och att bara stora fartyg är mål. Det är avsikten.
 - De två förlorade (Karibien 336 och 346) sänktes av en torped 25 och 80 minuter efter sina skott. Båda hade sänkt sitt mål, vikit undan på rådet och var jagade sedan dess:
   priset är att den som skjuter blir jagad, inte att båten hölls kvar. 2 av 180 mot 0 kan vara slump (p 0,50), men är inget bevis för att risken är oförändrad.
 - Granskaren fann att den första versionen höll anfallet med en eskort närmare än 0,8 sjömil i 14 av 84 anfall, med skador i ett (Norska havet 325). Därför räknas pingens styrka:
-  165 dB är i median 0,8 sjömil, 162–164 dB 1,0. Skotten blev lite färre av det och av att bara stora fartyg är mål.
+  165 dB är i median 0,8 sjömil, 162–164 dB 1,0. 
+- Hållet bryts ibland inom en minut: jagaren kommer in i 22 knop (Norska havet 602 och 607, Karibien 610). En vidare gräns för att börja hålla (1,5 sjömil enligt plottet) är prövad på
+  180 anfall och ändrade inget, för plottet har ingen lösning på jagaren just då. I Karibien 610 sköts tre torpeder i den minuten. Inte infört.
 
 ## Fara utan råd
 
@@ -1563,6 +1567,20 @@ Kravet var inte fler förlorade och mindre tid som jagad.
 - Granskarens nya frön 221–228 (Karibien, Norska havet och Clyde i krig, 24 spel): ett spel skilde sig (Karibien 226), och där blev den jagade tiden längre, 8 089 ⇒ 8 157 s. Förlorade 1 ⇒ 1 (Clyde 226, lika).
 
 Jakten själv håller rådet i fem minuter (`HUNTED_WINDOW_S`), och radion har sedan sällan något att rapportera: därför spelar väntan nästan aldrig roll.
+
+*Helikoptern som letar nära* (HE1, 2026-12-26, inte infört): rapporten väntade medan en helikopter doppat inom hörhåll de senaste 8 minuterna, högst 30 minuter, aldrig i en duell eller
+den sista timmen före orderns slut. Karibien, krig och kris, frön 401–700, 6 h, parat i Actions: väntan slog till i 91 av 600 spel och ändrade förloppet i 60.
+
+| | utan | med |
+|---|---|---|
+| sända rapporter | 102 | 101 (bara utan 10, bara med 8) |
+| uppdrag rapporterade / missade | 21 / 92 | 22 / 93 |
+| dopp hörda på periskopdjup | 38 | 31 |
+| jagade, skillnad per spel som ändrades | | −4 ± 8 min |
+| förlorade båtar | 0 | 0 |
+
+Rapporten blev 10 min senare i median, 27 i medeltal, och båten varken mindre jagad eller oftare framme. Räknas bara de mycket starka doppen slår väntan till i 2 av 400 spel. Fallet det började med
+(karibien krig ja 212: upp, och ned igen 80 s senare) är alltså äkta men sällsynt.
 
 ## Sändningarna och jagarna
 

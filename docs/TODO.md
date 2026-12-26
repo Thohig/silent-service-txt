@@ -173,8 +173,6 @@ Allt här fungerar som det är. Säger kaptenen inget händer inget.
 - **Rapporten efter en jakt: vänta tio lugna minuter i stället för tre?** Prövat (UT10): det spelade roll i 3 av 84 spel och gav varken mer eller mindre jakt. Det tar bort några råd som
   strax avbryts, men kräver undantag för uppdrag med sluttid och för spaningen.
   *Rekommendation:* behåll tre minuter.
-- **Ska en helikopter som pingar i närheten också hålla rapporten?** I dag gör den inte det: i ett spel gick båten upp medan helikoptern letade och ned igen 80 sekunder senare (karibien krig ja 212).
-  *Rekommendation:* ja, men mät först att rapporterna ändå kommer fram.
 - **Omplaceringen: ska den som begär omröstningen räknas som ett ja?** Så är det i dag. Annars går det aldrig med tre kaptener.
   *Rekommendation:* behåll.
 - **Ska en spärrad spelare få se varför?** I dag ser han hur länge spärren gäller; skälet bara när servern själv spärrat.
