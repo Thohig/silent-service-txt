@@ -55,6 +55,20 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `web/client/src/kamrat.ts`. **Tester:** `tests/test_inbjudan.py`, `web/client/test/kamrat.test.ts`, `e2e/inbjudan.spec.ts` (två webbläsare mot en riktig server,
   från koden till den gemensamma ordern) och `e2e/inbjudan.mobil.spec.ts`.
 
+<!-- 2026-12-26-dokumentationen-stadad.md -->
+## 2026-12-26 – Avslutade planer och uppdrag ligger i docs/historik (DO1)
+
+- **I spel:** inget ändrat.
+- **Flyttat:** sju planer och utredningar (`FLERSPEL`, `FLERA_UBATAR`, `VARLDEN`, `GRAFIK_WEBB`, `GRAFIK_VAG_D`, `PLAN_VARLDEN_D3`, `PLAN_EN_VARLD`), skisserna och alla uppdrag
+  till och med utläggning 14 ligger i `docs/historik/`. `docs/historik/README.md` säger vad som är vad. Inget är raderat, och hänvisningarna i kod, tester och dokument följer med.
+  De äldre posterna i den här loggen har kvar de gamla sökvägarna.
+- **Räddat ur planerna:** besluten som fortfarande gäller om världen (`docs/system/varlden.md`), klientens utseende (`docs/system/vyer.md`), botkaptenens villkor
+  (`docs/system/scenarier.md`) och det som sköts på framtiden (`docs/IDEER.md`).
+- **Kön:** `docs/KO.md` har bara det som återstår.
+- **Kalibreringen delad:** `kalibrering/README.md` har det som gäller (hur verktygen körs, värdena, varför, de senaste siffrorna) och `kalibrering/HISTORIK.md`
+  de äldre mätningarna, i samma ordning med samma rubriker. Texten är flyttad ordagrant, och varje rad finns i exakt en av dem. Hänvisar en äldre post här till ett
+  avsnitt som inte finns i den första står det i den andra. En tabell under Siffrorna säger vilka gällande värden som har sin mätning i historiken.
+
 <!-- 2026-12-26-inbjudan-efter-provet.md -->
 ## 2026-12-26 – Bjud in en kamrat, efter provet: ordern gäller, loggen följer med och orden stämmer (BK3)
 
@@ -91,6 +105,22 @@ Provet med två riktiga klienter, 136 spel med botar och en granskning av koden 
 - **Sparprovet** bygger två par i varje hav, så att nästa utläggning inte kan tappa dem utan att det märks, och en push av utläggning 13:s kod stoppas (`docs/SERVER.md` § 5).
 - **Tester:** `tests/test_overfart.py`, `tests/test_inbjudan.py`, `tests/test_paret.py`, `tests/test_sparprov.py`, `web/client/test/logg-slutet.test.ts`, `e2e/mobil.spec.ts`.
 
+<!-- 2026-12-26-installationen-av-kopian.md -->
+## 2026-12-26 – Installationen av kopian före bytet är förberedd (ST4)
+
+- **Vad det betyder:** inget ändras för spelaren. Skripten som tar en kopia av världen före varje byte ligger inte på servern än; nu finns en kort checklista för att lägga dit dem, kontrollera dem och gå tillbaka
+  (`docs/SERVER.md` § 5, Bytet och backningen).
+- **`deploy/prova.sh`** (ny) provar bytet, kopian, en version som inte svarar och backningen med datorns egna verktyg i en tillfällig mapp. `installera.sh` kör den först, och avbryter innan något ändrats om den faller: servern har
+  Ubuntu 26.04 med andra grundverktyg än behållaren som skripten provades i.
+- **`installera.sh`** byter varje fil i ett steg (ett byte som redan kör läser klart sin gamla), säger nej till mer än en nyckel (den andra raden hade blivit en nyckel utan spärrar), och säger att tjänsten inte är omstartad.
+- **Checklistan** går att köra om: kopian av de gamla skripten skrivs aldrig över, och återgången stannar om den inte går att läsa (förut togs `k114-gemensamt` bort ändå, och varje byte därefter föll).
+- **Bytet** (`k114-byt`): en server som inte hinner svara på 3 s räknas inte som nere förrän femte gången i rad, för någon kan vara inne; den gamla versionen startar också när disken inte tar emot en ny länk; och en kopia
+  som väntar på att läggas tillbaka tas inte bort för sin ålder.
+- **Gränserna:** `MemoryMax` 1,5 GB och `CPUQuota` 150 % är oförändrade i filen. De gäller genast vid installationen, så checklistan jämför dem med serverns först.
+- **Python 3.15.3 till 3.12:** sparfilerna går att läsa och spela vidare åt båda hållen (tre frön, alla hav och pass, och lobbyn), och hela kedjan från de gamla skripten till de nya och tillbaka är provad med riktig server på en Mac.
+  `kalibrering/sparprov.py --python-gammal` bygger de gamla filerna med den Python servern går på.
+- **Tester:** `tests/test_deploy.py` (installationen mot en låtsad server som går, och checklistans egna kommandon, körda två gånger, avbrutna och tillbaka), `tests/test_sparprov.py`.
+
 <!-- 2026-12-26-knapparna-i-litet-fonster.md -->
 ## 2026-12-26 – Knapparna i instrumentvyn viker också när innehållet växer, och två prov som berodde på annat
 
@@ -101,6 +131,55 @@ Provet med två riktiga klienter, 136 spel med botar och en granskning av koden 
 - **Provet av ett riktigt slut** delade Karibien med inbjudans prov, vars kaptener gick sin väg: havet väntar då två minuter på var och en, och klockan stod still. Det skjuter nu i Barents hav, där inget annat prov
   är på den servern. Spelet gör som det ska.
 - **Var:** `plats` och `matOm` i `web/client/src/vyer/central.ts`. **Prov:** `e2e/instrument.spec.ts`, `e2e/slutet.spec.ts`.
+
+<!-- 2026-12-26-larmens-rattningar.md -->
+## 2026-12-26 – Felen bakom nattens larm är rättade (LA1)
+
+- **I spel:**
+  - Radion ber inte längre om periskopdjup medan navigatören mäter öppningen i isen, och inte om masterna när båten ligger stilla under nyis: antennen kommer inte igenom.
+    Stänger sambandstiden säger hon varför ("Det är nyis ovanför …", ny fras på svenska, engelska och ryska).
+  - Duellen och avledningen får sina tre timmar från det att telegrammet hörs, inte från det att staben skrev det.
+  - Det första uppdragets påminnelse vänder inte ett råd från en annan station som kaptenen just följt.
+  - Gamla kvitton ("smygmotor") sägs inte när kaptenen kommer tillbaka efter en vila.
+  - Medan djuproden sitter fast står kaptenens beordrade djup kvar, och båten går tillbaka dit när de är loss.
+  - Är båten redan uppe för fraktfartyget stannar den uppe till sju sjömil (förut fem): plottets läge hoppar när fartyget byter beteckning.
+- **Mätt och inte infört:** samma villkor upp som ned nära en trolig jagare, och en längre titt i grov sjö (siffrorna i `kalibrering/README.md`, Larmens rättningar).
+- **Oraklet:** starpoms "Verkställ" till olika råd, råd med olika order, den tillfälliga farten, den trånga råken, kursen från grundet och båten som väntar på kaptenens svar larmar inte längre
+  i onödan. Varje undantag har ett test åt båda hållen.
+- **Var:** `sim/stations/radio/station.py`, `sim/campaign.py` (`deliver`), `sim/stations/first_mission.py` (`_turns_followed`), `sim/sea.py` (`_drop_stale`), `sim/ownship.py` (`_trim_step`),
+  `sim/stations/steps.py` (`FREIGHT_STAY_NM`), `kalibrering/orakel.py`, `varldsorakel.py`. Tester: `tests/test_larmens_rattningar.py`.
+
+<!-- 2026-12-26-pingtakten.md -->
+## 2026-12-26 – Pingtakten gäller en och samma jagare, och marginalen under skiktet är mätt
+
+- **I spel:** sonar ropar "Pingtakten har ökat kraftigt" när en och samma jagare pingar tätare, inte när två eskorter i nästan samma bäring pingar om vartannat (AN2). De falska
+  larmen blev en tredjedel till hälften så många. Den som verkligen anfaller larmas som förut: nästan alltid på samma ping, någon gång på nästa, och i enstaka fall 15–70 s senare när han är långt borta.
+- **Det sonar hör:** styrkan skiljer dem åt. Hörs två eskorter lika starkt i samma bäring går det inte, och då kan larmet fortfarande vara falskt.
+- **Bieffekt:** ett falskt larm fick båten att gå undan innan någon hittat henne. Utan det har jagarna oss 3,5 ± 0,8 procentenheter längre i Norska havet och Karibien i krig. Förlusterna
+  skiljer sig inte säkert (2 ⇒ 4 på 256 par spel).
+- **Marginalen under språngskiktet** i råden ned undan radarn och flyget är som förut (AN3): 15 och 20 meter gav varken färre förluster eller mindre tid som jagad. Hinner skiktet förbi säger sonar till.
+- **Scenarierna** har samma utfall som baslinjen. Sparfiler läses som förut.
+- **Mätt:** `kalibrering/README.md` (Pingtakten och en och samma sändare; Marginalen under skiktet i djupråden).
+- **Var:** `_pace_up` i `sim/stations/sonar_room.py`; mätningarna `kalibrering/pingtakt.py` och `skiktmarginal.py`, också i Actions (`matning_ci.py pingtakt`, `skiktet`). **Tester:** `tests/test_pingtakt.py`.
+
+<!-- 2026-12-26-raden-fram-till-skottet.md -->
+## 2026-12-26 – Råden fram till skottet, och fara utan råd
+
+**I spel.** Har du order att anfalla, eller har du i krig själv valt målet, och är skottet nära, säger vakthavande "skjut först, vik undan sedan" i stället för att ta båten till 220 meter när
+eskorten börjar pinga. Han säger vad som fattas för skottet: djupet, farten, kursen eller en ping för avståndet. Båten går ändå före: laddningar, en torped, öppnade luckor eller en jagare inom
+0,8 sjömil ger undanmanövern direkt, och säger du nej till att hålla ut viker han undan resten av jakten. Bara ett stort fartyg räknas som mål. När torpederna är ute kommer rådet undan.
+
+Bombas båten på botten på grunt vatten föreslår maskin nu att lätta också där, och navigatören föreslår varken botten eller vraket så länge laddningar fallit de senaste fem minuterna.
+
+**Siffrorna** (`kalibrering/README.md`, Anfallet före undanmanövern och Fara utan råd). 180 anfall med samma frön: 27 ⇒ 55 skott, 7 ⇒ 18 sänkta, 0 ⇒ 2 förlorade båtar (för få för en slutsats),
+och båten jagad 25 ⇒ 36 minuter. Den som skjuter blir jagad. Av åtta larm om fara utan råd var fyra falska, och oraklet är rättat; de andra fyra är borta. En gir ur bombmönstret är
+prövad på 240 förlopp och gav ingen vinst.
+
+**Inte infört.** Att rapporten väntar medan en helikopter letar nära (HE1): i 600 spel kom lika många rapporter fram, i median tio minuter senare, och båten jagades lika länge
+(`kalibrering/README.md`, Sändningarna och jagarna).
+
+**Var det bor.** `sim/stations/attack_hold.py`, `evasion.py`, `officer.py`, `engineering.py` (`_shallow_lift`), `navigation/bottom.py` (`CHARGED_LATELY_S`), `kalibrering/orakel.py`,
+`kalibrering/anfallsrad.py` (parat mot en commit, `matning_ci.py anfall`).
 
 <!-- 2026-12-26-raden-och-skiktet.md -->
 ## 2026-12-26 – Råden och skiktet, anfallet som inte tog slut, och annat mellan delarna i utläggning 13
@@ -124,6 +203,13 @@ Provet med två riktiga klienter, 136 spel med botar och en granskning av koden 
 - **Scenarierna** är som förut (fingeravtrycket, alla lika). Sparfiler påverkas inte.
 - **Var:** `hiding_depth` i `sim/stations/base.py`, `below` i `layer.py`, `_attack_target` i `navigation/steering.py`, `_looked_in_vain` i `officer.py`, `inside` och `_settle_proposal` i
   `navigation/bottom.py`, `_suggest_task_course` i `navigation/station.py`, `urgent` i `sim/campaign.py`, `nyFranStaben` i `web/client/src/main.ts`. **Tester:** `tests/test_utl13_helheten.py`, `test_orakel.py`, `kortfil.test.ts`.
+
+<!-- 2026-12-26-suliko-borttagen.md -->
+## 2026-12-26 – Suliko är borttagen ur spelet (SU2)
+
+- **I spelet:** Radio Moskva läser bara nyheter, i startmenyn och i radiohytten (kaptenens önskan). Startmenyns egen musik är kvar.
+- **Var:** `web/suliko.py` och raden `radio.music` är borta; `web/client/src/ljud/` (`moskva.ts`, `ljudbord.ts`, `menyljud.ts`), `sim/stations/radio/cabin.py`.
+- **Rättat på vägen:** föll hämtningen av en nyhet i radiohytten försöker klienten igen nästa gång den läses.
 
 <!-- 2026-12-25-arbetslistan.md -->
 ## 2026-12-25 – Arbetslistan genomgången (UT5)

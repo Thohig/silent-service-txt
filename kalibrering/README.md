@@ -1987,7 +1987,7 @@ Frön 1–8; karibien 24 h, krig 14 h (eller till hemma/förlorad) som jämföre
 **Målet** (ändrat 2026-12-17 efter utgångsläget): dötiden. För ja- och verktygsboten högst 30 % av speltiden i luckor
 över 30 min och väntan från ett slumpvis ögonblick (vägd median) högst 20–30 min. Den passiva boten (djupt, ingen
 antenn) redovisas men är inget mål. Medianen av luckorna är inget mål längre (den låg under 20 min redan från början). Efter
-3.8–3.13 (3.14, nedan): ja 62 % och 49 min, verktyg 80 % och 135 min; målet är inte nått, och det som står i vägen
+3.8–3.13 (3.14, `HISTORIK.md`): ja 62 % och 49 min, verktyg 80 % och 135 min; målet är inte nått, och det som står i vägen
 är jakten. **Ändrat 2026-12-19** (kaptenen: "att vara jagad är inte dötid"): tiden då fienden har oss
 (`Knowledge.hunted`, minut för minut) räknas inte i luckorna, en jakt bryter en lucka som en stund, och den jagade tiden
 står på en egen rad (andelen av speltiden) med riktmärket som det var före som jämförelse. Med det och jakten som går
