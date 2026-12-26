@@ -58,6 +58,15 @@ describe("menyns rader", () => {
     expect(tryckt).toHaveBeenCalledTimes(2);
   });
 
+  it("ett dubbelklick som började före menyn går inte vidare, men nästa klick gör det", () => {
+    const { staben, rad } = menyn();
+    klick(rad("_ga_in"), 2);                        // det första klicket stängde slutbladet över menyn
+    klick(rad("_ga_in"), 3);
+    expect(staben).not.toHaveBeenCalled();
+    klick(rad("_ga_in"));
+    expect(staben).toHaveBeenCalledTimes(1);
+  });
+
   it("telefonen: raden väljer bara, och två tryck på knappen startar en gång", () => {
     const { m, staben, rad } = menyn(true);
     klick(rad("_ga_in"));

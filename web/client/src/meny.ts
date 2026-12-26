@@ -372,8 +372,9 @@ export class Startmeny {
   private kodVantar: string | null = null;
   private fragar = false;
   private nastaFraga = 0;
-  /** Det senaste klicket startade något: resten av samma dubbelklick räknas inte, var det än hamnar. */
-  private klicketGick = false;
+  /** Det senaste klicket startade något: resten av samma dubbelklick räknas inte, var det än hamnar. Sant från början: ett dubbelklick
+   * som började före menyn, på slutbladet över den eller på sidan före, är inget klick på raden som kom under pekaren. */
+  private klicketGick = true;
 
   constructor(private o: MenyOpts) {
     this.tid = o.tid ?? VANLIG;

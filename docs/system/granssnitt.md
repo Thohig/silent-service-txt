@@ -92,7 +92,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   kapten utan båt där eller när den siste gått (`Area.enter`). Har spelaren en nyckel men ingen sparad epok (in före
   5.6, eller ett läge utan epok) lovar raden ingen ledig båt: har han en båt väntar den. Enter går in (`Klient.varlden`), och på datorn
   också ett klick på raden som redan är vald (FT4: ett dubbelklick på vilken rad som helst väljer och går vidare en gång, och resten av det räknas inte,
-  var det än hamnar: `Startmeny.klicketGick`; på telefonen väljer raden bara, och knappen under den startar); ett nej markerar raden igen. Svarar servern inte säger raden det, och Enter
+  var det än hamnar, inte heller ett som började på slutbladet över menyn: `Startmeny.klicketGick`; på telefonen väljer raden bara, och knappen under den startar); ett nej markerar raden igen. Svarar servern inte säger raden det, och Enter
   försöker ändå. Ljudet (`src/ljud/menyljud.ts`, `MenuSound`) är
   detsamma, förrenderat (`web/ljud.py`): musiken, hamnen, fjärrskrivaren, Radio Moskva och avfärden; ett uppdrag öppnas
   när telegrafklockan ringt (`AVFARD_S`), i ett rum stängs menyns ljud när ordern stängs. Ändras menyns texter:
