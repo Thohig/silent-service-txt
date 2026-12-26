@@ -232,10 +232,16 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   nyckeln som hör till den som bjöd in, och när koden slutar gälla. Koden säger inget om spelaren, och båtens namn och hav slås upp när någon frågar. Den glöms när den är
   inlöst, dragen tillbaka, 30 min gammal, när någon frågar och båten inte finns längre, och när servern startar om. Länken bär koden i fragmentet (`#kamrat=…`), som webbläsaren aldrig
   skickar till GitHub Pages eller servern; klienten skickar den i websocketen när spelaren frågar vad den gäller, och tar bort den ur adressen när hen är inne.
-- **Två på väg att mötas:** när koden är inlöst minns lobbyn (också bara i minnet) de två avtrycken, havet, om kamraten är ny och till när, tills de seglar ihop: platsen i 10 min,
-  de två i högst 6 timmar (en överfart, eller en kapten som loggat ut). Havets process minns avtrycket och tiden så länge platsen hålls, inte i sin fil. Därefter
-  gäller bara raden om paret ovan. Journalen i havets fil får platsernas nummer (`bredvid`, `par`) och havet kamraten bad om (`begaran`), och ordern båtens namn.
-- **Fel koder** räknas per adress (den saltade hashen) i minnet i en timme, som de andra gränserna nedan; aldrig vilka koder det var.
+- **Två på väg att mötas:** när koden är inlöst minns lobbyn (också bara i minnet) de två avtrycken, havet, båtens namn, om kamraten är ny, till när, och ett saltat avtryck av koden (saltet
+  är slumpat när servern startar och skrivs aldrig), så att en omladdad sida får samma svar och ingen annan kod får det. Det glöms när de seglar ihop: platsen efter 10 min, de två efter
+  högst 6 timmar (en överfart, eller en kapten som loggat ut). Tar det slut innan, för att kaptenen drog tillbaka inbjudan, förlorade båten eller gick till ett annat hav, minns lobbyn det tills
+  kamraten fått veta det, inom samma tid. Havets process minns avtrycket och tiden så länge platsen hålls; varken de eller att en plats hålls står i havets fil eller i läget bredvid
+  den. Därefter gäller bara raden om paret ovan. Journalen i havets fil får platsernas nummer (`bredvid`, `par`), havet kamraten bad om (`begaran`), och stabens ord till kamraten
+  om den som bjöd in (`kamrat`: vilket av de tre färdiga orden, båtens namn och havet). Ordern och telegrammet har båtens namn. Aldrig ett avtryck, en kod eller ett skäl.
+- **Den som har koden** får veta båtens namn, havet, och om kaptenen är ombord just nu. Den som bjöd in får veta om kamraten har kommit in i havet. Inget av det sparas.
+- **Fel koder** räknas per nät (`granser.net_key`: IPv4-adressen eller IPv6-nätet /48, som en saltad hash) i minnet i en timme, som de andra gränserna nedan; aldrig vilka koder det
+  var. Den som redan har löst in en kod räknas som alla andra.
+- **Ett ja till en kod** från den som inte har en båt räknar spelarnyckeln (avtrycket) mot nätets tre i 7 dygn, i minnet, som när hen går in: också om hen sedan aldrig gör det.
 - **Arkivet** har ingen text: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
   ersatta hav), och i filer från före utläggning 8 också orden som havet mindes (`sim/own_words.py`; de gamla arkiven med `rensa-arkiv --ja` igen).
   Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
@@ -496,7 +502,7 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   IPv4-adressen eller IPv6-nätet /64); saltet är 32 slumpade byte i `$STATE_DIRECTORY/salt` (0600, skapat första
   gången, aldrig i repot; på den egna datorn utan `--data` ett salt per process). Räknarna finns bara i minnet och
   glöms när de inte räknas längre. En gräns som slår till ger en rad i journalen, `gräns: <hashens 12 första tecken>
-  <anslutningar|spelarnycklar|båtar|fel>`, högst en gång i timmen per adress och gräns. Inga namn och ingen chatt.
+  <anslutningar|spelarnycklar|båtar|båtar i världen|fel|koder>`, högst en gång i timmen per adress (eller nät) och gräns. Inga namn och ingen chatt.
 - **Per anslutning:** order 10 i sekunden med en hink på 20; meddelandet högst 4 KiB (websockets stänger större), och
   bara en order (`sim.net.order_text`: JSON-objektet `{"op": "command", "a": [text]}` med högst 200 tecken; aldrig
   `wire.decode`). Allt annat (ingen JSON, för djup JSON, ogiltig UTF-8, en annan form) stänger anslutningen med
@@ -510,7 +516,7 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   en nyckel som räknas går alltid in igen, en fjärde får "för många båtar i världen från samma adress". Förut kunde en
   adress som gick in och ut med en ny nyckel tre gånger i timmen ta alla 8 båtarna på 2 h 40 min, och en /48 hade
   65 536 adresser à /64 (granskningen av A1). Räknaren finns i minnet: en omstart av lobbyn glömmer den.
-- **Koder till en kamrat:** högst 10 fel i timmen per nät (`WRONG_CODES_PER_HOUR`, BK1): 47 miljoner möjliga koder, och högst en ute per kapten.
+- **Koder till en kamrat:** högst 10 fel i timmen per nät (`WRONG_CODES_PER_HOUR`, BK1), också för den som redan löst in en: 47 miljoner möjliga koder, och högst en ute per kapten.
 - **Väntan på en försvunnen kapten** (`GRACE_S`, 120 s, då havet står för alla): bara när anslutningen varat minst
   60 s och spelarens nyckel inte fått havet att vänta de senaste 10 min; annars tar starpom befälet genast. Väntan räknas
   per nyckel (två spelare bakom samma adress har var sin) och bara när den ges, alltså när andra är kvar i området: den
