@@ -48,6 +48,7 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   `Server._staff_sends` avgör, och det klienten ber om (`area`, `forslag`) ger bara beskedet `bytt`. Lika bra hav turas om efter hur många uppdrag staben har där
   (`Turns`, `turordning.json`). Den som har en båt ute kommer till den. Proven väljer hav med `--valj-hav` (`Server(choose_sea=True)`), aldrig på den riktiga
   servern. Ny regel eller ändrat antal uppdrag: kör `kalibrering/intradet_fordelning.py`. Ett nytt skäl att stänga ett hav för en spelare: in i `Server._shut` och klientens `stangdaHav` (`meny.ts`), bara där.
+  Det enda undantaget är koden från en kamrat (BK1, nedan).
 - **Platserna i världen** (7.10): åtta båtar per område (`omrade.BOATS`, står i sparfilerna: höj aldrig utan migrering, då börjar
   världen om) och tolv kaptener inne på servern (`MAX_WORLD_BOATS`, räknar anslutna kaptener, inte båtar;
   åtta om tjänsten har under 1 GB minne, `Areas.max_boats`). Är ett område fullt tar
@@ -87,8 +88,13 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   `varld.py takt … medbatar=0,3` (`kalibrering/medbatar.py`).
 - **Gemensamma uppdrag** (KM2, `sim/samarbete.py`, `CoopMixin`; ombord `stations/radio/coop.py`): staben frågar två båtar (`staben ja|nej`), rollerna,
   och vad som händer när en går bort. Bara här får två båtar ha samma mål (`mates`). Mät med `kalibrering/samarbete.py`.
+- **Bjud in en kamrat** (BK1, `server/inbjudan.py`: koden, tiderna, platsen som hålls, mötet; klienten `kamrat.ts`; `docs/SERVER.md` *Bjud in en kamrat*). I havet är det tre
+  saker, alla i journalen (`kalibrering/spela_upp.py` spelar upp dem): `Room.beside` (den nya båten går in bredvid den som bjöd in: `entry.place_beside`, `BESIDE_NM` 8–15
+  sjömil), `Room.pair` (de två är ett par) och `Room.ask_area` (kamraten i ett annat hav begär ordern hit). Kraven vid inträdet går före närheten: fienden, jaktubåtarna, de
+  andra båtarna, djupet och platsen där hans förra båt slutade; mot den som bjöd in gäller 8 sjömil i stället för havets `apart_nm`. I Clyde och Barents, där båtarna ligger
+  tätare än så, bara kring inträdesplatserna. Platsen säger kamraten aldrig: menyn har båtens namn och havet, ordern namnet, och läget kommer med stabens första ord till paret.
 - **Paret** (BK2, `sim/paret.py`, `CompanyMixin`; frågan ombord i `stations/radio/coop.py`): två kaptener som valt att segla ihop. Reglerna står i
-  `scenarier.md`. **Gränssnittet**, som servern (BK1) ska anropa mellan två steg i havet; tills dess når bara tester och mätningar det:
+  `scenarier.md`. **Gränssnittet**, som servern (BK1) anropar mellan två steg i havet, genom `net.Room`:
   - `paret.sail_together(theatre, world, host, guest, new=())`: para ihop två båtar som är inne i samma hav (id:n; för den som just kommit efter `Sea.wake`).
     `new`: de vars kapten är ny. Svaret är None, eller varför det inte går, och då är inget ändrat: "samma båt", "inte inne", "medbåt",
     "redan i ett par", "på väg bort", "inte i det här havet" (passen, och hamnen som inte har någon stab: `theatre` None) (`REFUSALS`). "På väg bort" kan bero på en

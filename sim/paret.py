@@ -4,7 +4,7 @@
 frågar före det första: koden är jaet. Utan ett par räknar inget här. En regel gäller också stabens egna par:
 konvojen ges inte om någon av de två är spärrad från anfall (`samarbete._convoy_barred`).
 
-**Gränssnittet** (servern, BK1; tills dess bara testerna och botarna). Mellan två steg i havet, aldrig mitt i ett:
+**Gränssnittet** (servern genom `net.Room.pair`, BK1). Mellan två steg i havet, aldrig mitt i ett:
 - `sail_together(theatre, world, host, guest, new=())` (funktionen, för serverns skull; metoden utan `theatre`): para ihop två båtar i samma hav (id:n, båda inne: för den som just kommit efter `Sea.wake`).
   `new`: de av dem vars kapten är ny. Svaret är None, eller varför det inte går (en av `REFUSALS`), och då är inget ändrat.
 - `part_ways(world, boat_id)`: bryt paret båten är med i. Falskt: den är inte med i något. Ett uppdrag som pågår får de slutföra.

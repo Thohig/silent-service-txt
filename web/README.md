@@ -35,7 +35,7 @@ TypeScript utan ramverk (`dom.ts`), byggt av `client/bygg.mjs`. Vägen från spe
 | `skarm.ts`, `orderrad.ts`, `tryck.ts` | huvudskärmen, klientens egna ord (de når aldrig spelet) och spärren mot tryck på det som flyttat sig |
 | `vyer/` | vyerna (`vy.ts`: `VYER` och `PANELVYER`), ritningen skild från vyn (`kortritning.ts`, `sonarritning.ts` …), och knapparna; `docs/system/vyer.md` |
 | `mobil/` | telefonens flikar, som ärver datorns skärm och vyer |
-| `meny.ts`, `menytext.ts`, `menybild.ts`, `menykarta.ts`, `minbat.ts`, `sidor.ts`, `sparas.ts` | menyn och dess sidor; `docs/system/granssnitt.md` |
+| `meny.ts`, `menytext.ts`, `menybild.ts`, `menykarta.ts`, `minbat.ts`, `sidor.ts`, `sparas.ts`, `kamrat.ts` | menyn och dess sidor, och koden till en kamrat (också ombord); `docs/system/granssnitt.md` |
 | `ljud/`, `tal.ts`, `ryska.ts` | mixern, ljuden och besättningens röst; `docs/system/granssnitt.md` |
 | `sprak.ts`, `ordbok.ts` | engelskan; `docs/ENGELSKA.md` |
 | `kortfil.ts`, `sjokortsdata.ts` | de statiska kortfilerna |

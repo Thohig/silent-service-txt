@@ -1016,7 +1016,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     `kalibrering/samarbete.py`.
 
 - **Paret: två kaptener som valt att segla ihop** (BK2, 2026-12-25; `sim/paret.py`, `CompanyMixin` i `WorldTheatre`, bara med `World.epoch`): samma
-  gemensamma uppdrag, men kaptenerna har valt varandra, och koden är jaet. **Ingen spelare når det än:** servern (BK1) ska anropa gränssnittet, som
+  gemensamma uppdrag, men kaptenerna har valt varandra, och koden är jaet. De möts genom koden till en kamrat (BK1, `server/inbjudan.py`); gränssnittet
   står i `docs/system/varlden.md`. Utan ett par räknar inget. **En regel gäller också stabens egna par** (KM2): konvojen ges
   inte om någon av de två är spärrad från anfall (`samarbete._convoy_barred`); förr räckte det att den ena inte var det. I övrigt ändras ingen annans uppdrag.
   - **Ordet genast på långvåg** till båda: att de opererar tillsammans, kamratens namn och ungefärliga läge, och varför uppdraget dröjer om det gör det

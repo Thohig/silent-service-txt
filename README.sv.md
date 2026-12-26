@@ -50,6 +50,11 @@ våra båtar, bara till att titta på:
 - **Barents hav – under isen**: Nord-3 under packisen, med amerikanska atomubåtar.
 - **Norska havet**: NATO:s styrkor mot Nordnorge, konvojer när kriget kommer, och jaktubåtar akterut.
 
+**Segla ihop med en kamrat:** har du en båt ute väljer du **Bjud in en kamrat**, i menyn eller ombord, och får en kod på sex tecken och en länk. Den gäller en
+person i 30 minuter och går att dra tillbaka. Din kamrat öppnar länken eller väljer **Jag har en kod**, får en båt ungefär 8–15 sjömil från din, och staben ger er
+uppdrag ihop. Den som redan har en båt behåller den: är den i ett annat hav ger staben order om överfart. Ombord talar ni med de färdiga signalerna. Tiden i
+havet är gemensam, som för alla kaptener där.
+
 Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22, och sedan
 följer krisen de verkliga dagarna. Den börjar med Kennedys tal, i hans egen röst om antennen är uppe. Varje dag därefter har ett
 telegram från staben och en nyhet på Radio Moskva, och den 27 söker fienden med allt.

@@ -26,6 +26,7 @@ webbläsaren ──wss──▶ Caddy ──▶ lobbyn (server/app.py, 127.0.0.1
 | `sparande.py` | sparfilen, kopiorna, arkivet, minnet av ett hav som faller |
 | `varldslaget.py` | världens nummer, datum och läge, och kaptensnumren |
 | `intradet.py`, `nybat.py`, `overfarter.py`, `overgivna.py`, `hamnen.py` | vilket hav, båten efter slutet, båtarna på väg, tagna platser, hamnen som stängde |
+| `inbjudan.py` | koden till en kamrat, platsen som hålls och när de två möts (BK1) |
 | `forbindelse.py`, `utskick.py` | numrerade sändningar och sena order; sändkön |
 | `spelare.py`, `granser.py`, `sparrar.py`, `hemkallade.py`, `omplacering.py` | spelarnyckeln; gränserna, spärrarna och reglerna mot sabotage |
 | `medbatar.py` | hur många medbåtar som är ute, och lasten |
@@ -229,7 +230,7 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   med havet till arkivet. Vem som sade nej och varför paret tog slut sägs aldrig till den andra.
 - **Koden till en kamrat** (BK1, `server/inbjudan.py`) skrivs aldrig på disk och aldrig i någon logg. Lobbyn har i minnet: sex slumpade tecken (`secrets`, 19 möjliga var), avtrycket av
   nyckeln som hör till den som bjöd in, och när koden slutar gälla. Koden säger inget om spelaren, och båtens namn och hav slås upp när någon frågar. Den glöms när den är
-  inlöst, dragen tillbaka, 30 min gammal, när båten inte finns längre, och när servern startar om. Länken bär koden i fragmentet (`#kamrat=…`), som webbläsaren aldrig
+  inlöst, dragen tillbaka, 30 min gammal, när någon frågar och båten inte finns längre, och när servern startar om. Länken bär koden i fragmentet (`#kamrat=…`), som webbläsaren aldrig
   skickar till GitHub Pages eller servern; klienten skickar den i websocketen när spelaren frågar vad den gäller, och tar bort den ur adressen när hen är inne.
 - **Två på väg att mötas:** när koden är inlöst minns lobbyn (också bara i minnet) de två avtrycken, havet, om kamraten är ny och till när, tills de seglar ihop: platsen i 10 min,
   de två i högst 6 timmar (en överfart, eller en kapten som loggat ut). Havets process minns avtrycket och tiden så länge platsen hålls, inte i sin fil. Därefter
@@ -284,6 +285,20 @@ första som gäller spelaren, och lobbyn väljer på nytt ur samma ordning (`Ser
 - **Turen** mellan lika bra hav (`intradet.Turns`) sparas i `turordning.json`: ett tal per hav.
 - **Proven och verktygen** får välja hav bara när servern startas så: `python -m server --valj-hav` eller `Server(choose_sea=True)`. Med `STATE_DIRECTORY`
   (tjänsten på servern) startar den inte med flaggan, och inget meddelande från en klient slår på den. Provet efter utläggningen har ingen sådan väg (nedan).
+
+**Bjud in en kamrat** (BK1, `server/inbjudan.py`, där tiderna och meddelandena står; klienten: `kamrat.ts`) är det enda undantaget från att staben väljer havet.
+Varje fråga går på en egen websocket som svarar en gång och stängs: `{"op": "inbjudan", "gor": "skapa" | "dra" | "visa" | "losa", …}`. Spelets egen förbindelse
+får aldrig ett sådant meddelande, för en äldre server hade stängt den; där blir svaret "okänt meddelande", som klienten gör till vanliga ord. `/k114/omraden` har
+`inbjudan: true` när servern kan, och annars visar menyn inga rader. En äldre klient vet inget om koder och märker inget.
+- **Koden:** sex tecken, 30 min, en per kapten och för en person. Att titta på inbjudan använder inte koden, bara ja gör det. Fel koder: `WRONG_CODES_PER_HOUR`
+  per nät (`granser.py`), och då är svaret nej också på en kod som stämmer. En kod som är använd, för gammal eller tillbakadragen får samma svar som en som aldrig funnits.
+- **Platsen** hålls 10 min från ja och räknas i havets och världens tak (`Areas._full`, `Area._all_held`), aldrig utöver dem. Går kamraten in under tiden kommer han till
+  det havet vad klienten än ber om, bredvid den som bjöd in (`Room.beside`, `entry.place_beside`), och skälet står i ordern. Är det fullt får kaptenen veta det före
+  koden, och kan ge en ändå till någon som redan har en båt.
+- **Kamraten har en båt:** i samma hav (eller på väg dit) möts de när båda är inne. I ett annat säger han ja till en order dit; den begärs åt honom när han är
+  ombord (`Room.ask_area`, som `begär …`), och överfarten är den vanliga. Säger han nej skickas inget, och koden gäller än.
+- **Mötet:** lobbyn ser varje sekund (`meet`) om båda är inne i samma hav, och havets process gör dem till ett par (`Room.pair`, `paret.sail_together`). Den väntar högst 6 h.
+- **Omstart:** koden och mötet är borta, och platsen hålls inte längre. Båtarna är kvar, och kaptenen ger en ny kod.
 
 Säger havet självt nej, två om den sista platsen, prövas nästa utan att klienten ser felet (`_refusals`). Skälet till bytet står i
 hälsningens `bytt`, och skälet till havet i en ny båts order (`Room.sent_here`, `staben` i journalen). Den som redan har en båt kommer
@@ -495,6 +510,7 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   en nyckel som räknas går alltid in igen, en fjärde får "för många båtar i världen från samma adress". Förut kunde en
   adress som gick in och ut med en ny nyckel tre gånger i timmen ta alla 8 båtarna på 2 h 40 min, och en /48 hade
   65 536 adresser à /64 (granskningen av A1). Räknaren finns i minnet: en omstart av lobbyn glömmer den.
+- **Koder till en kamrat:** högst 10 fel i timmen per nät (`WRONG_CODES_PER_HOUR`, BK1): 47 miljoner möjliga koder, och högst en ute per kapten.
 - **Väntan på en försvunnen kapten** (`GRACE_S`, 120 s, då havet står för alla): bara när anslutningen varat minst
   60 s och spelarens nyckel inte fått havet att vänta de senaste 10 min; annars tar starpom befälet genast. Väntan räknas
   per nyckel (två spelare bakom samma adress har var sin) och bara när den ges, alltså när andra är kvar i området: den

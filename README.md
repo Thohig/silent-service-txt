@@ -50,6 +50,11 @@ that you get to see all four. The menu says which and why. **The world map** in 
 - **The Barents Sea – under the ice:** beneath the pack ice, with American nuclear submarines.
 - **The Norwegian Sea:** NATO forces off northern Norway, convoys once the war comes, and hunter submarines astern.
 
+**Sail with a comrade:** with a boat out, choose **Invite a comrade**, in the menu or aboard, and you get a code of six characters and a link. It is for one
+person, lasts 30 minutes and can be withdrawn. Your comrade opens the link or chooses **I have a code**, gets a boat some 8–15 nautical miles from yours, and
+the staff gives you missions together. Anyone who already has a boat keeps it: if it is in another sea, the staff orders it across. Aboard you talk with the
+ready-made signals. Time in the sea is shared, as for all captains there.
+
 The four seas are one world and share one situation. It starts on 21 October 1962, at peace. The quarantine comes on the 22nd, and the
 crisis opens with Kennedy's address, in his own voice if your aerial is up, and then follows the real days, with a telegram from
 headquarters and news on Radio Moscow for each. On the 28th it is resolved and every
