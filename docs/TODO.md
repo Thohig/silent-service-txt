@@ -161,33 +161,7 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ## Beslut som väntar på kaptenen
 
-Allt här fungerar som det är. Säger kaptenen inget händer inget.
-
-- **Inloggning?** En ihärdig spelare med många nätadresser kan ta alla platser i ett hav genom att komma tillbaka varje dygn. Bara en inloggning stoppar det, och den kräver
-  personuppgifter (`docs/SERVER.md` § 3).
-  *Rekommendation:* vänta tills någon faktiskt gör så.
-- **Helikopterns torped?** Den är avstängd (`HeloDef.torpedo`): med den på förlorade ja-boten 6 av 8 spel i krig.
-  *Rekommendation:* låt den vara av.
-- **Snorkel på K-114?** Den finns inte i spelet, och ingen har kontrollerat om den riktiga båten hade någon. Den skulle ladda batteriet när reaktorn står, och bli ett nytt system med en ny order.
-  *Rekommendation:* bygg den inte.
-- **Rapporten efter en jakt: vänta tio lugna minuter i stället för tre?** Prövat (UT10): det spelade roll i 3 av 84 spel och gav varken mer eller mindre jakt. Det tar bort några råd som
-  strax avbryts, men kräver undantag för uppdrag med sluttid och för spaningen.
-  *Rekommendation:* behåll tre minuter.
-- **Omplaceringen: ska den som begär omröstningen räknas som ett ja?** Så är det i dag. Annars går det aldrig med tre kaptener.
-  *Rekommendation:* behåll.
-- **Ska en spärrad spelare få se varför?** I dag ser han hur länge spärren gäller; skälet bara när servern själv spärrat.
-  *Rekommendation:* nej, skälet är skrivet för den som sköter servern.
-- **Ska `k114-admin sparka` hålla spelaren ute en stund?** I dag kan han ladda om sidan och gå in igen; `sparra` håller honom ute så länge man vill.
-  *Rekommendation:* nej, två kommandon för två saker.
-- **Får en ensam kapten ändra världens läge?** Tre händelser inom ett dygn räcker, två om den ena är en kärnladdning eller ett skott mot jagare som bara signalerat, med minst 30 minuter emellan, också från en och samma kapten med tre båtar efter varandra. Spelare på samma
-  nät räknas som en kapten.
-  *Rekommendation:* behåll, den som skjuter utan att vara angripen kallas hem och får vänta på en ny båt.
-- **Får en kapten gå in när världen snart är slut?** I dag får han det, med en kortare patrull, och staben kallar hem honom med de andra.
-  *Rekommendation:* ja, hellre en kort patrull än en stängd dörr.
-- **Ska en båt som förlorats få en efterträdare med samma namn?** I dag får nästa båt namnet om det är ledigt.
-  *Rekommendation:* behåll, namnen är få och kända.
-- **Räcker säkerhetskopiorna?** Tolv per hav, högst en i timmen, och de tre senaste avslutade världarna. Alla ligger på samma server.
-  *Rekommendation:* antalet räcker.
+Inga just nu. De elva äldre frågorna avgjordes 2026-12-26: allt förblir som det är (`docs/andringar/2026-12-26-elva-beslut.md`).
 
 ## Små brister i bilden
 
