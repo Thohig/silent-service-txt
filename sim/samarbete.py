@@ -10,8 +10,11 @@ ena inte är med. Sanning: `uppdrag.TaskingMixin` ärver delen här. Bara i have
 - **Avledningen**. Den ena spanar på en styrka eller fotograferar en ankarplats (de vanliga uppdragen), den andra (`DECOY`) sänder en
   full rapport från en plats en bit därifrån: jakten går dit pejlingen visar.
 - **Vakten**. Två vanliga poster (`uppdrag.POST`) som två delar av en spärr.
-- **Går en bort** (`_coop_step`): har den andra varit borta i `AWAY_S`, är sänkt, hemkallad, på väg till ett annat hav eller har fått en
-  annan uppgift säger staben det genast, och uppgiften gäller. Bara avledaren har inget att göra utan den andra: den ställs in.
+- **Går en bort** (`_coop_step`): är den andra hemkallad, på väg till ett annat hav eller har fått en annan uppgift säger staben det genast, och
+  uppgiften gäller. Har han varit borta i `AWAY_S` också: en förlorad båt har för staben bara tystnat, som när en kapten loggat ut (GU2).
+  Bara avledaren har inget att göra utan den andra: den ställs in.
+- **Anfallet är avgjort**: då behövs inte spanarens rapport, och hans del ställs in. Staben vet det när anfallaren rapporterat efter det
+  (`paret._coop_known`); efter `REPORT_WAIT_S` utan rapport sägs inget om hur det gick.
 
 Undantaget från "aldrig samma mål åt två" gäller bara här: spanarens uppgift är dess egen (`Task`) med konvojens fartyg som mål. Var och
 en avgörs för sig, så att den som är ensam kvar kan lösa sin del. `mission["coop"]` har utfallet till slutrapporten och mätningen."""
@@ -55,7 +58,7 @@ GUARD_REACH_NM = (2.0, 10.0)    # posten så långt från båten som ska dit
 POST_AGAIN_NM = 4.5             # … och minst så långt från den post samma båt nyss höll, för två som seglar ihop
 GUARD_NM = (0.4, 0.65)          # avståndet mellan posterna, i delar av områdets `apart_nm`
 TRIES = 80
-REPORT_WAIT_S = 20 * 60         # två som seglar ihop: så länge väntar staben på anfallarens rapport innan spanaren får veta att hans inte behövs
+REPORT_WAIT_S = 20 * 60         # så länge väntar staben på anfallarens rapport innan spanaren får veta att hans inte behövs
 GOON = "fortsättningen"         # slaget i stabens fråga till ett par om de fortsätter tillsammans (`paret.py`)
 WAR_ASK = {
     CONVOY: "KONVOJEN: EN BÅT SPANAR OCH RAPPORTERAR DEN, DEN ANDRA LIGGER I DESS VÄG OCH ANFALLER",
@@ -79,7 +82,7 @@ class Pair:
     told_alone: list[str] = field(default_factory=list)     # de som fått veta att de är ensamma
     instead_of: str | None = None                   # det de sade ja till, när det inte gick och vakten kom i stället
     reach: tuple[float, float] = GUARD_REACH_NM     # posten så långt från båten (`paret.GUARD_REACHES`)
-    done_t: int | None = None                       # två som seglar ihop: när huvudrollen löste sin del (staben vet det först när han rapporterat)
+    done_t: int | None = None                       # när huvudrollens del avgjordes (staben vet det först när han rapporterat)
 
     def mate(self, boat_id: str) -> str:
         return self.boats[1 - self.boats.index(boat_id)]
@@ -204,9 +207,10 @@ class CoopMixin:
     def _coop_answered(self, world: World, p: Pair) -> None:
         now = world.time
         boats = {b.id: b for b in world.all_boats}
-        lost = any(b not in boats or not self._at_sea(world, b) or (a := self.assignments[b]).recalled or a.recall_queued
-                   or a.transfer is not None or a.entry for b in p.boats)
-        if all(p.said.get(b) for b in p.boats) and not lost and self._coop_begin(world, p, *(boats[b] for b in p.boats)):
+        gone = [b for b in p.boats if not self._at_sea(world, b)]
+        lost = any(not self._company_silent(world, b) if b in gone else (a := self.assignments[b]).recalled or a.recall_queued
+                   or a.transfer is not None or a.entry for b in p.boats)      # en förlorad har bara tystnat: som en som inte svarar (GU2)
+        if all(p.said.get(b) for b in p.boats) and not lost and not gone and self._coop_begin(world, p, *(boats[b] for b in p.boats)):
             return
         silent = [b for b in p.boats if b not in p.said]
         if all(b in p.heard for b in silent):           # var och en har sin tid, den som telegrammet säger
@@ -386,11 +390,9 @@ class CoopMixin:
         from .kamrater import SOLVED
         from .uppdrag import TaskReply
         here = {b.id for b in world.boats}
-        both = self._company_in(p)
         for b in p.boats:                   # båda räknas: också den vars kamrat redan är klar med sin del kan gå bort (GU1)
             p.away[b] = 0 if b in here and self._at_sea(world, b) else p.away.get(b, 0) + STEP_S
-        if both:
-            self._coop_done(world, p)
+        self._coop_done(world, p)
         for b in p.boats:
             mine, other = self._coop_task(p, b), p.mate(b)
             a = self.assignments[b]
@@ -404,7 +406,7 @@ class CoopMixin:
                 a.queue.append(TaskReply(f"FRÅN HUVUDSTABEN. UPPGIFT {n}: AVLEDNINGEN BEHÖVS INTE LÄNGRE. FORTSÄTT PATRULLERA.",
                                          ("patrull",), urgent=True))
                 continue
-            if both and mine.kind == SPOT and done not in (None, "inställd"):       # anfallet är avgjort: ingen väntar på rapporten
+            if mine.kind == SPOT and done not in (None, "inställd"):       # anfallet är avgjort: ingen väntar på rapporten
                 if self._coop_quiet(world, p):
                     continue                        # … men det vet staben inte än
                 n, what = a.n, "ANFALLET PÅ KONVOJEN ÄR GENOMFÖRT. " if done in SOLVED else "ANFALLET PÅ KONVOJEN LYCKADES INTE. "
@@ -431,11 +433,8 @@ class CoopMixin:
         self._coop_note(world, p, "löst" if solved else "missat")
 
     def _coop_gone(self, world: World, p: Pair, boat_id: str) -> bool:
-        """Vet staben att båten inte är med längre? För två som seglar ihop har en förlorad båt bara tystnat: det märks först efter `AWAY_S`,
-        som när en kapten loggat ut. (Stabens egna par får veta det genast, som förut: `docs/TODO.md`.)"""
-        if p.away.get(boat_id, 0) >= AWAY_S:
-            return True
-        return not self._at_sea(world, boat_id) and not (self._company_in(p) and self._company_silent(world, boat_id))
+        """Vet staben att båten inte är med längre? En förlorad båt har bara tystnat: det märks först efter `AWAY_S`, som när en kapten loggat ut."""
+        return p.away.get(boat_id, 0) >= AWAY_S or not self._at_sea(world, boat_id) and not self._company_silent(world, boat_id)
 
     def _coop_note(self, world: World, p: Pair, result: str) -> None:
         world.mission.setdefault("coop", []).append(
@@ -459,7 +458,7 @@ class CoopMixin:
             self._resolve_for(world, a, "rapporterad")
         elif all(v.sunk for v in t.targets):                # anfallaren hann före: konvojen är borta
             p = self._pair_of(boat.id)
-            if p is None or not self._company_in(p) or boat.id in p.told_alone:     # ett par får veta det när staben gör det (`_coop_watch`)
+            if p is None or boat.id in p.told_alone:        # annars får han veta det när staben gör det (`_coop_watch`)
                 self._resolve_for(world, a, "genomförd")
         elif t.result is not None or now - a.told_t >= SPOT_MAX_S:
             self._resolve_for(world, a, "missad")

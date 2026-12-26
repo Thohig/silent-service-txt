@@ -1104,6 +1104,8 @@ reglerna ställdes in (2026-12-24, åtta frön per ruta: små skillnader säger 
   i Karibien, fyra av åtta i Norska havet, alla lösta). Där det blev en avledning löstes 2 av 11 (två spelare), 2 av 11 (medbåt) och 4 av 11 (den ena
   loggar ut), mot 5 av 14 ensam: den hjälper inte ja-boten. Huvudbåten blir ofta klar, eller missar, innan avledaren hunnit sända.
 - **Konvojen** är svår för botarna, också ensamma. Spanaren rapporterade den i 3 av 8 (två spelare) och 2 av 8 (medbåt), men skottet kom en gång.
+- **Spanaren släpps när anfallet är avgjort** (GU2, 2026-12-26, efter tabellen; tre frön, 101–103, två spelare): uppdraget var slut efter 240, 171 och 139 min, mot 240 i alla tre före.
+  Alla missade, före och efter. Tabellen är inte mätt om.
 - Inga förluster i de gemensamma uppdragen. Kaptener som väntar in varandra kan göra det bättre än botarna, som inte känner till varandra; det är inte mätt.
 
 ### Två som valt att segla ihop (BK2, 2026-12-25)

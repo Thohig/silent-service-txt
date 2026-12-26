@@ -11,7 +11,7 @@ from sim.game import Game
 from sim.geo import distance
 from sim.ownship import boat_name
 from sim.scenario.varldsupplagg import lay_out
-from sim.samarbete import ANSWER_S, APART_NM, AWAY_S, CONVOY, DECOY, DIVERT, EVERY_S, GUARD, SPOT, CoopAsk
+from sim.samarbete import ANSWER_S, APART_NM, AWAY_S, CONVOY, DECOY, DIVERT, EVERY_S, GUARD, REPORT_WAIT_S, SPOT, CoopAsk
 from sim.stations.passage import PassageStation
 from sim.stations.radio import RadioStation
 from sim.theatre import STEP_S
@@ -240,6 +240,9 @@ def test_the_target_is_gone_before_the_scout_found_it():
     for v in th.assignment(spot.boat).task.targets:
         v.sunk = True
     _run(live, 700)
+    assert th._coop_result(p, spot.boat.id) is None             # ingen har rapporterat det: staben vet det inte än (GU2)
+    _report(sea.world, th, next(g for g in live if g.boat.id == p.boats[0]), [])
+    _run(live, 25)
     assert th._coop_result(p, spot.boat.id) == "genomförd" and p.state == "slut"
     assert sea.world.mission["coop"][-1]["result"] == "löst"
 
@@ -299,7 +302,7 @@ def test_the_one_who_stays_is_told_and_can_finish_alone(kind, how):
         th._recalled(w, gone.boat, th.assignment(gone.boat))
     else:
         gone.boat.sunk = True
-    _run(live, AWAY_S + 40 if how == "loggar ut" else 25)
+    _run(live, 25 if how == "hemkallad" else AWAY_S + 40)          # en sänkt båt har för staben bara tystnat (GU2)
     told = [t.text for t in stay.knowledge.telegrams if "INTE LÄNGRE MED" in t.text]
     assert len(told) == 1 and "NI HAR DEN ENSAM" in told[0] and boat_name(gone.boat.id) in told[0]
     assert a.task is task and a.told_t is not None and p.told_alone == [stay.boat.id]
@@ -388,6 +391,103 @@ def test_saved_while_the_mate_is_away_the_quarter_goes_on(old):
     assert th2.pairs[0].state == "pågår"
     _run([g], AWAY_S - 200 if old else 100)
     assert th2.pairs[0].state == "slut"
+
+
+def _lose(sea, g):
+    g.boat.sunk = True
+    sea.world.end("lost", boat=g.boat.id)
+
+
+def _heard_since(kind, seed, how, part_done=False):
+    """(sekunden, telegrammet) som den som är kvar får efter att den andra gått bort."""
+    if part_done:
+        sea, th, p, stay, gone = _done_first(seed, kind)
+    else:
+        sea, live, th, p = _on(kind, phase=WAR if kind == CONVOY else PEACE, first=seed)
+        stay, gone = live
+    if how == "sänkt":
+        _lose(sea, gone)
+    else:
+        sea.rest(sea.games.index(gone))
+    t0, n, out = sea.world.time, len(stay.knowledge.telegrams), []
+    for _ in range((AWAY_S + 60) // 10):
+        _run([stay, gone], 10)          # havet går bara när alla som är inne har gått sitt steg, också den sänkta tills den lämnat platsen
+        out += [(sea.world.time - t0, t.text) for t in stay.knowledge.telegrams[n:]]
+        n = len(stay.knowledge.telegrams)
+    return out, p, gone
+
+
+@pytest.mark.parametrize("seed", [1, 4, 7])
+@pytest.mark.parametrize("kind", [GUARD, CONVOY])
+def test_a_loss_is_told_as_when_a_captain_logs_out(kind, seed):
+    """GU2: staben sade i samma sekund att den sänkta inte var med längre. Orden och tiden är desamma som när kaptenen loggat ut."""
+    (lost, p, gone), (out, *_) = (_heard_since(kind, seed, how) for how in ("sänkt", "loggar ut"))
+    assert lost == out and len(p.told_alone) == 1
+    told = [(t, x) for t, x in lost if "INTE LÄNGRE MED" in x]
+    assert len(told) == 1 and told[0][0] >= AWAY_S and gone.boat.id not in told[0][1]
+
+
+@pytest.mark.parametrize("seed", [1, 4])
+def test_a_loss_after_our_part_is_done_ends_the_mission_after_a_quarter(seed):
+    lost, p, gone = _heard_since(GUARD, seed, "sänkt", part_done=True)
+    assert p.state == "slut" and p.away[gone.boat.id] >= AWAY_S and not any(boat_name(gone.boat.id) in x for _, x in lost)
+
+
+@pytest.mark.parametrize("said", [True, False])
+def test_lost_while_the_staff_waits_for_the_answers(said):
+    """GU2: beskedet att det inte blir något kom i samma sekund som den andra sänktes."""
+    sea, games, th, p = _ask(GUARD)
+    stay, gone = games[:2]
+    if said:
+        gone.command("staben ja")
+        _run([stay, gone], 15)
+        assert p.said == {gone.boat.id: True}
+    _lose(sea, gone)
+    _run([stay, gone], 300)
+    assert p.state == "frågar" and not any("INGET GEMENSAMT" in t.text for t in stay.knowledge.telegrams)
+    stay.command("staben ja")
+    _run([stay, gone], 25 if said else ANSWER_S)
+    assert p.state == "slut" and th.assignment(gone.boat).task is None
+    assert any("INGET GEMENSAMT" in t.text for t in stay.knowledge.telegrams)
+
+
+@pytest.mark.parametrize("seed", [1, 4, 7])
+@pytest.mark.parametrize("report", [True, False])
+def test_the_scout_is_let_go_when_the_attack_missed_and_the_staff_knows_it(report, seed):
+    """GU2: han letade vidare i upp till fyra timmar, och staben sade genast, ur sanningen, att den andra inte var med längre."""
+    sea, live, th, p = _on(CONVOY, phase=WAR, first=seed)
+    lead, spot = (next(g for g in live if g.boat.id == b) for b in p.boats)
+    n = len(spot.knowledge.telegrams)
+    th._resolve_for(sea.world, th.assignment(lead.boat), "missad")
+    _run(live, REPORT_WAIT_S - 60)
+    assert th.assignment(spot.boat).task is not None and not any("UPPGIFT" in t.text for t in spot.knowledge.telegrams[n:])
+    if report:
+        _report(sea.world, th, lead, [])
+    _run(live, 25 if report else 90)
+    new = " ".join(t.text for t in spot.knowledge.telegrams[n:])
+    assert th._coop_result(p, spot.boat.id) == "inställd" and p.state == "slut" and spot.knowledge.order_tasks == {"patrull"}
+    assert "ER RAPPORT BEHÖVS INTE LÄNGRE" in new and ("LYCKADES INTE" in new) == report and "INTE LÄNGRE MED" not in new
+
+
+@pytest.mark.parametrize("how", ["sänkt", "missat"])
+def test_saved_while_the_staff_does_not_know(how):
+    sea, live, th, p = _on(CONVOY, phase=WAR)
+    lead, spot = (next(g for g in live if g.boat.id == b) for b in p.boats)
+    if how == "sänkt":
+        _lose(sea, lead)
+    else:
+        th._resolve_for(sea.world, th.assignment(lead.boat), "missad")
+    _run(live, 600)
+    again = Game.from_state(json.loads(json.dumps(spot.to_state())))
+    th2 = again.station(RadioStation).theatre
+    assert th2.pairs[0] == p and p.state == "pågår"
+    ends = []
+    for games, x, t in ((sea.games, spot, th), (again.sea.games, next(g for g in again.sea.games if g.boat.id == spot.boat.id), th2)):
+        run = [g for g in games if g.boat.id in p.boats]
+        n = len(x.knowledge.telegrams)
+        _run(run, REPORT_WAIT_S - 560)
+        ends.append(([m.text for m in x.knowledge.telegrams[n:]], t.pairs[0].told_alone, t.pairs[0].state))
+    assert ends[0] == ends[1] and (ends[0][1] == [spot.boat.id] if how == "sänkt" else ends[0][2] == "slut")
 
 
 def test_a_new_player_on_the_seat_is_not_in_the_mission():

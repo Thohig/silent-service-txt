@@ -1,8 +1,8 @@
 """Paret: två kaptener som valt att segla ihop (BK2, `docs/historik/uppdrag/utl14.md`), och stabens uppdrag åt dem. Sanning, bara i haven med en epok.
 
 `uppdrag.TaskingMixin` ärver delen här. Uppdragen är de gemensamma (`samarbete.py`, `Pair`); skillnaden är att staben inte valt paret och inte
-frågar före det första: koden är jaet. Utan ett par räknar inget här. En regel gäller också stabens egna par:
-konvojen ges inte om någon av de två är spärrad från anfall (`samarbete._convoy_barred`).
+frågar före det första: koden är jaet. Utan ett par räknar bara det staben vet om huvudrollen (`_coop_done` med flera), som gäller alla
+gemensamma uppdrag. Konvojen ges aldrig om någon av de två är spärrad från anfall (`samarbete._convoy_barred`).
 
 **Gränssnittet** (servern genom `net.Room.pair`, BK1). Mellan två steg i havet, aldrig mitt i ett:
 - `sail_together(theatre, world, host, guest, new=())` (funktionen, för serverns skull; metoden utan `theatre`): para ihop två båtar i samma hav (id:n, båda inne: för den som just kommit efter `Sea.wake`).
@@ -363,10 +363,6 @@ class CompanyMixin:
             return True
         from .campaign import REACH_NM
         return self._reach(world, t, self._staff_picture(world, boat, a)[:2], world.time, MAIN_S, MAIN_KN, MAIN_NEAR_NM.get(t.kind, REACH_NM)) is not None
-
-    def _company_in(self, p: Pair) -> bool:
-        """Rör det gemensamma uppdraget ett par: är det deras, eller står det i vägen för ett (en av dem har det med en annan)?"""
-        return any(p.n in c.missions or c.state != OVER and set(c.boats) & set(p.boats) for c in self.companies)
 
     def _mission(self, c: Company) -> Pair | None:
         """Parets senaste gemensamma uppdrag."""
