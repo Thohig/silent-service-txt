@@ -834,7 +834,7 @@ class EngineeringStation(Station):
         own, s, st = self.own, self.own.sys, self.own.state
         if own.surfaced and self.game.knowledge.followed(self.now):
             return None                 # de följer oss i ytläge utan att skjuta
-        if (s.on_bottom or s.settle) and not lift or not own.power and not lift:
+        if (s.on_bottom or s.settle and self.in_world) and not lift or not own.power and not lift:
             return None
         from .navigation import NavigationStation
         try:
@@ -888,10 +888,24 @@ class EngineeringStation(Station):
 
     def _lift_order(self) -> tuple[str, dict] | None:
         """Bombade på botten: lätta och gå (det samlade rådet i övrigt är vakthavandes, `stations/evasion.py`)."""
-        if (d := self.sprint(lift=True)) is None:
+        if (d := self.sprint(lift=True) or self._shallow_lift()) is None:
             return None
         parts = [] if d["depth_ok"] else [f"djup {d['depth']:.0f}"]
         return ", ".join([*parts, *([] if d.get("electric") else ["turbin"]), f"fart {d['speed']}"]), d
+
+    def _shallow_lift(self) -> dict | None:
+        """`sprint` från botten när vattnet är för grunt för språnget (Clyde, 100 m): lätta till djupet kortet tillåter, så fort det går utan
+        kavitation. Förut teg maskin där, och båten låg kvar under bomberna."""
+        from .navigation import NavigationStation
+        lim = self.game.station(NavigationStation).depth_limit()
+        depth = self.hull_depth() if lim is None else min(lim, self.hull_depth())
+        if not self.in_world or depth >= SPRINT_MIN_DEPTH or self.own.sys.dmg.planes_jam:
+            return None
+        speed = min(int(acoustics.cavitation_speed(depth)) - 1, int(self.own.turbine_max_speed() if self.own.power else self.own.max_speed()))
+        if self.own.power and (cap := self._pass_kn()) is not None:
+            speed = min(speed, cap)
+        least = SLIP_MIN_KN if self.own.power else 2
+        return {"speed": speed, "depth": depth, "depth_ok": False, **({} if self.own.power else {"electric": True})} if speed >= least else None
 
     def concerns(self) -> list[Concern]:
         out = super().concerns()
@@ -1045,7 +1059,7 @@ class EngineeringStation(Station):
             self._hunted_t = self.now
         if self.game.knowledge.torpedo_alarm(self.now) or self.game.knowledge.doors_t >= self.now - 60:
             pass                            # torped i vattnet: sonars undanmanöver gäller
-        elif hunted and s.on_bottom and self.game.knowledge.charged_close(self.now, 120) and \
+        elif hunted and (s.on_bottom or s.settle and self.in_world) and self.game.knowledge.charged_close(self.now, 120) and \
                 (p := self._lift_order()) is not None:
             order, data = p
             self.suggest("lift", "eng.suggest.lift", data, order=order, cooldown=300, alarm=True, level=Level.ESCAPE)

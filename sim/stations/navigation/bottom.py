@@ -61,6 +61,7 @@ TASK_NEW_S = 600            # … och inte så här snart efter rådet om kursen
 WAY_IN_DEG = 45             # utanför kanten: så nära kursen mot havets mitt är vi på väg in
 EDGE_NM = 0.5               # så nära områdets kant ber navigatören oss vända (`nav.suggest.area`): dit räknar han en möteskurs
 EDGE_LEG_NM = 1.5           # så långt ska en lyssningsgir eller plottets ben ha kvar dit (tio minuter i marschfart)
+CHARGED_LATELY_S = 300      # skarpa laddningar så nyss, nära eller inte: inte till botten
 WRECK_AT_NM = 0.1           # framme vid vraket: botten
 
 
@@ -410,8 +411,8 @@ class BottomMixin:
             return None                 # hemkallade: vi ska ut, inte ligga still
         if not k.hunted(self.now) and self._radio_window_pending():
             return None                 # radion ska upp och ta emot: lägg oss inte på botten nu
-        if k.charged_close(self.now):
-            return None                 # de bombar redan där vi är: botten gömmer oss inte nu
+        if k.charged_close(self.now) or self.in_world and k.hunted(self.now) and self.now - k.charged_t() <= CHARGED_LATELY_S:
+            return None                 # de bombar redan där vi är, också när det senaste mönstret föll en bit bort: botten gömmer oss inte nu
         if k.hunted(self.now) and self.now - self._bombed_on_bottom_t < SETTLE_AFTER_BOMBED_S:
             return None                 # samma jagare hittade oss på botten nyss: inte en gång till
         if (p := self._wreck_proposal()) is not None:
