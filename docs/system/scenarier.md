@@ -824,7 +824,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     vakthavande det (`off.task_time_out`), och ordern blir patrull. Har båten vilat gäller den nya fristen ombord (`DeadlineMoved`).
     En rapport som sänts på väg till posten räknas varken ombord eller hos staben (`_post_reported`).
   - *Den som kommer in* får sin order 90 s efter inträdet, när den hemliga ordern är läst (`passage.ORDERS_S`; `_entry_task`, genom `standing_orders`): spaning, foto, följ eller bevakning, aldrig
-    ett anfall, också strax före ett sambandstillfälle (`_staff` väljer inget så länge `Assignment.entry` gäller). En ny kapten som får båten visad (rundturen, manöverprovet, frågan om det första uppdraget) får den när det är klart, senast efter 25 min
+    ett anfall, också strax före ett sambandstillfälle (`_staff` väljer inget så länge `Assignment.entry` gäller). En ny kapten som får båten visad (rundturen, manöverprovet, frågan om det första uppdraget) får den när det är klart, senast efter 25 min;
+    säger han ja till det första uppdraget kommer det genast, vad som än är kvar att visa
     (`PassageStation._shown_around`), och styrkan läggs ut först då: annars avbröt dess pingar manöverprovet. Platsen väljs också långt från de andras uppdrag (`busy_places`).
   - *Begäran* (`begär uppdrag [spaning|foto|anfall|bevakning]`): se Radion i `besattning.md`.
   - *Takten* (`_pace`): en båt utan kontakt och uppdrag i 20 min får ett handelsfartyg mot sig, som börjar 8–10 nm bort och hörs

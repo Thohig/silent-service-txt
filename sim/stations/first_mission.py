@@ -1,7 +1,7 @@
 """Det första uppdraget (FU1–FU2): starpom går igenom ett helt uppdrag med en ny kapten, ett steg i taget.
 
-När rundturen och manöverprovet är gjorda eller avböjda frågar starpom en gång om vi ska ta ett lugnt första uppdrag
-(`harbor_officer.py`); ordet `första uppdraget` startar det när som helst. Säger kaptenen ja ber vi staben om det
+Det första starpom frågar en ny kapten är om vi ska ta ett lugnt första uppdrag, en gång, före rundturen och manöverprovet (under
+isen efter dem; `harbor_officer.py`); ordet `första uppdraget` startar det när som helst. Säger kaptenen ja ber vi staben om det
 (`passage.py`, `sim/forsta.py`): ett ensamt, okänt fartyg några sjömil bort. Uppdraget är på riktigt och följer samma regler
 som de andra; det här är bara rösten bredvid.
 
@@ -755,8 +755,10 @@ WHY_PHRASES = {
     "none": "staben har inget lugnt uppdrag här just nu. Vi tar den vanliga ordern så länge, och ni kan fråga igen senare",
 }
 PHRASES = {
-    "first.offer": lambda d: "Kapten, starpom. Jag kan be staben om ett lugnt första uppdrag, och jag går igenom det med er, ett steg i taget. "
-    f"Det tar {'en timme eller mer, för vi ska gå under isen' if d.get('ice') else 'ungefär en halvtimme'}. Svara ja eller nej; `första uppdraget` startar det senare också.",
+    "first.offer": lambda d: ("Kapten, starpom. " if d.get("met") else f"Välkommen ombord på {d['boat']}, kapten. Jag är er starpom. ")
+    + "Ska vi ta ett lugnt första uppdrag, ett steg i taget? "
+    f"Det tar {'en timme eller mer, för vi ska gå under isen' if d.get('ice') else 'ungefär en halvtimme'}. "
+    + ("Sedan visar jag er båten. " if d.get("tour") else "") + "Svara ja eller nej; `första uppdraget` startar det senare också.",
     "first.ack": lambda d: "Bra, kapten. Jag ber staben om det. Ordern kommer på radion.",
     "first.start": lambda d: ("Då börjar vi. Staben vill veta hur isen är: vi ska dit, upp genom en råk, och rapportera." if d["ice"] else
                               "Då börjar vi. Staben vill veta vad det är för ett fartyg: vi ska höra det, hitta det, se det och rapportera.")

@@ -14,6 +14,7 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING, Any
 
+from .epok import WAR
 from .geo import distance, velocity
 from .medbatar import give_way
 from .radiogram import RadioMessage
@@ -59,6 +60,7 @@ class FirstTaskMixin:
     def first_orders(self, world: World, boat: OwnShip, known: tuple[float, float, float]) -> tuple[str | None, list[RadioMessage]]:
         """Det första uppdraget, begärt av kaptenen: (varför inte, telegrammen). `known`: båtens läge så som den själv vet det.
         Går det inte att lägga ut får den som just gått in sin vanliga första uppgift."""
+        from .campaign import CrisisNews
         why = self.no_first(world, boat)
         if why is not None:
             return why, []
@@ -74,6 +76,8 @@ class FirstTaskMixin:
             self._resolve_for(world, a, "utbytt")       # inte mottagen: den dras tillbaka utan ett ord
         self._give(a, t)
         a.first = True
+        if not self.under_ice:                          # uppgiften läses först, före det om egna ubåtar (men efter kriget)
+            a.queue.insert(sum(isinstance(x, CrisisNews) and x.kind == WAR for x in a.queue), a.queue.pop())
         give_way(self, world, a)
         return None, self.deliver(world, boat)
 

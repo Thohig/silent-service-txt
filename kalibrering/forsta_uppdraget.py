@@ -26,7 +26,7 @@ from varld import epoch_game  # noqa: E402
 from sim.events import ReportDelivered  # noqa: E402
 from sim.geo import norm360  # noqa: E402
 from sim.stations.first_mission import ORDER, FirstMissionOfficer  # noqa: E402
-from sim.stations.harbor_officer import OFFERS, HarborOfficer  # noqa: E402
+from sim.stations.harbor_officer import OFFERS, TOUR, TRIAL, HarborOfficer  # noqa: E402
 
 HOURS = 3.0
 ANSWER_S = 8
@@ -96,7 +96,7 @@ def run(job):
         sug = g.active_suggestion()
         if sug is not None and g.now - sug[2] >= ANSWER_S and (sug[0], sug[2]) != last:
             last = (sug[0], sug[2])
-            if sug[0] in OFFERS[:2] or bot == "nej" and sug[0] != ORDER:
+            if sug[0] in (TOUR, TRIAL) or bot == "nej" and sug[0] != ORDER:
                 g.command("nej")
             elif sug[0] == ORDER or bot == "ja" or bot == "själv" and (xo.step is None or xo.ice):
                 g.command("ja")

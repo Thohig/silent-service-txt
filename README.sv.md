@@ -105,15 +105,16 @@ Före varje ny version av servern tas en säkerhetskopia av haven, med det du sk
 fullt när ni kommer fram väntar båten vid kanten: då kan du lämna den i menyn, och staben ger dig en ny i ett annat hav. Den som sänkts eller
 gått hem får en ny båt av staben, i havet där den behövs.
 
-**Första gången ombord** håller starpom en kort genomgång och erbjuder sedan en rundtur: han visar vyerna en i taget,
-stationerna presenterar sig, och du provar en fråga hos dem (`vidare` eller `Esc` går till nästa, `rundtur slut`
-avbryter). Efter den, eller ett nej, frågar han en gång om ett **manöverprov**: fart, gir, stopp och back, nytt djup, tyst
-gång, periskopdjup och en fix (under isen isekolodet), ett moment i taget, ungefär tio minuter medan patrullen går som
-vanligt. `ja` ger momentets order, `nej` hoppar över det, `manöverprov slut` avslutar. Händer något avbryter han. Sist
-erbjuder han ett lugnt **första uppdrag**: ett ensamt, okänt fartyg några sjömil bort (under isen: en råk). Det är på riktigt, och
+**Första gången ombord** håller starpom en kort genomgång och erbjuder sedan ett lugnt **första uppdrag**: ett ensamt, okänt
+fartyg några sjömil bort (under isen en råk, och där kommer frågan sist). Det är på riktigt, och
 starpom säger i varje steg varför och föreslår ordern: lyssna, första kontakten, ett ben till, närma oss, bilden och rapporten
-till staben. Det tar ungefär en halvtimme. `nej` ger ett vanligt uppdrag. Händer något farligt slutar genomgången genast, och `första
-uppdraget` tar upp den igen. Orden `rundtur`, `manöverprov` och `första uppdraget` går att skriva när som helst.
+till staben. Det tar ungefär en halvtimme. Händer något farligt slutar genomgången genast, och `första
+uppdraget` tar upp den igen. Efter uppdraget, eller ett nej, erbjuder han en **rundtur**: han visar vyerna en i taget,
+stationerna presenterar sig, och du provar en fråga hos dem (`vidare` eller `Esc` går till nästa, `rundtur slut`
+avbryter). Sist frågar han en gång om ett **manöverprov**: fart, gir, stopp och back, nytt djup, tyst
+gång, periskopdjup och en fix (under isen isekolodet), ett moment i taget, ungefär tio minuter medan patrullen går som
+vanligt. `ja` ger momentets order, `nej` hoppar över det, `manöverprov slut` avslutar. Händer något avbryter han. Säger du nej till
+allt får du ett vanligt uppdrag. Orden `rundtur`, `manöverprov` och `första uppdraget` går att skriva när som helst.
 
 **Överfarten:** vägen går från Barents hav till Norska havet, Firth of Clyde och Karibien. När patrullen i ett hav är slut
 får du order till nästa, och med `begär norska havet` (clyde, karibien, barents hav) ber du själv staben om ett.

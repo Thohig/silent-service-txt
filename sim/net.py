@@ -525,7 +525,7 @@ class Room:
 
     def offer(self, n: int, what: list[str]) -> None:
         """Starpom får erbjuda kaptenen på plats n det klienten säger att han inte erbjudits förut (H2,
-        `HarborOfficer.OFFERS`: rundturen, manöverprovet och det första uppdraget)."""
+        `HarborOfficer.OFFERS`: det första uppdraget, rundturen och manöverprovet)."""
         from .stations.harbor_officer import HarborOfficer
         self.record(n, "erbjud", list(what))
         self.games[n].station(HarborOfficer).welcome(what)

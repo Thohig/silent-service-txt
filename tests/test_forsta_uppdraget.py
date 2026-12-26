@@ -19,7 +19,7 @@ from sim.scenario.varld import world_patrol_room
 from sim.sea import Sea
 from sim.stations import first_mission as F
 from sim.stations.first_mission import FirstMission, FirstMissionOfficer
-from sim.stations.harbor_officer import OFFERS, HarborOfficer
+from sim.stations.harbor_officer import OFFERS, OFFERS_ICE, TOUR, TRIAL, HarborOfficer
 from sim.stations.passage import PassageStation
 from sim.stations.radio import RadioStation
 
@@ -81,12 +81,15 @@ def _started(area="karibien", seed=2, **kw):
 
 
 # ------------------------------------------------------------------ erbjudandet
-def test_it_is_offered_once_after_the_tour_and_the_trial():
-    g, out = _sea(seed=3)
+@pytest.mark.parametrize("area", ["karibien", "nord3"])
+def test_it_is_offered_once_before_the_tour_and_the_trial_and_under_the_ice_after_them(area):
+    g, out = _sea(area, seed=3)
     g.station(HarborOfficer).welcome(list(OFFERS))
     _run(g, 600, lambda k: "nej", until=lambda: "first.offer" in _types(out) and not g.station(HarborOfficer).showing())
-    types = _types(out)
-    assert types.index("tour.offer") < types.index("trial.offer") < types.index("first.offer")
+    names = {TOUR: "tour.offer", TRIAL: "trial.offer", F.ORDER: "first.offer"}
+    at = {r.type: t for t, r in reversed(out)}
+    asked = [at[names[o]] for o in (OFFERS_ICE if area == "nord3" else OFFERS)]
+    assert asked == sorted(asked) and asked[1] - asked[0] <= 35            # nej: nästa fråga inom 30 s från svaret
     a = g.scenario.theatre.assignment(g.boat)
     assert _task(g) is None or _task(g).kind != "första"
     _run(g, 2400, until=lambda: a.told_t is not None)                    # nej: ett vanligt uppdrag, som de andra får
@@ -102,6 +105,60 @@ def test_yes_gives_the_mission_instead_of_the_ordinary_one():
     assert a.first and a.task.kind == "första" and not a.entry
     assert "första" in g.knowledge.order_tasks
     assert sum("OKÄNT FARTYG" in str(r.data) for _, r in out if r.type == "radio.message") == 1
+
+
+@pytest.mark.parametrize("seed", [1, 3, 4])
+def test_yes_gives_the_order_at_once_and_the_tour_waits_until_the_end(seed):
+    """FT1: ordern inom 15 s från ja fast rundturen är kvar att erbjuda, uppgiften som första telegram, och ingen annan fråga mitt i."""
+    g, out = _sea(seed=seed)
+    ho, a = g.station(HarborOfficer), g.scenario.theatre.assignment(g.boat)
+    ho.welcome(list(OFFERS))
+    _run(g, 60, until=lambda: g.active_suggestion() is not None and g.active_suggestion()[0] == F.ORDER)
+    assert "ett steg i taget" in g.active_suggestion()[1] and "visar jag er båten" in out[-1][1].text
+    g.command("ja")
+    yes = g.now
+    _run(g, 40, until=lambda: a.told_t is not None)
+    assert a.task.kind == "första" and a.told_t - yes <= 15 and ho.offers == (TOUR, TRIAL)
+    _run(g, 40, until=lambda: _xo(g).active)
+    mail = [r.data["text"] for _, r in out if r.type == "radio.message"]
+    assert "OKÄNT FARTYG" in mail[0], mail
+    _run(g, 3600, _yes(g), until=lambda: "tour.offer" in _types(out))
+    types = _types(out)
+    end = min(types.index(t) for t in ("first.done", "first.another_time", "first.lost") if t in types)
+    assert end < types.index("tour.offer") and "trial.offer" not in types
+    assert "Välkommen ombord" not in next(r for _, r in out if r.type == "tour.offer").text      # det sade han redan
+
+
+def test_the_first_mission_said_during_the_tour_gives_the_order_at_once():
+    g, out = _sea(seed=3)
+    a = g.scenario.theatre.assignment(g.boat)
+    g.station(HarborOfficer).welcome([TOUR, TRIAL])
+    _run(g, 60, lambda k: "ja" if k == TOUR else None, until=lambda: "tour.stop" in _types(out))
+    g.command(F.ORDER)
+    yes = g.now
+    _run(g, 60, until=lambda: a.told_t is not None)
+    assert a.task.kind == "första" and a.told_t - yes <= 15
+
+
+def test_on_the_surface_the_other_questions_do_not_wait_for_the_mission():
+    g, out = _sea(seed=3)
+    g.station(HarborOfficer).welcome(list(OFFERS))
+    g.boat.state.depth = g.boat.state.ordered_depth = 0.0
+    _run(g, 60, until=lambda: "tour.offer" in _types(out))
+    assert g.boat.surfaced and "tour.offer" in _types(out) and "first.offer" not in _types(out)
+
+
+def test_the_war_is_read_before_the_task():
+    from sim.campaign import CrisisNews
+    g, _ = _sea(seed=3)
+    _run(g, 30)
+    th = g.scenario.theatre
+    a = th.assignment(g.boat)
+    a.queue[:] = [CrisisNews("krig", text="FRÅN HUVUDSTABEN. DET ÄR KRIG."), *a.queue]
+    n = len(a.queue)
+    th.deliver = lambda world, boat: list(a.queue)
+    why, items = th.first_orders(g.world, g.boat, (g.boat.state.x, g.boat.state.y, 0.5))
+    assert why is None and len(items) == n + 1 and items[0].kind == "krig" and items[1] is a.task
 
 
 def test_a_boat_with_an_ordinary_task_is_not_asked():
@@ -228,7 +285,7 @@ def test_the_wrong_ship_and_the_staff_says_so():
 
 def test_a_new_word_while_it_runs_says_the_step_again():
     g, out = _started()
-    _run(g, 40)
+    _run(g, 80)                                # samma råd nyss sagt syns ännu (`Game._suggestion_stale`)
     n = _types(out).count("first.step")
     g.command("första uppdraget")
     _run(g, 15)
@@ -327,7 +384,7 @@ def test_nobody_wants_us_on_the_bottom_while_starpom_goes_through_it(seed):
     g.bus.subscribe(ReportDelivered, lambda e: bad.append(g.clock_str()) if e.report.type == "nav.suggest.settle"
                     and _xo(g).active and not g.knowledge.hunted(g.now) else None)
     g.station(HarborOfficer).welcome(list(OFFERS))
-    _run(g, 3600, lambda k: "nej" if k in OFFERS[:2] else "ja", until=lambda: {"first.done", "first.solved", "first.lost"} & set(_types(out)))
+    _run(g, 3600, lambda k: "nej" if k in (TOUR, TRIAL) else "ja", until=lambda: {"first.done", "first.solved", "first.lost"} & set(_types(out)))
     assert not bad and "first.lost" not in _types(out) and {"first.done", "first.solved"} & set(_types(out)), _types(out)[-10:]
 
 
@@ -431,7 +488,7 @@ def test_a_captain_who_comes_back_is_told_once_that_it_still_stands(away):
     _run(g, away)
     assert not _xo(g).active and not [r.type for _, r in out[n:] if r.type.startswith("first.")]
     g.command("jag har befälet")
-    _run(g, 200, until=lambda: "first.still" in _types(out))
+    _run(g, 400, until=lambda: "first.still" in _types(out))             # efter ett annat förslag som redan står (radions, 5 min)
     assert "första" in g.knowledge.order_tasks and _types(out).count("first.still") == 1
     g.command("ja")
     _run(g, 60, until=lambda: _xo(g).active)
@@ -446,7 +503,7 @@ def test_the_question_says_how_long_it_takes_under_the_ice():
     _run(g, 300, until=lambda: "first.offer" in _types(out))
     offer = next(r for _, r in out if r.type == "first.offer")
     assert "en timme eller mer" in offer.text and "halvtimme" not in offer.text
-    assert "halvtimme" in F.PHRASES["first.offer"]({})
+    assert "halvtimme" in F.PHRASES["first.offer"]({"boat": "B-130"})
 
 
 def test_the_plot_can_answer_when_starpom_says_ask_it():

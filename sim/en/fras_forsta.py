@@ -75,8 +75,10 @@ def _step(d: dict) -> str:
 
 
 PHRASES = {
-    "first.offer": lambda d: "Captain, starpom. I can ask the staff for a quiet first mission, and I'll go through it with you, one step at a time. "
-    f"It takes {'an hour or more, because we go under the ice' if d.get('ice') else 'about half an hour'}. Answer yes or no; `first mission` starts it later as well.",
+    "first.offer": lambda d: ("Captain, starpom. " if d.get("met") else f"Welcome aboard {d['boat']}, Captain. I'm your starpom. ")
+    + "Shall we take a quiet first mission, one step at a time? "
+    f"It takes {'an hour or more, because we go under the ice' if d.get('ice') else 'about half an hour'}. "
+    + ("After that I'll show you the boat. " if d.get("tour") else "") + "Answer yes or no; `first mission` starts it later as well.",
     "first.ack": lambda d: "Good, Captain. I'll ask the staff for it. The order comes by radio.",
     "first.start": lambda d: ("Then let's begin. The staff wants to know what the ice is like: we go there, up through a lead, and report." if d["ice"] else
                               "Then let's begin. The staff wants to know what kind of ship is out there: we're going to hear it, find it, see it and report.")

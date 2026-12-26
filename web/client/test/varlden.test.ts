@@ -288,9 +288,9 @@ describe("spelarens båt i menyn (H2)", () => {
     expect(senasteBat(f, "ws://annan/k114")).toBeNull();
     f.setItem(BAT_NYCKEL, "[1");
     expect(senasteBat(f, S)).toBeNull();
-    expect(kvarAttErbjuda(f, S)).toEqual(["rundtur", "manöverprov", "första uppdraget"]);
+    expect(kvarAttErbjuda(f, S)).toEqual(["första uppdraget", "rundtur", "manöverprov"]);
     harErbjudits(f, S, "manöverprov");
-    expect(kvarAttErbjuda(f, S)).toEqual(["rundtur", "första uppdraget"]);
+    expect(kvarAttErbjuda(f, S)).toEqual(["första uppdraget", "rundtur"]);
     harErbjudits(f, S, "första uppdraget");
     harErbjudits(f, S, "rundtur");
     expect(kvarAttErbjuda(f, S)).toEqual([]);
@@ -417,7 +417,7 @@ describe("epoken och läget", () => {
     const nej = JSON.stringify({ error: "ni har redan en båt i Firth of Clyde: B-59", har: { omrade: "clyde", bat: "B-59", pavag: false, epok: 7 } });
     k.varlden("karibien");
     sockets[0]!.onopen?.();
-    expect(sockets[0]!.skickat[0]).toMatchObject({ area: "karibien", erbjud: ["rundtur", "manöverprov", "första uppdraget"] });
+    expect(sockets[0]!.skickat[0]).toMatchObject({ area: "karibien", erbjud: ["första uppdraget", "rundtur", "manöverprov"] });
     sockets[0]!.onmessage?.({ data: nej });
     const sida = k.menyn!.sida!;
     expect(sida.el.textContent).toContain("Lämna B-59?");
