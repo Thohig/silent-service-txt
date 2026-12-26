@@ -189,6 +189,9 @@ export class Logg {
     return loggrader(klocka, r);
   }
 
+  /** Den senaste rubriken med datum och hav (`tidigare`). */
+  private rubriken = "";
+
   /** Båtens logg från före anslutningen (LB1), utan ljud och tal: raderna efter `sist` (speltiden för den senaste sändningen före
    *  avbrottet; null på en ny sida: alla). Efter ett avbrott står raderna från ett tidigare hav redan här. dag: datumet, som en egen rad när det
    *  eller havet byts: raderna står som de sades, och klockan kan ha backat mellan två hav, också över midnatt. nu: som i `gamla`.
@@ -200,10 +203,11 @@ export class Logg {
     const rubrik = (tid: string, text: string) => el("div", "rad system rubrik", el("span", "tid", tid), el("span", "text", text));
     const ut: HTMLElement[] = sist === null ? [rubrik(nu, "Loggen hittills under patrullen:")] : [];
     const flera = nya.some((r) => r.hav || dag(r.t) !== dag(nya[0]!.t));
-    let forra = "", hav: string | undefined;
+    // rubriken som redan står här från förra anslutningen skrivs inte om (avbrottet kom innan något sagts i det nya havet)
+    let forra = sist === null ? "" : this.rubriken, hav: string | undefined;
     const byt = (d: string) => {
       const text = medHav(d, hav);
-      if (flera && text && text !== forra) ut.push(rubrik("", text));
+      if (flera && text && text !== forra) ut.push(rubrik("", this.rubriken = text));
       forra = text;
     };
     for (const r of nya) {

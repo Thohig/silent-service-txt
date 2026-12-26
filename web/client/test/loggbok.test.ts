@@ -207,6 +207,15 @@ describe("båtens logg efter en omladdad sida (LB1)", () => {
     expect(utan(b.skarm.logg.rader).slice(0, 7)).toEqual(["21 oktober, Firth of Clyde", "Ett.", "22 oktober, Firth of Clyde", "Två.", "21 oktober, Karibien", "Tre.", "Fyra."]);
   });
 
+  it("avbrott strax efter ankomsten, innan något sagts i det nya havet: rubriken skrivs inte en gång till", () => {
+    const a = oppna(), natt = 86400 - a.spel.hello!.start_clock, klocka = () => "19:00:00", dag = (t: number) => t < natt ? "21 oktober" : "22 oktober";
+    const forst = [rad(natt + 60, "Två.", { fore: 1, hav: "Firth of Clyde" })], har: [string, string] = ["21 oktober", "Karibien"];
+    a.skarm.logg.tidigare(forst, klocka, dag, null, "19:00:00", har);
+    a.skarm.logg.tidigare([...forst, rad(natt - 9000, "Tre.", { hav: "Karibien" })], klocka, dag, natt - 9100, "19:00:00", har);
+    expect(a.skarm.logg.rader.filter((x) => x.includes("21 oktober, Karibien"))).toHaveLength(1);
+    expect(a.skarm.logg.rader.at(-1)).toContain("Tre.");
+  });
+
   it("båten som kom med sin logg från ett annat hav: ordern på fjärrskrivaren står efter den", () => {
     const { f, skarm, sand } = oppna(true);
     sand(med(f.pushes[0]!, 100, { log: LOGG }));
