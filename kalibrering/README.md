@@ -1521,6 +1521,39 @@ Bara 30 av 270 rapporter med en kapten och 43 av 358 med sex hade med något som
 bild där. Med 25 nm och 6 h är ett område nästan hela havet och bygger på upp till sex timmar gamla rapporter, så de står kvar. En kapten som rapporterar det han har i plottet ger fler bilder än
 ja-boten; hur många är inte mätt.
 
+## Anfallet före undanmanövern
+
+AN1 (2026-12-26, `anfallsrad.py`, i Actions: `matning_ci.py anfall frön=… mot=<commit>`): staben lägger ut konvojen runt båten i krig i Karibien och Norska havet,
+ja-boten följer råden och skjuter själv när plottet har målet. 3 h, samma hav och frön på `0f741c17` och efter, 180 anfall per rad:
+
+| frön | version | sköt | sänkte | förlorade | jagad per anfall |
+|---|---|---|---|---|---|
+| 201–290 | första | 19 ⇒ 66 | 7 ⇒ 20 | 0 ⇒ 0 | 22 ⇒ 35 min |
+| 301–390 | efter granskningen | 27 ⇒ 55 | 7 ⇒ 18 | 0 ⇒ 2 | 25 ⇒ 36 min |
+
+- Inget frö i den första raden och ett i den andra gick åt andra hållet (sköt före, inte efter).
+- De två förlorade (Karibien 336 och 346) sänktes av en torped 25 och 80 minuter efter sina skott. Båda hade sänkt sitt mål, vikit undan på rådet och var jagade sedan dess:
+  priset är att den som skjuter blir jagad, inte att båten hölls kvar. 2 av 180 mot 0 kan vara slump (p 0,50), men är inget bevis för att risken är oförändrad.
+- Granskaren fann att den första versionen höll anfallet med en eskort närmare än 0,8 sjömil i 14 av 84 anfall, med skador i ett (Norska havet 325). Därför räknas pingens styrka:
+  165 dB är i median 0,8 sjömil, 162–164 dB 1,0. Skotten blev lite färre av det och av att bara stora fartyg är mål.
+
+## Fara utan råd
+
+De åtta larmen från natten till 2026-12-26 (`skytt.py haven`), alla återskapade på `0f741c17`. Fyra var falska: jagaren snuddade vid tre sjömil utan att jaga oss (jagad 9), navigatören
+lyfte båten över ett grund mitt i undanmanövern (bevakningen i Clyde, spaningen i Karibien), och vakthavande hade nyss sagt varför vi låg kvar (svansen 7). I tre föll bomberna medan båten redan
+låg så djupt botten tillåter och gick i den högsta farten utan kavitation (inspelningen i Clyde två gånger, linjen 16). Ett var ett fel: fyrarna 9 lade sig vid ett vrak på navigatörens råd två minuter
+efter de senaste laddningarna, bombades där och fick inget råd.
+
+Prövat från tolv sparade lägen där besättningen teg eller båten låg på botten, 30 förlopp var med ny slump, 30–40 minuter:
+
+| | förlopp | sänkta | skrovet, skillnad | nära laddningar |
+|---|---|---|---|---|
+| en gir på minst 60° ur mönstret | 240 | 20 ⇒ 19 | +0,011 ± 0,019 | 22 ⇒ 19 |
+| inte till botten inom 5 min från laddningar en bit bort | 240 | 20 ⇒ 18 | +0,016 ± 0,010 | 22 ⇒ 19 |
+| lätta från botten också på grunt vatten | 120 | 5 ⇒ 3 | +0,047 ± 0,017 | 36 ⇒ 28 |
+
+Giren ger ingen vinst och är inte införd: i det läget finns inget bättre råd. De två andra är införda, bara i världens hav. "Inte till botten" spelade bara roll i ett av lägena (fyrarna 9: 5 ⇒ 3 sänkta av 30).
+
 ## Rapporten efter jakten
 
 UT10 punkt 3 (2026-12-25), **prövat och inte infört**: rapporten om ett fartyg väntar tio lugna minuter i stället för tre (`SIGN_REPORT_S`). Ja-boten, 4 h, samma frön med 3 ⇒ 10 min.
