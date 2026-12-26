@@ -112,6 +112,7 @@ HUNT_FAR_SURE_S = 1800
 # aldrig PACE_CLOSE_RL: därför också pingarna som stiger eller faller hela vägen).
 PACE_DB = 1.5
 PACE_CLOSE_RL, PACE_CLOSE_DB = 158.0, 6.0
+PACE_KNOWN_DB = 3.0         # … och så mycket när besättningen redan vet att de jagar oss: nära ändras den lilla båtens styrka fort
 PACE_JITTER_S = 3           # så ojämnt pingar en jagare i lugn takt
 PACE_KEPT_S = 75            # så länge minns operatören pingarna för taktens skull
 PING_KEPT_S = 900           # så länge minns operatören en stark ping (`ping_within`)
@@ -1569,7 +1570,8 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
         inte gör en sändare till två): bara mellanrummet till en ping av samma styrka räknas. Är de lika starka avgör takten: kommer pingen
         i den lugna takt som redan hördes är den däremellan troligen någon annans, och operatören väntar på nästa ping (högst `FAST_PING_S`);
         två täta mellanrum i rad räcker. Lika starka i lika lugn takt går inte att skilja från en i anfall. Den som är mycket nära men svag
-        (hamnens patrullbåt) ändrar styrkan fort: tre täta pingar i rad som stiger eller faller hela vägen är en som närmar sig eller går förbi."""
+        (hamnens patrullbåt) ändrar styrkan fort: tre täta pingar i rad som stiger eller faller hela vägen är en som närmar sig eller går förbi.
+        Vet besättningen redan att vi är jagade räcker två med ungefär samma styrka: den tredje kommer kanske aldrig."""
         level, heard = self._ping_level(rl), p.get("heard", ())
         tol = PACE_CLOSE_DB if level >= PACE_CLOSE_RL else PACE_DB
         same = [t for t, x in heard if abs(x - level) <= tol and self.now - t >= PING_MIN_GAP_S]
@@ -1578,6 +1580,9 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
                 return True
             if not any(t - before > FAST_PING_S and abs((self.now - t) - (t - before)) <= PACE_JITTER_S for before, t in zip(same, same[1:-1])):
                 return True
+        if heard and level < PACE_CLOSE_RL and PING_MIN_GAP_S <= self.now - heard[-1][0] <= FAST_PING_S and \
+                abs(level - heard[-1][1]) <= PACE_KNOWN_DB and self.game.knowledge.hunted(self.now):
+            return True
         if len(heard) < 2:
             return False
         (t0, a), (t1, b) = heard[-2:]

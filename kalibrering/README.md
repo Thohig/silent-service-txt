@@ -1578,6 +1578,9 @@ ingen jagare har båten då eller 30 s senare; ett anfall är en jagare som har 
   256 par: +3,5 ± 0,8 procentenheter av tiden (de 176 paren à 6 h: +2,4 ± 0,9), jagade enligt besättningen +0,7 ± 0,8. Förlorade 2 ⇒ 4, vilket inte går att skilja från slumpen.
 - **Scenarierna:** `kontroll.py` som baslinjen; tre fingeravtryck skiljer (krig frö 1, Karibien frö 0 och 1).
 - **Patrullbåten** (196 dB) är svag också på 0,1 nm, och styrkan ändras 2–4 dB per ping: därför regeln om tre pingar som stiger eller faller.
+- **Patrullbåten på några hundra meter** (slutgranskningen 2026-12-26): startade anfallet med kontakt på 0,1–0,7 nm kunde larmet komma 55–115 s sent eller utebli, för styrkan ändras 2–3 dB per ping så
+  nära och den tredje pingen kom aldrig. Vet besättningen redan att vi är jagade räcker nu två pingar inom `PACE_KNOWN_DB` (3 dB). Efter ändringen, krig, ja-boten och sändaren, nya frön (karibien och
+  norska 7401–7404, clyde 7401–7406, 28 spel): 52 av 52 anfall larmade på samma ping som med gamla regeln, falska larm 32 ⇒ 9.
 
 ## Kalibreringen
 

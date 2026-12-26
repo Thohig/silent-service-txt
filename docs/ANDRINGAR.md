@@ -153,7 +153,8 @@ Provet med två riktiga klienter, 136 spel med botar och en granskning av koden 
 ## 2026-12-26 – Pingtakten gäller en och samma jagare, och marginalen under skiktet är mätt
 
 - **I spel:** sonar ropar "Pingtakten har ökat kraftigt" när en och samma jagare pingar tätare, inte när två eskorter i nästan samma bäring pingar om vartannat (AN2). De falska
-  larmen blev en tredjedel till hälften så många. Den som verkligen anfaller larmas som förut: nästan alltid på samma ping, någon gång på nästa, och i enstaka fall 15–70 s senare när han är långt borta.
+  larmen blev en tredjedel till hälften så många. Den som verkligen anfaller larmas som förut: nästan alltid på samma ping, någon gång på nästa, och i enstaka fall 15–70 s senare när han är långt borta. En patrullbåt som
+  ligger några hundra meter bort när anfallet börjar larmas också i tid (rättat efter slutgranskningen).
 - **Det sonar hör:** styrkan skiljer dem åt. Hörs två eskorter lika starkt i samma bäring går det inte, och då kan larmet fortfarande vara falskt.
 - **Bieffekt:** ett falskt larm fick båten att gå undan innan någon hittat henne. Utan det har jagarna oss 3,5 ± 0,8 procentenheter längre i Norska havet och Karibien i krig. Förlusterna
   skiljer sig inte säkert (2 ⇒ 4 på 256 par spel).

@@ -242,3 +242,15 @@ def test_a_dive_through_the_layer_at_any_moment_of_the_attack():
         for _ in range(3):
             g.tick()
         assert hunts and hunts[0] <= 100 + first + FAST_PING_S + 3, seed
+
+
+@pytest.mark.parametrize("pings", [
+    [(0, 45.0, 138.3, None), (10, 46.0, 136.3, None), (18, 47.0, 134.8, None)],         # sundet-in frö 35: 0,18–0,28 nm, på väg förbi
+    [(0, 45.0, 139.0, None), (11, 46.0, 141.6, None)]])                                  # två pingar på 0,14 och 0,10 nm, sedan laddningarna (som i Clyde frö 45)
+def test_the_patrol_boat_that_starts_on_top_of_us_is_called_on_its_second_ping(monkeypatch, pings):
+    """Vet besättningen redan att vi är jagade väntar sonar inte på en tredje ping (slutgranskningen av utläggning 15)."""
+    for known in (True, False):
+        g, sonar, _, _ = _game(layer=True)
+        monkeypatch.setattr(g.knowledge, "hunted", lambda *a, known=known, **k: known)
+        _hear(g, sonar, pings[:2])
+        assert any(p["fast"] for p in sonar._pings.values()) is known
