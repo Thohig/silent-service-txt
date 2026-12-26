@@ -16,6 +16,7 @@ from sim.norska import DUEL_MAX_S
 from sim.reports import Quality
 from sim.samarbete import DECOY, DECOY_MAX_S
 from sim.stations.navigation import NavigationStation
+from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
 from sim.stations.radio.common import CLOSING_WARN_S
 from sim.theatre import STEP_S
@@ -211,3 +212,17 @@ def test_a_heavy_boat_with_working_planes_still_sinks_with_her_order():
         own.sys.flooding = 60.0
         own._trim_step(g.world, 1, True)
     assert st.ordered_depth == pytest.approx(st.depth) and st.depth > 62
+
+
+# ------------------------------------------------------------------ fraktfartyget
+@pytest.mark.parametrize("depth, range_nm, up", [(17.0, 5.7, True), (17.0, 7.5, False), (60.0, 5.7, False), (60.0, 4.5, True)])
+def test_the_freighter_keeps_us_up_when_the_plot_moves_it_a_little(monkeypatch, depth, range_nm, up):
+    """Plottets läge hoppade från 2,3 till 5,7 sjömil när fartyget bytte beteckning, och sonar tog båten till 130 meter i tre minuter."""
+    g, _ = _report_game()
+    off = g.station(OfficerStation)
+    x, y = g.own_position_estimate()
+    monkeypatch.setattr(off, "_freighter_place", lambda: (None, x, y + range_nm, 90.0, 10.0))
+    monkeypatch.setattr(off, "_photographed", lambda: False)
+    g.boat.state.depth = g.boat.state.ordered_depth = depth
+    step = off._freight_step()
+    assert (step is not None and step.up) == up

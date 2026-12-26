@@ -632,7 +632,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     Plottets ben: samma kurs kommer inte tillbaka för nästa kontakt sedan kaptenen låtit bli den (`_leg_worn`, 30 min), och högst tre gånger i timmen.
     Pingar någon inom tre sjömil medan vi ligger över skiktet föreslår sonar det igen (`_near_pinger_watch`); flytkabeln får vänta, ett ärende vid masterna inte.
   - *(f) Uppdragets pågående steg* (`Step`, `stations/steps.py`, 2026-12-24): vakthavande säger vilket steg i ordern som pågår och vad det
-    behöver: masterna (`up`: fraktfartyget inom 5 nm, fotot, fyrarna, rapporten som går att sända), kursen dit (`way`, högst 60° ifrån,
+    behöver: masterna (`up`: fraktfartyget inom 5 nm, eller 7 när vi redan är uppe (`FREIGHT_STAY_NM`, LA1: plottets läge hoppar när det byter beteckning), fotot, fyrarna, rapporten som går att sända), kursen dit (`way`, högst 60° ifrån,
     `WAY_OFF_DEG`) och farten (`speed`, 5 kn), läget navigatören håller (`stay`: väntläget, råken) eller posten (`afloat`: inte till botten).
     Råden på nivå 4–5 tar det inte ifrån oss så länge steget pågår, också nästa steg i en plan; (c) räckte bara tio minuter. Råd som
     hjälper steget får fram (`serves`: plottets ben och sonars gir om fartyget det gäller, lyssnandet akterut; hela beteckningen, S-2 är inte S-21).
