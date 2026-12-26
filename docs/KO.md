@@ -20,8 +20,6 @@ varje byte installerad på servern (ST4, kräver kaptenens ja), rapporten som v�
 `npm run bilder` på en Mac säger det i stället för att falla eller göra nya bilder. Nya bilder hämtas ur körningens artefakt `bilder`, ses igenom och läggs in.
 Rätta `web/README.md`, `docs/ARBETSSATT.md` och de tester som räknar bilderna. Raden om `npm run bilder` i CLAUDE.md ändras bara på kaptenens ja.
 
-Föreslaget men inte beslutat: en provserver bredvid den riktiga (vänta).
-
 ## När kön är klar
 
 Ladda upp `docs/bilder/social-preview.png` på GitHub (görs för hand), och städa arbetskopior och tillfälliga filer efter att ha frågat.
