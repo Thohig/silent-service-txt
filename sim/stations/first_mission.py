@@ -20,7 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..acoustics import cavitation_speed
-from ..advice import ANY, EVERYTHING, SIGN_NEEDED_S, Concern, Level
+from ..advice import ANY, EVERYTHING, SIGN_NEEDED_S, Concern, Level, steady
 from .. import phrases
 from .. import russian as R
 from ..crew import Role
@@ -28,7 +28,7 @@ from ..dispatch import contacts_of
 from ..events import OrderIssued, PhotoTaken, ReportDelivered, TelegramReceived
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff, bearing_to, distance, norm360
-from ..orders import CommandSpec, DeclineSuggestion, Order
+from ..orders import CommandSpec, DeclineSuggestion, Order, split_orders
 from ..overview import Line
 from ..ownship import PERISCOPE_DEPTH
 from ..reports import Quality
@@ -655,6 +655,12 @@ class FirstMissionOfficer(Station):
             return None
         return "titt", f"periskop {self.target}", {**d, "again": self.looks > 0, **({"seen": True} if self.looks > 0 and self._looked() else {})}
 
+    def _turns_followed(self, order: str) -> bool:
+        """Vänder ordern ett råd som en annan station gav och kaptenen nyss följde? En påminnelse väntar då; ett nytt steg gör det inte. Bara den
+        regeln: masternas väntan och kaptenens nej gäller inte genomgången, som då stannade på `väg` och `titt`."""
+        g = self.game
+        return steady(Level.LEARN, [g.registry.parse(p) for p in split_orders(order)], g.followed, g.concerns(), self.now, ("first.",)) is not None
+
     def _ask(self, part: str, order: str | None, data: dict) -> None:
         """Säg det, en gång, och igen när det dröjer eller ordern blivit en annan."""
         same = part == self.part
@@ -673,8 +679,9 @@ class FirstMissionOfficer(Station):
             if same:
                 return
             self.say("first.step", {**d, "told": True})
-        elif not self.suggest(f"first{self.begun_t}:{self.step}:{part}:{self.now}", "first.step", d, order=order, cooldown=0,
-                              level=Level.LEARN, follows=("first.",) if same else ANY):     # en påminnelse vänder inte ett nyss följt råd
+        elif same and self._turns_followed(order) or \
+                not self.suggest(f"first{self.begun_t}:{self.step}:{part}:{self.now}", "first.step", d, order=order, cooldown=0,
+                              level=Level.LEARN, follows=ANY):
             return
         self.part, self.order, self.asked_t, self.asked_n = part, order, self.now, self.asked_n + 1 if same else 1
         self.looks += part == "titt"

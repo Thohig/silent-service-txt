@@ -934,7 +934,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   och radion orderna som alltid, och starpom säger varför. Varje steg är en mening och ett förslag (`Level.LEARN`, `follows=ANY`), bockas av
   ur egna instrument och plottet, hoppas över med `nej`, och kaptenen kan ge ordern själv. Botten föreslås inte (`_settle_proposal`). Under isen avslutar ett nej
   till `sök råk` genomgången efter 2,5 min, och en halvtimme utan väg mot råken också (`_idle`). Samma råd kommer igen efter 2,5 min, högst tre gånger,
-  och en sådan påminnelse följer rådens ordning (`follows=("first.",)`, LA1): den vänder inte ett råd kaptenen just följt. Nya steg går förbi den (`ANY`).
+  och en sådan påminnelse vänder inte ett råd en annan station gav och kaptenen just följt (`_turns_followed`, LA1). Rådens övriga väntan gäller inte genomgången (`ANY`).
   *En sak i taget:* de andras `LEARN` och `ROUTINE` väntar (`concerns`), och tuberna laddas efteråt (`vetoes`).
   *Fara:* ett larm (utom telegrammet, nya kontakter, isen som driver in (också när vi stöter i den), sjöns sug och navigatörens grundråd: `NO_DANGER`), jakten, en torped, ett klassat örlogsfartyg inom 4 nm (`trouble(but=, sure=)`),
   eller vapen avslutar genast (`first.another_time`). Uppdraget gäller ändå. Kommer faran efter rapporten är uppdraget gjort:

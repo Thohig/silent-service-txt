@@ -139,22 +139,17 @@ def test_the_reminder_of_the_first_mission_does_not_turn_the_way_up_to_the_radio
     _run(g, 40)
     g.suggestion = None
     _followed_up(g)
-    given = []
-    real = xo.game.advice_wait
-
-    def wait(order, level, follows, *rest):
-        w = real(order, level, follows, *rest)
-        given.append((follows, w is None))
-        return w
-    xo.game.advice_wait = wait
     part = xo.part
+    given = []
+    real = xo.suggest
+    xo.suggest = lambda *a, **k: given.append(a[1]) or real(*a, **k)
     xo.asked_t, xo.asked_n = g.now - 10**5, 1
     xo._ask(part, "djup 60", {"bearing": 90.0, "layer": True, "speed": 4})
-    assert given == [(("first.",), False)]                  # påminnelsen väntar …
-    given.clear()
+    assert given == [] and xo.asked_n == 1                  # påminnelsen väntar …
+    xo._ask(part, "periskop S-1", {"bearing": 90.0})
+    assert given == ["first.step"]                          # … men bara den som vänder rådet
     xo._ask("nytt", "djup 60", {"bearing": 90.0})
-    assert given and given[0][0] == "*"                     # … nästa steg i planen gör det inte
-    assert "first.step" in _types(out)
+    assert given == ["first.step"] * 2                      # … och nästa steg i planen gör det inte
 
 
 # ------------------------------------------------------------------ kvittona från före vilan
