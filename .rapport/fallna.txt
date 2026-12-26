@@ -1,0 +1,149 @@
+15 jobb klara, 2 fallna
+  success    plan
+  success    klient
+  success    e2e (firefox)
+  failure    e2e (chromium 2/2)
+  success    e2e (webkit)
+  success    e2e (chromium 1/2)
+  success    pytest (6)
+  success    bilder
+  success    pytest (3)
+  success    pytest (4)
+  success    pytest (1)
+  success    pytest (2)
+  success    sparprov / sparprov
+  success    pytest (5)
+  failure    bevis
+
+== e2e (chromium 2/2): failure, 5 fallna tester
+  ✘  32 [chromium] › e2e/instrument.spec.ts:110:1 › knapparna viker för avläsningarna i ett litet fönster (11.9s)
+  ✘  34 [chromium] › e2e/instrument.spec.ts:110:1 › knapparna viker för avläsningarna i ett litet fönster (retry #1) (11.0s)
+  ✘  71 [chromium] › e2e/slutet.spec.ts:68:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta (3.0m)
+  [chromium] › e2e/instrument.spec.ts:110:1 › knapparna viker för avläsningarna i ett litet fönster
+  [chromium] › e2e/slutet.spec.ts:68:1 › ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta
+  -- slutet av loggen
+    fi
+    npm run e2e -- --project=chromium --grep @uppdrag --shard=2/2
+  elif [ "$E2E_UPPDRAG" != alla ]; then
+    echo "::notice::Proven per uppdrag (@uppdrag) bara i Chromium den här gången (alla tre: tests/ci.py alla=1)"
+    npm run e2e -- --project=chromium --grep-invert @uppdrag
+  else
+    npm run e2e -- --project=chromium
+  fi
+  # mobilvyn (MV1) i iPhonens webbläsare, stående och liggande
+  if [ "chromium" = webkit ]; then
+    npm run e2e -- --project=telefon-webkit --project=telefon-webkit-liggande
+  fi
+  shell: /usr/bin/bash -e {0}
+  env:
+    UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+    UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+    E2E_UPPDRAG: alla
+  ##[endgroup]
+  
+  > k114-klient@0.1.0 e2e
+  > playwright test --project=chromium --grep-invert @uppdrag
+  
+  
+  Running 76 tests using 3 workers
+  
+    ✓   1 [chromium] › e2e/engelska.spec.ts:12:1 › den svenska sidan hämtar aldrig engelskan (553ms)
+    ✓   4 [chromium] › e2e/engelska.spec.ts:23:3 › webbläsaren på sv-SE: menyn på sv, och raden Språk byter (871ms)
+    ✓   5 [chromium] › e2e/engelska.spec.ts:23:3 › webbläsaren på nb-NO: menyn på sv, och raden Språk byter (625ms)
+    ✓   6 [chromium] › e2e/engelska.spec.ts:23:3 › webbläsaren på da-DK: menyn på sv, och raden Språk byter (505ms)
+    ✓   7 [chromium] › e2e/engelska.spec.ts:23:3 › webbläsaren på en-US: menyn på en, och raden Språk byter (492ms)
+    ✓   8 [chromium] › e2e/engelska.spec.ts:23:3 › webbläsaren på de-DE: menyn på en, och raden Språk byter (428ms)
+    ✓   9 [chromium] › e2e/engelska.spec.ts:39:1 › en långsam förbindelse: menyn kommer på engelska, och aldrig först på svenska (3.5s)
+    ✓  10 [chromium] › e2e/engelska.spec.ts:48:1 › menyns sida om det servern sparar är på engelska (308ms)
+    ✓  11 [chromium] › e2e/engelska.spec.ts:60:3 › går ordboken inte att hämta (orden) är spelet på svenska, och menyn säger det på engelska (2.2s)
+    ✓  12 [chromium] › e2e/engelska.spec.ts:72:3 › ett enstaka fel (orden) märks inte: ordboken hämtas igen (962ms)
+    ✓  13 [chromium] › e2e/engelska.spec.ts:60:3 › går ordboken inte att hämta (motorn) är spelet på svenska, och menyn säger det på engelska (1.6s)
+    ✓  14 [chromium] › e2e/engelska.spec.ts:72:3 › ett enstaka fel (motorn) märks inte: ordboken hämtas igen (1.0s)
+    ✓   2 [chromium] › e2e/duell.spec.ts:17:1 › två kaptener i övningsduellen (14.2s)
+    ✓  16 [chromium] › e2e/duell.spec.ts:254:1 › en kod som inte finns ger ett fel i menyn (306ms)
+    ✓   3 [chromium] › e2e/avbrott.spec.ts:5:1 › förbindelsen dör tyst under en överfart: klienten går in igen av sig själv (16.3s)
+    ✓  18 [chromium] › e2e/avbrott.spec.ts:7:1 › världen började om under avbrottet: skärmen säger det, skriver ut den nya ordern och börjar loggen om (1.8s)
+    ✓  19 [chromium] › e2e/flytt.spec.ts:12:1 › startsidan är klienten (280ms)
+    ✓  20 [chromium] › e2e/flytt.spec.ts:23:1 › flerspel/ skickar vidare till startsidan med frågan och # (4.2s)
+    ✓  17 [chromium] › e2e/ensam.spec.ts:5:1 › ett uppdrag ur menyn går i workern till slutrapporten (8.4s)
+    ✓  21 [chromium] › e2e/flytt.spec.ts:37:1 › det sparade följer med från flerspel/ till startsidan (534ms)
+    ✓  22 [chromium] › e2e/ensam.spec.ts:33:1 › inställningarna och handboken i menyn (519ms)
+    ✓  15 [chromium] › e2e/engelska.spec.ts:83:1 › svarar ingen på hämtningen av ordboken kommer menyn ändå (12.6s)
+    ✓  25 [chromium] › e2e/engelska.spec.ts:90:1 › språket byts mitt i spelet: samma båt, och rummet får veta det (887ms)
+    ✓  23 [chromium] › e2e/flytt.spec.ts:59:3 › ett litet fönster på en dator › har datorns skärm, inte mobilvyn, med hela orderraden i fönstret (6.3s)
+    ✓  26 [chromium] › e2e/engelska.spec.ts:106:3 › ingen text klipps på engelska där den svenska ryms, 1280×720 (4.3s)
+    ✓  28 [chromium] › e2e/engelska.spec.ts:106:3 › ingen text klipps på engelska där den svenska ryms, 1600×1000 (3.7s)
+    ✓  29 [chromium] › e2e/engelska.spec.ts:144:1 › besättningen talar engelska med en engelsk röst, från den riktiga servern (4.8s)
+  hytten i workern: 650 spelsekunder på 11.0 s, 59×
+    ✓  24 [chromium] › e2e/ensam.spec.ts:46:1 › hytten i ett uppdrag: tiden i 60× tills telefonen ringer (20.3s)
+    ✓  30 [chromium] › e2e/instrument.spec.ts:82:1 › klick på instrumenten i ett uppdrag i workern, och inget efter slutet (17.7s)
+    ✓  31 [chromium] › e2e/kontakter.spec.ts:7:3 › knapparna på en kontakt, stort fönster (16.9s)
+    ✘  32 [chromium] › e2e/instrument.spec.ts:110:1 › knapparna viker för avläsningarna i ett litet fönster (11.9s)
+    ✓  33 [chromium] › e2e/kontakter.spec.ts:7:3 › knapparna på en kontakt, litet fönster (16.0s)
+    ✘  34 [chromium] › e2e/instrument.spec.ts:110:1 › knapparna viker för avläsningarna i ett litet fönster (retry #1) (11.0s)
+  
+  ##[error]  1) [chromium] › e2e/instrument.spec.ts:110:1 › knapparna viker för avläsningarna i ett litet fönster
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 5f5e30969bb2a7d8c32f6fc89259b4bb8fc1347623ce5647bc0327a1d501625e
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 327d4083e46d9bf6d7d2c1ca3bc6cd8d357c2d959114bd79c050dc2f8adc3805
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 3df6cce118fc450bc3e8fe05fb8e5c2206150a5d862b0eba6b34080018e4e74b
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is dd143269b52ac7ce456441dacfba12b4eb3fa7ea12d6104cb104a929c813879e
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 083da5a62de0f5d17ea3d301fb03042ce59faa02c8dd14e6728a0b3a0b6d2a6d
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 32c1de244ce1be392ccfe3eb6ceec47ada1b285a1767a050c9d774b0dae0bc0b
+  Artifact download completed successfully.
+  Total of 10 artifact(s) downloaded
+  Download artifact has finished successfully
+  ##[group]Run python3 tests/urval.py bevis bevis
+  python3 tests/urval.py bevis bevis
+  shell: /usr/bin/bash -e {0}
+  env:
+    NEEDS: {
+    "plan": {
+      "result": "success",
+      "outputs": {
+        "delar": "[1, 2, 3, 4, 5, 6]",
+        "jobb": "[\"klient\", \"sparprov\", \"bilder\"]",
+        "e2e": "[{\"webblasare\": \"chromium\", \"del\": 1}, {\"webblasare\": \"chromium\", \"del\": 2}, {\"webblasare\": \"firefox\", \"del\": 1}, {\"webblasare\": \"webkit\", \"del\": 1}]"
+      }
+    },
+    "pytest": {
+      "result": "success",
+      "outputs": {}
+    },
+    "sparprov": {
+      "result": "success",
+      "outputs": {}
+    },
+    "klient": {
+      "result": "success",
+      "outputs": {}
+    },
+    "e2e": {
+      "result": "failure",
+      "outputs": {}
+    },
+    "bilder": {
+      "result": "success",
+      "outputs": {}
+    }
+  }
+    ALLA: true
+  ##[endgroup]
+  pytest: 6063 gröna, 0 fallna, 3 överhoppade av pytest själv
+  delarna: 711, 602, 527, 808, 595, 608 s, snitt 642, längsta +26 % (testsekunder 2202, 2324, 2039, 3124, 2298, 2348)
+  Hela sviten: inget hoppades över.
+  401 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 83, engelska 50, epoken 1, felplats 4, flera_batar 1, forbindelse 2, forkontroll 16, granser 2, hangt_hav 3, inbjudan 15, intradet 7, klientkontrakt 3, ko 19, last 2, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacerin
+    startade också av: tests/ci.py, tests/forkontroll.py, tests/ko.py, tests/valj.py
+  FEL: jobbet e2e: failure
+  FEL: jobbet e2e-chromium-2 är inte klart
+  
+  ##[error]Process completed with exit code 1.
