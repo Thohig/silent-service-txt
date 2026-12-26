@@ -740,7 +740,10 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   (`SubFleet.shadow`); starpom säger vad som märktes. Mellan Clyde och Karibien finns inget pass.
   **Packningen** (`pack`/`fit`): namnet (nytt nummer om någon i målet har det), skrovet, systemen (reparerade till det de
   går att reparera till), torpederna och skenmålen (tomma tuber laddas på vägen), och timmarna till sjöss i haven (inte resan, V2),
-  som loggboken visar som "Dygn till sjöss". Patrullens tid börjar om. Båten kommer in vid målets eget datum, vid kanten den kom från.
+  som loggboken visar som "Dygn till sjöss". Patrullens tid börjar om. Loggen (LB3, `patrullogg.py`)
+  följer med som en packad text, med tiderna i kalendern, och går till den nya båtens loggbok (`bring_log`), aldrig till scenariot eller journalen.
+  Klockslagen är de som gällde när raderna sades: går målhavets klocka efter (Karibiens gör det mot Clydes) ligger de framför nu, och raderna är märkta (`EARLIER`, `fore` till
+  klienten) så att inget jämför dem med klockan här. De stympade telegrammens hela text (`RadioStation.keep_whole`) följer med för engelskan. Båten kommer in vid målets eget datum, vid kanten den kom från.
 
 - **De spelade passen** (V4, 2026-12-23; `sim/passteatern.py`, `scenario/passen.py`, `area.BJORNO` och `area.GIUK`): Björnöpassagen
   och Färö-Islandspassagen är egna områden, 24 × 24 nm, som kaptenen för båten igenom. De är mellansteg på överfarten, aldrig mål:

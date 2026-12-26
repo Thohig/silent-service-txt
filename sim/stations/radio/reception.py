@@ -11,8 +11,7 @@ from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported,
                       TelegramReceived)
 from ...ownship import ANTENNA_DEPTH
 from ...world_map import FleetWord
-from .common import (
-    LISTEN_S, NEWS_UP_S, RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, garble,
+from .common import (GARBLED_KEPT,     LISTEN_S, NEWS_UP_S, RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, garble,
 )
 
 
@@ -141,11 +140,15 @@ class ReceptionMixin:
         what = " och ".join(parts) or None
         d = {"why": why, "what": what, "telegram": "?", "telegram_kind": "telegram",
              "text": garble(text, self.game.rng_for("radio"))}
-        self._garbled_whole = dict([*self._garbled_whole.items(), (d["text"], text)][-2:])
+        self.keep_whole({d["text"]: text})
         if what:
             self.suggest("garbled", "radio.garbled", d, order=what, cooldown=300, level=Level.MISSION, follows=ANY)
         else:
             self.say("radio.garbled", d)
+
+    def keep_whole(self, garbled: dict[str, str]) -> None:
+        """Stympad text ⇒ hel, för engelskan: så länge raden kan stå i båtens logg (`sim/patrullogg.py`), och med båten till ett annat hav."""
+        self._garbled_whole = dict([*self._garbled_whole.items(), *garbled.items()][-GARBLED_KEPT:])
 
     def _deliver(self, upto: int, via: str = "mast") -> None:
         self.moscow_t = self.now            # också när staben inte har något till oss

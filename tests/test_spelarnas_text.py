@@ -229,7 +229,9 @@ def _before(monkeypatch):
     """Spelet som det var före rättelsen: det minns, frågar om och sparar ordern som kaptenen skrev den."""
     from sim.game import Game
     from sim.reports import Report
+    from sim.patrullogg import PatrolLog
     monkeypatch.setattr(Game, "own_words", lambda self, text: text)
+    monkeypatch.setattr(PatrolLog, "report", lambda *a: None)       # loggen fanns inte då (LB1)
     monkeypatch.delattr(Report, "_save_state")
 
 

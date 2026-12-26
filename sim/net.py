@@ -25,9 +25,10 @@ import threading
 import time
 from typing import Any, Callable, Iterable
 
-from . import chartfile, medbatar, wire
+from . import berattelse, chartfile, medbatar, patrullogg, wire
 from .botkapten import botkapten_i
-from .events import BY_ROOM
+from .broadcasts import first_day
+from .events import BY_ROOM, GameEnded, ReportDelivered
 from .game import QUIT_CONFIRMED
 from .en import Tolk, giltigt
 from .remote import PROTOCOL, ChartItems, GameHost, ProfileItems, PushGame, SonarItems
@@ -150,7 +151,9 @@ class Seat:
         self._sent_seats: list | None = None
         self._sent_takt: dict = {}
         self._sent_map = None                   # världskartan som den senast skickades (V3)
-        self._telegrams: tuple = ()             # telegrammen från före anslutningen, i nästa sändning (SM1)
+        # loggen från före anslutningen, i nästa sändning (LB1), och telegrammen som inte står i den (SM1)
+        self._log: list = []
+        self._telegrams: tuple = ()
         self._views_t = -1e9
         self.tolk: Tolk | None = None       # kaptenen har valt engelska (`speak`, sim/en/)
         self.fixed: chartfile.FixedChart | None = None      # områdets fasta kort som anslutningen redan har (7.5)
@@ -255,8 +258,10 @@ class Seat:
         self._sonar = SonarItems()
         self._profile = ProfileItems()
         self.host.drain()
-        # sidan kan vara omladdad, och loggen bor i den: telegrammen kommer tillbaka. Inte åt den som nyss fick båten
-        self._telegrams = () if fresh else game.telegrams()
+        # sidan kan vara omladdad, och loggen bor i den: båtens logg kommer tillbaka. Inte åt den som nyss fick båten, om hon inte har
+        # den med sig från ett annat hav (LB3)
+        self._log = [] if fresh and game.scenario.arrival is None else game.patrol_log()
+        self._telegrams = () if fresh else patrullogg.not_in(game.telegrams(), self._log)
 
     def speak(self, sprak: object) -> None:
         """Språket kaptenen valt (`sprak` i klientens första meddelande); okänt eller inget är svenska. Rör bara
@@ -331,6 +336,7 @@ class Seat:
         events = self.host.drain()
         if self.tolk is not None:
             events = [self.tolk.event(e) for e in events]
+        events = [self._with_story(e) if isinstance(e, GameEnded) and e.outcome != "transferred" else e for e in events]
         seats = self.room.seats_for(self.n)
         takt = self.room.tempo.view(self.n)
         now = time.monotonic()
@@ -357,6 +363,9 @@ class Seat:
             tr = self.tolk.text if self.tolk is not None else str
             views["telegrams"] = [{**dataclasses.asdict(m), "text": tr(m.text)} for m in self._telegrams]
             self._telegrams = ()
+        if self._log:                   # likaså
+            views["log"] = patrullogg.for_client(self._log, None if self.tolk is None else self._in_english)
+            self._log = []
         state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats,
                  **({"tak": self.room.world_cap} if self.room.world_cap is not None else {}),
                  **({"takt": takt} if takt else {})}
@@ -364,6 +373,17 @@ class Seat:
         if self.noted:
             push["noted"], self.noted = self.noted, 0
         return wire.dumps({"push": push})
+
+    def _with_story(self, e: GameEnded) -> GameEnded:
+        """Slutet med patrullen dag för dag (LB2). Bara i sändningen: `Game.ending` sparas, och raderna står redan i loggboken."""
+        g = self.host.game
+        return dataclasses.replace(e, summary={**e.summary, "days": berattelse.days(
+            g.patrol_log(), g.logbook.log.marks, first=first_day(g.scenario) if g.scenario is not None else None, start_clock=g.start_clock,
+            render=None if self.tolk is None else self._in_english)})
+
+    def _in_english(self, t: int, r) -> Any:
+        """En rad ur loggen på engelska, som när den sades."""
+        return self.tolk.event(ReportDelivered(t, r)).report
 
 
 class Room:
@@ -446,7 +466,8 @@ class Room:
         packningen om båten kom från ett annat område (7.7), i journalen så att uppspelningen får samma båt."""
         if self.seats[n].connected:
             raise ValueError("platsen har en kapten")
-        self.record(n, "ny", bag)
+        from .scenario.inpassering import without_log
+        self.record(n, "ny", without_log(bag))
         self.bots.pop(n, None)
         self.games[n] = game
         self.seats[n] = Seat(self, n)

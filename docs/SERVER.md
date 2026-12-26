@@ -222,6 +222,9 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   telefonordern till starpom): i `kurs mot <plats>` står platsens namn som kortet har det, och en plats ingen känner blir "…". En rapport som
   väntar på leverans kan citera kaptenen ("vi har ingen position för …", "förstod inte «…»"): citatet sparas inte (`reports.without_quote`), så startar
   servern om just då står det "den platsen" eller "…" i svaret. I övrigt går havet vidare likadant. Hav från före utläggning 8 rensas när de öppnas.
+- **Båtens logg** (LB1, `sim/patrullogg.py`) har det besättningen rapporterat, aldrig kaptenens order: kvittensen ("Jest, kurs 090") säger vad som gjordes, och ett citat
+  av kaptenen i en rapport stryks innan raden skrivs. Högst 400 rader per båt (450 innan den gallras). Den ligger i havets fil och följer med till arkivet, och med båten till ett annat hav: då också, packad,
+  i `overfarter.json` medan båten är på väg. Aldrig i journalen. Bara båtens egen kapten får den.
 - **Signalerna** mellan kaptenerna (KM3) är åtta färdiga ord, aldrig fri text. Områdets sparfil har vilken båt som sände vilken signal till vilken
   båt, när och från vilket bestick (`World.mission["signals"]`), och vad som blinkats de senaste sekunderna (`["lamp"]`); det följer med till arkivet.
 - **Paret** (BK2, `sim/paret.py`): har två kaptener valt att segla ihop sparas i havets fil vilka två båtar det är, vem som bjöd in, när det började och slutade och
@@ -374,7 +377,9 @@ samma fil på disken som huvudfilen); de 12 senaste behålls (`BACKUPS`). En fil
 inte att läsa öppnas området ur den senaste kopia som går, och den trasiga filen läggs i `omraden/arkiv/`. En kopia
 läggs tillbaka för hand med området stängt (ingen båt inne): kopiera den till `omraden/<nyckel>.json.gz`.
 Havet står still medan det sparas, så filen får inte växa för varje dygn: plottet gallrar bäringarna också i spår som varit tappade i mer
-än en timme (`Knowledge.prune_lost`, S10).
+än en timme (`Knowledge.prune_lost`, S10), och båtarnas loggar har ett tak (LB1). Loggarna mätta 2026-12-26 på Macen, Karibien i krig med 8 båtar efter 3 h
+(240–417 rader per båt), samma hav utan och med dem: kodningen 301 och 308 ms, hela skrivningen 384 och 393 ms, 5,63 och 6,42 MB JSON, 1,80 och 1,91 MB packat, och 0,9 MB
+i minnet. Fulla (400 rader var) 1,1 MB i minnet. Till klienten går 90 kB (10 packat) en gång per anslutning, och i packningen till ett annat hav 23 kB.
 Går disken inte att skriva (full) spelar havet vidare och försöker vid nästa sparande, också när världen just börjar om
 (`Area._restart`, `_end_epoch`): den gamla världen kan då saknas i arkivet, och loggen säger det.
 **Den gemensamma världen** (V1, `docs/historik/PLAN_EN_VARLD.md`, `server/varldslaget.py`): lobbyn äger det som är gemensamt för de fyra

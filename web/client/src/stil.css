@@ -680,6 +680,18 @@ input.order:focus { border-color: var(--order); }
 .slutrubrik { font-weight: 700; padding-left: 2ch; margin-top: 6px; }
 .slutrapport .handelse { display: flex; gap: 1ch; padding-left: 2ch; }
 .slutrapport .handelse .tid { color: var(--blek); }
+/* patrullen dag för dag (LB2, vyer/dagarna.ts) */
+.dagar { padding-left: 2ch; }
+.dagar .slutrubrik { padding-left: 0; }
+.dag { padding: 8px 0 4px; }
+.dag h3 { font: inherit; font-weight: 700; color: inherit; margin: 0; padding-bottom: 2px; border-bottom: 1px solid var(--blek); }
+.dag p { margin: 6px 0; line-height: 1.5; }
+.dagsrad { display: grid; grid-template-columns: 6ch minmax(0, 1fr); gap: 1ch; padding: 2px 0; line-height: 1.4; }
+.dagsrad .tid, .dagsrad .vem { color: var(--blek); }
+.dagsrad.slutet { font-weight: 700; }
+.dagsrad .telegramtext { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.dag summary { cursor: pointer; padding: 6px 0; color: var(--blek); }
+.dagslogg { border-left: 2px solid var(--blek); padding-left: 1ch; }
 
 /* ---- huvudmenyn (6.3, ui/menu.py): en stämplad mapp och ockra papper, sidhuvudet dovt (7.6); färgerna (--m-*) sätter meny.ts
    ur ord.json (ui/menutext.py), samma i ljusa och mörka färger ---- */
@@ -1393,6 +1405,10 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .logg .rad .tid { min-width: 0; font-size: 12px; }
 .mobilspel .logg .rad table.svep { display: block; overflow-x: auto; margin-left: 0; }
 .mobilspel .slutrapport { overflow-x: auto; }
+.mobilspel .dagar { padding-left: 0; }
+.mobilspel .dag h3 { font: inherit; font-weight: 700; color: inherit; margin: 0; }
+.mobilspel .dagsrad .telegramtext { -webkit-line-clamp: 7; }
+.mobilspel .dag summary { min-height: var(--tryck); box-sizing: border-box; padding: 12px 0; }
 .mobilspel .skrivrad { flex: none; display: flex; gap: 8px; padding: 8px 10px; }
 .mobilspel .skrivrad input { flex: 1; min-width: 0; min-height: var(--tryck); box-sizing: border-box; font-size: 16px; }
 .mobilspel .skrivrad .ge { min-height: var(--tryck); min-width: 64px; font-size: 16px; }
@@ -1689,7 +1705,7 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .facit .tid, .facit .trodde { color: var(--blek); }
 .slutblad .facit .tid, .slutblad .facit .trodde { color: var(--dim); }
 .facit .trodde { font-style: italic; }
-.slutrapport .slutknappar { display: flex; gap: 10px; padding: 8px 0 0 2ch; }
+.slutrapport .slutknappar { display: flex; gap: 10px; padding: 8px 0 8px 2ch; position: sticky; bottom: -4px; background: var(--papper); }
 .slutrapport .slutknappar button { min-height: 36px; }
 .mobilspel .slutrapport .slutknappar { display: none; }      /* knapparna står i frågans plats */
 /* Engelskan (sprak.ts, <html lang="en">): bara det som längre ord kräver; svenskan ser ut som förut */

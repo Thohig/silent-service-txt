@@ -88,6 +88,8 @@ test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan ladd
     expect(await blad.count()).toBe(1);
   }).toPass({ timeout: 180_000, intervals: [5000] });
   await expect(blad).toContainText("är hemkallad");
+  await expect(page.locator(".slutrapport .dag h3").last()).toContainText(/oktober|november/);       // patrullen dag för dag (LB2), ur båtens logg
+  await expect(page.locator(".slutrapport .dagsrad").filter({ hasText: "Torped" }).first()).toBeAttached();
   await page.reload();                             // inte läst än: beskedet ligger kvar hos servern
   await haven(page);
   await page.locator("[data-id=_omrade_nord3]").dblclick();

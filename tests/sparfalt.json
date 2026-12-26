@@ -251,6 +251,7 @@
 "sim.passteatern:PassTheatre": "",
 "sim.passteatern:_Ahead": "patterns",
 "sim.patrol_report:_When": "clock day last",
+"sim.patrullogg:PatrolLog": "",
 "sim.pejlplatsen:Fix": "seconds sigma t x y",
 "sim.periscope:BoatSighting": "id kind state",
 "sim.periscope:IceBearing": "bearing edge_nm",

@@ -11,7 +11,16 @@ import { remsa } from "./remsor";
 /** Så många rader och remsor loggen håller (ui/logdrawer.py MAX_LINES). */
 export const MAX_RADER = ORD.loggbok.max_rader;
 
-export function rapportRad(klocka: string, r: Report): HTMLElement {
+/** En rad ur båtens logg, som servern sparat den (sim/patrullogg.py `for_client`): det av rapporten som loggen visar. */
+export interface Loggrad extends Pick<Report, "type" | "kind" | "role" | "speaker" | "text" | "alarm" | "quality" | "data"> {
+  t: number;
+  table?: string[][];
+  table_header?: string[] | null;
+  /** Från ett tidigare hav (LB3): klockslaget är det som gällde då, och kan ligga framför klockan här. */
+  fore?: number;
+}
+
+export function rapportRad(klocka: string, r: Loggrad | Report): HTMLElement {
   const rad = el("div", `rad ${r.kind}${r.alarm ? " larm" : ""}${(r.data as Record<string, unknown>)["hushed"] ? " lagmalt" : ""}`);
   rad.append(el("span", "tid", klocka));
   if (r.kind === "system") {
@@ -23,17 +32,24 @@ export function rapportRad(klocka: string, r: Report): HTMLElement {
   rad.append(el("span", `vem roll-${r.role || "ingen"}`, ra(`${r.speaker}:`)));
   rad.append(el("span", "text", ...textMedRyska(r.text)));
   if (r.quality !== null) rad.append(el("span", `kvalitet q${r.quality}`, `[${kvalitet(r.quality)}]`));
-  if (r.table && r.table.length) rad.append(tabell(r.table_header, r.table));
+  if (r.table && r.table.length) rad.append(tabell(r.table_header ?? null, r.table));
   return rad;
 }
 
-function textMedRyska(t: string): Barn[] {
+export function textMedRyska(t: string): Barn[] {
   return fraser(t).flatMap((f) => {
     if (typeof f === "string") return medNamn(f, true);
     const span = el("span", "ru", ra(f.latin));
     span.title = f.kyrilliska;
     return span;
   });
+}
+
+/** En rapport som den står i loggen: raden, och telegrammets remsa under radiomannens rad. */
+export function loggrader(klocka: string, r: Loggrad | Report): HTMLElement[] {
+  const d = r.data as Record<string, unknown>, rad = rapportRad(klocka, r);
+  return d["telegram"]
+    ? [rad, remsa(d["telegram"] as number | string, d["telegram_kind"] ?? "telegram", klocka.slice(0, 5), String(d["text"] ?? ""))] : [rad];
 }
 
 function tabell(huvud: string[] | null, rader: string[][]): HTMLElement {
@@ -66,9 +82,9 @@ export class Logg {
   /** Dit vi själva rullade senast: står remsan där har kaptenen inte rört den. */
   private satt = -1;
 
-  skriv(rad: HTMLElement): void {
+  skriv(...rader: HTMLElement[]): void {
     const nere = this.foljer ?? this.naraSlutet;
-    this.remsa.append(rad);
+    this.remsa.append(...rader);
     while (this.remsa.childElementCount > MAX_RADER) {
       const forsta = this.remsa.firstElementChild as HTMLElement | null;
       if (!forsta) break;
@@ -123,6 +139,13 @@ export class Logg {
     this.satt = this.remsa.scrollTop;
   }
 
+  /** Raden överst i rutan (slutrapporten läses från början): loggen följer inte slutet längre. */
+  visaFran(rad: HTMLElement): void {
+    if (this.foljer !== null) this.foljer = false;
+    this.remsa.scrollTop += rad.getBoundingClientRect().top - this.remsa.getBoundingClientRect().top;
+    this.satt = this.remsa.scrollTop;
+  }
+
   /** Loggen står kvar vid slutet när dess ruta ändrar storlek (telefonen: tangentbordet, frågan över flikarna, vridningen),
    *  om kaptenen inte läser bakåt. */
   hallSlutet(): void {
@@ -150,13 +173,31 @@ export class Logg {
 
   /** Rapporten, och telegrammets remsa under radiomannens rad (ui/widgets.py add_report). */
   rapport(klocka: string, r: Report): void {
-    this.skriv(rapportRad(klocka, r));
+    for (const rad of this.rapportrader(klocka, r)) this.skriv(rad);
+  }
+
+  private rapportrader(klocka: string, r: Loggrad | Report): HTMLElement[] {
     const d = r.data as Record<string, unknown>;
-    if (d["telegram"]) {
-      if (d["telegram_kind"] !== "outgoing") this.mottagna.add(nyckel(d["telegram"], d["text"]));
-      this.skriv(remsa(d["telegram"] as number | string, d["telegram_kind"] ?? "telegram", klocka.slice(0, 5),
-        String(d["text"] ?? "")));
+    if (d["telegram"] && d["telegram_kind"] !== "outgoing") this.mottagna.add(nyckel(d["telegram"], d["text"]));
+    return loggrader(klocka, r);
+  }
+
+  /** Båtens logg från före anslutningen (LB1), utan ljud och tal: raderna efter `sist` (speltiden för den senaste sändningen före
+   *  avbrottet; null på en ny sida: alla). Efter ett avbrott står raderna från ett tidigare hav redan här. dag: datumet, som en egen rad när det byts. nu: som i `gamla`. */
+  tidigare(rader: Loggrad[], klocka: (t: number) => string, dag: (t: number) => string, sist: number | null, nu: string): void {
+    const nya = sist === null ? rader : rader.filter((r) => !r.fore && r.t > sist);
+    if (!nya.length) return;
+    const rubrik = (tid: string, text: string) => el("div", "rad system rubrik", el("span", "tid", tid), el("span", "text", text));
+    const ut: HTMLElement[] = sist === null ? [rubrik(nu, "Loggen hittills under patrullen:")] : [];
+    const flera = dag(nya[0]!.t) !== dag(nya.at(-1)!.t);
+    let forra = "";
+    for (const r of nya) {
+      const d = dag(r.t);
+      if (flera && d !== forra) ut.push(rubrik("", d));
+      forra = d;
+      ut.push(...this.rapportrader(klocka(r.t), r));
     }
+    this.skriv(...ut);
   }
 
   /** Telegrammen från före anslutningen (SM1): de som inte redan står här, utan radiomannens rad.

@@ -2,7 +2,7 @@
 
 Loggboken byggs bara av det besättningen rapporterat (ReportDelivered) och
 kaptenens order (OrderIssued), aldrig av sanningen. Den används för den korta
-rapporten när spelet slutar.
+rapporten när spelet slutar, och raderna själva står i `log` (`sim/patrullogg.py`, LB1).
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from .events import EventBus, OrderIssued, ReportDelivered
 from .fmt import nm
 from .orders import (AcceptSuggestion, AskSuggestion, DeclineSuggestion, Help, Quit,
                      SetTimeScale, Unknown)
+from .patrullogg import PatrolLog
 from .reports import Report
 
 MAX_EVENTS = 8
@@ -51,6 +52,7 @@ class Logbook:
     orders: int = 0
     events: list[tuple[int, str, str]] = field(default_factory=list)   # (t, typ, text)
     times: dict[str, list[int]] = field(default_factory=dict)          # rapportens typ → [första, senaste] (B1)
+    log: PatrolLog = field(default_factory=PatrolLog)      # raderna, för en omladdad sida (LB1)
     choice: tuple[str, int] | None = None   # det båten gjorde efter zampolitens fråga: up eller fired, och när (B1)
 
     def first(self, key: str) -> int | None:
@@ -71,6 +73,10 @@ class Logbook:
 
     def _on_report(self, e: ReportDelivered) -> None:
         r = e.report
+        # samma slags händelse tätt inpå varandra räknas en gång
+        repeated = any(typ == r.type and e.t - t0 < SAME_EVENT_S for t0, typ, _ in self.events)
+        event = citerbar(r) and not repeated
+        self.log.report(e.t, r, repeated)
         key = r.type
         if r.type == "sonar.explosion":
             key = "sonar.explosion.practice" if r.data.get("practice") else "sonar.explosion.real"
@@ -82,10 +88,8 @@ class Logbook:
         if r.type == "damage.more":
             # fler skador ur samma serie sjunkbomber på en rad (H1 (5)): räknas som skadorna de är
             self.counts["damage"] += r.data.get("count", 1)
-        if citerbar(r):
-            # samma slags händelse tätt inpå varandra räknas en gång
-            if not any(typ == r.type and e.t - t0 < SAME_EVENT_S for t0, typ, _ in self.events):
-                self.events.append((e.t, r.type, r.text))
+        if event:
+            self.events.append((e.t, r.type, r.text))
 
     # --- rapporten ------------------------------------------------------------
     def report(self, now: int, knowledge, lost: bool = False) -> dict:

@@ -5,11 +5,15 @@ uppspelningen får samma båt. Resan själv (tiden, passet, om vi hördes) är r
 Under vägen hinner besättningen med det som går till sjöss: tuberna laddas, vattnet länsas, och skadorna lagas så långt de
 kan (`DamageState.cap`) och hinner (`overfart.mend`: halva vägen till ett pass är halva tiden, V4). Skrovet blir inte helt av det, och förbrukade torpeder är förbrukade; bara från hamnen (Kolafjorden,
 där tuberna har övningstorpeder) går båten ut med full stridslast.
+
+Patrullens logg (LB3) följer med som en packad text (`LOG`), och går direkt till den nya båtens loggbok (`bring_log`): den står aldrig i
+scenariot eller i journalen (`without_log`), för spelet läser den inte.
 """
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Iterable
 
+from ..broadcasts import first_day
 from ..overfart import PASS_AREAS, Leg, leg, mend
 from ..ownship import BOAT_NAMES, OwnShip, boat_name
 
@@ -21,6 +25,7 @@ if TYPE_CHECKING:
 LIVE = {"övning": "53-61"}       # en övningstorped är en 53-61 med övningsspets
 TUBE_TYPE = {1: "53-61", 2: "53-61", 3: "53-61", 4: "53-61", 5: "SET-53", 6: "SET-53"}
 STOCK = ("53-61", "SET-53", "53-62T")       # kärnladdningen laddas aldrig av sig själv
+LOG = "log"
 HOME_S = 12 * 3600      # så lång tid har båten kvar av patrullen efter en ombyggnad: den ligger långt från kanten igen
 
 
@@ -44,7 +49,7 @@ def rebuilt(game: Game) -> dict:
     from ..stations.passage import PassageStation
     w, boat, sc = game.world, game.boat, game.scenario
     if boat.id in (waiting := sc.theatre.arrivals):
-        return {**{k: v for k, v in waiting[boat.id].items() if k != "renamed"}, "rebuilt": True}
+        return {**{k: v for k, v in waiting[boat.id].items() if k != "renamed"}, "rebuilt": True, LOG: _log(game)}
     a = sc.theatre.assignment(boat)
     entered = w.mission.get("boarded_t", {}).get(boat.id)
     used = w.used_s(boat.id) + (w.time - entered if entered is not None else 0)
@@ -73,6 +78,7 @@ def condition(game: Game, t: int, h: float | None = None) -> dict:
            "fired": before.get("fired", 0), "bound": None, "armament": None,
            "animals": game.station(SonarRoom).animals_on_patrol(),     # djuren sonar nämnt: högst några på en patrull
            "asked": before.get("asked", False) or game.station(NuclearCouncil).raised_t is not None}   # en gång per patrull (B1)
+    bag[LOG] = _log(game)
     bag["health"] = mend(boat.sys.health, bag["cap"], h)
     if not sc.trial:
         bag["fired"] += len(sc.theatre._torpedoes.get(boat.id, ()))
@@ -92,6 +98,27 @@ def condition(game: Game, t: int, h: float | None = None) -> dict:
             tubes.append([tube.n, load])
         bag["armament"] = {"tubes": tubes, "inventory": stock, "decoys": room.decoys}
     return bag
+
+
+def _base(game: Game) -> int:
+    """Havets början (simtid 0) i sekunder från den 1 oktober: haven har samma kalender men olika början."""
+    return ((first_day(game.scenario) or 1) - 1) * 86400 + game.start_clock
+
+
+def _log(game: Game) -> str:
+    from ..stations.radio import RadioStation
+    return game.logbook.log.pack(_base(game), game.knowledge.telegrams, game.station(RadioStation)._garbled_whole)
+
+
+def bring_log(game: Game, bag: dict | None) -> None:
+    """Loggen ur packningen till den nya båten; en packning från före LB3 har ingen."""
+    if bag is not None and bag.get(LOG):
+        from ..stations.radio import RadioStation
+        game.station(RadioStation).keep_whole(game.logbook.log.bring(bag[LOG], _base(game)))
+
+
+def without_log(bag: dict | None) -> dict | None:
+    return None if bag is None else {k: v for k, v in bag.items() if k != LOG}
 
 
 def way_in(bag: dict | None) -> Leg | None:

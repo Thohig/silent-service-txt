@@ -70,7 +70,7 @@ hem och får vänta på en ny båt. Ett krig pågår i en vecka. När världen �
 Bilder och bandinspelningar går vidare till Moskva: de kan lugna läget eller skärpa det lite, och ibland hörs det på Radio Moskva.
 
 **När båten är slut** säger ett besked var och när, och sedan vad som ledde dit ur facit: vem som fann er, hur, på vilket avstånd och vad båten
-gjorde, bredvid vad besättningen trodde. Sedan slutrapporten och en ny båt. I samma hav börjar den minst 30 sjömil från platsen. Firth of Clyde
+gjorde, bredvid vad besättningen trodde. Sedan slutrapporten, med patrullen dag för dag ur er egen logg, och en ny båt. I samma hav börjar den minst 30 sjömil från platsen. Firth of Clyde
 och Barents hav är för små för det: de är stängda för dig i två timmar, och menyn säger till när. Är inget annat hav ledigt får du gå in ändå.
 Slutade patrullen medan du var borta väntar beskedet i menyn.
 
@@ -92,7 +92,8 @@ De tar aldrig din plats, din uppgift eller ditt mål. Skjut inte på dem: de är
 
 **Det servern sparar.** Inget namn, ingen e-post och ingen nätadress i klartext. Servern känner igen din webbläsare på ett avtryck av nyckeln och
 minns båten. Orderna du skriver sparas så länge de behövs för att räkna om havet efter ett fel, oftast ett halvt dygn, och högst 30 dygn
-i ett hav där någon spelar. Skriver du något som inte är en order sparas det inte. Skriver du `fel …` för att anmäla ett fel sparas de 80
+i ett hav där någon spelar. Skriver du något som inte är en order sparas det inte.
+Loggen med det besättningen sagt sparas med båten och finns kvar när du kommer tillbaka; det du själv skrev står inte där. Skriver du `fel …` för att anmäla ett fel sparas de 80
 första tecknen tills världen tar slut: skriv inget privat där. Servern för också en logg över vem som gick in och sköt, med avtryck i
 stället för både namn och nätadress; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
 Seglar två kaptener ihop sparas med havet vilka båtar det var, deras uppdrag och deras ja eller nej till staben.
@@ -334,7 +335,8 @@ kanoner: de första salvorna missar, så dyk när bryggan varnar. I fred och kri
 Spelet slutar om ubåten förloras, sänker jagaren,
 när patrullen är slut kl 08:00 eller när kaptenen skriver `avsluta`. Då visas
 en kort rapport: först vad som ledde dit ur facit, sedan starpoms berättelse om patrullen i tre till fem meningar, sedan tid i befäl, order, kontakter, torpeder, sjunkbomber,
-skador, radio och de viktigaste händelserna. Resten av rapporten bygger på
+skador och radio, och sist patrullen dag för dag: vad ni hörde, vad ni gjorde och de rapporter som betydde mest, med mer av dagens logg under ett tryck
+(verkstaden visar de viktigaste händelserna). Resten av rapporten bygger på
 loggboken (`sim/logbook.py`), alltså på vad besättningen rapporterat. Under
 den står sambandet: hur många sambandstillfällen som fick en rapport, och hur
 fel det vi rapporterade var mot sanningen (eget läge, kontakternas läge och
@@ -400,6 +402,8 @@ sim/                 ren Python, ingen Textual
   environment.py     ljudprofil (språngskikt/arktis), ström, dygnsljus, sjögångens verkan
   war.py             KUNSKAP: krigsbedömningen inför kärnvapenrådet
   patrol_report.py   KUNSKAP: starpoms patrullrapport, först i slutrapporten
+  patrullogg.py      KUNSKAP: båtens logg, sparad med båten
+  berattelse.py      KUNSKAP: patrullen dag för dag, sist i slutrapporten
   weather.py         SANNING: vädret, sjögången som ändras mot prognosen
   ice.py             SANNING: packis, kölar, råkar, drift, kontakt med isen
   icemap.py          KUNSKAP: iskartan ur isekolodets lodningar

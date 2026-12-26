@@ -11,6 +11,11 @@ def _antal(ett: str, manga: str, one: str, many: str) -> dict[str, str]:
             f"{{n}} {manga}": f"{{}} {many}"}
 
 
+def _utan_siffror(ett: str, manga: str, one: str, many: str) -> dict[str, str]:
+    """`_antal` där "{n} …" står i ord_befal."""
+    return {k: v for k, v in _antal(ett, manga, one, many).items() if k[:3] != "{n}"}
+
+
 # hur meningarna börjar, och det som hände då
 _NAR = {"klockan {n}": "at {}", "den {n} oktober klockan {n}": "on {} October at {}",
         "den {n} november klockan {n}": "on {} November at {}"}
@@ -63,12 +68,28 @@ ORD: dict[str, str] = med_punkt({
              "destroyer or patrol boat", "destroyers or patrol boats"),
     **_antal("en främmande ubåt", "främmande ubåtar", "foreign submarine", "foreign submarines"),
     **_antal("en fällning", "fällningar", "pattern", "patterns"),
-    **{k: v for k, v in _antal("en träff", "träffar", "hit", "hits").items() if k != "{n} träffar"},     # i ord_befal
+    **_utan_siffror("en träff", "träffar", "hit", "hits"),
     **_antal("en torped", "torpeder", "torpedo", "torpedoes"), **_antal("en rapport", "rapporter", "report", "reports"),
     **_antal("en jakt", "jakter", "hunt", "hunts"), **_antal("en minut", "minuter", "minute", "minutes"),
     **_antal("en timme", "timmar", "hour", "hours"),
     "en och en halv timme": "one and a half hours", "{n} och en halv timme": "{} and a half hours",
     **{f"{sv} och en halv timme": f"{en} and a half hours" for sv, en in _TAL.items()},
+    # patrullen dag för dag (LB2, `berattelse.sentences`, klientens `vyer/dagarna.ts`)
+    "Vi hörde {}": "We heard {}", "Vi sköt {}": "We fired {}", "Vi räknade till {}": "We counted {}", "räknade till {}": "counted {}",
+    **{f"{sv} {k} till staben": f"{e} {v} to the staff" for k, v in _antal("en rapport", "rapporter", "report", "reports").items()
+       for sv, e in (("Vi sände", "We sent"), ("sände", "sent"))}, "Det blev {}": "The day brought {}",
+    **_antal("en ny kontakt", "nya kontakter", "new contact", "new contacts"),
+    **_antal("en skarp sjunkbomb", "skarpa sjunkbomber", "live depth charge", "live depth charges"),
+    **_utan_siffror("en signalladdning", "signalladdningar", "signal charge", "signal charges"),
+    **_antal("ett telegram från staben", "telegram från staben", "signal from the staff", "signals from the staff"),
+    **_antal("ett stridslarm", "stridslarm", "call to battle stations", "calls to battle stations"),
+    **_utan_siffror("en skaderapport", "skaderapporter", "damage report", "damage reports"),
+    # hela raden: "{n} {}" tar annars "telegram från staben och …" ord för ord
+    **{f"{{n}} {sv}{d}": f"{{}} {e}{f}" for sv, e in (("telegram från staben", "signals from the staff"), ("stridslarm", "calls to battle stations"))
+       for d, f in ((".", "."), (", {}", ", {}"), (" och {}", " and {}"))},
+    "Staben": "The staff", "Patrullen dag för dag": "The patrol day by day", "Dygn {n}": "Day {}", "Den {n} oktober": "{} October", "Den {n} november": "{} November",
+    "En lugn dag, inget av vikt rapporterades": "A quiet day, nothing of importance was reported",
+    "Ur dagens logg, {n} rader": "From the day's log, {} lines",
     # paret (BK2, `paret.company_lines`)
     **{f"Vi seglade tillsammans med {{}} i {{}}{sv}{p}": f"We sailed together with {{}} for {{}}{en}{p}" for p in ("", ".") for sv, en in
        (("", ""), (" och löste ett gemensamt uppdrag", " and accomplished one joint mission"),

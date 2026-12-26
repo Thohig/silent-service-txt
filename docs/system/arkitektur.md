@@ -183,6 +183,10 @@ All slump är seedad: stationerna och vädret drar ur egna strömmar (`game.rng_
   `"sim.modul:Klass.falt": version` under `migrerade`). Nya klasser förs in, och det som inte gäller stryks, med `uv run python tests/sparfalt.py`.
   Ett namn som bara står i filen (`save_state` lägger till det, som `packed_sounds`) godtas när klassens `load_state` tar bort det med ett
   standardvärde (`sparfalt.packed`).
+- **Båtens logg** (`sim/patrullogg.py`, LB1): `Logbook` skriver varje levererad rapport till `Logbook.log`, som en färdig JSON-text med den svenska texten och `data`, så att
+  engelskan kan formulera om raden vid gränsen (`Seat._in_english`). Den delar inget med spelet, som aldrig läser den. Högst `MAX_ROWS`: de `RECENT` senaste, och av de äldre
+  det tyngsta längst (`weight`, 0–5; samma slags larm högst en gång i kvarten). Det berättelsen räknar (LB2, `berattelse.py`) står för sig i `marks`. Ett mottaget telegrams text står bara i `Knowledge.telegrams`. `Game.patrol_log()` ger raderna som rapporter.
+  En ny rapporttyp behöver inget, om den inte ska lyftas fram i patrullens berättelse (`WEIGHT`). Byter en fras vad den läser ur `data` utelämnas de äldre raderna på engelska; på svenska står de som de sades.
 - **Utbyggnadskrokar:** rapportfilter (`ReportQueue.filters`, ändrar `data`); `CrewMember.effective_skill()` för all
   prestationspåverkan; prenumeration på `ReportDelivered` för det som ska reagera på rapporterna (talet: klienten
   läser upp i `web/client/src/tal.ts`, verkstaden med `say` i `ui/voices.py`). Trötthet, lojalitet och besättningen som

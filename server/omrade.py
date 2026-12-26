@@ -349,12 +349,14 @@ def renew_boat(room: Room, n: int, bag: dict | None = None):
     """Plats n i rummet får en ny båt i samma hav efter en som slutat (`Sea.renew`, `Room.renew`), dragen ur rummets frö,
     platsen och världens tid: servern (`Area._renew`) och uppspelningen (`kalibrering/spela_upp.py`) får samma båt.
     `bag` (7.7): båten kommer från ett annat område, och tar också en ledig båts plats."""
+    from sim.scenario.inpassering import bring_log
     from sim.scenario.varld import renewed_boat
     old = room.games[n]
     sea, t = old.sea, old.world.time
     boat, sc = renewed_boat(old.scenario, random.Random(f"{room.seed}:{n}:{t}"), n, old.boat, bag)
     seed = random.Random(f"{room.seed}:{n}:{t}:spel").randrange(1 << 31)
     game = sea.renew(n, boat, _GameMaker(sc, seed, sea), idle=bag is not None)
+    bring_log(game, bag)
     room.renew(n, game, bag)
     game.log(f"NY BÅT: {boat.id} på plats {n} efter {old.boat.id}")
     return game

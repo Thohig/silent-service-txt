@@ -73,7 +73,7 @@ for you. If nobody has been in a sea for eight hours the staff may have moved yo
 left it, but the plot and the task start afresh. In a full sea your place can go to another captain once you have been away for more than a day. The world ends a day after the agreement, or a week after a war breaks out, and then a new one starts.
 
 **When a boat is lost or its patrol ends** a notice says where and when, and then what really led to it: who found you, how, at what range and what
-the boat was doing, next to what the crew believed. Then the final report, and a new boat. In the same sea it starts at least 30 nautical miles
+the boat was doing, next to what the crew believed. Then the final report, with the patrol day by day from your own log, and a new boat. In the same sea it starts at least 30 nautical miles
 away. The Firth of Clyde and the Barents Sea are too small for that, so they stay closed to you for two hours and the menu says until when; if no other sea
 has room you may go in anyway. If it ended while you were away, the notice waits in the menu.
 
@@ -182,7 +182,8 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
 
 **What the server keeps.** No name, no e-mail and no network address in plain text. The server knows your browser by a fingerprint of a random key and
 remembers your boat. The orders you type are kept only while they may be needed to recompute the sea after a fault, usually half a day and at
-most 30 days in a sea somebody plays in. Text that is not an order is not kept. If you report a fault with `fel …`, the first 80
+most 30 days in a sea somebody plays in. Text that is not an order is not kept.
+The log of what the crew has said is saved with the boat and is there when you come back; what you typed yourself is not in it. If you report a fault with `fel …`, the first 80
 characters are kept until the world ends, so write nothing private there. A log of who came aboard and who fired, with fingerprints
 instead of both names and network addresses, is deleted after 30 days. When a world is over the sea is archived, but not what you typed.
 If two captains sail together, the sea is saved with which boats it was, their missions and their yes or no to the staff.

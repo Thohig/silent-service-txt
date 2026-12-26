@@ -2,6 +2,7 @@
 // (ui/telegram.py): rubriken på rött fält med ryskan till vänster och svenskan till höger, texten under som
 // maskinskrivet papper. Stäben, stämplarna och stämpeln per scenario och rum står i ord.json (web/exportera.py);
 // test/loggbok.test.ts prövar texterna mot terminalens i fixturen.
+import { dagarna, type Dag } from "./dagarna";
 import { arFacit, facitrader } from "./slutet";
 import ORD from "../ord.json";
 import { el } from "../dom";
@@ -181,7 +182,9 @@ export function slutrapport(nyckel: string, order: string, s: Sammanfattning): H
   }
   const session = s["session"] as { rows?: Rad[]; events?: Rad[] } | undefined;
   if (session?.rows?.length) del.append(el("div", "slutrubrik", "Patrullens förlopp"), tabell(session.rows, "forlopp"));
-  if (session?.events?.length) {
+  const dagar = s["days"] as Dag[] | undefined;                    // patrullen dag för dag (LB2); en äldre server har bara händelserna
+  if (dagar?.length) del.append(dagarna(dagar, [String(s["clock"]).slice(0, 5), String(s["text"] ?? "Spelet är slut.")]));
+  else if (session?.events?.length) {
     del.append(el("div", "slutrubrik", "Viktiga händelser"),
       ...session.events.map(([k, t]) => el("div", "handelse", el("span", "tid", k), el("span", "", ra(t)))));
   }

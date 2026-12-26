@@ -282,5 +282,10 @@ ORD: dict[str, str] = med_punkt({
     "{}, stopped",
     "fraktfartyget {}, på väg hem": "the freighter {}, heading home", "fraktfartyget {}, framme": "the freighter {}, "
     "arrived",
-    **_NAMN,
+    # … och med uppgiftens nummer, som i facit
+    "fraktfartyget {}, på väg mot Kuba {n}": "the freighter {}, bound for Cuba {}",
+    "fraktfartyget {}, stoppat {n}": "the freighter {}, stopped {}",
+    "fraktfartyget {}, på väg hem {n}": "the freighter {}, heading home {}",
+    "fraktfartyget {}, framme {n}": "the freighter {}, arrived {}",
+    **_NAMN, **{sv.upper(): e.upper() for sv, e in _NAMN.items()},        # versaler i våra egna rapporter
 })

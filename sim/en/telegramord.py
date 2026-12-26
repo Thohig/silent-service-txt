@@ -323,7 +323,9 @@ krigstillstånd  state war|war
 kring  around|about
 krisen  crisis
 krävs  requir|need
+jurij  yuri
 kuba  cuba
+leninskij  leninsky
 kurs  course
 kvadrat  square
 kvarstår  remain|stand|continue

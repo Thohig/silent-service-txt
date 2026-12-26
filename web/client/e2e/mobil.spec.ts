@@ -631,3 +631,25 @@ test("loggen följer med när en ruta och rader kommer på en gång, och står s
     expect(await kvar()).toBeLessThan(3);
   }
 });
+
+/** LB1 och LB3: sidan laddas om på telefonen, och båtens logg är tillbaka på spelarens språk, med datum och remsor, vid slutet. */
+for (const [sprak, rubrik, dag] of [["sv", "Loggen hittills under patrullen:", "oktober"], ["en", "The log of the patrol so far:", "October"]] as const) {
+  test(`båtens logg efter en omladdad sida, ${sprak}`, async ({ page }) => {
+    await page.addInitScript((s) => localStorage.setItem("k114.sprak", s), sprak);
+    const rad = (t: number, text: string, data: object = {}) => ({ t, type: "x", kind: "info", role: "radio", speaker: "Radio (Belov)", text, alarm: false, quality: null, data });
+    const log = [rad(-90_000, "ETT 1"), ...Array.from({ length: 60 }, (_, i) => rad(i - 100, `ETT ${i + 2}`)),
+      rad(-10, "ETT 62", { telegram: 4, telegram_kind: "telegram", text: "KONVOJ 047 ".repeat(12).trim() })];
+    await fejkvarld(page, (vyer) => { vyer["status"].f.order_day = 27; vyer["log"] = log; }, false);
+    await page.goto(`/?server=${encodeURIComponent(FEJK)}&omrade=norska`);
+    for (const gang of [1, 2]) {
+      if (gang === 2) await page.reload();
+      const remsan = page.locator(".mobilspel .remsa");
+      await expect(remsan).toContainText(rubrik);
+      await expect(remsan.locator(".rad", { hasText: "ETT " })).toHaveCount(62);
+      await expect(remsan.locator(".rubrik", { hasText: dag })).toHaveCount(2);           // två dygn
+      await expect(remsan.locator(".telegramremsa.telegram")).toHaveCount(1);
+      await expect.poll(() => remsan.evaluate((e) => Math.round(e.scrollHeight - e.scrollTop - e.clientHeight))).toBeLessThan(3);
+      await matten(page);
+    }
+  });
+}

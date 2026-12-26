@@ -236,6 +236,7 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await expect(logg(a)).toContainText("K-114, rum");
   await expect(a.locator(".fjarrskrivare")).toHaveCount(0);           // ordern som remsa direkt, ingen utskrift
   await expect(logg(a).locator(".telegramremsa.order")).toContainText("ÖVNINGSDUELL");
+  await expect(logg(a)).toContainText("Loggen hittills under patrullen:");             // båtens logg (LB1)
   await order(a, "djup 120");
   await expect(logg(a)).toContainText(/Jest, djup 120/, { timeout: 15_000 });
 

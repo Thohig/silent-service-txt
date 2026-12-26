@@ -30,7 +30,7 @@ from ..world import World
 from ..world_map import fleet_text
 from .common import Scenario, _crew
 from .hamnen import harbor_room, moored_boat
-from .inpassering import armament, fit, free_name, way_in
+from .inpassering import armament, fit, free_name, way_in, without_log
 from .passen import pass_room
 
 PATROL_S = 48 * 3600                # två dygn: sedan kallar staben hem oss
@@ -542,7 +542,7 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int, old: OwnShip | 
     _clear_start(boat, world, rng, neighbours(world, boat), adef, leg)
     if arrival is not None:
         fit(boat, arrival)
-        arrival = {**arrival, "renamed": arrival["name"] if arrival["name"] != name else None}
+        arrival = {**without_log(arrival), "renamed": arrival["name"] if arrival["name"] != name else None}
         scenario.theatre.arrivals[boat.id] = arrival        # staben läser den när båten går in (`WorldTheatre.boarded`)
         if arrival.get("used_s"):
             world.mission.setdefault("used_s", {})[boat.id] = arrival["used_s"]
