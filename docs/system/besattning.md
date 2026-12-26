@@ -716,7 +716,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   systemrad (`Game._drop_vetoed`, `order.suggestion_dropped`; turbin efter snabbstopp). De första 2 min efter att kaptenen beordrat oss ned föreslår ingen masterna
   (`DOWN_ORDER_HOLD_S`), och smygmotor föreslås inte när de har oss. Ett förslag kommer aldrig före en
   rapport nära det i kön (`ReportQueue`). Gå-ned-förslag tar djupet ur `Station.dive_depth()`;
-  de som gäller radarn, flyget och ett nära fartyg (`down_depth`) i världen ur `hiding_depth`: 60 meter om det är under språngskiktet som sonar mätt det, annars 20 under skiktet. Vid tystnad (10 min) tar vakthavande initiativ ur
+  de som gäller radarn, flyget och ett nära fartyg (`down_depth`) i världen ur `hiding_depth`: 60 meter om det är minst 3 meter under språngskiktet som sonar mätt det, annars 20 under skiktet (större marginal gav ingen vinst, AN3 i `kalibrering/README.md`). Vid tystnad (10 min) tar vakthavande initiativ ur
   stationernas `idle_proposals()`.
 - **Beredskap och stridslarm** (SL1, `stations/alert.py`, `AlertMixin` i vakthavandes station, `tests/test_stridslarm.py`): två steg ur kunskapen.
   - *Beredskap* (`off.ready`): lugn rapport utan larmljud med skälet; tiden går till 1×, som för en ny fientlig kontakt (inte för
@@ -880,6 +880,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   - *Takten:* avlägsna pingar räknas inte som en ökad pingtakt i världen (`short` i `_on_sound`): takten och styrkan
     skiljer inte flera fartyg i samma bäring från ett. Nära pingar (≥ `PING_NEAR_RL`) larmar, ökar takten och ger
     stridslarm och undanmanöver precis som förut, också medan sonar lyssnar.
+  - *En och samma sändare* (`_pace_up`): takten räknas bara mellan pingar av samma styrka (med skiktets avdrag), och en ping i den lugna takt som redan hördes
+    väntar in nästa. Tre täta pingar i rad som stiger eller faller hela vägen räcker också (hamnens patrullbåt är svag men nära). Två lika starka eskorter i samma
+    bäring går inte att skilja. Siffrorna: `kalibrering/README.md`, Pingtakten och en och samma sändare.
   - *Mätt* (en kapten in, båten stilla, frön 1–20): pingrapporter de första 2 minuterna Karibien 127 ⇒ 20, Norska havet
     131 ⇒ 20 (fler än en i 20 av 20 hav ⇒ 0); första timmen Karibien 177 ⇒ 81, Norska havet 185 ⇒ 86 (de flesta nya riktningar och starkare pingar när eskorterna rör sig). En jagare som
     flyttas till 4 nm och pingar larmar på samma sekund som förut i 38 av 40 hav, och i de två andra där den förut inte
