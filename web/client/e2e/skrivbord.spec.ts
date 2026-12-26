@@ -16,6 +16,8 @@ for (const [bredd, hojd] of [[1280, 720], [1024, 640]] as const) {
     // inget sticker ut åt sidan, och knapparna syns utan att rulla
     expect(await bord.evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(1);
     await expect(bord.getByRole("button", { name: "Världskartan" })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".huvudrad").getByRole("button", { name: "Bjud in en kamrat" })).toBeInViewport({ ratio: 1 });
+    expect((await page.locator(".huvudrad").boundingBox())!.height).toBeLessThan(45);          // en rad
     await page.waitForTimeout(650);
     await bord.getByRole("button", { name: "Patrullera här" }).click();
     await bord.getByRole("button", { name: "Sambandet" }).click();

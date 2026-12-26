@@ -306,6 +306,14 @@ h2 .ru, h1 .ru { color: var(--dim); font-weight: 400; }
 .flagga.info { color: var(--ljus); }
 .flagga.order { color: var(--order); }
 .flagga.hot { color: var(--hot); font-weight: 700; }
+/* "Bjud in en kamrat" (BK1) kortas i ett smalt fönster, så att huvudraden ryms på en rad också i hytten med starpom i befälet */
+button.lamna .kort { display: none; }
+@media (max-width: 1180px) {
+  .huvudrad button.lamna .hela { display: none; }
+  .huvudrad button.lamna .kort { display: inline; }
+  .huvudrad { gap: 10px; }
+  .huvudrad .matare { gap: 18px; }
+}
 button.lamna { background: none; border-color: var(--dim); color: var(--dim); font-size: var(--text-liten); padding: 4px 9px; }
 
 .mitt { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }

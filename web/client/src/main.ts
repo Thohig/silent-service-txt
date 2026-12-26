@@ -279,7 +279,8 @@ export class Klient {
     const knapp = el("button", "lamna", lamnaText);
     knapp.addEventListener("click", lamna);
     if (bjudIn) {
-      const k = el("button", "lamna", "Bjud in en kamrat");
+      const k = el("button", "lamna", el("span", "hela", "Bjud in en kamrat"), el("span", "kort", "Bjud in"));
+      k.setAttribute("aria-label", T("Bjud in en kamrat"));                      // det korta namnet i ett smalt fönster (stil.css)
       k.addEventListener("click", bjudIn);
       skarm.lamnaKnapp(k);
     }

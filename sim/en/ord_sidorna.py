@@ -114,7 +114,7 @@ ORD: dict[str, str] = med_punkt({
         "Before each new version of the server a backup is made of the seas, with what you typed",
     "Den tas bort efter högst 15 dygn": "It is deleted after 15 days at most",
     # ------------------------------------------------------------------ bjud in en kamrat (BK1: kamrat.ts, server/inbjudan.py)
-    "Bjud in en kamrat": "Invite a comrade", "Jag har en kod": "I have a code", "Enter visar koden": "Enter shows the code",
+    "Bjud in en kamrat": "Invite a comrade", "Bjud in": "Invite", "Jag har en kod": "I have a code", "Enter visar koden": "Enter shows the code",
     "Enter öppnar sidan": "Enter opens the page",
     "Ge en kod till någon ni vill segla ihop med": "Give a code to someone you want to sail together with",
     "Er kamrat får en båt nära {}, och staben ger er uppdrag ihop":
