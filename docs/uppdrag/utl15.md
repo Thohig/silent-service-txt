@@ -41,3 +41,11 @@ I karibien krig ja 212 gick båten upp för rapporten medan en helikopter letade
 rapporten så länge en pingande helikopter hörs nära (bara det sonaren hör). Mät först, parat: rapporterna ska ändå komma fram i tid, uppdrag med
 sluttid och spaningen får inte missas oftare, och väntan har en övre gräns. Kommer rapporterna inte fram: bygg det inte, och skriv varför.
 Byggs efter AN1 (samma råd). Tre lugna minuter efter en jakt ändras inte.
+
+## DO1. Dokumentationen städas (kaptenen: ja, 2026-12-26)
+
+- Avslutade planer och uppdrag flyttas med `git mv` till `docs/historik/` (en kort README där säger vad som är vad). Inget raderas. Det som
+  `CLAUDE.md` pekar på ligger kvar: den ändras inte. Alla hänvisningar i kod, tester och dokument följer med, och trasiga rättas eller märks som historia.
+  Står något i en avslutad plan som fortfarande gäller och inte finns i systemdokumenten, flyttas det dit först.
+- `docs/KO.md`: det som gjorts stryks; utläggning 13 och 14 är ute.
+- Kalibreringen delas sist, när de andra delarna är inslagna: `kalibrering/README.md` har gällande värden och varför, `kalibrering/HISTORIK.md` de äldre mätningarna.
