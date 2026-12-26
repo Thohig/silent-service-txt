@@ -320,9 +320,9 @@ ROUNDED_NM = 1.0                # så långt fram på den nya kursen ska bottnen
 CAPTAINS_S = 1200               # ett råd utanför starpoms mandat: så länge väntar båten på kaptenen (navigatören säger det igen efter 10 min, radion 15)
 # råden som svarar på en fara (`fara_utan_råd`): undan, ned, tyst eller skenmål. Alla andra råd räknas inte
 ANSWERS = ("sonar.suggest.depth_change", "sonar.suggest.evade", "sonar.suggest.spoil", "sonar.suggest.layer", "off.suggest.evade",
-           "off.suggest.down", "off.suggest.shake", "off.suggest.attack", "eng.suggest.lift", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
+           "off.suggest.down", "off.suggest.shake", "eng.suggest.lift", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
 BOMBED_KN = 6                   # bombade i den farten eller lägre har besättningen ett råd (`evasion.SLOW_KN`)
-STAYS = ("off.attack.hold", "off.tail_destroyer")       # vakthavande säger att vi ligger kvar, och varför: också ett svar
+STAYS = ("off.attack.hold", "off.suggest.attack", "off.tail_destroyer")       # början på typen: vakthavande säger att vi ligger kvar, och varför: också ett svar
 NO_LEVEL = 9
 WAIT_S = 1200                   # ett följt råd om sambandet: så länge får båten ligga still och vänta på det
 _ID = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?")
@@ -471,7 +471,7 @@ class HavsOrakel(Orakel):
             m["vrak_jagad"] += r.type.startswith("nav.suggest.wreck") and g.knowledge.hunted(g.now)
         elif r.type == "order.suggestion_dropped" and g.knowledge.hunted(g.now) and g.now - self.task_advice_t <= WITHDRAWN_S:
             m["undandragna"] += 1
-        if r.type in STAYS:
+        if r.type.startswith(STAYS):
             self.stays_t = g.now                    # vakthavande har sett jagaren, och säger varför vi ligger kvar
         m["klara"] += r.type in ("radio.task_done", "radio.post_done")
 

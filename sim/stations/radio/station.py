@@ -961,7 +961,7 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
                     self.say("radio.wait_lost", {**d, "designation": lost[0], "minutes": lost[1]})
                     self._waiting.add(i)
                     self._lost_wait[i] = lost[0]
-                elif up[0] is not None:
+                elif up[0] is not None and not ((up[1].get("send") or up[1].get("mast")) and self._young_ice()):
                     rep = self._report_data(i)
                     if not self._advise(i, f"window{i}", self._prewarn_type(), {**d, **up[1], "what": up[0], **rep},
                                         order=up[0], cooldown=0) and self.now < w0 + self.window_len and \

@@ -342,6 +342,13 @@ def test_the_watch_officer_who_says_why_we_stay_has_answered_the_destroyer():
         assert o.answered_t < g.now and (o.stays_t == g.now) is (told == "off.tail_destroyer")
 
 
+def test_the_advice_to_go_on_with_the_attack_is_no_answer_to_a_torpedo():
+    """"Aktiv sonar" för skottets skull räknades som svar på en torped, och larmet teg."""
+    g, o = _sea()
+    _deliver(g, "off.suggest.attack_ping", {"order": "aktiv sonar", "designation": "S-1", "range": None, "within": 3, "sol": None, "hunted": True}, role="officer")
+    assert o.answered_t < g.now and o.stays_t == g.now
+
+
 @pytest.mark.parametrize("danger, alarms", [("jagare", 0), ("torped", 1), ("sjunkbomb", 1)])
 def test_the_reason_why_we_stay_answers_only_the_destroyer(danger, alarms):
     """Under ett håll teg oraklet om allt, också om en torped som ingen gav råd om."""

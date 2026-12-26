@@ -116,14 +116,14 @@ describe("profilen", () => {
       expect(spar(PV).filter(([t]) => t >= ram.t0 - 30).length).toBeGreaterThan(10);
       const linje = bild.querySelector("polyline.p-trace")!;
       expect(linje.getAttribute("points")!.split(" ").length).toBeGreaterThan(10);
-      // botten 560 m: axeln bruten, kortets djup i bandet
+      // botten 630 m: axeln bruten, kortets djup i bandet
       expect(bild.querySelector(".p-bryt")).not.toBeNull();
       const texter = [...bild.querySelectorAll("text")].map((t) => t.textContent);
       expect(texter).toContain("axeln bruten");
-      expect(texter).toContain(`kortet ${meter(562)}`);
-      expect(texter).toContain("◀ 56 m");
-      expect(texter).toContain("↑");                  // pilen; etiketten "↑ 55 m" står för nära båtens och viker
-      expect(texter).not.toContain("↑ 55 m");
+      expect(texter).toContain(`kortet ${meter(629)}`);
+      expect(texter).toContain("◀ 51 m");
+      expect(texter).toContain("↑");                  // pilen; etiketten "↑ 50 m" står för nära båtens och viker
+      expect(texter).not.toContain("↑ 50 m");
       expect(texter).toContain("nu");
       // sjunkbomberna nära: inverterade i remsan
       expect(bild.querySelectorAll("text.ljud.nara").length).toBeGreaterThan(0);
@@ -243,22 +243,23 @@ describe("genomskärningen och tavlan", () => {
       const skrov = u.skrov.querySelector("svg.skrovet")!;
       expect(skrov).not.toBeNull();
       expect(skrov.querySelectorAll("rect.cell").length).toBe(9);
-      expect(skrov.querySelectorAll(".avd.t-fara rect.cell").length).toBe(4);
+      expect(skrov.querySelectorAll(".avd.t-fara rect.cell").length).toBe(3);
       expect(skrov.querySelectorAll(".avd.t-varning rect.cell").length).toBe(2);
       const vata = (SV.items.filter((i) => i._typ === "Compartment" && i.water > 0.01)).length;
       expect(skrov.querySelectorAll("rect.vatten").length).toBe(vata);
       expect(skrov.querySelectorAll("line.skott.stangt").length).toBe(8);
       expect(skrov.querySelectorAll("rect.tank").length).toBe(3);
       expect([...skrov.querySelectorAll("text.nr")].map((t) => t.textContent)).toEqual(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]);
-      expect(skrov.querySelector(".vattentext")!.textContent).toBe("~ 6 ton vatten, läcker, skotten stängda");
+      expect(skrov.querySelector(".vattentext")!.textContent).toBe("· 5 ton vatten, läcker, skotten stängda");
       // tavlan: fara först, med ord och märke bredvid färgen
       const forsta = u.tavla.querySelector("section.panel")!;
       expect(forsta.classList.contains("t-fara")).toBe(true);
       expect(forsta.querySelector("h3 .ru")!.textContent).toMatch(/^БЧ-5/);
       const fara = u.tavla.querySelector(".instr.t-fara")!;
       expect(fara.querySelector(".marke")!.textContent).toBe("■");
-      expect(u.tavla.querySelector(".ror")!.querySelectorAll(".tub.laddad").length).toBe(6);
-      expect(u.tavla.querySelectorAll(".tub.tom").length).toBe(2);
+      const vapen = panel(SV, "VAPEN");             // ryms inte öppen bland skadorna i det här läget
+      expect(vapen.querySelector(".ror")!.querySelectorAll(".tub.laddad").length).toBe(6);
+      expect(vapen.querySelectorAll(".tub.tom").length).toBe(2);
       expect(u.el.querySelector(".ubatrubrik .varst.t-fara")!.textContent).toBe("FARA");
       expect(u.el.outerHTML).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
       sattFarger(document.body, "ljusa");
@@ -306,7 +307,7 @@ describe("genomskärningen och tavlan", () => {
 describe("vyn", () => {
   it("rubriken har djupet, det beordrade, farten, kursen och det värsta", () => {
     const t = visa(PV, SV).el.querySelector(".ubatrubrik .rubrik")!.textContent!;
-    expect(t).toContain("UBÅTEN · ПОДВОДНАЯ ЛОДКА djup 56 m ▸55 m · fart 1,5 kn · kurs 155 · FARA");
+    expect(t).toContain("UBÅTEN · ПОДВОДНАЯ ЛОДКА djup 51 m ▸50 m · fart 1,5 kn · kurs 155 · FARA");
   });
 
   it("smalt: profilen över panelerna; lågt: ingen genomskärning, avdelningarna som lampor", () => {
@@ -318,8 +319,8 @@ describe("vyn", () => {
     expect(lag.skrov.hidden).toBe(true);
     const lampor = [...lag.el.querySelectorAll(".ubatrubrik .lampa")];
     expect(lampor.map((l) => l.textContent)).toEqual(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]);
-    expect(lag.el.querySelectorAll(".ubatrubrik .lampa.t-fara").length).toBe(4);
-    expect(lag.el.querySelector(".ubatrubrik .vattenlampa")!.textContent).toBe(" ≈ 6 ton");
+    expect(lag.el.querySelectorAll(".ubatrubrik .lampa.t-fara").length).toBe(3);
+    expect(lag.el.querySelector(".ubatrubrik .vattenlampa")!.textContent).toBe(" ≈ 5 ton");
   });
 
   it("tangenterna: + och − djupet, pilarna tiden, mellanslag automatiskt; bokstäver aldrig", () => {

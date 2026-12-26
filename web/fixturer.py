@@ -54,7 +54,7 @@ SONAR_PACKETS = 4
 # terminalen räknar ur dem: `tid` [kolumner, auto_time_zoom], `djup` [t0, auto_depth_zoom], `paneler` [höjd, öppna
 # paneler i ordning, fällda, de som bara visar larmen, klippt med "…"] ur render_compact_panels i 120 tecken, och `ror_rader`, torpedrörens rader där.
 BOATS = (
-    ("ubat-jagad", "jagad-kort", 2, 1710),
+    ("ubat-jagad", "jagad-kort", 2, 1340),
 )
 PANEL_W = 120
 

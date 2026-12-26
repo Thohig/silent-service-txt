@@ -293,6 +293,8 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `sparmatning.py` | `hav= timmar= båtar= frö= läge= ut=`, `in=fil` | hur länge havet står still när det sparas: kodningen, skrivningen och storleken per klass; `in=` mäter ett sparat hav (en fil från en äldre version går bra) |
 | `sparprov.py` | `--fran COMMIT` (standard: den utlagda), `--timmar`, `--omrade`, `--behall` | ja-botar genom serverns område: den gamla versionen bygger områdenas sparfiler, koden här läser dem, spelar vidare med världsoraklet och startar lobbyn med dem; felkod 1 om något inte går. Krävs före varje utläggning av servern (`docs/SERVER.md` § 5) |
 | `utlaggningsprov.py` | `--sida URL`, `--commit SHA`, `--server VÄRD` eller `ws://127.0.0.1:8802`, `--vantar` | en bot i världen i ~30 s: efter en utläggning provar den klienten på Pages, serverns hälsa och områden, och går in dit staben skickar den (den väljer inget hav, UT9), ger en order, loggar ut, kommer tillbaka och avbryter patrullen; felkod 1 om något inte går. Sist i `pages.yml` (`docs/SERVER.md` § 5) |
+| `pingtakt.py` | `hav=` (haven, korta scenarier, sundet), `skede=`, `bot=`, `regel=ny,gammal`, `timmar=`, `frön=a-b` (`frö=N` för ett) | ja eller annan: sonarens larm om ökad pingtakt mot sanningen, gammal och ny regel på samma pingar; se Pingtakten nedan |
+| `skiktmarginal.py` | `hav=`, `skede=`, `kapten=håller,ja`, `klocka=`, `arm=nu,10,15,20`, `timmar=`, `frön=a-b` | ja, eller en som håller rådets djup: marginalen under språngskiktet, parat; se Marginalen under skiktet nedan |
 | `intradet_fordelning.py` | inträden per spelare, frön | ingen bot och ingen server: vart staben skickar 1, 2, 5 och 12 spelare, med och utan turordningen (Vart staben skickar båtarna) |
 | `lage.py` | ett scenario och frö (`--batar N` i världen), en sparfil eller ett områdes fil från servern; ändringar med `-a` eller en JSON-fil | ingen bot (`--ja` ja-boten): ställer upp ett läge, kör det och skriver rapporterna per båt, sanningen mellan enheter, plottet mot sanningen, översikten och sjökortet; se Lägesbyggaren nedan |
 
@@ -1693,6 +1695,47 @@ Hela dygn med ja-boten (skiktet går hela vägen):
   direkt efter det andra rådet. Mätt med en kapten som inte svarar.
 - **Att mäta** i Actions: en bot som håller 60 meter och den som sänder ofta, Norska havet och Karibien, minst 24 frön över hela dygn.
 - Utan mätningens gräns (skiktet måste ha rört sig) gav en båt som gungar på 60 meter i scenarierna falska besked: fingeravtrycket fann det.
+
+## Marginalen under skiktet i djupråden
+
+AN3 (2026-12-26). Råden ned undan radarn, flyget och ett nära fartyg ger 60 meter om det är minst 3 meter under skiktet, annars 20 meter under det (`stations/layer.below`).
+Mätt mot minst 10, 15 och 20 meter i båda fallen (`skiktmarginal.py`, `matning_ci.py skiktet`): samma hav, frö och klocka, 6 timmar. Kaptenen `håller` följer varje råd och går
+tillbaka till djupet han senast fick. ± är medelfelet för skillnaden mellan paren mot nu, i procentenheter.
+
+| Mätning | marginal | förlorade | jagad | de har oss |
+|---|---|---|---|---|
+| Krig, Norska havet och Karibien, start kl 13, 16 och 19, frön 4001–4064, 384 par | nu | 2 | 29,0 % | 22,7 % |
+| | 15 m | 1 | −0,8 ± 0,9 | +0,8 ± 0,7 |
+| | 20 m | 4 | −0,4 ± 0,9 | +1,3 ± 0,7 |
+| Clyde, krig och fred, frön 4201–4248 | | mäts | | |
+
+- **Ingen vinst, så värdet står kvar.** Med dagens marginal hinner skiktet ibland förbi på kvällen (3,1 % av tiden på rådets djup i spelen från kl 19, 0 med större marginal). Då säger
+  sonar till, 107 gånger på 384 spel, och båten går under det igen. Det räcker.
+- 10 meter prövades bara i första omgången (frön 3001–3048): i Norska havet jagad +2,7 ± 1,4, och rådet blir grundare på natten.
+- **Fred och kris** (Norska havet, Karibien och passagen mellan Färöarna och Island, frön 4101–4116, kaptenerna `håller` och `ja`): ingen förlorad i någon arm. Ja-boten ligger sällan på
+  rådets djup, och för honom skiljer inget.
+- **Fälla:** första omgången såg ut som en vinst (krig, 576 par: 27 förlorade nu, 16 med 15 och 20 meter). Nästan allt låg i Clyde, där mätboten beordrade rådets djup varje minut också när
+  navigatören tagit upp båten från botten, och slog sönder henne. Nu går boten aldrig djupare än navigatören går med på, och stötarna räknas. Clydes siffror från frön 3001–3048, 4001–4064
+  och 4101–4116 ska inte användas.
+
+## Pingtakten och en och samma sändare
+
+AN2 (2026-12-26). "Pingtakten har ökat kraftigt" räknade mellanrummet till den förra pingen i samma bäring, så två eskorter i nästan samma bäring såg ut som en jagare i anfall. Nu räknas
+bara pingar av samma styrka, eller tre täta i rad som stiger eller faller hela vägen (`SonarRoom._pace_up`). `pingtakt.py` låter båda reglerna höra samma pingar i samma spel. Ett larm är falskt när
+ingen jagare har båten då eller 30 s senare; ett anfall är en jagare som har oss och pingar nära med ett mellanrum på 6–13 s, räknat från den första täta pingen.
+
+| Mätning (nya frön) | spel | falska larm | anfall | i tid | högst en ping sent | senare |
+|---|---|---|---|---|---|---|
+| Norska havet och Karibien, krig, ja, 6 h, 2601–2664 | 128 | 339 ⇒ 118 | 566 | 554 | 7 | 5 (högst 42 s) |
+| Tre hav, fyra korta scenarier och sundet, krig, ja, 3 h, 2401–2440 | 320 | 145 ⇒ 52 | 509 | 498 | 10 | 1 (27 s) |
+| Tre hav, kris och krig, ja och sänder, 3 h, 2501–2512 | 144 | 159 ⇒ 73 | 426 | 419 | 5 | 2 (42 och 70 s) |
+
+- **Inget anfall blev utan larm.** De sena är ivriga jagare i förföljelse (12–15 s mellan pingarna, så bara somliga mellanrum är täta), långt ifrån oss. Konstruerat som värst 158 s.
+- **Kvar:** lika starka sändare i samma bäring går inte att skilja. De är de flesta av de falska larm som granskaren följde upp.
+- **Bieffekten:** ett falskt larm fick båten att gå undan innan någon hittat henne. Utan det har jagarna oss längre: hela spel med var regel, Norska havet och Karibien i krig, ja-boten,
+  256 par: +3,5 ± 0,8 procentenheter av tiden (de 176 paren à 6 h: +2,4 ± 0,9), jagade enligt besättningen +0,7 ± 0,8. Förlorade 2 ⇒ 4, vilket inte går att skilja från slumpen.
+- **Scenarierna:** `kontroll.py` som baslinjen; tre fingeravtryck skiljer (krig frö 1, Karibien frö 0 och 1).
+- **Patrullbåten** (196 dB) är svag också på 0,1 nm, och styrkan ändras 2–4 dB per ping: därför regeln om tre pingar som stiger eller faller.
 
 ## Kalibreringen
 

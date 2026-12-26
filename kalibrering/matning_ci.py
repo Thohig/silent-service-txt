@@ -22,6 +22,7 @@ Användning (från repots rot), samma argument som `varld.py`:
   uv run python kalibrering/matning_ci.py krislaget [hav=…] [skede=…] [timmar=8] [kaptener=6] [medbatar=0] [frön=1-8] [namn=…]   # RA3 och RA4 med och utan
   uv run python kalibrering/matning_ci.py sändningar [hav=…] [skede=kris,krig] [kapten=sällan,ofta,platsen] [fiende=före,efter] \
       [frön=1-24] [timmar=8] [namn=…]                       # vad sändningarna kostar (RA5), `kalibrering/sandningar.py`
+  uv run python kalibrering/matning_ci.py skiktet|pingtakt [argumenten som i skiktmarginal.py och pingtakt.py] [frön=1-16] [namn=…]   # AN3, AN2
   uv run python kalibrering/matning_ci.py kontroll [scenarier=kuba,…] [frön=N] [delar=6] [namn=…]    # `kontroll.py` mot baslinjen, sex jobb
   uv run python kalibrering/matning_ci.py anfall [frön=201-245] [mot=<commit>] [hav=karibien,norska] [timmar=3] [delar=10]    # `anfallsrad.py`, parat
   uv run python kalibrering/matning_ci.py hämta <namn>      # rapporten från en gren som ligger kvar
@@ -210,6 +211,27 @@ def check_plan(config: dict) -> dict[str, str]:
             "seeds_csv": ",".join(map(str, numbers)), "timeout": "90"}
 
 
+# Mätningarna i utläggning 15 (AN2, AN3): skriptets egna argument, ett frö per jobb. Läget: (skriptet, {argumentet: de tillåtna värdena})
+SCRIPT_MODES = {
+    "skiktet": ("skiktmarginal", {"hav": ("norska", "karibien", "clyde", "giuk", "bjorno"), "skede": EPOCH_PHASES, "kapten": ("håller", "ja"),
+                                  "klocka": tuple(str(h) for h in range(24)), "arm": ("nu", "10", "15", "20")}),
+    "pingtakt": ("pingtakt", {"hav": ("norska", "karibien", "clyde", "giuk", "bjorno", "jagad-kort", "krig-kort", "konvoj-kort", "kuba-kort", "sundet", "sundet-in", "sundet-ut"),
+                              "skede": EPOCH_PHASES, "bot": ("ja", "passiv", "undvik", "verktyg", "sänder"), "regel": ("ny", "gammal")}),
+}
+
+
+def script_plan(config: dict) -> dict[str, str]:
+    """`plan` för `SCRIPT_MODES`."""
+    script, allowed = SCRIPT_MODES[config["läge"]]
+    given, args = config.get("argument", {}), []
+    for k, v in given.items():
+        if not (k in allowed and v and all(x in allowed[k] for x in v.split(",")) or k == "timmar" and re.fullmatch(SEA_NUMBERS[k], v)):
+            raise SystemExit(f"{config['läge']}: {k}={v}")
+        args.append(f"{k}={v}")
+    seeds = seeds_of(config)
+    return {"script": script, "mode": "", "args": " ".join(args), "seeds": json.dumps(seeds), "seeds_csv": ",".join(map(str, seeds)), "timeout": "180"}
+
+
 def plan(config: dict) -> dict[str, str]:
     """Jobbens argument ur `.matning.json`; allt prövas, eftersom det hamnar på en kommandorad."""
     mode = config.get("läge", "varld")
@@ -225,6 +247,8 @@ def plan(config: dict) -> dict[str, str]:
         return crisis_plan(config)
     if mode == "anfall":
         return attack_plan(config)
+    if mode in SCRIPT_MODES:
+        return script_plan(config)
     if mode not in ("varld", "riktmärke", "takt"):
         raise SystemExit(f"okänt läge {mode!r}")
     hours = config.get("timmar", 24)
@@ -457,6 +481,10 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
             raise SystemExit(f"krislaget: {', '.join(CRISIS_ARGS)}, timmar, kaptener, medbatar, frön och namn=")
         return {"läge": "krislaget", **{k: o[k].split(",") for k in CRISIS_ARGS if k in o}, "timmar": float(o.get("timmar", "8")), "kaptener": int(o.get("kaptener", "6")),
                 "medbatar": int(o.get("medbatar", "0")), "frön": parse_seeds(o.get("frön", "1-8"))}, name
+    if rest[:1] and rest[0] in SCRIPT_MODES:
+        o = dict(x.split("=", 1) for x in rest[1:])
+        seeds = parse_seeds(o.pop("frön", "1-16"))
+        return {"läge": rest[0], "argument": o, "frön": seeds}, name
     if rest[:1] == ["kontroll"]:
         o = dict(x.split("=", 1) for x in rest[1:])
         if set(o) - {"scenarier", "frön", "delar"} or not all(o.get(k, "1").isdigit() for k in ("frön", "delar")):

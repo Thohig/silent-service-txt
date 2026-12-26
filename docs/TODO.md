@@ -139,14 +139,16 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   kortets namn för alla haven i `enter`.
 
 - **Råden från slutgranskningen av utläggning 13** (2026-12-26, inte rättade strax före utläggningen):
-  - `below` (`sim/stations/layer.py`) nöjer sig med 3 meter under skiktet: med skiktet på 57 meter blir rådet djup 60, och på kvällen sjunker skiktet förbi (räknat: 57 klockan 20,
-    60 klockan 22 i Norska havet). Sonar säger till då. Förslag: 6–10 meters marginal; mät förlusterna och tiden som jagad, för det flyttar rådet från 60 till 80.
+  - Två pingar i samma sekund, från två okända jagare i närliggande bäring, kan byta plats i sonars minne (`_on_sound`): larmet om pingtakten kom då 70 s sent (`pingtakt.py`,
+    karibien krig frö 2509, `sänder`, sett av AN2:s granskare). Förslag: para ihop dem på styrka och bäring tillsammans.
   - Botten föreslås medan staben frågat efter lägesrapporten (`rapport` i `order_tasks`) och inget annat uppdrag pågår: rapporten går då inte förrän båten lättat. Hur ofta är inte mätt.
   - Språnget mot en konvoj som sonar tappat får 30 minuter, inte de 60 som `ATTACK_BLIND_BASE_S` ger med känd baskurs: plottet stryker konvojen först (`plot.FORGET_S`). Ska det få
     60 måste plottet hålla den under anfallet; mät i så fall.
 
 ### Prövat: ta inte upp igen utan en ny idé
 
+- **Större marginal under språngskiktet i djupråden** (AN3, 2026-12-26, ingen ändring): 15 och 20 meter i stället för 3 gav varken färre förluster eller mindre tid som jagad
+  ("Marginalen under skiktet i djupråden" i `kalibrering/README.md`). Skiktet hinner ibland förbi på kvällen, och då säger sonar till.
 - **Uppdragsråd mellan två jaktlarm** (prövat 2026-12-25, ingen ändring): 13 av 3 382 uppdragsråd drogs undan av jakten på 552 timmar. Lät vi faran "hunted" hålla nivå 3–5 i
   åtta minuter till blev det 21, och 87 klara uppgifter mot 90 (96 spel, frön 11–16). Ta inte upp det igen utan en ny idé.
 - **Målrapporten och det vanliga sambandet i duellen** (2026-12-25): går ja-boten upp för sambandstiden före rapporten om ubåten rapporterar den i 40 av 87 spel,

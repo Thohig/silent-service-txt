@@ -195,3 +195,50 @@ def test_a_game_saved_before_the_change_goes_on_and_calls_the_hunter():
         p.pop("heard")                            # sparad före ändringen
     _hear(g, sonar, [(t, 45.0, NEAR, None) for t in (25, 34)])
     assert hunts and hunts[0] <= 134
+
+
+def test_the_patrol_boat_in_its_attack_is_called():
+    """Sundet frö 5011: patrullbåten (196 dB) på 0,2–0,06 nm, båten på 100 m under skiktet. Styrkan stiger 2–4 dB per ping."""
+    g, sonar, hunts, _ = _game(layer=True)
+    _hear(g, sonar, [(0, 45.0, 137.5, None), (9, 46.0, 139.2, None), (18, 47.0, 141.2, None), (28, 48.0, 144.2, None), (36, 50.0, 148.4, None)])
+    assert hunts and hunts[0] <= 118
+
+
+def test_an_eager_hunter_that_goes_from_patrol_to_pursuit_is_called():
+    """12–15 s mellan pingarna: inte alla är täta, men hans egna lugna mellanrum får inte göra honom till två."""
+    late = 0
+    for seed in range(100):
+        rng = random.Random(seed)
+        g, sonar, hunts, _ = _game()
+        calm = _calm(rng, 0, 100, 24, NEAR)
+        t, quick, first = calm[-1][0], [], None
+        for k in range(20):
+            gap = 12 + rng.randint(0, 3)
+            t += gap
+            first = first or (t if gap <= FAST_PING_S else None)
+            quick.append((t, 45.0 + rng.gauss(0, 1), NEAR + 0.1 * k, None))
+        _hear(g, sonar, calm + quick)
+        assert hunts, seed
+        late += hunts[0] - 100 - first > 30
+    assert late <= 10                   # före rättelsen omkring en av fem
+
+
+def test_a_dive_through_the_layer_at_any_moment_of_the_attack():
+    for seed in range(60):
+        rng = random.Random(seed)
+        g, sonar, hunts, _ = _game()
+        o, layer = g.world.own.state, sonar.layer_depth()
+        calm = _calm(rng, 0, 100, 15, PING_NEAR_RL + 14)
+        t, dive = calm[-1][0], calm[-1][0] + rng.randint(0, 30)
+        pings, first = calm, t + 8
+        for _k in range(8):
+            t += 8 + rng.randint(0, 3)
+            pings.append((t, 45.0 + rng.gauss(0, 1), PING_NEAR_RL + 14, None))
+        for t, b, rl, name in pings:
+            under = t >= dive
+            o.depth = o.ordered_depth = layer + 40 if under else 30.0
+            g.world.time = 100 + t
+            sonar._on_sound(TransientHeard("ping", b, 20.0, name, rl=rl - (PING_LAYER_DB if under else 0)))
+        for _ in range(3):
+            g.tick()
+        assert hunts and hunts[0] <= 100 + first + FAST_PING_S + 3, seed

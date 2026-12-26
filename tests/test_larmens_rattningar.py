@@ -58,6 +58,21 @@ def test_the_reminder_does_not_ask_for_the_masts_through_new_ice(monkeypatch, th
     assert _reminded(g) == said
 
 
+@pytest.mark.parametrize("thick, speed, up", [(0.7, 0.0, False), (0.7, 5.0, True), (0.0, 0.0, True)])
+def test_the_first_warning_does_not_ask_for_the_masts_through_new_ice_either(monkeypatch, thick, speed, up):
+    """Bara påminnelsen teg under nyis: den första förvarningen bad ändå om periskopdjup (slutgranskningen av utläggning 15)."""
+    g, _ = _report_game(window_at=2000)
+    _far(g)
+    _ice(monkeypatch, g, thick)
+    radio, given = g.station(RadioStation), []
+    monkeypatch.setattr(radio, "suggest", lambda key, typ, data, order, **k: given.append((typ, order)) or True)
+    monkeypatch.setattr(radio, "say", lambda typ, data=None, **k: given.append((typ, None)))
+    for t in range(0, 2000, 10):
+        g.world.time, g.boat.state.speed = t, speed
+        radio.update()
+    assert [o for typ, o in given if typ.startswith("radio.prewarn")] == ["periskopdjup" if up else None]
+
+
 @pytest.mark.parametrize("thick, why", [(0.73, "ice"), (3.0, "ice"), (0.0, "poor"), (None, "poor")])
 def test_the_closing_warning_leaves_the_way_up_through_new_ice_to_the_navigator(monkeypatch, thick, why):
     """Navigatören föreslog ytläge, och 18 sekunder senare tog radions "Tiden går ut: föreslår periskopdjup" kaptenens ja."""
