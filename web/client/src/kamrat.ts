@@ -87,6 +87,7 @@ abstract class Knappsida implements Sida {
 
   protected async fraga(vad: () => Promise<Svar>, svar: (s: Svar) => void): Promise<void> {
     const n = ++this.fragan;
+    if (this.el.contains(this.el.ownerDocument.activeElement)) this.el.focus();      // en avstängd knapp tappar fokus, och tangenterna med det
     for (const k of this.knappar) k.disabled = true;
     const s = await vad();
     if (n === this.fragan) svar(s);
