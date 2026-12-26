@@ -176,7 +176,8 @@ provkör 8 frön med tre botar mot riktmärkena (`docs/system/arkitektur.md`, Ko
 - **Efter en ändring av råden, uppdragen eller haven:** provköraren (`matning_ci.py haven`). Rättat fynd: stryk raden i `skytt.KNOWN`.
 - **Buggjakt:** `kontroll.py` (vad flyttade, vilka frön), `skillnad.py scenario frö --mot <commit>` (första rapporten som skiljer), `skytt.py ja|skjut|lyssna alla` och
   `sok.py`. Nytt fel hittat för hand ⇒ nytt larm i `orakel.py`.
-- **Klientens utseende ändrat:** `npm run bilder` i `web/client`; efter en medveten ändring `npm run bilder:uppdatera` och referenserna med i commiten.
+- **Klientens utseende ändrat:** `uv run python tests/ci.py bilder=1`: bilderna jämförs bara i Actions. Efter en medveten ändring: se igenom
+  bilderna i `web/client/bilder-ci/nya/`, lägg dem i `web/client/bilder/referens/linux/` och ta med dem i commiten.
 - Verifiera spelkänslan med en huvudlös genomspelning: skapa `Game`, prenumerera
   på `ReportDelivered`, skriv ut rapporter, kör `g.tick()` i en loop (gärna med
   en bot som svarar `ja` på förslag). Tillfälliga skript i scratchpad; botar som ger siffrorna ligger i

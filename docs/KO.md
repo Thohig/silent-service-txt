@@ -16,7 +16,7 @@ varje byte, installerad på servern 2026-12-26 (ST4), och dokumentationen (DO1).
 
 ## Efter utläggning 15
 
-**RB1, referensbilder bara från GitHub**, är byggd (2026-12-26, `docs/andringar/2026-12-26-referensbilderna.md`). Raden om `npm run bilder` i CLAUDE.md väntar på kaptenens ja.
+**RB1, referensbilder bara från GitHub**, är byggd (2026-12-26, `docs/andringar/2026-12-26-referensbilderna.md`). Den läggs ut med nästa utläggning.
 
 ## När kön är klar
 
