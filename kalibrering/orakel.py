@@ -47,6 +47,7 @@ import math
 import re
 from collections import deque
 
+from sim.acoustics import cavitation_speed
 from sim.events import ChargeHeard, OrderIssued, ReportDelivered
 from sim.geo import angle_diff, distance
 from sim.orders import split_orders
@@ -306,6 +307,7 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
 # råden som svarar på en fara (`fara_utan_råd`): undan, ned, tyst eller skenmål. Alla andra råd räknas inte
 ANSWERS = ("sonar.suggest.depth_change", "sonar.suggest.evade", "sonar.suggest.spoil", "sonar.suggest.layer", "off.suggest.evade",
            "off.suggest.down", "off.suggest.shake", "off.suggest.attack", "eng.suggest.lift", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
+BOMBED_KN = 6                   # bombade i den farten eller lägre har besättningen ett råd (`evasion.SLOW_KN`)
 STAYS = ("off.attack.hold", "off.tail_destroyer")       # vakthavande säger att vi ligger kvar, och varför: också ett svar
 NO_LEVEL = 9
 WAIT_S = 1200                   # ett följt råd om sambandet: så länge får båten ligga still och vänta på det
@@ -704,8 +706,11 @@ class HavsOrakel(Orakel):
 
     def _cornered(self) -> bool:
         """Inget kvar att föreslå mot bomberna: så djupt som botten eller skrovet tillåter, och båten kan inte springa (reaktorn nere) eller gör redan
-        det besättningen nyss föreslog, fortare än smygfarten (i den har den ett råd, `evasion._bombed_slow`)."""
-        return self._deepest() and (self.g.boat.max_speed() <= CRAWL_KN or self.g.now - self.escape_t <= TURNED_S and
+        det besättningen nyss föreslog, fortare än smygfarten (i den har den ett råd, `evasion._bombed_slow`). Eller den går redan i den högsta
+        farten utan kavitation på djupet: en gir i det läget prövades och hjälpte inte (`kalibrering/README.md`, Fara utan råd)."""
+        o = self.g.boat.state
+        cav = cavitation_speed(o.ordered_depth)
+        return self._deepest() and (self.g.boat.max_speed() <= CRAWL_KN or int(cav) - 1 <= o.ordered_speed <= cav and o.ordered_speed > BOMBED_KN or self.g.now - self.escape_t <= TURNED_S and
                                     self.escape is not None and CRAWL_KN < self.escape[1] <= self.g.boat.state.ordered_speed)
 
     def _deepest(self) -> bool:

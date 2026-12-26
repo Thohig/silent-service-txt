@@ -1,20 +1,17 @@
-"""Bombade på grunt vatten i världens hav (AN1:s punkt 2, "fara utan råd"): inte till botten bland laddningarna, upp från den där språnget
-inte går, och en gir när djupet och farten redan är rätt. Och helikoptern som doppar nära håller rapporten (HE1)."""
+"""Bombade på grunt vatten i världens hav (AN1:s punkt 2, "fara utan råd"): inte till botten bland laddningarna, och upp från den där
+språnget inte går. Och helikoptern som doppar nära håller rapporten (HE1)."""
 import random
 
 import pytest
 
 from sim.events import ChargeHeard, HuntSigns
 from sim.game import Game
-from sim.geo import angle_diff
 from sim.reports import Quality
 from sim.scenario import build_scenario
 from sim.stations.base import Station
 from sim.stations.engineering import EngineeringStation
-from sim.stations.evasion import JINK_AGAIN_S, JINK_DEG
 from sim.stations.navigation import NavigationStation
 from sim.stations.navigation.bottom import CHARGED_LATELY_S
-from sim.stations.officer import OfficerStation
 from sim.stations.sonar_room import SonarRoom
 
 
@@ -65,27 +62,6 @@ def test_bombed_on_the_bottom_in_shallow_water_the_engineer_lifts(monkeypatch, p
         assert data["depth"] <= 90 and data["speed"] > 0 and ("turbin" in order) is power
         for part in order.split(", "):
             assert g.registry.parse(part) is not None, part
-
-
-def test_deep_and_fast_enough_a_turn_out_of_the_pattern_and_not_again_at_once(monkeypatch):
-    for seed in range(1, 5):
-        g = _game(monkeypatch, seed=seed)
-        off = g.station(OfficerStation)
-        nav = off._nav()
-        monkeypatch.setattr(nav, "course_safe", lambda c: True)
-        monkeypatch.setattr(nav, "chart_ahead", lambda c: None)
-        monkeypatch.setattr(off._sonar(), "pinger_bearing", lambda: 60.0)
-        monkeypatch.setattr(off._sonar(), "evasive_target", lambda: None)
-        monkeypatch.setattr(g.station(EngineeringStation), "sprint", lambda **k: None)
-        _bombed(g)
-        order, data = off._shake_plan("charges")
-        assert order == f"kurs {data['course']:03d}" and abs(angle_diff(data["course"], 90.0)) >= JINK_DEG
-        assert abs(angle_diff(data["course"], 240.0)) <= 5            # rakt bort från den som pingar
-        off._jinked_t = g.now
-        assert off._shake_plan("charges") is None
-        g.world.time += JINK_AGAIN_S
-        monkeypatch.setattr(nav, "course_safe", lambda c: False)      # land åt alla håll: ingen gir
-        assert off._shake_plan("charges") is None
 
 
 # --- helikoptern och rapporten (HE1) -----------------------------------------------------------------

@@ -22,8 +22,6 @@ PING_COOLDOWN_S = 300
 CHARGES_COOLDOWN_S = 60     # plask: nytt djup, som sonars råd förut
 RUN_COOLDOWN_S = 600
 SLOW_KN = 6                 # bombade i den farten eller lägre (språnget börjar över den): bort från platsen (`_bombed_slow`) …
-JINK_DEG = 60               # laddningarna faller och djup och fart är redan rätt: en gir minst så stor (`_jink_course`) …
-JINK_AGAIN_S = 240          # … och ingen ny på så länge
 AWAY_DEG = 60               # så nära rakt bort från den som pingar räcker: ingen ny kurs (`_away_course`)
 SLOW_COOLDOWN_S = 300       # … igen först så här långt efter
 TORPEDO_SILENT_S = 60       # torpeden ohörd så länge, medan larmet gäller (döda sektorn): laddningar får ett råd om djupet
@@ -38,7 +36,6 @@ class EvasionMixin:
     _shake_ran: bool = True             # sade det senaste rådet något om farten?
     _shake_decoy: bool = False          # tog det senaste rådet med skenmålet?
     _shaken_t: int = -10**9             # senaste rådet undan (`attack_hold._may_hold`)
-    _jinked_t: int = -10**9             # senaste giren undan laddningarna
 
     def _evasion_watch(self) -> None:
         k, now = self.game.knowledge, self.now
@@ -86,8 +83,6 @@ class EvasionMixin:
             self._shake_depth = (now, data["depth"])
             self._shake_ran = "speed" in data
             self._shake_decoy = decoy
-            if charges and "course" in data:
-                self._jinked_t = now
             if decoy:
                 self._torpedo_room().take_decoy()
 
@@ -152,7 +147,7 @@ class EvasionMixin:
             run, held = None, True  # kaptenen har saktat för att de hörde farten: djupet, inte fortare igen
         elif not torpedo and run is None and hunted and self._bombed_slow():
             run = eng.slip_away(depth if depth is not None else self.own.state.ordered_depth)
-        course = self._away_course() if held and depth is None else self._jink_course() if cause == "charges" and depth is None and run is None else None
+        course = self._away_course() if held and depth is None else None
         if depth is None and run is None and course is None:
             return None
         parts = ([f"djup {depth:.0f}"] if depth is not None else []) + ([f"kurs {course:03d}"] if course is not None else [])
@@ -191,22 +186,6 @@ class EvasionMixin:
             return None
         for off in (0, 30, -30, 60, -60):
             c = round((away + off) / 10) * 10 % 360
-            ahead = nav.chart_ahead(c)
-            if nav.course_safe(c) and (ahead is None or nav._over(ahead[0]) >= st.ordered_depth):
-                return c
-        return None
-
-    def _jink_course(self) -> int | None:
-        """Laddningarna faller där vi går, och vi är redan så djupt och går så fort som det går (grunt vatten): en gir ur mönstret, helst bort
-        från den som pingar. Förut teg besättningen då, och båten höll samma kurs mönster efter mönster."""
-        nav, st, sys = self._nav(), self.own.state, self.own.sys
-        if not self.in_world or st.ordered_course is None or nav.vak is not None or sys.on_bottom or sys.settle or self.now - self._jinked_t < JINK_AGAIN_S:
-            return None
-        bearing = self._sonar().pinger_bearing()
-        away = st.ordered_course if bearing is None else bearing + 180
-        turns = sorted((d for d in range(-150, 151, 10) if abs(d) >= JINK_DEG), key=lambda d: (abs(angle_diff(st.ordered_course + d, away)), abs(d), d))
-        for d in turns:
-            c = round((st.ordered_course + d) / 10) * 10 % 360
             ahead = nav.chart_ahead(c)
             if nav.course_safe(c) and (ahead is None or nav._over(ahead[0]) >= st.ordered_depth):
                 return c
@@ -257,8 +236,7 @@ def _shake(d: dict) -> str:
         ([f"kurs {fmt_course(d['course'])}"] if d.get("course") is not None else []) + (["turbin", f"fart {d['speed']}"] if d.get("speed") else [])
     what = " och ".join(x for x in (", ".join(parts[:-1]), parts[-1]) if x)
     if d.get("cause") == "charges":
-        aim = "så att de är inställda på fel djup" if d.get("depth") is not None or d.get("course") is None else "bort från platsen de siktar på"
-        return f"Kapten, vakthavande. Laddningar i vattnet! Föreslår {what}, {aim}."
+        return f"Kapten, vakthavande. Laddningar i vattnet! Föreslår {what}, så att de är inställda på fel djup."
     if d.get("fired"):
         return f"Kapten, vakthavande. Torpederna är ute, och de hör varifrån skotten kom. Föreslår {what}, bort härifrån."
     has = "De har oss på aktiv sonar" if d.get("pinged", True) else "De har oss"

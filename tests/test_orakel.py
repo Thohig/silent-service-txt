@@ -543,6 +543,22 @@ def test_bombs_need_no_advice_when_the_boat_can_go_neither_deeper_nor_faster(mon
         assert len([a for a in o.larm if a[0] == "fara_utan_råd"]) == alarms
 
 
+@pytest.mark.parametrize("depth, limit, kn, alarms", [(70.0, 70.0, 7.0, 0), (150.0, 150.0, 11.0, 0), (70.0, 200.0, 7.0, 1), (70.0, 70.0, 6.0, 1), (70.0, 70.0, 14.0, 1)])
+def test_bombs_need_no_advice_when_the_boat_already_goes_as_fast_as_it_can_without_cavitating(monkeypatch, depth, limit, kn, alarms):
+    """Inspelningen i Clyde och linjen frö 16: så djupt det går och i högsta tysta farten, på ett råd som är äldre än tio minuter."""
+    from sim.stations.navigation import NavigationStation
+    g, o = _sea()
+    st = g.boat.state
+    st.depth = st.ordered_depth = depth
+    st.ordered_speed = kn
+    monkeypatch.setattr(g.station(NavigationStation), "depth_limit", lambda: limit)
+    monkeypatch.setattr(g.boat, "max_speed", lambda: 28.0)
+    o.danger["sjunkbomb"], o.answered_t = g.now, -10**9
+    g.world.time += 61
+    o._dangers()
+    assert len([a for a in o.larm if a[0] == "fara_utan_råd"]) == alarms
+
+
 def test_a_destroyer_counts_from_when_the_crew_can_know_that_it_is_close(monkeypatch):
     """Svaga pingar och ingen lösning: besättningen vet inte att jagaren är inne på tre sjömil (jagad frö 9). Det räknas när den vet."""
     from types import SimpleNamespace
