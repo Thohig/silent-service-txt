@@ -14,7 +14,13 @@ ska ge felkod 0: vid 1 rättas det, eller kaptenen frågas. `BOATS` förblir 8 p
 `docs/uppdrag/utl15.md`: råden fram till skottet (AN1), sonarens pingtakt (AN2), marginalen under skiktet (AN3), felen bland nattens larm (LA1), kopian före
 varje byte installerad på servern (ST4, kräver kaptenens ja), rapporten som väntar på helikoptern (HE1) och dokumentationen (DO1).
 
-Föreslaget men inte beslutat: en provserver bredvid den riktiga och referensbilder bara från Actions.
+## Efter utläggning 15
+
+**RB1, referensbilder bara från GitHub** (kaptenen: ja, 2026-12-26). `web/client/bilder/referens/darwin/` tas bort, och bildproven jämförs bara mot `linux/`, i Actions.
+`npm run bilder` på en Mac säger det i stället för att falla eller göra nya bilder. Nya bilder hämtas ur körningens artefakt `bilder`, ses igenom och läggs in.
+Rätta `web/README.md`, `docs/ARBETSSATT.md` och de tester som räknar bilderna. Raden om `npm run bilder` i CLAUDE.md ändras bara på kaptenens ja.
+
+Föreslaget men inte beslutat: en provserver bredvid den riktiga (vänta).
 
 ## När kön är klar
 
