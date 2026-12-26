@@ -83,7 +83,8 @@ class AttackHoldMixin:
 
     def _armed(self) -> bool:
         from .torpedo_room.drill import DRILL
-        return any(t.load and not t.loading and t.load not in ("T-5", DRILL) for t in self._torpedo_room().tubes)
+        broken = self.own.sys.health["tubes"] < 0.5         # torpedrummet vägrar tub 1–4 då (`_refusal`)
+        return any(t.load and not t.loading and t.load not in ("T-5", DRILL) and not (broken and t.n <= 4) for t in self._torpedo_room().tubes)
 
     def shot_near(self) -> Shot | None:
         """Skottet är nära: ett stort fartyg som plottet har inom räckhåll, eller som vi hör där staben säger att konvojen är."""
@@ -106,6 +107,8 @@ class AttackHoldMixin:
                 dx, dy = s.x + s.state[2] * h - ex, s.y + s.state[3] * h - ey
                 out.append(Shot(t.designation, math.hypot(dx, dy), dx, dy, (s.course, s.speed), s.quality))
         wp = k.waypoints.get(k.task_place) if "anfall" in k.order_tasks else None
+        if min(self._echoes(big=True), default=0.0) > SHOT_NEAR_NM:
+            wp = None                   # vår egen ping sade att de är längre bort än staben tror
         if wp is not None and wp.motion is not None and wp.sigma(now) <= PLACE_SIGMA_NM:
             x, y = wp.at(now)
             d, sigma, b = distance(ex, ey, x, y), wp.sigma(now), math.degrees(math.atan2(x - ex, y - ey))
@@ -186,7 +189,8 @@ class AttackHoldMixin:
     # --- råden ---------------------------------------------------------------------------------------
     def _attack_hold_watch(self) -> bool:
         """Sant när anfallet går före: jaktens råd väntar."""
-        launched = max((r.launch_t for r in self._torpedo_room().in_water), default=-10**9)
+        from .torpedo_room.drill import DRILL
+        launched = max((r.launch_t for r in self._torpedo_room().in_water if r.type != DRILL), default=-10**9)     # övningstorpeden röjer oss för ingen fiende
         if launched > self._fired_t:
             self._fired_t = launched
             self._drop_hold()
@@ -225,11 +229,16 @@ class AttackHoldMixin:
         self.game.queue.drop(lambda r: r.type in HOLDS)
 
     def intercept(self, order: Order) -> bool:
-        """Nej till att hålla anfallet: undan, så länge den här jakten pågår. Ordern går vidare som vanligt."""
+        """Nej till att hålla anfallet: undan, så länge den här jakten pågår. Också när vakthavande bara sagt att vi ligger kvar, och inget annat råd
+        väntar på svar. Nej till vår egen ping: ingen fler fråga om den i jakten. Ordern går vidare som vanligt."""
         k, a = self.game.knowledge, self.game.suggestion_advice
-        if isinstance(order, DeclineSuggestion) and a is not None and a["mark"] == "off.suggest.attack_hold" and self.game.active_question() is None \
-                and self.game.active_suggestion() is not None and k.hunted(self.now):
-            self._hold_no = self._hunt_began()
+        if isinstance(order, DeclineSuggestion) and self.game.active_question() is None and k.hunted(self.now):
+            mark = a["mark"] if a is not None and self.game.active_suggestion() is not None else None
+            told = self.game.active_suggestion() is None and self._hold_said == self._hunt_began() and self.now - self._held_t <= 1
+            if mark == "off.suggest.attack_hold" or told:
+                self._hold_no = self._hunt_began()
+            elif mark == "off.suggest.attack_ping":
+                self._hold_pings = PINGS
         return super().intercept(order)
 
     def _below_the_shot(self, order: str) -> bool:
@@ -277,13 +286,18 @@ class AttackHoldMixin:
 
     def _ping_helps(self, s: Shot) -> bool:
         """De har oss redan på sin sonar: en egen ping röjer inget nytt, och den ger avståndet som skottet väntar på."""
-        k = self.game.knowledge
-        echoes = [o.range_nm for t in k.tracks.values() if t.threat and not hunter_class(t.classification) for o in t.observations[-20:]
-                  if o.range_nm is not None and self.now - o.t <= SOLUTION_S]
+        k, echoes = self.game.knowledge, self._echoes()
         if echoes and min(echoes) > PING_NM:
             return False                # ekona vi redan fått säger att de är längre bort än så
         return (s.quality is None or s.quality < Quality.GOD) and s.range_nm - s.sigma <= PING_NM and self.now - k.pinged_t <= 120 \
             and self.own.sys.health["sonar"] >= 0.3
+
+    def _echoes(self, big: bool = False) -> list[float]:
+        """Avstånden vår egen ping nyss gav till dem som inte är eskorter; ett stort fartyg räknas också när sonar tappat det sedan dess."""
+        from .officer import is_big_ship
+        tracks = [t for t in self.game.knowledge.tracks.values() if not hunter_class(t.classification) and
+                  (is_big_ship(t) and not t.sunk and not t.friendly or not big and t.threat)]
+        return [o.range_nm for t in tracks for o in t.observations[-20:] if o.range_nm is not None and self.now - o.t <= SOLUTION_S]
 
     def fired_lately(self) -> bool:
         """Sköt vi nyss, och har ingen sagt att vi ska vika undan för det?"""

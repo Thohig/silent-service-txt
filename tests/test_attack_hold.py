@@ -17,7 +17,7 @@ from sim.stations.attack_hold import HOLD_MAX_S, PINGS, Shot
 from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
 from sim.stations.starpom import FirstOfficer
-from sim.stations.torpedo_room import MAX_LAUNCH_DEPTH, MAX_LAUNCH_SPEED
+from sim.stations.torpedo_room import MAX_LAUNCH_DEPTH, MAX_LAUNCH_SPEED, TorpedoRoom
 from sim.tma import Solution
 
 TRANSPORT, DESTROYER = "stort fartyg, trolig trupptransport", "jagare, ångturbiner"
@@ -354,3 +354,73 @@ def test_the_words_name_the_turbine_the_order_starts(monkeypatch):
     from sim.en.fras_befal import _attack_hold
     d = {"designation": "S-1", "range": 4.0, "within": 4, "sol": int(Quality.GOD), "hunted": True, "speed": 8, "course": 63, "turbine": True}
     assert "turbin" in phrases.PHRASES["off.suggest.attack_hold"](d) and "turbine" in _attack_hold(d)
+
+
+def test_a_practice_torpedo_is_no_reason_to_run(monkeypatch):
+    """Övningsduellen: "Torpederna är ute, djup 220" en minut efter övningsskottet, när radion ville upp och rapportera (slutgranskningen)."""
+    from types import SimpleNamespace
+
+    from sim.stations.torpedo_room.drill import DRILL
+    for kind, away in ((DRILL, False), ("53-61", True)):
+        g = _game(monkeypatch)
+        off = g.station(OfficerStation)
+        monkeypatch.setattr(off, "_torpedo_room", lambda: SimpleNamespace(in_water=[SimpleNamespace(launch_t=g.now, type=kind)], tubes=[]))
+        off._attack_hold_watch()
+        g.world.time += 90
+        assert off.fired_lately() is away
+
+
+def test_a_no_when_we_only_said_that_we_stay_means_evade_too(monkeypatch):
+    g = _game(monkeypatch)
+    _again(g)
+    off = g.station(OfficerStation)
+    assert [t for t, _ in _watch(g)] == ["off.attack.hold"]
+    g.suggestion = g.suggestion_advice = None
+    g.command("nej")
+    assert off.attack_first() is None
+    g = _game(monkeypatch)                          # ett nej till ett annat råd rör inte anfallet
+    _again(g)
+    off = g.station(OfficerStation)
+    _watch(g)
+    g.suggestion, g.suggestion_advice = ("trimma", "", g.now), {"mark": "trim.suggest", "level": 5}
+    g.command("nej")
+    assert off.attack_first() is not None
+
+
+def test_a_no_to_the_ping_is_remembered_for_the_hunt(monkeypatch):
+    g = _game(monkeypatch)
+    off = g.station(OfficerStation)
+    _again(g)
+    _watch(g)
+    g.suggestion, g.suggestion_advice = ("aktiv sonar", "", g.now), {"mark": "off.suggest.attack_ping", "level": 2}
+    g.command("nej")
+    assert off._hold_pings == PINGS and off.attack_first() is not None
+
+
+def test_the_echo_of_a_ship_sonar_lost_counts_against_the_staffs_place(monkeypatch):
+    """Ekot gav 7,7 sjömil, och vakthavande höll ändå kvar båten på stabens "inom 6" och bad om två pingar till (Karibien frö 1131)."""
+    from types import SimpleNamespace
+    g = _game(monkeypatch)
+    k, off = g.knowledge, g.station(OfficerStation)
+    x, y = g.own_position_estimate()
+    k.waypoints["konvoj 1"] = Waypoint("konvoj 1", x, y + 1.0, 4.0, g.now, motion=(180.0, 10.0))
+    k.task_place = "konvoj 1"
+    _hunted(g)
+    assert off.shot_near() is not None
+    tr = _track(g, "S-1", TRANSPORT, 0.0, 7.7)
+    tr.held, tr.solution = False, None
+    for miles, near in ((7.7, False), (3.0, True)):
+        tr.observations = [SimpleNamespace(range_nm=miles, t=g.now, bearing=0.0, kind="ping")]
+        assert (off.shot_near() is not None) is near
+
+
+def test_damaged_tubes_with_nothing_aft_hold_nothing(monkeypatch):
+    g = _game(monkeypatch)
+    off, room = g.station(OfficerStation), g.station(TorpedoRoom)
+    _track(g, "S-1", TRANSPORT, -2.0, 3.0)
+    g.boat.sys.health["tubes"] = 0.2
+    assert off.shot_near() is not None              # tub 5–8 går att använda
+    for t in room.tubes:
+        if t.n > 4:
+            t.load = None
+    assert off.shot_near() is None

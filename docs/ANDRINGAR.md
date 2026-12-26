@@ -167,7 +167,7 @@ Provet med två riktiga klienter, 136 spel med botar och en granskning av koden 
 
 **I spel.** Har du order att anfalla, eller har du i krig själv valt målet, och är skottet nära, säger vakthavande "skjut först, vik undan sedan" i stället för att ta båten till 220 meter när
 eskorten börjar pinga. Han säger vad som fattas för skottet: djupet, farten, kursen eller en ping för avståndet. Båten går ändå före: laddningar, en torped, öppnade luckor eller en jagare inom
-0,8 sjömil ger undanmanövern direkt, och säger du nej till att hålla ut viker han undan resten av jakten. Bara ett stort fartyg räknas som mål. När torpederna är ute kommer rådet undan.
+0,8 sjömil ger undanmanövern direkt, och säger du nej medan han håller ut viker han undan resten av jakten. Bara ett stort fartyg räknas som mål. När torpederna är ute kommer rådet undan.
 
 Bombas båten på botten på grunt vatten föreslår maskin nu att lätta också där, och navigatören föreslår varken botten eller vraket så länge laddningar fallit de senaste fem minuterna.
 
