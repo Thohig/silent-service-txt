@@ -714,12 +714,45 @@ def test_an_attack_heard_hours_late_is_tried_again():
     w.time += 2 * 3600
     a.known = (b.state.x, b.state.y, 0.0, w.time - 2 * 3600)
     n, queue = a.n, list(a.queue)
-    assert not any("KONVOJ" in m.text for m in th.pending(w, b))
+    m, = th.pending(w, b)                                   # något väntar, men inte vad
+    assert m.text == f"FRÅN HUVUDSTABEN. UPPGIFT {n}." and not en.saknas(m.text)
     assert a.task is t and a.queue == queue                  # det stympade och det missade ändrar inget
     assert (out := th.deliver(w, b))
     assert a.task is not t and t.n not in a.given and a.n in (n - 1, n)
     assert a.task is None or a.told_t == w.time
     assert all(not en.saknas(m.text) for m in out)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("seed, depth, said", [(2, 45.0, "radio.garbled"), (1, 150.0, "radio.missed")])
+def test_an_old_order_is_garbled_and_missed_like_any_other(seed, depth, said):
+    """Den gamla ordern är det enda i kön: på dålig långvåg kom det nya uppdraget helt, och ett missat tillfälle sades inte."""
+    sea, games, th = _sea(seed=seed, phase=WAR)
+    w, g = sea.world, games[0]
+    _run(games, sea, 1300)
+    a, s, r = th.assignment(g.boat), g.boat.state, g.station(RadioStation)
+    _judged(th, a)
+    a.told_t, a.n = None, 1
+    t = th._attack_task(w, g.boat, a)
+    th._give(a, t)
+    t.t_spawn -= 3600
+    a.known, a.next_at = (s.x, s.y, 0.3, w.time - 3 * 3600), 10**9
+    got = []
+    g.bus.subscribe(ReportDelivered, lambda e: got.append(e.report.type))
+    end = next(x for x in r.windows if x > w.time + 60) + r.window_len + 30
+    while w.time < end and said not in got:
+        s.depth = s.ordered_depth = depth
+        s.speed = s.ordered_speed = 4.0
+        _run(games, sea, 1)
+    assert said in got and a.told_t is None
+
+
+def test_nothing_waits_for_the_boat_that_is_called_home():
+    w, b, th, a, t = _attack_in_queue()
+    w.time += 2 * 3600
+    a.known = (b.state.x, b.state.y, 0.0, w.time - 2 * 3600)
+    a.recall_queued = True
+    assert th.pending(w, b) == [] and th.deliver(w, b) == []
 
 
 def test_an_attack_the_boat_has_drawn_away_from_is_tried_again():

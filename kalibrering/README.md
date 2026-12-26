@@ -638,6 +638,12 @@ De tre strukna låg 14,6, 24,0 och 26,6 nm från båten när ordern hördes: sta
 det vill säga en rapport yngre än drygt en timme (`STAFF_DRIFT_KN`), så i praktiken kommer anfallen från uppläggen. Tre fall är få: provet i `tests/test_uppdrag.py` bär regeln,
 inte mätningen. Boten löste inget anfall, så svårigheten och förlusterna är fortfarande omätta.
 
+*Oberoende frön* (granskningen, 31–40, samma bot och hav, 20 spel var, före ⇒ efter): strukna inom 10 min 0 av 14 ⇒ 0 av 12. Siffran 3 ⇒ 0 går alltså inte igen, och effekten på strukna
+order är liten och osäker. De långa avstånden försvann: hörda på över 20 nm sant avstånd 3 av 14 (25,1, 27,1 och 29,0) ⇒ 0 av 12, ur kalendern 8 ⇒ 1. Andelen anfall 14 av 58 (24 %) ⇒
+12 av 60 (20 %; Karibien 29 ⇒ 22, Norska havet 20 ⇒ 18), förlorade båtar 2 ⇒ 2, jagad 51 ⇒ 50 %. Ett anfall löstes före (Norska havet frö 36, kalenderns, hört på 8,5 nm) och inget efter: ett
+fall säger inget. Efter granskningens rättelser (gemensamma uppdrag, andras rapporter, radion) gav samma frön samma utfall.
+*Andras rapporter* (`rapportens_vag.py karibien krig 1,2,3,4`): en medbåt skickades i 4 av 4 spel både före och efter att hennes läge krävs känt.
+
 Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`, ja-boten, frön 1–8, lokalt):
 
 | uppdrag | läge | klart | tid i median när det gick |

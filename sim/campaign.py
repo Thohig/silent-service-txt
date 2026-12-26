@@ -1037,6 +1037,10 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         x, y, sig, t = a.known if a.known is not None else (boat.state.x, boat.state.y, 0.0, 0)
         return x, y, sig + STAFF_DRIFT_KN * max(0, world.time - t) / 3600.0
 
+    def _astray(self, world: World, boat, a: Assignment) -> bool:
+        """Vet staben inte var båten är på `OWN_KNOWN_NM` när? Då får den inget anfall på ett mål som den ska gå till (UT6)."""
+        return self._staff_picture(world, boat, a)[2] > OWN_KNOWN_NM
+
     def _origin(self, world: World, boat, a: Assignment) -> tuple[float, float, str]:
         """Varifrån telegrammet räknar läget: stabens bild av båten, "OM ER" om den är säker nog, annars med
         tiden för det läge staben har."""
@@ -1113,8 +1117,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
     def _choose(self, world: World, boat, a: Assignment, kinds: tuple[str, ...] = ASSIGNABLE) -> Task | None:
         """Det båten hinner först fram till ur stabens bild av vårt läge, och inte redan haft (3.8). Med en epok aldrig det en
         annan båt har (9.2), och inget anfall när staben inte vet var båten är: konvojen kan redan vara förbi den (UT6)."""
-        x, y, sig = self._staff_picture(world, boat, a)
-        if world.epoch is not None and sig > OWN_KNOWN_NM:
+        x, y, _ = self._staff_picture(world, boat, a)
+        if world.epoch is not None and self._astray(world, boat, a):
             kinds = tuple(k for k in kinds if k != "anfall")
         start = self._window_after(world.time)
         best, best_tau = None, math.inf
@@ -1420,11 +1424,15 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         if t.kind not in ASSIGNABLE or t.setup and now - t.t_spawn <= FRESH_S:
             return False
         x, y, sig = self._staff_picture(world, boat, a)
-        if t.origin is not None:            # ur en rapport (`svaret.py`): målet där rapporten säger att det är nu
-            return now - t.t_spawn > FRESH_S and not self._sent_reach(world, t, x, y)
         if t.kind == "anfall" and sig > OWN_KNOWN_NM + STAFF_DRIFT_KN * FRESH_S / 3600.0:     # valet gjordes strax före tillfället
             return True
+        if t.origin is not None:            # ur en rapport (`svaret.py`): målet där rapporten säger att det är nu
+            return now - t.t_spawn > FRESH_S and not self._sent_reach(world, t, x, y)
         return all(self._reach(world, t, (x, y), start) is None for start in {now, self._window_after(now)})
+
+    def _leaves(self, a: Assignment) -> bool:
+        """Är båten på väg hem eller till ett annat hav? Då får den inget nytt i stället för en gammal order."""
+        return self.world_ending or a.recall_queued or a.recalled or a.transfer is not None or a.bound is not None
 
     def _order_due(self, world: World, boat, a: Assignment) -> None:
         """Telegrammet når båten nu: en order som blivit gammal byts mot en ny, och finns ingen mot att fortsätta patrullera."""
@@ -1432,7 +1440,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             return
         self._withdraw(a)
         a.unheard = False                   # nu hör den staben
-        ending = self.world_ending or a.recall_queued or a.recalled or a.transfer is not None or a.bound is not None
+        ending = self._leaves(a)
         t = None if ending else self._pick(world, boat, a, attack=a.n > 0)
         if t is not None:
             self._give(a, t)
@@ -1520,8 +1528,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                     # tillfället missades: hinner båten inte längre fram dras uppgiften tillbaka (och blir en
                     # underrättelse nedan), annars sänds den igen med nytt läge
                     # (ett anfall också när staben inte längre vet var båten är: konvojen kan vara förbi, UT6)
-                    x, y, sig = self._staff_picture(world, boat, a)
-                    lost = world.epoch is not None and a.task.kind == "anfall" and sig > OWN_KNOWN_NM
+                    x, y, _ = self._staff_picture(world, boat, a)
+                    lost = world.epoch is not None and a.task.kind == "anfall" and self._astray(world, boat, a)
                     if self._missed(world, a) and (lost or self._reach(world, a.task, (x, y), self._window_after(now)) is None) \
                             or self._too_late(world, a.task, (x, y), self._window_after(now)):
                         self._withdraw(a)
@@ -1852,9 +1860,15 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
     def pending(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
         self._ice_due(world, boat, a)
-        old = a.task if self._stale(world, boat, a) else None       # sänds inte: `deliver` byter den när båten hör staben
-        out = [m for item in a.queue if item is not old and (m := self._text(world, boat, a, item)) is not None]
+        # en gammal order byts först när båten hör staben (`deliver`), men något sänds: det kan stympas och missas som annars
+        old = a.task if self._stale(world, boat, a) else None
+        out = [m for item in a.queue
+               if (m := self._text(world, boat, a, item) if old is None or item is not old else self._renewed(a)) is not None]
         return out + [m for m in (self._deeds_message(world, boat, a), self._comrades_message(world, boat, a)) if m is not None]
+
+    def _renewed(self, a: Assignment) -> RadioMessage | None:
+        """Början av telegrammet i stället för en gammal order: numret är detsamma, men vad det blir är inte bestämt."""
+        return None if self._leaves(a) else RadioMessage(f"FRÅN HUVUDSTABEN. UPPGIFT {a.n}.")
 
     def deliver(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)

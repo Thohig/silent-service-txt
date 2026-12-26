@@ -306,7 +306,7 @@ class AnswerMixin:
         return None
 
     def _free_boat(self, world: World, boat: OwnShip, s: Sighting, kind: str) -> tuple[OwnShip, tuple[int, float, float]] | None:
-        """En spelares båt före en medbåt, sedan den som är framme först."""
+        """En spelares båt före en medbåt, sedan den som är framme först. Aldrig ett anfall åt den som staben inte vet var den är (UT6)."""
         found = []
         for o in world.boats:
             if o is boat or (oa := self.assignments.get(o.id)) is None:
@@ -315,7 +315,7 @@ class AnswerMixin:
             if not self._may_coop(world, o, oa, staff) or oa.task is not None and oa.task.origin is not None \
                     or not staff and (oa.n == 0 or oa.first or oa.asked_task is not None):
                 continue
-            if kind == "anfall" and self._spent(o) or (not self._staff_can(s) if staff else self._own_find(world, o, s)):
+            if kind == "anfall" and (self._spent(o) or self._astray(world, o, oa)) or (not self._staff_can(s) if staff else self._own_find(world, o, s)):
                 continue
             x, y, _ = self._staff_picture(world, o, oa)
             if (at := self._meet(world, s, kind, x, y, STAFF_NEAR_NM if staff else None)) is not None:
@@ -332,7 +332,7 @@ class AnswerMixin:
         """Har båten själv nyss rapporterat ett annat mål som staben kan ge den? Då skickas den inte till någon annans."""
         x, y, _ = self._staff_picture(world, o, self.assignment(o))
         return any((kind := self._sent_kind(f)) is not None and f.what != SUB and f.quality >= Quality.GOD and not same(s, f)
-                   and self._meet(world, f, kind, x, y) is not None and not self._known(world, f)
+                   and self._meet_own(world, f, kind, x, y) is not None and not self._known(world, f)
                    for r, truth in zip(world.mission.get("reports", []), world.mission.get("report_truth", []))
                    if truth.get("boat") == o.id and world.time - truth["t"] <= READ_MAX_S for f in self._sightings(world, o.id, r))
 

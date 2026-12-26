@@ -221,6 +221,57 @@ def test_no_attack_on_what_has_already_gone_away_from_us(ahead, speed, attack):
     assert (foljder.taken(w, g.boat.id, r.number) == "egen") == attack
 
 
+def _in_war(seed=1):
+    """Den som rapporterar 13 sjömil väster om en ledig kapten, båda kända för staben, mitt i havet."""
+    sea, games, th = _pair_sea(phase=WAR, seed=seed)
+    w, (g, o), m = sea.world, games[:2], sea.world.size_nm / 2
+    w.time += STEP_S
+    for x, dx in ((g, -9.0), (o, 4.0)):
+        x.boat.state.x, x.boat.state.y = m + dx, m
+        th.assignment(x.boat).known = (m + dx, m, 0.3, w.time)
+    return th, w, g, o, m
+
+
+@pytest.mark.parametrize("staff", [False, True])
+@pytest.mark.parametrize("hours, sent", [(0, True), (1, True), (3, False), (6, False)])
+def test_no_attack_on_a_report_for_the_boat_the_staff_has_lost(hours, sent, staff):
+    """UT6: läget på den andra båten är timmar gammalt, och konvojen kan vara långt ifrån henne."""
+    th, w, g, o, m = _in_war()
+    if staff:
+        medbatar.mark(w, o.boat.id)
+    th.assignment(o.boat).known = (m + 4.0, m, 0.3, w.time - hours * 3600)
+    _report(th, w, g, [_contact(w, (m + 8.0, m + 2.0), course=270.0)])      # på väg mot henne: en medbåt hinner också
+    t = th.assignment(o.boat).task
+    assert (t is not None and t.kind == "anfall") == sent
+
+
+def test_an_attack_on_a_report_heard_hours_late_is_tried_again():
+    """Målet är nästan stilla, så båten når det från läget staben har, men läget är för gammalt. Den som rapporterade får veta det."""
+    th, w, g, o, m = _in_war()
+    _report(th, w, g, [_contact(w, (m + 6.0, m + 6.0), speed=0.5)])
+    b = th.assignment(o.boat)
+    t = b.task
+    assert t.kind == "anfall"
+    w.time += 2 * 3600
+    assert th._sent_reach(w, t, *b.known[:2])
+    th.deliver(w, o.boat)
+    assert b.task is not t and t.result == "inställd"
+    th._reads_reports(w)
+    assert any("SÖKER INTE LÄNGRE" in getattr(i, "text", "") for i in th.assignment(g.boat).queue)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_a_find_the_staff_does_not_give_the_boat_does_not_hold_it_back(seed):
+    """Hennes eget mål gick ifrån henne, och staben ger henne det inte: då är hon ledig för den andras (UT6)."""
+    th, w, g, o, m = _in_war(seed)
+    _report(th, w, o, [_contact(w, (m + 7.5, m), speed=17.0, name="S-9")])
+    assert th.assignment(o.boat).task is None
+    w.time += STEP_S
+    _report(th, w, g, [_contact(w, (m, m + 7.0), speed=2.0)])
+    t = th.assignment(o.boat).task
+    assert t is not None and t.kind == "anfall" and t.origin[0] == g.boat.id
+
+
 def test_alone_and_busy_nothing_is_promised():
     sea, games, th = _pair_sea()
     w, (g, o) = sea.world, games[:2]
