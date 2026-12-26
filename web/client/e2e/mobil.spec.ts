@@ -3,7 +3,7 @@
 import { haven } from "./menyn";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { JAKT_PORT, SERVER_PORT } from "../playwright.config";
-import { LAGET } from "./fejkvarld";
+import { FEJK, fejkvarld, LAGET } from "./fejkvarld";
 import { DOD_SERVER, felPaSidan, stilla } from "./hjalp";
 import { Ledning } from "./ledning";
 
@@ -591,4 +591,33 @@ test("förbindelsen bryts mitt i en jakt: starpom tar över, och kaptenen kommer
   } finally {
     ledning.stang();
   }
+});
+
+/** BK3: rundturens ruta tog plats i samma ögonblick som rader kom i loggen, som sedan stod stilla: kaptenen såg varken ordern eller frågan efteråt. */
+test("loggen följer med när en ruta och rader kommer på en gång, och står still när kaptenen läser bakåt", async ({ page }) => {
+  const v = await fejkvarld(page, () => {}, false);
+  await page.goto(`/?server=${encodeURIComponent(FEJK)}&omrade=norska`);
+  const remsan = page.locator(".mobilspel .remsa");
+  const kvar = () => remsan.evaluate((e) => Math.round(e.scrollHeight - e.scrollTop - e.clientHeight));
+  await expect(page.locator(".flikar")).toBeVisible();
+  v.rapporter(30);
+  await expect.poll(kvar).toBeLessThan(3);
+  const hojd = await remsan.evaluate((e) => e.clientHeight);
+  for (const borta of [true, false, true]) {
+    const platser: [string, string][] = [["K-8", "kapten"], ...(borta ? ["B-59", "B-4", "B-36", "B-130", "B-75"].map((b): [string, string] => [b, "borta"]) : [])];
+    v.rapporter(3, platser);
+    await expect(page.locator(".ruta.vantar")).toHaveCount(borta ? 1 : 0);
+    await page.waitForTimeout(300);
+    expect(await kvar()).toBeLessThan(3);
+    v.rapporter(1, platser);
+    await page.waitForTimeout(300);
+    expect(await kvar()).toBeLessThan(3);
+  }
+  if (page.viewportSize()!.width < page.viewportSize()!.height) expect(await remsan.evaluate((e) => e.clientHeight)).toBeLessThan(hojd - 40);
+  const rader = await remsan.locator(".rad").count();
+  await remsan.evaluate((e) => { e.scrollTop = 100; });
+  await page.waitForTimeout(300);
+  v.rapporter(3);
+  await expect(remsan.locator(".rad")).toHaveCount(rader + 3);
+  expect(await remsan.evaluate((e) => Math.round(e.scrollTop))).toBe(100);
 });

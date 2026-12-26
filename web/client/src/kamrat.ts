@@ -17,8 +17,8 @@ export interface Bjudning { kod: string; till: number; bat: string; omrade: stri
 /** Det kamraten får veta: båten som bjöd in, havet, om kaptenen är ombord nu, och var hans egen båt är (`lage`; `vag`: haven däremellan). `till`: koden är redan hans. */
 export interface Kamrat { bat: string; omrade: string; lage: "ny" | "samma" | "annat"; egen?: { bat: string; omrade: string }; vag?: string[];
   ombord?: boolean; till?: number }
-/** Koden är använd: är kamraten inne i havet, och är den som bjöd in ombord? */
-export interface Vantar { till: number; omrade: string; inne?: boolean; ombord?: boolean }
+/** Koden är använd: har kamraten sin båt i havet (`framme`), är han inne just nu, och är den som bjöd in ombord? */
+export interface Vantar { till: number; omrade: string; inne?: boolean; framme?: boolean; ombord?: boolean }
 export interface Svar { inbjudan?: Bjudning; vantar?: Vantar; par?: string; slut?: true; dragen?: boolean; kamrat?: Kamrat; error?: string; skal?: string }
 export type Fraga = { gor: "skapa"; anda?: true } | { gor: "lage" } | { gor: "dra" } | { gor: "visa"; kod: string } | { gor: "losa"; kod: string; flytta?: true };
 
@@ -187,7 +187,8 @@ export class BjudIn extends Knappsida {
     const forst = this.o.gaOmbord ? ["Staben ger er uppdrag ihop först när ni själv är ombord."] : [];
     if (s.vantar) {
       const hav = omradesNamn(s.vantar.omrade);
-      const var_ = !s.vantar.inne ? `Koden är använd, och er kamrat är på väg till ${hav}.`
+      const var_ = !s.vantar.inne && s.vantar.framme ? `Er kamrat har en båt i ${hav} men är inte ombord just nu.`
+        : !s.vantar.inne ? `Koden är använd, och er kamrat är på väg till ${hav}.`
         : this.o.gaOmbord ? `Er kamrat är i ${hav} och väntar på er.` : `Er kamrat är i ${hav}.`;
       this.visa("Bjud in en kamrat", [var_ + (forst.length ? "" : " Staben hör av sig till er båda när ni seglar ihop."), ...forst,
         `Inbjudan gäller till kl. ${klockan(s.vantar.till)}.`], [...ga, this.stang, ["Dra tillbaka inbjudan", () => this.dra()]]);
@@ -270,8 +271,8 @@ export class HarKod extends Knappsida {
     const text = k.lage === "ny" ? `${k.bat} är i ${hav}. Säger ni ja får ni en båt i närheten, och staben ger er uppdrag ihop.`
       : k.lage === "samma" ? `${k.bat} är i ${hav}, som er egen båt. Säger ni ja seglar ni ihop, och staben ger er uppdrag ihop.`
         : (k.egen ? `${k.bat} är i ${hav}. Er båt ${k.egen.bat} är i ${omradesNamn(k.egen.omrade)}. Säger ni ja får ni order från staben att gå till ${hav}, och ni behåller er båt.`
-          : `${k.bat} är i ${hav}. Staben ger er order att gå dit.`) + " Ordern kommer vid nästa sambandstid sedan ni gått ombord. "
-          + "Resan tar flera timmar i havet, och ni seglar ihop när ni är framme.";
+          : `${k.bat} är i ${hav}. Staben ger er order att gå dit.`) + " Ordern kommer strax efter att ni gått ombord. "
+          + "Resan tar flera timmar i havet, en timme eller mer vid skärmen också i högsta takten, och ni seglar ihop när ni är framme.";
     const vag = (k.vag ?? []).map((h) => omradesNamn(h));
     this.visa(`${k.bat} bjuder in er`, [text, ...(vag.length ? [vag.length > 1 ? `Vägen går genom ${vag[0]} och ${vag[1]}.` : `Vägen går genom ${vag[0]}.`] : []),
       ...(k.ombord === false && k.lage !== "annat" ? [`${k.bat} är inte ombord just nu: ni kan börja själv, och får uppdrag ihop när kaptenen är tillbaka.`] : []), el("p", "dim", DELAD_TID)], [[k.lage === "ny" ? "Ja, gå ombord" : "Ja, segla ihop", () => this.ja(k)],

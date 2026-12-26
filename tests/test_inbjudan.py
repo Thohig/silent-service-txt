@@ -227,16 +227,20 @@ def test_the_replay_puts_them_together_too(tmp_path):
     assert live.got and all(got[bid] == live.got[bid] for bid in live.got)
 
 
-def test_the_order_to_the_hosts_sea_comes_as_if_he_had_asked(tmp_path):
-    a, guest = _area(tmp_path, "norska"), new_key()
+@pytest.mark.parametrize("key, to", [("norska", "clyde"), ("nord3", "norska")])
+def test_the_order_to_the_hosts_sea_comes_at_once(tmp_path, key, to):
+    """Som om han begärt det själv, men på långvåg: vid sambandstiden kom den efter en kvart vid skärmen, under isen (BK3)."""
+    a, guest = _area(tmp_path, key), new_key()
     a.enter(1, guest)
     g = a.room.games[a.conns[1].n]
     th = g.scenario.theatre
-    assert a.ask_area(owner(guest), "clyde") and not a.ask_area(owner(new_key()), "clyde")
-    for _ in range(60):
+    assert a.ask_area(owner(guest), to, "B-98") and not a.ask_area(owner(new_key()), to)
+    for _ in range(120):
         g.sea.step()
     order = th.assignment(g.boat)
-    assert order.transfer == "clyde" and order.requested
+    assert order.transfer == to and order.requested
+    texts = [t.text for t in g.knowledge.telegrams]
+    assert g.knowledge.transfer == to and any("B-98 VÄNTAR PÅ ER" in t for t in texts) and any("ER BEGÄRAN BEVILJAS" in t for t in texts), texts
 
 
 def test_the_staff_tells_the_comrade_about_the_one_who_invited_him(tmp_path):
@@ -585,12 +589,17 @@ def test_the_comrade_hears_that_the_host_is_not_in_and_that_he_never_comes(real,
     name = _put_boat(root, "norska", host)
     code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
     assert _ask(addr, "losa", guest, kod=code)["kamrat"]["ombord"] is False
-    assert _ask(addr, "lage", host)["vantar"].items() >= {"inne": False, "ombord": False, "omrade": "norska"}.items()
+    assert _ask(addr, "lage", host)["vantar"].items() >= {"inne": False, "framme": False, "ombord": False, "omrade": "norska"}.items()
     with contextlib.ExitStack() as st:
         b = _ws(st, addr, "staben", guest)
         assert name.upper() in _answer(b)["hello"]["secret_order"]
         assert _until(lambda: _pump(b) or said, timeout=30) and said == [(LATE, {"ok": True})]
         assert _ask(addr, "lage", host)["vantar"]["inne"] is True and srv.invites.meetings
+        b.close()                                                       # han loggar ut: båten är kvar, och kaptenens sida säger inte "på väg" (BK3)
+        assert _until(lambda: _ask(addr, "lage", host)["vantar"]["inne"] is False, timeout=30)
+        assert _ask(addr, "lage", host)["vantar"]["framme"] is True
+        b = _ws(st, addr, "staben", guest)
+        _answer(b)
         srv.bans.add("spelare", owner(host), 3600, "")                  # han kommer aldrig
         assert _until(lambda: _pump(b) or not srv.invites.meetings, timeout=30) and said == [(LATE, {"ok": True}), (ENDED, {"ok": True})]
 
@@ -612,6 +621,63 @@ def test_one_bad_meeting_does_not_stop_the_others(real, monkeypatch):  # noqa: F
         srv.invites.meetings[g] = Meeting("h" + g, g, "karibien", "B-1", True, time.time() + MEET_S, None, world=srv.world.number)
     assert _until(lambda: seen.count("c") >= 3, timeout=20)
     assert seen.count("b") == 1
+
+
+def test_a_meeting_is_forgotten_six_hours_after_the_code_was_used():
+    """BK3: tiden räknades om när kamraten gick in, och blev upp till tio minuter längre än § 3 säger."""
+    clock = _Clock()
+    inv = Invitations(clock)
+    used = clock.t
+    m = inv.meetings["g"] = Meeting("h", "g", "clyde", "B-59", True, used + MEET_S, used + HOLD_S)
+    clock.t += HOLD_S - 1
+    inv.seated(m)
+    clock.t = used + MEET_S - 1
+    inv.tend()
+    assert inv.meetings
+    clock.t = used + MEET_S
+    inv.tend()
+    assert not inv.meetings
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("how", ["dragen", "för gammal"])
+def test_the_last_seat_is_kept_when_the_first_invitation_ends_while_the_second_is_redeemed(real, monkeypatch, how):  # noqa: F811
+    """BK3: kamraten har en plats genom den ena kaptenen och löser in den andras kod i samma hav. Tar den första slut medan havet svarar är platsen ännu hans."""
+    import asyncio
+    addr, srv, root = real
+    first, second, *others = [new_key() for _ in range(BOATS - 1)]
+    guest = new_key()
+    a = _area(root, "karibien")
+    for c, k in enumerate((first, second, *others)):
+        a.enter(c, k)
+    for c in range(BOATS - 1):
+        a.leave(c)
+    a.save()
+    with contextlib.ExitStack() as st:
+        _answer(_ws(st, addr, "karibien", first))                                               # havet är öppet
+        c1, c2 = (_ask(addr, "skapa", h)["inbjudan"]["kod"] for h in (first, second))
+        assert "kamrat" in _ask(addr, "losa", guest, kod=c1)
+        orig, inside, got = srv.areas.hold, threading.Event(), []
+
+        async def slow(*x):
+            ok = await orig(*x)
+            inside.set()
+            await asyncio.sleep(2)
+            return ok
+        monkeypatch.setattr(srv.areas, "hold", slow)
+        t = threading.Thread(target=lambda: got.append(_ask(addr, "losa", guest, kod=c2)))
+        t.start()
+        assert inside.wait(20)
+        if how == "dragen":
+            assert _ask(addr, "dra", first)["dragen"]
+        else:
+            srv.invites.meetings[owner(guest)].seat_until = 0.0
+            srv.invites.tend()
+        t.join()
+        monkeypatch.setattr(srv.areas, "hold", orig)
+        assert "kamrat" in got[0] and set(srv.invites.seats("karibien")) == {owner(guest)}
+        assert _ask(addr, "skapa", first)["skal"] == "fullt"                                    # platsen lovas inte en gång till
+        assert _in(st, addr, guest, "staben")["hello"]["area"] == "karibien"
 
 
 def test_the_way_to_the_host():

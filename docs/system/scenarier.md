@@ -835,7 +835,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   Besättningen): ett ensamt handelsfartyg 6–8 nm bort (5–9 i trånga vatten) i 13–15 kn, helst föröver, på väg förbi båten: "ta reda på
   vad det är och rapportera läge, kurs och fart, anfall får inte ske". Under packisen är det `råken` (9.5). Staben ger det bara när kaptenen
   bett om det (`first_orders`, `Assignment.first`; `first_ready` prövar det utan att lägga ut något), i stället för den första uppgiften eller den båten har; aldrig åt den som är hemkallad, på väg
-  till ett annat hav eller har ett uppdrag ihop med en annan kapten (`no_first`). Inget örlogsfartyg inom 6 nm från båten den närmaste halvtimmen, som
+  till ett annat hav, har ett uppdrag ihop med en annan kapten eller seglar ihop med en kamrat (`no_first`). Inget örlogsfartyg inom 6 nm från båten den närmaste halvtimmen, som
   de går nu, inget inom 10 (6) nm från fartyget, och 5 nm till de andras uppdrag (`busy_places`). Går det inte får båten sin vanliga order. Klart när en rapport bär
   fartyget (`rapporterad`, ett annat handelsfartyg inom 3 nm duger: ombord går de inte att skilja åt); fel fartyg ⇒ staben säger det och
   uppgiften gäller; missat efter 2,5 h. Staben svarar på samma frekvens. Medbåtarna får det aldrig. Mät med
@@ -1026,6 +1026,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     anfall, en jakt, en duell, det första uppdraget, ett mål ur en rapport (högst en timme), en bild som väntar på sin rapport eller en inspelning vars ubåt går förbi inom
     en halvtimme. Ett lugnt uppdrag ställs in för det gemensamma, och telegrammet säger det. Medan han väntar på en ny kamrat får den andra
     inget annat uppdrag; väntar han på något annat får han ett lugnt, som går att byta.
+  - **Ordern läses sist:** besättningen följer den order den läste senast, så svaret på det förra uppdraget ("fortsätt patrullera") läses före den gemensamma (`_order_first`).
   - **Kriget först:** telegrammet om kriget läses alltid före parets order, och inget läggs ut åt paret förrän båda hört om det (en djup båt hör det vid nästa sambandstid).
   - **Valet:** vakten är alltid det första. Sedan det som var längst sedan av vakten, avledningen och konvojen; går det inte att lägga ut prövas nästa. Huvudrollen växlar.
     **Konvojen** ges bara i krig, och bara när ingen av dem var ny när de möttes: botarna löser den inte (`kalibrering/README.md`). Den och avledningen läggs bara ut när

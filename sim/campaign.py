@@ -442,6 +442,7 @@ class Assignment:
     comrades: dict[str, list] | None = None
     deeds_n: int = 0                # så många av havets bragder är sagda (KM1, `kamrater.py`), och telegrammen om dem det senaste dygnet
     deeds_t: list[int] = field(default_factory=list)
+    asked_now: bool = False         # … på en inbjudan (BK1): svaret genast
     hurry: bool = False             # kön sänds genast på långvåg (KM2: ordern efter frågan)
     ice_told_t: int = -10**9        # då platsen i ordern om råken senast prövades mot båtens läge (9.5)
     first: bool = False             # uppgiften är det första uppdraget (FU1, `forsta.py`): staben svarar på rapporten
@@ -1201,12 +1202,14 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         asked = world.mission.get("area_requests", [])
         for r in asked[self._asked_n:]:
             if r["boat"] in self.assignments:
-                self.assignments[r["boat"]].asked = r["area"]
+                a = self.assignments[r["boat"]]
+                a.asked, a.asked_now = r["area"], r.get("now", False)
         self._asked_n = len(asked)
 
     def _answer(self, a: Assignment) -> None:
-        """Svaret på kaptenens begäran, till nästa sambandstillfälle: ordern dit, till grannen på vägen, eller nej."""
+        """Svaret på kaptenens begäran, till nästa sambandstillfälle (på en inbjudan genast): ordern dit, till grannen på vägen, eller nej."""
         want, a.asked = a.asked, None
+        a.hurry, a.asked_now = a.hurry or a.asked_now, False
         step = next_step(self.adef.key, want)
         if "recall" in a.queue or a.recalled:
             a.queue.append(AreaReply("FRÅN HUVUDSTABEN. NYTT OMRÅDE AVSLÅS. NI ÄR HEMKALLADE."))

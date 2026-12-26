@@ -741,6 +741,7 @@ WHY_PHRASES = {
     "mission": "det första uppdraget ger staben bara i världens hav",
     "order": "staben har redan gett oss en annan order, och den går före",
     "pair": "en annan båt räknar med oss i det uppdrag vi har. Vi tar det efteråt",
+    "company": "vi seglar ihop med en annan båt, och staben ger oss uppdrag tillsammans. Det går före",
     "command": "jag har befälet. Ta tillbaka det först, med `jag har befälet`",
     "trouble": "inte nu, vi har annat att göra. Säg till igen när det är lugnt",
     "surface": "vi börjar i undervattensläge. Dyk först",

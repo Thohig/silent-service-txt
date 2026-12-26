@@ -179,6 +179,12 @@ describe("den öppna sidan frågar igen", () => {
     expect(fragor).toEqual(["skapa", "lage", "lage", "lage"]);           // aldrig en ny kod av sig själv
   });
 
+  it("kamraten har varit inne och loggat ut: han är inte på väg (BK3)", async () => {
+    const { s } = await oppna([{ vantar: { till: TILL, omrade: "norska", ombord: false, framme: true, inne: false } }]);
+    expect(s.el.textContent).toContain("Er kamrat har en båt i Norska havet men är inte ombord just nu.");
+    expect(s.el.textContent).not.toContain("på väg till");
+  });
+
   it("koden slutar gälla, servern tiger, och en stängd sida frågar inte", async () => {
     const { s, fragor } = await oppna([BJUDNING, { error: TYST }, { slut: true }]);
     await igen();

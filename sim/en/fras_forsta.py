@@ -60,6 +60,7 @@ WHY = {
     "mission": "the staff only gives the first mission in the world's seas",
     "order": "the staff has already given us another order, and that comes first",
     "pair": "another boat is counting on us in the mission we have. We take it afterward",
+    "company": "we're sailing together with another boat, and the staff gives us missions together. That comes first",
     "command": "I have the conn. Take it back first, with `I have the conn`",
     "trouble": "not now, we have other things to do. Ask again when it's quiet",
     "surface": "we begin submerged. Dive first",

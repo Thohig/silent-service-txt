@@ -61,8 +61,13 @@ export class Logg {
     this.el.append(this.rubrik, this.tomt, this.remsa);
   }
 
+  /** Följer loggen slutet (`hallSlutet`)? Avståndet dit säger inget i samma ögonblick som rutan fått en annan höjd. */
+  private foljer: boolean | null = null;
+  /** Dit vi själva rullade senast: står remsan där har kaptenen inte rört den. */
+  private satt = -1;
+
   skriv(rad: HTMLElement): void {
-    const nere = this.remsa.scrollHeight - this.remsa.scrollTop - this.remsa.clientHeight < 40;
+    const nere = this.foljer ?? this.naraSlutet;
     this.remsa.append(rad);
     while (this.remsa.childElementCount > MAX_RADER) {
       const forsta = this.remsa.firstElementChild as HTMLElement | null;
@@ -71,7 +76,7 @@ export class Logg {
       forsta.remove();
       if (!nere) this.remsa.scrollTop -= h;           // läser kaptenen bakåt: texten står still (Safari ankrar inte)
     }
-    if (nere) this.remsa.scrollTop = this.remsa.scrollHeight;
+    if (nere) this.tillSlutet();
     this.andrad();
   }
 
@@ -105,21 +110,34 @@ export class Logg {
     return this.remsa.scrollTop >= this.remsa.scrollHeight - this.remsa.clientHeight - 2;
   }
 
+  /** Så nära slutet läser kaptenen inte bakåt: nästa rad rullar fram. */
+  private get naraSlutet(): boolean {
+    return this.remsa.scrollHeight - this.remsa.scrollTop - this.remsa.clientHeight < 40;
+  }
+
   /** Remsan till slutet (när loggen krymper för en vy). */
   tillSlutet(): void {
     this.remsa.scrollTop = this.remsa.scrollHeight;
+    this.satt = this.remsa.scrollTop;
   }
 
   /** Loggen står kvar vid slutet när dess ruta ändrar storlek (telefonen: tangentbordet, frågan över flikarna, vridningen),
    *  om kaptenen inte läser bakåt. */
   hallSlutet(): void {
     if (typeof ResizeObserver === "undefined") return;
-    let foljer = true, hojd = -1;
+    this.foljer = true;
+    let hojd = -1;
     // en rullning i samma bildruta som rutan krymper säger inget om kaptenen: observatören kommer strax efter
-    this.remsa.addEventListener("scroll", () => { if (this.remsa.clientHeight === hojd) foljer = this.vidSlutet; });
+    this.remsa.addEventListener("scroll", () => {
+      if (this.remsa.clientHeight !== hojd) return;
+      // ja till rundturen (BK3): frågan försvann, en rad kom och nästa ruta tog platsen, allt i samma bildruta. Höjden är som förut, så
+      // observatören tiger, och remsan står dit vi rullade den medan rutan var högre: inte kaptenen
+      if (this.foljer && !this.naraSlutet && this.remsa.scrollTop === this.satt) this.tillSlutet();
+      else this.foljer = this.naraSlutet;
+    });
     new ResizeObserver(() => {
       hojd = this.remsa.clientHeight;
-      if (foljer) this.tillSlutet();
+      if (this.foljer) this.tillSlutet();
     }).observe(this.remsa);
   }
 

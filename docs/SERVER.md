@@ -238,7 +238,10 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   kamraten fått veta det, inom samma tid. Havets process minns avtrycket och tiden så länge platsen hålls; varken de eller att en plats hålls står i havets fil eller i läget bredvid
   den. Därefter gäller bara raden om paret ovan. Journalen i havets fil får platsernas nummer (`bredvid`, `par`), havet kamraten bad om (`begaran`), och stabens ord till kamraten
   om den som bjöd in (`kamrat`: vilket av de tre färdiga orden, båtens namn och havet). Ordern och telegrammet har båtens namn. Aldrig ett avtryck, en kod eller ett skäl.
-- **Den som har koden** får veta båtens namn, havet, och om kaptenen är ombord just nu. Den som bjöd in får veta om kamraten har kommit in i havet. Inget av det sparas.
+- **Den som har koden** får veta båtens namn, havet, och om kaptenen är ombord just nu. Går koden inte att använda just då sägs varför: kaptenen är på väg till ett annat hav, havet
+  börjar snart om, båten finns inte längre, eller (vid ett ja) kaptenen seglar redan ihop med någon annan, aldrig vem. Om kaptenen är ombord går att fråga om så länge koden gäller, och för
+  den som löst in den tills de två seglar ihop eller mötet är slut, högst 6 timmar. Det upphör genast när kaptenen drar tillbaka inbjudan. Den som bjöd in får under samma tid veta om
+  kamraten har sin båt i havet, och om han är inne just nu. Inget av det sparas.
 - **Fel koder** räknas per nät (`granser.net_key`: IPv4-adressen eller IPv6-nätet /48, som en saltad hash) i minnet i en timme, som de andra gränserna nedan; aldrig vilka koder det
   var. Den som redan har löst in en kod räknas som alla andra.
 - **Ett ja till en kod** från den som inte har en båt räknar spelarnyckeln (avtrycket) mot nätets tre i 7 dygn, i minnet, som när hen går in: också om hen sedan aldrig gör det.
@@ -304,7 +307,7 @@ får aldrig ett sådant meddelande, för en äldre server hade stängt den; där
   koden, och kan ge en ändå till någon som redan har en båt. Platsen släpps genast när inbjudan dras tillbaka, ersätts av en annan eller inte blir av (`Areas.release`). Lägesfilen
   säger inget om att en plats hålls: lobbyn räknar bort dem själv (`Areas._free_from`), också för ett stängt hav och i menyn.
 - **Kamraten har en båt:** i samma hav (eller på väg dit) möts de när båda är inne. I ett annat säger han ja till en order dit; den begärs åt honom när han är
-  ombord (`Room.ask_area`, som `begär …`), och överfarten är den vanliga. Säger han nej skickas inget, och koden gäller än.
+  ombord (`Room.ask_area`, som `begär …`, men ordern kommer genast på långvåg, inte vid nästa sambandstid), och överfarten är den vanliga. Säger han nej skickas inget, och koden gäller än.
 - **Mötet:** lobbyn ser varje sekund (`meet`) om båda är inne i samma hav, och havets process gör dem till ett par (`Room.pair`, `paret.sail_together`). Den väntar högst 6 h.
   Varje möte prövas i en egen uppgift, så att ett fel eller ett långsamt hav inte håller upp de andra. Är kaptenen inte ombord när kamraten är inne säger staben det till kamraten
   efter 20 s (`LATE_S`), och kaptenens öppna sida, som frågar igen var 20:e s (`lage`, som aldrig skapar en kod), säger att kamraten väntar.

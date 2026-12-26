@@ -28,7 +28,7 @@ export const FACIT = { rubrik: "K-8 är förlorad", plats: "Norska havet, sydvä
   sista: [{ s: 0.5, djup: 180, text: "Sjunde: vattnet är över durken. Vi stänger luckan.", ljud: "knak" }, { s: 2, djup: 320, text: "Femte svarar inte.", ljud: "knak" },
     { s: 3.5, djup: 510, text: "", ljud: "" }] };
 
-export interface Fejk { order: string[]; oppningar: Record<string, unknown>[]; resa(kvar: number): void; platser(p: [string, string][]): void; sluta(facit?: unknown): void }
+export interface Fejk { order: string[]; oppningar: Record<string, unknown>[]; resa(kvar: number): void; platser(p: [string, string][]): void; rapporter(n: number, seats?: [string, string][]): void; sluta(facit?: unknown): void }
 
 /** mer: ändrar sändningens vyer innan den går (ett annat läge ombord). nyBat false: kaptenen kommer tillbaka. */
 export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => void = () => {}, nyBat = true): Promise<Fejk> {
@@ -67,7 +67,13 @@ export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => 
     const p = JSON.parse(f.pushes[0]!) as { push: { s: object } };
     skicka(JSON.stringify({ push: { ev: [], s: { ...p.push.s, seats }, views: {} } }));
   };
-  return { order, oppningar, sluta, platser, resa: (kvar) => skicka(JSON.stringify({ overfart: { fran: "norska", till: "clyde", bat: "K-8", resa_s: 60, kvar_s: kvar,
+  /** Så många rapporter i en sändning, och platsraden. */
+  const rapporter = (n: number, seats?: [string, string][]) => {
+    const p = f.pushes.map((x) => JSON.parse(x) as { push: { ev: { __c: string }[]; s: object } }).find((x) => x.push.ev.some((e) => e.__c === "sim.events:ReportDelivered"))!;
+    const e = p.push.ev.find((x) => x.__c === "sim.events:ReportDelivered")!;
+    skicka(JSON.stringify({ push: { ev: Array.from({ length: n }, () => e), s: { ...(JSON.parse(f.pushes[0]!) as typeof p).push.s, ...(seats ? { seats } : {}) }, views: {} } }));
+  };
+  return { order, oppningar, sluta, platser, rapporter, resa: (kvar) => skicka(JSON.stringify({ overfart: { fran: "norska", till: "clyde", bat: "K-8", resa_s: 60, kvar_s: kvar,
     vantar: false, rader: ["K-8 går från Norska havet till Firth of Clyde.", "Starpom har befälet och ringer när vi är framme."] } })) };
 }
 

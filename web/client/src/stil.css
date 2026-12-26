@@ -543,8 +543,8 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 .laget { background: var(--papper); color: var(--blyerts); border-radius: var(--radie); padding: 4px 10px; }
 .laget h3 { font: 400 var(--text-liten) var(--mono); color: var(--blek); margin: var(--mellan) 0 1px; letter-spacing: .04em; }
 .laget h3:first-child { margin-top: 0; }
-.lage { display: grid; grid-template-columns: 12px 104px minmax(0, 1fr); }
-.lage .etikett { color: var(--blek); }
+.lage { display: grid; grid-template-columns: 12px minmax(104px, max-content) minmax(0, 1fr); }
+.lage .etikett { color: var(--blek); padding-right: 1ch; }
 .lage.varning .text, .lage.varning .marke { color: var(--q1); font-weight: 700; }
 .lage.fara .text, .lage.fara .marke { color: var(--hot); font-weight: 700; }
 .lage.av { color: var(--blek); }

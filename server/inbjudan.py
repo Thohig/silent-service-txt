@@ -12,7 +12,7 @@ spelskärmen gör likadant, så att en klient aldrig skickar något okänt på b
 - `skapa`: koden åt den som har en båt, den han redan har om den gäller: `{"inbjudan": {"kod", "till", "bat", "omrade"}}`, eller `{"vantar": {"till", "omrade"}}` när
   koden är inlöst och de två inte är ihop än. Är det fullt säger ett nej det (`skal` "fullt"); `"anda": true` ger koden ändå, åt en kamrat som redan har en båt.
 - `lage`: hur det står till, utan att skapa något (den öppna sidan frågar igen): `inbjudan` eller `vantar` som ovan, `{"par": båten}` när de seglar ihop, annars `{"slut": true}`.
-  I `vantar` står också om kamraten är `inne` i havet, och om den som bjöd in är `ombord`: uppdragen ihop börjar när båda är det.
+  I `vantar` står också om kamraten har sin båt i havet (`framme`) och är `inne` just nu, och om den som bjöd in är `ombord`: uppdragen ihop börjar när båda är det.
 - `dra`: koden, eller mötet, dras tillbaka: `{"dragen": true}`.
 - `visa` (`kod`, och `player` om webbläsaren har en nyckel): `{"kamrat": {"bat", "omrade", "ombord", "lage", "egen"?, "vag"?}}`. `ombord`: är kaptenen
   inne just nu. `lage`: `ny` (han får en båt där), `samma` (hans båt är redan där) eller
@@ -190,7 +190,8 @@ class Invitations:
         m.over = True
         if m.seat_until is not None:
             m.seat_until, m.until = None, min(m.until, self.clock() + WORD_S)
-            self.release(m.sea, m.guest)
+            if not any(i.taker == m.guest and i.sea == m.sea for i in self.codes.values()):     # annars hålls den redan åt hans nästa kod
+                self.release(m.sea, m.guest)
 
     def seats(self, sea: str | None = None) -> dict[str, float]:
         """Platserna som hålls i havet (None: i alla), kamraten → sekunder kvar: de räknas mot taken (`omrade.Areas`)."""
@@ -203,7 +204,7 @@ class Invitations:
         """Kamraten är inne: platsen är hans, och nu väntar de bara på varandra."""
         m.came = True
         if not m.over:
-            m.seat_until, m.until = None, self.clock() + MEET_S
+            m.seat_until = None                                 # `until` räknas från att koden löstes in
 
     def drop(self, m: Meeting) -> None:
         if self.meetings.get(m.guest) is m:
@@ -268,27 +269,29 @@ class Inviting:
     async def _invite(self: Any, me: str, anyway: bool) -> dict:
         sea, boat = await self._boat_out(me, NoInvite("ingen_bat", NO_BOAT), UNDER_WAY, OLD_SEA)
         if (m := self.invites.awaited(me)) is not None:
-            return self._awaits(m)
+            return await self._awaits(m)
         now = await self.areas.company(sea, me)
         if now["par"] is not None:
             raise NoInvite("par", f"ni seglar redan ihop med {now['par']}")
         if not anyway and (no := self._no_room(sea, None, now["plats"])) is not None:
             raise no
         if (m := self.invites.awaited(me)) is not None:     # koden löstes in medan havet svarade
-            return self._awaits(m)
+            return await self._awaits(m)
         got = self.invites.of(me)
         if got is None or got[1].boat != boat:
             got = self.invites.create(me, boat)
         return {"inbjudan": {"kod": got[0], "till": got[1].until, "bat": boat, "omrade": sea}}
 
-    def _awaits(self: Any, m: Meeting) -> dict:
-        return {"vantar": {"till": m.till, "omrade": m.sea, "inne": self.areas.aboard(m.guest) == m.sea, "ombord": self.areas.aboard(m.host) is not None}}
+    async def _awaits(self: Any, m: Meeting) -> dict:
+        there = self.areas.aboard(m.guest) == m.sea
+        return {"vantar": {"till": m.till, "omrade": m.sea, "inne": there,
+                           "framme": there or m.seat_until is None and await self.areas.boat_of(m.sea, m.guest, self.crossings) is not None, "ombord": self.areas.aboard(m.host) is not None}}
 
     async def _standing(self: Any, me: str) -> dict:
         """`lage`: som `_invite`, men ingen kod skapas."""
         sea, boat = await self._boat_out(me, NoInvite("ingen_bat", NO_BOAT), UNDER_WAY, OLD_SEA)
         if (m := self.invites.awaited(me)) is not None:
-            return self._awaits(m)
+            return await self._awaits(m)
         if (got := self.invites.of(me)) is not None and got[1].boat == boat:
             return {"inbjudan": {"kod": got[0], "till": got[1].until, "bat": boat, "omrade": sea}}
         par = (await self.areas.company(sea, me))["par"]

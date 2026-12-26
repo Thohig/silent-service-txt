@@ -9,7 +9,7 @@ from test_uppdrag import W, _sea
 from sim import medbatar, samarbete
 from sim import overfart
 from sim.area import AREAS
-from sim.campaign import HULL_RECALL, CrisisNews, FriendlyBoat
+from sim.campaign import HULL_RECALL, PATROL, CrisisNews, FriendlyBoat
 from sim.events import ReportDelivered
 from sim.epok import CRISIS, PEACE, WAR
 from sim.forsta import FIRST
@@ -19,12 +19,13 @@ from sim.ownship import boat_name
 from sim.paret import (ASKED, AWAY, BROKEN_UP, LEAVING, LOST, NO, NOT_HERE, NOT_IN, OVER, REPORT_KEPT_S, SAME, SENT_OFF, SILENT, STAFFED, TAKEN, TASKED,
                        WAIT_AGAIN_S, WAIT_S, WAITING, CompanyWord, sail_together)
 from sim.samarbete import ANSWER_S, AWAY_S, CONVOY, DECOY, DIVERT, GUARD, REPORT_WAIT_S, SPOT, CoopAsk
+from sim.stations.first_mission import FirstMissionOfficer
 from sim.stations.harbor_officer import HarborOfficer
 from sim.stations.passage import ORDERS_S, SHOWN_S, PassageStation
 from sim.stations.radio import RadioStation
 from sim.scenario.varld import renewed_boat, world_patrol_room
 from sim.theatre import Task
-from sim.uppdrag import ATTACK_LEFT_S, FOLLOW, POST
+from sim.uppdrag import ATTACK_LEFT_S, FOLLOW, POST, TaskReply
 
 HAVEN = ("karibien", "clyde", "nord3", "norska")
 
@@ -888,16 +889,15 @@ def test_the_radio_never_says_they_go_on_when_they_do_not(how):
         assert not any("Vi fortsätter tillsammans" in t for t in said)
 
 
-def test_a_first_mission_that_cannot_be_laid_out_gives_the_joint_one(monkeypatch):
-    """Förut kom en vanlig order, som ställdes in ett ögonblick senare."""
-    sea, games, th, c = _guest()
+def test_a_first_mission_asked_for_before_they_met_gives_the_joint_one():
+    """Han sade ja till starpom, och sedan blev de ett par (BK3): den gemensamma ordern i stället, och ingen vanlig som ställs in."""
+    sea, games, th, c = _guest(offers=())
     g, o = games[:2]
-    _run([g, o], ORDERS_S + 20)
-    monkeypatch.setattr(type(th), "_first_task", lambda self, w, b: None)
-    _, msgs = th.first_orders(sea.world, o.boat, (o.boat.state.x, o.boat.state.y, 0.3))
-    for m in msgs:
-        o.station(RadioStation).relayed(m)
-    _run([g, o], 30)
+    o.station(FirstMissionOfficer).wanted = True
+    said = []
+    o.bus.subscribe(ReportDelivered, lambda e: said.append(e.report.text))
+    _run([g, o], ORDERS_S + 60)
+    assert any("vi seglar ihop med en annan båt" in t for t in said) and not o.station(FirstMissionOfficer).wanted
     assert c.state == TASKED and not any("INSTÄLLD" in t for t in _texts(o))
     assert any("SPÄRREN" in t for t in _texts(o))
 
@@ -976,6 +976,36 @@ def test_the_war_is_read_before_the_order():
     th._give(a, t)
     th._order_first(a)
     assert isinstance(a.queue[0], CrisisNews) and isinstance(a.queue[1], CompanyWord) and a.queue[2] is t
+
+
+@pytest.mark.parametrize("what", ["första", "duellen", "övningen", "patrullen"])
+def test_the_joint_order_is_read_after_the_answer_on_the_last_mission(what):
+    """BK3: svaret på det förra uppdraget säger "fortsätt patrullera". Lästes det sist glömde besättningen den gemensamma posten."""
+    sea, games, th, c = _waiting()
+    w, o = sea.world, games[1]
+    b = th.assignment(o.boat)
+    if what == "övningen":
+        th._exercise_over(w, b, "oavgjord", "INGEN FANN DEN ANDRA I TID. ÖVNINGEN SLUTADE OAVGJORD.")
+    else:
+        th._resolve_for(w, b, "rapporterad")
+        if what == "första":
+            th._first_reply(b, "RAPPORTEN OM FARTYGET MOTTAGEN: LÄGET OCH KURSEN RÄCKER. UPPGIFT 1 LÖST.")
+        else:
+            b.queue.append(TaskReply("FRÅN HUVUDSTABEN. UPPGIFT 1 ÄR LÖST.", ("patrull",)) if what == "duellen" else PATROL)
+    n = len(_texts(o))
+    _run(games[:2], 30)
+    new = _texts(o)[n:]
+    assert c.state == TASKED and ("LÖST" in new[0] or "OAVGJORD" in new[0] or "INGEN NY UPPGIFT" in new[0]) and "BEVAKAR DEN ANDRA DELEN AV SPÄRREN" in new[1], new
+    assert POST in o.knowledge.order_tasks
+
+
+@pytest.mark.parametrize("state", [WAITING, TASKED, ASKED])
+def test_the_first_mission_is_not_offered_to_a_pair(state):
+    """BK3: tog en av dem det dröjde den gemensamma ordern i upp till två timmar."""
+    sea, games, th, c = STATES[state]()
+    assert [th.no_first(sea.world, g.boat) for g in games[:2]] == ["pair" if state == TASKED else "company"] * 2
+    th.part_ways(sea.world, games[0].boat.id)
+    assert state == TASKED or th.no_first(sea.world, games[0].boat) is None
 
 
 def test_the_time_to_answer_runs_from_when_he_heard_the_question(monkeypatch):

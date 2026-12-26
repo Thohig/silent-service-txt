@@ -1299,6 +1299,27 @@ varit ute i 20 min, båt 2 går in 8–15 sjömil bort med en ny kapten som får
 - **Trädet:** tabellen är mätt på 76eb6d14 av utläggning 13 med rättningarna. Med resten av utläggning 13 inne kördes paren om på 301–304: ordern inom 30 min i 30 av 32, vakten löst 36,
   avledningen missad 3, 0 väntan av 42 över 45 min, 2 förluster, samma som i tabellen. Utan par är spelet detsamma rapport för rapport (frön 401–402, Karibien och Norska havet, 2 h).
 - **Kris med en tredje båt** (mätt före rättningarna, två timmar, fyra frön per hav): ordern inom 30 min i 15 av 16 (längst 31), 4 vakter lösta, 0 missade, inga förluster.
+- **Från inbjudan** (BK3, 2026-12-26, 1d1ce078): kamraten placerad av spelets egen kod, frön 501–508, tre timmar, 128 spel, lokalt. "Ensamma" ligger på samma platser, bredvid varandra, utan paret.
+
+  | | avstånd vid inträdet, sjömil (minst / median / längst) | ordern hos båda, min (median / längst) | gemensamma lösta av avslutade | egna lösta/missade, par mot ensamma |
+  |---|---|---|---|---|
+  | Karibien, fred | 8,4 / 9,6 / 14,6 | 15 / 23 | 7 av 9 | 11/2 mot 8/7 |
+  | Karibien, krig | 9,0 / 12,8 / 13,6 | 15 / 25 | 5 av 5 | 9/0 mot 6/0 |
+  | Clyde, fred | 8,1 / 9,4 / 14,5 | 24 / 33 | 9 av 9 | 19/0 mot 11/2 |
+  | Clyde, krig | 8,1 / 9,4 / 14,5 | 23 / 31 | 9 av 9 | 19/0 mot 16/2 |
+  | nord3, fred och krig (lika) | 8,1 / 10,0 / 14,2 | 15 / 17 | 9 av 9 | 14/0 mot 17/0 |
+  | Norska havet, fred | 10,0 / 11,1 / 17,7 | 15 / 15 | 7 av 10 | 8/3 mot 2/14 |
+  | Norska havet, krig | 8,1 / 10,7 / 17,7 | 15 / 15 | 6 av 7 | 8/1 mot 4/10 |
+
+  - Inom 8–15 sjömil 61 av 64 inträden (de tre andra i Norska havet). Alla 64 par fick ordern, 60 inom 30 min (de fyra andra i Clyde). Minst ett löst uppdrag på tre timmar: 57 av 64.
+    Alla lösta är vakten (61 av 61); avledningen 0 av 6. Förluster 1 på 405 båttimmar mot 1 på 405, båda i Clyde i krig: för få för att visa en skillnad.
+  - **Tar botarna det första uppdraget** (fred, 501–502, 8 spel): ordern efter 16–109 min (median 37), och i 5 av 8 skrevs den över ombord av svaret på det första uppdraget. Rättat: svaret läses före
+    ordern, och den som seglar ihop med en kamrat erbjuds inte det första uppdraget. Samma frön efteråt (4 h): ordern efter 15,5–19,5 min i alla 8, aldrig överskriven, och vakten löst i alla 8. Avledningen 0 av 4.
+  - **I webbläsaren** (10×, verklig tid efter ja): ihop efter 0,2–0,35 min, ordern efter 1,5–1,7, uppdraget löst och frågan ställd efter 7,6 (Karibien, krig) och 10,5 min (fred). Från Nord-3 till
+    Norska havet: ordern att gå efter 15 min, framme och ihop efter 57. Rättat efteråt: ordern att gå kommer genast på långvåg; resan i sig är lika lång, och hela vägen är inte mätt om.
+  - **Sparfiler** från f03f9bb6 och 02b2f3b1 (sex hav och en lobby med 30 kaptener var) lästes och spelades en timme utan fel. Utan inbjudan är spelet detsamma rapport för rapport (16 av 16 spel, 02b2f3b1 mot 1d1ce078).
+  - **Koden:** 60 samtidiga fel koder gav 10 "gäller inte" och 50 "för många" (19⁶ ≈ 47 miljoner koder).
+  - **Inte provat:** ett löst uppdrag i webbläsare i Clyde, nord3 och Norska havet, den gemensamma ordern efter en överfart, riktiga telefoner, och flera nät samtidigt.
 - **Efter omgranskningen** (2026-12-26), på egna frön:
   - *Nästa post* (`nya_poster` i raderna; nord3 och Clyde, fred och krig, 520–522, 5 h): för den vars förra del avbröts låg den inom 3,5 sjömil från båten i 3 av 12 fall (närmast 1,2)
     ⇒ 0 av 10 (närmast 4,3), och 0 av 12 på fler frön (523–524, och Clyde i fred 501–503, 4 h). För den som höll sin post 0 av 30 ⇒ 0 av 26.

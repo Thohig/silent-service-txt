@@ -106,7 +106,11 @@ ORD: dict[str, str] = med_punkt({
     "Den andra får aldrig veta vem som svarade nej": "The other is never told who answered no",
     "Bjuder ni in en kamrat minns servern koden i högst 30 minuter, tills den är använd eller ni drar tillbaka den":
         "If you invite a comrade, the server remembers the code for at most 30 minutes, until it is used or you withdraw it",
-    "Den säger inget om er": "It says nothing about you",
+    "Den som har koden ser er båts namn, havet och om ni är ombord just nu, så länge den gäller":
+        "Anyone who has the code sees your boat's name, the sea and whether you are aboard right now, as long as it is valid",
+    "Till dess kan ni se om den andra är ombord": "Until then each of you can see whether the other is aboard",
+    "Blir det inget möte glöms det när er kamrat fått veta det": "If you never meet, it is forgotten when your comrade has been told",
+    "Fel koder räknas för ert nät i en timme, aldrig vilka de var": "Wrong codes are counted for your network for an hour, never which ones they were",
     "Den sparas aldrig på disk och står inte i någon logg": "It is never saved to disk and is not in any log",
     "När koden är använd minns servern i högst sex timmar att ni två ska mötas, och glömmer det när ni seglar ihop":
         "When the code is used, the server remembers for at most six hours that you two are to meet, and forgets it when you sail together",
@@ -131,6 +135,7 @@ ORD: dict[str, str] = med_punkt({
     "Staben ger er uppdrag ihop först när ni själv är ombord": "The staff gives you missions together only when you are aboard yourself",
     "Er kamrat är i {} och väntar på er": "Your comrade is in {} and waits for you",
     "Er kamrat är i {}": "Your comrade is in {}",
+    "Er kamrat har en båt i {} men är inte ombord just nu": "Your comrade has a boat in {} but is not aboard right now",
     "Er kamrat seglar ihop med er: {}": "Your comrade sails together with you: {}",
     "Inbjudan gäller inte längre": "The invitation is no longer valid",
     "{} är inte ombord just nu: ni kan börja själv, och får uppdrag ihop när kaptenen är tillbaka":
@@ -157,8 +162,9 @@ ORD: dict[str, str] = med_punkt({
     "Er båt {} är i {}": "Your boat {} is in {}",
     "Säger ni ja får ni order från staben att gå till {}, och ni behåller er båt": "If you say yes the staff orders you to {}, and you keep your boat",
     "Staben ger er order att gå dit": "The staff orders you there",
-    "Ordern kommer vid nästa sambandstid sedan ni gått ombord": "The order comes at the next radio schedule after you go aboard",
-    "Resan tar flera timmar i havet, och ni seglar ihop när ni är framme": "The voyage takes several hours in the sea, and you sail together when you arrive",
+    "Ordern kommer strax efter att ni gått ombord": "The order comes soon after you go aboard",
+    "Resan tar flera timmar i havet, en timme eller mer vid skärmen också i högsta takten, och ni seglar ihop när ni är framme":
+        "The voyage takes several hours in the sea, an hour or more at the screen even at the highest rate, and you sail together when you arrive",
     "Vägen går genom {}": "The way goes through {}", "Vägen går genom {} och {}": "The way goes through {} and {}",
     "Servern kan inte ta emot inbjudningar än": "The server cannot take invitations yet", "Försök igen senare": "Try again later",
     **{f"{k}oden gäller inte": "The code is not valid" for k in "Kk"},

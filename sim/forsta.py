@@ -52,6 +52,8 @@ class FirstTaskMixin:
             return "order"
         if self._pair_of(boat.id) is not None or a.task is not None and a.told_t is not None and a.task.rival:
             return "pair"               # en annan kapten räknar med oss
+        if self._company(boat.id) is not None:
+            return "company"            # två som seglar ihop (BK2): den gemensamma ordern går före
         return None
 
     def first_orders(self, world: World, boat: OwnShip, known: tuple[float, float, float]) -> tuple[str | None, list[RadioMessage]]:
@@ -65,7 +67,7 @@ class FirstTaskMixin:
         a.known = (*known, world.time)
         t = self._ice_task(world, boat, a) if self.under_ice else self._first_task(world, boat)
         if t is None:
-            if entry and not self._company_entry(world, boat, a):      # seglar ihop med en annan (BK2)
+            if entry:
                 self._entry_task(world, boat, a)
             return "none", self.deliver(world, boat) if entry and a.task is not None else []
         if a.task is not None:

@@ -12,9 +12,10 @@ export const SPARAS = [
     + "sparas havet, men inte det ni skrev.",
   "Seglar ni ihop med en annan kapten sparas med havet vilka båtar det var, uppdragen ni fick och era svar till staben, ja eller nej. "
     + "Den andra får aldrig veta vem som svarade nej.",
-  "Bjuder ni in en kamrat minns servern koden i högst 30 minuter, tills den är använd eller ni drar tillbaka den. Den säger inget om er. "
-    + "Den sparas aldrig på disk och står inte i någon logg.",
-  "När koden är använd minns servern i högst sex timmar att ni två ska mötas, och glömmer det när ni seglar ihop.",
+  "Bjuder ni in en kamrat minns servern koden i högst 30 minuter, tills den är använd eller ni drar tillbaka den. "
+    + "Den som har koden ser er båts namn, havet och om ni är ombord just nu, så länge den gäller. Den sparas aldrig på disk och står inte i någon logg.",
+  "När koden är använd minns servern i högst sex timmar att ni två ska mötas, och glömmer det när ni seglar ihop. "
+    + "Till dess kan ni se om den andra är ombord. Blir det inget möte glöms det när er kamrat fått veta det. Fel koder räknas för ert nät i en timme, aldrig vilka de var.",
   "Före varje ny version av servern tas en säkerhetskopia av haven, med det ni skrev. Den tas bort efter högst 15 dygn.",
 ];
 

@@ -1257,7 +1257,7 @@ class Area:
         return self.room.pair(a, b, new)
 
     def ask_area(self, h: str, to: str, boat: str | None = None) -> bool:
-        """Kamraten vill till havet där den som bjöd in (`boat`) är: som om han själv begärt det, och staben säger genast att ordern kommer."""
+        """Kamraten vill till havet där den som bjöd in (`boat`) är: som om han själv begärt det, men staben svarar genast."""
         n = self._seat_of(h)
         if n is not None:
             self.room.ask_area(n, to)

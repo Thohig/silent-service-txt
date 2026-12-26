@@ -187,6 +187,8 @@ characters are kept until the world ends, so write nothing private there. A log 
 instead of both names and network addresses, is deleted after 30 days. When a world is over the sea is archived, but not what you typed.
 If two captains sail together, the sea is saved with which boats it was, their missions and their yes or no to the staff.
 The code you invite a comrade with is never saved to disk: the server remembers it for at most 30 minutes, and that you two are to meet for at most six hours.
+Anyone who has the code sees your boat's name, the sea and whether you are aboard, until it runs out or is withdrawn, and the one who used it until you sail together.
+If you never meet, it is forgotten when your comrade has been told. Wrong codes are counted per network for an hour, never which ones they were.
 Before each new version of the server a backup is made of the seas, with what you typed; it is deleted after 15 days at most.
 
 A few orders to start with, in English or Swedish (more in [docs/PLAYING.md](docs/PLAYING.md)):

@@ -97,6 +97,8 @@ första tecknen tills världen tar slut: skriv inget privat där. Servern för o
 stället för både namn och nätadress; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
 Seglar två kaptener ihop sparas med havet vilka båtar det var, deras uppdrag och deras ja eller nej till staben.
 Koden när du bjuder in en kamrat sparas aldrig på disk: servern minns den i högst 30 minuter, och att ni två ska mötas i högst sex timmar.
+Den som har koden ser din båts namn, havet och om du är ombord, tills den är slut eller tillbakadragen, och den som använt den tills ni seglar ihop. Blir det inget
+möte glöms det när kamraten fått veta det. Fel koder räknas per nät i en timme, aldrig vilka de var.
 Före varje ny version av servern tas en säkerhetskopia av haven, med det du skrev; den tas bort efter högst 15 dygn.
 
 **En båt åt gången.** Har du en båt ute kommer du alltid till den. Vill du till ett annat hav går du dit med den (Överfarten). Är havet

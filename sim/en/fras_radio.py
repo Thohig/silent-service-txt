@@ -208,17 +208,17 @@ PHRASES = {
     "radio.move.up": lambda d: f"Captain, radio. The radio schedule is open and the request about {d['boat']} is not sent. "
     "Recommend periscope depth.",
     "radio.vote": lambda d: f"Understood, Captain. I'm answering the staff {'yes' if d['yes'] else 'no'} on {d['boat']}.",
-    "radio.suggest.coop": lambda d: f"Captain, radio. The staff asks whether we'll take on {tr(d['task'])} together with {d['mate']}. "
+    "radio.suggest.coop": lambda d: f"Captain, radio. The staff asks whether we'll take on {tr(d['task'])} together with {tr(d['mate'])}. "
     f"Recommend we answer yes. The answer has to be in before {d['clock']}.",
-    "radio.coop.answer": lambda d: f"Understood, Captain. I'm answering the staff {'yes' if d['yes'] else 'no'} on the mission with {d['mate']}."
+    "radio.coop.answer": lambda d: f"Understood, Captain. I'm answering the staff {'yes' if d['yes'] else 'no'} on the mission with {tr(d['mate'])}."
     + (" The order will come by long wave." if d["yes"] else ""),
-    "radio.coop.late": lambda d: f"Captain, radio. The time to answer on the mission with {d['mate']} is up. The staff will give us one of our own.",
-    "radio.suggest.company": lambda d: f"Captain, radio. The staff asks whether we'll continue together with {d['mate']}. Recommend we answer yes.",
+    "radio.coop.late": lambda d: f"Captain, radio. The time to answer on the mission with {tr(d['mate'])} is up. The staff will give us one of our own.",
+    "radio.suggest.company": lambda d: f"Captain, radio. The staff asks whether we'll continue together with {tr(d['mate'])}. Recommend we answer yes.",
     "radio.company.answer": lambda d: f"Understood, Captain. I'm answering the staff {'yes, we continue' if d['yes'] else 'no, we do not continue'} together "
-    f"with {d['mate']}.",
-    "radio.company.waits": lambda d: f"Captain, radio. The staff is waiting for an answer about {d['mate']}, at the latest {d['clock']}: staff yes or staff no. "
+    f"with {tr(d['mate'])}.",
+    "radio.company.waits": lambda d: f"Captain, radio. The staff is waiting for an answer about {tr(d['mate'])}, at the latest {d['clock']}: staff yes or staff no. "
     "Without an answer we part.",
-    "radio.company.late": lambda d: f"Captain, radio. The time to answer the staff about {d['mate']} is up.",
+    "radio.company.late": lambda d: f"Captain, radio. The time to answer the staff about {tr(d['mate'])} is up.",
     "radio.signal.mute": lambda d: f"Understood, Captain. Signals from {d['boat']} "
     + ("will not be passed on to you." if d["off"] else "will be passed on to you again."),
     "radio.suggest.confirm": lambda d: f"Captain, radio. The staff wants {d['name'] or tr(d['what'])} confirmed by {d['clock']}, and plot "

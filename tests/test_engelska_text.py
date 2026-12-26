@@ -169,6 +169,11 @@ def test_the_joint_missions_and_the_signals():
              f"UPPGIFT 4. KONVOJ UNDER ESKORT KL 14.00 {at}, KURS CIRKA 010, FART 12 KNOP. SÖK UPP DEN UTAN ATT UPPTÄCKAS OCH RAPPORTERA DESS LÄGE, "
              f"KURS OCH FART. {m} LIGGER I DESS VÄG OCH ANFALLER PÅ ER RAPPORT. ANFALL INTE SJÄLV FÖRRÄN RAPPORTEN ÄR SÄND.",
              f"vakten med {m}? staben ja eller staben nej, senast 14:20")
+        # frasen ombord bär också namnet (BK3: "B-164 UNDER STABENS BEFÄL" stod kvar på svenska)
+        for typ in ("radio.suggest.coop", "radio.coop.answer", "radio.coop.late", "radio.suggest.company", "radio.company.answer", "radio.company.waits",
+                    "radio.company.late"):
+            text = en.fraser()[typ]({"mate": m, "task": "avledningen", "clock": "14:20", "yes": True})
+            assert m.split()[0] in text and "STABENS" not in text and not svenska(text), text
     for s in SIGNALS.values():
         _hel(f"FRÅN HUVUDSTABEN. SIGNAL FRÅN B-59 KL 14.05: {s.text}. DESS LÄGE VAR DÅ {at}.", f"TILL B-59: {s.word.upper()}.", s.said,
              f"signal B-59 {s.word}", f"signalera S-3 {s.word}")

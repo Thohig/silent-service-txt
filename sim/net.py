@@ -498,10 +498,10 @@ class Room:
 
     def ask_area(self, n: int, area: str) -> None:
         """Kaptenen på plats n har sagt ja till att gå till `area`, där den som bjöd in är: som när han själv begärt det (`begär …`),
-        och staben svarar med ordern vid nästa sambandstid."""
+        men staben svarar med ordern genast på långvåg: kamraten väntar."""
         self.record(n, "begaran", area)
         w = self.games[n].world
-        w.mission.setdefault("area_requests", []).append({"boat": self.games[n].boat.id, "t": w.time, "area": area})
+        w.mission.setdefault("area_requests", []).append({"boat": self.games[n].boat.id, "t": w.time, "area": area, "now": True})
 
     def comrade_word(self, n: int, what: str, boat: str, area: str) -> None:
         """Stabens ord till kaptenen på plats n om den som bjöd in honom (`paret.COMRADE_WORDS`): `boat` med sin båt i `area`."""
