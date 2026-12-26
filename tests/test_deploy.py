@@ -1095,3 +1095,147 @@ def test_the_limits_are_the_ones_the_captain_decided():
     """1,5 GB och 150 % (2026-12-22 och 23): höjs de här höjs de på servern vid nästa installation, genast, utan omstart."""
     unit = (DEPLOY / "k114.service").read_text()
     assert re.findall(r"^(?:Memory|CPU|Tasks|IO)\w+=.*", unit, re.M) == ["MemoryMax=1536M", "CPUQuota=150%"]
+
+
+# ---------------------------------------------------------------------- checklistan i docs/SERVER.md, kommando för kommando
+def _checklist(after: str) -> str:
+    """Kodblocket som följer på texten `after` i § 5."""
+    return (ROOT / "docs" / "SERVER.md").read_text().split(after, 1)[1].split("```bash\n", 1)[1].split("```", 1)[0]
+
+
+class Checklist(Installed):
+    """Installationen med de riktiga gamla skripten på plats, och checklistans egna kommandon med sökvägarna flyttade till `root`."""
+    FORE = "root/k114-skript-fore.tar"
+
+    def __init__(self, tmp: Path):
+        super().__init__(tmp)
+        self.old = (ROOT / "tests/data/deploy/k114-byt-20261217").read_text()
+        _write(self.root, {"usr/local/bin/k114-byt": self.old, "usr/local/bin/k114-admin": "gammal admin\n", "root/x": "",
+                           "etc/systemd/system/k114-byt.service": "gammal enhet\n", "etc/systemd/system/k114-byt.timer": "gammal timer\n"})
+        self.bin = tmp / "bin"
+        (self.bin / "sudo").write_text('#!/bin/sh\nexec "$@"\n')
+        (self.bin / "sudo").chmod(0o755)
+        py = self.root / "opt/k114/utlagg/versioner" / NY / ".venv/bin/python"
+        _write(py.parent, {"python": ""})
+        py.chmod(0o755)
+        (tmp / "halsa").write_text('{"alla_rum": 0}')
+
+    def follow(self, after: str):
+        text = _checklist(after).replace("~/k114-skript", str(self.src)).replace("-C / ", f"-C {self.root} ")
+        for path in (*self.OWN, "/root/"):
+            text = re.sub(rf"(?<![\w.]){re.escape(path)}", f"{self.root}{path}", text)
+        return subprocess.run(["bash", "-c", text], env=dict(self.env, COPYFILE_DISABLE="1"), capture_output=True, text=True)
+
+    def switch(self):
+        """Nästa utläggnings byte, med det skript som ligger på servern."""
+        ctl = self.bin / "ctl"
+        ctl.write_text("#!/bin/sh\n")
+        ctl.chmod(0o755)
+        env = dict(os.environ, K114_DIR=str(self.root / "opt/k114"), K114_DATA=str(self.root / "var/lib/private/k114"),
+                   K114_HALSA=f"file://{self.bin.parent}/halsa", K114_SYSTEMCTL=str(ctl))
+        return subprocess.run(["sh", str(self.root / "usr/local/bin/k114-byt")], env=env, capture_output=True, text=True)
+
+
+INSTALL, BACK = "**2. Installera**", "**Återgång till de gamla skripten**"
+
+
+@pytest.mark.parametrize("times", [1, 2])
+def test_the_checklists_way_back_works_also_when_the_installation_was_run_twice(tmp_path, times):
+    """Andra gången skrevs kopian över med de nya skripten: återgången tog då bort k114-gemensamt under det nya k114-byt."""
+    s = Checklist(tmp_path)
+    before = s.state()
+    for _ in range(times):
+        r = s.follow(INSTALL)
+        assert r.returncode == 0 and "inte omstartad" in r.stdout, r.stdout + r.stderr
+    bin_ = s.root / "usr/local/bin"
+    assert (bin_ / "k114-byt").read_bytes() == (DEPLOY / "k114-byt").read_bytes()
+    r = s.follow(BACK)
+    assert r.returncode == 0 and "De gamla skripten är tillbaka" in r.stdout, r.stdout + r.stderr
+    assert (bin_ / "k114-byt").read_text() == s.old and (bin_ / "k114-deploy").read_text() == "gammal deploy\n"
+    assert not (bin_ / "k114-gemensamt").exists() and not (bin_ / "k114-backa").exists()
+    assert (s.root / "etc/systemd/system/k114.service").read_text() == "gammal enhet\n" and s.state() == before
+    r = s.switch()
+    assert r.returncode == 0 and f"utlagd: {NY}" in r.stdout, r.stdout + r.stderr
+
+
+def test_an_installation_cut_halfway_is_run_again_from_the_same_step(tmp_path):
+    s = Checklist(tmp_path)
+    visudo = s.bin / "visudo"
+    visudo.write_text("#!/bin/sh\nexit 1\n")
+    assert s.follow(INSTALL).returncode != 0 and "k114-gemensamt" in (s.root / "usr/local/bin/k114-byt").read_text()
+    visudo.write_text("#!/bin/sh\n")
+    (s.root / "etc/sudoers.d/k114-deploy.tmp").unlink()                 # 0440: root skriver över den, det gör inte provet
+    assert s.follow(INSTALL).returncode == 0 and s.follow(BACK).returncode == 0
+    assert (s.root / "usr/local/bin/k114-byt").read_text() == s.old
+
+
+@pytest.mark.parametrize("damage", ["borta", "trasig", "de nya", "byter"])
+def test_a_way_back_that_cannot_be_taken_leaves_the_new_scripts_whole(tmp_path, damage):
+    s = Checklist(tmp_path)
+    assert s.follow(INSTALL).returncode == 0
+    fore = s.root / s.FORE
+    if damage == "borta":
+        fore.unlink()
+    elif damage == "trasig":
+        fore.write_bytes(b"skrap" * 300)
+    elif damage == "de nya":
+        subprocess.run(["tar", "-C", str(s.root), "-cf", str(fore), "usr/local/bin/k114-byt"], check=True)
+    else:
+        (s.root / "opt/k114/byter").write_text("")
+    s.log.write_text("")
+    r = s.follow(BACK)
+    assert "är tillbaka" not in r.stdout and s.log.read_text().splitlines()[-1] == "start k114-byt.timer"        # bytet står inte still
+    (s.root / "opt/k114/byter").unlink(missing_ok=True)
+    r = s.switch()
+    assert r.returncode == 0 and f"utlagd: {NY} (kopia av världen" in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("rollback", [False, True])
+def test_a_copy_that_is_the_only_whole_world_is_not_removed_for_its_age(server, rollback):
+    """Tjänsten står still tills kopian lagts tillbaka: är den då äldre än 15 dygn (eller har klockan hoppat) är den ändå hela världen."""
+    now = _play_on(server) if rollback else WORLD | STAYS
+    if not rollback:
+        server.broken.write_text(NY + "\n")
+    server.fake("mv", 'case "$*" in *backning/ny/*) exit 1 ;; esac; exec "$RIKTIG" "$@"')
+    server.run(*(("k114-backa", "--ja") if rollback else ("k114-byt",)))
+    assert (server.d / "flyttar").exists()
+    for name in server.copies():
+        os.utime(server.d / "kopior" / name, (time.time() - 17 * 86400,) * 2)
+    copies = server.copies()
+    server.run("k114-byt")
+    assert server.copies() == copies
+    (server.bin / "mv").unlink()
+    server.run("k114-byt")
+    assert _world(server.data) == now and server.health.exists() and not (server.d / "flyttar").exists()
+    server.run("k114-byt")
+    assert not set(copies) & set(server.copies())                                 # världen är hel: nu gäller åldern igen
+
+
+@pytest.mark.slow
+def test_the_old_version_starts_even_when_no_link_can_be_made(server):
+    """Inoderna tar slut efter stoppet: pekaren står redan på den gamla versionen, och då behövs ingen ny."""
+    server.fake("ln", "exit 1")
+    assert server.run("k114-byt").returncode == 1
+    server.assert_old_runs(f"{OLD} är tillbaka")
+
+
+@pytest.mark.slow
+def test_a_server_that_is_slow_to_answer_is_not_taken_for_one_that_is_down(server):
+    """curl ger 28 när tiden går ut: kaptener kan vara inne. Svarar den aldrig byts den ut ändå, vid femte försöket i rad."""
+    server.fake("curl", f'[ ! -e {server.tmp}/trog ] || exit 28; exec "$RIKTIG" "$@"')
+    (server.tmp / "trog").write_text("")
+    for n in (1, 2, 3):
+        r = server.run("k114-byt")
+        assert r.returncode == 0 and f"väntar: {NY}, servern hinner inte svara (försök {n} av 5)" in r.stdout
+    (server.tmp / "trog").unlink()
+    server.health.write_text('{"alla_rum": 2}')                                   # den svarade: räkningen börjar om
+    assert "det finns rum" in server.run("k114-byt").stdout and not (server.d / "trog").exists()
+    (server.tmp / "trog").write_text("")
+    for n in (1, 2, 3, 4):
+        assert f"försök {n} av 5" in server.run("k114-byt").stdout
+    assert server.calls.read_text() == "" and _points(server.d, "aktuell") == OLD
+    ctl = server.tmp / "systemctl"                                                # hängd: den svarar igen först när den startats om
+    ctl.write_text(ctl.read_text().replace("restart)", f"restart) rm -f {server.tmp}/trog;", 1))
+    assert f"utlagd: {NY}" in server.run("k114-byt").stdout
+    assert not (server.d / "trog").exists() and not (server.d / "byter").exists()

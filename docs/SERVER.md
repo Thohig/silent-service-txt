@@ -255,7 +255,7 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   `overfarter.json`, `varldslaget.json`, `hemkallade.json`, `overgivna.json`, `slut.json`, `hamnen.json` och `turordning.json`. Haven har kaptenernas text som
   huvudfilen har den (order högst 15 dygn, och `fel`-texterna). Spelarna står som i filerna, bara med nyckelns SHA-256; de avtrycken ligger alltså kvar i kopian
   i högst 15 dygn, också de i `slut.json`, som annars glöms efter 24 timmar. Aldrig med: loggen, saltet, spärrarna, havens egna kopior och arkivet. Högst tre kopior,
-  och ingen äldre än 15 dygn (`KOPIA_DYGN`, gallrat varje minut): 15 + 15 är de 30 dygnen ovan. Tar världen slut finns texten kvar där i högst 15 dygn.
+  och ingen äldre än 15 dygn (`KOPIA_DYGN`, gallrat varje minut, utom medan tjänsten står still och kopian är världen som ska läggas tillbaka): 15 + 15 är de 30 dygnen ovan. Tar världen slut finns texten kvar där i högst 15 dygn.
   Under en backning ligger det som gick i `/opt/k114/backning` (också bara root) och tas bort när den är klar.
 - **I menyn** står det i klarspråk på sidan **Det servern sparar** (`web/client/src/sparas.ts`); ändras något här ändras det där och i README.
 - **Prov:** `tests/test_spelarnas_text.py`.
@@ -903,13 +903,15 @@ diff /etc/systemd/system/k114.service ~/k114-skript/k114.service               #
 df -h /opt; sudo du -sh /var/lib/private/k114                                  # ledigt: minst tre gånger världen, och 1 GB
 ```
 
-**2. Installera** (de gamla filerna undan först; `installera.sh` provar skripten med serverns egna verktyg i en tillfällig mapp, en halv minut, innan något ändras):
+**2. Installera** (de gamla filerna undan först, bara om de inte redan är det; `installera.sh` provar skripten med serverns egna verktyg i en tillfällig mapp, en halv minut, innan något ändras). Avbryts det:
+kör hela steget igen.
 
 ```bash
-sudo tar -C / -cpf /root/k114-skript-fore.tar usr/local/bin/k114-deploy usr/local/bin/k114-byt usr/local/bin/k114-admin \
-  etc/systemd/system/k114.service etc/systemd/system/k114-byt.service etc/systemd/system/k114-byt.timer etc/sudoers.d/k114-deploy home/k114-deploy/.ssh/authorized_keys
+sudo test -e /root/k114-skript-fore.tar || { sudo tar -C / -cpf /root/k114-skript-fore.ny usr/local/bin/k114-deploy usr/local/bin/k114-byt usr/local/bin/k114-admin \
+  etc/systemd/system/k114.service etc/systemd/system/k114-byt.service etc/systemd/system/k114-byt.timer etc/sudoers.d/k114-deploy home/k114-deploy/.ssh/authorized_keys \
+  && sudo mv /root/k114-skript-fore.ny /root/k114-skript-fore.tar; }
 NYCKEL=$(sudo sed -n 's/^restrict,command="[^"]*" //p' /home/k114-deploy/.ssh/authorized_keys); echo "$NYCKEL"      # en rad: ssh-ed25519 …
-sudo sh ~/k114-skript/installera.sh "$NYCKEL"                                  # sist: "Klart. Tjänsten är inte omstartad; …"
+sudo tar -tf /root/k114-skript-fore.tar && sudo sh ~/k114-skript/installera.sh "$NYCKEL"      # åtta filer, och sist: "Klart. Tjänsten är inte omstartad; …"
 ```
 
 **3. Kontrollera**, en dryg minut senare:
@@ -933,18 +935,21 @@ sudo k114-backa                                                                #
 
 Kopiorna som tagits för hand i `/root` före varje utläggning (`k114-fore…`) har kaptenernas text och gallras inte av något skript: ta bort dem som är äldre än 15 dygn (§ 3).
 
-**Återgång till de gamla skripten**, om installationen krånglar. Aldrig medan något av `byter`, `backar` och `flyttar` finns i `/opt/k114`: de gamla skripten känner inte till dem
-(vänta en minut; står de kvar säger `lage` varför):
+**Återgång till de gamla skripten**, om installationen krånglar. Raderna hänger ihop: går en inte stannar det där, och det sista startar timern igen. Kommer inte "De gamla skripten är tillbaka":
+finns `byter`, `backar` eller `flyttar` (de gamla skripten känner inte till dem), vänta en minut och kör om (står de kvar säger `lage` varför); annars kör `installera.sh` igen (de två sista raderna i 2, utan `tar -tf`), så är de nya hela.
 
 ```bash
-ls /opt/k114                                                                   # varken byter, backar eller flyttar
 sudo systemctl stop k114-byt.timer
-sudo tar -C / -xpf /root/k114-skript-fore.tar
-sudo rm -f /usr/local/bin/k114-backa /usr/local/bin/k114-gemensamt
-sudo systemctl daemon-reload && sudo systemctl start k114-byt.timer
+[ -z "$(ls /opt/k114 | grep -Ex 'byter|backar|flyttar')" ] \
+  && sudo tar -C / -xpf /root/k114-skript-fore.tar && ! grep -q k114-gemensamt /usr/local/bin/k114-byt \
+  && sudo rm -f /usr/local/bin/k114-backa /usr/local/bin/k114-gemensamt \
+  && sudo systemctl daemon-reload && echo "De gamla skripten är tillbaka"
+sudo systemctl start k114-byt.timer
+ls /opt/k114                                                                   # finns kopior gallrar inget den längre: nedan
 ```
 
-Tjänsten startas inte om av det heller. En utläggning som gått snett backas inte så här, utan med `k114-backa`.
+Kopiorna där har kaptenernas text. Ta bort dem för hand senast 15 dygn efter den nyaste (§ 3): `sudo rm -rf /opt/k114/kopior /opt/k114/losa`. `k114-skript-fore.tar` gäller bara den här installationen: ta
+bort den när steg 4 stämmer. Tjänsten startas inte om av återgången heller. En utläggning som gått snett backas inte så här, utan med `k114-backa`.
 
 När det är gjort: stryk "inte installerat" här, ovan i § 5, i § 3 och i `docs/TODO.md`.
 
@@ -955,7 +960,9 @@ När det är gjort: stryk "inte installerat" här, ovan i § 5, i § 3 och i `do
   (3,4 s) till 3.15.3 igen, med samma båtar i alla hav. Koden var densamma på båda sidor: utläggning 15:s egen kod provas med sparprovet och `--python-gammal` (ovan) när den är hopslagen.
 - **Bytet** (`k114-byt`, när inget rum finns): stoppa tjänsten (haven sparas), packa världen till `/opt/k114/kopior/<tid>-<den gamla versionens
   id>.tar`, flytta pekaren, starta. Kopian får sitt namn först när den är hel och läst tillbaka: en halv ersätter aldrig en gammal. Tjänsten är nere några sekunder.
-- **Kopiorna:** en per version (den nyaste), de tre senaste, högst 15 dygn. Bara root läser dem (0700 och 0600). Vad som är med, och varför så länge: § 3, Spelarnas text.
+- **Hinner tjänsten inte svara** på hälsan inom 3 s väntar bytet ("väntar: …, servern hinner inte svara (försök 2 av 5)"): någon kan vara inne. Femte gången i rad, efter ungefär fyra minuter, räknas den som nere
+  och byts ut. Lyssnar ingen alls byts den direkt.
+- **Kopiorna:** en per version (den nyaste), de tre senaste, högst 15 dygn (medan ett avbrutet byte eller en avbruten backning väntar tas ingen bort för sin ålder: den kan vara den enda hela världen). Bara root läser dem (0700 och 0600). Vad som är med, och varför så länge: § 3, Spelarnas text.
 - **Går något fel** startas den förra versionen igen och skälet står i `/opt/k114/lage` ("fel: … byttes inte, kopian av världen: packningen
   misslyckades (full disk?)"): full disk, en trasig kopia, en packning över 45 s, en tjänst som inte går att stoppa, en ny version som inte svarar. Den nya prövas då
   inte igen förrän vid nästa utläggning, så tjänsten stoppas inte varje minut; samma version igen: kör om `pages` i Actions. En ny version som startade men
