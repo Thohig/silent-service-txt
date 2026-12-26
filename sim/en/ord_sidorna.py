@@ -104,6 +104,12 @@ ORD: dict[str, str] = med_punkt({
     "Seglar ni ihop med en annan kapten sparas med havet vilka båtar det var, uppdragen ni fick och era svar till staben, ja eller nej":
         "If you sail together with another captain, the sea is saved with which boats it was, the missions you were given and your answers to the staff, yes or no",
     "Den andra får aldrig veta vem som svarade nej": "The other is never told who answered no",
+    "Bjuder ni in en kamrat minns servern koden i högst 30 minuter, tills den är använd eller ni drar tillbaka den":
+        "If you invite a comrade, the server remembers the code for at most 30 minutes, until it is used or you withdraw it",
+    "Den säger inget om er": "It says nothing about you",
+    "Den sparas aldrig på disk och står inte i någon logg": "It is never saved to disk and is not in any log",
+    "När koden är använd minns servern i högst sex timmar att ni två ska mötas, och glömmer det när ni seglar ihop":
+        "When the code is used, the server remembers for at most six hours that you two are to meet, and forgets it when you sail together",
     "Före varje ny version av servern tas en säkerhetskopia av haven, med det ni skrev":
         "Before each new version of the server a backup is made of the seas, with what you typed",
     "Den tas bort efter högst 15 dygn": "It is deleted after 15 days at most",

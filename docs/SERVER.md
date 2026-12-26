@@ -226,7 +226,15 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
 - **Paret** (BK2, `sim/paret.py`): har två kaptener valt att segla ihop sparas i havets fil vilka två båtar det är, vem som bjöd in, när det började och slutade och
   varför, vem av dem som var ny, uppdragen de haft, posterna de senast hade och numret på en inställd uppgift som båten inte hört om (`WorldTheatre.companies`), och varje båts svar till staben, ja eller nej, med tiden
   (`World.mission["coop_answers"]`, som för stabens egna gemensamma uppdrag). Båtarnas id och ord ur spelet, aldrig nyckeln, ett avtryck eller fri text. Det följer
-  med havet till arkivet. Vem som sade nej och varför paret tog slut sägs aldrig till den andra. Koden (BK1) får sin egen rad här när den byggs.
+  med havet till arkivet. Vem som sade nej och varför paret tog slut sägs aldrig till den andra.
+- **Koden till en kamrat** (BK1, `server/inbjudan.py`) skrivs aldrig på disk och aldrig i någon logg. Lobbyn har i minnet: sex slumpade tecken (`secrets`, 19 möjliga var), avtrycket av
+  nyckeln som hör till den som bjöd in, och när koden slutar gälla. Koden säger inget om spelaren, och båtens namn och hav slås upp när någon frågar. Den glöms när den är
+  inlöst, dragen tillbaka, 30 min gammal, när båten inte finns längre, och när servern startar om. Länken bär koden i fragmentet (`#kamrat=…`), som webbläsaren aldrig
+  skickar till GitHub Pages eller servern; klienten skickar den i websocketen när spelaren frågar vad den gäller, och tar bort den ur adressen när hen är inne.
+- **Två på väg att mötas:** när koden är inlöst minns lobbyn (också bara i minnet) de två avtrycken, havet, om kamraten är ny och till när, tills de seglar ihop: platsen i 10 min,
+  de två i högst 6 timmar (en överfart, eller en kapten som loggat ut). Havets process minns avtrycket och tiden så länge platsen hålls, inte i sin fil. Därefter
+  gäller bara raden om paret ovan. Journalen i havets fil får platsernas nummer (`bredvid`, `par`) och havet kamraten bad om (`begaran`), och ordern båtens namn.
+- **Fel koder** räknas per adress (den saltade hashen) i minnet i en timme, som de andra gränserna nedan; aldrig vilka koder det var.
 - **Arkivet** har ingen text: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
   ersatta hav), och i filer från före utläggning 8 också orden som havet mindes (`sim/own_words.py`; de gamla arkiven med `rensa-arkiv --ja` igen).
   Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
