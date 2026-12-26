@@ -98,7 +98,7 @@ Proven: `client/test/` (vitest, mot `test/fixturer/` ur `fixturer.py`), `client/
   - *Källan till tonerna:* den övre sångstämman i Muzgiz tryck, Leningrad 1937 (uppteckning av A. V. Megrelidze, på starinnye-noty.ru), jämförd
     ton för ton med en gitarrtabulatur (classtab.org, *anon_suliko*) och för de fem första takterna med en utskrift för munspel (ScoreTail). De tre har samma toner.
     Rytmen i takt 1, 3 och 7 (punkterad åttondel och sextondel) följer trycket. Inget av deras ackompanjemang är använt, och inga noter ligger i repot.
-  - Lyssna: `uv run python web/suliko.py fil.wav`. När den spelas i menyn: `MENU_AFTER` där; i radiohytten: `MUSIC_FROM_S` i
+  - Lyssna: `uv run python web/suliko.py fil.wav`. När den spelas i radiohytten: `MUSIC_FROM_S` i
     `sim/stations/radio/cabin.py`. `tests/test_suliko.py`.
 - Engelskan: `client/src/ord.en.json` (av `exportera.py`, ur `sim/en/`) och `ordbok.js`, ett eget skript. Båda hämtas bara av den som
   spelar på engelska (`?sprak=en`), och räknas inte i klientens storlek. `docs/ENGELSKA.md`.

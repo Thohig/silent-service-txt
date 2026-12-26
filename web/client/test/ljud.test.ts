@@ -296,7 +296,6 @@ describe("menyns ljud (MenuSound)", () => {
     "meny/music": { slinga: true }, "meny/harbor": { slinga: true }, "meny/teleprinter": { slinga: true },
     "meny/static": { slinga: true }, "meny/telegraph": { langd: 2.2 }, "meny/tuning": { langd: 2.5 },
     ...Object.fromEntries((ORD.meny.radio.inspelningar.filter((x) => x) as string[]).map((x) => [`radio/${x}`, { langd: 6 }])),
-    [`radio/${ORD.meny.radio.musik.fil}`]: { langd: 63 },
   };
   async function meny() {
     const f = fejkljud(MENY);
@@ -335,62 +334,6 @@ describe("menyns ljud (MenuSound)", () => {
     tider[0]![0]();
     expect(m.sander).toBe(false);
     expect(m.mixer.lagerNu["static"]).toBeUndefined();
-  });
-
-  it("Suliko mellan nyheterna: hämtas då, menyns egen musik tiger, och allt kommer tillbaka", async () => {
-    const { m, ctx, tider } = await meny();
-    const fil = `radio/${ORD.meny.radio.musik.fil}`;
-    expect(m.mixer.bank.buffert(fil)).toBeFalsy();
-    m.ruta(false, null, 0);
-    await vanta();
-    m.ruta(true, null, 0);
-    m.ruta(true, null, 0);
-    expect(ctx.spelar(fil)).toHaveLength(1);
-    expect(Object.keys(m.mixer.lagerNu).sort()).toEqual(["harbor"]);          // och inget kortvågsbrus om den
-    tider.at(-1)![0]();
-    m.ruta(true, null, null);
-    expect(Object.keys(m.mixer.lagerNu).sort()).toEqual(["harbor", "music", "teleprinter"]);
-    m.ruta(false, 1);                                        // nästa nyhet: bruset är tillbaka med rösten
-    expect(m.mixer.lagerNu["static"]).toBe("meny/static");
-    tider.at(-1)![0]();
-    m.ruta(true, null, null);
-    m.mixer.pa = false;                                      // ljudet av: inget spelas
-    m.ruta(true, null, 2);
-    expect(ctx.spelar(fil)).toHaveLength(1);
-  });
-
-  it("kriget kommer mitt i Suliko: musiken bryts, fjärrskrivaren hörs och nästa sändning går", async () => {
-    const { m, ctx } = await meny();
-    const fil = `radio/${ORD.meny.radio.musik.fil}`;
-    m.ruta(false, null, 0);
-    await vanta();
-    m.ruta(true, null, 0);
-    expect(ctx.spelar(fil)).toHaveLength(1);
-    m.ruta(true, null, null, true);
-    expect(ctx.spelar(fil)).toHaveLength(0);
-    expect(m.sander).toBe(false);
-    expect(Object.keys(m.mixer.lagerNu).sort()).toEqual(["harbor", "music", "teleprinter"]);
-    m.ruta(false, 1, null, true);                            // en nyhet i krig bryts inte
-    m.ruta(false, 1, null, true);
-    expect(m.sander).toBe(true);
-  });
-
-  it("föll hämtningen av Suliko försöker nästa tillfälle igen, men inte varje bildruta", async () => {
-    const { m, ctx, ljud } = await meny();
-    const fil = `radio/${ORD.meny.radio.musik.fil}`;
-    const bank = ljud.bank as unknown as { hamta: (url: string) => Promise<ArrayBuffer> };
-    const hamta = bank.hamta, borta = vi.fn(() => Promise.reject(new Error("nätet är borta")));
-    bank.hamta = borta;
-    for (let i = 0; i < 3; i++) {
-      m.ruta(false, null, 0);
-      await vanta();
-    }
-    expect(borta).toHaveBeenCalledTimes(1);
-    bank.hamta = hamta;
-    m.ruta(false, null, 2);
-    await vanta();
-    m.ruta(false, null, 2);
-    expect(ctx.spelar(fil)).toHaveLength(1);
   });
 
   it("avfärden: telegrafklockan, musiken tonar bort, fjärrskrivaren skriver ordern", async () => {

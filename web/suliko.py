@@ -32,12 +32,6 @@ if str(ROOT) not in sys.path:
 
 NAME = "suliko"             # klippets namn hos klienten (`radio/suliko`)
 RADIO_PAD_S = 0.3           # tystnad före och efter
-# I startmenyn (`web/exportera.py`, klientens `musikVid`): efter de här av menyns sändningar (0 är den första), så många sekunder efter
-# att remsan släppt nyheten. Efter den sista, om det viktiga meddelandet, blir det tyst.
-MENU_AFTER = (0, 2, 4)
-MENU_PAUSE_S = 2.0
-MENU_START_S = 5.5          # så länge får klippet dröja på nätet innan det hoppas över
-MENU_TEXT = "Musik: Suliko"
 BPM = 70.0
 KEY = 2                     # halvtoner upp från C-dur
 SLOW = 1.35                 # sista takten före sluttonen drar ut så mycket

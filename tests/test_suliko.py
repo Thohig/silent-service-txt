@@ -7,7 +7,6 @@ import pytest
 
 from ui.ambience import RATE
 from ui.menu_audio import midi
-from ui.menutext import BULLETINS, RADIO_EVERY_S, radio_show_s
 from web import ljud, suliko
 
 RADIO_PAD_S = 0.3           # `radio_voice` lägger till så mycket tystnad först
@@ -132,12 +131,6 @@ def test_the_clip_is_the_same_every_time_and_small(clip):
     voice = ljud.radio()["kennedy"]
     level = lambda x: np.sqrt(np.mean(x ** 2))
     assert 0.6 < level(suliko.clip()) / level(voice) < 1.2       # inte starkare än rösterna
-
-
-def test_it_ends_before_the_next_bulletin(clip):
-    longest = max(radio_show_s(BULLETINS[i]) for i in suliko.MENU_AFTER)
-    assert longest + suliko.MENU_PAUSE_S + suliko.MENU_START_S + len(clip) / RATE < RADIO_EVERY_S
-    assert max(suliko.MENU_AFTER) < len(BULLETINS) - 1
 
 
 def test_it_is_stereo_and_survives_the_packing(clip):

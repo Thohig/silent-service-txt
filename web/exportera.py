@@ -171,7 +171,6 @@ def menu() -> dict:
     from ui import menu as m, menu_audio as ma, menu_scene as sc, menutext as mt
     from sim.scenario import ROOMS
     from server.omrade import AREA_MENU, HARBOR, PASS_MENU, WORLD_AREAS
-    from web import suliko
     stamps = {mt.STAMP_TRAINING: "tjanst", mt.STAMP_SECRET: "hemligt", mt.STAMP_TOP_SECRET: "strangt",
               mt.STAMP_SPECIAL: "sarskild"}
     groups = []
@@ -204,10 +203,7 @@ def menu() -> dict:
                   "sandningar": [[b.ru, b.sv, mt.radio_show_s(b)] for b in mt.BULLETINS],
                   # inspelningen per sändning (`web/ljud.py` radio/<namn>); null: ingen, bara brus
                   "inspelningar": [ma.recording_path(b.ru).stem if ma.recording_path(b.ru).is_file() else None
-                                   for b in mt.BULLETINS],
-                  # musiken mellan nyheterna (SU1, web/suliko.py)
-                  "musik": {"fil": suliko.NAME, "text": suliko.MENU_TEXT, "efter": list(suliko.MENU_AFTER),
-                            "paus_s": suliko.MENU_PAUSE_S, "start_s": suliko.MENU_START_S}},
+                                   for b in mt.BULLETINS]},
         "avdelningar": [list(x) for x in m.SECTIONS],
         "uppdrag": groups,
         "rum": [{"nyckel": r.key, "titel": r.title, "om": r.summary, "minuter": r.minutes} for r in ROOMS.values()],
