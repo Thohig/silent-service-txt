@@ -123,6 +123,13 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Kortet när staben väljer ett annat hav än klienten trodde** (UT3, UT9): då har klienten fel fil, och servern skickar hela kortet. Det går, men kostar minne i Clyde. Förslag:
   kortets namn för alla haven i `enter`.
 
+- **Råden från slutgranskningen av utläggning 13** (2026-12-26, inte rättade strax före utläggningen):
+  - `below` (`sim/stations/layer.py`) nöjer sig med 3 meter under skiktet: med skiktet på 57 meter blir rådet djup 60, och på kvällen sjunker skiktet förbi (räknat: 57 klockan 20,
+    60 klockan 22 i Norska havet). Sonar säger till då. Förslag: 6–10 meters marginal; mät förlusterna och tiden som jagad, för det flyttar rådet från 60 till 80.
+  - Botten föreslås medan staben frågat efter lägesrapporten (`rapport` i `order_tasks`) och inget annat uppdrag pågår: rapporten går då inte förrän båten lättat. Hur ofta är inte mätt.
+  - Språnget mot en konvoj som sonar tappat får 30 minuter, inte de 60 som `ATTACK_BLIND_BASE_S` ger med känd baskurs: plottet stryker konvojen först (`plot.FORGET_S`). Ska det få
+    60 måste plottet hålla den under anfallet; mät i så fall.
+
 ### Prövat: ta inte upp igen utan en ny idé
 
 - **Uppdragsråd mellan två jaktlarm** (prövat 2026-12-25, ingen ändring): 13 av 3 382 uppdragsråd drogs undan av jakten på 552 timmar. Lät vi faran "hunted" hålla nivå 3–5 i

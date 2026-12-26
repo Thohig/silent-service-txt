@@ -150,9 +150,6 @@ class Theatre:
     _sunk_seen: set = field(default_factory=set)
     _hunter_n: int = 0
 
-    def window_missed(self, world: World, boat) -> None:
-        """Båten hörde inte staben vid sambandstiden. Krigspatrullens stab bryr sig inte."""
-
     # ------------------------------------------------------------------ uppgifterna
     @staticmethod
     def boat(world: World):

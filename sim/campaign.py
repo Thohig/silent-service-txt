@@ -800,6 +800,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         if "recall" in now:
             self._recalled(world, boat, a)
         out = [(i, m) for i in now if (m := self._text(world, boat, a, i)) is not None]
+        if out:
+            a.unheard = False                       # nu hör den staben
         if any(isinstance(i, ConfirmAsk) for i, _ in out):
             self._confirm_heard(world, boat)
         return [m for _, m in out]
@@ -1401,12 +1403,6 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         """Uppgiftens sänkta mål, utan dem en båt utanför `boats` sänkte (`sunk_by`, vems torped)."""
         by = world.mission.get("sunk_by", {})
         return [v for v in task.targets if v.sunk and by.get(v.id, boats[0]) in boats]
-
-    def window_missed(self, world: World, boat) -> None:
-        """Också när ingen order väntade: i krig får båten inget nytt anfall förrän hon hört staben igen, för det hade räknats från ett läge
-        som är timmar gammalt."""
-        if world.epoch is not None and self.at_war:
-            self.assignment(boat).unheard = True
 
     def _missed(self, world: World, a: Assignment) -> bool:
         """Har tillfället som ordern väntade på gått förbi? Den läggs ut `PREP_S` före, och prövades förut igen vart 10:e s ända till
