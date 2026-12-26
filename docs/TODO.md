@@ -117,7 +117,6 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   (`LINE_MAX_S`). Förslag: avgör linjen på besättningens besked, som posten (`post_done`), eller godta rapportens läge med dess osäkerhet.
 - **Kanten under jakt** (2026-12-25): regel g låter i en fara `nav.suggest.area` gå före råden på nivå 3–5, men medan de har oss väntar rådet ändå på undanmanövern (regel a), och kursen bort
   från pingaren prövas mot kortets djup, inte mot havets kant. Läst i koden, inte sett i spel.
-- **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): oraklet räknar starpoms "Verkställ" till fyra olika förslag på 40 s som en upprepning (`upprepar`, boten stavfel).
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
   protokollet, och `tal ryska` i verkstaden. Ordlistan (`WORDS`, `ru()`), all rysk text och Radio Moskvas `ru` ska stå kvar.
