@@ -14,6 +14,7 @@ regeln fungerar.
 `hav` tar också scenarier (jagad-kort …). `regel=ny,gammal`: varje spel går en gång med var regel, parat: vad larmen gör med spelet."""
 from __future__ import annotations
 
+import copy
 import inspect
 import json
 import math
@@ -66,7 +67,7 @@ class Shadow:
     """Sonar med eget minne av pingarna: metoderna är `SonarRoom`s, det den säger antecknas, och det den inte har själv läses ur den riktiga."""
 
     def __init__(self, real, rule):
-        self.__dict__.update(_real=real, _pings={}, _unknown_pingers=0, _ping_levels=(), alarms=[], signs=[], mine=[], hunter=False)
+        self.__dict__.update(_real=real, _pings=copy.deepcopy(real._pings), _unknown_pingers=real._unknown_pingers, _ping_levels=real._ping_levels, alarms=[], signs=[], mine=[], hunter=False)
         self.__dict__.update(game=_Game(real.game, self.signs), _pace_up=lambda p, rl: rule(self, p, rl))
 
     def __getattr__(self, name):
