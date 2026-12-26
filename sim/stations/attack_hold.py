@@ -179,9 +179,9 @@ class AttackHoldMixin:
         k, now = self.game.knowledge, self.now
         if now - self._fired_t <= FIRED_S or self._attack_threatened():
             return False
-        if k.hunted(now) and (self._hold_no == k.hunts[-1].t0 or now - self._shaken_t <= SHAKEN_S):
+        if k.hunted(now) and (self._hold_no == self._hunt_began() or now - self._shaken_t <= SHAKEN_S):
             return False
-        return not k.hunted(now) or now - k.hunts[-1].t0 <= HOLD_MAX_S and self.own.state.ordered_depth <= MAX_LAUNCH_DEPTH + 20
+        return not k.hunted(now) or now - self._hunt_began() <= HOLD_MAX_S and self.own.state.ordered_depth <= MAX_LAUNCH_DEPTH + 20
 
     # --- råden ---------------------------------------------------------------------------------------
     def _attack_hold_watch(self) -> bool:
@@ -206,14 +206,19 @@ class AttackHoldMixin:
                 self.suggest("attack_hold", "off.suggest.attack_hold", data, order=", ".join(parts), cooldown=AGAIN_S,
                              alarm=hunted, level=Level.ESCAPE if hunted else Level.MISSION, quality=shot.quality)
         elif hunted:
-            if self._hold_said != k.hunts[-1].t0:
-                self._hold_said = k.hunts[-1].t0
+            if self._hold_said != self._hunt_began():
+                self._hold_said = self._hunt_began()
                 self._hold_pings = 0
                 self.say("off.attack.hold", data, quality=shot.quality, alarm=True)
             elif self._hold_pings < PINGS and self._ping_helps(shot):
                 self._hold_pings += self.suggest("attack_ping", "off.suggest.attack_ping", data, order="aktiv sonar", cooldown=PING_AGAIN_S,
                              alarm=True, level=Level.ESCAPE)
         return hunted
+
+    def _hunt_began(self) -> int:
+        """När den pågående jakten började, efter det första tecknet (utan antecknad jakt: det senaste)."""
+        k = self.game.knowledge
+        return k.hunts[-1].t0 if k.hunts else k.hunt_t
 
     def _drop_hold(self) -> None:
         """Skottet har gått, eller faran är här: det som ligger i kön om att hålla anfallet gäller inte längre."""
@@ -224,7 +229,7 @@ class AttackHoldMixin:
         k, a = self.game.knowledge, self.game.suggestion_advice
         if isinstance(order, DeclineSuggestion) and a is not None and a["mark"] == "off.suggest.attack_hold" and self.game.active_question() is None \
                 and self.game.active_suggestion() is not None and k.hunted(self.now):
-            self._hold_no = k.hunts[-1].t0
+            self._hold_no = self._hunt_began()
         return super().intercept(order)
 
     def _below_the_shot(self, order: str) -> bool:

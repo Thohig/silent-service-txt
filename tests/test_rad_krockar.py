@@ -245,7 +245,7 @@ def test_the_same_way_out_waits_after_a_no_but_not_when_charges_fall(monkeypatch
     monkeypatch.setattr(k, "hunted", lambda now: True)
     monkeypatch.setattr(off, "_decoy", lambda: False)
     plan = ["djup 200, turbin, fart 13", {"depth": 200, "speed": 13}]
-    monkeypatch.setattr(off, "_shake_plan", lambda cause: tuple(plan))
+    monkeypatch.setattr(off, "_shake_plan", lambda cause, fired=False: tuple(plan))
 
     def call(cause, wait):
         g.world.time += wait
