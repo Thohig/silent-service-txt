@@ -14,6 +14,11 @@ ska ge felkod 0: vid 1 rättas det, eller kaptenen frågas. `BOATS` förblir 8 p
 Godkänd av kaptenen 2026-12-26, när proven är gröna: Radio Moskvas tio sändningar om krigets utbrott (inspelade), de första tio minuterna för en ny kapten
 (mäts och byggs) och patrullens loggbok (LB1–LB3, `docs/uppdrag/loggboken.md`; inslagen från utläggning 18 samma kväll).
 
+## Utläggning 18
+
+`docs/uppdrag/utl18.md`: råden som säger emot varandra (RK1), två rättelser i de gemensamma uppdragen (GU1, GU2) och sonarens brus (SB1).
+Utläggningen kräver kaptenens ja.
+
 ## När kön är klar
 
 Ladda upp `docs/bilder/social-preview.png` på GitHub (görs för hand), och städa arbetskopior och tillfälliga filer efter att ha frågat.
