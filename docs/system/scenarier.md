@@ -540,7 +540,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   ingen kris. En ny avgång längs en rutt går alltid (förut föll 15 % bort när sidledsspridningen la starten strax
   utanför området, `DEPART_RUN_NM`).
   **Epoken** (7.8, `sim/epok.py`, `World.epoch`; bara haven på servern, `world_patrol_room(…, epoch=True)`): alla fyra haven hör
-  till en värld (V1, `docs/PLAN_EN_VARLD.md`) som börjar den 21 oktober 1962 kl 19.00 UTC i **fred**. *Världstiden W* är
+  till en värld (V1, `docs/historik/PLAN_EN_VARLD.md`) som börjar den 21 oktober 1962 kl 19.00 UTC i **fred**. *Världstiden W* är
   sekunderna sedan dess; havets W är `Epoch.base_s + World.time`. **Krisen** kommer vid W 100 800 (22 oktober 23.00 UTC, när Kennedy talade): staben
   telegraferar karantänen, och beredskapen sjunker inte under 1,0; i Karibien dras karantänlinjen den 24 kl 10.00. Sedan följer den
   de verkliga dagarna (nedan), och den 28 oktober 14.00 UTC (`AGREEMENT_W`) är den **löst**: läget blir `avtal`, beredskapen sjunker
@@ -1160,7 +1160,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   varnar det för ett annat fartyg i banan eller en egen båt skjuter han inte mer på det målet på den ordern. `Botkapten.vapen = False` tar ifrån honom vapnen helt.
   **Stilen** (`stil.py`) är försiktig eller rak ur fröet: svarstid, hur ofta han tittar, skottavstånd. Slumpen är hans egen
   ström. Han sparas med havet, eftersom han prenumererar på bussen med vanliga metoder; `botkapten_i(game)` hittar
-  honom efter en inläsning. Siffrorna i `kalibrering/README.md`.
+  honom efter en inläsning (anropa inte `ta_befal` igen då). Han gör ingenting medan starpom har befälet, måste köras i samma process som havet
+  (`TasksOrdered` och `PositionReported` går inte över nätet) och läser vyernas svenska ord, så hans vy är alltid svensk. Siffrorna i `kalibrering/README.md`.
 - **Medbåtarna i haven** (M10.2, 2026-12-23; `sim/medbatar.py`, `server/medbatar.py`, bara i världen): båtar under stabens befäl med
   botkaptenen, så att havet inte är tomt när det är få kaptener. Spelarnas båtar och medbåtarna är ungefär fyra tillsammans: en
   kapten har tre omkring sig, fyra kaptener ingen. I Clyde är det högst en (`AreaDef.staff_most`): med tre blev jaktgruppen kvar längre i det lilla havet och fick tag i spelaren också. En medbåt är en hel ubåt med eget `Game`; vilka de är står i `World.mission["staff_boats"]`.

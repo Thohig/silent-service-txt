@@ -1,4 +1,4 @@
-"""Stabens uppdrag i världen (M9, 9.2, `docs/PLAN_VARLDEN_D3.md`): fördelningen, den som kommer in, och takten. Sanning.
+"""Stabens uppdrag i världen (M9, 9.2, `docs/historik/PLAN_VARLDEN_D3.md`): fördelningen, den som kommer in, och takten. Sanning.
 
 `WorldTheatre` ärver delen här. Den gäller bara haven med en epok (servern): i scenarierna är allt som förut.
 

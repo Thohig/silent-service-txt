@@ -1,4 +1,4 @@
-"""Småfelen till utläggning 9 (SF2, `docs/uppdrag/smafelen.md`): ett prov per rättelse ur granskningen av helheten."""
+"""Småfelen till utläggning 9 (SF2, `docs/historik/uppdrag/smafelen.md`): ett prov per rättelse ur granskningen av helheten."""
 import math
 import random
 from types import SimpleNamespace

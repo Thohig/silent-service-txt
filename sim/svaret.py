@@ -1,4 +1,4 @@
-"""Vad en rapport leder till hos staben (RA1 och RA2, `docs/uppdrag/rapporterna.md`): en annan båt skickas, eller en fråga tillbaka.
+"""Vad en rapport leder till hos staben (RA1 och RA2, `docs/historik/uppdrag/rapporterna.md`): en annan båt skickas, eller en fråga tillbaka.
 Sanning: `uppdrag.TaskingMixin` ärver delen här. Bara i haven med en epok.
 
 Allt räknas ur det som sänts (`dispatch.SentReport`): läget, kursen och farten i rapporten, framräknade med dem. Är rapporten fel blir

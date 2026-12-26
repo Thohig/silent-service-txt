@@ -1,4 +1,4 @@
-"""Lägesbilden (RA3, `docs/uppdrag/rapporterna.md`, sanning): flera båtars rapporter om samma område blir en sammanfattning till alla.
+"""Lägesbilden (RA3, `docs/historik/uppdrag/rapporterna.md`, sanning): flera båtars rapporter om samma område blir en sammanfattning till alla.
 
 `campaign.WorldTheatre` ärver delen. Bara i haven med en epok. Staben vet bara det som sänts: konvojen och de
 kontakter som kan vara fiendens (`WorldTheatre._relayed_contact`, med rapportens eget fel). Är de fel blir bilden också fel.

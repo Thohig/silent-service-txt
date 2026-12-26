@@ -1,6 +1,6 @@
 # Utredning: flerspel via en Hetzner-server (2026-12-16)
 
-> Fortsättning: en bestående gemensam värld i stället för scenarier, `docs/VARLDEN.md`.
+> Fortsättning: en bestående gemensam värld i stället för scenarier, `docs/historik/VARLDEN.md`.
 >
 > **Avgjord och byggd** som väg B med en värld i stället för matcher: servern äger spelet (`server/`, `docs/SERVER.md`), klienten är en egen i
 > TypeScript (`web/client/`) och inte Pyodide mot servern, och snittet är `sim/protocol.py`, `sim/remote.py`, `sim/wire.py` och `sim/net.py`.
@@ -145,7 +145,7 @@ Varje steg står för sig och committas för sig; inget av dem ändrar spelet f�
    övningsduellen).* **Delad båt lokalt.** Spelservern i Python, två terminaler på samma Mac mot `localhost`; en kapten,
    en starpom. Kaptenen styr tiden. Här syns om samarbete är roligt nog att gå vidare med.
 3. **Webbklienten och Hetzner.** `wss://` från GitHub Pages-sidan, rumskod, Caddy, systemd, driftsättning.
-4. **Flera egna båtar (eget beslut; fördjupat i `docs/FLERA_UBATAR.md`).** `World.own` → båtarna, `Match` som äger världen, mål per båt, en
+4. **Flera egna båtar (eget beslut; fördjupat i `docs/historik/FLERA_UBATAR.md`).** `World.own` → båtarna, `Match` som äger världen, mål per båt, en
    duell mellan två sovjetiska båtar (övningsduell i Barents hav, eller vargflock mot konvojen). Störst
    ändring och kalibrering; föreslå strukturen och invänta ok innan det börjar.
 

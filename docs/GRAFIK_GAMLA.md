@@ -1,6 +1,6 @@
 # Utredning: spår A som reserv, om C inte håller (2026-12-19)
 
-Kaptenen bad om en reserv om grafiken C (instrumenten, beslut 9 i `PLAN_VARLDEN_D3.md`) inte blir bra: inte de
+Kaptenen bad om en reserv om grafiken C (instrumenten, beslut 9 i `docs/historik/PLAN_VARLDEN_D3.md`) inte blir bra: inte de
 gamla tecknen rakt av, utan **ny och bättre grafik som ändå känns som en terminal**. Det är spår A i skisserna 2026-12-17,
 "terminalen ritad med pixlar", så som kaptenen uppfattade det. Det är en reservplan, inget som byggs nu.
 

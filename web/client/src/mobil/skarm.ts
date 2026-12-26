@@ -1,4 +1,4 @@
-// Mobilvyn (MV1, docs/skisser/mobil-b.html, liggande som mobil-c.html): datorns skärm (Spelskarm) med telefonens ram. Rummet,
+// Mobilvyn (MV1, docs/historik/skisser/mobil-b.html, liggande som mobil-c.html): datorns skärm (Spelskarm) med telefonens ram. Rummet,
 // orderna, loggen, talet och ljudet är desamma; här byts bara ytan: kurs, fart, djup och befäl överst, en flik i taget,
 // besättningens fråga med Ja och Nej över flikarna i alla vyer, och flikarna längst ned. En ny vy (MV2, MV3) är en
 // flik i FLIKAR och ett ord i VYFLIK.

@@ -10,7 +10,7 @@ Bygg V3 (världskartan), MV2 (mobilvyn: utsikten och sonarn) och MV3 (mobilvyn: 
 
 Utgångspunkt: grenen `bygg/varlden` på origin (samma commit som main just nu, `8f4df58`). `git fetch origin bygg/varlden` och lägg din gren på den.
 
-Läs först: `CLAUDE.md`, `docs/PLAN_EN_VARLD.md` (V3, Kaptenens svar: alla nio förslagen gäller, och uppdraget V3 sist), `docs/skisser/UPPDRAG.md` med `mobil-b.html` och `mobil-c.html` (riktning, siffrorna är exempel), `docs/system/vyer.md`, `web/README.md`, `web/client/src/mobil/` och `web/client/src/tryck.ts`.
+Läs först: `CLAUDE.md`, `docs/historik/PLAN_EN_VARLD.md` (V3, Kaptenens svar: alla nio förslagen gäller, och uppdraget V3 sist), `docs/historik/skisser/UPPDRAG.md` med `mobil-b.html` och `mobil-c.html` (riktning, siffrorna är exempel), `docs/system/vyer.md`, `web/README.md`, `web/client/src/mobil/` och `web/client/src/tryck.ts`.
 
 V3, världskartan: följ uppdraget i planen punkt för punkt. Egen ny vy i webbklienten (kaptenen har godkänt den, det enda undantaget från regeln om nya vyer; skriv in det i `CLAUDE.md`), inte i `ui/`. Aldrig fiendens lägen, beredskapens siffror, exakta lägen, id:n eller att en båt omplacerats. Menyns data används aldrig ombord. PROTOCOL höjs inte, och världarna ska inte behöva börja om. Passen ritas som punkter; den andra molnsessionen gör dem spelbara, så lämna en tydlig plats för båten i ett pass.
 

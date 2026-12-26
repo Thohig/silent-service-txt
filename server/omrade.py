@@ -1,4 +1,4 @@
-"""Världens områden på servern: en process per aktivt område (`docs/VARLDEN.md` § 10, planens M5.1).
+"""Världens områden på servern: en process per aktivt område (`docs/historik/VARLDEN.md` § 10, planens M5.1).
 
 Ett område utan båtar har ingen process, bara en sparfil (`<datamapp>/omraden/<nyckel>.json.gz`, `server/sparande.py`
 med säkerhetskopiorna och arkivet, M5.5). Lobbyn (`server/app.py`) startar områdets process när en båt går in
@@ -40,7 +40,7 @@ och ut (med spelarnyckelns och adressens hash, som lobbyn skickar med `enter`), 
 sanningen efter varje steg (skarpa skott, sänkningar, hemkallelser, krisen). `k114-admin batar` frågar processen
 (`AreaProcess.ask`, svaret som ram av sorten `a`), och `starta-om` byter huvudfilen mot en kopia (`Areas.restart`).
 
-Inga namn eller adresser i filen: havet, båtarna och ägarnas nycklar som SHA-256 (`docs/FLERSPEL.md` § 4). Av
+Inga namn eller adresser i filen: havet, båtarna och ägarnas nycklar som SHA-256 (`docs/historik/FLERSPEL.md` § 4). Av
 kaptenernas egen text står där bara det uppspelningen behöver (SP1): orderna i journalen, bara så långt bak som den äldsta
 kopian (`_forget_text`), utan det som inte är order (`CommandRegistry.readable`), och början av `fel`-texten
 (`sim.net.MARK_CHARS`). Arkivet har ingen av dem (`sparande.without_text`). Fröet går aldrig
@@ -810,7 +810,7 @@ class Area:
                 room.move_out(n, bag["transfer"], bag["moved"])
 
     def _new_epoch(self, seed: int, old: dict | None, why: str, world=None) -> Room:
-        """Världen börjar om (`docs/VARLDEN.md` § 6 och § 9): havets tid är slut (`_why_over`), eller en driftsättning
+        """Världen börjar om (`docs/historik/VARLDEN.md` § 6 och § 9): havets tid är slut (`_why_over`), eller en driftsättning
         som inte går att migrera ("driftsattning": staben kallar hem alla båtar). Filen och kopiorna går till arkivet,
         och kaptenerna som hade en båt i den gamla världen får veta det när de kommer tillbaka (`former`)."""
         try:
@@ -1624,7 +1624,7 @@ class Area:
             print(f"{self.key}: kunde inte spara markeringen: {felplats.tell(e)}", file=sys.stderr)
 
     def leave(self, c: int, grace: bool = True, why: str | None = None) -> None:
-        """Kaptenen går (loggar ut = går till hytten, `docs/VARLDEN.md` § 7). Är han den siste i området tar starpom
+        """Kaptenen går (loggar ut = går till hytten, `docs/historik/VARLDEN.md` § 7). Är han den siste i området tar starpom
         befälet genast och havet står still tills någon kommer (lobbyn sparar och stänger); spelar andra väntar havet
         `GRACE_S` på honom, sedan för starpom båten och efter `REST_AFTER_S` vilar den (`sim/net.py`).
         grace False: havet väntar inte, starpom tar befälet genast. Lobbyn säger det när anslutningen var kort eller

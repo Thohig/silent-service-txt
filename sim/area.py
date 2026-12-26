@@ -1,6 +1,6 @@
-"""Havsområdena (sanning): platsen, havet och kalendern för ett område i världen (`docs/VARLDEN.md` § 3).
+"""Havsområdena (sanning): platsen, havet och kalendern för ett område i världen (`docs/historik/VARLDEN.md` § 3).
 
-Ett område är det som står kvar när situationen tas bort ur ett scenario (`PLAN_VARLDEN_D3.md` beslut 11):
+Ett område är det som står kvar när situationen tas bort ur ett scenario (`docs/historik/PLAN_VARLDEN_D3.md` beslut 11):
 platsen (latitud och longitud för solen och månen), storleken, sjögången och vädret, botten, den civila
 trafiken och flyget. Krigspatrullen (`scenario/krig.py`) bygger sitt hav ur `KARIBIEN_KRIG`; världspatrullen
 (`scenario/varld.py`) ur `KARIBIEN`, samma hav i större skala. Clyde (7.1) ur `CLYDE`; Barents (7.2) är två områden:
@@ -576,7 +576,7 @@ RISE = {                            # så mycket stiger den för varje tecken p�
 
 @dataclass
 class Readiness:
-    """Fiendens beredskap i ett område (sanning, `docs/VARLDEN.md` § 5): stiger när någon båt syns, pejlas
+    """Fiendens beredskap i ett område (sanning, `docs/historik/VARLDEN.md` § 5): stiger när någon båt syns, pejlas
     eller sänker något, sjunker med speltiden (halveringstid `READINESS_HALF_LIFE_S`). Krigsskådeplatsen läser
     den (`campaign.WorldTheatre`: patrullerna, flyget, jaktgrupperna, stabens telegram). Besättningen får
     aldrig siffran, bara det den märker och det staben säger."""

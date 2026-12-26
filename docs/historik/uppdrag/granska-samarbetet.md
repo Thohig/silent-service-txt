@@ -1,7 +1,7 @@
 # Uppdrag: granska de gemensamma uppdragen och signalerna (till utläggning 8, kaptenens beslut 2026-12-24)
 
 Du har inte byggt det här och ska leta fel, inte bekräfta. Grenen är `claude/cool-rubin-nsnlc3` (pull request mot `bygg/varlden` när den öppnats; hämta
-grenen på nytt innan du avslutar och pröva det som ändrats). Uppdraget den byggde efter: `docs/uppdrag/samarbetet.md`. Utgångsläget att jämföra med:
+grenen på nytt innan du avslutar och pröva det som ändrats). Uppdraget den byggde efter: `docs/historik/uppdrag/samarbetet.md`. Utgångsläget att jämföra med:
 `bygg/varlden` (utläggning 7).
 
 **Ändra inget i den grenen.** Skript och eventuella testförslag läggs i en egen gren.

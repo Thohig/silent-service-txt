@@ -266,7 +266,7 @@ Värsta omstarten är 866 MB av 1 GB, men 757 MB fem minuter senare: toppen är 
 
 ### Klar när
 
-Testerna och mätningen håller, och `sparprov.py` känner världens nummer och `varldslaget.json`. `docs/SERVER.md`, `docs/VARLDEN.md` och `docs/system/scenarier.md` är uppdaterade.
+Testerna och mätningen håller, och `sparprov.py` känner världens nummer och `varldslaget.json`. `docs/SERVER.md`, `docs/historik/VARLDEN.md` och `docs/system/scenarier.md` är uppdaterade.
 
 **Före utläggningen** ska dötiden i fred nå 9.2:s riktmärke i alla fyra haven (median högst cirka 5 min, 95:e percentilen högst cirka 15 min, väggtid i tid 10). Sedan frågan till kaptenen om omstarten.
 
@@ -522,7 +522,7 @@ Båda passen når målen, lasten ryms, och kaptenen har fått siffrorna inför f
 
 ### V1: Gemensamt läge: en kris och ett krig för hela världen
 
-Läs docs/PLAN_EN_VARLD.md (Arkitekturen och V1), CLAUDE.md, sim/epok.py, sim/campaign.py (new_phase, already, CrisisNews, _recall_due_for, step), sim/area.py (Readiness), server/omrade.py, server/overfarter.py och server/app.py. Bygg på egen gren om utläggning 3 inte är gjord: V1 får inte följa med den.
+Läs docs/historik/PLAN_EN_VARLD.md (Arkitekturen och V1), CLAUDE.md, sim/epok.py, sim/campaign.py (new_phase, already, CrisisNews, _recall_due_for, step), sim/area.py (Readiness), server/omrade.py, server/overfarter.py och server/app.py. Bygg på egen gren om utläggning 3 inte är gjord: V1 får inte följa med den.
 
 Bygg:
 1. server/varldslaget.py med <datamapp>/varldslaget.json. Lobbyn är enda skrivare. Den håller världens nummer, rev, världstiden W, läget och stegen, händelserna, kaptensnumren, havens W, mottagna id:n, förra slutet och ägarna som inte fått veta det.
@@ -542,7 +542,7 @@ Tester enligt planens V1. Klar när hela sviten är grön i Actions, fingeravtry
 
 ### V2: Gemensamt datum: vilande hav byggs om på världens dag
 
-Kräver V1. Läs docs/PLAN_EN_VARLD.md (V2), server/omrade.py (_open, _resume, _new_epoch, _build, _arrive, _abandoned, renew_boat, IDLE_LEFT), server/sparande.py, server/omplacering.py, server/handelser.py (Watch.shooters), sim/scenario/inpassering.py, sim/scenario/varld.py (world_patrol_room, renewed_boat), sim/world.py (boarded_t, boat_patrol_end), sim/sea.py (wake), sim/net.py (Room.scale) och sim/stations/passage.py.
+Kräver V1. Läs docs/historik/PLAN_EN_VARLD.md (V2), server/omrade.py (_open, _resume, _new_epoch, _build, _arrive, _abandoned, renew_boat, IDLE_LEFT), server/sparande.py, server/omplacering.py, server/handelser.py (Watch.shooters), sim/scenario/inpassering.py, sim/scenario/varld.py (world_patrol_room, renewed_boat), sim/world.py (boarded_t, boat_patrol_end), sim/sea.py (wake), sim/net.py (Room.scale) och sim/stations/passage.py.
 
 Bygg:
 1. Ombyggnaden i Area._open när havet ligger minst 12 h efter världens datum, den siste kaptenen varit borta minst 8 timmar verklig tid (eller kaptenens svar) och ingen spelares skarpa torped är i vattnet. Ordningen: packa levande båtar med ägare, släpp det gamla havet, bygg nytt med W, läget och stegen, lägg in båtarna med renew_boat på platsen med samma namn när den finns, länka den gamla filen till arkivet som ombyggd (tre behålls) och skriv det nya med Store.save. Säkerhetskopiorna rörs inte och end_epoch används inte. En båt som brutit freden avslutas i stället.
@@ -560,7 +560,7 @@ Tester enligt planen i alla fyra hav, över krisen, över kriget och mitt i krig
 
 ### V3: Världskartan som egen vy i webbklienten
 
-Byggs efter 9.6 och kräver V1 och V2. Läs docs/PLAN_EN_VARLD.md (V3), web/client/src/vyer/vy.ts, vyord.ts, skarm.ts, avdelningar.ts, meny.ts, sidor.ts, sim/knowledge.py, sim/protocol.py, sim/remote.py och server/omrade.py (Areas.status). Kaptenen har godkänt en ny vy i webbklienten; ui/ får den inte.
+Byggs efter 9.6 och kräver V1 och V2. Läs docs/historik/PLAN_EN_VARLD.md (V3), web/client/src/vyer/vy.ts, vyord.ts, skarm.ts, avdelningar.ts, meny.ts, sidor.ts, sim/knowledge.py, sim/protocol.py, sim/remote.py och server/omrade.py (Areas.status). Kaptenen har godkänt en ny vy i webbklienten; ui/ får den inte.
 
 Bygg:
 1. Vyn världskarta med orden världskarta, världskartan och världen. karta förblir sjökortet. Inte i Tab-ordningen. Esc eller samma ord går tillbaka till förra vyn, Tab till översikten, vänster- och högerpil väljer hav på tom orderrad. Kaptenen byter inte plats i båten. Klickbar rad i hytten, också under en överfart. Egen rad överst under VÄRLDEN i menyn som öppnar samma ritning som en sida; Enter där går tillbaka till listan med markören på havet.
@@ -572,7 +572,7 @@ Aldrig fiendens lägen, beredskapens siffror, jakter, exakta lägen, id:n, hasha
 
 ### V4: Spelbara pass: Björnöpassagen och GIUK
 
-Byggs efter V3. Läs docs/PLAN_EN_VARLD.md (V4), sim/overfart.py, sim/harbor.py, sim/air.py, sim/campaign.py, sim/stations/passage.py, sim/scenario/inpassering.py, sim/scenario/sundet.py, server/overfarter.py, server/omrade.py och server/app.py. Bygg delstegen i ordning och committa efter varje.
+Byggs efter V3. Läs docs/historik/PLAN_EN_VARLD.md (V4), sim/overfart.py, sim/harbor.py, sim/air.py, sim/campaign.py, sim/stations/passage.py, sim/scenario/inpassering.py, sim/scenario/sundet.py, server/overfarter.py, server/omrade.py och server/app.py. Bygg delstegen i ordning och committa efter varje.
 
 a) Hydrofonlinjen: valfritt håll, eget djup (standard 40 m), larm per båt. Dagens beteende är standard och ingen ny slump i sundet eller Clyde; fingeravtrycket oförändrat.
 b) Området bjorno (24 x 24 nm, linje nord-syd, fast kort) och PassTheatre i sim/passteatern.py: inga uppgifter, konvojer, patrulltid, vanlig hemkallelse eller omplacering; ett flygplan i taget och högst två bevakningsfartyg efter världens läge. Att bli hörd ger främst jakt och höjd beredskap i nästa hav. Mätskriptet kalibrering/passet.py med 16 frön (32 på gränsen), båda hållen, fred, kris och krig, i Actions; ja-boten högst 1 av 16 förlorad i krig. Minnesprovet: högst (900 MB minus värsta omstarten efter V2) / 2 per pass, prövat med båtar i passen vid en omstart med en attrapp för servern. Håller det inte: pröva båda passen i en process, sedan högst ett pass öppet i taget, sedan en fråga till kaptenen. Nås inte målen: stanna, rapportera siffrorna och bygg inte servern.

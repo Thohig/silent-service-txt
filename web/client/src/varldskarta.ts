@@ -1,4 +1,4 @@
-// Världskartan (V3, docs/PLAN_EN_VARLD.md): världens fyra hav, vägarna mellan dem och passen, med våra båtar i det hav staben
+// Världskartan (V3, docs/historik/PLAN_EN_VARLD.md): världens fyra hav, vägarna mellan dem och passen, med våra båtar i det hav staben
 // skickat dem till. Ritningen är en ren funktion till SVG och känner ingen källa: ombord är källan det båten hört
 // (vyer/varldskarta.ts), i menyn stabens läge nu (menykarta.ts), och de två blandas aldrig. Kustlinjen är egen och grov, och
 // kartan är inte i skala: en båt står i ett hav eller på en väg, aldrig på ett läge i havet. Haven, vägarna, passen och

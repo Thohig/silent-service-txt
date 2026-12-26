@@ -1,6 +1,6 @@
 # Uppdrag: engelskan på den nya versionen (E6, första delen)
 
-Översättningen E1–E5 är färdig på grenen `claude/blissful-carson-e34uaj` (uppdraget `docs/uppdrag/engelska.md`, planen `docs/ENGELSKA.md`), men
+Översättningen E1–E5 är färdig på grenen `claude/blissful-carson-e34uaj` (uppdraget `docs/historik/uppdrag/engelska.md`, planen `docs/ENGELSKA.md`), men
 den bygger på en äldre version. Sedan dess har mycket text kommit till: kaptenens hytt, beredskapen och stridslarmet, rådens ordning, medbåtarna,
 krisen dag för dag, slutet ur facit, "Gå in i världen", båtflytten, spelarnas text, världskartan, mobilvyn, passen, 9.5 och 9.6.
 
@@ -15,7 +15,7 @@ krisen dag för dag, slutet ur facit, "Gå in i världen", båtflytten, spelarna
 6. Engelskan förblir **avstängd för spelarna** (`ENGELSKAN_FOR_ALLA` = false). Beslutet är att den blir standard utom för svenska, norska och
    danska webbläsare; lägg den kopplingen färdig och testad bakom flaggan, så att bara flaggan återstår.
 
-Texterna för gemensamma uppdrag och signaler byggs samtidigt i en annan session (`docs/uppdrag/samarbetet.md`). De översätts sist: rör inte de
+Texterna för gemensamma uppdrag och signaler byggs samtidigt i en annan session (`docs/historik/uppdrag/samarbetet.md`). De översätts sist: rör inte de
 delarna av spelet.
 Utan `?sprak=en` ska allt vara oförändrat: samma fingeravtryck (`kalibrering/fingeravtryck.py`) och samma svenska skärmar.
 

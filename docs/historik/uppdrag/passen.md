@@ -2,7 +2,7 @@
 
 ## Bakgrund
 
-K-114 är en textbaserad ubåtssimulator i realtid (Python 3.12, `sim/`, `server/`; spelarnas klient i TypeScript, `web/client/`), sovjetisk atomubåt i oktober 1962. Repot är Thohig/silent-service-txt. Kaptenen (användaren) har beslutat en sammanhållen värld med fyra hav (väg A, `docs/PLAN_EN_VARLD.md`). Gemensamt läge och datum (V1, V2) samt uppdragen 9.2 och 9.3 är klara och på main. Samtidigt byggs uppdragen 9.4–9.6 på kaptenens dator (mest `sim/uppdrag.py`, `sim/campaign.py`, `sim/radiogram.py`, radion) och världskartan med mobilvyn i en annan molnsession (`web/client/`). Grenarna granskas och slås ihop på kaptenens dator. Servern har 1 GB minnesgräns och 1,5 kärnor, och det höjs inte utan kaptenens ja. En sammanslagning till main lägger ut spelet hos spelarna och får aldrig göras härifrån.
+K-114 är en textbaserad ubåtssimulator i realtid (Python 3.12, `sim/`, `server/`; spelarnas klient i TypeScript, `web/client/`), sovjetisk atomubåt i oktober 1962. Repot är Thohig/silent-service-txt. Kaptenen (användaren) har beslutat en sammanhållen värld med fyra hav (väg A, `docs/historik/PLAN_EN_VARLD.md`). Gemensamt läge och datum (V1, V2) samt uppdragen 9.2 och 9.3 är klara och på main. Samtidigt byggs uppdragen 9.4–9.6 på kaptenens dator (mest `sim/uppdrag.py`, `sim/campaign.py`, `sim/radiogram.py`, radion) och världskartan med mobilvyn i en annan molnsession (`web/client/`). Grenarna granskas och slås ihop på kaptenens dator. Servern har 1 GB minnesgräns och 1,5 kärnor, och det höjs inte utan kaptenens ja. En sammanslagning till main lägger ut spelet hos spelarna och får aldrig göras härifrån.
 
 ## Uppdrag
 
@@ -10,7 +10,7 @@ Bygg V4 (spelbara pass: Björnöpassagen och GIUK) på en egen gren, delstegen a
 
 Utgångspunkt: grenen `bygg/varlden` på origin (samma commit som main just nu, `8f4df58`). `git fetch origin bygg/varlden` och lägg din gren på den.
 
-Läs först: `CLAUDE.md`, `docs/PLAN_EN_VARLD.md` (avsnittet V4, Riskerna, Kaptenens svar: alla nio förslagen gäller, och uppdraget V4 sist), `docs/SERVER.md`, `docs/system/scenarier.md` (Överfarten), och filerna som uppdraget räknar upp. Planen säger att V4 byggs efter V3; kartan byggs nu samtidigt i en annan session, så hoppa över båten på världskartan och skriv vad kartan behöver.
+Läs först: `CLAUDE.md`, `docs/historik/PLAN_EN_VARLD.md` (avsnittet V4, Riskerna, Kaptenens svar: alla nio förslagen gäller, och uppdraget V4 sist), `docs/SERVER.md`, `docs/system/scenarier.md` (Överfarten), och filerna som uppdraget räknar upp. Planen säger att V4 byggs efter V3; kartan byggs nu samtidigt i en annan session, så hoppa över båten på världskartan och skriv vad kartan behöver.
 
 Följ uppdraget i planen punkt för punkt:
 a) hydrofonlinjen med valfritt håll, eget djup och larm per båt

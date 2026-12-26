@@ -1,4 +1,4 @@
-"""En ny båt efter slutet (SF1, `docs/uppdrag/slutet.md`): slutrapportens facit säger vad som hände, så den som nyss förlorat
+"""En ny båt efter slutet (SF1, `docs/historik/uppdrag/slutet.md`): slutrapportens facit säger vad som hände, så den som nyss förlorat
 en båt får inte sin nya där den låg.
 
 - **Samma hav:** minst `CLEAR_NM` från platsen där båten slutade, bland inträdesplatserna (`sim/entry.py`, `place`).

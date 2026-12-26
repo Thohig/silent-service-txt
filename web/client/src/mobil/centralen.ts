@@ -1,4 +1,4 @@
-// Fliken Centralen (MV2, MV3; docs/skisser/mobil-c.html): stationerna, ställda som i rummet, var och en öppnar sin vy. Vyerna
+// Fliken Centralen (MV2, MV3; docs/historik/skisser/mobil-c.html): stationerna, ställda som i rummet, var och en öppnar sin vy. Vyerna
 // utan egen flik står under den här: ett nytt tryck på fliken går tillbaka hit. Under namnet står vad stationen säger nu, ur
 // egna instrument och plottets kunskap.
 import { el, text } from "../dom";

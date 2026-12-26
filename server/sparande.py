@@ -11,7 +11,7 @@ Ett område (`server/omrade.py`) sparas var 5:e spelminut, när en kapten går o
   vore samma fil på disken, och en skada på huvudfilen skadade då också den nyaste kopian. De `BACKUPS` senaste
   behålls. Går huvudfilen inte att läsa (en trasig disk, en bugg i det som skrev den) läser området den senaste kopia
   som går (`candidates`).
-- **Epoken** (`docs/VARLDEN.md` § 6 och § 9): när världen börjar om flyttas filen och kopiorna till
+- **Epoken** (`docs/historik/VARLDEN.md` § 6 och § 9): när världen börjar om flyttas filen och kopiorna till
   `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (`end_epoch`), och de `ARCHIVED_EPOCHS` senaste epokerna behålls. Varför
   världen börjar om avgör området: havets tid är slut, eller en driftsättning som inte går att migrera.
 

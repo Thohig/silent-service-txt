@@ -1,4 +1,4 @@
-"""Ljudet till webbklienten (docs/PLAN_VARLDEN_D3.md 6.1): slingorna och engångsljuden förrenderade som filer.
+"""Ljudet till webbklienten (docs/historik/PLAN_VARLDEN_D3.md 6.1): slingorna och engångsljuden förrenderade som filer.
 
     uv run python web/ljud.py [mål]     # standard web/client/dist/ljud; web/bygg.py lägger dem i flerspel/ljud
     uv run python web/ljud.py --namn    # bara namnen, till klientens prov (test/fixturer/ljudnamn.json)

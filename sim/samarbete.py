@@ -1,4 +1,4 @@
-"""De gemensamma uppdragen för två båtar (KM2, `docs/uppdrag/samarbetet.md`): stabens fråga, rollerna och vad som händer när den
+"""De gemensamma uppdragen för två båtar (KM2, `docs/historik/uppdrag/samarbetet.md`): stabens fråga, rollerna och vad som händer när den
 ena inte är med. Sanning: `uppdrag.TaskingMixin` ärver delen här. Bara i haven med en epok.
 
 - **Frågan** (`CoopAsk`). Vid ett sambandstillfälle när två båtar är utan uppdrag frågar staben båda spelarna. De svarar `staben ja`

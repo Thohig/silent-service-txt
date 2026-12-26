@@ -1,4 +1,4 @@
-"""Paret: två kaptener som valt att segla ihop (BK2, `docs/uppdrag/utl14.md`), och stabens uppdrag åt dem. Sanning, bara i haven med en epok.
+"""Paret: två kaptener som valt att segla ihop (BK2, `docs/historik/uppdrag/utl14.md`), och stabens uppdrag åt dem. Sanning, bara i haven med en epok.
 
 `uppdrag.TaskingMixin` ärver delen här. Uppdragen är de gemensamma (`samarbete.py`, `Pair`); skillnaden är att staben inte valt paret och inte
 frågar före det första: koden är jaet. Utan ett par räknar inget här. En regel gäller också stabens egna par:

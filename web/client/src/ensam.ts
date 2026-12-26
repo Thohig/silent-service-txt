@@ -1,4 +1,4 @@
-// Ensamspelet (M6.4, docs/GRAFIK_VAG_D.md § 2, form D3): ett uppdrag ur menyn körs i en Web Worker med Pyodide och
+// Ensamspelet (M6.4, docs/historik/GRAFIK_VAG_D.md § 2, form D3): ett uppdrag ur menyn körs i en Web Worker med Pyodide och
 // `sim/` (worker.ts, web/worker.py), inte på servern. Workern skickar samma meddelanden som servern över websocketen
 // (hälsningen, sändningarna), så `Spel` och `Spelskarm` är desamma; bara transporten är en annan.
 import type { Lyssnare } from "./anslutning";

@@ -31,6 +31,12 @@ området och fienden, och hörs som besättningens rapporter och förslag.
   akterut över 12 knop"); undvik farten eller `reparera`.
 - **Soporna:** tyngda säckar på natten, en transient och ett spår som fienden kan hitta på dagen.
 
+## Skjutet på framtiden i planerna
+
+- **Sonarens brus:** ett vattenfall med bredbandsbrus, som kräver ny kunskap i `sim/` och en egen kalibrering (`docs/historik/PLAN_VARLDEN_D3.md`, beslut 12).
+- **Danmarkssundet** som eget hav (samma plan, beslut 13: inte före de fyra hav som finns).
+- **Grafik som en terminal**, reserven om instrumenten inte håller: `docs/GRAFIK_GAMLA.md`.
+
 ## Scenarier
 
 Inga just nu (Clyde byggt 2026-11-19, se `docs/system/scenarier.md`).

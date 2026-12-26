@@ -1,4 +1,4 @@
-/* Grafiken C, instrumenten, i tätt läge (docs/PLAN_VARLDEN_D3.md beslut 9): panelen, papper, fosfor, ritning.
+/* Grafiken C, instrumenten, i tätt läge (docs/historik/PLAN_VARLDEN_D3.md beslut 9): panelen, papper, fosfor, ritning.
    Färgerna är namn med tre uppsättningar värden: ljusa (:root), mörka (body[data-farger=morka], spelarens val)
    och rött ljus (body.rott, natt och stridslarm), som ligger ovanpå båda. Avstånd och storlekar är också namn.
    Ingen regel och ingen vy skriver en färg själv (test/tema.test.ts vaktar det). */
@@ -1444,7 +1444,7 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .hytt .t-alarm { color: var(--c-hot); }
 .mobilspel .lamnarad { margin-top: 24px; }
 .mobilspel .lamnarad .lamna { min-height: var(--tryck); padding: 8px 14px; font-size: 14px; color: var(--c-namn); border-color: var(--c-lucka); }
-/* liggande (docs/skisser/mobil-c.html): frågan och den senaste raden i en spalt till höger, flikarna längst ned */
+/* liggande (docs/historik/skisser/mobil-c.html): frågan och den senaste raden i en spalt till höger, flikarna längst ned */
 @media (orientation: landscape) {
   .mobilspel { grid-template-columns: minmax(0, 1fr) 210px; grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
   .mobilspel > .topp { grid-row: 1; grid-column: 1 / -1; grid-template-columns: repeat(4, auto) minmax(0, 1fr); justify-content: start; gap: 0 26px; padding: 3px 10px; }

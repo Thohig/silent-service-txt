@@ -1,4 +1,4 @@
-// Huvudmenyn (docs/PLAN_VARLDEN_D3.md 6.3), som Textual-versionens (ui/menu.py, docs/system/granssnitt.md Huvudmenyn):
+// Huvudmenyn (docs/historik/PLAN_VARLDEN_D3.md 6.3), som Textual-versionens (ui/menu.py, docs/system/granssnitt.md Huvudmenyn):
 // sidhuvudet som hemlig handling på ett dovt fält med båten och stridsberedskapen (de två högsta nivåerna blinkar),
 // uppdragen i avdelningar till vänster, beskrivningen med stämpeln till höger och К-114 vid kaj under den, och
 // fjärrskrivaren som skriver kalendern 1–28 oktober tills Radio Moskva bryter in. Flerspelet är en avdelning i samma

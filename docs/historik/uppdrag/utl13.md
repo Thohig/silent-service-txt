@@ -83,7 +83,7 @@ Var del står för sig. Klarar en del inte sitt krav lämnas den som den är, oc
 Del 1 och 3 rör radion och råden och byggs när molnets råd är inne i samlingsgrenen. Del 2 kan byggas genast.
 
 ## UT9. Staben väljer havet, inte spelaren (kaptenen, 2026-12-25)
-Kaptenens ord: "jag tycker inte spelare ska få välja vilket hav de går in i. staben placerar dem i lämpligt hav". Ändrar IN1 (`docs/uppdrag/intradet.md`, `server/intradet.py`).
+Kaptenens ord: "jag tycker inte spelare ska få välja vilket hav de går in i. staben placerar dem i lämpligt hav". Ändrar IN1 (`docs/historik/uppdrag/intradet.md`, `server/intradet.py`).
 - **Menyn:** raden "Välj hav själv" och de fyra havsraderna går bort, på dator och mobil, med tangentbord och tryck. Kvar: "Fortsätt i …" för den som har en båt ute,
   annars "Gå in i världen" med havet och skälet, som i dag. Världskartan får en egen rad och är bara till att titta på. Texter som ber spelaren välja hav (efter förlust, stängt hav,
   omplacering, hamnen, fullt) skrivs om: staben ger en ny båt. Engelskan med.

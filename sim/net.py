@@ -127,7 +127,7 @@ class Seat:
     `token` är platsens nyckel: den som fick den i hälsningen kan ta tillbaka båten efter en tappad anslutning
     (ingen annan). `claimed`: någon har haft platsen. `left_t`: när kaptenen försvann; efter `GRACE_S` tar
     starpom befälet (spelets egen överlämning, `stations/starpom.py`) och havet går vidare. Har starpom haft befälet
-    `REST_AFTER_S` spelsekunder (`starpom_t`) medan andra spelar går båten till vila (`Sea.rest`, `docs/VARLDEN.md`
+    `REST_AFTER_S` spelsekunder (`starpom_t`) medan andra spelar går båten till vila (`Sea.rest`, `docs/historik/VARLDEN.md`
     § 7): den tas ur havet tills kaptenen kommer tillbaka, och han får då lägesrapporten av starpom.
 
     Planens A3, i rummets verkliga tid (`Room.real_s`): `order_real` är när kaptenen senast gav en order (eller kom in),

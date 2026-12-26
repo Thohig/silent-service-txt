@@ -1,4 +1,4 @@
-"""Gemensamt datum (V2, `docs/PLAN_EN_VARLD.md`): ett hav som legat stilla byggs om på världens dag när det öppnas, med båtarna,
+"""Gemensamt datum (V2, `docs/historik/PLAN_EN_VARLD.md`): ett hav som legat stilla byggs om på världens dag när det öppnas, med båtarna,
 takten för det främsta havet, namnen som bara finns en gång, och datumen efter den 31 oktober."""
 import json
 import math

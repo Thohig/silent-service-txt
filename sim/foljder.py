@@ -1,4 +1,4 @@
-"""Vad en rapport leder till (RA1–RA5, `docs/uppdrag/rapporterna.md`): högst en följd per rapport, så att radion inte svämmar över.
+"""Vad en rapport leder till (RA1–RA5, `docs/historik/uppdrag/rapporterna.md`): högst en följd per rapport, så att radion inte svämmar över.
 
 Sanning (staben). Alla delar som svarar på en sänd rapport frågar `taken` först och skriver `note` när de tagit den. `report_n` är
 rapportens nummer ombord (`dispatch.SentReport.number`); `what` är följdens namn, för mätningen och testerna. Lagras i

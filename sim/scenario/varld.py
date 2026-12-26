@@ -1,4 +1,4 @@
-"""Världspatrullen (karibien): ett område som värld, lokalt (M3, `docs/PLAN_VARLDEN_D3.md`).
+"""Världspatrullen (karibien): ett område som värld, lokalt (M3, `docs/historik/PLAN_VARLDEN_D3.md`).
 
 Krig, 28 oktober 1962. K-114 patrullerar kvadraterna norr om Kuba (`area.KARIBIEN`, 60 × 60 nm) i två dygn.
 Ingenting i havet är lagt ut för oss: konvojerna, styrkorna och ankarplatsens fartyg kommer efter områdets

@@ -1,7 +1,17 @@
 # Världen: var delarna bor och reglerna för dem
 
-Flyttat ur CLAUDE.md (2026-12-24). Hur systemen fungerar i spel och deras siffror står i `scenarier.md`, servern i `docs/SERVER.md`
-och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller får en ny regel.
+Flyttat ur CLAUDE.md (2026-12-24). Hur systemen fungerar i spel och deras siffror står i `scenarier.md`, servern i `docs/SERVER.md`.
+Planerna den byggdes efter ligger i `docs/historik/`. Uppdatera här när en del flyttar eller får en ny regel.
+
+## Besluten som gäller
+Tagna av kaptenen när världen planerades (2026-12-17 till 2026-12-22); skälen står i `docs/historik/` (`PLAN_VARLDEN_D3.md` § 2, `PLAN_EN_VARLD.md`).
+- **Båten sparas, men inga meriter:** skrovet, läget, skadorna, torpederna och den pågående patrullen. Ingen topplista och ingen karriär.
+- **Ingen egen värld utan server.** Högst 10× när flera båtar är i havet (`SHARED_SCALE_CAP`).
+- **Scenarierna är parkerade och oförändrade:** kalibreringen vilar på dem. Varje slags möte ska kunna hända i världen, med världens egna spridare och aldrig
+  med scenariernas manus.
+- **Ett hav byggs om på världens dag** bara när ingen varit där på 8 h och det ligger minst 12 h efter.
+- **Världskartan i menyn** är öppen för alla: båtarnas namn och hav, aldrig läget.
+- **Ett pass spelas** när kaptenen själv begärt resan; skickar staben båten räknas det ut, så att ett pass aldrig blir en påtvingad förlust.
 
 ## Skådeplatsen, havsområdena och epoken
 - **Krigsskådeplatsen** (`sim/theatre.py`, sanning, krigspatrullen `krig`): en spawner som lägger ut en
@@ -10,7 +20,7 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   (`TasksOrdered`); utvägen gäller först efter hemkallelsen (`Scenario.escape_task`, `Game.recalled`,
   `EscapeGoal.requires_flag`); `World.open_ended` håller spelet igång när allt är sänkt. Ny uppgiftstyp = ny
   gren i `Theatre` (läggs ut, telegram, avgörande); `Game` ändras inte.
-- **Världen, lokalt** (M3, `docs/PLAN_VARLDEN_D3.md`, scenariot `karibien`): havsområdet är en klass (`sim/area.py`:
+- **Världen, lokalt** (M3, `docs/historik/PLAN_VARLDEN_D3.md`, scenariot `karibien`): havsområdet är en klass (`sim/area.py`:
   `AreaDef` med plats, hav, trafik och flyg; `Calendar`, det som rör sig, dragen ur fröet en gång; `Readiness`,
   fiendens beredskap). `sim/campaign.py` (`WorldTheatre`, underklass till `Theatre`) lägger ut konvojer, styrkor och
   ankarplatsens fartyg efter kalendern, ger varje båt order för sig (`Assignment`) och låter beredskapen styra
@@ -30,7 +40,7 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
 - **Slutet** (SF1): `sim/facit.py` (sanning) antecknar vem som fann, sköt på och träffade varje båt (`note`, `found`, i `World.mission["facit"]`) och skriver
   slutrapportens `summary["facit"]` (`build`, bara i `Game._end`; `Knowledge` når det aldrig). Aldrig id:n, bäringar eller var någon annan är nu. Nytt
   vapen, ny sensor eller nytt utfall: anteckna där det händer och ge det ord i `facit.py`. Klienten: `vyer/slutet.ts`. En ny båt efter slutet: `server/nybat.py`.
-- **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`): lobbyn äger läget (`server/varldslaget.py`, `varldslaget.json`), haven rapporterar
+- **Den gemensamma världen** (V1, `docs/historik/PLAN_EN_VARLD.md`): lobbyn äger läget (`server/varldslaget.py`, `varldslaget.json`), haven rapporterar
   (ramen `v`, `Area.world_up`) och lyder (`varlden`, `Area.world_state` → `Room.world_state` → `WorldTheatre.world_state`). En epok är då
   ledd (`Epoch.led`) och byter aldrig läge själv. Ett datum (V2): ett hav som legat stilla byggs om på världens dag när det
   öppnas, om det är minst 12 h efter och ingen kapten varit där på 8 h (`Area._behind`, `_rebuild`, `inpassering.rebuilt`; nytt som ska följa med båten: `condition` och `fit`), det

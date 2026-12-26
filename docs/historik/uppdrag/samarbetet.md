@@ -1,7 +1,7 @@
 # Uppdrag: gemensamma uppdrag, signaler, signallampan och övningstorpeder (KM2, KM3, KM3b, ÖT)
 
-Underlag: `docs/uppdrag/kamraterna.md` (KM2, KM3, KM3b och beskjutning av misstag; KM1 och KM4 är redan byggda). Medbåtarna finns
-(`docs/uppdrag/medbatarna.md`, `server/medbat.py`, `sim/botkapten`), liksom kaptenens hytt, rådens ordning och stridslarmet.
+Underlag: `docs/historik/uppdrag/kamraterna.md` (KM2, KM3, KM3b och beskjutning av misstag; KM1 och KM4 är redan byggda). Medbåtarna finns
+(`docs/historik/uppdrag/medbatarna.md`, `server/medbat.py`, `sim/botkapten`), liksom kaptenens hytt, rådens ordning och stridslarmet.
 Bygg i ordning, en commit per steg med tester:
 
 1. **ÖT, övningstorpeder** i övningsduellen i Norska havet (`sim/norska.py`, `sim/duellen.py`, `stations/duel.py`), som i rummet `duell-ovning`:

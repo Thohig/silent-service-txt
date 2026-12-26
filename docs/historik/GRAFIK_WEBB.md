@@ -1,6 +1,6 @@
 # Utredning: grafiken när webben är spelet (2026-12-17)
 
-**Avgjord och historisk:** det blev väg D, en egen klient i `web/client/` (`docs/GRAFIK_VAG_D.md`, `web/README.md`), och steg 0 byggdes. Väg B
+**Avgjord och historisk:** det blev väg D, en egen klient i `web/client/` (`docs/historik/GRAFIK_VAG_D.md`, `web/README.md`), och steg 0 byggdes. Väg B
 byggdes aldrig; det väg C ville ha i HTML ingår i klienten. Terminalen i webbläsaren (xterm.js, `web/start.py`, `PyodideDriver`, `tests/test_webb.py`) som beskrivs här togs bort i M8.3.
 
 En utredning, inte ett bygge. Inget i `sim/`, `ui/` eller `web/` är ändrat. Bakgrunden är beslutet samma dag
@@ -11,7 +11,7 @@ Kort svar: det som sätter gränsen i dag är inte xterm.js eller typsnittet. De
 Python → Rich → Textual → escapesekvenser → xterm.js, med en färg per cell, och att vyerna skriver om hela skärmen
 ~35 gånger i sekunden fast de ritar om 2–4 gånger. Rekommendationen är **väg B** (rita sjökortet, sonaren och
 utsikten i en canvas över terminalen, ur samma dataklasser som servern redan skickar). Före den kommer ett litet
-**steg 0** (omritningen). Väg D, en egen webbklient, prövas först när den gemensamma världen (`docs/VARLDEN.md`)
+**steg 0** (omritningen). Väg D, en egen webbklient, prövas först när den gemensamma världen (`docs/historik/VARLDEN.md`)
 är beslutad. Väg B:s ritare går att flytta in i D, så B är ingen omväg dit.
 
 ---
@@ -244,7 +244,7 @@ Rummet på servern skickar vyerna som dataklasser (`Seat.push` och `wire.dumps`,
   klientens Python, och kroken kodar den med `wire.encode` till JavaScript. Med sjökortet kan kroken skicka
   bara de nya delarna, på samma sätt som `ChartItems`, så att JavaScript håller tabellen. Inget i servern ändras.
 - **D** passar bäst på lång sikt. Klienten kan prata websocket med rummet direkt och läsa `wire` i JavaScript.
-  Med den gemensamma världen på servern (`docs/VARLDEN.md`) behöver spelaren då aldrig Pyodide. Ensamspel
+  Med den gemensamma världen på servern (`docs/historik/VARLDEN.md`) behöver spelaren då aldrig Pyodide. Ensamspel
   utan server kräver fortfarande Pyodide i en worker, eller att också ensamspelet går på servern.
 - **E** som B.
 - **För alla vägar:** sonarvyn är 258 kB och skickas hel. En ritare i webbläsaren behöver den lika ofta som
@@ -293,7 +293,7 @@ Motivering:
 6. **Utsikten i glasrutan**, i 2D (eller E, om premissen ändrats).
 7. **C**, om telefonen är ett mål: orderraden som `<input>` och knappraden.
 
-Väg D tas upp igen när `docs/VARLDEN.md` är beslutad. Då är frågan om flerspelaren ska slippa Pyodide.
+Väg D tas upp igen när `docs/historik/VARLDEN.md` är beslutad. Då är frågan om flerspelaren ska slippa Pyodide.
 
 ---
 
