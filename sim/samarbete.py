@@ -387,17 +387,15 @@ class CoopMixin:
         from .uppdrag import TaskReply
         here = {b.id for b in world.boats}
         both = self._company_in(p)
-        if both:                            # också den vars kamrat redan är klar med sin del kan gå bort
-            for b in p.boats:
-                p.away[b] = 0 if b in here and self._at_sea(world, b) else p.away.get(b, 0) + STEP_S
+        for b in p.boats:                   # båda räknas: också den vars kamrat redan är klar med sin del kan gå bort (GU1)
+            p.away[b] = 0 if b in here and self._at_sea(world, b) else p.away.get(b, 0) + STEP_S
+        if both:
             self._coop_done(world, p)
         for b in p.boats:
             mine, other = self._coop_task(p, b), p.mate(b)
             a = self.assignments[b]
             if mine is None or a.told_t is None or b in p.told_alone:
                 continue
-            if not both:
-                p.away[other] = 0 if other in here else p.away.get(other, 0) + STEP_S
             done = self._coop_result(p, other)
             gone = self._coop_task(p, other) is None and done not in SOLVED or self._coop_gone(world, p, other)
             if mine.kind == DECOY and (gone or done is not None):       # det finns ingen att avleda för

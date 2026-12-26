@@ -42,8 +42,8 @@ def _pair_sea(key="karibien", phase=PEACE, staff=False, seed=1, nm=14.0):
     return sea, games, th
 
 
-def _ask(kind=GUARD, **kw):
-    for s in range(1, 13):
+def _ask(kind=GUARD, first=1, **kw):
+    for s in range(first, first + 12):
         sea, games, th = _pair_sea(seed=s, **kw)
         w, (g, o) = sea.world, games[:2]
         if not th._coop_possible(w, kind, g.boat, th.assignment(g.boat), o.boat, th.assignment(o.boat)):
@@ -326,6 +326,68 @@ def test_back_within_a_quarter_nothing_is_said():
     sea.wake(n)
     _run(live, 600)
     assert not p.told_alone and p.state == "pågår"
+
+
+def _done_first(seed, kind=GUARD):
+    """Den enas del är löst, och kamraten har sin kvar."""
+    sea, live, th, p = _on(kind, phase=WAR if kind == CONVOY else PEACE, first=seed)
+    w = sea.world
+    if kind == GUARD:
+        done, other = live
+        w.mission.setdefault("posts_done", []).append({"boat": done.boat.id, "t": w.time, "task": POST, "sent": True})
+    else:
+        other, done = (next(g for g in live if g.boat.id == b) for b in p.boats)
+        _report(w, th, done, [th.assignment(done.boat).task.targets[0].id])
+    _run(live, 25)
+    assert th.assignment(done.boat).task is None and th.assignment(other.boat).task is not None and p.state == "pågår"
+    return sea, th, p, done, other
+
+
+@pytest.mark.parametrize("seed", [1, 4, 7])
+@pytest.mark.parametrize("kind", [GUARD, CONVOY])
+def test_the_one_who_is_done_gets_a_new_order_when_the_mate_logs_out_with_his_part_left(kind, seed):
+    """GU1: uppdraget stod kvar som pågående, och staben gav honom inget så länge kamraten vilade."""
+    sea, th, p, done, other = _done_first(seed, kind)
+    a, n = th.assignment(done.boat), len(done.knowledge.telegrams)
+    sea.rest(sea.games.index(other))
+    a.next_at = sea.world.time + AWAY_S - 60            # ett sambandstillfälle innan kvarten gått: han kan komma tillbaka
+    _run([done], AWAY_S - 40)
+    assert p.state == "pågår" and a.task is None
+    a.next_at = sea.world.time + 60
+    _run([done], 90)
+    assert p.state == "slut" and a.task is not None and th._pair_of(done.boat.id) is None
+    th.deliver(sea.world, done.boat)
+    assert a.told_t is not None
+    # inget om den andra kaptenen: han har inget kvar som rör honom
+    assert not any(boat_name(other.boat.id) in t.text for t in done.knowledge.telegrams[n:])
+
+
+def test_the_mate_who_comes_back_within_a_quarter_still_has_the_mission_together():
+    sea, th, p, done, other = _done_first(1)
+    n = sea.games.index(other)
+    sea.rest(n)
+    _run([done], AWAY_S - 120)
+    sea.wake(n)
+    _run([done, other], 300)
+    assert p.state == "pågår" and p.away[other.boat.id] == 0
+
+
+@pytest.mark.parametrize("old", [False, True])
+def test_saved_while_the_mate_is_away_the_quarter_goes_on(old):
+    """`old`: en sparfil från före GU1, där tiden borta inte räknades för den vars kamrat var klar."""
+    sea, th, p, done, other = _done_first(4)
+    sea.rest(sea.games.index(other))
+    _run([done], AWAY_S - 300)
+    assert p.away[other.boat.id] >= AWAY_S - 320
+    if old:
+        p.away.clear()
+    again = Game.from_state(json.loads(json.dumps(done.to_state())))
+    th2 = again.station(RadioStation).theatre
+    g = next(x for x in again.sea.games if x.boat.id == done.boat.id)
+    _run([g], 240)
+    assert th2.pairs[0].state == "pågår"
+    _run([g], AWAY_S - 200 if old else 100)
+    assert th2.pairs[0].state == "slut"
 
 
 def test_a_new_player_on_the_seat_is_not_in_the_mission():

@@ -1015,6 +1015,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     skjuter aldrig på konvojen (`medbatar.weapons_free` gäller bara en egen anfallsorder).
   - **Går en bort**: borta 15 min (`AWAY_S`), sänkt, hemkallad eller på väg till ett annat hav: den andra får veta det genast på långvåg och
     har uppgiften ensam. Varje del avgörs för sig. Bara avledaren ställs in, när det inte finns någon att avleda för.
+    Är den som är kvar redan klar med sin del avslutas uppdraget efter samma kvart, utan ett ord om den andra, och han får en ny order vid nästa
+    sambandstillfälle (GU1, 2026-12-26; förr stod det som pågående så länge kamraten vilade). Tiden borta räknas därför alltid för båda (`Pair.away`).
   - Undantaget från "aldrig samma mål åt två" gäller bara de två (`mates`). Utfallet står i `World.mission["coop"]`; mät med
     `kalibrering/samarbete.py`.
 
