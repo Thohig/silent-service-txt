@@ -9,7 +9,10 @@ import type { Mixer } from "./mixer";
 
 /** Märket på rösten: den räknas inte mot mixerns tak, så den tränger aldrig undan ett larm. */
 export const MOSKVA = "moskva";
-const M = ORD.ljud.moskva as { rad: string[]; inslag: [string, string][]; musik: string };
+/** Suliko svagt under en nyhet (SU2), för sig: larm och jakt tystar den men inte rösten. */
+export const MATTAN = "moskva_matta";
+const M = ORD.ljud.moskva as { rad: string[]; inslag: [string, string][]; musik: string;
+  matta: { fil: string; styrka: number; andel: number; under: string[] } };
 /** Musiken bland inslagen: ingen nyhet har den texten. */
 const MUSIK = "♪";
 const STYRKA = 0.5, BANDET = 0.7;
@@ -69,7 +72,10 @@ export class Moskva {
     if (text !== this.begard) this.mixer.bank.forsokIgen(`radio/${this.filer.get(text)}`);
     this.begard = text;
     if (this.spela(text, nu)) {
-      if (!musik) this.hort = text;
+      if (!musik) {
+        this.hort = text;
+        if (!jagad) this.lagMattan(text, nu);
+      }
       this.spelad = this.musiken = musik;
       this.urHogtalaren = true;
     }
@@ -93,6 +99,14 @@ export class Moskva {
     this.tyst();
     this.urHogtalaren = false;
     return this.spela(text, nu);
+  }
+
+  /** Suliko svagt under nyheten, sällan. Den hämtas när den först ska höras och kommer då nästa gång. */
+  private lagMattan(text: string, nu: number): void {
+    const { fil, styrka, andel, under } = M.matta;
+    if (!under.includes(text) || this.mixer.slump() >= andel) return;
+    this.mixer.bank.forsokIgen(`radio/${fil}`);
+    this.mixer.spela(`radio/${fil}`, this.styrka * STYRKA * styrka, 0, MATTAN, Infinity, nu, null, "bakgrund");
   }
 
   private spela(text: string, nu: number): boolean {
@@ -125,6 +139,7 @@ export class Moskva {
 
   /** Larm, jakt eller ljudet av: musiken tystnar, och börjar inte om i samma inslag. */
   stoppaMusiken(nu: number): void {
+    this.mixer.tysta(MATTAN);
     if (!this.musiken || this.band || nu >= this.slut) return;
     this.tyst();
     this.bruten = true;
@@ -147,6 +162,7 @@ export class Moskva {
     this.band = null;
     this.musiken = false;
     this.mixer.tysta(MOSKVA);
+    this.mixer.tysta(MATTAN);
     this.slut = -Infinity;
   }
 }

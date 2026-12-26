@@ -2029,7 +2029,28 @@
      "Här är Moskva. USA har lovat att inte anfalla Kuba. Freden är bevarad.",
      "f4603079fa16"
     ]
-   ]
+   ],
+   "matta": {
+    "fil": "suliko_matta",
+    "styrka": 0.4,
+    "andel": 0.2,
+    "under": [
+     "Här är Moskva. Lantbrukarna avslutar skörden.",
+     "Här är Moskva. Önskekonsert för sjömännen i Norra flottan.",
+     "Här är Moskva. USA:s regering har utlyst sjöblockad mot Kuba.",
+     "Här är Moskva. TASS förklarar: blockaden är sjöröveri.",
+     "Här är Moskva. Amerikanska örlogsfartyg stoppar fartyg på öppet hav.",
+     "Här är Moskva. Sovjetfolket kräver: händerna bort från Kuba!",
+     "Här är Moskva. Sovjetregeringen avvisar blockaden mot Kuba.",
+     "Här är Moskva. Hemförlovningen ur de väpnade styrkorna är inställd.",
+     "Här är Moskva. Sovjetunionen stöder förslaget om förhandlingar i Förenta nationerna.",
+     "Här är Moskva. Sovjetiska fartyg har fått order att undvika blockadområdet.",
+     "Här är Moskva. Nikita Sergejevitj Chrusjtjov har sänt ett brev till USA:s president.",
+     "Här är Moskva. Sovjetunionen vill lösa krisen med fredliga medel.",
+     "Här är Moskva. Chrusjtjovs brev till president Kennedy: robotarna på Kuba monteras ned och förs hem.",
+     "Här är Moskva. USA har lovat att inte anfalla Kuba. Freden är bevarad."
+    ]
+   }
   }
  },
  "vyer": [

@@ -95,6 +95,7 @@ def radio() -> dict[str, np.ndarray]:
         if x is not None and len(x):
             out[menu_audio.recording_path(b.ru).stem] = menu_audio.radio_voice(x, seed=i + 1)
     out["kennedy"] = kennedy()
+    out[suliko.BED] = suliko.bed()
     out[suliko.NAME] = suliko.mono()            # filen är stereo och finare packad: `suliko.mp3`, i `build`
     return out
 

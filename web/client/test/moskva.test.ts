@@ -150,6 +150,47 @@ describe("musiken mellan nyheterna (SU1)", () => {
   });
 });
 
+describe("Suliko svagt under nyheterna (SU2)", () => {
+  const { fil, under, andel, styrka } = ORD.ljud.moskva.matta, MATTA = `radio/${fil}`;
+  async function hytten(slump: number) {
+    const f = fejkljud({ "radio/a": { slinga: false, langd: 6 }, "radio/b": { slinga: false, langd: 6 }, [MATTA]: { slinga: false, langd: 12 } });
+    const mixer = f.ljud.mixer();
+    mixer.slump = () => slump;
+    const m = new Moskva(mixer, 1, [[under[0]!, "a"], ["Kriget.", "b"]]);
+    await Promise.all(["radio/a", "radio/b", MATTA].map((n) => mixer.bank.ladda(n)));
+    await vanta();
+    return { m, mixer, gar: (n = MATTA) => f.ctx.spelar(n).length };
+  }
+
+  it("hörs sällan, en gång under nyheten, och aldrig i jakt eller under en nyhet i krig", async () => {
+    expect(andel).toBeLessThanOrEqual(0.25);
+    expect(styrka).toBeLessThanOrEqual(0.5);
+    const ofta = await hytten(andel - 0.01);
+    ofta.m.hogtalaren(rum("radiohytt", under[0]!), 0);
+    ofta.m.hogtalaren(rum("radiohytt", under[0]!), 1);
+    expect([ofta.gar("radio/a"), ofta.gar()]).toEqual([1, 1]);
+    const annars = await hytten(andel);
+    annars.m.hogtalaren(rum("radiohytt", under[0]!), 0);
+    expect([annars.gar("radio/a"), annars.gar()]).toEqual([1, 0]);
+    const jagad = await hytten(0);
+    jagad.m.hogtalaren(rum("radiohytt", under[0]!), 0, true);
+    expect(jagad.gar()).toBe(0);
+    const krig = await hytten(0);
+    krig.m.hogtalaren(rum("radiohytt", "Kriget."), 0);
+    expect([krig.gar("radio/b"), krig.gar()]).toEqual([1, 0]);
+  });
+
+  it("larm tystar den men inte nyheten; går kaptenen tystnar båda", async () => {
+    const { m, mixer } = await hytten(0);
+    const tysta = vi.spyOn(mixer, "tysta");
+    m.hogtalaren(rum("radiohytt", under[0]!), 0);
+    m.stoppaMusiken(1);
+    expect(tysta.mock.calls).toEqual([["moskva_matta"]]);
+    m.hogtalaren(rum("central"), 2);
+    expect(tysta.mock.calls.slice(1)).toEqual([["moskva"], ["moskva_matta"]]);
+  });
+});
+
 describe("bandet med Kennedys tal (KT1)", () => {
   const talet = (mer = {}) => ({ _typ: "Report", type: "radio.kennedy", data: { clip: "kennedy", ...mer } }) as unknown as Report;
   async function band(hamtad = true) {

@@ -31,6 +31,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 NAME = "suliko"             # klippets namn hos klienten (`radio/suliko`)
+# Svagt under en av nyheterna ombord (SU2, klientens `Moskva`), aldrig nyheter om strid eller krig: början av klippet, tonad in och ut, i mono.
+BED = "suliko_matta"
+BED_S, BED_IN_S, BED_OUT_S = 12.0, 1.5, 3.5     # längre än den längsta nyheten (8,5 s)
+BED_LEVEL = 0.4             # mot rösten: omkring 12 dB under den, och under kortvågsbruset i hytten
+BED_CHANCE = 0.2            # så ofta, av nyheterna
 RADIO_PAD_S = 0.3           # tystnad före och efter
 BPM = 70.0
 KEY = 2                     # halvtoner upp från C-dur
@@ -831,6 +836,15 @@ def mono() -> np.ndarray:
     x = np.append(x, np.zeros(-len(x) % a))
     m = len(x) // a * b
     return np.fft.irfft(np.fft.rfft(x)[:m // 2 + 1], m) * m / len(x)
+
+
+def bed() -> np.ndarray:
+    """Början av klippet i `ambience.RATE`, att ligga svagt under en nyhet: tonas in, och ut när rösten tystnat."""
+    from ui.ambience import RATE as LOW
+    x = mono()[:int(BED_S * LOW)].copy()
+    for n, part in ((int(BED_IN_S * LOW), slice(None, None)), (int(BED_OUT_S * LOW), slice(None, None, -1))):
+        x[part][:n] *= np.sin(np.linspace(0, np.pi / 2, n)) ** 2
+    return x
 
 
 def mp3() -> bytes:

@@ -118,11 +118,16 @@ def _on_air(st: RadioStation):
     return on[st.now // MOSCOW_EVERY_S % len(on)]
 
 
+def may_have_music(b) -> bool:
+    """Musik mellan nyheterna, och svagt under dem: inte från den 27 oktober, men igen efter en överenskommelse."""
+    return b.from_day < MUSIC_TO_DAY or b in AGREEMENT_BROADCASTS
+
+
 def _music(st: RadioStation, b) -> bool:
     """Spelar Moskva musik just nu, mellan nyheterna? Aldrig i krig, jagade eller vid torpedlarm, och inte medan Kennedy talar.
     Klippet är `web/suliko.py`; nyheten är densamma som förut, så inget i spelet rörs."""
     k = st.game.knowledge
-    return bool(b.ru) and st.now % MOSCOW_EVERY_S >= MUSIC_FROM_S and (b.from_day < MUSIC_TO_DAY or b in AGREEMENT_BROADCASTS) \
+    return bool(b.ru) and st.now % MOSCOW_EVERY_S >= MUSIC_FROM_S and may_have_music(b) \
         and not (k.at_war()[0] or k.hunted(st.now) or k.torpedo_alarm(st.now) or st._speech_waits())
 
 

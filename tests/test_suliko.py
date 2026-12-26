@@ -207,3 +207,17 @@ def test_every_note_of_the_tune_is_over_the_players_behind_it():
             phrases.setdefault((int((at / bar - 1 + 0.01) // 2), m), []).append(_db(tune[own]))
     assert max(max(x) - min(x) for x in phrases.values()) < 3.5
     assert max(choir) - min(choir) < 6.5
+
+
+def test_the_bed_is_faint_rare_and_never_in_the_menu():
+    """Svagt under en nyhet ombord (SU2): längre än den längsta, tonad i båda ändar; startmenyn känner inte till musiken."""
+    from sim.krisdagar import SPOKEN
+    from ui import menu_audio
+    from ui.ambience import RATE as LOW
+    x = suliko.bed()
+    quiet = np.max(np.abs(x[:LOW // 10])), np.max(np.abs(x[-LOW // 10:]))
+    assert max(quiet) < 0.02 * np.max(np.abs(x)) and suliko.BED_LEVEL <= 0.5 and suliko.BED_CHANCE <= 0.25
+    longest = max(len(v) for v in (menu_audio.recorded(b.ru) for b in SPOKEN) if v is not None) / menu_audio.RATE
+    assert longest < suliko.BED_S - suliko.BED_OUT_S + 1.0
+    menu = (suliko.ROOT / "web/client/src/ljud/menyljud.ts").read_text() + (suliko.ROOT / "web/client/src/meny.ts").read_text()
+    assert "suliko" not in menu.lower() and "musik.fil" not in menu
