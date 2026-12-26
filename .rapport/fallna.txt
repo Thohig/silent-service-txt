@@ -1,0 +1,148 @@
+15 jobb klara, 2 fallna
+  success    plan
+  success    klient
+  failure    bilder
+  success    e2e (webkit)
+  success    e2e (firefox)
+  success    pytest (1)
+  success    e2e (chromium 2/2)
+  success    pytest (3)
+  success    pytest (5)
+  success    pytest (4)
+  success    e2e (chromium 1/2)
+  success    sparprov / sparprov
+  success    pytest (6)
+  success    pytest (2)
+  failure    bevis
+
+== bilder: failure, 4 fallna tester
+  ✘  12 [chromium] › bilder/varldskarta.spec.ts:9:3 › världskartan, morka (1.3s)
+  ✘  13 [chromium] › bilder/varldskarta.spec.ts:9:3 › världskartan, ljusa (1.7s)
+  [chromium] › bilder/varldskarta.spec.ts:9:3 › världskartan, morka ──────────────────────────────
+  [chromium] › bilder/varldskarta.spec.ts:9:3 › världskartan, ljusa ──────────────────────────────
+  -- slutet av loggen
+          at bild (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/stilla.ts:45:27)
+          at /home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/varldskarta.spec.ts:22:5
+  
+      attachment #1: varldskarta-morka-ombord (image/png) ────────────────────────────────────────────
+      Expected: bilder/referens/linux/varldskarta-morka-ombord.png
+      Received: bilder-resultat/varldskarta-världskartan-morka-chromium/varldskarta-morka-ombord-actual.png
+      Diff:     bilder-resultat/varldskarta-världskartan-morka-chromium/varldskarta-morka-ombord-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/varldskarta-världskartan-morka-chromium/error-context.md
+  
+    2) [chromium] › bilder/varldskarta.spec.ts:9:3 › världskartan, ljusa ─────────────────────────────
+  
+      Error: expect(page).toHaveScreenshot(expected) failed
+  
+        1167 pixels (ratio 0.01 of all image pixels) are different.
+  
+        Snapshot: varldskarta-ljusa-ombord.png
+  
+      Call log:
+        - Expect "soft toHaveScreenshot(varldskarta-ljusa-ombord.png)" with timeout 5000ms
+          - verifying given screenshot expectation
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - 1167 pixels (ratio 0.01 of all image pixels) are different.
+        - waiting 100ms before taking screenshot
+        - taking page screenshot
+          - disabled all CSS animations
+        - waiting for fonts to load...
+        - fonts loaded
+        - captured a stable screenshot
+        - 1167 pixels (ratio 0.01 of all image pixels) are different.
+  
+  
+         at stilla.ts:45
+  
+        43 |   await page.evaluate(() => document.fonts.ready);
+        44 |   // alla bilder jämförs, också efter en som flyttat; DOLJ tar snabbtelefonens lampa i översikten ur bilden
+      > 45 |   await expect.soft(page).toHaveScreenshot(`${namn}.png`, { stylePath: DOLJ });
+           |                           ^
+        46 | }
+        47 |
+        48 | /** Stilla: spelet `s` sekunder framåt, och vänta tills sändningen kommit (klockan i `tid`). */
+          at bild (/home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/stilla.ts:45:27)
+          at /home/runner/work/silent-service-txt/silent-service-txt/web/client/bilder/varldskarta.spec.ts:22:5
+  
+      attachment #1: varldskarta-ljusa-ombord (image/png) ────────────────────────────────────────────
+      Expected: bilder/referens/linux/varldskarta-ljusa-ombord.png
+      Received: bilder-resultat/varldskarta-världskartan-ljusa-chromium/varldskarta-ljusa-ombord-actual.png
+      Diff:     bilder-resultat/varldskarta-världskartan-ljusa-chromium/varldskarta-ljusa-ombord-diff.png
+      ────────────────────────────────────────────────────────────────────────────────────────────────
+  
+      Error Context: bilder-resultat/varldskarta-världskartan-ljusa-chromium/error-context.md
+  
+    2 failed
+      [chromium] › bilder/varldskarta.spec.ts:9:3 › världskartan, morka ──────────────────────────────
+      [chromium] › bilder/varldskarta.spec.ts:9:3 › världskartan, ljusa ──────────────────────────────
+    12 passed (1.1m)
+  ##[error]Process completed with exit code 1.
+
+== bevis: failure, 0 fallna tester
+  -- slutet av loggen
+  SHA256 digest of downloaded artifact is 4e059256c57aa7205fe39f3e7cdf72d82686493eabdbc7ccd5ca89e868cea885
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is a03374f5d172a0b72b896d31d578afae06f6289077c422c0ab0eebba32ab9d17
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is c76cadadd2ccce7962a6894cdbc45d2214add10a8598e389777bdd64cb4af28c
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 0b86f926e868cb196099d8c286b17b592591c1180a5d5adc2e46f1945840c19d
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 7007af4fb855330a073ca218ee45f74c5ccc6f4dac6580bf314f987ebb7fdbfb
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is 533650ef58949b78d2f35d122679b75e2534b96653fbe1aae6dbbc1e6aee57e6
+  Artifact download completed successfully.
+  SHA256 digest of downloaded artifact is ee03ffc81d97bd5c07e75f82ba58876cab251b3373592b80034f38168b64c623
+  Artifact download completed successfully.
+  Total of 11 artifact(s) downloaded
+  Download artifact has finished successfully
+  ##[group]Run python3 tests/urval.py bevis bevis
+  python3 tests/urval.py bevis bevis
+  shell: /usr/bin/bash -e {0}
+  env:
+    NEEDS: {
+    "plan": {
+      "result": "success",
+      "outputs": {
+        "delar": "[1, 2, 3, 4, 5, 6]",
+        "jobb": "[\"klient\", \"sparprov\", \"bilder\"]",
+        "e2e": "[{\"webblasare\": \"chromium\", \"del\": 1}, {\"webblasare\": \"chromium\", \"del\": 2}, {\"webblasare\": \"firefox\", \"del\": 1}, {\"webblasare\": \"webkit\", \"del\": 1}]"
+      }
+    },
+    "pytest": {
+      "result": "success",
+      "outputs": {}
+    },
+    "sparprov": {
+      "result": "success",
+      "outputs": {}
+    },
+    "klient": {
+      "result": "success",
+      "outputs": {}
+    },
+    "e2e": {
+      "result": "success",
+      "outputs": {}
+    },
+    "bilder": {
+      "result": "failure",
+      "outputs": {}
+    }
+  }
+    ALLA: true
+  ##[endgroup]
+  pytest: 6031 gröna, 0 fallna, 3 överhoppade av pytest själv
+  delarna: 681, 437, 400, 622, 735, 446 s, snitt 554, längsta +33 % (testsekunder 2134, 1682, 1539, 2407, 2847, 1708)
+  Hela sviten: inget hoppades över.
+  397 gröna tester har oklara beroenden och körs alltid (de eller något de delar startar en process).
+    admin 1, andringar 3, anslutningsprov 2, byt_hav 7, ci_rapport 16, deploy 83, engelska 50, epoken 1, felplats 4, flera_batar 1, forbindelse 2, forkontroll 16, granser 2, hangt_hav 3, inbjudan 11, intradet 7, klientkontrakt 3, ko 19, last 2, menu 1, menu_audio 1, mot_sabotage 2, nybat 7, omplacerin
+    startade också av: tests/ci.py, tests/forkontroll.py, tests/ko.py, tests/valj.py
+  FEL: jobbet bilder: failure
+  
+  ##[error]Process completed with exit code 1.
