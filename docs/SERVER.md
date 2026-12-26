@@ -949,7 +949,10 @@ Tjänsten startas inte om av det heller. En utläggning som gått snett backas i
 När det är gjort: stryk "inte installerat" här, ovan i § 5, i § 3 och i `docs/TODO.md`.
 
 - **Bytet från Python 3.15 till 3.12:** servern har gått på 3.15.3, för `k114-deploy` från före ST4 tog den nyaste som fanns. Det första ändrade paketet efter installationen byggs med 3.12; ett oförändrat
-  ger "oförändrad", och ett som redan byggts med de gamla skripten byggs inte om. @@PY@@
+  ger "oförändrad", och ett som redan byggts med de gamla skripten byggs inte om. **Prövat 2026-12-26** på en Mac: filer skrivna av utläggning 14
+  under 3.15.3 öppnas, spelas 25 minuter och sparas av samma kod under 3.12.16, och öppnas sedan igen och spelas vidare under 3.15.3; och filer byggda under 3.12.16 öppnas och spelas under 3.15.3. Tre frön, fyra hav och två pass, och lobbyn
+  med båtarna på väg: samma båtar, ägare och epok varje gång. Hela kedjan också, med riktig uv och riktig server: utläggning 14 med de gamla skripten (3.15.3), nästa version med de nya (3.12.16, kopian 5,5 MB) och `k114-backa --ja`
+  (3,4 s) till 3.15.3 igen, med samma båtar i alla hav. Koden var densamma på båda sidor: utläggning 15:s egen kod provas med sparprovet och `--python-gammal` (ovan) när den är hopslagen.
 - **Bytet** (`k114-byt`, när inget rum finns): stoppa tjänsten (haven sparas), packa världen till `/opt/k114/kopior/<tid>-<den gamla versionens
   id>.tar`, flytta pekaren, starta. Kopian får sitt namn först när den är hel och läst tillbaka: en halv ersätter aldrig en gammal. Tjänsten är nere några sekunder.
 - **Kopiorna:** en per version (den nyaste), de tre senaste, högst 15 dygn. Bara root läser dem (0700 och 0600). Vad som är med, och varför så länge: § 3, Spelarnas text.
