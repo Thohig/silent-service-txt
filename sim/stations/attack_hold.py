@@ -35,7 +35,8 @@ TURN_DEG = 25.0             # en mindre gir är ingen idé
 FIRED_S = 600               # så nyss sköt vi: nu gäller undanmanövern
 FIRED_WAIT_S = 60           # inte jagade: så länge efter det senaste skottet kommer rådet att vika undan (den andra salvan hinner ut)
 AGAIN_S = 240
-PING_AGAIN_S = 150          # en ny ping för avståndet
+PING_AGAIN_S = 60           # en ny ping för avståndet: plottet behöver två eller tre …
+PINGS = 3                   # … och fler blir det inte i samma jakt
 PING_NM = 5.0
 LOOK_EVERY_S = 10
 LOST_S = 90                 # så länge håller vi anfallet fast målet är borta ur plottet
@@ -44,7 +45,7 @@ LOST_S = 90                 # så länge håller vi anfallet fast målet är bor
 @dataclass(frozen=True)
 class Shot:
     """Målet vi har nära: var det är och hur det går, enligt plottet eller staben."""
-    designation: str | None
+    designation: str | None         # None: bara stabens konvoj
     range_nm: float
     dx: float
     dy: float
@@ -58,6 +59,7 @@ class AttackHoldMixin:
     _fired_t: int = -10**9              # senaste skottet (klassvärden för äldre sparfiler)
     _shot_t: int = -10**9               # senast skottet var nära (`attack_first`)
     _fired_told: int = -10**9           # … och det vi sagt undan för
+    _hold_pings: int = 0                # våra pingar i den
     _hold_said: int = -10**9            # jakten (dess början) som vi sagt att vi håller anfallet i
 
     # --- läget ur kunskapen ----------------------------------------------------------------------
@@ -84,7 +86,7 @@ class AttackHoldMixin:
         k, now = self.game.knowledge, self.now
         ex, ey = self.game.own_position_estimate()
         ships = [t for t in k.tracks.values() if t.threat and not hunter_class(t.classification) and
-                 (is_big_ship(t) or t.last_ping_t() is None and "ytfartyg" in t.classification)]
+                 (is_big_ship(t) or t.last_ping_t() is None and ("ytfartyg" in t.classification or "okänd" in t.classification))]
         out = []
         for t in ships:
             if (s := t.solution) is not None and s.quality >= Quality.OSAKER and now - s.t <= SOLUTION_S:
@@ -95,12 +97,14 @@ class AttackHoldMixin:
         if wp is not None and wp.motion is not None and wp.sigma(now) <= PLACE_SIGMA_NM:
             x, y = wp.at(now)
             d, sigma, b = distance(ex, ey, x, y), wp.sigma(now), math.degrees(math.atan2(x - ex, y - ey))
-            wide = PLACE_DEG + math.degrees(math.atan2(sigma, max(d, 0.1)))
+            wide = 180.0 if d <= sigma else PLACE_DEG + math.degrees(math.asin(sigma / d))
             heard = [t for t in ships if t.last_bearing is not None and abs(angle_diff(t.last_bearing, b)) <= wide]
             if heard and d <= PLACE_NEAR_NM:
                 best = min(heard, key=lambda t: (not is_big_ship(t), abs(angle_diff(t.last_bearing, b))))
                 a = math.radians(best.last_bearing)
                 out.append(Shot(best.designation, d, d * math.sin(a), d * math.cos(a), wp.motion, None, sigma))
+            elif d <= PLACE_NEAR_NM / 2 and k.hunted(now):
+                out.append(Shot(None, d, x - ex, y - ey, wp.motion, None, sigma))      # eskorten har oss, och de den vaktar är intill
         return out
 
     def _pass(self, s: Shot, course: float, speed: float) -> tuple[float, float]:
@@ -170,9 +174,10 @@ class AttackHoldMixin:
         elif hunted:
             if self._hold_said != k.hunts[-1].t0:
                 self._hold_said = k.hunts[-1].t0
+                self._hold_pings = 0
                 self.say("off.attack.hold", data, quality=shot.quality, alarm=True)
-            elif self._ping_helps(shot):
-                self.suggest("attack_ping", "off.suggest.attack_ping", data, order="aktiv sonar", cooldown=PING_AGAIN_S,
+            elif self._hold_pings < PINGS and self._ping_helps(shot):
+                self._hold_pings += self.suggest("attack_ping", "off.suggest.attack_ping", data, order="aktiv sonar", cooldown=PING_AGAIN_S,
                              alarm=True, level=Level.ESCAPE)
         return True
 
@@ -185,7 +190,7 @@ class AttackHoldMixin:
         from .navigation.common import ATTACK_DEPTH_MARGIN_M
         from .torpedo_room.common import MAX_LAUNCH_DEPTH
         st, nav = self.own.state, self._nav()
-        d = {"designation": s.designation, "range": s.range_nm, "sol": None if s.quality is None else int(s.quality), "hunted": hunted}
+        d = {"designation": s.designation, "range": s.range_nm, "within": math.ceil(s.range_nm + s.sigma), "sol": None if s.quality is None else int(s.quality), "hunted": hunted}
         parts = []
         if st.ordered_depth > MAX_LAUNCH_DEPTH:
             d["depth"] = MAX_LAUNCH_DEPTH - ATTACK_DEPTH_MARGIN_M
@@ -222,9 +227,10 @@ class AttackHoldMixin:
 
 # --- orden --------------------------------------------------------------------------------------------
 def _target(d: dict) -> str:
-    where = f"ungefär {nm(d['range'])} sjömil bort enligt staben" if d.get("sol") is None else \
-        f"{nm(d['range'])} sjömil bort ({Quality(d['sol']).label} lösning)"
-    return f"{d['designation']} är {where}"
+    if d.get("sol") is None:
+        near = f"konvojen ska vara inom {d['within']} sjömil enligt staben"
+        return f"vi hör {d['designation']}, och {near}" if d.get("designation") else near
+    return f"{d['designation']} är {nm(d['range'])} sjömil bort ({Quality(d['sol']).label} lösning)"
 
 
 def _needs(d: dict) -> str:
@@ -234,8 +240,9 @@ def _needs(d: dict) -> str:
 
 
 def _target_ru(d: dict) -> str:
-    return f"До {R.contact(d["designation"], True)} {R.dec(d['range'], R.MILE)}" + \
-        (", по данным штаба" if d.get("sol") is None else f", решение {R.QUALITY_RU[d['sol']]}")
+    if d.get("sol") is None:
+        return f"По данным штаба, конвой не дальше {R.count(d['within'], R.MILE, 'gen')}"
+    return f"До {R.contact(d['designation'], True)} {R.dec(d['range'], R.MILE)}, решение {R.QUALITY_RU[d['sol']]}"
 
 
 def _needs_ru(d: dict) -> str:
@@ -247,7 +254,7 @@ def _needs_ru(d: dict) -> str:
 phrases.register({
     "off.suggest.attack_hold": lambda d: "Kapten, vakthavande. " + (
         f"De har troligen oss, men {_target(d)}. Viker vi undan nu förlorar vi skottet. Föreslår {_needs(d)}. Skjut först, vik undan sedan."
-        if d.get("hunted") else f"{_target(d)}, och härifrån kan vi inte skjuta. Föreslår {_needs(d)}."),
+        if d.get("hunted") else f"{_target(d)[0].upper()}{_target(d)[1:]}, och härifrån kan vi inte skjuta. Föreslår {_needs(d)}."),
     "off.attack.hold": lambda d: f"Kapten, vakthavande. De har troligen oss, men {_target(d)}. Vi ligger rätt för att skjuta och håller oss tysta här. "
     "Skjut först, vik undan sedan. Går jagaren på oss säger jag till.",
     "off.suggest.attack_ping": lambda d: f"Kapten, vakthavande. De har oss redan på aktiv sonar, och {_target(d)}. En egen ping röjer inte mycket mer, "
