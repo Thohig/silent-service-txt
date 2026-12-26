@@ -2,13 +2,19 @@
 
 Användning (från repots rot):
     PYTHONHASHSEED=0 uv run python kalibrering/anfallsrad.py [hav=karibien,norska] [frön=1-15] [timmar=3] [kärnor=1] [visa=1] [ut=FIL]
+    … mot=<commit>                                                            # också på den commiten, samma hav och frön, parat
     uv run python kalibrering/anfallsrad.py jämför FÖRE.json EFTER.json       # samma hav och frön, parat
+    uv run python kalibrering/matning_ci.py anfall frön=201-245 mot=<commit>  # i GitHub Actions, delat på tio jobb
 
 Staben lägger ut konvojen runt båten (upplägget `konvoj`) och båten har ordern från början. Boten svarar ja på varje råd 20 s efter
 och på torpedrummets frågor. Det enda han gör själv är skottet, när plottet har ett stort fartyg med god lösning inom `GOOD_NM` eller
 osäker inom `FAIR_NM` och båten ligger så att det går (djupet och farten är rådens sak). Han vet bara det besättningen sagt."""
 import json
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from math import comb
 from pathlib import Path
@@ -152,30 +158,100 @@ def sign_p(up, down):
 
 
 def compare(before, after):
-    a, b = ({(r["hav"], r["seed"]): r for r in json.loads(Path(f).read_text()) if not r["none"]} for f in (before, after))
+    a, b = ({(r["hav"], r["seed"]): r for r in rows if not r["none"]} for rows in (before, after))
     keys = sorted(a.keys() & b.keys())
     print("före ", total([a[k] for k in keys]))
     print("efter", total([b[k] for k in keys]))
-    for name, f in (("sköt", lambda r: r["shot_t"] is not None), ("sänkte", solved), ("förlorade", lambda r: r["lost"])):
+    for name, f in (("sköt", lambda r: r["shot_t"] is not None), ("sänkte", solved), ("genomförda", lambda r: r["result"] == "sänkt"), ("förlorade", lambda r: r["lost"])):
         up, down = sum(f(b[k]) and not f(a[k]) for k in keys), sum(f(a[k]) and not f(b[k]) for k in keys)
         print(f"{name}: bara efter {up}, bara före {down}, p {sign_p(up, down):.2f}")
 
 
-def main():
-    if sys.argv[1:2] == ["jämför"]:
-        return compare(*sys.argv[2:4])
-    o = dict(x.split("=", 1) for x in sys.argv[1:])
-    a, _, b = o.get("frön", "1-15").partition("-")
-    jobs = [(h, s, float(o.get("timmar", 3)), o.get("visa") == "1") for s in range(int(a), int(b or a) + 1) for h in o.get("hav", "karibien,norska").split(",")]
+def seeds_of(text):
+    out = []
+    for part in text.split(","):
+        a, _, b = part.partition("-")
+        out += range(int(a), int(b or a) + 1)
+    return out
+
+
+def play(jobs, cores, path=None):
     rows = []
-    with ProcessPoolExecutor(int(o.get("kärnor", 1))) as ex:
+    with ProcessPoolExecutor(cores) as ex:
         for r in ex.map(run, jobs):
             rows.append(r)
             print(line(r), flush=True)
-            if "ut" in o:
-                Path(o["ut"]).write_text(json.dumps(rows, ensure_ascii=False))
+            if path:
+                Path(path).write_text(json.dumps(rows, ensure_ascii=False))
+    return rows
+
+
+def against(commit, argv):
+    """Samma anfall på en äldre commit: ett eget arbetsträd med spelet därifrån och dagens bot (som `skytt.against`)."""
+    if subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=ROOT, stderr=subprocess.DEVNULL).returncode:
+        subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", commit], cwd=ROOT, check=True)      # Actions: en grund kopia
+    with tempfile.TemporaryDirectory(prefix="anfall-") as tmp:
+        tree, out = Path(tmp) / "spel", Path(tmp) / "ut.json"
+        subprocess.run(["git", "worktree", "add", "--detach", "-q", str(tree), commit], cwd=ROOT, check=True)
+        try:
+            for name in ("anfallsrad.py", "varld.py"):
+                shutil.copyfile(ROOT / "kalibrering" / name, tree / "kalibrering" / name)
+            subprocess.run([sys.executable, str(tree / "kalibrering" / "anfallsrad.py"), *argv, f"ut={out}"], cwd=tree, check=True)
+            return json.loads(out.read_text()) if out.exists() else []
+        finally:
+            subprocess.run(["git", "worktree", "remove", "--force", str(tree)], cwd=ROOT)
+
+
+def merged(files):
+    """Delarna från jobben i Actions (`matning.yml`): raderna från alla."""
+    parts = [json.loads(Path(f).read_text()) for f in files]
+    return {k: [r for p in parts for r in p[k]] for k in ("efter", "före")}
+
+
+def report(rows):
+    if rows["före"]:
+        for r in rows["före"]:
+            print("före ", line(r))
+    for r in rows["efter"]:
+        print("efter", line(r))
+    print()
+    if rows["före"]:
+        compare(rows["före"], rows["efter"])
+    else:
+        print(total(rows["efter"]))
+
+
+def main(argv):
+    if argv[:1] == ["jämför"]:
+        return compare(*(json.loads(Path(f).read_text()) for f in argv[1:3]))
+    out = None
+    if "--ut" in argv:                              # som `varld.py` i Actions
+        i = argv.index("--ut")
+        out, argv = argv[i + 1], [*argv[:i], *argv[i + 2:]]
+    o = dict(x.split("=", 1) for x in argv if "=" in x)
+    if argv[:1] == ["ihop"]:
+        rows = merged([x for x in argv[1:] if "=" not in x])
+        report(rows)
+        if out:
+            Path(out).write_text(json.dumps(rows, ensure_ascii=False))
+        done = {(k, r["hav"], r["seed"]) for k in rows for r in rows[k]}
+        gone = [f"{k} {h} {s}" for k in ("efter", *(["före"] if "mot" in o else [])) for s in seeds_of(o["anfall"]) for h in o["hav"].split(",") if (k, h, s) not in done]
+        if gone:
+            print(f"saknas: {', '.join(gone)}", file=sys.stderr)
+        return bool(gone)
+    jobs = [(h, s, float(o.get("timmar", 3)), o.get("visa") == "1") for s in seeds_of(o.get("anfall") or o.get("frön", "1-15")) for h in o.get("hav", "karibien,norska").split(",")]
+    if "delar" in o:
+        jobs = jobs[int(o["frö"]) - 1::int(o["delar"])]     # numret i matrisen är delen
+    cores = int(o.get("kärnor", os.cpu_count() if out else 1))
+    rows = play(jobs, cores, o.get("ut"))
+    before = against(o["mot"], [x for x in argv if not x.startswith(("mot=", "ut=", "kärnor="))] + [f"kärnor={cores}"]) if "mot" in o else []
+    if out:
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        Path(out).write_text(json.dumps({"efter": rows, "före": before}, ensure_ascii=False))
     print(total(rows))
+    if before:
+        compare(before, rows)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))

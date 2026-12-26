@@ -279,3 +279,30 @@ def test_few_seeds_are_warned_about_and_a_new_danger_is_shown_first(capsys):
     assert j.report(new, old) == 0
     out = capsys.readouterr().out
     assert "VARNING: bara 1 frön" in out and out.index("LÄS: fler faror") < out.index("förlorade båtar")
+
+
+def test_the_attacks_are_measured_in_parts_against_a_commit(capsys, tmp_path):
+    """`matning_ci.py anfall`: delarna tar alla anfall en gång, okända argument går inte vidare till skalet, och ett borta anfall sägs."""
+    import json
+
+    import anfallsrad
+    import matning_ci
+    config, name = matning_ci.to_config(["anfall", "frön=301-303", "delar=2", "namn=prov"])
+    assert name == "prov" and config["läge"] == "anfall"
+    plan = matning_ci.plan(config)
+    assert plan["script"] == "anfallsrad" and plan["seeds_csv"] == "1,2" and "anfall=301-303" in plan["args"]
+    for bad in ({"anfall": "1;ls"}, {"mot": "main"}, {"okänt": "1"}, {"hav": "clyde"}):
+        with pytest.raises(SystemExit):
+            matning_ci.plan({"läge": "anfall", "argument": bad})
+    assert anfallsrad.seeds_of("3,7-9") == [3, 7, 8, 9]
+    row = {"none": False, "shot_t": None, "result": "missad", "hunted": 60, "window": 0, "window_ok": 0, "near": 2.0, "fired": 0, "sunk": 0, "lost": False, "hull": 1.0}
+    files = []
+    for i, seed in enumerate((301, 302)):
+        files.append(tmp_path / f"{i}.json")
+        before = {**row, "hav": "karibien", "seed": seed}
+        files[-1].write_text(json.dumps({"efter": [{**before, "shot_t": 600, "fired": 2, "sunk": 1, "result": "sänkt"}], "före": [before]}))
+    args = ["ihop", *map(str, files), "hav=karibien", f"mot={'5' * 40}"]
+    assert not anfallsrad.main([*args, "anfall=301-302"])
+    assert "sköt: bara efter 2, bara före 0" in capsys.readouterr().out
+    assert anfallsrad.main([*args, "anfall=301-303"])
+    assert "efter karibien 303" in capsys.readouterr().err

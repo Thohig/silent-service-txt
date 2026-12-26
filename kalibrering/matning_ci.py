@@ -23,6 +23,7 @@ Användning (från repots rot), samma argument som `varld.py`:
   uv run python kalibrering/matning_ci.py sändningar [hav=…] [skede=kris,krig] [kapten=sällan,ofta,platsen] [fiende=före,efter] \
       [frön=1-24] [timmar=8] [namn=…]                       # vad sändningarna kostar (RA5), `kalibrering/sandningar.py`
   uv run python kalibrering/matning_ci.py kontroll [scenarier=kuba,…] [frön=N] [delar=6] [namn=…]    # `kontroll.py` mot baslinjen, sex jobb
+  uv run python kalibrering/matning_ci.py anfall [frön=201-245] [mot=<commit>] [hav=karibien,norska] [timmar=3] [delar=10]    # `anfallsrad.py`, parat
   uv run python kalibrering/matning_ci.py hämta <namn>      # rapporten från en gren som ligger kvar
   Alla lägen: behåll=1 (grenen får ligga kvar)
   python3 kalibrering/matning_ci.py plan .matning.json      # i Actions: matrisen (GITHUB_OUTPUT), bara standardbiblioteket
@@ -173,6 +174,23 @@ def crisis_plan(config: dict) -> dict[str, str]:
             "seeds_csv": ",".join(map(str, seeds)), "timeout": "180"}
 
 
+ATTACK_ARGS = {"anfall": r"\d{1,6}([-,]\d{1,6})*", "timmar": r"\d(\.\d)?", "mot": r"[0-9a-f]{40}", "hav": r"(karibien|norska)(,(karibien|norska))?"}
+
+
+def attack_plan(config: dict) -> dict[str, str]:
+    """`plan` för anfallen med råden (AN1, `kalibrering/anfallsrad.py`): anfallen delas på `delar` jobb, och numret i matrisen är delen."""
+    given, parts = config.get("argument", {}), config.get("delar", 10)
+    for k, v in given.items():
+        if k not in ATTACK_ARGS or not re.fullmatch(ATTACK_ARGS[k], v):
+            raise SystemExit(f"anfall: {k}={v}")
+    if not isinstance(parts, int) or not 0 < parts <= 20:
+        raise SystemExit(f"delar {parts!r}: 1–20")
+    args = {"anfall": "201-245", "hav": "karibien,norska", **given}
+    numbers = list(range(1, parts + 1))
+    return {"script": "anfallsrad", "mode": "", "args": " ".join([*(f"{k}={v}" for k, v in args.items()), f"delar={parts}"]),
+            "seeds": json.dumps(numbers), "seeds_csv": ",".join(map(str, numbers)), "timeout": "90"}
+
+
 CHECK_PARTS = 6        # med testsvitens 14 jobb blir det 20, så många som går samtidigt på kontot
 
 
@@ -205,6 +223,8 @@ def plan(config: dict) -> dict[str, str]:
         return sea_plan(config)
     if mode == "krislaget":
         return crisis_plan(config)
+    if mode == "anfall":
+        return attack_plan(config)
     if mode not in ("varld", "riktmärke", "takt"):
         raise SystemExit(f"okänt läge {mode!r}")
     hours = config.get("timmar", 24)
@@ -420,6 +440,16 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
             o["mot"] = git("rev-parse", "--verify", f"{o['mot']}^{{commit}}")
         config = {"läge": "haven", "argument": o, **({"delar": int(parts)} if parts else {})}
         sea_plan(config)
+        return config, name
+    if rest[:1] == ["anfall"]:
+        o = dict(x.split("=", 1) for x in rest[1:] if "=" in x)
+        parts = int(o.pop("delar", 10))
+        if "frön" in o:                     # `frön` är matrisens i jobbet
+            o["anfall"] = o.pop("frön")
+        if "mot" in o:
+            o["mot"] = git("rev-parse", "--verify", f"{o['mot']}^{{commit}}")
+        config = {"läge": "anfall", "argument": o, "delar": parts}
+        attack_plan(config)
         return config, name
     if rest[:1] == ["krislaget"]:
         o = dict(x.split("=", 1) for x in rest[1:])
