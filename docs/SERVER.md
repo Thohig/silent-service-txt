@@ -250,7 +250,7 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
   men inte att spela upp förbi en order. Arkiven från före SP1, och `fore-varlden/`,
   rensas en gång med `k114-admin rensa-arkiv --ja` (kaptenens beslut 2026-12-23; `sparande.clean_archives`): haven står kvar, och haven som spelas rörs inte.
-- **Kopiorna före varje byte av version** (ST4, `deploy/k114-gemensamt`; inte installerat på servern ännu, § 5): `k114-byt` packar världens filer
+- **Kopiorna före varje byte av version** (ST4, `deploy/k114-gemensamt`; installerat 2026-12-26, § 5): `k114-byt` packar världens filer
   till `/opt/k114/kopior`, som bara root läser: haven i `omraden/` med lägesfilerna (`<nyckel>.lage.json`) och minnet av fallen (`<nyckel>.fall.json`), och
   `overfarter.json`, `varldslaget.json`, `hemkallade.json`, `overgivna.json`, `slut.json`, `hamnen.json` och `turordning.json`. Haven har kaptenernas text som
   huvudfilen har den (order högst 15 dygn, och `fel`-texterna). Spelarna står som i filerna, bara med nyckelns SHA-256; de avtrycken ligger alltså kvar i kopian
@@ -807,7 +807,7 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   packar upp det som nästa version och kör `uv sync --frozen --extra server` där.
 - `k114-byt` byter när `/k114/halsa` visar `"alla_rum": 0`, varje minut tills dess (`k114-byt.timer`); svarar den
   nya inte inom 15 s läggs den förra tillbaka. Läget i `/opt/k114/lage`. Sedan ST4 packas världen först, med tjänsten stoppad
-  (Bytet och backningen, nedan; **inte installerat på servern ännu**).
+  (Bytet och backningen, nedan; installerat 2026-12-26).
 - Ändras protokollet läggs servern ut före sidan; klienten skickar sin protokollversion och servern säger
   ifrån om de inte passar ("Ladda om sidan").
 - *Byggt 2026-12-17 (M1.9):* `deploy/` med `installera.sh` (användaren `k114-deploy` med tvingat kommando, sudo
@@ -882,10 +882,10 @@ uv run python kalibrering/sparprov.py --fran 0f741c17 --python-gammal /tmp/k114-
 
 ### Bytet och backningen (ST4, 2026-12-25)
 
-**Inte installerat på servern.** Skripten är byggda och provade på en egen dator och under systemd i en Linuxbehållare (nedan, Prövat); på servern går `k114-byt` från före
-ST4, utan kopia, tills det här är kört. Installationen ändrar inget i spelet, rör varken världen eller pekarna och startar inte om tjänsten.
+**Installerat på servern 2026-12-26**, medan utläggning 14 låg ute; steg 1–3 stämde, och tjänsten startades inte om. Skripten är också provade på en egen dator och under systemd i en Linuxbehållare (nedan,
+Prövat). Checklistan gäller nästa gång skripten ändras: installationen ändrar inget i spelet, rör varken världen eller pekarna och startar inte om tjänsten.
 
-**Installera, när utläggning 14 är ute och ingen spelar.** På datorn, i repots mapp med den version som ska installeras (`main` har den först när utläggning 15 är inne):
+**Installera, när ingen spelar och inget byte väntar.** På datorn, i repots mapp med den version som ska installeras (`main` har den först när utläggning 15 är inne):
 
 ```bash
 test -f deploy/prova.sh && git log -1 --oneline -- deploy                      # finns, och är den granskade
@@ -951,8 +951,6 @@ ls /opt/k114                                                                   #
 
 Kopiorna där har kaptenernas text. Ta bort dem för hand senast 15 dygn efter den nyaste (§ 3): `sudo rm -rf /opt/k114/kopior /opt/k114/losa`. `k114-skript-fore.tar` gäller bara den här installationen: ta
 bort den när steg 4 stämmer. Tjänsten startas inte om av återgången heller. En utläggning som gått snett backas inte så här, utan med `k114-backa`.
-
-När det är gjort: stryk "inte installerat" här, ovan i § 5, i § 3 och i `docs/TODO.md`.
 
 - **Bytet från Python 3.15 till 3.12:** servern har gått på 3.15.3, för `k114-deploy` från före ST4 tog den nyaste som fanns. Det första ändrade paketet efter installationen byggs med 3.12; ett oförändrat
   ger "oförändrad", och ett som redan byggts med de gamla skripten byggs inte om. **Prövat 2026-12-26** på en Mac: filer skrivna av utläggning 14
