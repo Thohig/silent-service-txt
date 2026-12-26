@@ -159,6 +159,30 @@ def test_the_moved_and_the_missing_images_are_laid_ready(tmp_path, monkeypatch, 
     assert "web/client/bilder-resultat/\n" in (ROOT / ".github" / "workflows" / "tester.yml").read_text()
 
 
+def test_a_missing_reference_image_fails_the_job(tmp_path):
+    """`--update-snapshots=missing` skriver referensen och låter provet gå igenom: steget efter fäller jobbet, och bilderna laddas upp ändå."""
+    yml = (ROOT / ".github" / "workflows" / "tester.yml").read_text()
+    step, after = yml.split("      - name: Varje bild har sin referens i repot\n")[1].split("      - name: Rapporten och bilderna\n")
+    cond, script = step.split("        run: |\n")
+    assert cond == "        if: always()\n" and after.startswith("        if: always()\n")
+
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True)
+
+    def run():
+        return subprocess.run(["bash", "-e", "-c", script], cwd=tmp_path, capture_output=True, text=True)
+    linux = tmp_path / "web" / "client" / "bilder" / "referens" / "linux"
+    linux.mkdir(parents=True)
+    (linux / "meny.png").write_text("bild")
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-qm", "x")
+    assert run().returncode == 0
+    (linux / "ny.png").write_text("ny")
+    r = run()
+    assert r.returncode == 1 and "ny.png" in r.stdout
+
+
 def test_kontroll_as_a_measurement():
     config, name = matning_ci.to_config(["kontroll", "scenarier=kuba,konvoj-kort", "frön=4", "namn=k"])
     p = matning_ci.plan(config)

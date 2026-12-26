@@ -177,6 +177,7 @@ def main() -> int:
         print(f"  · {what}")
     if args.visa:
         return 0
+    images = False                              # bilderna är inte jämförda: det sägs också sist
     for what, cmd in steps:
         print(f"\n== {what}", flush=True)
         if cmd == "namnen":
@@ -204,6 +205,7 @@ def main() -> int:
             continue
         elif cmd == "bilder":
             print("  går bara i Actions: uv run python tests/ci.py bilder=1 (web/README.md, Bildjämförelsen)")
+            images = True
             continue
         elif cmd in ("klient", "kontrakt"):
             client = ROOT / CLIENT
@@ -229,7 +231,8 @@ def main() -> int:
         if subprocess.run(cmd, cwd=ROOT).returncode != 0:
             print(f"\nStoppade: {what} gick inte igenom.")
             return 1
-    print("\nAllt gick igenom.")
+    print("\nAllt som körs här gick igenom, men klientens bilder är inte jämförda: uv run python tests/ci.py bilder=1" if images
+          else "\nAllt gick igenom.")
     return 0
 
 

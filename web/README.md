@@ -190,7 +190,7 @@ inte en vy som flyttat eller bytt färg. Servern behövs inte (den pekar på en 
     npx playwright show-report bilder-ci/bilder-rapport   # rapporten: före, efter och skillnaden per bild som flyttat
 
 Körningens artefakt `bilder` hämtas till `web/client/bilder-ci/`, och de bilder som flyttat eller saknas i repot läggs i `bilder-ci/nya/`
-med referensens namn. Var ändringen meningen: se igenom dem en och en, kopiera de godkända till `bilder/referens/linux/`, committa (en
+med referensens namn. En bild som saknar referens i repot fäller jobbet: den är inte jämförd med något. Var ändringen meningen: se igenom dem en och en, kopiera de godkända till `bilder/referens/linux/`, committa (en
 ospårad bild följer inte med `ci.py`) och kör igen. En äldre körning hämtas med `gh run download <körning> -n bilder -D bilder-ci`;
 där heter de som flyttat `bilder-resultat/**/<namn>-actual.png`. Artefakten finns i sju dygn.
 

@@ -231,7 +231,7 @@ jobs:
           retention-days: 7
 
   # Bildjämförelsen av klienten (steg V4, web/client/bilder/): bara när den begärs (tests/ci.py bilder=1), och bara
-  # här: typsnitten ritas olika på varje dator. De referenser som saknas skrivs (missing) och de bilder som flyttat ligger i
+  # här: typsnitten ritas olika på varje dator. De referenser som saknas skrivs (missing) och fäller jobbet, och de bilder som flyttat ligger i
   # bilder-resultat/ (*-actual.png); båda följer med rapporten, så att de kan läggas i repot (web/README.md).
   bilder:
     needs: plan
@@ -262,6 +262,16 @@ jobs:
       - name: Bildjämförelsen
         working-directory: web/client
         run: npm run bilder -- --update-snapshots=missing
+      # `missing` skriver en referens som saknas och låter provet gå igenom: utan det här steget vore en ojämförd vy grön
+      - name: Varje bild har sin referens i repot
+        if: always()
+        run: |
+          nya=$(git status --porcelain -- web/client/bilder/referens)
+          if [ -n "$nya" ]; then
+            echo "::error::Referensbilder saknas i repot: de skrevs nu och är inte jämförda. Se igenom dem och lägg in dem (web/README.md)."
+            echo "$nya"
+            exit 1
+          fi
       - name: Rapporten och bilderna
         if: always()
         uses: actions/upload-artifact@v7

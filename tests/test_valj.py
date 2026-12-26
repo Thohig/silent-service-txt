@@ -92,4 +92,8 @@ def test_the_image_comparison_is_only_a_reminder_here(monkeypatch, capsys):
     monkeypatch.setattr(valj.subprocess, "run", lambda *a, **_: (_ for _ in ()).throw(AssertionError(a)))
     monkeypatch.setattr(sys, "argv", ["valj.py"])
     assert valj.main() == 0
-    assert "tests/ci.py bilder=1" in capsys.readouterr().out
+    last = capsys.readouterr().out.strip().splitlines()[-1]
+    assert "bilder är inte jämförda" in last and "tests/ci.py bilder=1" in last
+    monkeypatch.setattr(valj, "plan", lambda files: [("inget", "namnen")])
+    monkeypatch.setattr(valj.forkontroll, "namnen", lambda: True)
+    assert valj.main() == 0 and capsys.readouterr().out.strip().splitlines()[-1] == "Allt gick igenom."

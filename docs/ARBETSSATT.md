@@ -56,7 +56,8 @@ Actions gör och vad skripten lovar.
     högst 20 jobb samtidigt (GitHubs Free, mätt 2026-12-24), och en hel svit är 14.
 - Bildjämförelsen av klienten (`web/client/bilder/`, `web/README.md`): `uv run python tests/ci.py bilder=1` jämför menyn och varje vy med
   referensbilderna (`bilder/referens/linux/`) och hämtar en rapport med före, efter och skillnad. Den går bara i Actions: på en egen dator säger
-  `npm run bilder` bara det, och `tests/valj.py` påminner när klientens utseende ändrats. Efter en medveten ändring: se igenom de nya bilderna i
+  `npm run bilder` bara det, och `tests/valj.py` påminner, också på sista raden, när klientens utseende ändrats. `alla=1`, push till main och natten
+  jämför dem **inte**: utläggningens slutprov körs med `alla=1 bilder=1`. En bild utan referens i repot fäller jobbet. Efter en medveten ändring: se igenom de nya bilderna i
   `web/client/bilder-ci/nya/` (ur körningens artefakt `bilder`), kopiera dem till `bilder/referens/linux/` och ta med dem i commiten.
 
 ## Mätningarna och provkörarna
