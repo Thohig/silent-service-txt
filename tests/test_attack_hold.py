@@ -92,14 +92,16 @@ def test_without_the_attack_the_advice_is_to_evade_as_before(monkeypatch):
         assert [t for t, _ in _watch(g)] == ["off.suggest.shake"], change
 
 
-def test_the_captains_own_target_counts_as_the_order_does(monkeypatch):
+@pytest.mark.parametrize("war", [True, False])
+def test_the_captains_own_target_counts_as_the_order_does_but_only_in_war(monkeypatch, war):
     g = _game(monkeypatch, tasks=())
+    monkeypatch.setattr(type(g.knowledge), "at_war", lambda self: (war, g.now, "order"))
     _track(g, "S-1", TRANSPORT, -2.0, 3.0)
     nav = g.station(OfficerStation)._nav()
     monkeypatch.setattr(type(nav), "attack_pending", lambda self: True)
     nav._attack_own = True
     _hunted(g)
-    assert [t for t, _ in _watch(g)] == ["off.attack.hold"]
+    assert [t for t, _ in _watch(g)] == ["off.attack.hold" if war else "off.suggest.shake"]
 
 
 @pytest.mark.parametrize("danger", ["laddningar", "jagaren nära", "luckor", "läcka", "för länge"])

@@ -64,13 +64,14 @@ class AttackHoldMixin:
 
     # --- läget ur kunskapen ----------------------------------------------------------------------
     def _wants_attack(self) -> bool:
-        """Staben har beordrat anfallet, eller kaptenen har själv valt ett mål (`anfall S-x`). Har starpom befälet är ingen i centralen som får
-        skjuta: då är det undan som gäller."""
+        """Staben har beordrat anfallet, eller det är krig och kaptenen har själv valt ett mål (`anfall S-x`; i fred lägger han sig i läge för att
+        öva, och då stöder ingen ett skott). Har starpom befälet är ingen i centralen som får skjuta: då är det undan som gäller."""
         from .starpom import FirstOfficer
         if not self.in_world or self.own.surfaced or self.game.recalled() or self.game.station(FirstOfficer).in_command:
             return False
         nav = self._nav()
-        return "anfall" in self.game.knowledge.order_tasks or nav._attack_own and nav.attack_pending()
+        k = self.game.knowledge
+        return "anfall" in k.order_tasks or k.at_war()[0] and nav._attack_own and nav.attack_pending()
 
     def _armed(self) -> bool:
         from .torpedo_room.drill import DRILL
