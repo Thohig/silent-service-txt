@@ -530,7 +530,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     (dykläge om vi var på väg ned); båten går 0,05 m/s per knop ned (upp), back vänder det, i 90 s tills de kopplats
     om till handstyrning (`dc.planes_manual`). Maskin föreslår `back 5` (dykläge) eller `stopp` (larmförslag; stigläge,
     eller dykläge när vi redan går back och rodren drar oss uppåt). Medan de sitter fast skriver trimmen inte över kaptenens beordrade djup (`OwnShip._trim_step`): båten går
-    tillbaka dit när de är loss (LA1).
+    tillbaka dit när de är loss (LA1), om den inte då är tyngre än rodren orkar hålla: då följer det beordrade djupet med ned som förut.
   - *Läckan mot djupet:* läcker det kvar (kilad spricka, utrymd avdelning) mer än pumparna tar föreslår maskin det djup
     där de tar det (inte grundare än 40 m, inte medan fienden har oss; `dc.suggest.leak_up`).
   - *Skadad framdrivning* (< 0,7) hörs, +3 dB (`PROP_RATTLE_DB`).

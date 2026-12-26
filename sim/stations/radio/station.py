@@ -1000,10 +1000,13 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
         if not self._report_due(i) or i in self._closing_said or left > min(CLOSING_WARN_S, self.window_len // 2) \
                 or self.tx_done_t is not None:
             return
-        self._closing_said.add(i)
         k, st = self.game.knowledge, self.own.state
         near, poor = self._threat_near(), self._only_poor_holds()
         iced = not self.masts_free if st.depth <= PERISCOPE_DEPTH + 0.5 else self._ice_above()
+        if iced and st.speed >= 0.5 and not self._iced_over() and left > CLOSING_RETRY_LEFT_S and not (
+                k.hunted(self.now) or self._attacking() or near is not None and poor is None or k.air_close_now()):
+            return              # i fart under nyis: om några sekunder kan det vara öppet vatten, och varningen kommer bara en gång
+        self._closing_said.add(i)
         if k.hunted(self.now):
             why = {"why": "hunted"}
         elif self._attacking():

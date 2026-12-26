@@ -665,7 +665,8 @@ def test_looks_that_show_nothing_are_nagging_and_the_others_not():
 def test_the_same_order_from_two_stations_is_not_nagging_but_from_one_it_is():
     """Undan jagaren till 110 meter två gånger, och ti minuter senare grundet två gånger (clyde krig borta 1)."""
     for types, flagged in ((("off.suggest.shake", "off.suggest.shake", "nav.suggest.shoal", "nav.suggest.shoal"), False),
-                           (("nav.suggest.shoal",) * 4, True)):
+                           (("nav.suggest.shoal",) * 4, True),
+                           (("off.suggest.shake", "nav.suggest.shoal") * 3, True)):       # sex gånger: för många, vem det än är
         g, o = _game()
         for t in types:
             g.world.time += 120
@@ -752,6 +753,32 @@ def test_back_towards_the_contact_after_the_shoal_only_where_the_bottom_allows(b
     assert ("råd_vänds" in _kinds(o)) is flagged
 
 
+def test_to_and_fro_between_the_shoal_and_the_contact_is_a_fault_the_second_time():
+    """En gång rundas grundet. Kommer kursen tillbaka igen inom timmen pendlar båten mellan navigatören och sonar (granskningen av LA1)."""
+    g, o = _sea()
+    g.command("djup 60")
+    g.boat.state.ordered_course = 130.0
+
+    class Seabed:
+        def depth_at(self, x, y):
+            return 200.0
+    g.world.env.seabed = Seabed()
+    g.world.time += 700
+    o.tick()
+    for turn, flagged in ((1, False), (2, True)):
+        for type_, order, role in (("nav.suggest.shoal_turn", "kurs 063", "navigator"), ("sonar.suggest.record_close", "kurs 231, fart 5", "sonar")):
+            _deliver(g, type_, {"order": order, "made_t": g.now, "shoal": 30.0, "dist": 0.4, "depth": 20, "course": int(order[5:8]),
+                                "designation": "S-4", "bearing": 231, "speed": 5}, kind="suggest", role=role)
+            g.world.time += 20
+            o.tick()
+            g.suggestion = (order, "", g.now)
+            g.command("ja")
+            o.tick()
+            g.world.time += 180
+            o.tick()
+        assert ("råd_vänds" in _kinds(o)) is flagged, turn
+
+
 def test_only_advice_the_mate_may_not_answer_makes_the_boat_wait_for_the_captain():
     """Starpom säger aldrig ja till ytläge: båten under råken väntade på kaptenen, och låg inte fast (råken nord3 krig 360). Ett råd han får följa,
     ett som kaptenen svarat på och ett som ingen sagt igen på tjugo minuter är inget skäl att ligga still."""
@@ -767,3 +794,11 @@ def test_only_advice_the_mate_may_not_answer_makes_the_boat_wait_for_the_captain
             _deliver(g, "order.declined", kind="ack")
         g.world.time += later
         assert o.waits_for_captain() is waits, (order, answered, later)
+
+
+def test_under_the_lead_at_the_place_the_mate_waits_for_the_captain(monkeypatch):
+    g, o = _sea()
+    g.world.time += 700
+    assert not o.waits_for_captain()
+    monkeypatch.setattr(o._nav(), "_under_lead", lambda: True)
+    assert o.waits_for_captain()

@@ -57,6 +57,7 @@ NAV_WARN = ("nav.suggest.land", "nav.suggest.shoal", "nav.suggest.shoal_turn", "
             "nav.shoal", "nav.echo")
 WARN_S = 600
 NAG_N, NAG_S = 4, 1200
+NAG_ANY_N = 6                   # samma order ur flera råd
 # förslag som ska upprepas: korta periskoptittar mot konvojen (så länge de ger något, `_vain_look`), upp för en titt
 NAG_OK = ("off.suggest.convoy_look", "off.suggest.convoy_up", "torp.ready")
 REPEAT_N, REPEAT_S = 4, 60
@@ -152,6 +153,9 @@ class Orakel:
             if len(ts) >= NAG_N and not self._may_nag(r.type, r.data["order"]):
                 self.flag("tjatar", f"{r.type} '{r.data['order']}' {len(ts)} gånger på "
                           f"{(ts[-1] - ts[0]) // 60} min", once_key=f"{r.type}{r.data['order']}")
+            same = [t for (_, o), when in self.suggested.items() if o == r.data["order"] for t in when if g.now - t <= NAG_S]
+            if len(same) >= NAG_ANY_N > len(ts) and not self._may_nag(r.type, r.data["order"]):     # … men sex gånger är för många, vem som än säger det
+                self.flag("tjatar", f"'{r.data['order']}' {len(same)} gånger på {(g.now - min(same)) // 60} min, ur flera råd", once_key=f"alla{r.data['order']}")
         if r.type == "nav.attack.arrived":
             self.arrived_t = g.now
             self.fire_depth_suggested = False
@@ -311,6 +315,7 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
 # vill mot fartyget igen (`recording.NEXT`)
 NARROW = ("djup", "nav.vak.too_narrow", "nav.suggest.up")
 ROUNDED = ("kurs", ("nav.suggest.shoal_turn", "nav.suggest.land"), "sonar.suggest.record_close")
+ROUNDED_CLEAR_M, ROUNDED_AGAIN_S = 21, 3600     # med navigatörens marginal (`LAND_CLEAR_M`), och en gång i timmen: tillbaka igen är pendling
 ROUNDED_NM = 1.0                # så långt fram på den nya kursen ska bottnen bära
 CAPTAINS_S = 1200               # ett råd utanför starpoms mandat: så länge väntar båten på kaptenen (navigatören säger det igen efter 10 min, radion 15)
 # råden som svarar på en fara (`fara_utan_råd`): undan, ned, tyst eller skenmål. Alla andra råd räknas inte
@@ -365,6 +370,7 @@ class HavsOrakel(Orakel):
         self.crew_done: tuple[int, int] | None = None       # (uppdragets nummer, tiden) när besättningen sagt klart
         self.staff_done: tuple[int, int, frozenset] | None = None
         self.told_n: int | None = None
+        self.rounded_t = -10**9         # så sent godtogs kursen tillbaka efter grundet
         self.narrow: tuple[float, float, float] | None = None       # den trånga råken: var båten låg, och hur lång den var (sjömil)
         self.captains_t = -10**9                # rådet om att flytta båten som bara kaptenen kan svara ja på, och som ingen svarat på
         self.danger: dict[str, int] = {}        # faran → när den började och väntar på ett råd
@@ -537,15 +543,21 @@ class HavsOrakel(Orakel):
 
     def _elsewhere(self, axis: str, first: str, then: str, new) -> bool:
         """Är läget ett annat än när det första rådet kom? Efter en för trång råk: båten har flyttat sig längre än råken var lång, så det är en
-        annan. Efter en gir från grundet: bottnen bär på den nya kursen. Annars är det samma råk som först dömts ut, eller tillbaka mot grundet."""
+        annan. Efter en gir från grundet: bottnen bär på den nya kursen. Annars är det samma råk som först dömts ut, eller tillbaka mot grundet,
+        och kommer kursen tillbaka en gång till inom timmen är det pendling."""
         o = self.g.boat.state
         if axis == NARROW[0] and first == NARROW[1] and then == NARROW[2]:
             return self.narrow is not None and distance(o.x, o.y, *self.narrow[:2]) > self.narrow[2]
         if axis != ROUNDED[0] or first not in ROUNDED[1] or then != ROUNDED[2]:
             return False
+        if 0 < self.g.now - self.rounded_t < ROUNDED_AGAIN_S:
+            return False
         sb, a = self.g.world.env.seabed, math.radians(new)
-        return sb is None or all(sb.depth_at(o.x + r * math.sin(a), o.y + r * math.cos(a)) > max(o.depth, o.ordered_depth) + 1
-                                 for r in (ROUNDED_NM * i / 20 for i in range(1, 21)))
+        if sb is not None and any(sb.depth_at(o.x + r * math.sin(a), o.y + r * math.cos(a)) <= max(o.depth, o.ordered_depth) + ROUNDED_CLEAR_M
+                                  for r in (ROUNDED_NM * i / 20 for i in range(1, 21))):
+            return False
+        self.rounded_t = self.g.now
+        return True
 
     def _captains(self, r, order: str) -> bool:
         """Får bara kaptenen svara ja på rådet, inte starpom (`starpom.in_mandate`: ytläget, och vägen upp bara för en rapport)?"""
