@@ -77,7 +77,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   `radio.closing` säger "vi anfaller", `radio.clear` "Anfallet är över"; 2026-11-26).
   När ordern kräver en rapport och fönstret stänger om 5 min (högst halva fönstret, `CLOSING_WARN_S`) utan att
   den sänts säger radion det, en gång per fönster, med skälet (`radio.closing`: jagade, hot nära, flyget, djupet,
-  eller "sänd rapport, så går den"; 2026-11-25). Är det enda skälet en dålig lösning (`_only_poor_holds`: inte jagade,
+  isen, eller "sänd rapport, så går den"; 2026-11-25). Är det enda skälet en dålig lösning (`_only_poor_holds`: inte jagade,
   inget anfall eller flyg, inget hot med lösning ≥ osäker inom 5 nm, inget örlogsfartyg tappat nyss utan lösning eller
   med en som duger; ett som tappats med bara en dålig lösning räknas som den dåliga lösningen) är `radio.closing` ett förslag
   om periskopdjup, och uppe föreslår radion sändningen trots den dåliga lösningen (handprovet 2026-12-20, kuba-kort: 3
@@ -616,7 +616,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     det gör nästa steg i en plan (`follows` med rådets typ), utom när det är samma slags råd (nästa ben). `FLEETING` ("stanna här" under en öppning i isen) väntar inte,
     och medan en verklig fara pågår (`Game.danger_now`) väntar vägen bort från havets kant (`EDGE`) inte på råden på nivå 3–5, bara på grundet och undanmanövern.
     *Kanten:* sonars lyssningsgir, vägen tillbaka efter den, giren om en tappad kontakt och plottets ben går aldrig ut ur havet (`NavigationStation.leg_ok`, `inside`: 1,5 nm kvar
-    till linjen där navigatören ber oss vända, bara i världen). Går ingen sida blir det inget råd.
+    till linjen där navigatören ber oss vända, bara i världen). Är vi redan utanför går bara en kurs högst 45° från vägen in (`WAY_IN_DEG`), och navigatören ber oss inte
+    vända när vi redan går ditåt (`_out_of_area`). Går ingen sida blir det inget råd.
     Under isen på flytkabelns djup, bland kölarna, söker navigatören vidare i 3 knop och föreslår vägen ned när radion är klar (`_search_deeper`).
     Plottets ben: samma kurs kommer inte tillbaka för nästa kontakt sedan kaptenen låtit bli den (`_leg_worn`, 30 min), och högst tre gånger i timmen.
     Pingar någon inom tre sjömil medan vi ligger över skiktet föreslår sonar det igen (`_near_pinger_watch`); flytkabeln får vänta, ett ärende vid masterna inte.
@@ -706,7 +707,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   larm, och då blir det som står ett larm (`_deeper_pending`). Ett obesvarat förslag som en station nu säger nej till dras tillbaka med en
   systemrad (`Game._drop_vetoed`, `order.suggestion_dropped`; turbin efter snabbstopp). De första 2 min efter att kaptenen beordrat oss ned föreslår ingen masterna
   (`DOWN_ORDER_HOLD_S`), och smygmotor föreslås inte när de har oss. Ett förslag kommer aldrig före en
-  rapport nära det i kön (`ReportQueue`). Gå-ned-förslag tar djupet ur `Station.dive_depth()`. Vid tystnad (10 min) tar vakthavande initiativ ur
+  rapport nära det i kön (`ReportQueue`). Gå-ned-förslag tar djupet ur `Station.dive_depth()`;
+  de som gäller radarn, flyget och ett nära fartyg (`down_depth`) i världen ur `hiding_depth`: 60 meter, eller 20 under språngskiktet som sonar mätt det. Vid tystnad (10 min) tar vakthavande initiativ ur
   stationernas `idle_proposals()`.
 - **Beredskap och stridslarm** (SL1, `stations/alert.py`, `AlertMixin` i vakthavandes station, `tests/test_stridslarm.py`): två steg ur kunskapen.
   - *Beredskap* (`off.ready`): lugn rapport utan larmljud med skälet; tiden går till 1×, som för en ny fientlig kontakt (inte för
@@ -818,7 +820,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     inte vägen ut under vaken, och sonars lyssningsgir kommer inte medan vi håller `kurs mot …`
     (`NavigationStation.heading_for`: platsen och kursen, som mot ett mål som går är möteskursen och inte bäringen; `course_to` säger
     vilken kurs ordern ger nu). Anfallet styr på lösningen `ATTACK_UNHELD_S` (5 min) efter tappad kontakt och
-    säger varför det slutar (`why`: tappad, för osäker, för gammal).
+    säger varför det slutar (`why`: tappad, för osäker, för gammal). I världen slutar det också mot en konvoj som ingen sett eller hört på 30 min (`ATTACK_BLIND_S`;
+    60 med känd baskurs): den räknas annars fram för alltid när bara periskopet haft den. Efter tre tomma titter i rad ber vakthavande inte om fler (`_looked_in_vain`).
   - *Ytläge:* sonar föreslår inte skiktet i ytläge med bryggan bemannad; trimmaren föreslår aldrig mer fart än
     maskinen har (på smygmotorn `djup 30` i stället för `fart 6`).
   - *Läget ändrades* (provspelet 2026-11-24, `tests/test_suggestion_withdrawn.py`): ett obesvarat förslag som en

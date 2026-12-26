@@ -72,6 +72,8 @@ FIRE_LOOK_NM = 3.5         # ett stort fartyg så nära enligt plottet: snart sk
 FOG_MEMORY_S = 1800       # sikten periskopet såg gäller så länge för konvojtittarna
 FOG_MARGIN_NM = 0.3       # fartyget längre bort än sikten + detta: titten ser inget
 FOG_UNKNOWN_NM = 3.0      # ingen lösning: så långt bort antas konvojen
+VAIN_LOOKS = 3             # titter mot konvojen, i världen: högst så många i rad som inget visar
+CONVOY_GONE_S = 3600       # … och så här länge efter den senaste bäringen är det ingen mening med att leta i den
 FIRE_LOOK_S = 90           # ... då en titt före skottet om förra titten på det är så här gammal
 CONVOY_STEP_S = 30
 PHOTO_TASK_NM = 3.5         # så nära den meddelade ankarplatsen föreslår vakthavande en titt
@@ -396,6 +398,7 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
     _air_since: int = -10**9
     _radar_since: int = -10**9
     _photo_look: tuple[float, float] = (-10**9, 0.0)      # när vakthavande bad om titten mot ankarplatsen, och avståndet dit då
+    _vain: tuple[int, int, int] = (-10**9, -10**9, 0)     # konvojens senaste bäring, senaste titten, och titterna som inget visat
     _waits_said: int = -10**9       # vakthavande sade varför vägen upp väntar (klassens värde: äldre sparfiler)
     HELP_GROUP = "spaning"
     COMMANDS = [
@@ -631,6 +634,8 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
         big = [t for t in k.tracks.values() if t.held and is_big_ship(t)]
         if (c is None and not big) or k.hunted(self.now):
             return
+        if self.in_world and self._looked_in_vain([*(c.members if c is not None else ()), *(t.designation for t in big)]):
+            return
         escort = self._escort_close()
         held_back = escort is not None or self.now - self._air_close_t <= AIR_HOLD_S or \
             any(strength == "mycket stark" and self.now - t <= ESM_STRONG_S
@@ -660,6 +665,21 @@ class OfficerStation(StepMixin, AlertMixin, EvasionMixin, FreighterMixin, TailMi
             d = c.members[0] if c is not None and c.members else big[0].designation
             self.suggest("convoy_look", "off.suggest.convoy_look", {"designation": d},
                          order=f"periskop {d}", cooldown=CONVOY_LOOK_S, level=Level.MISSION)
+
+    def _looked_in_vain(self, designations: list[str]) -> bool:
+        """Har `VAIN_LOOKS` titter i rad inte visat något av fartygen, och ingen hört dem däremellan, eller är det över `CONVOY_GONE_S` sedan
+        någon märkte dem? Då är de inte där vi tror, och samma titt en gång till hjälper inte (det som bara setts i periskopet släpps aldrig av
+        sonar, `held`). En ny bäring börjar om räkningen."""
+        seen, look = self.game.knowledge.last_seen_t(designations), self._periscope().last_look_t
+        if seen is None:
+            return False
+        t, last, n = self._vain
+        if seen != t:
+            t, n = seen, 0
+        if look != last and look > seen:
+            n += 1
+        self._vain = (t, look, n)
+        return n >= VAIN_LOOKS or self.now - seen > CONVOY_GONE_S
 
     def _fire_look(self, big, escort: tuple[str, float] | None) -> bool:
         """Det närmaste stora fartyget inom FIRE_LOOK_NM enligt plottet (lösning ≥ osäker):

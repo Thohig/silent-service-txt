@@ -56,7 +56,7 @@ NAV_WARN = ("nav.suggest.land", "nav.suggest.shoal", "nav.suggest.shoal_turn", "
             "nav.shoal", "nav.echo")
 WARN_S = 600
 NAG_N, NAG_S = 4, 1200
-# förslag som ska upprepas: korta periskoptittar mot konvojen, upp för en titt
+# förslag som ska upprepas: korta periskoptittar mot konvojen (så länge de ger något, `_vain_look`), upp för en titt
 NAG_OK = ("off.suggest.convoy_look", "off.suggest.convoy_up", "torp.ready")
 REPEAT_N, REPEAT_S = 4, 60
 # rapporter som följer händelser en och en och får komma tätt (torpedens bäring var 20:e s, en serie sjunkbomber)
@@ -139,7 +139,7 @@ class Orakel:
                           once_key=r.type)
         if r.type.startswith(("torp.neutral", "torp.confirm")):
             self.neutral_warn_t = g.now
-        if r.kind == "suggest" and r.data.get("order") and r.type not in NAG_OK:
+        if r.kind == "suggest" and r.data.get("order") and (r.type not in NAG_OK or self._vain_look(r)):
             m = re.search(r"\bfart (\d+)", r.data["order"])
             if m and int(m.group(1)) <= SLOW_KN and r.type in TEMP_SLOW:
                 self.slow_suggested = (g.now, int(m.group(1)), g.boat.state.ordered_speed)
@@ -168,6 +168,12 @@ class Orakel:
                 self.flag("text", f"punktdecimal i {r.type}: {txt[:160]}", once_key=r.type + ".")
             if SHORT_COURSE.search(txt):
                 self.flag("text", f"kurs utan tre siffror i {r.type}: {txt[:160]}", once_key=r.type + "k")
+
+    def _vain_look(self, r) -> bool:
+        """En titt mot konvojen när ingen har märkt fartyget på `NAG_S`: titterna innan gav inget."""
+        if r.type != "off.suggest.convoy_look" or (tr := self.g.knowledge.track(r.data["designation"])) is None:
+            return False
+        return bool(tr.observations) and self.g.now - tr.observations[-1].t > NAG_S
 
     def _may_nag(self, type_: str, order: str) -> bool:
         """Får förslaget upprepas ändå?"""
@@ -270,6 +276,7 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("djup", "", "nav.suggest.shoal"), ("djup", "", "nav.suggest.ice_closing"), ("djup", "", "nav.suggest.keel"),      # botten, isen
     ("djup", "nav.suggest.ice_closing", "nav.suggest.up"),                      # isen drev in och bort igen
     ("djup", "nav.suggest.up", "radio.suggest.leave"), ("djup", "radio.", "radio.suggest.leave"),      # uppe, klart, och därifrån
+    ("djup", "radio.suggest.listen", "radio.listened"), ("djup", "radio.suggest.listen", "radio.suggest.listen_down"),      # upp för att lyssna, och ned igen
     ("djup", "", "sonar.suggest.depth_change"),                                 # de pingar oss: ett nytt läge
     ("kurs", "", "nav.suggest.area"),                                           # kanten av havet kommer när den kommer
     ("kurs", "", "nav.suggest.shoal_turn"),                                     # grundet också

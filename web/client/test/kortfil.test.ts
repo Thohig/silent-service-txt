@@ -60,9 +60,9 @@ describe("tabellen", () => {
 });
 
 describe("klienten", () => {
-  function klient(hamtaKort: HamtaKort) {
+  function klient(hamtaKort: HamtaKort, lage?: () => Promise<unknown>) {
     const sockets: { sent: string[]; onopen?: () => void; send(t: string): void; close(): void }[] = [];
-    const k = new Klient(document.createElement("div"), { adress: S, kropp: document.body, forvaring: new Minne(), hamtaKort,
+    const k = new Klient(document.createElement("div"), { adress: S, kropp: document.body, forvaring: new Minne(), hamtaKort, ...(lage ? { hamta: lage } : {}),
       tal: new Tal({ speak() {}, cancel() {}, getVoices: () => [] } as never),
       socket: () => {
         const s: (typeof sockets)[number] = { sent: [], send(t) { s.sent.push(t); }, close() {} };
@@ -97,6 +97,20 @@ describe("klienten", () => {
     await paus();
     expect(sockets).toHaveLength(0);
     k.menyn!.stopp();
+  });
+
+  it("en ny båt efter slutet, eller i stället för den som väntar, hämtar kortet för havet staben lär välja (UT3, UT9)", async () => {
+    const hav = (nyckel: string) => ({ hav: nyckel, skal: "Där behövs ni.", grupp: 0 });
+    const lage = { omraden: [], kaptener: 0, max: 12, staben: { ny: [], van: [hav("karibien"), hav("norska")] } };
+    for (const [senast, lamna, kort] of [["norska", [], NAMN], ["clyde", ["clyde"], NAMN], ["karibien", [], undefined]] as const) {
+      const { k, sockets } = klient(hamta, async () => lage);
+      (k as unknown as { nyFranStaben(senast: string, lamna: readonly string[]): void }).nyFranStaben(senast, lamna);
+      for (let i = 0; i < 4; i++) await paus();
+      sockets[0]!.onopen!();
+      const enter = JSON.parse(sockets[0]!.sent[0]!) as Record<string, unknown>;
+      expect(enter).toMatchObject({ op: "enter", area: "staben", ny: false, senast, forslag: null });      // spelaren har inte sett något förslag
+      expect(enter["kort"]).toBe(kort);                             // Norska havet har inget kort i provet: då skickar servern det
+    }
   });
 
   it("en hälsning med ett kort som klienten inte har är ett fel", () => {

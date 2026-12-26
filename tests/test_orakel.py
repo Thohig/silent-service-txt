@@ -113,7 +113,7 @@ def _sea(says_yes=True):
 def _advise(g, o, type_, order, role="sonar", yes=True, after=20):
     """Ett råd, och kaptenens ja `after` sekunder senare."""
     _deliver(g, type_, {"order": order, "made_t": g.now, "sigma": 1.0, "depth": 100, "course": 10, "layer": 60, "speed": 5,
-                        "minutes": 5, "designation": "S-1", "now": False, "reason": "Radar.", "area": "havet", "dist": 5.0, "clear": False}, kind="suggest", role=role)
+                        "minutes": 5, "designation": "S-1", "now": False, "why": "shot", "reason": "Radar.", "area": "havet", "dist": 5.0, "clear": False}, kind="suggest", role=role)
     if yes:
         g.world.time += after
         o.tick()
@@ -521,3 +521,33 @@ def test_a_destroyer_counts_from_when_the_crew_can_know_that_it_is_close(monkeyp
     known[0] = True
     o._destroyers()
     assert o.danger["jagare"] == g.now
+
+
+def test_up_to_listen_and_down_again_is_planned():
+    """UT10: radion ber om antenndjup för att lyssna, och två minuter senare om djupet vi hade."""
+    for back in ("radio.listened", "radio.suggest.listen_down"):
+        g, o = _sea()
+        g.command("djup 60")
+        g.world.time += 700
+        o.tick()
+        _advise(g, o, "radio.suggest.listen", "djup 28", role="radio")
+        g.world.time += 120
+        o.tick()
+        _advise(g, o, back, "djup 60", role="radio", yes=False)
+        assert "råd_vänds" not in _kinds(o), back
+
+
+def test_looks_that_show_nothing_are_nagging_and_the_others_not():
+    from sim.knowledge import ContactTrack
+    from sim.tma import BearingObs
+    for seen in (True, False):
+        g, o = _sea()
+        g.boat.state.depth = g.boat.state.ordered_depth = 17.0       # på djupet får vakthavande nej
+        tr = g.knowledge.tracks["S-1"] = ContactTrack("S-1", first_t=g.now)
+        tr.observations.append(BearingObs(g.now, 30.0, 1.0, 0.0, 0.0, 0.0, designation="S-1", source="periskop"))
+        for _ in range(11):
+            g.world.time += 240
+            if seen:
+                tr.observations.append(BearingObs(g.now, 30.0, 1.0, 0.0, 0.0, 0.0, designation="S-1", source="periskop"))
+            _deliver(g, "off.suggest.convoy_look", {"order": "periskop S-1", "designation": "S-1"}, kind="suggest", role="officer")
+        assert ("tjatar" in _kinds(o)) is not seen

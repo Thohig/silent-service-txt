@@ -1017,6 +1017,8 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
             why = {"why": "threat", "designation": near[0], "range": near[1]}
         elif k.air_close_now():
             why = {"why": "air"}
+        elif not self.masts_free if st.depth <= PERISCOPE_DEPTH + 0.5 else self._ice_route()[0]:
+            why = {"why": "ice"}
         elif st.depth > PERISCOPE_DEPTH + 0.5:
             why = {"why": "depth"}
         else:

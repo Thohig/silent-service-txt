@@ -1513,10 +1513,23 @@ Hela dygn med ja-boten (skiktet går hela vägen):
 | Karibien, 4 | 1 ⇒ 1 | 40,7 ⇒ 33,7 (−5,6 ± 4,9) | 3,6 ⇒ 6,8 |
 
 - **Ingen stor skillnad för ja-boten**, så utslaget står kvar; mer än så visar mätningen inte (95 %: −1,8 till +6,2 procentenheter jagad i Norska
-  havet). Han ligger på 120 meter eller på periskopdjup och prövar knappt ändringen. En kapten som håller 60 meter är inte mätt för jakt och förlust. Norska havets förluster 4 ⇒ 1 är fem frön som skiljer, fyra åt ena
+  havet). Han ligger på 120 meter eller på periskopdjup och prövar knappt ändringen. En kapten som håller 60 meter: se nedan. Norska havets förluster 4 ⇒ 1 är fem frön som skiljer, fyra åt ena
   hållet (p 0,38); de fyra låg bland frön 1–16, och de tolv nya fröna 17–28 som kördes för att pröva det gav 0 ⇒ 1.
 - **Osäkert:** den som sänder ofta i Norska havet var jagad 6–8 procentenheter mer (åtta frön, ungefär två medelfel, ingen förlorad), och
   slumpboten i Karibien om natten 10 mer (± 6). Kör om med fler frön om någon klagar på jakten.
+- **Den som håller 60 meter i krig** (2026-12-26, slutgranskningen av utläggning 13; Norska havet, 36 frön à 4 h, boten går tillbaka till sitt djup också under jakt och
+  säger nej till sonar; ± är medelfelet för skillnaden mellan paren):
+
+  | Version och djup | förlorade av 36 | jagad |
+  |---|---|---|
+  | före skiktets dygn, 60 m | 3 | 30,7 % |
+  | dag, 60 m | 3 | 36,7 % |
+  | natt, 60 m | 10 (+0,19 ± 0,08 per båt) | 43,3 % |
+  | natt, djupet som vakthavandes råd nu ger (90 m) | 1 (−0,25 ± 0,08 mot natt på 60) | 41,3 % |
+
+  Råden "djup 60" undan radarn och flyget lade båten ovanför skiktet på natten. Nu går de under det (`Station.hiding_depth`). Tiden som jagad är kvar på samma nivå, 10 ± 3
+  procentenheter över den gamla. Raden på 90 m börjar på det djupet; råden själva kom bara fyra gånger på 36 spel, så mätningen gäller djupet och inte hur ofta rådet hinner komma.
+  Den som själv ligger kvar på 60 meter om natten mot sonars råd förlorar fortfarande oftare än förr.
 - **Rådet när skiktet flyttat sig** (`sonar.suggest.layer_moved`) kom aldrig för ja-boten på 1 600 timmar: han ligger på 120 meter eller på
   periskopdjup. En kapten som ligger på 60 meter i fred får det två gånger om dygnet (två frön vardera i Karibien och Norska havet, 24 h).
 - **Den som ligger på 60 meter om natten** ligger över skiktet från omkring 22 till 10, och sonar föreslog djup 130 vid varje ny kontakt eller
