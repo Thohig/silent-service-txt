@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { stilla } from "./hjalp";
 import { haven } from "./menyn";
-import { tillSlutet } from "./slutet";
+import { tillSlutet, tvaHav } from "./slutet";
 
 for (const farger of ["ljusa", "morka"] as const) {
   test(`slutet på telefonen, ${farger}`, async ({ page }, info) => {
@@ -33,4 +33,8 @@ for (const farger of ["ljusa", "morka"] as const) {
     await page.locator(".mobilspel .fraga").getByRole("button", { name: "Ny båt" }).tap();
     await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
   });
+}
+
+for (const engelska of [false, true]) {
+  test(`samma datum i två hav: havet i rubriken och slutet sist, ${engelska ? "en" : "sv"}`, async ({ page }, info) => tvaHav(page, `${info.project.name}-${engelska ? "en" : "sv"}`, engelska));
 }

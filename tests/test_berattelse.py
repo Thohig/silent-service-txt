@@ -9,7 +9,8 @@ import pytest
 from sim import en
 from sim.berattelse import APART_S, TOP, TOP_LONG, chosen, days, sentences
 from sim.net import Room
-from sim.patrullogg import COUNTED, MARKS, WEIGHT, PatrolLog, weight
+from sim.overfart import AREA_NAMES
+from sim.patrullogg import COUNTED, EARLIER, MARKS, WEIGHT, PatrolLog, weight
 from sim.phrases import PHRASES
 from sim.reports import Report
 from sim.sea import Sea
@@ -23,8 +24,8 @@ def _r(typ="nav.course.done", text="Kurs 090.", alarm=False, kind="info", **data
     return Report(0, "Navigatör", typ, data, role="navigator", text=text, alarm=alarm, kind=kind)
 
 
-def _days(rows, marks=(), first=27, start_clock=0):
-    return days(rows, marks, first=first, start_clock=start_clock)
+def _days(rows, marks=(), first=27, start_clock=0, **kw):
+    return days(rows, marks, first=first, start_clock=start_clock, **kw)
 
 
 def test_each_day_has_its_date_its_rows_and_the_ones_that_mattered():
@@ -34,6 +35,45 @@ def test_each_day_has_its_date_its_rows_and_the_ones_that_mattered():
     assert [[r["text"] for r in d["rader"] if r.get("top")] for d in out] == [["Torped avfyrad."], ["Rapport sänd."], []]
     assert [d["dag"] for d in _days(rows, first=None)] == [None] * 3
     assert [d["dag"] for d in _days([(-3600, _r()), (0, _r())])] == [26, 27]            # rader från ett annat hav är äldre än havet
+
+
+def _at(sea, *a, **data):
+    return _r(*a, **data, **{EARLIER: sea})
+
+
+def test_the_days_stand_as_they_came_also_when_the_clock_goes_back():
+    """Clyde den 27 och 28, sedan Karibien, där det ännu är den 27 (sett 2026-12-27): förut sorterades dagarna på datum."""
+    seas = ["Firth of Clyde", "Karibien"]
+    rows = [(DAY - 60, _at(0, text="Ett.")), (DAY + 60, _at(0, text="Två.")), (DAY - 9000, _r(text="Tre.")), (DAY - 8000, _r(text="Fyra.")), (DAY + 5, _r(text="Fem."))]
+    marks = [(DAY - 60, "torp.fired", 1, 0), (DAY + 60, "torp.fired", 2, 0), (DAY - 9000, "torp.fired", 3, 1)]
+    out = _days(rows, marks, seas=seas)
+    assert [(d["dag"], d["hav"], [r["text"] for r in d["rader"]]) for d in out] == [
+        (27, "Firth of Clyde", ["Ett."]), (28, "Firth of Clyde", ["Två."]), (27, "Karibien", ["Tre.", "Fyra."]), (28, "Karibien", ["Fem."])]
+    assert [d["text"] for d in out] == [["Vi sköt en torped."], ["Vi sköt två torpeder."], ["Vi sköt tre torpeder."], []]
+    assert "hav" not in _days(rows[2:])[0]                                             # bara ett hav: ingen behöver veta vilket
+
+
+def test_a_crossing_on_the_same_day_is_a_new_heading_and_a_rebuilt_sea_is_not():
+    rows = [(5000, _at(0, text="Ett.")), (4000, _at(1, text="Två.")), (4500, _r(text="Tre."))]
+    marks = [(5000, "torp.fired", 1, 0), (4000, "torp.fired", 1, 1), (4500, "torp.fired", 1, 2)]
+    out = _days(rows, marks, seas=["Clyde", "Karibien", "Karibien"])
+    assert [(d["dag"], d["hav"], len(d["rader"]), d["text"]) for d in out] == [
+        (27, "Clyde", 1, ["Vi sköt en torped."]), (27, "Karibien", 2, ["Vi sköt två torpeder."])]
+    (d,) = _days(rows, marks, seas=["Clyde"] * 3)
+    assert "hav" not in d and [r["text"] for r in d["rader"]] == ["Ett.", "Två.", "Tre."]
+
+
+def test_the_day_the_patrol_ended_stands_last_also_without_a_row():
+    rows = [(DAY - 60, _r())]
+    assert [(d["dag"], len(d["rader"])) for d in _days(rows, end=DAY + 60)] == [(27, 1), (28, 0)]
+    assert [d["dag"] for d in _days(rows, end=DAY - 1)] == [27] and _days([], end=5) == []
+
+
+def test_the_headings_with_a_sea_are_english():
+    for sea in AREA_NAMES.values():
+        for text in (f"Den 21 oktober, {sea}", f"1 november, {sea}", f"Dygn 2, {sea}"):
+            assert not en.saknas(text) and not SWEDISH.search(en.tr(text).replace("Färö", "")), en.tr(text)
+    assert en.tr("Den 21 oktober, Karibien") == "21 October, the Caribbean"
 
 
 def test_a_day_is_told_in_a_few_sentences():
@@ -65,7 +105,7 @@ def test_the_day_counts_what_was_said_also_after_the_rows_are_gone():
     log.rows = log.rows[-1:]
     (d,) = _days(log.read(()), log.marks)
     assert d["text"] == ["Vi hörde fem nya kontakter och en signalladdning.", "Det blev tre skaderapporter."]
-    full = [(t, "torp.fired", 1) for t in range(DAY - 10, DAY - 10 + MARKS)]           # de äldsta räknade är borta: dagen är inte hel
+    full = [(t, "torp.fired", 1, 0) for t in range(DAY - 10, DAY - 10 + MARKS)]           # de äldsta räknade är borta: dagen är inte hel
     assert [d["text"] for d in _days([(1, _r()), (DAY, _r())], full)] == [[], [f"Vi sköt {MARKS - 10} torpeder."]]
 
 

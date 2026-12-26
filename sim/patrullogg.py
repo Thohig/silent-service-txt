@@ -15,7 +15,7 @@ from __future__ import annotations
 import base64
 import json
 import zlib
-from collections.abc import Callable, Collection, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -47,11 +47,11 @@ WEIGHT: dict[str, int] = {
     **dict.fromkeys(("sonar.new_contact", "sonar.nuclear", "sonar.ping.first", "sonar.dip", "off.esm.air", "broach", "radio.moscow",
                      "nav.station.arrived"), 2)}
 ALWAYS = 5              # så tungt räknas varje gång, också tätt inpå förra
-EARLIER = "earlier_sea"  # i `data` på en rad från ett tidigare hav: hennes klockslag jämförs inte med det här havets
+EARLIER = "earlier_sea"  # i `data` på en rad från ett tidigare hav (platsen i `PatrolLog.seas`): klockslaget jämförs inte med det här havets
 TASK = "UPPGIFT "       # stabens telegram om en uppgift (`dispatch.py`): tråden i patrullen
 
 Row = tuple[int, int, str]      # när, hur viktig (`weight`), raden som JSON
-Mark = tuple[int, str, int]     # när, rapportens typ, antal
+Mark = tuple[int, str, int, int]        # när, rapportens typ, antal, och vilket hav (platsen i `PatrolLog.seas`)
 
 
 def weight(r: Report) -> int:
@@ -67,6 +67,13 @@ def weight(r: Report) -> int:
 class PatrolLog:
     rows: list[Row] = field(default_factory=list)
     marks: list[Mark] = field(default_factory=list)
+    # haven båten varit i, i ordning, med det här sist; tom så länge hon bara varit i ett. Ett hav som byggts om står en gång till.
+    # Klockan kan gå bakåt mellan två av dem, också över midnatt: raderna står i den ordning de sades, aldrig sorterade på tiden
+    seas: list[str] = field(default_factory=list)
+
+    @property
+    def here(self) -> int:
+        return max(len(self.seas) - 1, 0)
 
     # --- skriva ---------------------------------------------------------------
     def report(self, t: int, r: Report, repeated: bool) -> None:
@@ -76,10 +83,10 @@ class PatrolLog:
         if r.type in COUNTED:
             typ = "practice" if r.type == "sonar.explosion" and r.data.get("practice") else r.type
             t0, n = t, r.data.get("count", 1) if r.type == "damage.more" else 1
-            if self.marks and self.marks[-1][1] == typ and 0 <= t - self.marks[-1][0] < BURST_S:      # en fällning: en rad med antalet
-                t0, _, before = self.marks.pop()
+            if self.marks and self.marks[-1][1::2] == (typ, self.here) and t - self.marks[-1][0] < BURST_S:      # en fällning: en rad med antalet
+                t0, _, before, _ = self.marks.pop()
                 n += before
-            self.marks.append((t0, typ, n))
+            self.marks.append((t0, typ, n, self.here))
             del self.marks[:-MARKS]
         text, data = r.text, r.data
         if (clean := without_quote(r.__dict__)) is not r.__dict__:      # besättningen citerar kaptenen: raden utan hans ord
@@ -110,7 +117,7 @@ class PatrolLog:
         self.rows = [row for i, row in enumerate(old) if i not in out] + new
 
     def clear(self) -> None:
-        self.rows, self.marks = [], []
+        self.rows, self.marks, self.seas = [], [], []
 
     # --- läsa -----------------------------------------------------------------
     def read(self, telegrams: Iterable[Any]) -> Iterator[tuple[int, Report]]:
@@ -126,31 +133,32 @@ class PatrolLog:
             if "text" not in r.data and _numbered(r.data):
                 r.data["text"] = texts.get((r.data["telegram_kind"], r.data["telegram"]), "")
             if "o" in row:
-                r.data[EARLIER] = True
+                r.data[EARLIER] = row["o"]
             yield t, r
 
     # --- vägen runt (LB3) -----------------------------------------------------
-    def pack(self, base: int, telegrams: Iterable[Any], garbled: dict[str, str]) -> str:
+    def pack(self, base: int, telegrams: Iterable[Any], garbled: dict[str, str], sea: str = "") -> str:
         """Loggen i packningen till ett annat hav (`scenario/inpassering.py`): tiderna räknade från den 1 oktober (`base`: havets början),
         telegrammens text med, och allt packat, för raderna går genom lobbyn och dess fil. `garbled`: de stympade telegrammens hela text
-        hos radion, som engelskan görs ur (`en._stympat`)."""
+        hos radion, som engelskan görs ur (`en._stympat`). `sea`: det här havets namn."""
         texts = {(e.kind, e.number): e.text for e in telegrams}
         out = []
         for t, w, text in self.rows:
             row = json.loads(text)
             if "d" in row and "text" not in row["d"] and _numbered(row["d"]):
                 row["d"]["text"] = texts.get((row["d"]["telegram_kind"], row["d"]["telegram"]), "")
-                text = _text(row)
-            out.append([t + base, w, text])
-        packed = _text({"rows": out, "marks": [[t + base, typ, n] for t, typ, n in self.marks], "garbled": garbled})
+            out.append([t + base, w, _text({"o": self.here, **row})])
+        packed = _text({"rows": out, "marks": [[t + base, *mark] for t, *mark in self.marks], "seas": self.seas or [sea], "garbled": garbled})
         return base64.b64encode(zlib.compress(packed.encode(), 6)).decode("ascii")
 
-    def bring(self, packed: str, base: int) -> dict[str, str]:
+    def bring(self, packed: str, base: int, sea: str = "") -> dict[str, str]:
         """Raderna ur packningen, före dem som redan står här, i det här havets tid; ger `garbled` tillbaka. Klockslagen är de som gällde
-        när raderna sades: går det här havets klocka efter ligger de framför nu, och därför är de märkta (`o`, `EARLIER`)."""
+        när raderna sades: går det här havets klocka efter ligger de framför nu, och därför är de märkta med sitt hav (`o`, `EARLIER`).
+        `sea`: det här havets namn."""
         old = json.loads(zlib.decompress(base64.b64decode(packed)))
-        self.rows = [(t - base, w, _text({**json.loads(text), "o": 1})) for t, w, text in old["rows"]] + self.rows
-        self.marks = [(t - base, typ, n) for t, typ, n in old["marks"]] + self.marks
+        self.seas = [*old["seas"], sea]
+        self.rows = [(t - base, w, text) for t, w, text in old["rows"]] + self.rows
+        self.marks = [(t - base, typ, n, o) for t, typ, n, o in old["marks"]] + [(t, typ, n, self.here) for t, typ, n, _ in self.marks]
         return old.get("garbled", {})
 
 
@@ -173,11 +181,20 @@ def _report(t: int, row: dict[str, Any]) -> Report:
 
 
 # ---------------------------------------------------------------------- till klienten
-def for_client(rows: Iterable[tuple[int, Report]], render: Callable[[int, Report], Report | None] | None = None) -> list[dict[str, Any]]:
+def sea_of(r: Report, seas: Sequence[str]) -> tuple[int, str]:
+    """Havet där raden sades: platsen i `PatrolLog.seas`, och namnet (tomt när båten bara varit i ett hav)."""
+    n = r.data.get(EARLIER, max(len(seas) - 1, 0))
+    return n, seas[n] if n < len(seas) else ""
+
+
+def for_client(rows: Iterable[tuple[int, Report]], render: Callable[[int, Report], Report | None] | None = None,
+               seas: Sequence[str] = ()) -> list[dict[str, Any]]:
     """Raderna som ren JSON med det loggen visar (`web/client/src/vyer/logg.ts`), aldrig hela `data`. `render`: engelskan; en rad som den
-    inte kan utelämnas."""
-    out = []
+    inte kan utelämnas. `seas` (`PatrolLog.seas`): har båten varit i flera hav har den första raden ur vart och ett dess namn (`hav`)."""
+    out: list[dict[str, Any]] = []
+    several, before = len(set(seas)) > 1, None
     for t, r in rows:
+        earlier, sea = EARLIER in r.data, sea_of(r, seas)[1]
         if render is not None:
             try:
                 en = render(t, r)
@@ -189,8 +206,9 @@ def for_client(rows: Iterable[tuple[int, Report]], render: Callable[[int, Report
         data = {k: r.data[k] for k in ("hushed", "telegram", "telegram_kind", "text") if k in r.data and (k == "hushed" or "telegram" in r.data)}
         out.append({"t": t, "type": r.type, "kind": r.kind, "role": r.role, "speaker": r.speaker, "text": r.text, "alarm": r.alarm,
                     "quality": None if r.quality is None else int(r.quality), "data": data,
-                    **({"fore": 1} if r.data.get(EARLIER) else {}),
+                    **({"fore": 1} if earlier else {}), **({"hav": sea} if several and sea != before else {}),
                     **({"table": r.table, "table_header": r.table_header} if r.table else {})})
+        before = sea
     return out
 
 

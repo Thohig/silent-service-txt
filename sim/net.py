@@ -364,7 +364,8 @@ class Seat:
             views["telegrams"] = [{**dataclasses.asdict(m), "text": tr(m.text)} for m in self._telegrams]
             self._telegrams = ()
         if self._log:                   # likaså
-            views["log"] = patrullogg.for_client(self._log, None if self.tolk is None else self._in_english)
+            views["log"] = patrullogg.for_client(self._log, None if self.tolk is None else self._in_english,
+                                                  self.host.game.logbook.log.seas)
             self._log = []
         state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats,
                  **({"tak": self.room.world_cap} if self.room.world_cap is not None else {}),
@@ -379,7 +380,7 @@ class Seat:
         g = self.host.game
         return dataclasses.replace(e, summary={**e.summary, "days": berattelse.days(
             g.patrol_log(), g.logbook.log.marks, first=first_day(g.scenario) if g.scenario is not None else None, start_clock=g.start_clock,
-            render=None if self.tolk is None else self._in_english)})
+            seas=g.logbook.log.seas, end=e.t, render=None if self.tolk is None else self._in_english)})
 
     def _in_english(self, t: int, r) -> Any:
         """En rad ur loggen på engelska, som när den sades."""

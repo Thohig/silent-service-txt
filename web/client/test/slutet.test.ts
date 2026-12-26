@@ -120,6 +120,15 @@ describe("patrullen dag för dag (LB2)", () => {
     expect(allt.querySelectorAll(".telegramremsa")).toHaveLength(1);
   });
 
+  it("samma datum i två hav: havets namn i rubriken, i den ordning de kom, och slutet under den sista", () => {
+    const hav = [{ ...dagar[1]!, dag: 21, hav: "Firth of Clyde" }, { ...dagar[1]!, dag: 22, hav: "Firth of Clyde" }, { dag: 21, hav: "Karibien", text: [], rader: [] }];
+    const r = slutrapport("krig", "", { ...summering, days: hav }), sista = [...r.querySelectorAll(".dag")].at(-1)!;
+    expect([...r.querySelectorAll(".dag h3")].map((e) => e.textContent)).toEqual(["Den 21 oktober, Firth of Clyde", "Den 22 oktober, Firth of Clyde", "Den 21 oktober, Karibien"]);
+    expect(sista.querySelector(".slutet")!.textContent).toBe("00:12B-98 är förlorad.");
+    expect(sista.textContent).not.toContain("En lugn dag");                 // båten gick förlorad då
+    expect(r.querySelectorAll(".slutet")).toHaveLength(1);
+  });
+
   it("en äldre server skickar inga dagar: händelserna som förut", () => {
     for (const mer of [{}, { days: [] }]) expect(slutrapport("krig", "", { ...summering, ...mer }).textContent).toContain("Viktiga händelser");
   });

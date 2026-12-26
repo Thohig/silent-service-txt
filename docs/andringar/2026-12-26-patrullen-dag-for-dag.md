@@ -3,6 +3,8 @@
 - **I spelet:** när patrullen är slut, också när båten förlorats, går den att läsa dag för dag sist i slutrapporten: dagen som rubrik, vad vi hörde, vad vi gjorde och vad som kom
   i några meningar, och de rapporter som betydde mest (högst åtta om dagen, fem på en patrull som är längre än fyra dagar), med stabens uppgifter i klartext. "Ur dagens logg" fäller ut
   resten. Allt är ur det besättningen rapporterat; facit står för sig, som förut. Berättelsen ersätter listan "Viktiga händelser".
+- **Flera hav:** varje hav har sina egna dagar med havets namn i rubriken ("Den 22 oktober, Firth of Clyde", sedan "Den 21 oktober, Karibien"), i den ordning de var. Haven har var sin klocka,
+  så samma datum kan komma två gånger. Slutet står alltid sist, under dagen då patrullen slutade.
 - **Slutrapporten öppnas från början** i stället för vid slutet, och knapparna Ny båt och Till menyn står fast nederst medan ni läser.
 - **Loggens tak** gallrar nu efter vikt: en lång jakt tränger inte längre ut patrullens första dag.
 - **Rättat:** vår egen rapport om ett namngivet sovjetiskt fartyg blev delvis svensk på engelska, och likaså raden i facit om ett sovjetiskt fraktfartyg som uppgift.

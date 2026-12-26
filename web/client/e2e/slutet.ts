@@ -1,12 +1,30 @@
 // Slutet (SF1), gemensamt för dator (slutet.spec.ts) och telefon (slutet.mobil.spec.ts): de sista sekunderna, beskedet, facit,
 // slutrapporten, och en ny båt eller menyn. SLUTBILDER=mapp sparar skärmbilder att titta på.
 import { expect, type Page } from "@playwright/test";
-import { FEJK, FACIT, fejkvarld } from "./fejkvarld";
+import { DAGAR, FEJK, FACIT, fejkvarld } from "./fejkvarld";
 import { felPaSidan } from "./hjalp";
 
 const bild = async (page: Page, namn: string) => {
   if (process.env.SLUTBILDER) await page.screenshot({ path: `${process.env.SLUTBILDER}/${namn}.png` });
 };
+
+/** Efter en överfart till ett hav vars klocka går efter kommer samma datum två gånger: havet står i rubriken, och slutet under den sista. */
+export async function tvaHav(page: Page, namn: string, engelska: boolean): Promise<void> {
+  await page.addInitScript((s) => localStorage.setItem("k114.sprak", s), engelska ? "en" : "sv");
+  const fel = felPaSidan(page), v = await fejkvarld(page, () => {}, false);
+  await page.goto(`/?server=${encodeURIComponent(FEJK)}&omrade=norska`);
+  await expect(page.locator(".telegramremsa").first()).toBeAttached({ timeout: 30_000 });
+  v.sluta(undefined, { facit: undefined, days: [{ ...DAGAR[0]!, dag: 21, hav: "Firth of Clyde" }, { ...DAGAR[1]!, dag: 22, hav: "Firth of Clyde" }, { ...DAGAR[0]!, dag: 21, hav: "Karibien" }] });
+  const rapport = page.locator(".slutrapport").last(), dagar = rapport.locator(".dag");
+  await expect(dagar.locator("h3")).toHaveText(engelska ? ["21 October, the Firth of Clyde", "22 October, the Firth of Clyde", "21 October, the Caribbean"]
+    : ["Den 21 oktober, Firth of Clyde", "Den 22 oktober, Firth of Clyde", "Den 21 oktober, Karibien"]);
+  await expect(rapport.locator(".slutet")).toHaveCount(1);
+  await expect(dagar.last().locator(".slutet")).toHaveCount(1);
+  expect(await rapport.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await dagar.last().scrollIntoViewIfNeeded();
+  await bild(page, `${namn}-6-tva-hav`);
+  expect(fel).toEqual([]);
+}
 
 export async function tillSlutet(page: Page, namn: string, tryck: (blad: ReturnType<Page["locator"]>) => Promise<void>, ga: () => Promise<void>): Promise<void> {
   const fel = felPaSidan(page);

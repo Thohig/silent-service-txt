@@ -214,6 +214,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   vad vi hörde, vad vi gjorde, vad som kom), högst `TOP` framlyfta rapporter (`chosen`) och resten av dagens rader. Hur mycket en rapport väger står i `patrullogg.WEIGHT`
   (0–5), som också styr gallringen: ge en ny rapporttyp som avgör eller präglar en patrull sin vikt där; ett larm utan vikt räknas som 1 och annat som 0. Av samma slag
   tas den första och sedan den sista, och olika slag går före samma igen. Antalen i meningarna räknas när rapporten sägs (`PatrolLog.marks`, `COUNTED`), för raderna gallras.
+  Inget sorteras på tiden: klockan kan backa över midnatt mellan två hav (`PatrolLog.seas`), så dagarna står som raderna kom, ett nytt hav är en ny rubrik med havets namn (`hav`), och
+  dagen då patrullen slutade står sist. Ett hav som byggts om samma dag är samma rubrik.
   Byggs i `Seat._with_story` när slutet sänds, på spelarens språk; `Game.ending` och sparfilen har den inte. Inte vid en överfart: loggen följer med båten.
 - **Starpom** (`stations/starpom.py`, `FirstOfficer`, `Role.XO`, Sokolov, kapten 3:e rang): `starpom har befälet`
   ⇒ kaptenen i hytten; starpom svarar på förslag via `Station.on_suggestion` (Game frågar stationerna efter

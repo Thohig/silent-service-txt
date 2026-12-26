@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Iterable
 
 from ..broadcasts import first_day
-from ..overfart import PASS_AREAS, Leg, leg, mend
+from ..overfart import AREA_NAMES, PASS_AREAS, Leg, leg, mend
 from ..ownship import BOAT_NAMES, OwnShip, boat_name
 
 if TYPE_CHECKING:
@@ -105,16 +105,22 @@ def _base(game: Game) -> int:
     return ((first_day(game.scenario) or 1) - 1) * 86400 + game.start_clock
 
 
+def _sea(game: Game) -> str:
+    """Havets namn i loggen."""
+    epoch = game.world.epoch
+    return AREA_NAMES.get(epoch.key, "") if epoch is not None else ""
+
+
 def _log(game: Game) -> str:
     from ..stations.radio import RadioStation
-    return game.logbook.log.pack(_base(game), game.knowledge.telegrams, game.station(RadioStation)._garbled_whole)
+    return game.logbook.log.pack(_base(game), game.knowledge.telegrams, game.station(RadioStation)._garbled_whole, _sea(game))
 
 
 def bring_log(game: Game, bag: dict | None) -> None:
     """Loggen ur packningen till den nya båten; en packning från före LB3 har ingen."""
     if bag is not None and bag.get(LOG):
         from ..stations.radio import RadioStation
-        game.station(RadioStation).keep_whole(game.logbook.log.bring(bag[LOG], _base(game)))
+        game.station(RadioStation).keep_whole(game.logbook.log.bring(bag[LOG], _base(game), _sea(game)))
 
 
 def without_log(bag: dict | None) -> dict | None:
