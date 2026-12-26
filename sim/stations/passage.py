@@ -50,6 +50,7 @@ ARRIVED_S = 2                   # lägesrapporten så snart efter inträdet (gen
 AGAIN_S = 45                    # … och den nya ordern efter en vila, när starpom har lämnat över (L8)
 ORDERS_S = 90                   # första uppgiften, hemkallelsen eller ordern vidare: när kaptenen hunnit läsa den hemliga ordern
 SHOWN_S = 25 * 60               # så länge kan den första uppgiften vänta på rundturen, manöverprovet och frågan om det första uppdraget
+FIRST_ORDERS_S = 8              # … vill kaptenen ha det första uppdraget kommer ordern så snart efter hans ja
 FIRST_STARTS_S = 60             # det första uppdraget (FU1): genomgången börjar så snart efter ordern
 COURSE_OFF = 15                 # kursen mot kanten föreslås när den beordrade är längre ifrån
 COURSE_EVERY_S = 900
@@ -249,6 +250,8 @@ class PassageStation(Station):
         if self.arrived_t is not None and self.now >= self.arrived_t + ARRIVED_S:
             self.arrived_t = None
             self._report_arrival()
+        if self.orders_t is not None and self._first_wanted() and not self.first_ice():
+            self.orders_t = min(self.orders_t, self.now + FIRST_ORDERS_S)       # han har läst klart
         if self.orders_t is not None and self.now >= self.orders_t and not self._shown_around():
             self.orders_t = None
             if self._first_mission():
@@ -491,6 +494,10 @@ class PassageStation(Station):
         """Är det första uppdraget här en råk i isen (`sim/isuppdrag.py`)?"""
         return bool(getattr(getattr(self.game.scenario, "theatre", None), "under_ice", False))
 
+    def _first_wanted(self) -> bool:
+        from .first_mission import FirstMissionOfficer
+        return self.game.station(FirstMissionOfficer).wanted
+
     def _first_mission(self) -> bool:
         """Vill kaptenen ha det första uppdraget ger staben det i stället för en vanlig uppgift. Sant om ordern är given."""
         from .first_mission import FirstMissionOfficer
@@ -511,10 +518,10 @@ class PassageStation(Station):
 
     def _shown_around(self) -> bool:
         """Den nya kaptenen får båten visad (rundturen, manöverprovet): stabens första uppgift (9.2) väntar tills det är klart,
-        högst `SHOWN_S`."""
+        högst `SHOWN_S`. Har han sagt ja till det första uppdraget väntar det inte på resten."""
         from .harbor_officer import HarborOfficer
         may_wait = getattr(self.game.scenario.theatre, "order_may_wait", None)
-        return may_wait is not None and self.now < self.orders_t - ORDERS_S + SHOWN_S and may_wait(self.own) \
+        return not self._first_wanted() and may_wait is not None and self.now < self.orders_t - ORDERS_S + SHOWN_S and may_wait(self.own) \
             and self.game.station(HarborOfficer).showing()
 
     def move_out(self, to: str, until: float) -> None:

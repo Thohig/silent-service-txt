@@ -138,7 +138,7 @@ def test_the_open_harbour_is_left_alone(tmp_path, monkeypatch):
 
 # ---------------------------------------------------------------------- erbjudandena vid inträdet
 def test_only_what_the_client_asks_for_is_offered(tmp_path):
-    for key, offers in ((new_key(), None), (new_key(), ["manöverprov"]), (new_key(), list(OFFERS))):
+    for key, offers in ((new_key(), None), (new_key(), ["manöverprov"]), (new_key(), ["rundtur", "manöverprov", "första uppdraget"]), (new_key(), list(OFFERS))):
         a = _area(tmp_path / str(offers), "karibien")
         a.enter(1, key, offers=offers)
         g, t, seen = a.room.games[a.conns[1].n], 0.0, []
@@ -148,8 +148,9 @@ def test_only_what_the_client_asks_for_is_offered(tmp_path):
             s = g.active_suggestion()
             if s and s[0] not in seen:
                 seen.append(s[0])
-        assert [s for s in seen if s in OFFERS] == list(offers or [])[:1], (offers, seen)
-        assert g.station(HarborOfficer).offers == (() if len(offers or []) < 2 else tuple(offers[1:]))
+        # ordningen är serverns, också när en äldre klient räknar upp dem i en annan
+        assert [s for s in seen if s in OFFERS] == [o for o in OFFERS if o in (offers or [])][:1], (offers, seen)
+        assert g.station(HarborOfficer).offers == (() if len(offers or []) < 2 else OFFERS[1:])
 
 
 # ---------------------------------------------------------------------- genom lobbyn

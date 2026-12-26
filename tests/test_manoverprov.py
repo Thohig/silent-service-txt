@@ -47,10 +47,12 @@ def _trial(g) -> ManeuverTrialOfficer:
 
 
 def _bot(g, tour: str = "nej"):
-    """Kaptenen som bara svarar på det starpom frågar om: rundturen `tour`, provet ja."""
+    """Kaptenen som bara svarar på det starpom frågar om: det första uppdraget nej, rundturen `tour`, provet ja."""
     def answer(key):
         if key == "rundtur":
             return tour
+        if key == "första uppdraget":       # frågan före rundturen
+            return "nej"
         return "ja" if key in ("vidare", "manöverprov") or key == _trial(g).order else None
     return answer
 
@@ -89,9 +91,9 @@ def test_the_offers_come_one_at_a_time_after_the_briefing():
     room, g, out = _aboard("karibien", 3)
     _run(room, g, 125, lambda k: "nej" if k in OFFERS else None)
     types = _types(out)
-    order = [types.index(t) for t in ("brief.patrol", "tour.offer", "trial.offer", "sonar.ping.summary")]
+    order = [types.index(t) for t in ("brief.patrol", "first.offer", "tour.offer", "trial.offer", "sonar.ping.summary")]
     assert order == sorted(order), types
-    assert types.count("tour.offer") == types.count("trial.offer") == 1
+    assert types.count("first.offer") == types.count("tour.offer") == types.count("trial.offer") == 1
     assert not any(t.startswith("trial.step") for t in types)
     assert len([t for t, _ in out if t <= 100]) <= 10                      # ingen ström av rapporter
 

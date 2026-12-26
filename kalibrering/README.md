@@ -202,7 +202,7 @@ körningen i Actions och tar bort grenen.
 | `norska_uppdrag.py` | världens Norska hav (9.6), två båtar | ja; ett bestämt uppdrag av staben: `svansen`, `duell`, `övningsduell` |
 | `clydes_uppdrag.py` | världens Clyde (9.4) | ja; ett bestämt uppdrag av staben: inspelningen, fyrarna |
 | `barents_uppdrag.py` | världens Barents (9.5) | ja (`bot=botkapten`: medbåtarnas kapten); upp genom isen vid platsen i ordern och rapporten därifrån |
-| `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst, nej; det första uppdraget: hur ofta det ges, klaras, och tiden |
+| `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst, stum, nej; det första uppdraget: hur ofta det ges, klaras, och tiden |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
 | `anfall_i_krig.py` | Karibien och Norska havet i krig, hela pass (UT6) | ja, verktyg och starpom i befälet: hur stor del av stabens uppdrag som är anfall, varje anfall för sig (varifrån, avståndet, strukna inom 10 min), förluster, jakt och luckor |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
@@ -622,6 +622,54 @@ och staben fick rapporten i 185. "Genomgången klar" är att starpom kom till sl
   slutet i 13/11/12, och botten föreslogs aldrig (före: i alla). De andra haven, 8 frön: slutord i 7/7/8 i Karibien, 7/7/7 i Norska havet och 8 av 8
   under isen (fred; genomgången tar inte längre slut när båten stöter i is som drivit in). Boten `själv` i Clyde: slutord i 5/5/7 av 8, lika med före inom slumpen.
 - Boten `nej` (nej till allt utom uppdraget): genomgången tar slut i alla hav, under isen efter ungefär fem minuter.
+
+**De första tio minuterna** (FT1–FT2, 2026-12-26; lokalt på Mac). Uppdraget erbjuds först, fartyget börjar 4–5 nm bort (förut 6–8), och benen är 60 s och 90–150 s
+(förut 180 och 240–600). Tabellen och punkterna ovan är från före det; de gäller ännu för råken. *Karibien genom serverns egen väg in* (`Area.enter`, en ny kapten med alla tre
+frågorna kvar), ja på allt, 16 frön per skede, sekunder från inträdet i `tid 1`, median (minst–mest):
+
+| | frågan om uppdraget | första kontakten | rapporten börjar sändas | inom 600 s | löst med slutord | längsta tid mellan två frågor |
+|---|---|---|---|---|---|---|
+| före, fred / kris / krig | 897 / 878 / 887 | 1002 / 984 / 999 | sänd inom 1800 s i 2 / 4 / 3 av 16 | 0 | 1 / 2 / 1 av 16 | 164 / 164 / 168 |
+| nu, fred | 24 (22–24) | 114 (49–127) | 533 (472–661) | 15 av 16 | 16 av 16 | 181 |
+| nu, kris | 24 (22–24) | 114 (72–121) | 514 (476–667) | 13 av 16 | 16 av 16 | 182 |
+| nu, krig | 24 (22–28) | 107 (14–124) | 531 (475–707) | 14 av 16 | 16 av 16 | 183 |
+
+Ordern skrevs ut 12–14 s efter ja, alltid som första telegram. Svar efter 20 s (8 frön per skede): sänd efter 628 / 623 / 623 s i median, senast 909, inom 600 s i 7 av 24. Nej till
+uppdraget: rundturen frågades 17–26 s senare i 23 av 24; i ett spel hade en ny kontakt larmat, och då väntar den på fem lugna minuter.
+
+*De andra haven*, som `forsta_uppdraget.py` bot `ja` (två båtar, frön 1–8), men alltid en timme efter sändningen. Minuter från starpoms första mening, minst–median–mest.
+Jagad: spelminuter efter sändningen som besättningen märkt / som någon sant jagade oss, summan av åtta spel:
+
+| hav och skede | löst, före ⇒ nu | till rapporten, före ⇒ nu | till slutet, före ⇒ nu | jagad, före ⇒ nu | förlorade |
+|---|---|---|---|---|---|
+| Clyde, fred | 8 ⇒ 8 | 16–19–23 ⇒ 7–9–11 | 22–22–25 ⇒ 10–13–14 | 320 / 417 ⇒ 237 / 340 | 0 ⇒ 0 |
+| Clyde, kris | 8 ⇒ 8 | 17–19–22 ⇒ 7–8–9 | 22–23–25 ⇒ 11–13–14 | 289 / 376 ⇒ 238 / 359 | 0 ⇒ 0 |
+| Clyde, krig | 8 ⇒ 8 | 14–17–23 ⇒ 7–8–11 | 18–25–76 ⇒ 12–19–66 | 258 / 370 ⇒ 271 / 325 | 3 ⇒ 0 |
+| Norska havet, fred | 8 ⇒ 8 | 17–21–54 ⇒ 8–9–10 | 19–23–25 ⇒ 10–10–12 | 108 / 268 ⇒ 86 / 238 | 0 ⇒ 0 |
+| Norska havet, kris | 8 ⇒ 8 | 17–21–27 ⇒ 7–8–10 | 19–23–25 ⇒ 9–10–16 | 154 / 325 ⇒ 136 / 309 | 0 ⇒ 0 |
+| Norska havet, krig | 7 ⇒ 8 | 18–21–54 ⇒ 8–9–10 | 19–23–26 ⇒ 10–10–12 | 112 / 309 ⇒ 96 / 240 | 0 ⇒ 0 |
+| Barents, alla skeden | 8 ⇒ 8 | 40–60–77, samma spel för spel | 42–62–78 | 0 | 0 ⇒ 0 |
+
+- Efter en förlust räknas ingen jakt, så Clyde i krig före är för lågt. Tre förlorade mot ingen på åtta spel är för litet för en slutsats.
+- Bilden tas oftare inte: periskopet ser inget i mörkret, och rapporten bygger då på plottets lösning. Staben godtog den varje gång.
+- Tippar världen till krig 45–70 s efter inträdet kommer telegrammet efter ungefär två minuter och avbryter genomgången (`first.another_time`); en kris avbryter den inte.
+- Boten `själv` (fred / kris / krig, 8 frön): löst i 8/8/8 i Karibien, 7/8/7 i Clyde och 8/8/8 i Norska havet, i Karibien på 13–14–20 min. Boten `tyst` får 7–8 rader, och
+  sedan ger starpom upp, i alla tre haven (i Clyde i krig gavs uppdraget honom i 6 av 8).
+- Starpoms råd till sist (ja-boten i Karibien): i dagsljus oftare att två sjömil eller närmare ger en bättre bild (12 av 16 i fred och krig, förut 4), i mörker som förut.
+
+*Den som inte svarar* (FT3, 2026-12-26; staben ger uppdraget när frågan stått i 60 s), Karibien genom serverns väg in, kaptenen säger inget på 15 min, 16 frön per skede,
+sekunder från inträdet, median (minst–mest):
+
+| skede | ordern | första kontakten | inom 600 s |
+|---|---|---|---|
+| fred | 94 (93–419) | 268 (49–654) | 15 av 16 |
+| kris | 94 (93–95) | 347 (162–654) | 15 av 16 |
+| krig | 94 (93–526) | 294 (14–362) | 16 av 16 |
+
+- Uppdraget gavs i alla 48, och uppgiften var det första telegrammet. Inom tre minuter kom kontakten bara i 5: båten går för fort, och under skiktet, tills kaptenen svarar.
+- Den som svarar efter 8 s påverkas inte: samma rapporter i samma sekund i alla 48 spel, före och efter.
+- `forsta_uppdraget.py` bot `stum` (8 frön per skede): gavs i 24 av 24 i Karibien och Norska havet, 22 av 24 i Clyde och aldrig under isen. I Clyde står navigatörens grundråd (`djup 70`)
+  obesvarat och går före frågan, i två krigsspel (frön 5 och 6) så länge att det blev en vanlig uppgift. Starpom ger upp efter 7–8 rader.
 
 **Norska havets uppdrag** (9.6, 2026-12-23; lokalt i molnets container, Linux). Takten i Norska havet (12 h; median, p95, längsta i minuter
 väggtid i tid 10; målet är median ≤ 5 och p95 ≤ 15):

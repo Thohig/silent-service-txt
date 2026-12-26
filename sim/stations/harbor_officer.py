@@ -3,9 +3,9 @@
 Starpom
 - håller en **rundtur** (`rundtur`): centralen, sjökortet, sonar, ubåten, utsikten, hytten och loggboken, ett steg i taget.
   Till sjöss (H2) erbjuds den en gång, när kaptenen går in i ett hav och klienten säger att han inte erbjudits den
-  (`welcome`), efter genomgången. Där provar han bara frågor, inga order som rör båten, och den slutar när något händer
-  (`ManeuverTrialOfficer.trouble`). Efter den, eller ett nej, frågar starpom en gång om manöverprovet
-  (`maneuver_trial.py`), och efter det om det första uppdraget (`first_mission.py`). Stationerna presenterar sig, kaptenen provar en order per steg, och `vidare` (i klienten
+  (`welcome`), efter genomgången. Först frågar starpom om det första uppdraget (`first_mission.py`); rundturen kommer efter
+  det, eller efter ett nej, och sist manöverprovet (`maneuver_trial.py`). Under isen kommer uppdraget sist. Till sjöss provar
+  kaptenen bara frågor, inga order som rör båten, och rundturen slutar när något händer (`ManeuverTrialOfficer.trouble`). Stationerna presenterar sig, kaptenen provar en order per steg, och `vidare` (i klienten
   också Esc) går till nästa; `rundtur slut` avbryter. Vyn byts av starpoms rad: `StatusSnapshot.tour` säger vilken vy
   steget gäller, och klienten öppnar den. Rundturen är rapporter och förslag, ingen egen vy och inget eget läge;
 - håller **genomgången** när båten börjar en patrull (`Boarded`), och en längre vid kajen (Operation Anadyr, de fyra
@@ -28,7 +28,7 @@ from ..crew import Role
 from ..crisis_story import FACTS, FOXTROTS, facts_for
 from ..epok import PEACE
 from ..events import Boarded, OrderIssued
-from ..orders import CommandSpec, DeclineSuggestion, Order, Quit, Unknown
+from ..orders import AcceptSuggestion, CommandSpec, DeclineSuggestion, Order, Quit, Unknown
 from ..overfart import AREA_NAMES, PASS_AREAS
 from ..russian import ru
 from .base import Station
@@ -47,8 +47,9 @@ from .torpedo_room import LaunchDecoy
 from .trim import Hover
 
 OFFER_S = 5                 # så långt efter att kaptenen kommit ombord hålls genomgången
-OFFER_SEA_S = 20            # … och så långt efter erbjuds rundturen till sjöss (H2): före sonars samlade pingrapport (P1)
-TRIAL_OFFER_S = 15          # efter rundturen (eller nejet): så länge innan starpom frågar om manöverprovet
+OFFER_SEA_S = 20            # … och så långt efter ställs den första frågan till sjöss (H2): före sonars samlade pingrapport (P1)
+TRIAL_OFFER_S = 15          # efter rundturen, provet eller ett nej: så länge innan starpom ställer nästa fråga
+AFTER_FIRST_S = 60          # … och efter det första uppdragets slutord
 OFFER_WAIT_S = 180          # obesvarat erbjudande: genomgången hålls ändå
 INTRO_S = 4                 # mellan stationerna som presenterar sig
 TRY_WAIT_S = 120            # kaptenen har inte provat ordern: `vidare` föreslås ändå
@@ -57,10 +58,13 @@ DEPART_EVERY_S = 900
 OFFER_STANDS_S = 300        # ett erbjudande till sjöss utan svar: så länge innan nästa
 OFFER_SEEN_S = 60           # så länge ska frågan ha stått för att räknas som ställd
 OFFER_COMES_S = 90          # … eller senare, när det väntat bakom ett larm (`Game.held`)
+UNANSWERED_S = 60           # det första uppdraget: har frågan stått så länge utan ett ord från kaptenen ger staben uppdraget ändå (FT3)
+UNANSWERED_CHECK_S = 5      # … och kan staben inte just då, så ofta hör starpom efter igen
 ARRIVES_S = 8               # förslaget levereras några sekunder efter att det gjordes
 OFFERS_N = 6                # så många frågor ställs som mest, omtagningarna medräknade
 TOUR = "rundtur"
-OFFERS = (TOUR, TRIAL, FIRST)      # det starpom erbjuder en gång var till sjöss; klienten minns vad som erbjudits
+OFFERS = (FIRST, TOUR, TRIAL)      # det starpom erbjuder en gång var till sjöss, i ordning; klienten minns vad som erbjudits
+OFFERS_ICE = (TOUR, TRIAL, FIRST)  # … under isen: där tar uppdraget en timme eller mer
 GUESS_S = 10                # "Menade ni …?" får komma så här länge efter en order ingen förstod
 DEPART_ORDER = "farleden, fart 8"
 DEPART_SPEED = "fart 8"     # farleden är beordrad men farten inte: trossarna sitter kvar
@@ -145,7 +149,8 @@ class HarborOfficer(Station):
     def welcome(self, what: list[str]) -> None:
         """Kaptenen är inne till sjöss, och klienten säger att han inte erbjudits det här (`Room.offer`)."""
         if not self.own.sys.moored:
-            self.offers, self.offer_t = tuple(o for o in OFFERS if o in what), self.now + OFFER_SEA_S
+            order = OFFERS_ICE if self.game.station(PassageStation).first_ice() else OFFERS
+            self.offers, self.offer_t = tuple(o for o in order if o in what), self.now + OFFER_SEA_S
 
     def _try(self) -> str | None:
         """Ordern kaptenen provar i det här steget."""
@@ -169,6 +174,8 @@ class HarborOfficer(Station):
 
     # --- order ------------------------------------------------------------------
     def intercept(self, order: Order) -> bool:
+        if isinstance(order, (AcceptSuggestion, DeclineSuggestion)) and self._late_answer(isinstance(order, AcceptSuggestion)):
+            return True
         if isinstance(order, DeclineSuggestion):
             self._declined()
             return False
@@ -184,6 +191,18 @@ class HarborOfficer(Station):
             self.answered_t = self.now
         return True
 
+    def _late_answer(self, yes: bool) -> bool:
+        """Kaptenen svarade just när frågan togs bort (`_no_answer`): svaret gäller ändå. Sant om det är besvarat här."""
+        xo = self.game.station(FirstMissionOfficer)
+        if not xo.unasked or not xo.wanted or self.game.active_suggestion() is not None or self.game.active_question() is not None:
+            return False
+        if yes:
+            xo.accept()
+        else:
+            xo.decline()
+            self.offer_t = self.now + TRIAL_OFFER_S
+        return True
+
     def _declined(self) -> None:
         """`nej`: på erbjudandet går vi direkt till genomgången, på en order i rundturen till nästa steg."""
         sug = self.game.active_suggestion()
@@ -191,7 +210,7 @@ class HarborOfficer(Station):
             return
         if sug[0] in OFFERS:                    # tillfrågad: inte igen, också om frågan var på väg att göras om
             self.offers, self.offered = tuple(o for o in self.offers if o != sug[0]), None
-        if sug[0] in (TOUR, TRIAL):
+        if sug[0] in OFFERS:
             self.toured = self.toured or sug[0] == TOUR
             self.offer_t = self.now + TRIAL_OFFER_S
         elif self.stop is not None and sug[0] == self._try():
@@ -304,8 +323,11 @@ class HarborOfficer(Station):
         gång var, i tur och ordning, bara när det är lugnt och ingenting annat väntar på kaptenens svar."""
         if self.stop is None and not self.offers and self.offered is None:
             return
-        trials = self._trials()
+        trials, xo = self._trials(), self.game.station(FirstMissionOfficer)
         self._answered()
+        self._no_answer()
+        if xo.wanted or xo.active or xo.sent_t is not None:
+            self.offer_t = max(self.offer_t, self.now + AFTER_FIRST_S)      # ingen annan fråga mitt i det första uppdraget
         if self.stop is not None:
             if trials.trouble(self.stop_t) or self._starpom_leads():
                 self._drop_step()
@@ -319,20 +341,25 @@ class HarborOfficer(Station):
             return
         what = self.offers[0]
         # det första uppdraget räknar själv larmen: ett besvarat grundråd är ingen fara för det
-        if trials.trouble(self.now - CALM_S, alarm_t=self.game.station(FirstMissionOfficer).alarm_t if what == FIRST else None):
+        if trials.trouble(self.now - CALM_S, alarm_t=xo.alarm_t if what == FIRST else None):
             return
         if what == TRIAL and not trials.ready():
             return
-        if what == FIRST and not (may := self.game.station(FirstMissionOfficer).offer()):
+        if what == FIRST and not (may := xo.offer()):
             if may is None:
                 self.offers = self.offers[1:]       # staben har redan gett oss en annan order, eller har inget lugnt uppdrag här nu
+            elif self.own.surfaced:
+                self.offers = (*self.offers[1:], FIRST)     # uppdraget börjar i undervattensläge: de andra frågorna väntar inte på det
             return
         offer = {TOUR: "tour.offer", TRIAL: "trial.offer", FIRST: "first.offer"}[what]
-        ice = {"ice": True} if what == FIRST and self.game.station(PassageStation).first_ice() else {}
-        if self.suggest(f"offer{self.offer_n}", offer, {"boat": self.game.scenario.boat_name, "sea": True, **ice}, order=what, cooldown=3600,
+        more = {"met": True} if self.offer_n else {}            # han har redan presenterat sig
+        if what == FIRST:
+            more |= {"ice": True} if self.game.station(PassageStation).first_ice() else {}
+            more |= {"tour": True} if TOUR in self.offers else {}
+        if self.suggest(f"offer{self.offer_n}", offer, {"boat": self.game.scenario.boat_name, "sea": True, **more}, order=what, cooldown=3600,
                         level=Level.LESSON):
             self.offers, self.offered, self.offer_n = self.offers[1:], (what, self.now), self.offer_n + 1
-            # manöverprovet kommer efter rundturen: obesvarad står frågan kvar så länge förslaget gör det
+            # en sak i taget: obesvarad står frågan kvar så länge förslaget gör det
             self.offer_t = self.now + OFFER_STANDS_S
 
     def showing(self) -> bool:
@@ -352,6 +379,21 @@ class HarborOfficer(Station):
         if sug is not None and sug[0] != what and self.now - t < OFFER_SEEN_S and self.offer_n < OFFERS_N \
                 and self.game.last_command_t < t:
             self.offers, self.offer_t = (what, *self.offers), self.now + OFFER_SEEN_S
+
+    def _no_answer(self) -> None:
+        """Frågan om det första uppdraget har stått en minut och kaptenen har inte sagt något alls (FT3): staben ger det lugna uppdraget i
+        stället för den vanliga första uppgiften. Bara ordern: kurs, fart och djup ändras inte utan kaptenens ja. Under isen tar det en timme: där väntar vi."""
+        sug = self.game.active_suggestion()
+        if self.offered is None or self.offered[0] != FIRST or sug is None or sug[0] != FIRST or self.game.last_command_t >= self.offered[1]:
+            return
+        stood = self.now - sug[2]
+        if stood < UNANSWERED_S or stood % UNANSWERED_CHECK_S or self.game.station(PassageStation).first_ice():
+            return
+        xo = self.game.station(FirstMissionOfficer)
+        if xo.offer():
+            self.offered = self.game.suggestion = None          # tyst: telegrammet och starpoms första mening säger det
+            self.offer_t = self.now + AFTER_FIRST_S
+            xo.give_unasked()
 
     def put_back(self, advice: dict) -> None:
         """Frågan nådde aldrig kaptenen, eller drogs tillbaka innan han svarat (läget ändrades): den ställs igen när det går."""
@@ -480,7 +522,7 @@ def _patrol(d: dict) -> str:
 
 
 PHRASES = {
-    "tour.offer": lambda d: f"{ru('Zdravija zjelaju')}, kapten. Välkommen ombord på {d['boat']}. Jag är er starpom. "
+    "tour.offer": lambda d: ("Kapten, starpom. " if d.get("met") else f"{ru('Zdravija zjelaju')}, kapten. Välkommen ombord på {d['boat']}. Jag är er starpom. ")
     + ("Ska jag visa er runt i båten? Händer något avbryter vi. Svara ja eller nej; `rundtur` börjar den senare också." if d.get("sea")
        else "Vi ligger vid kajen i Poljarnyj. Ska jag visa er runt i båten innan vi går ut? Svara ja, eller nej för att gå "
        "direkt till ordern."),

@@ -920,9 +920,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   Sedda i ytläge slutar inte uppdraget: jagaren skjuter eller följer oss (`docs/system/scenarier.md`, Båten i ytläge).
 
 - **Rundturen och manöverprovet till sjöss** (H2, 2026-12-21; `stations/harbor_officer.py`, `stations/maneuver_trial.py`):
-  den som går in i ett hav första gången får genomgången (`brief.patrol`), rundturen erbjuden 20 s efter inträdet
-  (`OFFER_SEA_S`), sonars pingrapport efter en minut, och manöverprovet erbjudet 15 s efter att rundturen är slut eller avböjd
-  (`TRIAL_OFFER_S`). Klienten säger vad som inte erbjudits (`Room.offer`, `HarborOfficer.welcome`); inget erbjuds inom 5 min
+  den som går in i ett hav första gången får genomgången (`brief.patrol`) och 20 s efter inträdet (`OFFER_SEA_S`) den första
+  frågan: det första uppdraget, sedan rundturen, sedan manöverprovet (`OFFERS`; under isen uppdraget sist, `OFFERS_ICE`). Nästa fråga kommer
+  15 s efter ett nej eller när rundturen är slut (`TRIAL_OFFER_S`), och tidigast en minut efter uppdragets slutord (`AFTER_FIRST_S`): aldrig mitt i det. I ytläge går de andra
+  frågorna före uppdraget. Ordningen är serverns, vad klienten än räknar upp. Klienten säger vad som inte erbjudits (`Room.offer`, `HarborOfficer.welcome`); inget erbjuds inom 5 min
   från ett larm, medan starpom har befälet eller ett annat förslag väntar. Går ett annat förslag före innan kaptenen hunnit
   svara ställs frågan om (`_answered`). Till sjöss provar rundturen frågor som inte rör båten (`Stop.at_sea`), och
   `trouble` avbryter den (`tour.interrupted`). `rundtur` går i alla scenarier.
@@ -935,15 +936,22 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   frågor stör inte. Är det för grunt för ett nytt djup är det momentet bara `fart 5` (`_speed_only`). Provet och rundturen pågår
   aldrig samtidigt: `manöverprov` avslutar rundturen, `rundtur` får nej under provet. Inget mål och inget i utfallet. Bot som svarar efter 5 s, 5 frön per hav: 7–12 min i tid 1.
 - **Det första uppdraget** (FU1–FU2, 2026-12-24; `stations/first_mission.py`, sanningen i `sim/forsta.py`, se Scenarierna): det
-  tredje erbjudandet (`first.offer`, `HarborOfficer.OFFERS`), 15 s efter manöverprovet eller nejet, bara om staben inte redan gett
+  första erbjudandet (FT1, 2026-12-26; `first.offer`, `HarborOfficer.OFFERS`; under isen det sista), bara om staben inte redan gett
   en vanlig uppgift och har ett lugnt uppdrag här nu (`PassageStation.first_ready`; annars den vanliga ordern genast, och frågan nästa gång).
   Stabens första uppgift väntar så länge frågan står obesvarad (`HarborOfficer._answered`, högst 5 min), och frågan dras tillbaka när ett ja skulle ge
-  nej (`vetoes`, till exempel ett larm) och ställs igen när det är lugnt (`put_back`). `ja`, eller `första uppdraget` när som helst, sätter `wanted`, och `PassageStation._first_mission` hämtar ordern.
+  nej (`vetoes`, till exempel ett larm) och ställs igen när det är lugnt (`put_back`). `ja`, eller `första uppdraget` när som helst, sätter `wanted`, och `PassageStation._first_mission` hämtar ordern:
+  åtta sekunder senare (`FIRST_ORDERS_S`; under isen som förut), också medan rundturen är kvar att erbjuda, och uppgiften är det första telegrammet (efter ett om kriget).
   Genomgången börjar 10 s efter telegrammet.
+  *Den som inte svarar* (FT3, 2026-12-26; `HarborOfficer._no_answer`): har frågan stått i 60 s (`UNANSWERED_S`) utan att kaptenen skrivit något alls, och kan staben
+  (`offer`), ger den det lugna uppdraget i stället för den vanliga första uppgiften. Frågan tas bort utan ett ord, och `first.start` säger att staben gett det, att vi håller kurs och
+  fart, och hur man slipper (`första uppdraget slut`). Bara ordern: inget råd följs utan kaptenens ja. Varje egen inmatning efter frågan stoppar det, ett larm börjar om minuten med
+  en ny fråga, och under isen, med starpom i befälet och för den som seglar ihop med någon gäller det aldrig. Ett `ja` eller `nej` som kommer just när frågan tagits bort
+  räknas ändå (`_late_answer`; `first.declined`); har ordern redan kommit gäller uppgiften, och ett nej avstår bara genomgången. Fältet är `FirstMissionOfficer.unasked`.
   *Stegen* (`STEPS`): lyssna (sakta, och upp över språngskiktet: under det hörs ett handelsfartyg först på ~2 nm), kontakten (den
   som ligger åt stabens håll; "bäringen säger riktningen, inte avståndet", och frågan `S-1`, när plottet har en lösning), benet (fartyget 55° från fören på
-  andra bogen; klart när lösningen är god, eller osäker efter 6 min, högst 10), närma (möta det till 2,9 nm, aldrig
-  över kavitationsfarten), bilden (upp, titt, foto; i mörker räcker titten) och rapporten. Under isen (`ICE_STEPS`) föreslår navigatören
+  andra bogen; klart när lösningen är god, eller osäker efter drygt två minuter, högst två och en halv: `LEG_S`, `LEG_MOST_S`), närma (möta det till 2,9 nm, aldrig
+  över kavitationsfarten), bilden (upp, titt, foto; i mörker räcker titten; såg periskopet inget men plottet har en lösning att rapportera går vi vidare 45 s efter den
+  första titten, `UNSEEN_S`, annars tre tittar) och rapporten. Uppdraget tar omkring tio minuter (FT2; tiderna gäller fartyget, inte råken). Under isen (`ICE_STEPS`) föreslår navigatören
   och radion orderna som alltid, och starpom säger varför. Varje steg är en mening och ett förslag (`Level.LEARN`, `follows=ANY`), bockas av
   ur egna instrument och plottet, hoppas över med `nej`, och kaptenen kan ge ordern själv. Botten föreslås inte (`_settle_proposal`). Under isen avslutar ett nej
   till `sök råk` genomgången efter 2,5 min, och en halvtimme utan väg mot råken också (`_idle`). Samma råd kommer igen efter 2,5 min, högst tre gånger,

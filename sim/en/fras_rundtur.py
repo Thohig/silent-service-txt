@@ -114,7 +114,7 @@ def _patrol(d: dict[str, Any]) -> str:
 
 
 PHRASES = {
-    "tour.offer": lambda d: f"{ru('Zdravija zjelaju')}, Captain. Welcome aboard {d['boat']}. I'm your starpom. "
+    "tour.offer": lambda d: ("Captain, starpom. " if d.get("met") else f"{ru('Zdravija zjelaju')}, Captain. Welcome aboard {d['boat']}. I'm your starpom. ")
     + ("Shall I show you around the boat? If anything happens we'll break off. Answer yes or no; `tour` will start it "
        "later too." if d.get("sea") else
        "We're lying at the pier in Polyarny. Shall I show you around the boat before we put to sea? Answer yes, or no to "

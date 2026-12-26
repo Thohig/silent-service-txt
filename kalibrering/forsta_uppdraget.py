@@ -1,7 +1,7 @@
 """Det första uppdraget (FU1–FU2) i världens hav: hur ofta staben kan ge det, hur ofta det klaras, och tiden.
 
 Användning (från repots rot):
-    uv run python kalibrering/forsta_uppdraget.py [hav=karibien,clyde,nord3,norska] [skede=fred,kris,krig] [bot=ja,själv,tyst] [frön=8]
+    uv run python kalibrering/forsta_uppdraget.py [hav=karibien,clyde,nord3,norska] [skede=fred,kris,krig] [bot=ja,själv,tyst,stum] [frön=8]
         [båtar=2] [visa=1] [jobb=3] [omtag=3]
 
 Botarna är nya kaptener: de säger nej till rundturen och manöverprovet och ja till uppdraget.
@@ -9,6 +9,7 @@ Botarna är nya kaptener: de säger nej till rundturen och manöverprovet och ja
 - `själv` svarar aldrig på starpom utan ger orderna själv, stelt och utan att räkna: lyssna, ett ben, mot fartyget, upp, titta, sänd.
 - `nej` säger ja till uppdraget och nej till allt annat.
 - `tyst` säger ja till uppdraget och ger sedan ingen order: genomgången ska ändå ta slut, utan tjat.
+- `stum` svarar inte ens på frågan: staben ska ge uppdraget efter en minut (FT3), inte under isen.
 Avbryts genomgången säger `ja` och `själv` `första uppdraget` igen efter 6 min, högst `omtag` gånger. "Slutord": starpom har sagt att uppdraget är löst,
 också mitt i en jakt (`first.solved`). "Botten": spel där navigatören föreslog botten under genomgången. Tiden är spelminuter från starpoms
 första mening till slutet. Botarna visar att uppdraget går att klara, inte att en människa förstår det."""
@@ -26,7 +27,7 @@ from varld import epoch_game  # noqa: E402
 from sim.events import ReportDelivered  # noqa: E402
 from sim.geo import norm360  # noqa: E402
 from sim.stations.first_mission import ORDER, FirstMissionOfficer  # noqa: E402
-from sim.stations.harbor_officer import OFFERS, HarborOfficer  # noqa: E402
+from sim.stations.harbor_officer import OFFERS, TOUR, TRIAL, HarborOfficer  # noqa: E402
 
 HOURS = 3.0
 ANSWER_S = 8
@@ -83,7 +84,7 @@ def run(job):
         g.tick()
         ends = [(t, x) for t, x, _ in heard if x in ENDS]
         steps = max(steps, 0 if xo.step is None else xo.step + 1)
-        if ends and ends[-1][1] == "first.done" or bot in ("tyst", "nej") and ends:
+        if ends and ends[-1][1] == "first.done" or bot in ("tyst", "stum", "nej") and ends:
             break
         solved = any(d["result"] == "rapporterad" and d["kind"] in ("första", "råken") for d in a.done)
         if solved and ends:
@@ -94,9 +95,9 @@ def run(job):
         elif len(ends) > tries and tries >= again:
             break
         sug = g.active_suggestion()
-        if sug is not None and g.now - sug[2] >= ANSWER_S and (sug[0], sug[2]) != last:
+        if bot != "stum" and sug is not None and g.now - sug[2] >= ANSWER_S and (sug[0], sug[2]) != last:
             last = (sug[0], sug[2])
-            if sug[0] in OFFERS[:2] or bot == "nej" and sug[0] != ORDER:
+            if sug[0] in (TOUR, TRIAL) or bot == "nej" and sug[0] != ORDER:
                 g.command("nej")
             elif sug[0] == ORDER or bot == "ja" or bot == "själv" and (xo.step is None or xo.ice):
                 g.command("ja")
@@ -129,7 +130,7 @@ def main():
                 print(f"{b:6} {a:9} {p:5} {sum(x['given'] for x in r)}/{n}  {len(mins)}/{n} ({sum(x['first'] == 'first.done' for x in r)})  "
                       f"{sum(x['solved'] for x in r)}/{n}  {sum(x['told'] for x in r)}/{n}  {sum(x['bottom'] for x in r)}  {f'{mins[0]}–{median(mins):.0f}–{mins[-1]}' if mins else '–'}  "
                       + ", ".join(f"{k} {v}" for k, v in Counter(x["end"].removeprefix("first.") for x in r).items())
-                      + (f"; rader {median(x['rows'] for x in r):.0f}" if b == "tyst" else "")
+                      + (f"; rader {median(x['rows'] for x in r):.0f}" if b in ("tyst", "stum") else "")
                       + "; " + ", ".join(f"{k} {v}" for k, v in Counter(x["better"] for x in r if x["better"]).items()))
 
 

@@ -169,6 +169,34 @@ def _guest(offers=("rundtur", "manöverprov"), **kw):
     return sea, games, th, th.companies[0]
 
 
+@pytest.mark.parametrize("when", [0, 30, 63])           # före frågan, medan den står, och när ordern är på väg
+def test_silence_never_gives_the_first_mission_to_two_who_sail_together(when):
+    """FT3: den som inte svarar får det lugna uppdraget av staben, men aldrig den som blivit ett par under minuten."""
+    sea, games, th = _sea("karibien", boats=3, awake=1, seed=3)
+    g, o = games[:2]
+    a = th.assignment(g.boat)
+    if a.task is not None:
+        th._withdraw(a)
+    a.entry, a.stands, a.queue, a.n = False, False, [], 1
+    g.station(PassageStation).orders_t = None
+    sea.wake(1, fresh=True)
+    o.station(HarborOfficer).welcome(["första uppdraget"])
+    said, xo = [], o.station(FirstMissionOfficer)
+    o.bus.subscribe(ReportDelivered, lambda e: said.append(e.report.type))
+    if when:
+        for _ in range(300):
+            _run([g, o], 1)
+            if "first.offer" in said:
+                break
+        assert "first.offer" in said
+        _run([g, o], when)
+        assert xo.wanted == (when > 60)
+    assert th.sail_together(sea.world, g.boat.id, o.boat.id, new=(o.boat.id,)) is None
+    _run([g, o], 200)
+    assert th.companies[0].state == TASKED and any("SPÄRREN" in t for t in _texts(o))
+    assert not xo.wanted and not th.assignment(o.boat).first and not {"first.start", "first.refused"} & set(said)
+
+
 def test_the_host_waits_without_another_order_while_the_new_one_is_shown_around():
     sea, games, th, c = _guest()
     g, o = games[:2]
