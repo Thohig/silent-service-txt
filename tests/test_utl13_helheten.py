@@ -5,8 +5,9 @@ from test_skiktet import _set
 from test_uppdrag import _judged, _sea
 from test_utl12_raden import _at, _sea_game
 
+from sim.campaign import OWN_KNOWN_NM, CrisisNews
 from sim.epok import WAR
-from sim.knowledge import ContactTrack
+from sim.knowledge import ContactTrack, Waypoint
 from sim.reports import Quality
 from sim.scenario import build_scenario
 from sim.stations.navigation import NavigationStation
@@ -33,6 +34,21 @@ def test_down_from_the_radar_is_below_the_layer(monkeypatch, layer, bound, depth
     assert off.down_depth(40) == 40              # inspelningen vill ha det djupet
     monkeypatch.setattr(nav, "depth_limit", lambda: 62)      # för grunt för att komma under: som förut
     assert off.down_depth(60) == (60 if layer < 60 else 62 if layer == 60 else 60)
+
+
+def test_a_layer_that_rose_past_us_is_not_below_the_bound(monkeypatch):
+    """Skiktet gick upp förbi oss: gränsen säger grundare än 59, och 20 meter till åt fel håll gav djup 100."""
+    g = _sea_game(depth=62.0)
+    off, sonar = g.station(OfficerStation), g.station(SonarRoom)
+    monkeypatch.setattr(g.station(NavigationStation), "depth_limit", lambda: None)
+    sonar._layer_m, sonar._layer_bound, sonar._layer_t = 66.0, False, g.now
+    _set(g, 54)
+    sonar._measure_layer()
+    assert sonar._layer_bound and sonar._layer_m == 59.0
+    assert sonar.layer_reach() == 59.0 and off.down_depth(60) == 80
+    _set(g, 75)                                  # och ned förbi oss igen: då ligger det djupare än gränsen
+    sonar._measure_layer()
+    assert sonar._layer_m == 65.0 and sonar.layer_reach() == 85.0
 
 
 def test_the_scenarios_go_down_to_the_same_depth_as_before():
@@ -128,6 +144,22 @@ def test_outside_the_edge_only_the_way_in_is_a_leg(monkeypatch):
     assert not nav._out_of_area()
 
 
+def test_no_course_out_of_the_sea_after_a_target_we_cannot_reach():
+    """Norska havet i kris frö 504: "vi är på väg ut", tio minuter senare kursen ut igen mot en styrka som gick ifrån oss, och sedan vänd igen."""
+    g = _sea_game()
+    size, k = g.station(NavigationStation).area_nm, g.knowledge
+    for x, kn, motion, asks in ((size - 1.0, 4.0, (90.0, 20.0), False),      # nära kanten, och den går ifrån oss
+                                (size - 5.0, 13.0, (90.0, 20.0), False),     # tio minuter inåt, i 13 knop: kanten är 20 minuter bort
+                                (size / 2, 4.0, (90.0, 20.0), True),         # mitt i havet: rådet säger hur det går
+                                (size - 1.0, 4.0, (270.0, 20.0), True)):     # den kommer emot oss
+        nav, got = _at(g, x, size / 2, 270), []
+        nav.suggest = lambda key, type_, *a, **kw: got.append(type_) or True
+        nav._meet_speed = lambda kn=kn: (kn, False)
+        k.waypoints["styrkan 5"] = Waypoint("styrkan 5", x + 5.0, size / 2, 0.5, g.now, motion=motion)
+        nav._suggest_task_course("styrkan 5", cooldown=0)
+        assert got == ["nav.suggest.task"] * asks, (x, kn, motion)
+
+
 # --- botten i samma sekund som kursen mot målet ------------------------------------------------------
 def test_not_to_the_bottom_while_the_order_is_to_follow_a_ship(monkeypatch):
     g = _sea_game(depth=50.0)
@@ -139,8 +171,9 @@ def test_not_to_the_bottom_while_the_order_is_to_follow_a_ship(monkeypatch):
     monkeypatch.setattr(nav, "_mast_errand", lambda: "")
     k.order_tasks = frozenset({"patrull"})
     assert nav._settle_proposal() is not None
-    k.order_tasks = frozenset({"följ"})
-    assert nav._settle_proposal() is None
+    for kind in ("följ", "duell", "linjen"):     # linjen: starpom låg på botten två timmar med jagarna ohittade (karibien krig frö 507)
+        k.order_tasks = frozenset({kind, "rapport"})
+        assert nav._settle_proposal() is None, kind
     k.order_tasks = frozenset({"spaning"})
     nav._suggested["task_målet 4"] = g.now       # kursen dit är nyss föreslagen
     assert nav._settle_proposal() is None
@@ -178,19 +211,30 @@ def test_no_fix_through_the_ice(monkeypatch):
 
 
 # --- den missade sambandstiden ----------------------------------------------------------------------
-def test_no_attack_after_a_missed_window_even_when_no_order_waited():
-    """Karibien över utbrottet: anfallet räknades från läget tre timmar tidigare."""
+def test_after_a_missed_window_the_attack_is_laid_out_around_the_boat():
+    """Staben vet inte var båten är: ingen konvoj ur kalendern (den kan vara förbi), men en ny runt båten går att nå. Förut fick hon inget anfall
+    alls förrän hon hört staben, och två av sex försvann på 20 spel."""
     sea, games, th = _sea(phase=WAR)
     w, g = sea.world, games[0]
-    a, radio = th.assignment(g.boat), g.station(RadioStation)
+    b, a = g.boat, th.assignment(g.boat)
     _judged(th, a)
-    assert not a.unheard
-    radio._missed_window(w.time)
-    assert a.unheard
-    assert (t := th._pick(w, g.boat, a)) is None or t.kind != "anfall"
-    _judged(th, a)
-    radio._deliver(upto=0)                       # hörde staben, också utan ett ord till oss
-    assert not a.unheard and th._pick(w, g.boat, a).kind == "anfall"
+    a.known = (b.state.x, b.state.y, OWN_KNOWN_NM + 0.5, w.time)
+    g.station(RadioStation)._missed_window(w.time)
+    assert not a.unheard and th._astray(w, b, a)
+    t = th._pick(w, b, a)
+    assert t.kind == "anfall" and t.setup and t.boat == b.id
+
+
+def test_the_telegram_about_the_war_counts_as_hearing_the_staff():
+    """Den som missat en order i krisen och sedan hört krigsutbrottet på långvåg räknades ännu som ohörd: inget anfall som första val."""
+    sea, games, th = _sea(phase=WAR)
+    w, b = sea.world, games[0].boat
+    a = th.assignment(b)
+    a.unheard, a.queue = True, []
+    assert th.urgent(w, b) == [] and a.unheard           # inget sänt: ingenting hört
+    a.queue = [CrisisNews(WAR, text="KRIG.")]
+    assert th.urgent(w, b, reach=False) == [] and a.unheard
+    assert th.urgent(w, b) and not a.unheard
 
 
 def test_a_missed_window_in_peace_says_nothing_about_attacks():

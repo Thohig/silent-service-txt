@@ -115,7 +115,9 @@ ATTACK_DEPTH_MARGIN_M = 10  # i skjutläget: upp till så här mycket grundare �
 ATTACK_SUGGEST_S = 300     # mål känt: föreslå anfall så här ofta (obesvarat glesas ut)
 ATTACK_SHOT_S = 300        # efter att målet skulle vara tvärs räknas anfallet som pågående så här länge
 ATTACK_BLIND_S = 1800       # i världen: så länge styr vi mot en konvoj som ingen sett eller hört sedan dess …
-ATTACK_BLIND_BASE_S = 3600  # … och så länge när plottet har dess baskurs (språnget dit går i en fart där vi inget hör)
+ATTACK_BLIND_BASE_S = 3600  # … och så länge när plottet har dess baskurs. Det gäller en konvoj som periskopet
+                            # håller: en som sonar tappat stryker plottet efter 30 (`plot.FORGET_S`), och då slutar anfallet
+AWAY_ROOM_H = 0.5           # i världen: ingen kurs efter ett uppdragsmål som går ifrån oss när havet tar slut på den så snart
 ATTACK_REST_S = 1200       # efter skjutläge: föreslå inte nytt anfall förrän efter så här länge
 PATH_STEP_NM = 0.1         # vägsökningens rutnät
 EXIT_RECALC_S = 20         # vägen ut räknas om så här ofta

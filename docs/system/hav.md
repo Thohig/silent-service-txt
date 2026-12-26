@@ -258,7 +258,7 @@ isen (`ice.py`), vädret (`weather.py`) och himlen (`sky.py`). Ett hav beskrivs 
   det termografen mätte senast båten var i skiktet (`SEEN_M` 3 m), inte djupet nu; profilen, `under skiktet` och råden räknar på det.
   Vattnet runt båten säger alltid vilken sida vi är på: är det varmare eller kallare än mätningen lovat följer mätningen med båten tills vi
   hittar skiktet, och djupet är då bara en gräns (`_layer_bound`): sonar säger "grundare än 68 meter" och föreslår ett djup med 20 m
-  till godo (`BOUND_M`). En ny båt mäter när den går in; en som vaknat har kvar sin gamla mätning. Har skiktet gått förbi oss medan vi låg på samma djup säger sonar det och
+  till godo (`BOUND_M`). Råden ned undan något räknar bara nedåt från gränsen när skiktet ligger djupare än den (`_layer_risen`: det har stigit, och gränsen räcker). En ny båt mäter när den går in; en som vaknat har kvar sin gamla mätning. Har skiktet gått förbi oss medan vi låg på samma djup säger sonar det och
   föreslår ett nytt (`sonar.suggest.layer_moved`, *Rådens ordning* i `besattning.md`). Mätningen av svårigheten: `kalibrering/README.md`.
 - **Regn och dimma** (`weather.Showers`, `Environment.showers`; 2026-11-25): episoder som kommer och går (egen
   slumpström `Game.rng_for("showers")`, `rain_per_h`/`fog_per_h`, 15–60 min). Regn höjer havsbruset 3–8 dB

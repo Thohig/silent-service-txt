@@ -18,6 +18,7 @@ from ...fmt import clock, fmt_course, kn, nm
 from ...geo import angle_diff, bearing_to, distance, norm360, velocity
 from ...ice import SAIL_TOP_M
 from ...icemap import Opening
+from ...moteskurs import AREA, AWAY
 from ...lagesomrade import chart_items as situation_items
 from ...orders import NUM, CommandSpec, Order, Unknown, num
 from ...overfart import TASK
@@ -33,6 +34,7 @@ from ..engineering import EmergencyBlow, EngineeringStation, SetPropulsion
 from .bottom import BottomMixin, light_items, wreck_items
 from .current import CurrentMixin, CurrentReport
 from .common import (
+    AWAY_ROOM_H,
     SAFE_ICE_DEPTH,
     DOWN_ORDER_HOLD_S,
     ASTERN_LOUD_KN,
@@ -309,6 +311,9 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         if self._moves(wp):
             kn = self._meet_speed()[0]
             way = self._way(wp, kn)
+            if self.in_world and way.kind == AWAY and self._room_h(way.course, kn) < (AWAY_ROOM_H, AREA):
+                self.waits = None       # det går ifrån oss, och kursen för oss ut ur havet: han hade bett oss vända strax efter
+                return
             b, moves = way.course, {"bearing": b, "kn": kn, **self._way_data(way)}
         self.suggest(f"task_{name}", "nav.suggest.task",
                      {"name": name, "course": b, "range": r, "sigma": wp.sigma(self.now) + self.uncertainty(), **moves,

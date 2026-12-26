@@ -29,7 +29,7 @@ RU_PHRASES = {
 
 
 def below(layer: float, want: int) -> int:
-    """Djupet för ett råd ned undan något: `want` om det är klart under skiktet, annars `CLEAR_M` under det, i hela tiotal."""
+    """Djupet för ett råd ned undan något: `want` om det är under skiktet (minst `SEEN_M`), annars `CLEAR_M` under det, i hela tiotal."""
     return want if want >= layer + SEEN_M else max(want, 10 * math.ceil((layer + CLEAR_M) / 10))
 
 
@@ -60,6 +60,7 @@ class LayerMixin:
     REACHES_WORLD = True        # badytermografen (sensor): vattnet där båten är
     _layer_m: float | None = None                       # skiktet som vi mätt det
     _layer_bound: bool = False                          # bara en gräns: skiktet ligger bortom `_layer_m`, sett från båten
+    _layer_risen: bool = False                          # … och den gränsen är nedåt: skiktet har stigit och ligger grundare
     _layer_told: float | None = None                    # det beordrade djupet när rådet om skiktet senast gavs
     _layer_t: int = -10**9                              # senaste steget
     _layer_side: tuple[float, bool, float] | None = None    # det beordrade djupet, om det var under skiktet, och skiktet då
@@ -71,9 +72,9 @@ class LayerMixin:
         return true if true is None or self._layer_m is None else self._layer_m
 
     def layer_reach(self) -> float | None:
-        """Så djupt kan skiktet ligga: mätningen, eller bortom den när den bara är en gräns."""
+        """Så djupt kan skiktet ligga: mätningen, eller bortom den när vi bara vet att det ligger djupare."""
         layer = self.layer_depth()
-        return layer if layer is None or not self._layer_bound else layer + BOUND_M
+        return layer if layer is None or not self._layer_bound or self._layer_risen else layer + BOUND_M
 
     def _measure_layer(self) -> None:
         """Termografen: skiktet när vi är i det, annars bara vilken sida av det vi är på."""
@@ -88,7 +89,7 @@ class LayerMixin:
         else:
             edge = float(math.floor(depth - SEEN_M)) if depth > true else float(math.ceil(depth + SEEN_M))
             if (edge < self._layer_m) if depth > true else (edge > self._layer_m):
-                self._layer_m, self._layer_bound = edge, True
+                self._layer_m, self._layer_bound, self._layer_risen = edge, True, depth > true
 
     def _layer_watch(self) -> None:
         """Har skiktet gått förbi oss medan vi låg på samma djup? Då säger sonar till."""

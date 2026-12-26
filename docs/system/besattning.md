@@ -708,7 +708,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   systemrad (`Game._drop_vetoed`, `order.suggestion_dropped`; turbin efter snabbstopp). De första 2 min efter att kaptenen beordrat oss ned föreslår ingen masterna
   (`DOWN_ORDER_HOLD_S`), och smygmotor föreslås inte när de har oss. Ett förslag kommer aldrig före en
   rapport nära det i kön (`ReportQueue`). Gå-ned-förslag tar djupet ur `Station.dive_depth()`;
-  de som gäller radarn, flyget och ett nära fartyg (`down_depth`) i världen ur `hiding_depth`: 60 meter, eller 20 under språngskiktet som sonar mätt det. Vid tystnad (10 min) tar vakthavande initiativ ur
+  de som gäller radarn, flyget och ett nära fartyg (`down_depth`) i världen ur `hiding_depth`: 60 meter om det är under språngskiktet som sonar mätt det, annars 20 under skiktet. Vid tystnad (10 min) tar vakthavande initiativ ur
   stationernas `idle_proposals()`.
 - **Beredskap och stridslarm** (SL1, `stations/alert.py`, `AlertMixin` i vakthavandes station, `tests/test_stridslarm.py`): två steg ur kunskapen.
   - *Beredskap* (`off.ready`): lugn rapport utan larmljud med skälet; tiden går till 1×, som för en ny fientlig kontakt (inte för
@@ -821,7 +821,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     (`NavigationStation.heading_for`: platsen och kursen, som mot ett mål som går är möteskursen och inte bäringen; `course_to` säger
     vilken kurs ordern ger nu). Anfallet styr på lösningen `ATTACK_UNHELD_S` (5 min) efter tappad kontakt och
     säger varför det slutar (`why`: tappad, för osäker, för gammal). I världen slutar det också mot en konvoj som ingen sett eller hört på 30 min (`ATTACK_BLIND_S`;
-    60 med känd baskurs): den räknas annars fram för alltid när bara periskopet haft den. Efter tre tomma titter i rad ber vakthavande inte om fler (`_looked_in_vain`).
+    60 med känd baskurs, om periskopet håller den; en som sonar tappat stryker plottet efter 30, `plot.FORGET_S`): den räknas annars fram för alltid när bara periskopet haft den. Efter tre tomma titter i rad ber vakthavande inte om fler (`_looked_in_vain`).
   - *Ytläge:* sonar föreslår inte skiktet i ytläge med bryggan bemannad; trimmaren föreslår aldrig mer fart än
     maskinen har (på smygmotorn `djup 30` i stället för `fart 6`).
   - *Läget ändrades* (provspelet 2026-11-24, `tests/test_suggestion_withdrawn.py`): ett obesvarat förslag som en

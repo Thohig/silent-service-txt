@@ -301,7 +301,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   **Möteskursen** (2026-12-25, `sim/moteskurs.py` `rendezvous`, `SteeringMixin._steer_to`): går platsen (`motion`, minst `MOVES_KN`) ger
   `kurs mot <plats>` kursen till mötet, ur besticket, stabens kurs och fart och vår fart. Svaret `nav.steer` säger ett av fyra: vi möts om N
   minuter; vi hinner inte fram men kommer som närmast N sjömil om M minuter (kursen som ger det); vi kommer närmare men det tar mer än tolv
-  timmar (`LATE`); eller målet går ifrån oss (då bäringen, som förut). Ligger mötet utanför området eller efter patrulltiden (`within`, `edge`) ger
+  timmar (`LATE`); eller målet går ifrån oss (då bäringen, som förut; för den oss till havets kant inom en halvtimme, `AWAY_ROOM_H`, föreslår navigatören den inte). Ligger mötet utanför området eller efter patrulltiden (`within`, `edge`) ger
   han kursen som för oss närmast innan dess och säger det ("inom kvadrat 7", "innan patrullen är slut"); kanten är där han ändå ber oss vända
   (`EDGE_NM`), och gäller inte hemkallade eller på väg till nästa hav. `course` är kursen vi styr och `bearing` var målet är. Farten är den beordrade, eller den som står efter på samma rad
   (`Game.rest_of_line`, "kurs mot konvoj 1, turbin, fart 8"), prövad mot maskineriet raden byter till (`_engine_after`, `_speed_taken`, samma som bottenbeskedet); ligger vi stilla räknar han på 5 knop (`STILL_KN`) och säger det. Ändrar kaptenen
@@ -813,8 +813,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   - *Anfallen i krig* (UT6, `_attack_task`): en kapten som haft minst ett uppdrag i havet (`ATTACK_FIRST`, också före kriget), och sedan tre andra sedan det förra
     anfallet (`ATTACK_EVERY`), får härnäst en konvoj: kalenderns om hon når den, annars `konvoj` runt båten (högst ett upplägg per 3 h, som förut). Aldrig två
     anfall i rad om något annat går att ge, aldrig åt en båt som ska hem för torpedernas eller skrovets skull. Ett ohört anfall dras tillbaka när
-    tillfället missats och stabens bild av båten är osäkrare än `OWN_KNOWN_NM`, och inget nytt ges förrän båten hört staben (`Assignment.unheard`). Detsamma
-    gäller efter varje sambandstid i krig som båten missat, också när ingen order väntade (`window_missed`).
+    tillfället missats och stabens bild av båten är osäkrare än `OWN_KNOWN_NM`, och inget nytt ges förrän båten hört staben (`Assignment.unheard`). En
+    missad sambandstid utan väntande order hindrar inget: en osäker bild stänger bara av kalenderns konvojer (`_astray`), och upplägget läggs ut runt båten.
     Inget anfall på tur de sista två timmarna före hemkallelsen (`ATTACK_LEFT_S`); kaptenens egen begäran prövas som förut. Medbåtarna får inga konvojer
     utlagda. Bara Karibien och Norska havet har konvojer. I Clyde och Barents finns inget att ge: trånga vatten med patrullbåtar och Polaris, där ordern är
     inspelningen, och packisen, där jaktubåten är duellens och bevakningens sak. Där får fienden angripas efter de andra ordrarna, som förut.
