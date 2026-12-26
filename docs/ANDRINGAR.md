@@ -5,6 +5,49 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 <!-- posterna ur docs/andringar/, byggda av docs/andringar/bygg.py: ändra i filerna, inte här -->
 
+<!-- 2026-12-26-anfall-som-gar-att-na.md -->
+## 2026-12-26 – Inga anfall på en konvoj som redan är borta (UT6)
+
+- **I spel:** staben gav ibland order att anfalla en konvoj ur kalendern efter ett läge på båten som var timmar gammalt. Konvojen var då redan förbi, och uppgiften ströks
+  som missad nästan samtidigt som ordern hördes. Nu ger staben inget anfall ur kalendern när den inte vet var båten är på 5 sjömil när. Den lägger i stället upp en konvoj
+  runt båten, som när kalendern är tom, eller ger ett annat uppdrag. Det gäller också när kaptenen själv begär ett anfall, och medbåtarna och de gemensamma uppdragen.
+- **Vår egen rapport:** ett mål som redan gått ifrån oss blir inte längre en order att anfalla det. Båten ska kunna komma inom 2 sjömil, tidigast 10 minuter efter rapporten.
+- **En order som blivit gammal i kön** prövas igen när båten hör den. Når båten inte målet från det läge staben har, byts ordern mot en ny i samma sändning, eller mot att
+  fortsätta patrullera. En konvoj som lagts ut runt båten den senaste halvtimmen prövas inte: den är där. Ordern i ett pågående gemensamt uppdrag byts aldrig för den ena.
+- **Två båtar** (efter granskningen): ett gemensamt uppdrag på en konvoj ger aldrig anfallet till den båt som staben inte vet var den är; hon blir spanare. Och en annan båts
+  rapport blir inte en anfallsorder åt en båt, eller en medbåt, vars läge är äldre än drygt en timme. Hör hon en sådan order för sent dras den tillbaka, och den som
+  rapporterade får veta att hon inte söker längre. En ledig båt hålls inte längre undan för ett eget mål som staben ändå inte ger henne.
+- **Radion** säger som förut till när ett tillfälle missas eller långvågen är dålig, också när en gammal order är det enda i kön. I klartext står då bara uppgiftens nummer.
+- **Oförändrat:** aldrig ett anfall i fred och kris, aldrig samma mål åt två, högst ett nytt upplägg per båt var tredje timme och ett i taget,
+  och scenarierna utanför världen. Inga nya fält i sparfilerna; hav sparade med utläggning 12 och med grenen går att läsa och spela vidare, också med en gammal order i kön. Staben räknar bara med lägen som båten rapporterat.
+- **Mätt** (verktygsboten, 9 h i krig, frön 1–12 i Karibien och Norska havet, 24 spel var, före ⇒ efter): anfall som ströks inom 10 minuter från att ordern hördes 3 av 15 ⇒ 0 av 13.
+  Före kom 3 av de 15 ur kalendern (alla tre ströks, efter 0, 0 och 4 minuter), ett ur vår egen rapport (missat efter tre timmar) och 11 var utlagda runt båten; efter var alla 13 utlagda.
+  Andelen anfall 15 av 74 ⇒ 13 av 73 uppdrag (20 ⇒ 18 %), förlorade båtar 0 ⇒ 0, tiden som jagad 45 ⇒ 45 %, luckor över 30 min 13 ⇒ 13 %.
+- **Oberoende frön** (31–40, 20 spel var, granskningen): strukna 0 av 14 ⇒ 0 av 12, så vinsten i strukna order är liten och osäker. Det som försvann är de långa avstånden:
+  anfall som hördes på över 20 sjömil 3 av 14 ⇒ 0 av 12. Andelen anfall 24 ⇒ 20 %.
+- **Säger inget om svårigheten:** verktygsboten löste inget anfall, varken före eller efter. Sju av de 13 pågick ännu när passet på 9 timmar tog slut.
+- **Var:** `sim/campaign.py` (`_choose`, `_astray`, `_stale`, `_order_due`, `_renewed`, `FRESH_S`), `sim/samarbete.py` (`_convoy_pair`), `sim/svaret.py` (`_free_boat`, `_own_find`, `_meet_own`, `SHOT_NM`, `SHOT_AFTER_S`), mätningen `kalibrering/anfall_i_krig.py`
+  (varje anfall för sig, `ut=`). **Tester:** `tests/test_uppdrag.py`, `tests/test_svaret.py`, `tests/test_samarbete.py`.
+
+<!-- 2026-12-26-raden-och-skiktet.md -->
+## 2026-12-26 – Råden och skiktet, anfallet som inte tog slut, och annat mellan delarna i utläggning 13
+
+- **Ned undan radarn och flyget:** på natten ligger språngskiktet djupare än 60 meter, och rådet "djup 60" lade båten ovanför det, där hon hörs. I världen går råden nu
+  minst 20 meter under skiktet som sonar mätt det, om botten tillåter: oftast 90 meter på natten och 60 på dagen. Starpoms väg ned efter en obesvarad rapport också, när båten inte
+  har något djup att gå tillbaka till. Mätt i Norska havet i krig, natt, 36 frön à 4 timmar: 10 förlorade på 60 meter, 1 på 90 (3 i versionen som ligger ute, på 60).
+  Tiden som jagad är inte tillbaka: 31 procent ute, 43 på 60 meter och 41 på 90. Den som själv håller 60 meter mot sonars råd hörs på natten, som tänkt.
+- **Anfallet tar slut:** en konvoj som bara setts i periskopet räknades fram för alltid. Navigatören styrde mot den i timmar, radion väntade på skottet, och vakthavande bad om samma
+  titt tio gånger. Nu slutar navigatören efter 30 minuter utan att någon sett eller hört den (60 när plottet har baskursen) och säger det, och tre tomma titter i rad räcker.
+- **Utanför havets kant** ber sonar och plottet bara om kurser nära vägen in, och navigatören säger inte "på väg ut" när vi redan går inåt.
+- **Botten** föreslås inte medan ordern är att följa ett fartyg eller söka upp ubåten, under ett anfall eller strax efter rådet om kursen mot ett uppdrag, om ingen jagar oss.
+- **Under isen** säger radion att vi behöver öppet vatten i stället för "sänd rapport, så går den", och navigatören föreslår ingen fix när periskopet inte kommer upp. Fixen gäller också scenarierna.
+- **Efter en missad sambandstid i krig** ger staben inget anfall förrän båten hört den igen, också när ingen order väntade. Det ger något färre anfall åt den som missar tiderna (inte mätt).
+- **Ny båt efter slutet, och Lämna båten:** klienten hämtar kortet för havet staben lär välja, så att servern slipper skicka det.
+- **Provköraren:** upp för att lyssna och ned igen är inget vänt råd, och titter som inget visar räknas som tjat.
+- **Scenarierna** är som förut (fingeravtrycket, alla lika). Sparfiler påverkas inte.
+- **Var:** `hiding_depth` i `sim/stations/base.py`, `below` i `layer.py`, `_attack_target` i `navigation/steering.py`, `_looked_in_vain` i `officer.py`, `inside` och `_settle_proposal` i
+  `navigation/bottom.py`, `window_missed` i `sim/campaign.py`, `nyFranStaben` i `web/client/src/main.ts`. **Tester:** `tests/test_utl13_helheten.py`, `test_orakel.py`, `kortfil.test.ts`.
+
 <!-- 2026-12-25-arbetslistan.md -->
 ## 2026-12-25 – Arbetslistan genomgången (UT5)
 
@@ -497,7 +540,7 @@ Siffrorna i `kalibrering/README.md` ("Radion efter klockan").
   djup, och föreslår ett djup med marginal. Han ger ett råd om skiktet i taget, och den som ligger kvar får det inte varje halvtimme. Ingen ny order, och samma i telefonen.
 - **Mätt** (`kalibrering/README.md`, Språngskiktet över dygnet): ingen stor skillnad för ja-boten i förluster och tid som jagad
   (Norska havet, 28 dygn: 4 förlorade före, 1 efter; jagad 28 mot 30 procent). Rådet om det flyttade skiktet kommer två gånger om dygnet för den
-  som ligger på 60 meter och nästan aldrig annars. Inte mätt: jakt och förlust för den som håller 60 meter. Osäkert: den som sänder ofta i Norska havet var jagad något mer, på bara åtta frön.
+  som ligger på 60 meter och nästan aldrig annars. Den som håller 60 meter: mätt 2026-12-26 (Råden och skiktet). Osäkert: den som sänder ofta i Norska havet var jagad något mer, på bara åtta frön.
 - **Var:** `sim/skiktet.py` (sanningen), `sim/stations/layer.py` (mätningen och rådet), stegen i `campaign.py` och `passteatern.py`. En sparfil från före
   ändringen läses som förut, och havet i den får sitt dygn. Tester: `test_skiktet.py`.
 

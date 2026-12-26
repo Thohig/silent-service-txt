@@ -119,7 +119,10 @@ def _attack(seed):
     for x in (me, a):
         x.task, x.queue, x.entry, x.next_at = None, [], False, None
     th._give(a, t)
-    for m in th.deliver(w, g.boat):
+    with pytest.MonkeyPatch.context() as m:                 # konvojen flyttas till henne först nedan: ordern är inte gammal (UT6)
+        m.setattr(type(th), "_stale", lambda self, *_: False)
+        out = th.deliver(w, g.boat)
+    for m in out:
         g.station(RadioStation).relayed(m)
     _run(games, bots, 20)
     g.station(SonarRoom)._suggested["layer"] = w.time      # rådet om skiktet är givet: annars dyker hon till 120 m och skjuter senare

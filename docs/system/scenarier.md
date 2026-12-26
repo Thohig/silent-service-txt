@@ -813,7 +813,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   - *Anfallen i krig* (UT6, `_attack_task`): en kapten som haft minst ett uppdrag i havet (`ATTACK_FIRST`, också före kriget), och sedan tre andra sedan det förra
     anfallet (`ATTACK_EVERY`), får härnäst en konvoj: kalenderns om hon når den, annars `konvoj` runt båten (högst ett upplägg per 3 h, som förut). Aldrig två
     anfall i rad om något annat går att ge, aldrig åt en båt som ska hem för torpedernas eller skrovets skull. Ett ohört anfall dras tillbaka när
-    tillfället missats och stabens bild av båten är osäkrare än `OWN_KNOWN_NM`, och inget nytt ges förrän båten hört staben (`Assignment.unheard`).
+    tillfället missats och stabens bild av båten är osäkrare än `OWN_KNOWN_NM`, och inget nytt ges förrän båten hört staben (`Assignment.unheard`). Detsamma
+    gäller efter varje sambandstid i krig som båten missat, också när ingen order väntade (`window_missed`).
     Inget anfall på tur de sista två timmarna före hemkallelsen (`ATTACK_LEFT_S`); kaptenens egen begäran prövas som förut. Medbåtarna får inga konvojer
     utlagda. Bara Karibien och Norska havet har konvojer. I Clyde och Barents finns inget att ge: trånga vatten med patrullbåtar och Polaris, där ordern är
     inspelningen, och packisen, där jaktubåten är duellens och bevakningens sak. Där får fienden angripas efter de andra ordrarna, som förut.

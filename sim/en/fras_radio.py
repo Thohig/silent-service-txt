@@ -104,6 +104,8 @@ def _closing_why(d: dict) -> str:
         return "Aircraft are close, they'd see the antenna."
     if why == "depth":
         return f"We need periscope depth, {PD}; then order `send report`."
+    if why == "ice":
+        return "There's ice overhead and the antenna won't come up: we need open water."
     return "We're at periscope depth: order `send report` and it goes."
 
 

@@ -20,7 +20,8 @@ import { hunna, MENY, meddelande, musikVid, radioVid, remsaVid, sandning, stilCs
 import { type Klientsprak, ra, T } from "./sprak";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
-export interface MenyVal { oppning: Oppning }
+/** `kort`: havet vars fasta kort hämtas före anslutningen, när det inte står i öppningen (UT3); null: inget. */
+export interface MenyVal { oppning: Oppning; kort?: Promise<string | null> }
 
 export interface Tidtagare {
   setInterval(f: () => void, ms: number): unknown;
@@ -278,7 +279,7 @@ export function stabensVal(alla: Omradena | null | undefined, ny: boolean, senas
 
 /** Haven som är stängda för just den här spelaren, som menyn vet det (servern: `Server._shut`). Det enda stället: nya skäl läggs till här.
  * Ett hav som är stängt efter slutet (SF1) gäller inte när det är det enda med plats: ingen blir utelåst (`Server._closed_until`). */
-function stangdaHav(v: Varlden, alla: Omradena | null | undefined, ny: boolean): string[] {
+export function stangdaHav(v: Pick<Varlden, "omplacerad" | "stangt">, alla: Omradena | null | undefined, ny: boolean): string[] {
   const alltid = [v.omplacerad?.()?.omrade].filter((h) => h !== undefined), slutat = v.stangt?.()?.omrade;
   return slutat && stabensVal(alla, ny, null, [...alltid, slutat]) ? [...alltid, slutat] : alltid;
 }

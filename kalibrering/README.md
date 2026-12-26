@@ -251,7 +251,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `barents_uppdrag.py` | världens Barents (9.5) | ja (`bot=botkapten`: medbåtarnas kapten); upp genom isen vid platsen i ordern och rapporten därifrån |
 | `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst, nej; det första uppdraget: hur ofta det ges, klaras, och tiden |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
-| `anfall_i_krig.py` | Karibien och Norska havet i krig, hela pass (UT6) | ja, verktyg och starpom i befälet: hur stor del av stabens uppdrag som är anfall, förluster, jakt och luckor |
+| `anfall_i_krig.py` | Karibien och Norska havet i krig, hela pass (UT6) | ja, verktyg och starpom i befälet: hur stor del av stabens uppdrag som är anfall, varje anfall för sig (varifrån, avståndet, strukna inom 10 min), förluster, jakt och luckor |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
 | `kuba_jakt.py` | kuba | ja över 12 frön: upptäckt, sjunkbomber |
 | `sundet.py` | sundet | besättningens verktyg, `--ja`, `--orakel` |
@@ -683,6 +683,28 @@ hördes. Innan ohörda anfall drogs tillbaka (`Assignment.unheard`) var det 24 a
 eskortens styrka. Granskningens skjutande bot, grov (styr mot konvojens väg med sanningen, viker inte för eskorten; frön 1–12 per hav, före rättningen):
 Karibien 12 av 12 sköt, 5 sänkte, 2 båtar förlorade; Norska havet 4 av 12 sköt, 1 sänkte, 0 förlorade. Mät med en skjutande bot i Actions, minst 50
 anfall per hav, innan eskorten eller andelen ändras.
+
+**Anfall som inte gick att nå** (UT6, 2026-12-26; `anfall_i_krig.py bot=verktyg frön=1-12`, 9 h, Karibien och Norska havet, lokalt, 24 spel var, före ⇒ efter):
+
+| | före | efter |
+|---|---|---|
+| hörda anfall av uppdragen | 15 av 74 (20 %) | 13 av 73 (18 %) |
+| varav ur kalendern / runt båten / ur vår rapport | 3 / 11 / 1 | 0 / 13 / 0 |
+| strukna inom 10 min från att ordern hördes | 3 | 0 |
+| avgjorda: missade / pågick vid passets slut | 9 / 6 | 6 / 7 |
+| förlorade båtar | 0 | 0 |
+| tiden som jagad (Karibien, Norska havet) | 49, 42 % | 48, 42 % |
+| luckor över 30 min | 13 % | 13 % |
+
+De tre strukna låg 14,6, 24,0 och 26,6 nm från båten när ordern hördes: staben valde efter ett läge som var timmar gammalt. Nu krävs att läget är känt på `OWN_KNOWN_NM` (5 nm),
+det vill säga en rapport yngre än drygt en timme (`STAFF_DRIFT_KN`), så i praktiken kommer anfallen från uppläggen. Tre fall är få: provet i `tests/test_uppdrag.py` bär regeln,
+inte mätningen. Boten löste inget anfall, så svårigheten och förlusterna är fortfarande omätta.
+
+*Oberoende frön* (granskningen, 31–40, samma bot och hav, 20 spel var, före ⇒ efter): strukna inom 10 min 0 av 14 ⇒ 0 av 12. Siffran 3 ⇒ 0 går alltså inte igen, och effekten på strukna
+order är liten och osäker. De långa avstånden försvann: hörda på över 20 nm sant avstånd 3 av 14 (25,1, 27,1 och 29,0) ⇒ 0 av 12, ur kalendern 8 ⇒ 1. Andelen anfall 14 av 58 (24 %) ⇒
+12 av 60 (20 %; Karibien 29 ⇒ 22, Norska havet 20 ⇒ 18), förlorade båtar 2 ⇒ 2, jagad 51 ⇒ 50 %. Ett anfall löstes före (Norska havet frö 36, kalenderns, hört på 8,5 nm) och inget efter: ett
+fall säger inget. Efter granskningens rättelser (gemensamma uppdrag, andras rapporter, radion) gav samma frön samma utfall.
+*Andras rapporter* (`rapportens_vag.py karibien krig 1,2,3,4`): en medbåt skickades i 4 av 4 spel både före och efter att hennes läge krävs känt.
 
 Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`, ja-boten, frön 1–8, lokalt):
 
@@ -1555,10 +1577,23 @@ Hela dygn med ja-boten (skiktet går hela vägen):
 | Karibien, 4 | 1 ⇒ 1 | 40,7 ⇒ 33,7 (−5,6 ± 4,9) | 3,6 ⇒ 6,8 |
 
 - **Ingen stor skillnad för ja-boten**, så utslaget står kvar; mer än så visar mätningen inte (95 %: −1,8 till +6,2 procentenheter jagad i Norska
-  havet). Han ligger på 120 meter eller på periskopdjup och prövar knappt ändringen. En kapten som håller 60 meter är inte mätt för jakt och förlust. Norska havets förluster 4 ⇒ 1 är fem frön som skiljer, fyra åt ena
+  havet). Han ligger på 120 meter eller på periskopdjup och prövar knappt ändringen. En kapten som håller 60 meter: se nedan. Norska havets förluster 4 ⇒ 1 är fem frön som skiljer, fyra åt ena
   hållet (p 0,38); de fyra låg bland frön 1–16, och de tolv nya fröna 17–28 som kördes för att pröva det gav 0 ⇒ 1.
 - **Osäkert:** den som sänder ofta i Norska havet var jagad 6–8 procentenheter mer (åtta frön, ungefär två medelfel, ingen förlorad), och
   slumpboten i Karibien om natten 10 mer (± 6). Kör om med fler frön om någon klagar på jakten.
+- **Den som håller 60 meter i krig** (2026-12-26, slutgranskningen av utläggning 13; Norska havet, 36 frön à 4 h, boten går tillbaka till sitt djup också under jakt och
+  säger nej till sonar; ± är medelfelet för skillnaden mellan paren):
+
+  | Version och djup | förlorade av 36 | jagad |
+  |---|---|---|
+  | före skiktets dygn, 60 m | 3 | 30,7 % |
+  | dag, 60 m | 3 | 36,7 % |
+  | natt, 60 m | 10 (+0,19 ± 0,08 per båt) | 43,3 % |
+  | natt, djupet som vakthavandes råd nu ger (90 m) | 1 (−0,25 ± 0,08 mot natt på 60) | 41,3 % |
+
+  Råden "djup 60" undan radarn och flyget lade båten ovanför skiktet på natten. Nu går de under det (`Station.hiding_depth`). Tiden som jagad är kvar på samma nivå, 10 ± 3
+  procentenheter över den gamla. Raden på 90 m börjar på det djupet; råden själva kom bara fyra gånger på 36 spel, så mätningen gäller djupet och inte hur ofta rådet hinner komma.
+  Den som själv ligger kvar på 60 meter om natten mot sonars råd förlorar fortfarande oftare än förr.
 - **Rådet när skiktet flyttat sig** (`sonar.suggest.layer_moved`) kom aldrig för ja-boten på 1 600 timmar: han ligger på 120 meter eller på
   periskopdjup. En kapten som ligger på 60 meter i fred får det två gånger om dygnet (två frön vardera i Karibien och Norska havet, 24 h).
 - **Den som ligger på 60 meter om natten** ligger över skiktet från omkring 22 till 10, och sonar föreslog djup 130 vid varje ny kontakt eller

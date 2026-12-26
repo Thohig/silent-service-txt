@@ -44,6 +44,8 @@ class ListenMixin:
 
     def _missed_window(self, w0: int) -> None:
         """Sambandstiden w0 stängde utan att vi hörde staben (`update`)."""
+        if self.theatre is not None:
+            self.theatre.window_missed(self.world, self.own)
         if self.game.knowledge.fleet.phase == CRISIS:
             self._need_to_listen("missed", w0)
 

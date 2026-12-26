@@ -128,6 +128,8 @@ def _closing_why(d: dict) -> str:
         return "Flyget är nära, de ser antennen."
     if why == "depth":
         return f"Vi behöver periskopdjup, {round(PERISCOPE_DEPTH)} meter eller grundare, och sedan sänd rapport."
+    if why == "ice":
+        return "Det är is ovanför och antennen kommer inte upp: vi behöver öppet vatten."
     return "Vi är på periskopdjup: sänd rapport, så går den."
 
 
@@ -148,6 +150,8 @@ def _closing_why_ru(d: dict) -> str:
         return "Самолёт рядом, увидят антенну."
     if why == "depth":
         return "Нужна перископная глубина."
+    if why == "ice":
+        return "Над нами лёд, антенну не поднять: нужна чистая вода."
     return "Мы на перископной глубине, можно передавать."
 
 

@@ -180,7 +180,7 @@ class ReportAscentMixin:
             return
         if self._send_asked_t is None or self.now - self._send_asked_t < UNANSWERED_S or self._captains_depth or self._stays_up():
             return
-        depth = self.dive_depth(int(self._deep_m or DOWN_M))
+        depth = self.dive_depth(int(self._deep_m)) if self._deep_m else self.hiding_depth(DOWN_M)
         if depth is None or depth <= MASTS_M:
             return                              # för grunt här: det finns inget djup att gå ned till
         self._send_asked_t = self._report_ask = None

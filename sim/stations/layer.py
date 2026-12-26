@@ -28,6 +28,11 @@ RU_PHRASES = {
 }
 
 
+def below(layer: float, want: int) -> int:
+    """Djupet för ett råd ned undan något: `want` om det är klart under skiktet, annars `CLEAR_M` under det, i hela tiotal."""
+    return want if want >= layer + SEEN_M else max(want, 10 * math.ceil((layer + CLEAR_M) / 10))
+
+
 def _moved_ru(d: dict) -> str:
     where = ("опустился" if d["above"] else "поднялся") if d.get("bound") else f"теперь на глубине {R.count(d['layer'], R.METER)}"
     return f"{R.CAPTAIN}, акустик. Слой скачка {where}, " + ("мы над ним." if d["above"] else "мы под ним.")
@@ -64,6 +69,11 @@ class LayerMixin:
         """Språngskiktet som sonar mätt det (badytermografen)."""
         true = self.world.env.layer_depth
         return true if true is None or self._layer_m is None else self._layer_m
+
+    def layer_reach(self) -> float | None:
+        """Så djupt kan skiktet ligga: mätningen, eller bortom den när den bara är en gräns."""
+        layer = self.layer_depth()
+        return layer if layer is None or not self._layer_bound else layer + BOUND_M
 
     def _measure_layer(self) -> None:
         """Termografen: skiktet när vi är i det, annars bara vilken sida av det vi är på."""

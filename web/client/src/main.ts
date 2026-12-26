@@ -17,7 +17,7 @@ import { Ljudbord } from "./ljud/ljudbord";
 import type { Pinglage } from "./ljud/pingar";
 import { klippVolym, LJUDGRUPPER, Ljudprov, type Ljudgrupp } from "./ljud/volym";
 import { Menyljud } from "./ljud/menyljud";
-import { type MenyVal, omradesNamn, type Omradena, Startmeny } from "./meny";
+import { type MenyVal, omradesNamn, type Omradena, stabensVal, stangdaHav, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
 import { INGET_MINNE, sidminne, type Sidminne } from "./forvaring";
 import { type Borta, type HarBat, type Hello, nyBatEfterAvbrott, type Omplacerad, type Spel } from "./spel";
@@ -312,7 +312,7 @@ export class Klient {
 
   /** Världen över servern (M5): `area` är havet där spelarens båt är, eller `STABEN` med `fraga` (IN1). Servern avgör (UT9): har han ingen båt i
    * `area` (också `?omrade=karibien`) väljer staben havet, och hälsningens `bytt` säger varför. `lamna`: haven där han lämnar sin båt (H2). */
-  varlden(area: string, lamna: string[] = [], fraga?: Stabensfraga): void {
+  varlden(area: string, lamna: string[] = [], fraga?: Stabensfraga, kort?: Promise<string | null>): void {
     this.valdRad = fraga ? "_ga_in" : `_omrade_${area}`;
     const oppning = iOmradet(this.m.forvaring, this.m.adress, area);
     if (!oppning) {           // utan sparad nyckel skulle båten höra till en nyckel som ingen har
@@ -320,7 +320,18 @@ export class Klient {
       return;
     }
     const erbjud = kvarAttErbjuda(this.m.forvaring, this.m.adress);
-    this.anslut({ oppning: { ...oppning, ...fraga, ...(lamna.length ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning });
+    this.anslut({ oppning: { ...oppning, ...fraga, ...(lamna.length ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning, ...(kort ? { kort } : {}) });
+  }
+
+  /** Staben ger en ny båt utan att menyn föreslagit något hav (slutrapporten, båten som väntar). Servern väljer; klienten hämtar kortet för havet
+   * den lär välja, så att servern slipper skicka det (UT3). Det står inte i `forslag`: spelaren har inte sett något förslag. */
+  private nyFranStaben(senast: string, lamna: string[] = []): void {
+    const { hamta, hamtaKort, adress, forvaring } = this.m;
+    const kort = hamta && hamtaKort && adress ? hamtaLage(hamta, adress).then((lage) => {
+      const v = { omplacerad: () => omplacerad(forvaring, adress), stangt: () => omplacerad(forvaring, adress, undefined, STANGT_NYCKEL) };
+      return stabensVal(lage, false, senast, stangdaHav(v, lage, false))?.hav ?? null;
+    }) : undefined;
+    this.varlden(STABEN, lamna, { ny: false, senast, forslag: null }, kort);
   }
 
   /** En fråga om en inbjudan (BK1) med spelarens nyckel. Den som löser in en kod får en nyckel nu, sparad först som när han går in. */
@@ -348,7 +359,7 @@ export class Klient {
     const bat = senasteBat(this.m.forvaring, this.m.adress), meny = this.menyn;
     if (!bat || !meny) return;
     meny.oppnaSida(new LamnaBaten({ bat: bat.bat, dar: omradesNamn(bat.omrade), hit: null, pavag: true, stanna: () => this.varlden(bat.omrade),
-      lamna: () => this.varlden(STABEN, [bat.omrade], { ny: false, senast: bat.omrade, forslag: null }), tillbaka: () => meny.stangSida() }));
+      lamna: () => this.nyFranStaben(bat.omrade, [bat.omrade]), tillbaka: () => meny.stangSida() }));
   }
 
   /** Spelaren har en båt i ett annat hav (H2): menyn frågar en gång om han lämnar den. `lamnat`: haven han redan svarat om
@@ -425,7 +436,7 @@ export class Klient {
           const hav = spel.hello?.area ?? omrade;
           if (!MENY.passen.some((p) => p.nyckel === hav)) this.skarm.nyBat = () => {     // SF1: en ny båt genast, i havet som staben
             lamna();                                                                    // väljer (UT9); säger servern nej står det i menyn
-            this.varlden(STABEN, [], { ny: false, senast: hav, forslag: null });
+            this.nyFranStaben(hav);
           };
           this.skarm.vidErbjudet = (vad) => harErbjudits(this.m.forvaring, this.m.adress, vad);
         }
@@ -471,7 +482,8 @@ export class Klient {
       a.oppna();
       return;
     }
-    void hamtaKortfil(this.m.hamtaKort, v.oppning.forslag ?? v.oppning.area).then((k) => {
+    const { hamtaKort } = this.m;
+    void (v.kort ? v.kort.then((hav) => hav === null ? null : hamtaKortfil(hamtaKort, hav)) : hamtaKortfil(hamtaKort, v.oppning.forslag ?? v.oppning.area)).then((k) => {
       if (this.anslutning !== a) return;           // tillbaka till menyn medan kortet hämtades
       if (k) a.medKort(k);
       a.oppna();

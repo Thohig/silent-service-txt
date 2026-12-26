@@ -47,6 +47,8 @@ CONTACT_MAX_S = 30 * 60         # inte heller en kontakt vars lösning var äldr
 MEET_MAX_S = 2 * 3600            # den andra båten når målet, eller dess väg, på så lång tid
 SENT_MAX_S = 3 * 3600    # så länge gäller uppgiften …
 SILENT_S = 20 * 60              # … och så länge till väntar staben på ett ord om hur det gick
+SHOT_NM = 2.0                    # ett anfall på målet i båtens egen rapport: så nära ska den komma …
+SHOT_AFTER_S = 10 * 60          # … och inte tidigare än så, för ordern ska höras och målet kan redan gå ifrån den (UT6)
 SAME_NM, SAME_KN = 5.0, 4.0     # så nära det rapporterade, och så mycket till per timme, är det samma mål
 ANSWER_S = 60 * 60              # svaret på följdfrågan, från att den nått båten
 UNHEARD_S = 40 * 60
@@ -288,12 +290,14 @@ class AnswerMixin:
             return None
         return ("anfall" if self.at_war else "spaning") if s.what in BIG else "följ"
 
-    def _meet(self, world: World, s: Sighting, kind: str, x: float, y: float, hear: float | None = None) -> tuple[int, float, float] | None:
-        """Hur snart en båt på (x, y) når målet, eller en plats på dess väg, och var det är då: så nära att hon hör det (`hear`, `HEAR_NM`)."""
+    def _meet(self, world: World, s: Sighting, kind: str, x: float, y: float, hear: float | None = None,
+              after: int = 0) -> tuple[int, float, float] | None:
+        """Hur snart en båt på (x, y) når målet, eller en plats på dess väg, och var det är då: så nära att hon hör det (`hear`, `HEAR_NM`).
+        `after`: tidigast så många sekunder från nu."""
         from .campaign import REACH_KN
         from .uppdrag import POST_DEPTH_M
         hear = HEAR_NM[kind] if hear is None else min(hear, HEAR_NM[kind])
-        for m in range(0, MEET_MAX_S // 60 + 1, 5):
+        for m in range(after // 60, MEET_MAX_S // 60 + 1, 5):
             tx, ty = s.at(world.time + 60 * m)
             if not self._inside(tx, ty, -1.0 if kind == "bevakning" else 0.0):
                 return None
@@ -302,7 +306,7 @@ class AnswerMixin:
         return None
 
     def _free_boat(self, world: World, boat: OwnShip, s: Sighting, kind: str) -> tuple[OwnShip, tuple[int, float, float]] | None:
-        """En spelares båt före en medbåt, sedan den som är framme först."""
+        """En spelares båt före en medbåt, sedan den som är framme först. Aldrig ett anfall åt den som staben inte vet var den är (UT6)."""
         found = []
         for o in world.boats:
             if o is boat or (oa := self.assignments.get(o.id)) is None:
@@ -311,7 +315,7 @@ class AnswerMixin:
             if not self._may_coop(world, o, oa, staff) or oa.task is not None and oa.task.origin is not None \
                     or not staff and (oa.n == 0 or oa.first or oa.asked_task is not None):
                 continue
-            if kind == "anfall" and self._spent(o) or (not self._staff_can(s) if staff else self._own_find(world, o, s)):
+            if kind == "anfall" and (self._spent(o) or self._astray(world, o, oa)) or (not self._staff_can(s) if staff else self._own_find(world, o, s)):
                 continue
             x, y, _ = self._staff_picture(world, o, oa)
             if (at := self._meet(world, s, kind, x, y, STAFF_NEAR_NM if staff else None)) is not None:
@@ -328,7 +332,7 @@ class AnswerMixin:
         """Har båten själv nyss rapporterat ett annat mål som staben kan ge den? Då skickas den inte till någon annans."""
         x, y, _ = self._staff_picture(world, o, self.assignment(o))
         return any((kind := self._sent_kind(f)) is not None and f.what != SUB and f.quality >= Quality.GOD and not same(s, f)
-                   and self._meet(world, f, kind, x, y) is not None and not self._known(world, f)
+                   and self._meet_own(world, f, kind, x, y) is not None and not self._known(world, f)
                    for r, truth in zip(world.mission.get("reports", []), world.mission.get("report_truth", []))
                    if truth.get("boat") == o.id and world.time - truth["t"] <= READ_MAX_S for f in self._sightings(world, o.id, r))
 
@@ -388,6 +392,16 @@ class AnswerMixin:
     def _origin_seen(t: Task) -> Sighting:
         _, _, what, x, y, course, speed, sigma, seen_t = t.origin
         return Sighting(what, x, y, course, speed, Quality.GOD if sigma < 2.0 else Quality.OSAKER, seen_t)
+
+    def _meet_own(self, world: World, s: Sighting, kind: str, x: float, y: float) -> tuple[int, float, float] | None:
+        """`_meet` för båten som själv rapporterade: ett anfall bara om den kommer på skotthåll. Ett mål som redan gått ifrån den räckte
+        förut, om det ännu hördes (UT6)."""
+        return self._meet(world, s, kind, x, y, SHOT_NM, SHOT_AFTER_S) if kind == "anfall" else self._meet(world, s, kind, x, y)
+
+    def _sent_reach(self, world: World, t: Task, x: float, y: float) -> bool:
+        """Når båten på (x, y) ännu målet i sin order ur en rapport?"""
+        meet = self._meet_own if t.origin[0] == t.boat else self._meet
+        return meet(world, self._origin_seen(t), t.kind, x, y) is not None
 
     def _sent_moves(self, world: World) -> None:
         """Var 10:e s: målet flyttas med den kurs och fart som rapporten sade, och sänkningarna räknas till det eller inte."""
@@ -621,7 +635,7 @@ class AnswerMixin:
         if kind is None or kind == "anfall" and self._spent(boat):
             return None
         x, y, _ = self._staff_picture(world, boat, a)
-        if (at := self._meet(world, f.seen, kind, x, y)) is None:
+        if (at := self._meet_own(world, f.seen, kind, x, y)) is None:
             return None
         t = self._own(world, boat, kind, [], world.time + SENT_MAX_S, at[1:] if kind == "bevakning" else f.seen.at(world.time))
         s = f.seen
