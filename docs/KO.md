@@ -1,22 +1,20 @@
 # Kön: det som återstår
 
-Läget 2026-12-25: utläggning 1–9 är gjorda (den senaste `16febe43`), och utläggning 10 är hopslagen: den tydligare översikten (GR1), det första
-uppdraget (FU1–FU2), rapporternas följder (RA1–RA5), Kennedys tal (KT1), starpom som håller fast vid uppdraget och fotograferar när ordern kräver det,
-navigatörens möteskurs, tidsgränsen som står still under vilan och de kortade arbetsreglerna. Uppdragen till den som bygger står i `docs/uppdrag/`. Varje steg byggs, granskas på
+Läget 2026-12-26: utläggning 1–12 är gjorda (den senaste `f03f9bb6`), och utläggning 13 är hopslagen och slutprovas.
+Uppdragen till den som bygger står i `docs/uppdrag/`. Varje steg byggs, granskas på
 nya frön, rättas och provas med hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. Tiderna är
 uppskattningar.
 
 Main pushas bara på kaptenens ord, ett ja per utläggning. Villkor: hela sviten med bilderna grön på exakt den commit som ska ut,
 `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, säkerhetskopia av sparfilerna, och ingen sparad värld börjar om (annars
-frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 % och ändras inte.
+frågas kaptenen först). **Provköraren mot den utlagda versionen** (`skytt.py haven frön=1-4` på kandidaten och på `origin/main`, sedan jämförelsen)
+ska ge felkod 0: vid 1 rättas det, eller kaptenen frågas. `BOATS` förblir 8 per hav. Processorgränsen är 150 % och ändras inte.
 
-## Efter utläggning 10
+## Efter utläggning 12
 
 | Utläggning | Innehåll | Läge |
 |---|---|---|
-| 11 | starpom ringer före rapporten, går ned efter tio minuter och håller avstånd till eskorten; kalibreringen på sex jobb | godkänd |
-| 12 | de kända felen, alla kontrolleras och de bekräftade rättas, SM1–SM5 (`docs/uppdrag/utl12-smafelen.md`); de färdiga delarna av 13: äldre båtars prenumerationer (ST1), snabbkontrollerna (ST3), lokal tid, takten och kaptenen i hytten (UT1, UT2), dokumentationen | godkänd 2026-12-25; felen byggs i tre molnsessioner (`docs/uppdrag/utl12-moln-*.md`) |
-| 13 | mindre minne på servern, djurljuden och skiktet över dygnet, arbetslistan, fler anfallsuppdrag i krig, krig av händelser utanför spelarna, radion i råken, inträdet i Clyde, sambandet i duellen, staben väljer havet, musiken (Suliko på Radio Moskva), menyn och kriget, lyssna efter kriget, rapporten efter jakten, UT3–UT10 (`docs/uppdrag/utl13.md`); serverns fel med plats i koden, kopian före bytet, siffror per hav, provköraren mot det utlagda, övergångar mitt i uppdrag, ST2 och ST4–ST7 (`docs/uppdrag/utl13-strukturen.md`) | beställd 2026-12-25; ST4, UT3 och UT4 byggs nu, resten efter 12; utläggningen godkänd av kaptenen när den är klar, installationen av ST4 på servern kräver eget ja |
+| 13 | mindre minne på servern, djurljuden och skiktet över dygnet, arbetslistan, fler anfallsuppdrag i krig, krig av händelser utanför spelarna, radion i råken, inträdet i Clyde, sambandet i duellen, staben väljer havet, musiken (Suliko på Radio Moskva), menyn och kriget, lyssna efter kriget, anfall som går att nå, UT3–UT11 (`docs/uppdrag/utl13.md`); serverns fel med plats i koden, kopian före bytet, siffror per hav, provköraren mot det utlagda, övergångar mitt i uppdrag, ST2 och ST4–ST7 (`docs/uppdrag/utl13-strukturen.md`) | hopslagen 2026-12-26, slutprovas; utläggningen godkänd av kaptenen när den är klar, installationen av ST4 på servern kräver eget ja |
 | 14 | bjud in en kamrat med en kod och segla ett gemensamt uppdrag tillsammans, BK1–BK3 (`docs/uppdrag/utl14.md`) | beställd 2026-12-25; byggs när staben väljer havet (UT9) är inne; utläggningen godkänd av kaptenen när den är klar |
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
