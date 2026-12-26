@@ -674,7 +674,7 @@ class FirstMissionOfficer(Station):
                 return
             self.say("first.step", {**d, "told": True})
         elif not self.suggest(f"first{self.begun_t}:{self.step}:{part}:{self.now}", "first.step", d, order=order, cooldown=0,
-                              level=Level.LEARN, follows=ANY):
+                              level=Level.LEARN, follows=("first.",) if same else ANY):     # en påminnelse vänder inte ett nyss följt råd
             return
         self.part, self.order, self.asked_t, self.asked_n = part, order, self.now, self.asked_n + 1 if same else 1
         self.looks += part == "titt"

@@ -5,6 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 
+import pytest  # noqa: E402
+
 from orakel import SLOW_S, HavsOrakel, Orakel, truth_ids  # noqa: E402
 from sim.events import ReportDelivered
 from sim.game import Game  # noqa: E402
@@ -551,3 +553,111 @@ def test_looks_that_show_nothing_are_nagging_and_the_others_not():
                 tr.observations.append(BearingObs(g.now, 30.0, 1.0, 0.0, 0.0, 0.0, designation="S-1", source="periskop"))
             _deliver(g, "off.suggest.convoy_look", {"order": "periskop S-1", "designation": "S-1"}, kind="suggest", role="officer")
         assert ("tjatar" in _kinds(o)) is not seen
+
+
+# ---------------------------------------------------------------------- nattens falsklarm 2026-12-26 (LA1): varje rättning åt båda hållen
+def test_the_same_order_from_two_stations_is_not_nagging_but_from_one_it_is():
+    """Undan jagaren till 110 meter två gånger, och ti minuter senare grundet två gånger (clyde krig borta 1)."""
+    for types, flagged in ((("off.suggest.shake", "off.suggest.shake", "nav.suggest.shoal", "nav.suggest.shoal"), False),
+                           (("nav.suggest.shoal",) * 4, True)):
+        g, o = _game()
+        for t in types:
+            g.world.time += 120
+            _deliver(g, t, {"order": "djup 110", "depth": 110, "reason": "", "designation": "S-1", "shoal": 90, "dist": 0.4, "course": 90}, kind="suggest")
+        assert ("tjatar" in [a[0] for a in o.larm]) is flagged, types
+
+
+def test_starpom_carrying_out_four_orders_repeats_nothing_but_the_same_one_does():
+    for orders, flagged in ((("ladda tub 8", "kurs mot posten 1", "kurs 166", "djup 40"), False), (("djup 40",) * 4, True)):
+        g, o = _game()
+        for proposed in orders:
+            g.world.time += 10
+            _deliver(g, "xo.accept", {"who": "Navigatör", "proposed": proposed}, role="xo", kind="ack")
+        assert ("upprepar" in [a[0] for a in o.larm]) is flagged, orders
+
+
+def _slow_advice(g, type_, order="fart 4"):
+    _deliver(g, type_, {"minutes": 11, "course": 65, "speed": 4, "order": order}, kind="suggest", role="sonar")
+
+
+def test_the_low_speed_belongs_to_the_advice_the_captain_followed():
+    """Lyssningsgiren i fart 4, och sex sekunder senare "vi hör dåligt, fart 4": hans ja gäller det senare, och den farten ska stå kvar
+    (norska krig stavfel 2). Följde han giren först är den låga farten kvar av den, vad sonar än säger sedan."""
+    for followed_first, flagged in ((False, False), (True, True)):
+        g, o = _game()
+        st = g.boat.state
+        st.depth = st.ordered_depth = 60.0
+        st.order_speed(8)
+        _slow_advice(g, "sonar.suggest.clear_baffles", "kurs 065, fart 4")
+        g.world.time += 6
+        if followed_first:
+            st.order_speed(4)
+        _slow_advice(g, "sonar.suggest.slow")
+        st.order_speed(4)
+        for _ in range(SLOW_S // 60 + 3):
+            g.world.time += 60 - g.now % 60
+            o.tick()
+        assert ("låg_fart_kvar" in [a[0] for a in o.larm]) is flagged
+
+
+@pytest.mark.parametrize("moved_nm, flagged", [(0.16, False), (0.02, True)])
+def test_the_next_lead_may_do_but_not_the_one_just_judged_too_narrow(moved_nm, flagged):
+    """En råk på 130 meter var för trång, och nästa låg 290 meter bort (nord3 krig sänder 1). Samma råk som först döms ut och sedan duger larmar."""
+    g, o = _sea()
+    g.command("periskopdjup")
+    g.world.time += 700
+    o.tick()
+    _deliver(g, "nav.vak.too_narrow", {"order": "fart 5, djup 60", "made_t": g.now, "length": 130, "depth": 60, "cramped": True}, kind="suggest")
+    g.world.time += 20
+    o.tick()
+    g.suggestion = ("djup 60", "", g.now)
+    g.command("ja")
+    o.tick()
+    g.world.time += 200
+    g.boat.state.x += moved_nm
+    o.tick()
+    _deliver(g, "nav.suggest.up", {"order": "ytläge", "made_t": g.now, "kind": "nyis", "open": False}, kind="suggest")
+    assert ("råd_vänds" in _kinds(o)) is flagged
+
+
+@pytest.mark.parametrize("bottom, flagged", [(200.0, False), (30.0, True)])
+def test_back_towards_the_contact_after_the_shoal_only_where_the_bottom_allows(bottom, flagged):
+    """Grundet är rundat, och sonar vill mot S-4 för bandet (clyde fred borta 1). Bär bottnen inte på den kursen är det ett fel."""
+    g, o = _sea()
+    g.command("djup 60")
+    g.boat.state.ordered_course = 130.0
+    g.world.time += 700
+    o.tick()
+    _deliver(g, "nav.suggest.shoal_turn", {"order": "kurs 063", "made_t": g.now, "shoal": 30.0, "dist": 0.4, "depth": 20, "course": 63}, kind="suggest")
+    g.world.time += 20
+    o.tick()
+    g.suggestion = ("kurs 063", "", g.now)
+    g.command("ja")
+    o.tick()
+    g.world.time += 270
+    o.tick()
+
+    class Seabed:
+        def depth_at(self, x, y):
+            return bottom
+    g.world.env.seabed = Seabed()
+    _deliver(g, "sonar.suggest.record_close", {"order": "kurs 231, fart 5", "made_t": g.now, "designation": "S-4", "bearing": 231, "course": 231, "speed": 5},
+             kind="suggest", role="sonar")
+    assert ("råd_vänds" in _kinds(o)) is flagged
+
+
+def test_only_advice_the_mate_may_not_answer_makes_the_boat_wait_for_the_captain():
+    """Starpom säger aldrig ja till ytläge: båten under råken väntade på kaptenen, och låg inte fast (råken nord3 krig 360). Ett råd han får följa,
+    ett som kaptenen svarat på och ett som ingen sagt igen på tjugo minuter är inget skäl att ligga still."""
+    from orakel import CAPTAINS_S
+    for order, answered, later, waits in (("ytläge", False, 600, True), ("djup 60", False, 600, False), ("ytläge", True, 600, False),
+                                          ("ytläge", False, CAPTAINS_S + 1, False), ("sänd rapport", False, 600, False)):
+        g, o = _sea()
+        g.command("djup 100")
+        g.world.time += 700
+        o.tick()
+        _deliver(g, "nav.suggest.up", {"order": order, "made_t": g.now, "kind": "öppet vatten", "open": True}, kind="suggest")
+        if answered:
+            _deliver(g, "order.declined", kind="ack")
+        g.world.time += later
+        assert o.waits_for_captain() is waits, (order, answered, later)

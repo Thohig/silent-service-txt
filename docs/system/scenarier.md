@@ -840,6 +840,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   fartyget (`rapporterad`, ett annat handelsfartyg inom 3 nm duger: ombord går de inte att skilja åt); fel fartyg ⇒ staben säger det och
   uppgiften gäller; missat efter 2,5 h. Staben svarar på samma frekvens. Medbåtarna får det aldrig. Mät med
   `kalibrering/forsta_uppdraget.py`.
+- **Fristen från telegrammet** (LA1, 2026-12-26): duellen och avledningen lovar tre timmar från telegrammet, men fristen räknades från när staben skrev ordern, och hördes den ett par
+  timmar senare var den nästan slut (norska fred: 39 min kvar till en post 57 min bort). `WorldTheatre.deliver` förnyar dem nu när telegrammet hörs, som för jagarna.
 - **Uppdraget och vilan** (L8, 2026-12-24; `sim/vilan.py`, `RestTaskMixin` i `TaskingMixin`; bara med `World.epoch`): förut löpte fristen medan båten
   vilade (`Sea.rest`), och ett foto kunde bli "missad" 30 s efter väckningen.
   - *Bara den egna båten* (`foto`, `spaning`, `råken`, `bevakning`, `fyrar`): fristen flyttas lika långt som båten vilar, högst till havets slut

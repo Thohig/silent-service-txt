@@ -498,7 +498,7 @@ class OwnShip(Vessel):
             return
         st.depth_rate = 0.0
         st.depth = max(0.0, st.depth + (drift - math.copysign(hold, drift)) * dt)
-        if control == 0.0 and drift > 0:
+        if control == 0.0 and drift > 0 and not s.dmg.planes_jam:       # fastnat roder: `damage.jam_step` minns kaptenens order
             st.ordered_depth = max(st.ordered_depth, st.depth)
 
     # ------------------------------------------------------------------ fysik
