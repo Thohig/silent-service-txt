@@ -1637,9 +1637,14 @@ tillbaka till djupet han senast fick. ± är medelfelet för skillnaden mellan p
 | Krig, Norska havet och Karibien, start kl 13, 16 och 19, frön 4001–4064, 384 par | nu | 2 | 29,0 % | 22,7 % |
 | | 15 m | 1 | −0,8 ± 0,9 | +0,8 ± 0,7 |
 | | 20 m | 4 | −0,4 ± 0,9 | +1,3 ± 0,7 |
-| Clyde, krig och fred, frön 4201–4248 | | mäts | | |
+| Clyde, krig, start kl 13, 16 och 19, frön 4201–4248, 144 par | nu | 44 | 14,1 % | 17,6 % |
+| | 15 och 20 m (samma utfall) | 25 | −0,9 ± 0,9 | −3,1 ± 1,2 |
+| Clyde, fred, samma frön, 144 par | nu | 0 | 28,9 % | 29,8 % |
+| | 15 och 20 m (samma spel) | 0 | −1,9 ± 1,5 | −3,0 ± 1,4 |
 
-- **Ingen vinst, så värdet står kvar.** Med dagens marginal hinner skiktet ibland förbi på kvällen (3,1 % av tiden på rådets djup i spelen från kl 19, 0 med större marginal). Då säger
+- **Inte avgjort i Clyde.** I krig förlorades färre båtar med större marginal, 44 ⇒ 25. Teckenprovet per par ger p 0,01, men kl 13 och kl 16 är ofta samma spel, så paren är färre än de
+  ser ut, och i flera spårade spel tvingade bottnen upp båten till 40–60 meter i båda armarna. Mäts om på nya frön; till dess står värdet kvar.
+- **Ingen vinst i Norska havet och Karibien.** Med dagens marginal hinner skiktet ibland förbi på kvällen (3,1 % av tiden på rådets djup i spelen från kl 19, 0 med större marginal). Då säger
   sonar till, 107 gånger på 384 spel, och båten går under det igen. Det räcker.
 - 10 meter prövades bara i första omgången (frön 3001–3048): i Norska havet jagad +2,7 ± 1,4, och rådet blir grundare på natten.
 - **Fred och kris** (Norska havet, Karibien och passagen mellan Färöarna och Island, frön 4101–4116, kaptenerna `håller` och `ja`): ingen förlorad i någon arm. Ja-boten ligger sällan på
