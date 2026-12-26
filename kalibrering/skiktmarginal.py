@@ -58,12 +58,14 @@ def play(area: str, phase: str, who: str, clock: float, hours: float, seed: int,
     sonar._layer_m, sonar._layer_bound, sonar._layer_side = env.layer_depth, False, None
     asked.clear()
     cap.begin(g)
-    advised = Counter()
+    advised, officer, touched, stots = Counter(), g.station(OfficerStation), -10**9, 0
 
     def on_report(e):
-        nonlocal hold
+        nonlocal hold, touched, stots
         cap.feed(g, e)
         r = e.report
+        if r.type.startswith("bottom.") or r.type.startswith("nav.") and "shoal" in r.type:
+            touched, stots = g.now, stots + (r.type == "bottom.collision")
         order = str(r.data.get("order") or "")
         if r.kind == "suggest" and order.startswith("djup ") and r.type in DOWN:
             advised[r.type] += 1
@@ -71,7 +73,7 @@ def play(area: str, phase: str, who: str, clock: float, hours: float, seed: int,
 
     g.bus.subscribe(ReportDelivered, on_report)
     if who == "håller":
-        hold = g.station(OfficerStation).hiding_depth(60) or 60
+        hold = officer.hiding_depth(60) or 60
         g.command(f"djup {hold}")
     first, start = hold, g.now
     hunted = truly = lying = over = charges = 0
@@ -81,8 +83,11 @@ def play(area: str, phase: str, who: str, clock: float, hours: float, seed: int,
         g.tick()
         cap.step(g)
         s = g.boat.state
-        if who == "håller" and n % 60 == 0 and s.ordered_depth > 19.5 and abs(s.ordered_depth - hold) > .5 and not g.knowledge.hunted(g.now):
-            g.command(f"djup {hold}")
+        if who == "håller" and n % 60 == 0 and s.ordered_depth > 19.5 and not g.knowledge.hunted(g.now):
+            # aldrig djupare än navigatören går med på: annars körde boten "djup 80" i botten varje minut i Clyde
+            goal = officer.dive_depth(hold)
+            if goal is not None and abs(s.ordered_depth - goal) > .5 and g.now - touched > 900:
+                g.command(f"djup {goal}")
         if n % HUNT_SAMPLE_S == 0:
             hunted += bool(g.knowledge.hunted(g.now))
             has, attack = hunt_sample(g)
@@ -93,7 +98,7 @@ def play(area: str, phase: str, who: str, clock: float, hours: float, seed: int,
                 over += env.layer_depth is not None and s.depth < env.layer_depth
     h, per = (g.now - start) / 3600, HUNT_SAMPLE_S / 3600
     return {"hav": area, "skede": phase, "kapten": who, "klocka": clock, "seed": seed, "arm": arm, "h": h, "lost": bool(g.boat.sunk), "jagad": hunted * per,
-            "sann": truly * per, "anfall": charges * per, "ligger": lying * per, "ovan": over * per, "djup": first, "sist": hold, "råd": dict(advised), "slut": [round(g.boat.state.depth), (g.world.boat_outcome(g.boat.id) or {}).get("outcome"), str((g.world.boat_outcome(g.boat.id) or {}).get("text", ""))[:80]],
+            "sann": truly * per, "anfall": charges * per, "ligger": lying * per, "ovan": over * per, "djup": first, "sist": hold, "råd": dict(advised), "stötar": stots, "slut": [round(g.boat.state.depth), (g.world.boat_outcome(g.boat.id) or {}).get("outcome"), str((g.world.boat_outcome(g.boat.id) or {}).get("text", ""))[:80]],
             "asked": sorted(asked)}
 
 
@@ -139,7 +144,7 @@ def show(rows: list[dict]) -> None:
             print(f"  {arm:3} förlorade {sum(r['lost'] for r in R):3}" + (f" (+{worse} −{better}, p {p:.2f})" if arm != "nu" else "") +
                   f"  jagad {st.mean(map(hunted, R)):4.1f} % {diff(hunted)}  de har oss {st.mean(map(truly, R)):4.1f} % {diff(truly)}"
                   f"  ovan {100 * sum(r['ovan'] for r in R) / max(lying, .01):4.1f} % av {lying:.0f} h  flyttat-råd {sum(r['råd'].get('sonar.suggest.layer_moved', 0) for r in R)}"
-                  f"  andra spel {sum(r is not b and 'samma' not in r for r, b in zip(R, B))}")
+                  f"  stötar mot botten {sum(r.get('stötar', 0) for r in R)}  andra spel {sum(r is not b and 'samma' not in r for r, b in zip(R, B))}")
 
 
 def main(argv: list[str]) -> None:
