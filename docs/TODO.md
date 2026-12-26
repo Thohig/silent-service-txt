@@ -101,16 +101,14 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   - Lyssningen akterut är klar och sonar vill ha farten tillbaka, en minut senare ger vakthavande kursen till fraktfartyget med fart 5 (`sonar.baffles.clear` >
     `off.suggest.freight_course`): foto order hytten 2 kl. 15.33.02 och foto råd vila 3 kl. 15.39.04 (karibien fred), frakt råd hytten 2 kl. 07.33.02 (kris). Tio fall.
     Med plottets ben i stället för sonars fart: frakt order vila 1 kl. 07.36.03. Båda paren står i `skytt.KNOWN`: stryk raden när de är rättade.
-  - Faror utan råd i en minut: jagad råd vila 2 kl. 14.54.01, framme ut 4 kl. 15.16.31 och framme vila 5 kl. 14.12.51 (karibien krig, 220 m); inspelning svar hytten 1
-    kl. 21.31.09 (sjunkbomb) och 21.34.41, order vila 6 kl. 20.55.11 (clyde krig); bevakning råd vila 5 kl. 21.40.11 och fyrar order vila 5 kl. 21.41.21 (clyde fred);
-    anfall framme vila 4 kl. 19.53.31 och duell råd hytten 1 kl. 20.18.41 (norska krig).
+  - Fara utan råd i en minut, ett kvar av nio (2026-12-26, `kalibrering/README.md`, Fara utan råd): inspelning order vila 6 kl. 20.55.11 (clyde krig). En jagare kommer
+    inom tre sjömil utan att jaga oss, plottets lösning på den är dålig, och första rådet är plottets kursändring en och en halv minut efter larmet.
   - Upp mot ned: spaning svar vila 6 kl. 21.28.04 (skiktet > `photo_up`), råken order vila 4 kl. 21.59.02 och råd hytten 5 kl. 21.45.23 (`up` och `lead`); svansen råd ut 4 kl. 19.20.32
     (`tail_away` > `tail_turn`); linjen svar vila 5 kl. 15.08.53 (`suggest.slow` > `baffles.clear`); bevakning råd hytten 3 kl. 21.59.24 (`shoal_turn` > `land`);
     fyrar framme vila 3 kl. 21.06.02 (`radio.suggest.leave` > `record_wait`).
   - Samma råd: fyrar framme vila 1 kl. 20.58.03 (`radio.suggest.lights` fyra gånger på tio minuter); bevakning råd vila 5 kl. 22.30.23 (vrak 2 fyra gånger på en timme).
   - Ur provet på det hopslagna trädet (granskningen av PR 43, frö 1, `läge=snabbt`): låg fart kvar i 30 min, anfall svar hytten 1 kl. 21.39.00 (norska krig, fart 4);
-    det första uppdragets råd mot sig självt, `first.step` djup 60 och åtta minuter senare periskopdjup, första råd ut 1 kl. 14.42.39 (karibien fred);
-    och sjunkbomben utan råd i inspelning svar hytten 1, där kl. 21.26.21.
+    det första uppdragets råd mot sig självt, `first.step` djup 60 och åtta minuter senare periskopdjup, första råd ut 1 kl. 14.42.39 (karibien fred).
   - Bevakningens post klar och navigatören föreslår kurs dit i samma sekund (framme vila 1 kl. 23.38.05, bara i `läge=fullt`; `skytt.KNOWN`).
 - **Linjeuppdraget löst ombord men inte hos staben** (karibien krig ja frö 102, 1 av 6 spel, 2026-12-25): rapporten räknas av staben inom 15 sjömil från platsen
   (`LINE_NEAR_NM` i `sim/uppdrag.py`) i det sanna läget, 18,4, medan plottets lösning låg 10,6 fel och radion sade "Uppgiften är löst". Uppdraget kan då stå kvar i fyra timmar
