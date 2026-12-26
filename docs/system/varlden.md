@@ -65,7 +65,8 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   (ändra dem inte utan fingeravtrycket): `possible`, `refusal`, `lay_out`. En rörelse med `Task.setup` och `Task.boat`, som staben
   bara ger den båten. Nytt upplägg = ny `Setup` i `SETUPS`.
 - **Stabens uppdrag** (9.2, `sim/uppdrag.py`, `TaskingMixin` i `WorldTheatre`, bara med `World.epoch`): `_pick` väljer (kalendern,
-  ett upplägg, "följ", "bevakning"), aldrig samma mål åt två; ordern vid inträdet, `begär uppdrag` och takten (`_pace`: trafik mot
+  ett upplägg, "följ", "bevakning"), aldrig samma mål åt två; inget anfall ur kalendern när staben inte vet var båten är (`OWN_KNOWN_NM`), och en gammal order i kön
+  byts när den hörs (`WorldTheatre._stale`, `_order_due`); ordern vid inträdet, `begär uppdrag` och takten (`_pace`: trafik mot
   den som inget hör). Mät med `varld.py takt`. Vilar båten står fristen still för uppdrag som bara gäller henne, annars är målet borta när
   hon väcks (`sim/vilan.py`, `PAUSED`): ett nytt slag av uppdrag väljer sida där.
   Posten (`bevakning`) och avledningen är klara när besättningen säger det (radions `_note_post`, `mission["posts_done"]`, `uppdrag.post_done`): staben räknar

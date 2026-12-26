@@ -99,6 +99,11 @@ class CoopMixin:
         p = self._pair_of(one)
         return p is not None and p.state == "pågår" and other in p.boats
 
+    def mates_task(self, boat_id: str) -> bool:
+        """Är båtens uppgift en del av ett pågående gemensamt uppdrag? Den byts inte ut för den ena."""
+        p = self._pair_of(boat_id)
+        return p is not None and p.state == "pågår"
+
     def _pair_ids(self, boat_id: str) -> tuple[str, ...]:
         """Båten, och den den har ett pågående gemensamt uppdrag med: deras torpeder räknas som ens."""
         p = self._pair_of(boat_id)

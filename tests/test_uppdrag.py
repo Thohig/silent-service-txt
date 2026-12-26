@@ -1,11 +1,14 @@
 """Stabens uppdrag i världen (9.2, `sim/uppdrag.py`): fördelningen, den som kommer in, begäran och takten."""
 import dataclasses
+import math
 import random
 from types import SimpleNamespace
 
 import pytest
 
+from sim import en
 from sim.area import AREAS
+from sim.campaign import OWN_KNOWN_NM
 from sim.epok import CRISIS, CRISIS_W, END_W, PEACE, WAR, WAR_W
 from sim.events import ReportDelivered, TelegramReceived
 from sim.game import Game
@@ -674,6 +677,86 @@ def test_an_unheard_attack_stands_while_the_staff_knows_where_the_boat_is(monkey
     a.known = (b.state.x, b.state.y, 0.0, a.slot)
     _next_choice(w, th, a)
     assert a.task is t and t in a.queue
+
+
+def _calendar_convoy(seed=1):
+    """En konvoj inom räckhåll som inte är utlagd åt någon: som en av kalenderns."""
+    sea, games, th = _sea(seed=seed, phase=WAR)
+    w, b = sea.world, games[0].boat
+    a = th.assignment(b)
+    _judged(th, a)
+    t = vu.lay_out(th, w, b, "konvoj")
+    t.setup, t.boat = "", None
+    a.known = (b.state.x, b.state.y, 0.0, w.time)
+    return w, b, th, a, t
+
+
+def test_no_convoy_out_of_the_calendar_when_the_staff_does_not_know_where_the_boat_is():
+    """Den var ofta redan förbi: då läggs en ut runt båten, som när kalendern är tom."""
+    w, b, th, a, t = _calendar_convoy()
+    assert th._attack_task(w, b, a) is t
+    a.known = (b.state.x, b.state.y, OWN_KNOWN_NM + 0.5, w.time)
+    assert th._choose(w, b, a, ("anfall",)) is None
+    n = th._attack_task(w, b, a)
+    assert n is not t and n.setup == "konvoj" and n.boat == b.id
+
+
+def test_the_other_missions_are_chosen_as_before_when_the_boat_is_lost():
+    w, b, th, a, t = _calendar_convoy()
+    t.kind = "spaning"
+    a.known = (b.state.x, b.state.y, OWN_KNOWN_NM + 0.5, w.time)
+    assert th._choose(w, b, a) is t
+
+
+def test_an_attack_heard_hours_late_is_tried_again():
+    """Ordern låg i kön medan konvojen gick förbi: båten får en annan, inte en som stryks genast."""
+    w, b, th, a, t = _attack_in_queue()
+    w.time += 2 * 3600
+    a.known = (b.state.x, b.state.y, 0.0, w.time - 2 * 3600)
+    n, queue = a.n, list(a.queue)
+    assert not any("KONVOJ" in m.text for m in th.pending(w, b))
+    assert a.task is t and a.queue == queue                  # det stympade och det missade ändrar inget
+    assert (out := th.deliver(w, b))
+    assert a.task is not t and t.n not in a.given and a.n in (n - 1, n)
+    assert a.task is None or a.told_t == w.time
+    assert all(not en.saknas(m.text) for m in out)
+
+
+def test_an_attack_the_boat_has_drawn_away_from_is_tried_again():
+    """Staben vet var båten är (den har rapporterat), och når den inte längre konvojen."""
+    w, b, th, a, t = _calendar_convoy()
+    th._give(a, t)
+    x, y, course, _ = th._plan(t)
+    c = math.radians(course)
+    for v in t.vessels:                                     # 15 nm förbi båten, på väg bort
+        v.state.x += b.state.x - x + 15 * math.sin(c)
+        v.state.y += b.state.y - y + 15 * math.cos(c)
+    th.deliver(w, b)
+    assert a.task is not t and t.n not in a.given
+
+
+def test_an_attack_heard_in_time_stands():
+    """Konvojen är just utlagd runt båten: den gäller också när staben inte vet var båten är."""
+    w, b, th, a, t = _attack_in_queue()
+    a.known = (b.state.x + 12.0, b.state.y, 20.0, w.time)
+    w.time += 20 * 60
+    th.deliver(w, b)
+    assert a.task is t and a.told_t == w.time
+
+
+def test_a_convoy_chosen_just_before_the_window_stands_through_it():
+    """Osäkerheten växer medan båten går upp till antennen: den ordern är inte gammal."""
+    w, b, th, a, t = _calendar_convoy()
+    x, y, course, _ = th._plan(t)
+    for v in t.vessels:                                     # den kommer emot båten på 10 nm
+        v.state.x += b.state.x - 10 * math.sin(math.radians(course)) - x
+        v.state.y += b.state.y - 10 * math.cos(math.radians(course)) - y
+    a.known = (b.state.x, b.state.y, OWN_KNOWN_NM - 0.1, w.time)
+    assert th._choose(w, b, a, ("anfall",)) is t
+    th._give(a, t)
+    w.time += 20 * 60
+    th.deliver(w, b)
+    assert a.task is t and a.told_t == w.time
 
 
 @pytest.mark.parametrize("left_h, attack", [(0.5, False), (1.9, False), (3.0, True)])

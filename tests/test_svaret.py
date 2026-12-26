@@ -206,6 +206,21 @@ def test_alone_the_free_captain_gets_it_himself():
     _english([m])
 
 
+@pytest.mark.parametrize("ahead, speed, attack", [(8.0, 12.0, True), (-3.5, 17.0, False), (-1.0, 0.0, True)])
+def test_no_attack_on_what_has_already_gone_away_from_us(ahead, speed, attack):
+    """I krig: vi hörde målet på 3,5 sjömil, men det gick ifrån oss i 17 knop, och ordern att anfalla det gick inte att utföra (UT6)."""
+    sea, games, th = _pair_sea(phase=WAR)
+    w, g = sea.world, games[0]
+    sea.rest(1)
+    s, size = g.boat.state, w.size_nm
+    s.x, s.y = size / 2, size / 2
+    w.time += STEP_S                        # rapportens läge är nyare än det staben hade
+    r = _report(th, w, g, [_contact(w, (s.x - ahead, s.y), speed=speed)])
+    a = th.assignment(g.boat)
+    assert (a.task is not None and a.task.kind == "anfall") == attack
+    assert (foljder.taken(w, g.boat.id, r.number) == "egen") == attack
+
+
 def test_alone_and_busy_nothing_is_promised():
     sea, games, th = _pair_sea()
     w, (g, o) = sea.world, games[:2]

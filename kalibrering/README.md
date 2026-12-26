@@ -248,7 +248,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `barents_uppdrag.py` | världens Barents (9.5) | ja (`bot=botkapten`: medbåtarnas kapten); upp genom isen vid platsen i ordern och rapporten därifrån |
 | `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst, nej; det första uppdraget: hur ofta det ges, klaras, och tiden |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
-| `anfall_i_krig.py` | Karibien och Norska havet i krig, hela pass (UT6) | ja, verktyg och starpom i befälet: hur stor del av stabens uppdrag som är anfall, förluster, jakt och luckor |
+| `anfall_i_krig.py` | Karibien och Norska havet i krig, hela pass (UT6) | ja, verktyg och starpom i befälet: hur stor del av stabens uppdrag som är anfall, varje anfall för sig (varifrån, avståndet, strukna inom 10 min), förluster, jakt och luckor |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
 | `kuba_jakt.py` | kuba | ja över 12 frön: upptäckt, sjunkbomber |
 | `sundet.py` | sundet | besättningens verktyg, `--ja`, `--orakel` |
@@ -621,6 +621,22 @@ hördes. Innan ohörda anfall drogs tillbaka (`Assignment.unheard`) var det 24 a
 eskortens styrka. Granskningens skjutande bot, grov (styr mot konvojens väg med sanningen, viker inte för eskorten; frön 1–12 per hav, före rättningen):
 Karibien 12 av 12 sköt, 5 sänkte, 2 båtar förlorade; Norska havet 4 av 12 sköt, 1 sänkte, 0 förlorade. Mät med en skjutande bot i Actions, minst 50
 anfall per hav, innan eskorten eller andelen ändras.
+
+**Anfall som inte gick att nå** (UT6, 2026-12-26; `anfall_i_krig.py bot=verktyg frön=1-12`, 9 h, Karibien och Norska havet, lokalt, 24 spel var, före ⇒ efter):
+
+| | före | efter |
+|---|---|---|
+| hörda anfall av uppdragen | 15 av 74 (20 %) | 13 av 73 (18 %) |
+| varav ur kalendern / runt båten / ur vår rapport | 3 / 11 / 1 | 0 / 13 / 0 |
+| strukna inom 10 min från att ordern hördes | 3 | 0 |
+| avgjorda: missade / pågick vid passets slut | 9 / 6 | 6 / 7 |
+| förlorade båtar | 0 | 0 |
+| tiden som jagad (Karibien, Norska havet) | 49, 42 % | 48, 42 % |
+| luckor över 30 min | 13 % | 13 % |
+
+De tre strukna låg 14,6, 24,0 och 26,6 nm från båten när ordern hördes: staben valde efter ett läge som var timmar gammalt. Nu krävs att läget är känt på `OWN_KNOWN_NM` (5 nm),
+det vill säga en rapport yngre än drygt en timme (`STAFF_DRIFT_KN`), så i praktiken kommer anfallen från uppläggen. Tre fall är få: provet i `tests/test_uppdrag.py` bär regeln,
+inte mätningen. Boten löste inget anfall, så svårigheten och förlusterna är fortfarande omätta.
 
 Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`, ja-boten, frön 1–8, lokalt):
 

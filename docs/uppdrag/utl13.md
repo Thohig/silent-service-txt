@@ -46,6 +46,9 @@ ett på 41 h, Clyde inget på 19 h, Barents inget på 48 h.
   aldrig som ja-order, scenarierna utanför världen (fingeravtrycket). Gamla sparfiler läses.
 - **Mät** före och efter på samma frön med ja-boten, verktygsboten och starpom i befälet: andelen anfall, utförda, förluster, tid som jagad, luckor. Förlusterna i krig får inte
   stiga tydligt; gör de det, färre anfall eller lättare eskort, och redovisa siffrorna så att kaptenen kan välja.
+- **Kalendern (byggt 2026-12-26, utredningens förslag 1):** inget anfall ur kalendern när staben inte vet var båten är på `OWN_KNOWN_NM` när, inget anfall på ett mål ur vår egen
+  rapport som redan gått ifrån oss, och en gammal order i kön prövas när den hörs. Strukna inom 10 min från att ordern hördes: 3 av 15 ⇒ 0 av 13 (verktygsboten, frön 1–12, två hav);
+  andelen anfall 20 ⇒ 18 %. Kvar: råden som bryter anfallet före skottet och sonarens larm om pingtakten (förslag 2 och 3), och en skjutande bot i Actions.
 
 ## UT7. Kriget kan bryta ut av händelser som ingen spelare styr (kaptenen, 2026-12-25)
 Kaptenens ord: "krig bör också utlösas av icke-spelarstyrda händelser ofta, spelarna får reda på det via radion". Det ändrar E3 (kriget kom bara av spelarna, `sim/epok.py`,
