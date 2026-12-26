@@ -86,6 +86,38 @@ Kaptenen följde rekommendationen i alla elva. Inget ändras i spelet, och fråg
 - **En ny båt får ta namnet** efter en förlorad, om det är ledigt.
 - **Säkerhetskopiorna räcker:** tolv per hav, högst en i timmen, och de tre senaste avslutade världarna, på samma server.
 
+<!-- 2026-12-26-forsta-tio-tystnad.md -->
+## 2026-12-26 – Den som inte svarar får det lugna uppdraget ändå (FT3)
+
+- **I spelet:** har starpoms fråga om det första uppdraget stått i en minut och kaptenen inte skrivit något alls, ger staben det lugna uppdraget i stället för den vanliga första uppgiften.
+  Frågan försvinner utan ett ord, telegrammet kommer, och starpom säger att staben gett oss det, att vi håller kurs och fart tills kaptenen svarar, och att `första uppdraget slut`
+  ger lugn och ro. Kurs, fart och djup ändras aldrig utan ett ja.
+- **När det inte gäller:** under isen, när kaptenen skrivit något efter frågan (då väntar vi på honom som förut, högst fem minuter), med starpom i befälet, och för den som seglar ihop med
+  en annan kapten. Ett larm drar tillbaka frågan, och när den kommer igen börjar minuten om. Ett `ja` eller `nej` som kommer just när frågan försvinner räknas ändå.
+- **Var:** `HarborOfficer._no_answer` och `_late_answer` (`UNANSWERED_S`), `FirstMissionOfficer.give_unasked`, `accept`, `decline` och fältet `unasked` (på klassen: äldre hav läses som förut), frasen
+  `first.declined`. Boten `stum` i `kalibrering/forsta_uppdraget.py`.
+- **Mätt** (Karibien genom serverns egen väg in, `tid 1`, 16 frön i fred, kris och krig, en kapten som inte säger något): uppdraget i alla 48, första kontakten inom tio minuter i 46
+  (median 268–347 s). Den som svarar får exakt samma spel som utan steget, i 48 av 48.
+- **Känt:** den som bara läser länge får uppdraget, och fartyget går förbi medan han läser. I Clyde går navigatörens grundråd före frågan: där kan uppdraget dröja 5–15 minuter, eller utebli.
+
+<!-- 2026-12-26-forsta-tio.md -->
+## 2026-12-26 – De första tio minuterna: det första uppdraget kommer först och tar tio minuter (FT1–FT2)
+
+- **I spelet:** starpom frågar om det lugna första uppdraget ungefär 25 sekunder efter inträdet, före rundturen och manöverprovet. Säger kaptenen ja kommer
+  stabens order inom tio sekunder, och uppgiften är det första telegrammet; det om egna ubåtar följer efter. Båten visas efteråt, aldrig mitt i uppdraget.
+  Ett nej ger rundturen strax, och nej till allt ett vanligt uppdrag, som förut. Under isen är ordningen som den var, för där tar uppdraget en timme eller mer.
+- **Kortare:** fartyget börjar 4–5 sjömil bort i stället för 6–8, och benen är kortare. Såg periskopet inget, oftast i mörker, men plottet har en lösning går vi till
+  rapporten efter en titt i stället för tre. Kvaliteten kommer ur datan som förut. Starpom säger "tio till femton minuter".
+- **Var:** `HarborOfficer.OFFERS`, `OFFERS_ICE` och `_at_sea`, `PassageStation.update` (`FIRST_ORDERS_S`) och `_shown_around`, `FirstTaskMixin.first_orders`,
+  `ERBJUDANDEN` i `minbat.ts`. Tiderna: `FIRST_NM` och
+  `FIRST_WIDE_NM` i `sim/forsta.py`, `FIRST_LEG_S`, `LEG_S`, `LEG_MOST_S` och `UNSEEN_S` i `stations/first_mission.py`. Inga nya sparade fält.
+- **Mätt** (Karibien genom serverns egen väg in, `tid 1`, ja efter 8 s, 16 frön i fred, kris och krig): första kontakten inom 127 s i alla 48 och rapporten sänd efter 529 s
+  i median, inom tio minuter i 42 och senast efter 707 s; förut sändes ingen inom tio minuter och 9 av 48 inom en halvtimme. Alla 48 löstes med slutord och ingen båt gick förlorad.
+  Svarar kaptenen först efter 20 s är medianen 625 s. Clyde och Norska havet löstes i 48 av 48 (förut 47), tiden till rapporten gick från 17–21 till 8–9 minuter, och i Clyde i krig
+  gick tre av åtta båtar förlorade förut och ingen nu (för få spel för en slutsats). Barents hav är oförändrat, spel för spel.
+- **Känt:** tippar världen till krig under den första minuten avbryter telegrammet genomgången efter ungefär två minuter; uppdraget gäller, och `första uppdraget` tar upp den igen.
+  Hör sonar en ny kontakt just före ett nej kommer rundturen först när det varit lugnt i fem minuter, som förut. Den som svarar långsamt hinner oftast inte rapportera på tio minuter.
+
 <!-- 2026-12-26-inbjudan-efter-provet.md -->
 ## 2026-12-26 – Bjud in en kamrat, efter provet: ordern gäller, loggen följer med och orden stämmer (BK3)
 
@@ -166,6 +198,34 @@ Provet med två riktiga klienter, 136 spel med botar och en granskning av koden 
 - **Var:** `sim/stations/radio/station.py`, `sim/campaign.py` (`deliver`), `sim/stations/first_mission.py` (`_turns_followed`), `sim/sea.py` (`_drop_stale`), `sim/ownship.py` (`_trim_step`),
   `sim/stations/steps.py` (`FREIGHT_STAY_NM`), `kalibrering/orakel.py`, `varldsorakel.py`. Tester: `tests/test_larmens_rattningar.py`.
 
+<!-- 2026-12-26-loggen-kommer-tillbaka.md -->
+## 2026-12-26 – Loggen finns kvar när kaptenen kommer tillbaka (LB1, LB3)
+
+- **I spelet:** laddas sidan om, loggar kaptenen in igen eller startar servern om står det besättningen sagt kvar i loggen, på spelarens språk, med datumet när den har flera dygn. Den följer
+  med båten till ett annat hav, genom passen och när staben byggt om havet, och börjar om med en ny båt. Förut kom bara ordern och de senaste telegrammen tillbaka. Kaptenens egna order
+  sparas inte och kommer inte tillbaka; kvittenserna säger vad som gjordes. Efter ett avbrott skrivs bara det som missades. Efter en överfart
+  står klockslagen som de var när det sades, också när det nya havets klocka går efter; då backar klockan i loggen vid överfarten.
+- **Tak:** 400 rader per båt: de 150 senaste, och av de äldre telegrammen och de viktiga händelserna längst.
+- **Var:** `sim/patrullogg.py`, `Logbook.log`, `Seat.connect` och `Seat.push`, `scenario/inpassering.py` (`bring_log`), klientens `Logg.tidigare`. `docs/SERVER.md` § 3 och menyns sida Det servern sparar
+  säger det. Äldre sparfiler läses utan logg, och `EPOCH` är oförändrad.
+- **Mätt** (Karibien i krig, 8 båtar, 3 h): sparandet 384 ⇒ 393 ms, filen 1,80 ⇒ 1,91 MB packad, 0,9 MB mer minne per hav. Fingeravtrycket är oförändrat (24 scenarier, två frön, 60 min).
+- **Prov:** `tests/test_patrullogg.py`, `web/client/test/loggbok.test.ts`.
+
+<!-- 2026-12-26-patrullen-dag-for-dag.md -->
+## 2026-12-26 – Patrullen dag för dag i slutrapporten (LB2, LB3)
+
+- **I spelet:** när patrullen är slut, också när båten förlorats, går den att läsa dag för dag sist i slutrapporten: dagen som rubrik, vad vi hörde, vad vi gjorde och vad som kom
+  i några meningar, och de rapporter som betydde mest (högst åtta om dagen, fem på en patrull som är längre än fyra dagar), med stabens uppgifter i klartext. "Ur dagens logg" fäller ut
+  resten. Allt är ur det besättningen rapporterat; facit står för sig, som förut. Berättelsen ersätter listan "Viktiga händelser".
+- **Slutrapporten öppnas från början** i stället för vid slutet, och knapparna Ny båt och Till menyn står fast nederst medan ni läser.
+- **Loggens tak** gallrar nu efter vikt: en lång jakt tränger inte längre ut patrullens första dag.
+- **Rättat:** vår egen rapport om ett namngivet sovjetiskt fartyg blev delvis svensk på engelska, och likaså raden i facit om ett sovjetiskt fraktfartyg som uppgift.
+- **Var:** `sim/berattelse.py`, `patrullogg.WEIGHT` och `marks`, `Seat._with_story`, klientens `vyer/dagarna.ts`. Byggs när slutet sänds och sparas inte. `EPOCH` är oförändrad.
+- **Mätt:** 102–105 kB i slutets sändning vid 400 rader (10–11 kB packat). Fingeravtrycket är oförändrat (24 scenarier, två frön, 60 min).
+- **Prov:** `tests/test_berattelse.py`, `test_patrullogg.py`, `test_inbjudan.py` (kamraten läser bara sin egen båts logg), `web/client/test/slutet.test.ts`, `e2e/slutet*.spec.ts`,
+  `e2e/mobil.spec.ts` (loggen efter en omladdad sida på telefonen, båda språken).
+- **Kvar:** den som var borta när båten slutade får beskedet och facit i menyn, men inte berättelsen (`docs/TODO.md`).
+
 <!-- 2026-12-26-pingtakten.md -->
 ## 2026-12-26 – Pingtakten gäller en och samma jagare, och marginalen under skiktet är mätt
 
@@ -222,6 +282,13 @@ prövad på 240 förlopp och gav ingen vinst.
 - **Var:** `hiding_depth` i `sim/stations/base.py`, `below` i `layer.py`, `_attack_target` i `navigation/steering.py`, `_looked_in_vain` i `officer.py`, `inside` och `_settle_proposal` i
   `navigation/bottom.py`, `_suggest_task_course` i `navigation/station.py`, `urgent` i `sim/campaign.py`, `nyFranStaben` i `web/client/src/main.ts`. **Tester:** `tests/test_utl13_helheten.py`, `test_orakel.py`, `kortfil.test.ts`.
 
+<!-- 2026-12-26-radio-moskva-kriget.md -->
+## 2026-12-26 – Radio Moskva hörs också när kriget bryter ut
+
+De tio sändningarna om det som kan utlösa kriget (det sänkta lastfartyget, beskjutningen av tankfartyget, luftstriden över Kuba, varningarna och regeringens förklaring) var bara text. Nu
+läses de upp på ryska av samma röst som de andra, genom samma brus, och texten står bredvid. Klienten hämtar en sändning i taget, när den hörs. `web/spela_in_radio.py` spelar nu bara in
+det som saknas (`--alla` gör om allt), så att de äldre inspelningarna inte ändras.
+
 <!-- 2026-12-26-referensbilderna.md -->
 ## 2026-12-26 – Klientens referensbilder kommer bara från GitHub (RB1)
 
@@ -250,6 +317,24 @@ inte visad, och en kapten som bara följer råden märker ingen skillnad (17 mot
 - **I spelet:** Radio Moskva läser bara nyheter, i startmenyn och i radiohytten (kaptenens önskan). Startmenyns egen musik är kvar.
 - **Var:** `web/suliko.py` och raden `radio.music` är borta; `web/client/src/ljud/` (`moskva.ts`, `ljudbord.ts`, `menyljud.ts`), `sim/stations/radio/cabin.py`.
 - **Rättat på vägen:** föll hämtningen av en nyhet i radiohytten försöker klienten igen nästa gång den läses.
+
+<!-- 2026-12-26-vagen-in-med-musen.md -->
+## 2026-12-26 – Vägen in: ett klick räcker, och orden en ny kapten möter (FT4)
+
+- **Menyn på datorn:** ett klick på raden som redan är vald går vidare, som Enter. "Gå in i världen" är vald från början, så en ny kapten går ombord med ett klick; förut hände
+  ingenting utan dubbelklick. Ett klick på en annan rad väljer den. Ett dubbelklick går vidare en gång, och dess andra klick gör ingenting med det som hann komma under pekaren
+  (en sida, "Tillbaka till menyn"). Raden längst ned och beskrivningen säger det. På telefonen är det som förut: raden väljer, knappen startar, och ett dubbeltryck startar en gång.
+- **Slutbladet över menyn** (båten slutade medan kaptenen var borta): ett dubbelklick på det stängde bladet och gick ombord i en ny båt, om raden "Gå in i världen" låg under
+  pekaren. Felet är äldre än FT4. Nu räknas inget dubbelklick som började före menyn; ett eget klick på raden går in som vanligt.
+- **Ordern på fjärrskrivaren:** ett klick skriver klart ordern, nästa tar befälet, och foten säger det. Klick den första halvsekunden räknas inte (de hör till menyn), inte heller ett
+  dubbelklick eller ett klick just när ordern blev klar, och den som drar för att markera text klickar inte. Telefonens knapp har samma spärr.
+- **"Flera båtar i samma hav …"** står i loggen i världen bara när en annan kapten är inne när ni tar befälet. Förut fick alla raden, också den som var ensam: klienten räknade havets
+  platser. I ett rum för två (utvecklingsläget) står den alltid, för där väntar tiden på den andra. Uppgiften fanns redan i platsraden, så kontraktet är orört.
+- **På engelska** stod tre saker på svenska: "INGEN KAPTEN ÄR DÄR NU" sist i ordern, steget "lyssna" i uppdragsrutan och "avd" över telefonens ubåt. De är nu "NO CAPTAIN IS THERE NOW",
+  "listen" och "compts". Provet av ordboken hoppar över ord utan stor bokstav (de ser ut som nycklar) och ser inte versalerna i skälet; de prövas nu för sig.
+- **Var:** `meny.ts` (`klicketGick`), `skarm.ts` (`fjarrklick`, `befalet`), `mobil/skarm.ts`, `main.ts` (`vanta`), `sim/en/ord_klient.py`, `ord_overfart.py`, `ord_sidorna.py`.
+  **Prov:** `test/klicken.test.ts`, `e2e/klicken.spec.ts`, `e2e/klicken.mobil.spec.ts`, `e2e/slutet.spec.ts`, `test_a_new_captains_first_minutes_are_english`.
+- **Bilderna:** `meny-morka` och `meny-ljusa` ändras (raden längst ned och beskrivningen) och görs om i Actions.
 
 <!-- 2026-12-25-arbetslistan.md -->
 ## 2026-12-25 – Arbetslistan genomgången (UT5)
