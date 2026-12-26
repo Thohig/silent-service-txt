@@ -3,7 +3,7 @@
 `uppdrag.TaskingMixin` ärver delen här. Uppdraget är ett av båtens egna (`OWN_KINDS`) men väljs aldrig av staben själv: bara
 när kaptenen sagt ja till starpom, eller sagt `första uppdraget` (`stations/first_mission.py`, genom `stations/passage.py`).
 
-**Fartyget** läggs ut när ordern ges, 6–8 sjömil från båten och på väg förbi den, långt från fiendens örlogsfartyg och från de
+**Fartyget** läggs ut när ordern ges, 4–5 sjömil från båten och på väg förbi den, långt från fiendens örlogsfartyg och från de
 andra båtarna och deras uppdrag. Det är ett vanligt handelsfartyg: det hörs, ses och går vidare som de andra. Under packisen finns
 inget sådant: där är uppdraget råken (9.5), som den är.
 
@@ -26,8 +26,8 @@ if TYPE_CHECKING:
     from .world import World
 
 FIRST = "första"
-FIRST_NM = (6.0, 8.0)           # så långt bort börjar fartyget …
-FIRST_WIDE_NM = (5.0, 9.0)      # … eller så, i trånga vatten
+FIRST_NM = (4.0, 5.0)           # så långt bort börjar fartyget …
+FIRST_WIDE_NM = (3.5, 6.5)      # … eller så, i trånga vatten
 FIRST_KN = (13.0, 15.0)         # fort och därför högljutt: det ska höras på det avståndet, och möta oss i tid
 FIRST_AHEAD_DEG = 60.0          # helst föröver: akterut hör vi nästan inget
 FIRST_SIGMA_NM = 0.7            # stabens läge

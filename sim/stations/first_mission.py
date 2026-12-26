@@ -55,17 +55,18 @@ LISTEN_M = 60               # djupet vi lyssnar på när vi ligger grundare än 
 SHALLOW_M = 40
 SECTOR_DEG = 50.0           # kontakten ska ligga så nära bäringen till stabens läge …
 OLD_DEG = 30.0              # … och en vi redan hade före ordern är mindre trolig
-FIRST_LEG_S = 180           # så länge på första benet innan vi girar
+FIRST_LEG_S = 60            # så länge på första benet innan vi girar
 UNHEARD_S = 150             # inget hörs: vänd mot platsen …
 GONE_S = 20 * 60            # … och så länge letar vi
 LEG_DEG = 55                # nästa ben: fartyget så här långt från fören, på andra bogen
 LEG_LEAST_DEG = 35
-LEG_S, LEG_MOST_S = 240, 600    # benet: tidigast klart, och längst
+LEG_S, LEG_MOST_S = 90, 150     # benet: tidigast klart, och längst
 NEAR_NM = 2.9               # så nära: upp och titta (bilden tas några minuter senare, närmare två)
 NEAR_MOST_S = 40 * 60
 COURSE_S, COURSE_DEG = 240, 20  # en ny kurs mot fartyget
 LOST_S = 10 * 60
 LOOKS_N, LOOK_S = 3, 75
+UNSEEN_S = 45               # periskopet såg inget, men plottet har en lösning att rapportera: så länge efter titten går vi vidare
 PHOTO_NM = {True: 3.3, False: 1.1}      # så nära duger kameran, i dag och natt (`officer.PHOTO_RANGES`)
 AFTER_S = 45 * 60           # blev det bråttom efter rapporten väntar slutet så länge på lugnet
 REPLY_S = 240               # svarar staben inte på så lång tid kommer svaret vid sambandstillfället
@@ -542,6 +543,9 @@ class FirstMissionOfficer(Station):
             if self.photo is not None or "upp" in self.skipped or "titt" in self.skipped or "foto" in self.skipped:
                 return True
             seen = self._seen()
+            if seen is None and self.part == "titt" and self.now - self.asked_t >= UNSEEN_S and self._peeked() \
+                    and contacts_of(self.game.knowledge, self.target):
+                return True                     # mörkret, oftast: staben får det plottet vet
             return seen is not None and not self._camera(seen) or seen is None and self.looks >= LOOKS_N and self.now - self.asked_t >= LOOK_S
         return False
 
@@ -551,6 +555,11 @@ class FirstMissionOfficer(Station):
         if pic is None or pic.t < self.step_t:
             return None
         return next((o.range_nm for o in pic.ships() if o.designation == self.target), None)
+
+    def _peeked(self) -> bool:
+        """Är titten som starpom senast föreslog gjord?"""
+        pic = self.game.knowledge.periscope
+        return pic is not None and pic.t >= self.asked_t
 
     def _looked(self) -> bool:
         """Såg vi fartyget den senaste titten, i det här steget eller det förra? Då är det bara plottet som inte är klart."""
@@ -757,7 +766,7 @@ WHY_PHRASES = {
 PHRASES = {
     "first.offer": lambda d: ("Kapten, starpom. " if d.get("met") else f"Välkommen ombord på {d['boat']}, kapten. Jag är er starpom. ")
     + "Ska vi ta ett lugnt första uppdrag, ett steg i taget? "
-    f"Det tar {'en timme eller mer, för vi ska gå under isen' if d.get('ice') else 'ungefär en halvtimme'}. "
+    f"Det tar {'en timme eller mer, för vi ska gå under isen' if d.get('ice') else 'tio till femton minuter'}. "
     + ("Sedan visar jag er båten. " if d.get("tour") else "") + "Svara ja eller nej; `första uppdraget` startar det senare också.",
     "first.ack": lambda d: "Bra, kapten. Jag ber staben om det. Ordern kommer på radion.",
     "first.start": lambda d: ("Då börjar vi. Staben vill veta hur isen är: vi ska dit, upp genom en råk, och rapportera." if d["ice"] else

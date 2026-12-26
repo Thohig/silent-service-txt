@@ -185,7 +185,7 @@ def test_the_ship_is_alone_and_nobody_elses(area):
             continue
         given += 1
         v = t.targets[0]
-        assert v.kind == "merchant" and 4.0 <= distance(g.boat.state.x, g.boat.state.y, v.state.x, v.state.y) <= 9.5
+        assert v.kind == "merchant" and 3.0 <= distance(g.boat.state.x, g.boat.state.y, v.state.x, v.state.y) <= 7.0
         assert all(distance(v.state.x, v.state.y, e.state.x, e.state.y) >= 5.5 for e in g.world.enemy_ships
                    if e.kind in ("destroyer", "patrol", "submarine") and not e.sunk)
         others = [a.task for a in g.scenario.theatre.assignments.values() if a.boat_id != g.boat.id and a.task is not None]
@@ -350,7 +350,7 @@ def test_a_yes_bot_and_a_captain_of_his_own_finish_it(area, phase):
         assert sum(r["given"] for r in rows) == len(rows) and sum(r["solved"] for r in rows) >= 2, rows
         done = [r for r in rows if r["end"] == "first.done"]
         assert len(done) >= (2 if bot == "ja" else 1), rows
-        assert all(8 <= r["minutes"] <= 110 for r in done), rows
+        assert all(5 <= r["minutes"] <= 110 for r in done), rows
 
 
 def test_one_lesson_at_a_time():
@@ -502,8 +502,8 @@ def test_the_question_says_how_long_it_takes_under_the_ice():
     g.station(HarborOfficer).welcome(["första uppdraget"])
     _run(g, 300, until=lambda: "first.offer" in _types(out))
     offer = next(r for _, r in out if r.type == "first.offer")
-    assert "en timme eller mer" in offer.text and "halvtimme" not in offer.text
-    assert "halvtimme" in F.PHRASES["first.offer"]({"boat": "B-130"})
+    assert "en timme eller mer" in offer.text and "femton" not in offer.text
+    assert "tio till femton minuter" in F.PHRASES["first.offer"]({"boat": "B-130"})
 
 
 def test_the_plot_can_answer_when_starpom_says_ask_it():
@@ -589,3 +589,58 @@ def test_the_overview_row_fits_its_column():
     xo.step = 4
     (line,) = xo.overview_items()
     assert line.text == "bilden, 5 av 6" and all(len(w) <= 12 for w in (line.label, en.tr(line.label))) and en.tr(line.label) != line.label
+
+
+# ------------------------------------------------------------------ de första tio minuterna (FT2)
+@pytest.mark.parametrize("area,seed", [("karibien", 2), ("karibien", 5), ("norska", 2)])
+def test_a_yes_man_has_sent_his_report_within_a_quarter_of_an_hour(area, seed):
+    g, out = _sea(area, seed)
+    g.station(HarborOfficer).welcome(list(OFFERS))
+    _run(g, 900, _yes(g), until=lambda: g.station(RadioStation).sent)
+    assert g.station(RadioStation).sent and g.now <= 800, _types(out)[-10:]
+
+
+def _looking(g, monkeypatch, pic_after=20, solved=True):
+    """Som om genomgången är vid bilden: en titt har föreslagits och gjorts, och periskopet såg inget."""
+    xo, k = _xo(g), g.knowledge
+    _run(g, 900, _yes(g), until=lambda: xo.steps[xo.step or 0] == "närma")
+    assert xo.target in k.tracks
+    xo._go(F.STEPS.index("bild"))
+    xo.part, xo.looks, xo.asked_t = "titt", 1, g.now
+    if pic_after is not None:
+        k.periscope = SimpleNamespace(t=g.now + pic_after, day=False, ships=lambda: [])
+    monkeypatch.setattr(F, "contacts_of", lambda k, target=None: [target] if solved else [])
+    return xo
+
+
+def test_nothing_seen_but_a_solution_to_report_goes_on_after_one_look(monkeypatch):
+    g, _ = _started()
+    xo = _looking(g, monkeypatch)
+    t = g.now
+    monkeypatch.setattr(type(xo), "now", property(lambda s: t + F.UNSEEN_S - 1))
+    assert not xo._done("bild", 0)
+    monkeypatch.setattr(type(xo), "now", property(lambda s: t + F.UNSEEN_S))
+    assert xo._done("bild", 0)
+
+
+@pytest.mark.parametrize("pic,solved", [(None, True), (20, False)])
+def test_without_a_look_or_a_solution_the_three_looks_remain(monkeypatch, pic, solved):
+    g, _ = _started()
+    xo = _looking(g, monkeypatch, pic, solved)
+    t = g.now
+    monkeypatch.setattr(type(xo), "now", property(lambda s: t + F.LOOK_S))
+    assert not xo._done("bild", 0)
+    xo.looks = F.LOOKS_N
+    assert xo._done("bild", 0)
+
+
+def test_the_lead_has_none_of_the_ship_s_times(monkeypatch):
+    """Råken går som förut: tiderna för benen och titten gäller bara fartyget."""
+    seen = []
+    for times in ((60, 90, 150, 45), (180, 240, 600, 75)):
+        for name, v in zip(("FIRST_LEG_S", "LEG_S", "LEG_MOST_S", "UNSEEN_S"), times):
+            monkeypatch.setattr(F, name, v)
+        g, out = _started("nord3", 1)
+        _run(g, 1200, _yes(g))
+        seen.append([(t, r.type, r.text) for t, r in out])
+    assert seen[0] == seen[1]

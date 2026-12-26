@@ -939,8 +939,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   Genomgången börjar 10 s efter telegrammet.
   *Stegen* (`STEPS`): lyssna (sakta, och upp över språngskiktet: under det hörs ett handelsfartyg först på ~2 nm), kontakten (den
   som ligger åt stabens håll; "bäringen säger riktningen, inte avståndet", och frågan `S-1`, när plottet har en lösning), benet (fartyget 55° från fören på
-  andra bogen; klart när lösningen är god, eller osäker efter 6 min, högst 10), närma (möta det till 2,9 nm, aldrig
-  över kavitationsfarten), bilden (upp, titt, foto; i mörker räcker titten) och rapporten. Under isen (`ICE_STEPS`) föreslår navigatören
+  andra bogen; klart när lösningen är god, eller osäker efter drygt två minuter, högst två och en halv: `LEG_S`, `LEG_MOST_S`), närma (möta det till 2,9 nm, aldrig
+  över kavitationsfarten), bilden (upp, titt, foto; i mörker räcker titten; såg periskopet inget men plottet har en lösning att rapportera går vi vidare 45 s efter den
+  första titten, `UNSEEN_S`, annars tre tittar) och rapporten. Uppdraget tar omkring tio minuter (FT2; tiderna gäller fartyget, inte råken). Under isen (`ICE_STEPS`) föreslår navigatören
   och radion orderna som alltid, och starpom säger varför. Varje steg är en mening och ett förslag (`Level.LEARN`, `follows=ANY`), bockas av
   ur egna instrument och plottet, hoppas över med `nej`, och kaptenen kan ge ordern själv. Botten föreslås inte (`_settle_proposal`). Under isen avslutar ett nej
   till `sök råk` genomgången efter 2,5 min, och en halvtimme utan väg mot råken också (`_idle`). Samma råd kommer igen efter 2,5 min, högst tre gånger,
