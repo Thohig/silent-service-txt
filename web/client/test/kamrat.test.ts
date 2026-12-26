@@ -2,7 +2,7 @@
 // Bjud in en kamrat (BK1, src/kamrat.ts): koden och länken, frågan till servern (också en äldre), sidorna, menyns rader och rutan ombord.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { spelarNyckel } from "../src/anslutning";
-import { BjudIn, type Fraga, fragaServern, HarKod, KAN_INTE, kodUr, lankTill, stadaKamratkod, type Svar, TYST } from "../src/kamrat";
+import { BjudIn, type Fraga, FRAGA_IGEN_S, fragaServern, HarKod, KAN_INTE, kodUr, lankTill, stadaKamratkod, type Svar, TYST } from "../src/kamrat";
 import { INLEDNING_NYCKEL, Klient, type Miljo } from "../src/main";
 import { sparaBat } from "../src/minbat";
 import type { Omradena } from "../src/meny";
@@ -149,6 +149,60 @@ describe("sidan för den som bjuder in", () => {
   });
 });
 
+describe("den öppna sidan frågar igen", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const oppna = async (svar: Svar[], ombord?: () => void) => {
+    const fragor: string[] = [];
+    const s = new BjudIn({ fraga: (f) => { fragor.push(f.gor); return Promise.resolve(svar.length > 1 ? svar.shift()! : svar[0]!); }, sida: "https://x.io/", tillbaka() {},
+      tillbakaText: "Tillbaka till menyn", ...(ombord ? { gaOmbord: ombord } : {}) });
+    document.body.append(s.el);
+    await vanta();
+    return { s, fragor };
+  };
+  const igen = async () => { vi.advanceTimersByTime(FRAGA_IGEN_S * 1000); await vanta(); };
+
+  it("från menyn: koden används, kamraten kommer in och väntar, och Gå ombord finns", async () => {
+    const ga = vi.fn(), v = { till: TILL, omrade: "norska", ombord: false };
+    const { s, fragor } = await oppna([BJUDNING, BJUDNING, { vantar: { ...v, inne: false } }, { vantar: { ...v, inne: true } }], ga);
+    expect(s.el.textContent).toContain("först när ni själv är ombord");
+    const lank = s.el.querySelector("input.lank");
+    await igen();
+    expect(s.el.querySelector("input.lank")).toBe(lank);                 // inget nytt: sidan ritas inte om
+    await igen();
+    expect(s.el.textContent).toContain("er kamrat är på väg till Norska havet");
+    expect(s.el.querySelector(".kamratkod")).toBeNull();
+    await igen();
+    expect(s.el.textContent).toContain("Er kamrat är i Norska havet och väntar på er.");
+    knapp(s.el, "Gå ombord").click();
+    expect(ga).toHaveBeenCalled();
+    expect(fragor).toEqual(["skapa", "lage", "lage", "lage"]);           // aldrig en ny kod av sig själv
+  });
+
+  it("koden slutar gälla, servern tiger, och en stängd sida frågar inte", async () => {
+    const { s, fragor } = await oppna([BJUDNING, { error: TYST }, { slut: true }]);
+    await igen();
+    expect(s.el.querySelector(".kamratkod")).not.toBeNull();             // ett avbrott är inget svar
+    await igen();
+    expect(s.el.textContent).toContain("Inbjudan gäller inte längre.");
+    expect(knapp(s.el, "Ny kod")).toBeTruthy();
+    await igen();
+    expect(fragor).toHaveLength(3);
+    const b = await oppna([BJUDNING]);
+    b.s.el.remove();
+    await igen();
+    expect(b.fragor).toEqual(["skapa"]);
+  });
+
+  it("ombord: paret står där när det är klart", async () => {
+    const { s } = await oppna([{ vantar: { till: TILL, omrade: "norska", inne: true, ombord: true } }, { par: "B-9" }]);
+    expect(s.el.textContent).toContain("Er kamrat är i Norska havet. Staben hör av sig");
+    expect(knapp(s.el, "Gå ombord")).toBeUndefined();
+    await igen();
+    expect(s.el.textContent).toContain("Er kamrat seglar ihop med er: B-9.");
+  });
+});
+
 describe("sidan för den som har en kod", () => {
   const sida = (svar: (f: Fraga) => Svar, kod: string | null = null) => {
     const fragor: Fraga[] = [], minns: (string | null)[] = [], ga = vi.fn(), tillbaka = vi.fn();
@@ -179,10 +233,12 @@ describe("sidan för den som har en kod", () => {
   });
 
   it("en båt i ett annat hav: ja är också ja till överfarten, och nej skickar inget", async () => {
-    const annat = { ...NY, lage: "annat" as const, egen: { bat: "B-4", omrade: "norska" } };
+    const annat = { ...NY, lage: "annat" as const, egen: { bat: "B-4", omrade: "nord3" }, vag: ["norska"] };
     const a = sida(() => ({ kamrat: annat }), "ACDEFH");
     await vanta();
-    expect(a.s.el.textContent).toContain("Er båt B-4 är i Norska havet.");
+    expect(a.s.el.textContent).toContain("Er båt B-4 är i Barents hav.");
+    expect(a.s.el.textContent).toContain("Resan tar flera timmar i havet");
+    expect(a.s.el.textContent).toContain("Vägen går genom Norska havet.");
     expect(a.s.el.textContent).toContain("ni behåller er båt");
     knapp(a.s.el, "Ja, segla ihop").click();
     await vanta();
@@ -193,6 +249,12 @@ describe("sidan för den som har en kod", () => {
     expect(b.fragor.map((f) => f.gor)).toEqual(["visa"]);
     expect(b.minns.at(-1)).toBeNull();
     expect(b.tillbaka).toHaveBeenCalled();
+  });
+
+  it("kaptenen är inte ombord: kamraten får veta det innan han säger ja", async () => {
+    const { s } = sida(() => ({ kamrat: { ...NY, ombord: false } }), "ACDEFH");
+    await vanta();
+    expect(s.el.textContent).toContain("B-59 är inte ombord just nu: ni kan börja själv");
   });
 
   it("en kod som inte gäller glöms i adressen; ett fullt hav gör det inte", async () => {
@@ -281,14 +343,15 @@ describe("i menyn", () => {
   it("allt finns på engelska", async () => {
     const bok = new Ordbok(ORD_EN as Record<string, string>);
     sattOrdbok(bok);
-    const svar: Svar[] = [BJUDNING, { vantar: { till: TILL, omrade: "norska" } }, { error: "Karibien har ingen ledig plats just nu.", skal: "fullt" }, { error: TYST }, { error: KAN_INTE }];
-    for (const s of svar) {
-      document.body.append(new BjudIn({ fraga: () => Promise.resolve(s), sida: "https://x.io/", tillbaka() {}, tillbakaText: "Tillbaka till båten" }).el);
+    const svar: Svar[] = [BJUDNING, { vantar: { till: TILL, omrade: "norska" } }, { vantar: { till: TILL, omrade: "norska", inne: true } }, { par: "B-9" },
+      { slut: true }, { error: "Karibien har ingen ledig plats just nu.", skal: "fullt" }, { error: TYST }, { error: KAN_INTE }];
+    for (const s of svar) for (const ga of [{}, { gaOmbord() {} }]) {
+      document.body.append(new BjudIn({ ...ga, fraga: () => Promise.resolve(s), sida: "https://x.io/", tillbaka() {}, tillbakaText: "Tillbaka till båten" }).el);
       await vanta();
     }
     for (const lage of ["ny", "samma", "annat"] as const) {
-      document.body.append(new HarKod({ kod: "ACDEFH", fraga: () => Promise.resolve({ kamrat: { bat: "B-59", omrade: "karibien", lage,
-        ...(lage === "annat" ? { egen: { bat: "B-4", omrade: "nord3" } } : {}) } }), minns() {}, ga() {}, tillbaka() {} }).el);
+      document.body.append(new HarKod({ kod: "ACDEFH", fraga: () => Promise.resolve({ kamrat: { bat: "B-59", omrade: "karibien", lage, ombord: false,
+        ...(lage === "annat" ? { egen: { bat: "B-4", omrade: "nord3" }, vag: ["norska", "clyde"] } : {}) } }), minns() {}, ga() {}, tillbaka() {} }).el);
       await vanta();
     }
     await klient({ ute: true });

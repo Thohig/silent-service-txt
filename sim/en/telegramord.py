@@ -437,6 +437,7 @@ omplacering  relocat|transfer|reassign|mov|redeploy
 område  area
 operationsområde  operating area|operation|area
 operationsplan  operation|operating
+operera  operat
 opererar  operat
 order  order
 oskadda  undamaged|unharmed|safe|unhurt|damage

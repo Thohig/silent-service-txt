@@ -503,6 +503,12 @@ class Room:
         w = self.games[n].world
         w.mission.setdefault("area_requests", []).append({"boat": self.games[n].boat.id, "t": w.time, "area": area})
 
+    def comrade_word(self, n: int, what: str, boat: str, area: str) -> None:
+        """Stabens ord till kaptenen på plats n om den som bjöd in honom (`paret.COMRADE_WORDS`): `boat` med sin båt i `area`."""
+        from .paret import comrade_word
+        self.record(n, "kamrat", [what, boat, area])
+        comrade_word(self.games[n].scenario.theatre, self.games[n].boat, what, boat, area)
+
     def world_state(self, state: dict) -> bool:
         """Världens läge ur lobbyn (V1, `campaign.WorldTheatre.world_state`). Ändrade det havet står det i journalen, så att
         uppspelningen byter läge samtidigt."""

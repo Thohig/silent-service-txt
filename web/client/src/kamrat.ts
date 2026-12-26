@@ -9,13 +9,18 @@ import { ra, T } from "./sprak";
 
 export const KOD_LANGD = 6;
 const FRAGMENT = "kamrat";
+/** Så ofta frågar den öppna sidan igen: servern tar tio anslutningar i minuten från en adress, och kamraten kan sitta bakom samma. */
+export const FRAGA_IGEN_S = 20;
 const SVAR_S = 20;                       // ett hav som sover läses in innan servern svarar
 
 export interface Bjudning { kod: string; till: number; bat: string; omrade: string }
-/** Det kamraten får veta: båten som bjöd in, havet, och var hans egen båt är (`lage`). `till`: koden är redan hans. */
-export interface Kamrat { bat: string; omrade: string; lage: "ny" | "samma" | "annat"; egen?: { bat: string; omrade: string }; till?: number }
-export interface Svar { inbjudan?: Bjudning; vantar?: { till: number; omrade: string }; dragen?: boolean; kamrat?: Kamrat; error?: string; skal?: string }
-export type Fraga = { gor: "skapa"; anda?: true } | { gor: "dra" } | { gor: "visa"; kod: string } | { gor: "losa"; kod: string; flytta?: true };
+/** Det kamraten får veta: båten som bjöd in, havet, om kaptenen är ombord nu, och var hans egen båt är (`lage`; `vag`: haven däremellan). `till`: koden är redan hans. */
+export interface Kamrat { bat: string; omrade: string; lage: "ny" | "samma" | "annat"; egen?: { bat: string; omrade: string }; vag?: string[];
+  ombord?: boolean; till?: number }
+/** Koden är använd: är kamraten inne i havet, och är den som bjöd in ombord? */
+export interface Vantar { till: number; omrade: string; inne?: boolean; ombord?: boolean }
+export interface Svar { inbjudan?: Bjudning; vantar?: Vantar; par?: string; slut?: true; dragen?: boolean; kamrat?: Kamrat; error?: string; skal?: string }
+export type Fraga = { gor: "skapa"; anda?: true } | { gor: "lage" } | { gor: "dra" } | { gor: "visa"; kod: string } | { gor: "losa"; kod: string; flytta?: true };
 
 export const TYST = "Servern svarar inte just nu. Försök igen om en stund.";
 export const KAN_INTE = "Servern kan inte ta emot inbjudningar än. Försök igen senare.";
@@ -126,13 +131,33 @@ export interface BjudInOpts {
   kopiera?: (text: string) => Promise<void>;      // urklippet; utan, eller nekat: länken markeras
   tillbaka: () => void;
   tillbakaText: string;
+  gaOmbord?: () => void;                 // i menyn: kaptenen är inte ombord
 }
 
-/** Den som bjuder in: koden, länken, och att dra tillbaka den. */
+/** Den som bjuder in: koden, länken, och att dra tillbaka den. Den öppna sidan frågar servern igen: koden kan ha använts eller slutat gälla. */
 export class BjudIn extends Knappsida {
+  private visat = "";
+  private klocka: ReturnType<typeof setInterval>;
+
   constructor(private o: BjudInOpts) {
     super();
     this.skapa(false);
+    this.klocka = setInterval(() => void this.igen(), FRAGA_IGEN_S * 1000);
+  }
+
+  /** Bara när koden eller väntan syns, och bara det som ändrats ritas om. Svarar servern inte står sidan kvar. */
+  private async igen(): Promise<void> {
+    if (!this.el.isConnected) return clearInterval(this.klocka);
+    const visat = this.visat;
+    if (!visat || this.el.ownerDocument.hidden) return;
+    const s = await this.o.fraga({ gor: "lage" });
+    if (this.visat !== visat || (s.error && !s.skal) || JSON.stringify(s) === visat) return;
+    this.svar(s);
+  }
+
+  protected override visa(rubrik: string, delar: (Node | string)[], knappar: [string, () => void][]): void {
+    this.visat = "";                     // `svar` sätter det igen när det är koden eller väntan som visas
+    super.visa(rubrik, delar, knappar);
   }
 
   private get stang(): [string, () => void] {
@@ -158,11 +183,19 @@ export class BjudIn extends Knappsida {
   }
 
   private svar(s: Svar): void {
+    const ga: [string, () => void][] = this.o.gaOmbord ? [["Gå ombord", this.o.gaOmbord]] : [];
+    const forst = this.o.gaOmbord ? ["Staben ger er uppdrag ihop först när ni själv är ombord."] : [];
     if (s.vantar) {
-      this.visa("Bjud in en kamrat", [`Koden är använd, och er kamrat är på väg till ${omradesNamn(s.vantar.omrade)}. Staben hör av sig till er båda när ni seglar ihop.`,
-        `Inbjudan gäller till kl. ${klockan(s.vantar.till)}.`], [this.stang, ["Dra tillbaka inbjudan", () => this.dra()]]);
+      const hav = omradesNamn(s.vantar.omrade);
+      const var_ = !s.vantar.inne ? `Koden är använd, och er kamrat är på väg till ${hav}.`
+        : this.o.gaOmbord ? `Er kamrat är i ${hav} och väntar på er.` : `Er kamrat är i ${hav}.`;
+      this.visa("Bjud in en kamrat", [var_ + (forst.length ? "" : " Staben hör av sig till er båda när ni seglar ihop."), ...forst,
+        `Inbjudan gäller till kl. ${klockan(s.vantar.till)}.`], [...ga, this.stang, ["Dra tillbaka inbjudan", () => this.dra()]]);
+      this.visat = JSON.stringify(s);
       return;
     }
+    if (s.par) return this.visa("Bjud in en kamrat", [`Er kamrat seglar ihop med er: ${s.par}.`, ...forst], [...ga, this.stang]);
+    if (s.slut) return this.visa("Bjud in en kamrat", ["Inbjudan gäller inte längre."], [["Ny kod", () => this.skapa(false)], this.stang]);
     if (!s.inbjudan) return this.nej(s);
     const i = s.inbjudan, lank = el("input", "lank"), besked = el("p", "dim besked");
     lank.value = lankTill(this.o.sida, i.kod);
@@ -184,8 +217,9 @@ export class BjudIn extends Knappsida {
     this.visa("Bjud in en kamrat", ["Ge koden eller länken till er kamrat:", kod, lank, besked,
       `Koden gäller till kl. ${klockan(i.till)}, för en person.`,
       `Er kamrat får en båt nära ${i.bat} i ${omradesNamn(i.omrade)}, och staben ger er uppdrag ihop. `
-      + "Den som redan har en båt behåller den.", el("p", "dim", DELAD_TID)],
+      + "Den som redan har en båt behåller den.", ...forst, el("p", "dim", DELAD_TID)],
       [["Kopiera länken", () => void kopiera()], ["Dra tillbaka koden", () => this.dra()], this.stang]);
+    this.visat = JSON.stringify(s);
   }
 }
 
@@ -235,9 +269,12 @@ export class HarKod extends Knappsida {
     const hav = omradesNamn(k.omrade);
     const text = k.lage === "ny" ? `${k.bat} är i ${hav}. Säger ni ja får ni en båt i närheten, och staben ger er uppdrag ihop.`
       : k.lage === "samma" ? `${k.bat} är i ${hav}, som er egen båt. Säger ni ja seglar ni ihop, och staben ger er uppdrag ihop.`
-        : k.egen ? `${k.bat} är i ${hav}. Er båt ${k.egen.bat} är i ${omradesNamn(k.egen.omrade)}. Säger ni ja får ni order från staben att gå till ${hav}: `
-          + "ordern kommer när ni är ombord, och ni behåller er båt." : `${k.bat} är i ${hav}. Staben ger er order att gå dit när ni är ombord.`;
-    this.visa(`${k.bat} bjuder in er`, [text, el("p", "dim", DELAD_TID)], [[k.lage === "ny" ? "Ja, gå ombord" : "Ja, segla ihop", () => this.ja(k)],
+        : (k.egen ? `${k.bat} är i ${hav}. Er båt ${k.egen.bat} är i ${omradesNamn(k.egen.omrade)}. Säger ni ja får ni order från staben att gå till ${hav}, och ni behåller er båt.`
+          : `${k.bat} är i ${hav}. Staben ger er order att gå dit.`) + " Ordern kommer vid nästa sambandstid sedan ni gått ombord. "
+          + "Resan tar flera timmar i havet, och ni seglar ihop när ni är framme.";
+    const vag = (k.vag ?? []).map((h) => omradesNamn(h));
+    this.visa(`${k.bat} bjuder in er`, [text, ...(vag.length ? [vag.length > 1 ? `Vägen går genom ${vag[0]} och ${vag[1]}.` : `Vägen går genom ${vag[0]}.`] : []),
+      ...(k.ombord === false && k.lage !== "annat" ? [`${k.bat} är inte ombord just nu: ni kan börja själv, och får uppdrag ihop när kaptenen är tillbaka.`] : []), el("p", "dim", DELAD_TID)], [[k.lage === "ny" ? "Ja, gå ombord" : "Ja, segla ihop", () => this.ja(k)],
       ["Nej tack", () => { this.o.minns(null); this.o.tillbaka(); }]]);
   }
 

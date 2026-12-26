@@ -40,6 +40,7 @@ from .epok import AGREEMENT, WAR
 from .geo import bearing_to, distance
 from .kamrater import SOLVED
 from .medbatar import give_way, is_staff
+from .overfart import AREA_NAMES
 from .ownship import boat_name
 from .radiogram import RadioMessage
 from .samarbete import ANSWER_S, AWAY_S, CONVOY, DIVERT, GOON, GUARD, GUARD_REACH_NM, REPORT_WAIT_S, UNHEARD_S, Pair
@@ -54,6 +55,12 @@ WAITING, TASKED, ASKED, OVER = "väntar", "uppdrag", "frågar", "slut"
 # varför två båtar inte går att para ihop
 SAME, NOT_IN, STAFFED, TAKEN, LEAVING, NOT_HERE = "samma båt", "inte inne", "medbåt", "redan i ett par", "på väg bort", "inte i det här havet"
 REFUSALS = (SAME, NOT_IN, STAFFED, TAKEN, LEAVING, NOT_HERE)
+# stabens ord till en inbjuden kamrat om den som bjöd in (BK1, `server/inbjudan.py`), genast på långvåg: han är inte inne än, det blir inget, och
+# (kamraten är i ett annat hav) ordern dit kommer. Aldrig varför
+LATE, ENDED, WAITS = "dröjer", "nej", "väntar"
+COMRADE_WORDS = {LATE: "{bat} ÄR INTE KLAR ÄN. BÖRJA SJÄLV. NI FÅR ORDER TILLSAMMANS NÄR {bat} ÄR KLAR.",
+                 ENDED: "{bat} KOMMER INTE ATT OPERERA MED ER. ER ORDER GÄLLER.",
+                 WAITS: "{bat} VÄNTAR PÅ ER I {hav}. ORDERN DIT KOMMER VID NÄSTA SAMBANDSTID."}
 # varför ett par tog slut
 NO, SILENT, BROKEN_UP, AWAY, LOST, SENT_OFF = "nej", "inget svar", "brutet", "borta", "förlorad", "annan order"
 # det som görs klart före det gemensamma: anfallet, jakten, ubåtsduellerna och det första uppdraget
@@ -121,6 +128,25 @@ def sail_together(theatre: Any, world: World, host: str, guest: str, new: tuple[
     return NOT_HERE if theatre is None else theatre.sail_together(world, host, guest, new)
 
 
+def comrade_word(theatre: Any, boat: OwnShip, what: str, mate: str, area: str) -> None:
+    """Stabens ord till `boat` om `mate` (`COMRADE_WORDS`). Ett som ännu inte sänts och inte gäller längre tas bort."""
+    from .uppdrag import TaskReply
+    if theatre is None or not theatre.COMPANY:
+        return
+    a = theatre.assignment(boat)
+    _forget_words(a, mate)
+    a.queue.append(TaskReply(_comrade_text(what, mate, area), urgent=True))
+
+
+def _comrade_text(what: str, mate: str, area: str = "") -> str:
+    return "FRÅN HUVUDSTABEN. " + COMRADE_WORDS[what].format(bat=mate.upper(), hav=AREA_NAMES.get(area, area).upper())
+
+
+def _forget_words(a: Assignment, mate: str) -> None:
+    late = _comrade_text(LATE, mate)
+    a.queue = [i for i in a.queue if getattr(i, "text", None) != late]
+
+
 class CompanyMixin:
     """Paren, som `uppdrag.TaskingMixin` ärver. Klassvärdet: äldre sparfiler."""
     _company_read: int = 0
@@ -153,6 +179,7 @@ class CompanyMixin:
                 c.state, c.missions = TASKED, [p.n]     # de har redan ett ihop
             a, mate = self.assignment(here[b]), c.mate(b)
             a.queue = [i for i in a.queue if not (isinstance(i, FriendlyBoat) and i.boat_id == mate)]
+            _forget_words(a, boat_name(mate))       # "inte klar än" gäller inte längre
             if mate not in a.boats_told:
                 a.boats_told.append(mate)           # telegrammet säger var kamraten är
             a.queue.append(CompanyWord(c.n, "nu"))

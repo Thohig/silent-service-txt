@@ -285,7 +285,7 @@ class Server(Inviting):
         self.boxes: dict[ServerConnection, Outbox] = {}     # sändkön per anslutning
         self._tasks: set[asyncio.Future] = set()
         self.invites = Invitations()                # koderna till kamraterna (BK1), bara i minnet
-        self.areas.holds = self.invites.seats
+        self.areas.holds, self.invites.release, self._meeting = self.invites.seats, self.areas.release, set()
         self.links = Links()                        # numren på sändningarna, sena order och livstecknet
         self._ids = itertools.count(1)
         if salt is None:
@@ -651,8 +651,10 @@ class Server(Inviting):
                             self.who[ws]["omrade"] = key
                     elif not self.choose_sea and key != intradet.STAFF and not await self._his_sea(me, key):
                         asked, key = key, intradet.STAFF        # spelaren väljer aldrig hav (UT9)
+                    missed = self.invites.unsaid(me)    # … eller så blev det inget av det (BK1): han får veta det med sin båt
+                    word = intradet.uninvited(missed.boat) if missed is not None else None
                     if key == intradet.STAFF:           # staben väljer havet (IN1), om han inte redan har en båt
-                        key, area = await self._staff_sends(c, me, player, addr, chart, offers, first, asked, leave)
+                        key, area = await self._staff_sends(c, me, player, addr, chart, offers, first, asked, leave, word)
                         if ws in self.who:
                             self.who[ws]["omrade"] = key
                     elsewhere = [] if area is not None else await self._elsewhere(me, key)
@@ -677,6 +679,8 @@ class Server(Inviting):
                             raise LobbyError(BOAT_ENDED)
                         await self._closed_after_end(me, key)
                         told = {"bytt": intradet.has_boat(key)} if asked is not None and first.get("igen") is not True else None
+                        if word is not None:
+                            told = {"bytt": word}
                         if meets is not None:
                             told = {"skal": intradet.invited(meets.boat, key)}
                         area = await self._new_sea(key, c, player, addr, chart, offers, elsewhere, first.get("kvitterar") is True, told,
@@ -684,6 +688,8 @@ class Server(Inviting):
                         if meets is not None and await self.areas.boat_of(key, me) is not None:
                             self.invites.seated(meets)
                             self._sent(me, key)
+                    if missed is not None:
+                        self.invites.drop(missed)
             except AreaFull as e:                       # den nionde i havet eller den trettonde i världen
                 raise LobbyError(str(e)) from None
             if crossing is not None:
@@ -859,14 +865,15 @@ class Server(Inviting):
         return "är stängt för er en stund, för er förra båt slutade där" if self._closed_until(me, key) is not None else None
 
     async def _staff_sends(self, c: int, me: str, player: str, addr: str, chart: str | None, offers: list[str] | None,
-                           first: dict, asked: str | None = None, leave: set[str] = frozenset()) -> tuple[str, AreaProcess | None]:
+                           first: dict, asked: str | None = None, leave: set[str] = frozenset(),
+                           word: str | None = None) -> tuple[str, AreaProcess | None]:
         """Staben väljer havet åt spelaren (IN1 och UT9, reglerna i `intradet.py`), och han går in där. Har han redan en båt är svaret
         dess hav och None: dit går han som vanligt, utom när hon väntar vid ett fullt hav och han lämnar henne (`leave`). Valet görs ur det
         servern vet: `asked` (havet klienten bad om) och `forslag` (menyns) ger bara beskedet när det blev ett annat, och `ny` gäller bara en
         spelare som servern inte känner i den här världen. Säger ett hav nej
         först när han är på väg in (två om den sista platsen) prövas nästa, och klienten får aldrig se det nejet (`_refusals`). En
         frånvarandes plats tas bara när inget av haven har en ledig (`intradet.TAKES`). Svarar havet inte alls kan han ha fått en
-        båt där: då prövas inget annat hav (hellre ett nej än två båtar)."""
+        båt där: då prövas inget annat hav (hellre ett nej än två båtar). word: det han ska få veta i stället (inbjudan gäller inte, BK1)."""
         has = await self._elsewhere(me, intradet.STAFF)
         waits = {p["bag"]["to"] for p in self.crossings.of(me) if p.get("full")}
         if asked is not None and first.get("igen") is not True:    # en klient från före UT9 har inget annat sätt att lämna en båt som väntar
@@ -904,6 +911,8 @@ class Server(Inviting):
                 row = next(r for r in status["omraden"] if r["nyckel"] == shown)
                 why = shut.get(shown) or intradet.closed(row) or ("har ingen ledig plats" if row.get("ledig") is False or shown in crowded else None)
                 staff["bytt"] = intradet.changed(shown, why, key)
+            if word is not None:
+                staff["bytt"] = word
             self._refusals[c] = None
             area = None
             try:

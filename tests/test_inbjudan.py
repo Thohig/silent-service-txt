@@ -1,6 +1,7 @@
 """Bjud in en kamrat (BK1, `server/inbjudan.py`): koden, platsen som hålls, var kamraten går in, och hela vägen till ett par."""
 import contextlib
 import json
+import threading
 import time
 
 import pytest
@@ -14,15 +15,15 @@ from test_uppdrag import _sea
 from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect as ws_connect
 
-from server import granser, inbjudan, omrade
+from server import granser, inbjudan, intradet, omrade
 from server.granser import TOO_MANY_CODES, Guard
-from server.inbjudan import CODE_LEN, CODE_S, HOLD_S, MEET_S, NO_CODE, Invitations, Meeting, tidy
+from server.inbjudan import CODE_LEN, CODE_S, HOLD_S, MEET_S, NO_CODE, WORD_S, Invitations, Meeting, tidy
 from server.lobby import CODE_CHARS, LobbyError
-from server.omrade import BOATS, Area, area_path
+from server.omrade import BOATS, Area, AreaProcess, area_path
 from server.spelare import new_key, owner
 from sim.entry import AVOID_NM, BESIDE_NM, RETURN_CLEAR_NM, in_water
 from sim.geo import distance
-from sim.paret import REFUSALS, WAITING
+from sim.paret import COMRADE_WORDS, ENDED, LATE, REFUSALS, WAITING, _comrade_text
 
 HAVEN = ("karibien", "clyde", "nord3", "norska")
 
@@ -65,10 +66,26 @@ def test_the_seat_is_held_for_ten_minutes_and_then_they_wait_for_each_other():
     assert not inv.seats() and inv.meeting("g") is None                 # han kom aldrig
     m = inv.meetings["g"] = Meeting("h", "g", "clyde", "B-59", True, clock.t + MEET_S, clock.t + HOLD_S)
     inv.seated(m)
-    clock.t += MEET_S - 1
+    clock.t += MEET_S - WORD_S - 1
     assert inv.meeting("g") is m and not inv.seats()
     clock.t += 1
-    assert inv.meeting("g") is None
+    assert inv.meeting("g") is None and m.over and inv.awaited("h") is None                 # den sista stunden: han ska få veta det
+    clock.t += WORD_S
+    inv.tend()
+    assert not inv.meetings                                                                 # glömt, allt som allt sex timmar
+
+
+def test_a_withdrawn_invitation_lets_the_seat_go():
+    clock, gone = _Clock(), []
+    inv = Invitations(clock)
+    inv.release = lambda *a: gone.append(a)
+    m = inv.meetings["g"] = Meeting("h", "g", "clyde", "B-59", True, clock.t + MEET_S, clock.t + HOLD_S)
+    assert inv.withdraw("h") and gone == [("clyde", "g")] and not inv.seats() and inv.unsaid("g") is m and not inv.withdraw("h")
+    code, i = inv.create("h", "B-59")
+    i.taker, i.sea = "k", "norska"                                                          # någon löser in den medan den dras tillbaka
+    assert set(inv.seats("norska")) == {"k"} and inv.of("h")[0] == code
+    assert inv.withdraw("h") and not inv.codes and not inv.seats()
+    assert inv.mark("ACDEFH") == inv.mark("ACDEFH") != Invitations().mark("ACDEFH")         # saltat, ett nytt salt per start
 
 
 def test_wrong_codes_are_counted_per_address_and_forgotten():
@@ -145,7 +162,10 @@ def test_a_held_seat_is_nobody_elses(tmp_path, monkeypatch):
         a.enter(c, new_key())
     assert a.company("ingen")["plats"] and a.hold(owner(guest), 600.0)
     assert not a.company("ingen")["plats"] and not a.hold(owner(new_key()), 600.0)          # den sista
-    assert a.place_from() > time.time()                                                     # menyn: ingen ledig
+    assert a.company("ingen", owner(guest))["plats"]                                        # hans egen räknas åt honom
+    assert a.place_from() == 0.0 and "held" not in json.dumps(a.summary())                  # lägesfilen: inget om att den hålls (lobbyn räknar)
+    a.release(owner(guest))
+    assert a.company("ingen")["plats"] and a.hold(owner(guest), 600.0)
     assert a.enter(50, new_key())[-1] == (50, "e", omrade.AREA_FULL) and a._arrive({"name": "B-1"}) is None
     assert owner(guest) not in json.dumps(a.to_state())          # bara i minnet
     assert _hello(a.enter(51, guest))["new_boat"] and not a.held
@@ -174,7 +194,9 @@ def test_they_enter_beside_each_other_and_become_a_pair(tmp_path):
     c = a.room.games[0].scenario.theatre.companies[0]
     assert c.state == WAITING and c.boats == [a.room.games[n].boat.id, a.room.games[m].boat.id] and c.new == c.boats[1:]
     assert a.company(owner(host))["par"] == a.room.games[m].scenario.boat_name
-    assert a.pair(owner(host), owner(guest), True) == "redan i ett par"
+    assert a.pair(owner(host), owner(guest), True) is None                                   # samma två: lobbyn fick aldrig svaret
+    a.enter(3, third := new_key())
+    assert a.pair(owner(host), owner(third), True) == "redan i ett par"
     kinds = [r[3:] for r in a.room.journal if r[3] in ("bredvid", "par")]
     assert kinds == [["bredvid", n], ["par", [n, True]]]                                    # ett nej står inte i journalen
     assert owner(host) not in json.dumps(a.room.journal)
@@ -191,10 +213,11 @@ def test_the_replay_puts_them_together_too(tmp_path):
     a.enter(2, guest, host=owner(host))
     a.pair(owner(host), owner(guest), True)
     clock.run(a, 60)
-    a.ask_area(owner(guest), "clyde")
+    a.comrade_word(owner(guest), LATE, "B-98", "karibien")
+    a.ask_area(owner(guest), "clyde", "B-98")
     clock.run(a, 400)
     a.save()
-    assert {"bredvid", "par", "begaran"} <= {r[3] for r in a.room.journal}
+    assert {"bredvid", "par", "begaran", "kamrat"} <= {r[3] for r in a.room.journal}
     lines: list[str] = []
     rp = _tool().main([str(a.path), "--fel", "1", "--tyst"], out=lines.append)
     assert "uppspelningen följer servern" in "\n".join(lines), lines
@@ -214,6 +237,28 @@ def test_the_order_to_the_hosts_sea_comes_as_if_he_had_asked(tmp_path):
         g.sea.step()
     order = th.assignment(g.boat)
     assert order.transfer == "clyde" and order.requested
+
+
+def test_the_staff_tells_the_comrade_about_the_one_who_invited_him(tmp_path):
+    a, host, guest = _area(tmp_path), new_key(), new_key()
+    a.enter(1, guest)
+    g = a.room.games[a.conns[1].n]
+    th = g.scenario.theatre
+    texts = lambda: [getattr(i, "text", "") for i in th.assignment(g.boat).queue]       # noqa: E731
+    assert a.comrade_word(owner(guest), LATE, "B-98", "karibien") and not a.comrade_word(owner(host), LATE, "B-98", "karibien")
+    late = _comrade_text(LATE, "B-98")
+    assert late in texts()
+    a.comrade_word(owner(guest), ENDED, "B-98", "karibien")
+    assert late not in texts() and _comrade_text(ENDED, "B-98") in texts()               # det gamla ordet sänds inte
+    assert _comrade_text(ENDED, "B-98") in [m.text for m in th.urgent(g.world, g.boat)]  # genast på långvåg
+    b = _area(tmp_path / "b")
+    b.enter(1, host)
+    b.enter(2, guest)
+    x = b.room.games[b.conns[2].n]
+    b.comrade_word(owner(guest), LATE, b.room.games[b.conns[1].n].scenario.boat_name, "karibien")
+    assert any("INTE KLAR" in getattr(i, "text", "") for i in th.assignment(g.boat).queue + x.scenario.theatre.assignment(x.boat).queue)
+    b.pair(owner(host), owner(guest), True)
+    assert not any("INTE KLAR" in getattr(i, "text", "") for i in x.scenario.theatre.assignment(x.boat).queue)
 
 
 # ---------------------------------------------------------------------- genom lobbyn
@@ -246,7 +291,7 @@ def test_from_the_code_to_the_pair(real, capfd):  # noqa: F811
         assert (inv["bat"], inv["omrade"]) == (h["name"], h["area"]) and 0 < inv["till"] - time.time() <= CODE_S
         assert _ask(addr, "skapa", host)["inbjudan"]["kod"] == inv["kod"]                   # samma kod igen
         code = inv["kod"]
-        assert _ask(addr, "visa", kod=code.lower())["kamrat"] == {"bat": h["name"], "omrade": h["area"], "lage": "ny"}      # också utan nyckel
+        assert _ask(addr, "visa", kod=code.lower())["kamrat"] == {"bat": h["name"], "omrade": h["area"], "ombord": True, "lage": "ny"}      # också utan nyckel
         assert _ask(addr, "visa", host, kod=code)["skal"] == "egen"
         assert _ask(addr, "losa", kod=code)["error"].startswith("ingen spelarnyckel")
         assert _ask(addr, "visa", guest, kod=code)["kamrat"]["lage"] == "ny"
@@ -261,6 +306,7 @@ def test_from_the_code_to_the_pair(real, capfd):  # noqa: F811
         assert " ".join(g["secret_order"].split()).count(f"KAPTENEN PÅ {h['name'].upper()} HAR BJUDIT IN ER")
         assert _until(lambda: _pump(a, b) or not srv.invites.meetings, timeout=30)
         assert srv.areas.boats() == 2 and not srv.invites.codes
+        assert _ask(addr, "lage", host) == {"par": g["name"]}
         par = _ask(addr, "skapa", host)
         assert par["skal"] == "par" and g["name"] in par["error"]
     assert _until(lambda: not srv.areas.open, timeout=60)
@@ -351,7 +397,8 @@ def test_two_who_already_have_boats(real):  # noqa: F811
         assert (h["area"], h["name"], h["new_boat"]) == ("norska", names[far], False)
         m = srv.invites.meetings[owner(far)]
         assert _until(lambda: _pump(a, c) or m.asked, timeout=30)
-        assert _ask(addr, "dra", host)["dragen"] and not srv.invites.meetings               # hon ångrade sig
+        assert _ask(addr, "dra", host)["dragen"]                                            # hon ångrade sig: kamraten får veta det
+        assert _until(lambda: _pump(a, c) or not srv.invites.meetings, timeout=30)
         code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
         assert _ask(addr, "losa", near, kod=code)["kamrat"]["lage"] == "samma"
         b = _ws(st, addr, "staben", near)
@@ -395,13 +442,189 @@ def test_an_older_client_with_a_held_seat_comes_to_the_right_sea(real):  # noqa:
         assert json.loads(r.read())["inbjudan"] is True
 
 
+# ---------------------------------------------------------------------- granskarnas fynd
+@pytest.mark.slow
+def test_a_meeting_is_no_free_way_to_guess(real, monkeypatch):  # noqa: F811
+    """Den som löst in en egen kod gissar inte fritt: varje fel räknas, och ingen annan kod får hans mötes svar."""
+    addr, srv, root = real
+    monkeypatch.setattr(granser, "WRONG_CODES_PER_HOUR", 3)
+    h1, h2, guest = new_key(), new_key(), new_key()
+    _put_boat(root, "karibien", h1)
+    _put_boat(root, "norska", h2)
+    c1, c2 = (_ask(addr, "skapa", h)["inbjudan"]["kod"] for h in (h1, h2))
+    mine = _ask(addr, "losa", guest, kod=c1)["kamrat"]
+    for what in ("visa", "losa", "visa"):
+        assert _ask(addr, what, guest, kod="ZZZZZZ")["error"] == NO_CODE
+        assert _ask(addr, "visa", guest, kod=c1) == {"kamrat": mine} or what == "visa"          # den egna räknas inte
+    assert sum(map(len, srv.guard._codes.values())) == 3
+    assert _ask(addr, "visa", guest, kod="ZZZZZZ")["error"] == TOO_MANY_CODES
+    assert _ask(addr, "visa", guest, kod=c2)["error"] == TOO_MANY_CODES                         # också en som stämmer
+
+
+@pytest.mark.slow
+def test_the_last_seat_is_free_again_when_the_invitation_is_withdrawn(real):  # noqa: F811
+    addr, srv, root = real
+    host, guest, other = new_key(), new_key(), new_key()
+    a = _area(root, "karibien")
+    for c, k in enumerate([host] + [new_key() for _ in range(BOATS - 2)]):
+        a.enter(c, k)
+    for c in range(BOATS - 1):
+        a.leave(c)
+    a.save()
+    with contextlib.ExitStack() as st:
+        _answer(_ws(st, addr, "karibien", host))
+        code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
+        assert _ask(addr, "losa", guest, kod=code)["kamrat"]["lage"] == "ny"
+        lage = (root / "omraden/karibien.lage.json").read_text()
+        assert json.loads(lage)["plats_fran"] == 0.0 and owner(guest) not in lage               # inget på disk om att den hålls
+        row = next(r for r in srv.areas.status()["omraden"] if r["nyckel"] == "karibien")
+        assert row["ledig"] is False and row["plats_kl"] > time.time() + 3600                   # menyn: full, inte hur länge platsen hålls
+        assert _ask(addr, "dra", host)["dragen"] and not srv.invites.seats()
+        code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
+        assert _ask(addr, "losa", other, kod=code)["kamrat"]["lage"] == "ny"
+        # den första kamraten går in ändå: ett annat hav, och han får veta att inbjudan inte gäller
+        h = _in(st, addr, guest, "staben")["hello"]
+        assert h["area"] != "karibien" and "seglar inte ihop med er" in h["bytt"] and "BJUDIT IN" not in h["secret_order"]
+
+
+@pytest.mark.slow
+def test_a_seat_moves_with_the_comrade_to_another_sea(real):  # noqa: F811
+    addr, srv, root = real
+    h1, h2, guest = new_key(), new_key(), new_key()
+    with contextlib.ExitStack() as st:
+        srv.choose_sea = True
+        for h, sea in ((h1, "karibien"), (h2, "norska")):
+            _answer(_ws(st, addr, sea, h))
+        gone, orig = [], srv.areas.release
+        srv.areas.release = lambda *x: gone.append(x) or orig(*x)
+        c1, c2 = (_ask(addr, "skapa", h)["inbjudan"]["kod"] for h in (h1, h2))
+        _ask(addr, "losa", guest, kod=c1)
+        _ask(addr, "losa", guest, kod=c2)
+        assert gone == [("karibien", owner(guest))] and set(srv.invites.seats()) == set(srv.invites.seats("norska")) == {owner(guest)}
+        assert _ask(addr, "lage", h1) == {"slut": True}
+
+
+@pytest.mark.slow
+def test_the_last_seat_in_a_closed_sea_is_promised_once(real):  # noqa: F811
+    addr, srv, root = real
+    hosts = [new_key() for _ in range(BOATS - 1)]
+    a = _area(root, "karibien")
+    for c, k in enumerate(hosts):
+        a.enter(c, k)
+    for c in range(BOATS - 1):
+        a.leave(c)
+    a.save()
+    c1, c2 = (_ask(addr, "skapa", h)["inbjudan"]["kod"] for h in hosts[:2])
+    first, second = new_key(), new_key()
+    assert "kamrat" in _ask(addr, "losa", first, kod=c1)
+    assert _ask(addr, "visa", second, kod=c2)["skal"] == _ask(addr, "losa", second, kod=c2)["skal"] == "fullt" and srv.invites.find(c2)
+    with contextlib.ExitStack() as st:
+        assert _in(st, addr, first, "staben")["hello"]["area"] == "karibien"
+
+
+@pytest.mark.slow
+def test_a_code_withdrawn_while_it_is_redeemed_is_not_used(real, monkeypatch):  # noqa: F811
+    import asyncio
+    addr, srv, root = real
+    host, guest = new_key(), new_key()
+    _put_boat(root, "karibien", host)
+    old = _ask(addr, "skapa", host)["inbjudan"]["kod"]
+    orig, inside, got = srv.areas.hold, threading.Event(), []
+
+    async def slow(*a):
+        inside.set()
+        await asyncio.sleep(2)
+        return await orig(*a)
+    monkeypatch.setattr(srv.areas, "hold", slow)
+    t = threading.Thread(target=lambda: got.append(_ask(addr, "losa", guest, kod=old)))
+    t.start()
+    assert inside.wait(20) and _ask(addr, "visa", new_key(), kod=old)["error"] == NO_CODE       # en person i taget
+    assert _ask(addr, "dra", host) == {"dragen": True}
+    new = _ask(addr, "skapa", host)["inbjudan"]["kod"]
+    t.join()
+    assert got[0]["error"] == NO_CODE and list(srv.invites.codes) == [new] and not srv.invites.meetings and not srv.invites.seats()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("how", ["spärrad", "förlorad", "annat hav"])
+def test_the_host_is_gone_when_the_comrade_comes(real, how):  # noqa: F811
+    """Ordern säger aldrig att de ska segla ihop med en båt som inte är där: staben väljer havet, och han får veta det."""
+    addr, srv, root = real
+    host, guest = new_key(), new_key()
+    name = _put_boat(root, "norska", host)
+    code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
+    _ask(addr, "losa", guest, kod=code)
+    if how == "spärrad":
+        srv.bans.add("spelare", owner(host), 3600, "")
+    else:
+        a = _area(root, "norska")
+        a.give_up(owner(host))
+        a.save()
+        if how == "annat hav":
+            srv.crossings.add({"id": "x", "owner": owner(host), "bag": _bag("norska", "clyde", name)})
+    with contextlib.ExitStack() as st:
+        h = _in(st, addr, guest, "staben")["hello"]
+        assert h["new_boat"] and "BJUDIT IN" not in h["secret_order"] and h["bytt"] == intradet.uninvited(name)
+        assert _until(lambda: not srv.invites.meetings) and not srv.invites.seats()
+
+
+@pytest.mark.slow
+def test_the_comrade_hears_that_the_host_is_not_in_and_that_he_never_comes(real, monkeypatch):  # noqa: F811
+    addr, srv, root = real
+    monkeypatch.setattr(inbjudan, "LATE_S", 1.0)
+    monkeypatch.setattr(inbjudan, "LOOK_S", 1.0)
+    said, orig = [], AreaProcess.ask
+
+    async def ask(self, op, *a, **more):
+        got = await orig(self, op, *a, **more)
+        if op == "kamrat":
+            said.append((more["ord"], got))
+        return got
+    monkeypatch.setattr(AreaProcess, "ask", ask)
+    host, guest = new_key(), new_key()
+    name = _put_boat(root, "norska", host)
+    code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
+    assert _ask(addr, "losa", guest, kod=code)["kamrat"]["ombord"] is False
+    assert _ask(addr, "lage", host)["vantar"].items() >= {"inne": False, "ombord": False, "omrade": "norska"}.items()
+    with contextlib.ExitStack() as st:
+        b = _ws(st, addr, "staben", guest)
+        assert name.upper() in _answer(b)["hello"]["secret_order"]
+        assert _until(lambda: _pump(b) or said, timeout=30) and said == [(LATE, {"ok": True})]
+        assert _ask(addr, "lage", host)["vantar"]["inne"] is True and srv.invites.meetings
+        srv.bans.add("spelare", owner(host), 3600, "")                  # han kommer aldrig
+        assert _until(lambda: _pump(b) or not srv.invites.meetings, timeout=30) and said == [(LATE, {"ok": True}), (ENDED, {"ok": True})]
+
+
+@pytest.mark.slow
+def test_one_bad_meeting_does_not_stop_the_others(real, monkeypatch):  # noqa: F811
+    import asyncio
+    addr, srv, _ = real
+    seen = []
+
+    async def meet(m):
+        seen.append(m.guest)
+        if m.guest == "a":
+            raise RuntimeError("fel")
+        if m.guest == "b":
+            await asyncio.sleep(60)                                     # ett hav som inte svarar
+    monkeypatch.setattr(srv, "_meet", meet)
+    for g in "abc":
+        srv.invites.meetings[g] = Meeting("h" + g, g, "karibien", "B-1", True, time.time() + MEET_S, None, world=srv.world.number)
+    assert _until(lambda: seen.count("c") >= 3, timeout=20)
+    assert seen.count("b") == 1
+
+
+def test_the_way_to_the_host():
+    assert inbjudan._between("nord3", "karibien") == ["norska", "clyde"] and inbjudan._between("norska", "clyde") == []
+
+
 def test_every_word_to_the_player_has_english():
     from sim import en
-    from server import intradet
     from sim.overfart import AREA_NAMES
-    texts = [getattr(inbjudan, n) for n in dir(inbjudan) if n.isupper() and isinstance(getattr(inbjudan, n), str) and n != "CODE_CHARS"
+    texts = [getattr(inbjudan, n) for n in dir(inbjudan) if n.isupper() and isinstance(getattr(inbjudan, n), str) and n not in ("CODE_CHARS", "LATE", "ENDED")
              and getattr(inbjudan, n) not in REFUSALS]
     texts = [t.format(hav=h) if "{hav}" in t else t for t in texts for h in ("Karibien", "Firth of Clyde")]
+    texts += [_comrade_text(w, "B-59", h) for w in COMRADE_WORDS for h in HAVEN] + [intradet.uninvited("B-59")]
     texts += [TOO_MANY_CODES, "ni seglar redan ihop med B-59", "Norska havet tar inte emot er just nu",
               "Firth of Clyde är stängt för er en stund, för er förra båt slutade där"]
     texts += [t[0].upper() + t[1:] + "." for t in texts]

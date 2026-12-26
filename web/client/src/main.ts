@@ -207,7 +207,10 @@ export class Klient {
         staben: (f) => this.varlden(STABEN, [], f),
         lamna: () => this.lamnaVantande(),
         ...(this.m.sida ? {
-          bjudIn: () => this.bjudIn(() => this.menyn?.stangSida(), "Tillbaka till menyn"),
+          bjudIn: () => this.bjudIn(() => this.menyn?.stangSida(), "Tillbaka till menyn", () => {
+            const b = senasteBat(this.m.forvaring, this.m.adress);
+            this.varlden(b?.omrade ?? STABEN);
+          }),
           harKod: (kod: string | null) => new HarKod({ kod, fraga: (f) => this.fragaOmKamrat(f), minns: (k) => this.m.kod?.minns(k),
             tillbaka: () => this.menyn?.stangSida(),
             ga: (k) => this.varlden(STABEN, [], { ny: false, senast: null, forslag: k.egen?.omrade ?? k.omrade }) }),
@@ -328,8 +331,8 @@ export class Klient {
     return fragaServern(this.m.adress!, f, spelarNyckel(this.m.forvaring, this.m.adress), this.m.socket);
   }
 
-  private bjudIn(tillbaka: () => void, tillbakaText: string): BjudIn {
-    return new BjudIn({ fraga: (f) => this.fragaOmKamrat(f), sida: this.m.sida!, tillbaka, tillbakaText, ...(this.m.kopiera ? { kopiera: this.m.kopiera } : {}) });
+  private bjudIn(tillbaka: () => void, tillbakaText: string, gaOmbord?: () => void): BjudIn {
+    return new BjudIn({ ...(gaOmbord ? { gaOmbord } : {}), fraga: (f) => this.fragaOmKamrat(f), sida: this.m.sida!, tillbaka, tillbakaText, ...(this.m.kopiera ? { kopiera: this.m.kopiera } : {}) });
   }
 
   /** Bjud in en kamrat ombord: en ruta över spelet. */

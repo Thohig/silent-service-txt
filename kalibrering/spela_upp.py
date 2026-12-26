@@ -229,6 +229,8 @@ class Replay:
                 raise UppError(f"paret i rad {row[0]} gick inte: {why}")
         elif kind == "begaran":
             room.ask_area(n, value)
+        elif kind == "kamrat":
+            room.comrade_word(n, *value)
         elif kind == "lamnad":              # H2: kaptenen lämnade båten för ett annat hav
             room.give_up(n)
         elif kind == "medbat":              # M10.2: en medbåt går ut, kallas hem, eller tas ur havet

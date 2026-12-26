@@ -183,6 +183,10 @@ ORD: dict[str, str] = med_punkt({
     "ANFALLET PÅ KONVOJEN ÄR GENOMFÖRT": "THE ATTACK ON THE CONVOY HAS BEEN CARRIED OUT",
     "ANFALLET PÅ KONVOJEN LYCKADES INTE": "THE ATTACK ON THE CONVOY DID NOT SUCCEED",
     "ER RAPPORT BEHÖVS INTE LÄNGRE": "YOUR REPORT IS NO LONGER NEEDED",
+    "{} ÄR INTE KLAR ÄN": "{} IS NOT READY YET", "BÖRJA SJÄLV": "BEGIN BY YOURSELF",
+    "NI FÅR ORDER TILLSAMMANS NÄR {} ÄR KLAR": "YOU RECEIVE ORDERS TOGETHER WHEN {} IS READY",
+    "{} KOMMER INTE ATT OPERERA MED ER": "{} WILL NOT OPERATE WITH YOU", "ER ORDER GÄLLER": "YOUR ORDERS STAND",
+    "{} VÄNTAR PÅ ER I {}": "{} IS WAITING FOR YOU IN {}", "ORDERN DIT KOMMER VID NÄSTA SAMBANDSTID": "THE ORDER TO GO THERE COMES AT THE NEXT RADIO SCHEDULE",
     "NI OCH {} OPERERAR INTE LÄNGRE TILLSAMMANS": "YOU AND {} NO LONGER OPERATE TOGETHER",
     "fortsätta tillsammans med {}? staben ja eller staben nej, senast {}": "continue together with {}? staff yes or staff no, by {}",
     # ------------------------------------------------------------------ vad en rapport leder till (RA1, RA2, `sim/svaret.py`)

@@ -168,3 +168,8 @@ def has_boat(sea: str) -> str:
 def invited(boat: str, sea: str) -> str:
     """Skälet i ordern när en kamrat bjudit in honom (BK1, `inbjudan.py`)."""
     return f"Kaptenen på {boat} har bjudit in er till {AREA_NAMES[sea]}. Ni ska segla ihop."
+
+
+def uninvited(boat: str) -> str:
+    """Beskedet när inbjudan inte gäller längre och kamraten går in ändå (BK1): aldrig varför."""
+    return f"{boat} seglar inte ihop med er. Staben valde havet åt er i stället."
