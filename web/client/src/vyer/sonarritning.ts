@@ -4,6 +4,7 @@
 // längst ned är tunn. Färgerna är namn (--s-…) som målaren läser ur stil.css vid varje ritning.
 import type { SonarView } from "../kontrakt";
 import ORD from "../ord.json";
+import { hogstaBrus } from "./brus";
 import { placera, RAD_PX } from "./kortritning";
 
 export const S = ORD.sonar;
@@ -102,10 +103,18 @@ export type Prim =
   | Bas & { typ: "prick"; x: number; y: number; r: number }
   | Bas & { typ: "tecken"; x: number; y: number; tecken: string };
 
+/** Hur vattenfallet ritas med bruset bakom (SB1) och utan (en server från före det): det svagaste spåret, de neutralas
+ *  dämpning, och färgerna för rutnätet och våra girar, som annars drunknar i 13 kn. */
+export const UTAN_BRUS = { golv: 0.35, neutral: 0.55, rutnat: "--s-rutnat", gir: "--s-egen-gir-linje" };
+export const MED_BRUS = { golv: 0.55, neutral: 0.8, rutnat: "--s-brus-rutnat", gir: "--s-brus-gir" };
+
+/** Rutnätets styrka när bruset är som svagast. */
+export const NAT_LUGN = 0.5;
+
 /** Ljusstyrka och bredd efter signalöverskottet: svagt smalt och blekt, starkt brett och fullt
  *  (terminalens en, två eller tre prickar vid MEDIUM_SE och STRONG_SE). */
-export function styrka(se: number): { alfa: number; bredd: number } {
-  const alfa = Math.min(1, Math.max(0.35, 0.35 + (0.65 * se) / STARK_SE));
+export function styrka(se: number, golv = UTAN_BRUS.golv): { alfa: number; bredd: number } {
+  const alfa = Math.min(1, Math.max(golv, golv + ((1 - golv) * se) / STARK_SE));
   const bredd = se >= STARK_SE ? 3.5 : se >= MEDEL_SE ? 2.5 : 1.5;
   return { alfa, bredd };
 }
@@ -119,14 +128,14 @@ function strackor(f: Fall, b0: number, y0: number, b1: number, y1: number): [num
 }
 
 /** Bäringarna som prickar, bundna med linjer där de ligger tätt; ger den nyaste punkten (för etiketten). */
-function spar(ut: Prim[], f: Fall, punkter: [number, number, number][], farg: string, dampa: number, prio: number): [number, number] | null {
+function spar(ut: Prim[], f: Fall, punkter: [number, number, number][], farg: string, dampa: number, prio: number, golv: number): [number, number] | null {
   let forra: { t: number; b: number; y: number } | null = null;
   let nyast: [number, number] | null = null;
   for (const [t, b0, se] of punkter) {
     const y = f.y(t);
     if (y === null) { forra = null; continue; }
     const b = f.baring(t, b0);
-    const { alfa, bredd } = styrka(se);
+    const { alfa, bredd } = styrka(se, golv);
     const a = alfa * dampa;
     if (forra && t - forra.t <= BINDA_S && Math.abs(vinkel(b, forra.b)) <= BINDA_GRADER) {
       for (const [x0, y0, x1, y1] of strackor(f, forra.b, forra.y, b, y)) {
@@ -150,9 +159,13 @@ export function ritlista(f: Fall, visaLosning: boolean, baringssteg: number): Ri
   const prim: Prim[] = [];
   const etiketter: Etikett[] = [];
   const v = f.vy;
+  const logg = v.noise ?? [];                    // en äldre server skickar inget brus
+  const ljus = logg.length ? MED_BRUS : UTAN_BRUS;
+  // rutnätet följer det högsta bruset i fönstret: läsbart i full fart, och svagare än kontakterna i lugn fart
+  const natalfa = logg.length ? NAT_LUGN + (1 - NAT_LUGN) * hogstaBrus(logg, v.now - f.fonsterS) : 1;
   for (let b = 0; b < 360; b += baringssteg) {
     const x = f.x(b);
-    prim.push({ typ: "linje", x0: x, y0: 0, x1: x, y1: f.h, bredd: 1, farg: "--s-rutnat", alfa: 1, prio: PRIO.rutnat });
+    prim.push({ typ: "linje", x0: x, y0: 0, x1: x, y1: f.h, bredd: 1, farg: ljus.rutnat, alfa: natalfa, prio: PRIO.rutnat });
   }
   for (const it of v.items) {
     switch (it._typ) {
@@ -178,8 +191,8 @@ export function ritlista(f: Fall, visaLosning: boolean, baringssteg: number): Ri
       case "BearingTrace": {
         const neutral = NEUTRALA.has(it.kind);
         const farg = SLAGFARG[it.kind] ?? SLAGFARG["contact"]!;
-        const dampa = (neutral ? 0.55 : 1) * (it.held ? 1 : 0.5);
-        const nyast = spar(prim, f, it.points, farg, dampa, neutral ? PRIO.neutralt : PRIO.spar);
+        const dampa = (neutral ? ljus.neutral : 1) * (it.held ? 1 : 0.5);
+        const nyast = spar(prim, f, it.points, farg, dampa, neutral ? PRIO.neutralt : PRIO.spar, ljus.golv);
         if (nyast && it.held) {                   // en tappad kontakt får sin etikett vid ∅
           etiketter.push({ x: nyast[0], y: nyast[1], dx: 6, text: it.designation, lager: neutral ? 2 : it.kind === "threat" ? 4 : 3,
             klass: `s-${it.kind}${neutral ? " dampad" : ""}`, vanster: false });
@@ -188,7 +201,7 @@ export function ritlista(f: Fall, visaLosning: boolean, baringssteg: number): Ri
       }
       case "TorpedoTrace": {
         const farg = it.hostile ? "--s-torped" : "--s-egen-torped";
-        const nyast = spar(prim, f, it.points, farg, it.held ? 1 : 0.5, it.hostile ? PRIO.torped : PRIO.spar);
+        const nyast = spar(prim, f, it.points, farg, it.held ? 1 : 0.5, it.hostile ? PRIO.torped : PRIO.spar, ljus.golv);
         if (nyast) {
           etiketter.push({ x: nyast[0], y: nyast[1], dx: 6, text: it.label, lager: it.hostile ? 5 : 2,
             klass: `${it.hostile ? "s-torpedo" : "s-own_torpedo"}${it.held ? "" : " dampad"}`, vanster: false });
@@ -220,7 +233,7 @@ export function ritlista(f: Fall, visaLosning: boolean, baringssteg: number): Ri
       case "OwnTurn": {
         const y = f.y(it.t);
         if (y === null) break;
-        prim.push({ typ: "linje", x0: 0, y0: y, x1: f.w, y1: y, bredd: 1, streck: [3, 5], farg: "--s-egen-gir-linje", alfa: 1, prio: PRIO.egenGir });
+        prim.push({ typ: "linje", x0: 0, y0: y, x1: f.w, y1: y, bredd: 1, streck: [3, 5], farg: ljus.gir, alfa: 1, prio: PRIO.egenGir });
         break;
       }
       default:
@@ -293,6 +306,55 @@ export function radurval<T>(rader: T[], max: number): { visas: T[]; fler: number
 }
 
 // ---------------------------------------------------------------------- målaren
+/** Kantens täckning under en del med styrkan `alfa`: ett starkt spår skjuter undan bruset, ett svagt ligger i det. */
+export const kantalfa = (alfa: number) => 0.4 + 0.45 * alfa;
+const KANT_LINJE = 0.6, KANT_TECKEN = 0.6;       // rutnätet och girstrecken; tecknen
+
+/** Kanten i skärmens färg mellan bruset och allt som ritas ovanpå (SB1). Linjerna samlas efter bredd och styrka, så att
+ *  tusentals sträckor blir en handfull penseldrag. */
+export function malaKant(ctx: CanvasRenderingContext2D, lista: Prim[], skarm: string, typsnitt: string): void {
+  const linjer = new Map<string, { bredd: number; alfa: number; delar: Prim[] }>();
+  ctx.strokeStyle = ctx.fillStyle = skarm;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = typsnitt;
+  ctx.setLineDash([]);
+  for (const p of lista) {
+    if (p.typ === "tecken") {
+      ctx.globalAlpha = KANT_TECKEN;
+      ctx.lineWidth = 3;
+      ctx.strokeText(p.tecken, p.x, p.y);
+      continue;
+    }
+    const nat = p.prio === PRIO.rutnat || p.prio === PRIO.egenGir;
+    const alfa = nat ? KANT_LINJE : Math.round(kantalfa(p.alfa) * 20) / 20;
+    const bredd = p.typ === "linje" ? p.bredd + (nat ? 2 : 3) : 0;
+    const nyckel = `${bredd}|${alfa}`;
+    const g = linjer.get(nyckel) ?? { bredd, alfa, delar: [] };
+    if (!g.delar.length) linjer.set(nyckel, g);
+    g.delar.push(p);
+  }
+  for (const g of linjer.values()) {
+    ctx.globalAlpha = g.alfa;
+    ctx.beginPath();
+    for (const p of g.delar) {
+      if (p.typ === "linje") {
+        ctx.moveTo(p.x0, p.y0);
+        ctx.lineTo(p.x1, p.y1);
+      } else if (p.typ === "prick") {
+        ctx.moveTo(p.x + p.r + 1.5, p.y);
+        ctx.arc(p.x, p.y, p.r + 1.5, 0, 2 * Math.PI);
+      }
+    }
+    if (g.bredd) {
+      ctx.lineWidth = g.bredd;
+      ctx.stroke();
+    } else ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** Ritlistan på en canvas; färgnamnen slås upp med `farg` (tema.ts) vid varje ritning. */
 export function mala(ctx: CanvasRenderingContext2D, lista: Prim[], farg: (namn: string) => string, typsnitt: string): void {
   const cache = new Map<string, string>();
