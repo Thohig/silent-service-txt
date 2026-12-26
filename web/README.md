@@ -168,30 +168,31 @@ Uppdragen står i menyn bara med `?utveckling=1` (7.6) och startar där (6.5): o
 
 ### Bildjämförelsen (V4, verktyg för felsökning)
 
-Skärmbilder av menyn och varje vy, jämförda med referensbilderna i `web/client/bilder/referens/<plattform>/`
+Skärmbilder av menyn och varje vy, jämförda med referensbilderna i `web/client/bilder/referens/linux/`
 (`bilder/bilder.spec.ts`, `playwright.bilder.config.ts`, bara Chromium, 1600×1000; mobilvyn i `mobil.spec.ts` och världskartan i
 `varldskarta.spec.ts`): menyn, inledningen, och översikten, instrumenten,
 sjökortet (i spelets färger och i de andra, `sjökort ljust/mörkt`), sonar, ubåten, utsikten, torpedrummet,
 loggboken och hytten med skrivbordet i `kuba-kort` (på djupet, jagaren) och `konvoj-kort` (periskopet ger ett svep), och översikten och bryggan i
 `ovning-kort` i ytläge; i mörka och ljusa färger, utom `kuba-kort`, som går på natten i rött ljus (`body.rott`), samma
 i båda färgsättningarna: det prövas bara i mörka (`test/bilder.test.ts` ser att ingen ljus referens är lik den mörka), ~20 s.
-Bildjämförelsen körs av `tests/valj.py` när klientens utseende, bygget, nätet eller `sim/` ändrats (rapporterna,
+`tests/valj.py` påminner om bildjämförelsen när klientens utseende, bygget, nätet eller `sim/` ändrats (`LOOKS`; rapporterna,
 plottet och sjökortet syns i bilderna). Uppdragen går i workern med frö 5 och **stilla**
 (`?stilla` i adressen): spelets klocka står efter befälet och går bara när provet stegar (`window.k114Stega(n)`,
 `Ensam.step` i `web/worker.py`), och sidans klocka är Playwrights (`page.clock`), så att det som blinkar och visarnas
 tröghet ritas likadant varje gång. Toleransen (600 bildpunkter per bild) släpper igenom en siffra som skiljer men
 inte en vy som flyttat eller bytt färg. Servern behövs inte (den pekar på en död port, som i `start.spec.ts`).
 
-    cd web/client
-    npm run bilder                         # jämför; alla bilder jämförs också efter en som flyttat
-    npx playwright show-report bilder-rapport   # rapporten: före, efter och skillnaden per bild som flyttat
-    npm run bilder:uppdatera               # efter en medveten ändring: skriver om de bilder som flyttat
+**Den går bara i GitHub Actions** (RB1): typsnitten ritas olika på varje dator, så det finns en uppsättning referenser, tagna där.
+`npm run bilder` och `npm run bilder:uppdatera` på en egen dator säger det och gör inget (`bilder.mjs`).
 
-Typsnitten ritas olika på macOS och Linux, så referenserna står per plattform; i repot finns de för båda (`darwin`, `linux`).
-`tests/valj.py` kör jämförelsen när det som syns ändrats (`LOOKS`) och det finns referenser för plattformen. I Actions bara när den begärs:
-`uv run python tests/ci.py bilder=1` kör jobbet `bilder` i `tester.yml` mot referenserna för Linux; de som saknas
-skrivs, och rapporten och bilderna hämtas till `web/client/bilder-ci/`. Efter en medveten ändring läggs de
-nya i `bilder/referens/linux/`.
+    uv run python tests/ci.py bilder=1     # jobbet `bilder` i tester.yml; alla bilder jämförs också efter en som flyttat
+    cd web/client
+    npx playwright show-report bilder-ci/bilder-rapport   # rapporten: före, efter och skillnaden per bild som flyttat
+
+Körningens artefakt `bilder` hämtas till `web/client/bilder-ci/`, och de bilder som flyttat eller saknas i repot läggs i `bilder-ci/nya/`
+med referensens namn. Var ändringen meningen: se igenom dem en och en, kopiera de godkända till `bilder/referens/linux/`, committa (en
+ospårad bild följer inte med `ci.py`) och kör igen. En äldre körning hämtas med `gh run download <körning> -n bilder -D bilder-ci`;
+där heter de som flyttat `bilder-resultat/**/<namn>-actual.png`. Artefakten finns i sju dygn.
 
 ### Kontrollpunkt C (8.1, `docs/BYTET.md` § 4)
 Det som ska vara sant innan klienten tar startsidan (M8, bytet), mätt med Playwright i `web/client/e2e/` och i

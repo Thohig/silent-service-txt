@@ -54,9 +54,10 @@ Actions gör och vad skripten lovar.
     bara det som föll körs om, tills den skyldiga är funnen. Vad som händer när en session dör står i filen.
   - **Utläggningen går först:** `ci.py` och `ko.py` väntar på en push till main och ett slutprov, och viker om dess jobb står kvar i kö. Kontot har
     högst 20 jobb samtidigt (GitHubs Free, mätt 2026-12-24), och en hel svit är 14.
-- Bildjämförelsen av klienten (`web/client/bilder/`, `web/README.md`): `npm run bilder` i `web/client` (också `tests/valj.py`
-  när klientens utseende ändrats) jämför menyn och varje vy med referensbilderna och skriver en rapport med före, efter
-  och skillnad; efter en medveten ändring `npm run bilder:uppdatera` och referenserna med i commiten.
+- Bildjämförelsen av klienten (`web/client/bilder/`, `web/README.md`): `uv run python tests/ci.py bilder=1` jämför menyn och varje vy med
+  referensbilderna (`bilder/referens/linux/`) och hämtar en rapport med före, efter och skillnad. Den går bara i Actions: på en egen dator säger
+  `npm run bilder` bara det, och `tests/valj.py` påminner när klientens utseende ändrats. Efter en medveten ändring: se igenom de nya bilderna i
+  `web/client/bilder-ci/nya/` (ur körningens artefakt `bilder`), kopiera dem till `bilder/referens/linux/` och ta med dem i commiten.
 
 ## Mätningarna och provkörarna
 - Världspatrullens mätning (`kalibrering/varld.py`) kan köras i GitHub Actions: `kalibrering/matning_ci.py` med samma

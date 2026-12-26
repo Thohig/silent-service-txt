@@ -230,9 +230,9 @@ jobs:
           path: web/client/test-results/
           retention-days: 7
 
-  # Bildjämförelsen av klienten (steg V4, web/client/bilder/): bara när den begärs (tests/ci.py bilder=1). Typsnitten
-  # ritas olika på macOS och Linux, så referenserna står per plattform; de som saknas för Linux skrivs (missing) och
-  # följer med rapporten, så att de kan läggas i repot (web/README.md).
+  # Bildjämförelsen av klienten (steg V4, web/client/bilder/): bara när den begärs (tests/ci.py bilder=1), och bara
+  # här: typsnitten ritas olika på varje dator. De referenser som saknas skrivs (missing) och de bilder som flyttat ligger i
+  # bilder-resultat/ (*-actual.png); båda följer med rapporten, så att de kan läggas i repot (web/README.md).
   bilder:
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.jobb), 'bilder')
@@ -269,6 +269,7 @@ jobs:
           name: bilder
           path: |
             web/client/bilder-rapport/
+            web/client/bilder-resultat/
             web/client/bilder/referens/linux/
           retention-days: 7
 

@@ -19,7 +19,7 @@
 | `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
 | `web/client/`, `server/` eller nätet | e2e: servern och två kaptener i Chromium (`npm run e2e`, ~12 s; Playwright installeras första gången) |
 | nätet (`sim/net.py`, `remote.py`, `protocol.py`, `wire.py`, `sea.py`, `server/`) | rummets, nätets och serverns tester, `--slow` |
-| klientens utseende (`web/client/src/`, `bilder/`, det bygget kopierar, `web/worker.py`, `sim_paket.py`) och spelet (`sim/`, med nätet) | bildjämförelsen mot referenserna för plattformen (`npm run bilder`, ~20 s; steg V4) |
+| klientens utseende (`web/client/src/`, `bilder/`, det bygget kopierar, `web/worker.py`, `sim_paket.py`) och spelet (`sim/`, med nätet) | inget här: en påminnelse om bildjämförelsen, som bara går i Actions (`tests/ci.py bilder=1`; steg V4) |
 | `deploy/` (utläggningen av servern) | utläggningens tester (`test_deploy.py`), `--slow` |
 | `tests/test_*.py` | de ändrade testfilerna, `--slow` |
 | `kalibrering/*.py` | testerna som läser kalibreringen (`test_orakel.py`, `test_varld_last.py`, `test_varld_riktmarke.py`, `test_varld_matning.py`, `test_ci_rapport.py`) |
@@ -203,19 +203,7 @@ def main() -> int:
                 return 1
             continue
         elif cmd == "bilder":
-            client = ROOT / CLIENT
-            platform = {"darwin": "darwin", "linux": "linux", "win32": "win32"}.get(sys.platform, sys.platform)
-            if not any((client / "bilder" / "referens" / platform).glob("*.png")):
-                print(f"  inga referensbilder för {platform}: hoppar över (npm run bilder:uppdatera i web/client gör dem)")
-                continue
-            if not (client / "node_modules").exists():
-                subprocess.run(["npm", "ci"], cwd=client, check=True)
-            subprocess.run(["npx", "playwright", "install", "chromium"], cwd=client, check=True)
-            if subprocess.run(["npm", "run", "bilder"], cwd=client).returncode != 0:
-                print(f"\nStoppade: bilderna har flyttat. Före, efter och skillnad: npx playwright show-report "
-                      f"bilder-rapport (i web/client). Var det meningen: npm run bilder:uppdatera, och ta med "
-                      f"web/client/bilder/referens/ i commiten.")
-                return 1
+            print("  går bara i Actions: uv run python tests/ci.py bilder=1 (web/README.md, Bildjämförelsen)")
             continue
         elif cmd in ("klient", "kontrakt"):
             client = ROOT / CLIENT

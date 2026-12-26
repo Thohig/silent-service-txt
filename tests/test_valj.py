@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import valj  # noqa: E402
 from valj import plan  # noqa: E402
 
 
@@ -83,3 +84,12 @@ def test_the_client_looks_run_the_image_comparison():
     for f in ("server/app.py", "web/client/e2e/duell.spec.ts", "tests/test_net.py", "deploy/k114-deploy"):
         assert "bildjämförelsen av klienten" not in names([f]), f
 
+
+def test_the_image_comparison_is_only_a_reminder_here(monkeypatch, capsys):
+    """RB1: bilderna jämförs bara i Actions; här körs inget, och inget faller."""
+    monkeypatch.setattr(valj, "changed", lambda ref: (["web/client/src/stil.css"], "a" * 40))
+    monkeypatch.setattr(valj, "plan", lambda files: [s for s in plan(files) if s[1] == "bilder"])
+    monkeypatch.setattr(valj.subprocess, "run", lambda *a, **_: (_ for _ in ()).throw(AssertionError(a)))
+    monkeypatch.setattr(sys, "argv", ["valj.py"])
+    assert valj.main() == 0
+    assert "tests/ci.py bilder=1" in capsys.readouterr().out

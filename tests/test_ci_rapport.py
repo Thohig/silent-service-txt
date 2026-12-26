@@ -132,6 +132,33 @@ def test_ci_writes_the_failed_log_without_escape_codes(monkeypatch):
     assert "HTTP 404" in ci.failed_log(1)
 
 
+def test_the_moved_and_the_missing_images_are_laid_ready(tmp_path, monkeypatch, capsys):
+    """RB1: artefaktens bilder som flyttat (Playwrights namn) och de som saknas i repot, med referensens namn; de andra inte."""
+    monkeypatch.setattr(sys, "path", [str(ROOT / "tests"), *sys.path])
+    import ci
+    repo, ut = tmp_path / "referens", tmp_path / "bilder-ci"
+    repo.mkdir()
+    for name in ("meny-morka.png", "meny-ljusa.png"):
+        (repo / name).write_text("gammal")
+
+    def gh(*a, **_):
+        linux, moved = ut / "bilder" / "referens" / "linux", ut / "bilder-resultat" / "bilder-menyn-chromium"
+        linux.mkdir(parents=True), moved.mkdir(parents=True)
+        for name in ("meny-morka.png", "meny-ljusa.png"):
+            (linux / name).write_text("gammal")
+        (linux / "ny.png").write_text("ny")
+        for kind in ("actual", "expected", "diff"):
+            (moved / f"meny-morka-{kind}.png").write_text(kind)
+        return subprocess.CompletedProcess(a, 0, "", "")
+    monkeypatch.setattr(ci, "BILDER_CI", ut)
+    monkeypatch.setattr(ci, "REFERENS", repo)
+    monkeypatch.setattr(ci.m, "gh", gh)
+    ci.fetch_images(1)
+    assert {p.name: p.read_text() for p in (ut / "nya").iterdir()} == {"meny-morka.png": "actual", "ny.png": "ny"}
+    assert "2 bilder" in capsys.readouterr().err
+    assert "web/client/bilder-resultat/\n" in (ROOT / ".github" / "workflows" / "tester.yml").read_text()
+
+
 def test_kontroll_as_a_measurement():
     config, name = matning_ci.to_config(["kontroll", "scenarier=kuba,konvoj-kort", "frön=4", "namn=k"])
     p = matning_ci.plan(config)

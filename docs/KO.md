@@ -16,9 +16,7 @@ varje byte, installerad på servern 2026-12-26 (ST4), och dokumentationen (DO1).
 
 ## Efter utläggning 15
 
-**RB1, referensbilder bara från GitHub** (kaptenen: ja, 2026-12-26). `web/client/bilder/referens/darwin/` tas bort, och bildproven jämförs bara mot `linux/`, i Actions.
-`npm run bilder` på en Mac säger det i stället för att falla eller göra nya bilder. Nya bilder hämtas ur körningens artefakt `bilder`, ses igenom och läggs in.
-Rätta `web/README.md`, `docs/ARBETSSATT.md` och de tester som räknar bilderna. Raden om `npm run bilder` i CLAUDE.md ändras bara på kaptenens ja.
+**RB1, referensbilder bara från GitHub**, är byggd (2026-12-26, `docs/andringar/2026-12-26-referensbilderna.md`). Raden om `npm run bilder` i CLAUDE.md väntar på kaptenens ja.
 
 ## När kön är klar
 

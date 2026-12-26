@@ -29,8 +29,8 @@ kör resten av e2e. `alla=1`: uppdragen i alla tre webbläsarna, som vid push ti
 
 Flera grenar i en svit: `tests/ko.py`.
 
-`bilder=1`: också bildjämförelsen av klienten (jobbet `bilder`, web/client/bilder/, steg V4), mot referenserna för
-Linux; rapporten och de bilder som saknades i repot hämtas till `web/client/bilder-ci/`.
+`bilder=1`: också bildjämförelsen av klienten (jobbet `bilder`, web/client/bilder/, steg V4), som bara går där;
+rapporten och bilderna hämtas till `web/client/bilder-ci/`, och de som flyttat eller saknades i repot läggs i `nya/` där.
 
 Fingeravtrycket körs inte här: Linux och Mac skiljer i sista decimalen, så det jämförs lokalt
 (`tests/valj.py` eller `kalibrering/fingeravtryck.py`). Svarar 0 när allt gick igenom.
@@ -65,10 +65,12 @@ def failed_log(run_id: int, lines: int = 60) -> str:
 
 
 BILDER_CI = ROOT / "web" / "client" / "bilder-ci"
+REFERENS = ROOT / "web" / "client" / "bilder" / "referens" / "linux"
 
 
 def fetch_images(run_id: int) -> None:
-    """Bildjämförelsens rapport och bilder ur körningen till `web/client/bilder-ci/` (gitignorerad)."""
+    """Bildjämförelsens rapport och bilder ur körningen till `web/client/bilder-ci/` (gitignorerad). De som flyttat (Playwrights
+    `*-actual.png`) och de som saknas i repot läggs i `nya/` med referensens namn."""
     import shutil
     shutil.rmtree(BILDER_CI, ignore_errors=True)
     r = m.gh("run", "download", str(run_id), "-n", "bilder", "-D", str(BILDER_CI), check=False)
@@ -77,10 +79,14 @@ def fetch_images(run_id: int) -> None:
         return
     m.say(f"  bildjämförelsen: rapporten {BILDER_CI / 'bilder-rapport' / 'index.html'}"
           f" (npx playwright show-report bilder-ci/bilder-rapport i web/client)")
-    new = sorted((BILDER_CI / "bilder" / "referens" / "linux").glob("*.png"))
+    new = {p.name: p for p in (BILDER_CI / "bilder" / "referens" / "linux").glob("*.png") if not (REFERENS / p.name).exists()}
+    new.update({p.name.replace("-actual.png", ".png"): p for p in (BILDER_CI / "bilder-resultat").rglob("*-actual.png")})
     if new:
-        m.say(f"  {len(new)} bilder för Linux i {BILDER_CI / 'bilder' / 'referens' / 'linux'}: de som saknas i repot"
-              " kopieras till web/client/bilder/referens/linux/")
+        (BILDER_CI / "nya").mkdir()
+        for name, p in new.items():
+            shutil.copyfile(p, BILDER_CI / "nya" / name)
+        m.say(f"  {len(new)} bilder har flyttat eller saknas i repot ({', '.join(sorted(new))}): se igenom dem i {BILDER_CI / 'nya'},"
+              " och kopiera de godkända till web/client/bilder/referens/linux/")
 
 
 # --- körningarna i Actions (också för tests/ko.py) ---
