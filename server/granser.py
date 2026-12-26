@@ -15,6 +15,7 @@ Gränserna (per adress är IPv4-adressen eller IPv6-nätet /64, `lobby.ip_key`; 
   följer det av de tre anslutningarna); en anslutning som tömt hinken stängs;
 - **meddelandet:** högst `MAX_MESSAGE` byte (websockets stänger större med 1009), och bara en order som
   `sim.net.order_text` godtar; allt annat stänger anslutningen i lobbyn och når aldrig områdets process;
+- **koder till en kamrat:** högst `WRONG_CODES_PER_HOUR` som inte finns, i timmen per nät (`inbjudan.py`);
 - **spelarnycklar:** högst `NEW_KEYS_PER_HOUR` olika nycklar i timmen per adress, och högst `KEYS_PER_NET` olika
   nycklar per nät som gått in de senaste `KEY_MEMORY_S` (en ny nyckel tar en ledig båt, och båten blir nyckelns tills
   patrullen är slut, havet börjar om eller nyckeln varit borta ett dygn i ett fullt område, `omrade.Area._boat_for`: utan det tog en adress som gick in och ut med en
@@ -55,6 +56,7 @@ KEYS_PER_NET = 3                   # olika nycklar (båtar) per nät som räknas
 KEY_MEMORY_S = 7 * 24 * 3600.0     # så länge räknas en nyckel efter att den senast gick in (havets tid före epoken, 7.8, `varld.SEA_S`)
 MARKS_PER_HOUR = 5
 BOATS_PER_ADDRESS = 2
+WRONG_CODES_PER_HOUR = 10          # fel koder till en kamrat (`inbjudan.py`) per nät: 47 miljoner koder, högst en per kapten ute
 GRACE_MIN_CONNECTED_S = 60.0       # verkliga sekunder: kortare anslutningar väntas inte in
 GRACE_EVERY_S = 600.0              # en väntan per adress och tio minuter
 LOG_EVERY_S = 3600.0               # en rad om en gräns per adress och gräns
@@ -67,15 +69,16 @@ TOO_MANY_CONNECTIONS = "för många anslutningar från samma adress, försök om
 TOO_MANY_KEYS = "för många nya spelare från samma adress, försök senare"
 TOO_MANY_BOATS = "högst två båtar från samma adress"
 TOO_MANY_OWNED = "för många båtar i världen från samma adress"
+TOO_MANY_CODES = "för många fel koder från samma adress, försök om en stund"
 
 
 def lift() -> None:
     """Inga gränser per adress (provens server på den egna datorn: alla botar från 127.0.0.1)."""
     global ORDERS_PER_S, ORDER_BURST, CONNECTIONS_PER_MIN, NEW_KEYS_PER_HOUR, MARKS_PER_HOUR, BOATS_PER_ADDRESS
-    global GRACE_MIN_CONNECTED_S, GRACE_EVERY_S, KEYS_PER_NET
+    global GRACE_MIN_CONNECTED_S, GRACE_EVERY_S, KEYS_PER_NET, WRONG_CODES_PER_HOUR
     big = 10 ** 6
     ORDERS_PER_S = ORDER_BURST = CONNECTIONS_PER_MIN = NEW_KEYS_PER_HOUR = MARKS_PER_HOUR = BOATS_PER_ADDRESS = big
-    KEYS_PER_NET = big
+    KEYS_PER_NET = WRONG_CODES_PER_HOUR = big
     GRACE_MIN_CONNECTED_S = GRACE_EVERY_S = 0.0
     _lobby.MAX_CONNECTIONS_PER_IP = _lobby.MAX_NEW_ROOMS_PER_IP_HOUR = big
 
@@ -148,6 +151,7 @@ class Guard:
         self._keys: dict[str, deque] = {}            # (tid, nyckelns SHA-256) per adress, den senaste timmen
         self._owned: dict[str, dict[str, float]] = {}  # nät ⇒ nyckelns SHA-256 ⇒ när den senast gick in
         self._marks: dict[str, deque] = {}           # (tid,) per adress, den senaste timmen
+        self._codes: dict[str, deque] = {}           # (tid,) per nät: fel koder den senaste timmen, aldrig vilka
         self._boats: dict[str, int] = {}
         self._graced: dict[str, float] = {}           # när nyckeln (SHA-256) senast fick havet att vänta
         self._logged: dict[tuple[str, str], float] = {}
@@ -246,13 +250,23 @@ class Guard:
         d.append((now,))
         return True
 
+    def guesses(self, net: str) -> None:
+        """Får nätet pröva en kod till (LobbyError: `WRONG_CODES_PER_HOUR` fel den senaste timmen)? Nejet gäller också en kod som stämmer."""
+        if len(_recent(self._codes.get(net, deque()), self.clock(), 3600.0)) >= WRONG_CODES_PER_HOUR:
+            self.refused(net, "koder")
+            raise LobbyError(TOO_MANY_CODES)
+
+    def guessed(self, net: str) -> None:
+        """Koden fanns inte."""
+        self._codes.setdefault(net, deque()).append((self.clock(),))
+
     def tend(self, now: float | None = None) -> None:
         """Glöm det som inte räknas längre (högst en gång i minuten)."""
         now = self.clock() if now is None else now
         if now - self._tended < 60.0:
             return
         self._tended = now
-        for table, span in ((self._conns, 60.0), (self._keys, 3600.0), (self._marks, 3600.0)):
+        for table, span in ((self._conns, 60.0), (self._keys, 3600.0), (self._marks, 3600.0), (self._codes, 3600.0)):
             for k in [k for k, d in table.items() if not _recent(d, now, span)]:
                 del table[k]
         for k in [k for k, t in self._logged.items() if now - t >= LOG_EVERY_S]:
@@ -268,4 +282,4 @@ class Guard:
     def size(self) -> int:
         """Adresserna som räknas (testerna: minnet växer inte utan gräns)."""
         return (len(self._conns) + len(self._keys) + len(self._marks) + len(self._boats) + len(self._logged) + len(self._graced)
-                + len(self._owned))
+                + len(self._owned) + len(self._codes))

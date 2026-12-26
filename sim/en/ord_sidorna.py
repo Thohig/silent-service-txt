@@ -113,5 +113,77 @@ ORD: dict[str, str] = med_punkt({
     "Före varje ny version av servern tas en säkerhetskopia av haven, med det ni skrev":
         "Before each new version of the server a backup is made of the seas, with what you typed",
     "Den tas bort efter högst 15 dygn": "It is deleted after 15 days at most",
+    # ------------------------------------------------------------------ bjud in en kamrat (BK1: kamrat.ts, server/inbjudan.py)
+    "Bjud in en kamrat": "Invite a comrade", "Jag har en kod": "I have a code", "Enter visar koden": "Enter shows the code",
+    "Enter öppnar sidan": "Enter opens the page",
+    "Ge en kod till någon ni vill segla ihop med": "Give a code to someone you want to sail together with",
+    "Er kamrat får en båt nära {}, och staben ger er uppdrag ihop":
+        "Your comrade gets a boat near {}, and the staff gives you missions together",
+    "En annan kapten har bjudit in er": "Another captain has invited you",
+    "Skriv koden, så seglar ni ihop": "Enter the code, and you sail together",
+    "Frågar servern …": "Asking the server …", "Ny kod": "New code", "Ge en kod ändå": "Give a code anyway",
+    "Inbjudan är tillbakadragen": "The invitation is withdrawn", "Koden gäller inte längre": "The code is no longer valid",
+    "Dra tillbaka koden": "Withdraw the code", "Dra tillbaka inbjudan": "Withdraw the invitation", "Tillbaka till båten": "Back to the boat",
+    "En kamrat som redan har en båt kan ändå komma: den platsen är redan hans":
+        "A comrade who already has a boat can still come: that place is already theirs",
+    "Koden är använd, och er kamrat är på väg till {}": "The code has been used, and your comrade is on the way to {}",
+    "Staben hör av sig till er båda när ni seglar ihop": "The staff contacts you both when you sail together",
+    "Inbjudan gäller till kl. {n}": "The invitation is valid until {}",
+    "Ge koden eller länken till er kamrat:": "Give the code or the link to your comrade:", "Länken till kamraten": "The link for your comrade",
+    "Kopiera länken": "Copy the link", "Länken är kopierad": "The link is copied",
+    "Webbläsaren kopierar inte åt er: länken är markerad, kopiera den själv":
+        "The browser will not copy for you: the link is selected, copy it yourself",
+    "Koden gäller till kl. {n}, för en person": "The code is valid until {}, for one person",
+    "Er kamrat får en båt nära {} i {}, och staben ger er uppdrag ihop":
+        "Your comrade gets a boat near {} in {}, and the staff gives you missions together",
+    "Den som redan har en båt behåller den": "Anyone who already has a boat keeps it",
+    "Tiden i havet är gemensam: den går i den takt som den försiktigaste av kaptenerna där har valt":
+        "Time in the sea is shared: it runs at the lowest rate chosen by any of the captains there",
+    "Kamratens kod": "Your comrade's code", "Skriv koden ni har fått av en kapten, sex tecken": "Enter the code a captain gave you, six characters",
+    "Visa inbjudan": "Show the invitation", "Koden har sex tecken": "The code has six characters",
+    "{} bjuder in er": "{} invites you", "Ja, gå ombord": "Yes, go aboard", "Ja, segla ihop": "Yes, sail together", "Nej tack": "No thanks",
+    "Säger ni ja får ni en båt i närheten, och staben ger er uppdrag ihop":
+        "If you say yes you get a boat nearby, and the staff gives you missions together",
+    "{} är i {}, som er egen båt": "{} is in {}, like your own boat",
+    "Säger ni ja seglar ni ihop, och staben ger er uppdrag ihop": "If you say yes you sail together, and the staff gives you missions together",
+    "Er båt {} är i {}": "Your boat {} is in {}",
+    "Säger ni ja får ni order från staben att gå till {}: ordern kommer när ni är ombord, och ni behåller er båt":
+        "If you say yes the staff orders you to {}: the order comes when you are aboard, and you keep your boat",
+    "Staben ger er order att gå dit när ni är ombord": "The staff orders you there when you are aboard",
+    "Servern kan inte ta emot inbjudningar än": "The server cannot take invitations yet", "Försök igen senare": "Try again later",
+    **{f"{k}oden gäller inte": "The code is not valid" for k in "Kk"},
+    "Den kan vara felskriven, använd, dragen tillbaka eller äldre än 30 minuter":
+        "It may be mistyped, used, withdrawn or older than 30 minutes",
+    "Be kaptenen om en ny": "Ask the captain for a new one", "Be kaptenen om en ny kod": "Ask the captain for a new code",
+    **{f"{d}et är er egen kod": "This is your own code" for d in "Dd"},
+    "Ge den till den ni vill bjuda in": "Give it to the one you want to invite",
+    **{f"{b}åten som bjöd in finns inte längre": "The boat that invited you is gone" for b in "Bb"},
+    **{f"{n}i har ingen båt ute": "You have no boat out" for n in "Nn"},
+    "Gå in i världen först, och bjud sedan in": "Enter the world first, and then invite",
+    **{f"{e}r båt är på väg till ett annat hav": "Your boat is on its way to another sea" for e in "Ee"},
+    "Bjud in när ni är framme": "Invite when you have arrived",
+    **{f"{k}aptenen är på väg till ett annat hav": "The captain is on the way to another sea" for k in "Kk"},
+    "Koden gäller när båten är framme": "The code is valid when the boat has arrived",
+    **{f"{e}r egen båt är på väg till ett annat hav": "Your own boat is on its way to another sea" for e in "Ee"},
+    "Försök igen när ni är framme": "Try again when you have arrived",
+    **{f"{h}avet börjar snart om": "The sea starts over soon" for h in "Hh"},
+    "Bjud in när ni har fått en ny båt": "Invite when you have a new boat",
+    **{f"{h}avet där kaptenen är börjar snart om": "The sea where the captain is starts over soon" for h in "Hh"},
+    "Be om en ny kod efter det": "Ask for a new code after that",
+    **{f"{k}aptenen seglar redan ihop med någon annan": "The captain already sails together with someone else" for k in "Kk"},
+    **{f"{n}i seglar redan ihop med {{}}": "You already sail together with {}" for n in "Nn"},
+    **{f"{v}ärlden är full just nu": "The world is full right now" for v in "Vv"}, "{} har ingen ledig plats just nu": "there is no free place in {} right now",
+    "{} tar inte emot er just nu": "{} will not take you right now",
+    "{} är stängt för er en stund, för er förra båt slutade där": "{} is closed to you for a while, because your last boat ended there",
+    **{f"{f}ör många fel koder från samma adress, försök om en stund": "Too many wrong codes from the same address, try again in a while" for f in "Ff"},
+    # skälet står i versaler i den hemliga ordern (`varld.with_reason`), också stabens egna
+    **{f(sv): f(en) for sv, en in {
+        "Kaptenen på {} har bjudit in er till {}": "The captain of {} has invited you to {}", "Ni ska segla ihop": "You are to sail together",
+        }.items() for f in (str, str.upper)},
+    **{sv.upper(): en.upper() for sv, en in {
+        "I {} börjar nya kaptener": "New captains begin in {}", "Staben har uppdrag i {}": "The staff has missions in {}",
+        "Staben behöver er i {}": "The staff needs you in {}",
+        **{f"{sv} {ord} är där": f"{en} {word} there" for sv, en in _ANTAL.items()
+           for ord, word in ((("kapten", "captain is"),) if sv in ("Ingen", "En") else (("kaptener", "captains are"),))}}.items()},
     "Tab nästa": "Tab next", "Enter trycker på knappen": "Enter presses the button",
 })

@@ -163,3 +163,8 @@ def changed(proposed: str, why: str | None, sea: str) -> str:
 def has_boat(sea: str) -> str:
     """Beskedet när klienten bad om ett annat hav än det där hans båt är."""
     return f"Er båt är i {AREA_NAMES[sea]}, och en kapten har en båt åt gången."
+
+
+def invited(boat: str, sea: str) -> str:
+    """Skälet i ordern när en kamrat bjudit in honom (BK1, `inbjudan.py`)."""
+    return f"Kaptenen på {boat} har bjudit in er till {AREA_NAMES[sea]}. Ni ska segla ihop."

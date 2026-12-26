@@ -6,6 +6,7 @@
   "den 7 7 kl",
   "gick förlorad",
   "medan ni var borta",
+  "mötet",
   "är hemkallad"
  ],
  "server/forbindelse.py": [
@@ -13,6 +14,9 @@
  ],
  "server/granser.py": [
   "båtar i världen"
+ ],
+ "server/inbjudan.py": [
+  "mötet"
  ],
  "server/intradet.py": [
   "En",
@@ -764,6 +768,11 @@
  ],
  "web/client/src/besked.ts": [
   "den 7 7 kl"
+ ],
+ "web/client/src/kamrat.ts": [
+  "Enter",
+  "Escape",
+  "inget urklipp"
  ],
  "web/client/src/kortfil.ts": [
   "Mark",

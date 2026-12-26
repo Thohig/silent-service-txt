@@ -55,8 +55,12 @@ missa  miss
 några  hours|a few|some
 når  reach|get
 band  tape
+bjudit  invited
 dämpar  eas
+fem  five
 fredlig  peaceful
+fyra  four
+ihop  together
 okän  unknown
 oron  tension
 radien  radius
@@ -64,6 +68,9 @@ reda  find|out
 men  but
 samlar  mass|gather
 samman  clash|together
+segla  sail
+sex  six
+sju  seven
 skickar  send
 spänningen  tension
 stämmer  agree
@@ -72,6 +79,7 @@ svaret  answer
 sjöss  sea
 skärper  rais
 sänt  sent|forward|transmit
+tre  three
 trögt  little progress|slow
 tätt  close
 vad  what
@@ -685,6 +693,7 @@ washington  washington
 ytan  surface
 ytfartyg  surface ship
 ytläge  surface
+åtta  eight
 än  than|yet|still
 ändras  change
 ändring  change

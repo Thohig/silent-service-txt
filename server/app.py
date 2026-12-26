@@ -73,6 +73,7 @@ from .forbindelse import LIFE_CHECK_S, VOYAGE_LIFE, Link, Links, order_fields, s
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
 from .hamnen import ClosedHarbor
+from .inbjudan import Invitations, Inviting, NoInvite
 from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
 from .overfarter import EDGE_RETRY_S, Crossings
 from .omrade import (AREA_FULL, CABIN_LEFT, HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_ANSWER, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull, NoAnswer, SeaHangs,
@@ -235,8 +236,9 @@ def client_ip(ws: ServerConnection) -> str:
 ALL_FULL = "inget hav har plats för en ny båt åt er just nu"
 
 
-class Server:
+class Server(Inviting):
     """Lobbyn och anslutningarna: en klocka för alla rum, en uppgift per anslutning."""
+    _ban_word, _recall_word = staticmethod(banned), staticmethod(recalled)      # åt `Inviting`
 
     def __init__(self, lobby: Lobby | None = None, prefix: str = PREFIX, data: Path | None = None,
                  origins: list[str] | None = ORIGINS, salt: bytes | None = None,
@@ -282,6 +284,8 @@ class Server:
         self.area_conns: dict[int, ServerConnection] = {}
         self.boxes: dict[ServerConnection, Outbox] = {}     # sändkön per anslutning
         self._tasks: set[asyncio.Future] = set()
+        self.invites = Invitations()                # koderna till kamraterna (BK1), bara i minnet
+        self.areas.holds = self.invites.seats
         self.links = Links()                        # numren på sändningarna, sena order och livstecknet
         self._ids = itertools.count(1)
         if salt is None:
@@ -325,7 +329,8 @@ class Server:
         if request.path == self.prefix + "/omraden":
             now, inne = time.monotonic(), (self.areas.boats(), tuple(sorted(self.areas.open)))
             if self._status is None or now - self._status[0] >= STATUS_CACHE_S or self._status[1] != inne:
-                self._status = (now, inne, json.dumps(self.areas.status(), ensure_ascii=False) + "\n")
+                # `inbjudan`: servern tar emot koder (BK1); utan det visar menyn inga
+                self._status = (now, inne, json.dumps(self.areas.status() | {"inbjudan": True}, ensure_ascii=False) + "\n")
             r = connection.respond(HTTPStatus.OK, self._status[2])
             r.headers["Content-Type"] = "application/json; charset=utf-8"
             r.headers["Cache-Control"] = "no-store"
@@ -416,6 +421,7 @@ class Server:
             self._safe("gallringen", self.prune_logs)
             await asyncio.sleep(LIFE_CHECK_S)
             self._safe("livstecknet", self.life)
+            self._safe("mötet", self.meet)
 
     def _safe(self, what: str, step) -> None:
         try:
@@ -517,6 +523,9 @@ class Server:
             if first.get("op") == "enter":
                 await self._in_area(ws, first, ip, net)
                 return
+            if first.get("op") == "inbjudan":
+                await self._invitation(ws, first, ip, net)
+                return
             if first.get("token"):
                 self.links.replace(first.get("ersatter"), str(first["token"]))
             seat = self._seat_for(first, ip)
@@ -545,7 +554,7 @@ class Server:
             release()
             more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": e.lost} if isinstance(e, LostPlace) else \
                 {"omplacerad": e.moved} if isinstance(e, Moved) else {"stangt": e.closed} if isinstance(e, ClosedAfterEnd) else \
-                e.more if isinstance(e, Until) else {}
+                e.more if isinstance(e, (Until, NoInvite)) else {}
             read = await self._error(ws, str(e), **more)
             if isinstance(e, LostPlace) and read and first.get("kvitterar") is not True:
                 self.abandoned.told(owner(first["player"]))     # en äldre klient; den nya säger till när han läst det (`sett`)
@@ -636,7 +645,11 @@ class Server:
                         if p.get("full") and self.areas.place_free(p["bag"]["to"]):
                             self.crossings.freed(p)
                     asked = None
-                    if not self.choose_sea and key != intradet.STAFF and not await self._his_sea(me, key):
+                    if (meets := await self._held_seat(me)) is not None:       # inbjuden (BK1): platsen som hålls åt honom
+                        key = meets.sea
+                        if ws in self.who:
+                            self.who[ws]["omrade"] = key
+                    elif not self.choose_sea and key != intradet.STAFF and not await self._his_sea(me, key):
                         asked, key = key, intradet.STAFF        # spelaren väljer aldrig hav (UT9)
                     if key == intradet.STAFF:           # staben väljer havet (IN1), om han inte redan har en båt
                         key, area = await self._staff_sends(c, me, player, addr, chart, offers, first, asked, leave)
@@ -664,7 +677,13 @@ class Server:
                             raise LobbyError(BOAT_ENDED)
                         await self._closed_after_end(me, key)
                         told = {"bytt": intradet.has_boat(key)} if asked is not None and first.get("igen") is not True else None
-                        area = await self._new_sea(key, c, player, addr, chart, offers, elsewhere, first.get("kvitterar") is True, told)
+                        if meets is not None:
+                            told = {"skal": intradet.invited(meets.boat, key)}
+                        area = await self._new_sea(key, c, player, addr, chart, offers, elsewhere, first.get("kvitterar") is True, told,
+                                                   meets.host if meets is not None else None)
+                        if meets is not None and await self.areas.boat_of(key, me) is not None:
+                            self.invites.seated(meets)
+                            self._sent(me, key)
             except AreaFull as e:                       # den nionde i havet eller den trettonde i världen
                 raise LobbyError(str(e)) from None
             if crossing is not None:
@@ -806,8 +825,8 @@ class Server:
             raise self._lost(me, lost)
 
     async def _new_sea(self, key: str, c: int, player: str, addr: str, chart: str | None, offers: list[str] | None,
-                       leaves: list[HasBoat], acks: bool = False, staff: dict | None = None) -> AreaProcess:
-        """In i havet. staff: staben valde det (`_staff_sends`). Lämnar spelaren en båt i ett annat hav är den kvar tills han har en här: är havet fullt har han
+                       leaves: list[HasBoat], acks: bool = False, staff: dict | None = None, host: str | None = None) -> AreaProcess:
+        """In i havet. staff: staben valde det (`_staff_sends`). host: kaptenen som bjöd in honom (BK1), bredvid honom. Lämnar spelaren en båt i ett annat hav är den kvar tills han har en här: är havet fullt har han
         inte förlorat något."""
         me = owner(player)
         def check() -> None:
@@ -821,7 +840,7 @@ class Server:
         if why is None and not self.areas.in_old_world(key):        # hans värld är slut (V1): han får veta det med den nya båten
             why = self.world.why(me)
         area = await self.areas.enter(key, c, player, addr, chart, None, why, offers, tell=not leaves,
-                                      check=check, staff=staff, acks=acks)
+                                      check=check, staff=staff, acks=acks, host=host)
         try:
             if (leaves or why is not None) and await self.areas.boat_of(key, me) is not None:
                 self.harbor.told(me)

@@ -66,6 +66,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Container, Iterable, Iterator
 
 from sim.epok import AGREEMENT, INCIDENT_GAP_S
+from sim import paret
 from sim.net import CABIN_LEAVE_S, IDLE_LEAVE_S, MARK_CHARS, SHARED_SCALE_CAP, Clock, Room, Seat
 from sim.overfart import AREA_NAMES, PASS_AREAS
 from sim.ownship import boat_name
@@ -432,6 +433,7 @@ class Area:
         self.public = secrets.randbelow(1_000_000)
         # kaptenerna som var ombord när filen sparades (området stängdes medan de spelade): `_captains_gone`
         self._gone: list[Seat] = []
+        self.held: dict[str, float] = {}            # platserna åt inbjudna kamrater (BK1): nyckelns SHA-256 → till (unix-tid). Sparas inte
         # planens A3: ägarna (SHA-256) till båtar som kallats hem för att ha sänkt en egen båt (`Watch`), till lobbyn
         # i nästa `frame` (ramen `h`): lobbyn låter dem vänta på en ny båt, och spärrar den som gjort det två gånger
         self.recalled: list[str] = []
@@ -1063,7 +1065,8 @@ class Area:
               offers: list[str] | None = None, tell: bool = True,
               barred: float | None = None, same: list[str] | None = None,
               captain: str | None = None,
-              staff: dict | None = None, avoid: list[float] | None = None, sprak: str | None = None) -> list[tuple[int, str, str]]:
+              staff: dict | None = None, avoid: list[float] | None = None, sprak: str | None = None,
+              host: str | None = None) -> list[tuple[int, str, str]]:
         """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
         Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
@@ -1078,6 +1081,7 @@ class Area:
         `ledig` att han aldrig får en frånvarande kaptens plats här (ett annat hav har kanske en ledig): då är svaret `AREA_FULL`.
         sprak: språket kaptenen valt (`net.Seat.speak`).
         captain: kaptenens nummer i den gemensamma världen (lobbyn, V1); utan det räknar området själv.
+        host: kaptenen (nyckelns SHA-256) som bjudit in honom (BK1): en ny båt går in bredvid hans.
         avoid: platsen där hans förra båt slutade här (SF1, `server/nybat.py`): en ny båt går in långt därifrån.
         barred: när den som staben nyss omplacerat får begära och rösta igen (unix-tid, lobbyns spärrlista, A4).
         Har hans plats gått till en annan (`taken`) och lobbyn inte kvitterat får han ingen ny båt utan att veta varför:
@@ -1135,6 +1139,9 @@ class Area:
         self.room.captain(n, captain or self._captain(h, addr, same))
         if avoid and self.owners[n] is None and not came:
             self.room.avoid(n, [float(v) for v in avoid[:2]])
+        if host is not None and self.owners[n] is None and not came and (at := self._seat_of(host)) is not None:
+            self.room.beside(n, at)
+        self.held.pop(h, None)
         self.room.take(token=seat.token, chart=chart)
         seat.speak(sprak)
         new = self.owners[n] is None
@@ -1186,6 +1193,8 @@ class Area:
         if self.key in PASS_AREAS:                  # dit kommer man bara med en överfart (V4)
             return None
         free = None
+        if self._all_held(h, reclaim):              # resten hålls åt inbjudna kamrater (BK1)
+            return mine[-1] if mine else None
         if self.room.games[0].world.outcome is None:        # världen går: en båt som ingen haft
             free = next((i for i in self.captains_seats() if self.owners[i] is None and not self.room.games[i].over), None)
             if free is None:
@@ -1195,6 +1204,57 @@ class Area:
         if free is not None:
             return free
         return mine[-1] if mine else None
+
+    # ------------------------------------------------------------------ inbjudna kamrater (BK1, `inbjudan.py`)
+    def _open_seats(self, reclaim: bool = True) -> int:
+        """Så många nya kaptener kan få en båt nu (`_boat_for`: lediga, slutade och, med `reclaim`, övergivna)."""
+        n, now = 0, time.time()
+        for i in self.captains_seats():
+            g, on = self.room.games[i], self.room.seats[i].connected
+            n += self.owners[i] is None or g.over and not on \
+                or reclaim and not on and now - (self.seen[i] or now) >= ABANDONED_S
+        return n
+
+    def _all_held(self, h: str | None, reclaim: bool = True) -> bool:
+        """Hålls platserna som finns kvar åt andra än `h`?"""
+        now = time.time()
+        self.held = {g: t for g, t in self.held.items() if t > now}
+        others = sum(g != h for g in self.held)
+        return others > 0 and self._open_seats(reclaim) <= others
+
+    def hold(self, h: str, seconds: float) -> bool:
+        """Håll en plats åt spelaren så länge. Falskt: ingen finns. Bara i minnet; lobbyn säger det igen när havet öppnas (`Areas._opened`)."""
+        if h not in self.owners_live():
+            if self.next_world is not None and self.conns or self._sea_over() and not self._restart_due():
+                return False
+            if not self._sea_over() and self._open_seats() <= sum(g != h for g in self.held):
+                return False
+            self.held[h] = time.time() + seconds
+            self._write_summary()
+        return True
+
+    def _seat_of(self, h: str) -> int | None:
+        """Platsen där spelaren har sin båt i havet, eller None."""
+        return next((i for i, o in enumerate(self.owners) if o == h and not self.room.games[i].over), None)
+
+    def company(self, h: str) -> dict:
+        """Till lobbyn: båten som spelaren seglar ihop med (eller None), och om havet har en plats åt en ny kapten."""
+        n = self._seat_of(h)
+        g = self.room.games[n] if n is not None else None
+        c = g.scenario.theatre._company(g.boat.id) if g is not None and hasattr(g.scenario.theatre, "_company") else None
+        return {"par": boat_name(c.mate(g.boat.id)) if c is not None else None, "plats": not self._all_held(None) and self._open_seats() > 0}
+
+    def pair(self, host: str, guest: str, new: bool) -> str | None:
+        """De två seglar ihop (`net.Room.pair`); None, eller varför det inte går (`paret.REFUSALS`)."""
+        a, b = self._seat_of(host), self._seat_of(guest)
+        return paret.NOT_IN if a is None or b is None else self.room.pair(a, b, new)
+
+    def ask_area(self, h: str, to: str) -> bool:
+        """Kamraten vill till havet där den som bjöd in är: som om han själv begärt det."""
+        n = self._seat_of(h)
+        if n is not None:
+            self.room.ask_area(n, to)
+        return n is not None
 
     def captains_seats(self) -> range:
         """Kaptenernas platser. De efter dem är medbåtarnas (`staff_place`): ingen kapten sätts där."""
@@ -1239,6 +1299,8 @@ class Area:
         vägen åt den som inte får plats, `Crossings.past`). None: området är fullt, och båten väntar vid kanten."""
         games = self.room.games
         if games[0].world.outcome is not None:
+            return None
+        if self._all_held(None):                    # platsen är lovad en inbjuden kamrat (BK1): vänta vid kanten
             return None
         seats = self.captains_seats()
         idle = [i for i in seats if self.owners[i] is None and not games[i].over]
@@ -1442,6 +1504,8 @@ class Area:
         if self._sea_over():                                # de som är inne läser slutrapporten (7.8)
             return (self.ended_t or time.time()) + RESTART_AFTER_S if self.conns else 0.0
         seats = self.captains_seats()
+        if self._all_held(None, False):                     # det som är ledigt hålls åt inbjudna (BK1)
+            return min(self.held.values())
         if any(self.owners[i] is None or games[i].over and not self.room.seats[i].connected for i in seats):
             return 0.0
         now = time.time()
@@ -1956,7 +2020,18 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                         emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr"), msg.get("kort"),
                                         msg.get("overfart"), msg.get("slut"), msg.get("erbjud"),
                                         bool(msg.get("besked", True)), msg.get("omplacerad"), msg.get("samma"), msg.get("kapten"),
-                                        msg.get("staben"), msg.get("undvik"), msg.get("sprak")))
+                                        msg.get("staben"), msg.get("undvik"), msg.get("sprak"), msg.get("vard")))
+                    elif op == "hall":              # en plats åt en inbjuden kamrat (BK1); utan fråga: havet öppnades igen
+                        ok = area.hold(str(msg["spelare"]), float(msg["s"]))
+                        if "q" in msg:
+                            emit([(int(msg["q"]), "a", json.dumps({"ok": ok}))])
+                    elif op == "sallskap":          # … vem spelaren seglar ihop med, och om det finns plats
+                        emit([(int(msg["q"]), "a", json.dumps(area.company(str(msg["spelare"])), ensure_ascii=False))])
+                    elif op == "ihop":              # … båda är inne
+                        emit([(int(msg["q"]), "a", json.dumps({"svar": area.pair(str(msg["vard"]), str(msg["gast"]), bool(msg["ny"]))},
+                                                              ensure_ascii=False))])
+                    elif op == "begaran":           # … och kamratens båt ska hit
+                        emit([(int(msg["q"]), "a", json.dumps({"ok": area.ask_area(str(msg["spelare"]), str(msg["till"]))}))])
                     elif op == "varlden":           # världens läge (V1)
                         emit(area.world_state(msg))
                     elif op == "varldstakt":        # taket för takten (V2)
@@ -2309,7 +2384,7 @@ class AreaProcess:
 
     def enter(self, c: int, player: str | None, addr: str | None = None, chart: str | None = None,
               crossing: dict | None = None, ended: str | None = None, offers: list[str] | None = None,
-              tell: bool = True, staff: dict | None = None, acks: bool = False) -> None:
+              tell: bool = True, staff: dict | None = None, acks: bool = False, host: str | None = None) -> None:
         """addr: adressens saltade hash (`Guard.address`), för händelseloggen. chart: klientens fasta kort. crossing: båten
         som kommer från ett annat område (7.7). ended, offers, tell, staff: `Area.enter`. acks: `Area.acks`."""
         self.conns.add(c)
@@ -2317,6 +2392,8 @@ class AreaProcess:
                "besked": tell, **({"kvitterar": True} if acks else {})}
         if staff is not None:
             msg["staben"] = staff
+        if host is not None:
+            msg["vard"] = host                      # kaptenen som bjöd in (BK1)
         if c in self.sprak:                         # kaptenen har valt engelska
             msg["sprak"] = self.sprak[c]
         if valid_key(player):
@@ -2427,6 +2504,7 @@ class Areas:
         # en ny båt efter slutet (SF1, `server/nybat.py`): finished(området, {spelare, x, y, bat}) och avoid(ägaren, området)
         self.finished: Callable[[str, dict], None] | None = None
         self.avoid: Callable[[str, str], list[float] | None] | None = None
+        self.holds: Callable[[str | None], dict[str, float]] = lambda key: {}      # platserna åt inbjudna (BK1, `Invitations.seats`)
         self.rng = rng or random.Random()
         self.turns = intradet.Turns(self.root)      # havet som står på tur för en ny båt (UT9)
         self.open: dict[str, AreaProcess] = {}
@@ -2448,24 +2526,57 @@ class Areas:
         return min(MAX_WORLD_BOATS, LOW_MEMORY_BOATS) if self.low_memory else MAX_WORLD_BOATS
 
     def boats(self) -> int:
-        """Kaptenerna i alla områdena (anslutningarna, också de som väntar vid kanten)."""
-        return sum(len(p.conns) for p in self.open.values() if not p.done.is_set())
+        """Kaptenerna i alla områdena (anslutningarna, också de som väntar vid kanten), och platserna som hålls åt inbjudna (BK1)."""
+        return sum(len(p.conns) for p in self.open.values() if not p.done.is_set()) + len(self._held(None))
+
+    def _held(self, key: str | None) -> set[str]:
+        """De inbjudna som en plats hålls åt (i havet, eller i alla) och som inte redan räknas som anslutna."""
+        inside = {h for p in self.open.values() if not p.done.is_set() for h in p.captains.values()}
+        return set(self.holds(key)) - inside
+
+    def full(self, key: str, h: str | None) -> str | None:
+        """`AREA_FULL` eller `WORLD_FULL` om en ny båt åt `h` inte får plats, med platserna som hålls."""
+        return self._full(key, h)
+
+    def aboard(self, h: str) -> str | None:
+        """Havet där spelaren är inne med sin båt nu."""
+        return next((k for k, p in self.open.items() if not p.done.is_set() and any(p.captains.get(c) == h for c in p.aboard)), None)
+
+    async def company(self, key: str, h: str) -> dict:
+        """`Area.company`; ett stängt hav öppnas inte för det: där är ingen inne, och läget bredvid filen säger om det finns plats."""
+        if not self._is_open(key):
+            return {"par": None, "plats": self.place_free(key)}
+        got = await self._ask(key, "sallskap", h)
+        if not isinstance(got, dict):
+            raise NoAnswer
+        return got
+
+    async def hold(self, key: str, h: str, seconds: float) -> bool:
+        """Håll en plats åt en inbjuden (`Area.hold`). Ett stängt hav får veta det när det öppnas (`_opened`)."""
+        if self._full(key, h) is not None:
+            return False
+        if not self._is_open(key):
+            return self.place_free(key)
+        got = await self._ask(key, "hall", h, s=seconds)
+        if not isinstance(got, dict):
+            raise NoAnswer
+        return got["ok"]
 
     def _full(self, key: str, h: str | None) -> str | None:
         """Varför spelaren `h` inte får plats, eller None. Den som tappat nätet räknas inte mot sig själv: hans förra anslutning står
         kvar tills servern märker att den är död, och området säger då att båten har en kapten (klienten försöker igen)."""
-        p = self.open.get(key)
-        if p is not None and not p.closing and not p.done.is_set() and len(p.aboard) >= boats_of(key) and \
+        p, held = self.open.get(key), len(self._held(key) - {h})
+        if p is not None and not p.closing and not p.done.is_set() and len(p.aboard) + held >= boats_of(key) and \
                 not any(p.captains.get(c) == h for c in p.aboard):
             return AREA_FULL
-        mine = sum(p.captains.get(c) == h for p in self.open.values() if not p.done.is_set() for c in p.conns)
+        mine = sum(p.captains.get(c) == h for p in self.open.values() if not p.done.is_set() for c in p.conns) + (h in self._held(None))
         return WORLD_FULL if self.boats() - mine >= self.max_boats else None
 
     async def enter(self, key: str, c: int, player: str | None, addr: str | None = None,
                     chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
                     offers: list[str] | None = None, tell: bool = True,
                     check: Callable[[], None] | None = None,
-                    staff: dict | None = None, acks: bool = False) -> AreaProcess:
+                    staff: dict | None = None, acks: bool = False, host: str | None = None) -> AreaProcess:
         """AreaFull: området har `BOATS` kaptener ombord, eller världen `max_boats` anslutna. De som väntar vid områdets kant
         efter en överfart har ingen båt där och räknas inte mot områdets: annars stängde de ute en ägare från hans egen båt.
         Resten avgör området (`Area.enter`: egna båtar, lediga och övergivna). tell: `Area.enter`. check: anropas när
@@ -2488,7 +2599,7 @@ class Areas:
             except BaseException:
                 await self._idle_closed(key, p)
                 raise
-            p.enter(c, player, addr, chart, crossing, ended, offers, tell, staff, acks)
+            p.enter(c, player, addr, chart, crossing, ended, offers, tell, staff, acks, host)
             return p
 
     async def _opened(self, key: str) -> AreaProcess:
@@ -2522,6 +2633,8 @@ class Areas:
                     p.tell_staff(self.governor.cap)
                 self._loading = p
                 self.open[key] = p
+                for h, left in self.holds(key).items():     # platserna åt inbjudna, före den första som går in
+                    p._send({"op": "hall", "spelare": h, "s": left})
             p.tell_pace()
         return p
 
@@ -2602,7 +2715,7 @@ class Areas:
         if not p.conns and not p.asking and await p.wind_down() and self.open.get(key) is p:
             del self.open[key]
 
-    async def _ask(self, key: str, op: str, h: str):
+    async def _ask(self, key: str, op: str, h: str, **more):
         """Fråga området om spelaren `h`, också ett stängt: processen startas, svarar, sparar och stänger. None: inget svar."""
         async with self._locks[key]:
             try:
@@ -2611,7 +2724,7 @@ class Areas:
                 return None
             p.asking += 1                           # svaret väntas in utan låset: området stängs inte under tiden
         try:
-            return await p.ask(op, ASK_TIMEOUT_S, spelare=h)
+            return await p.ask(op, ASK_TIMEOUT_S, spelare=h, **more)
         finally:
             p.asking -= 1
             async with self._locks[key]:
