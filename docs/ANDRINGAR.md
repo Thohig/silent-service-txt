@@ -204,7 +204,8 @@ Provet med två riktiga klienter, 136 spel med botar och en granskning av koden 
 - **I spelet:** laddas sidan om, loggar kaptenen in igen eller startar servern om står det besättningen sagt kvar i loggen, på spelarens språk, med datumet när den har flera dygn. Den följer
   med båten till ett annat hav, genom passen och när staben byggt om havet, och börjar om med en ny båt. Förut kom bara ordern och de senaste telegrammen tillbaka. Kaptenens egna order
   sparas inte och kommer inte tillbaka; kvittenserna säger vad som gjordes. Efter ett avbrott skrivs bara det som missades. Efter en överfart
-  står klockslagen som de var när det sades, också när det nya havets klocka går efter; då backar klockan i loggen vid överfarten.
+  står klockslagen som de var när det sades, också när det nya havets klocka går efter; då backar klockan i loggen vid överfarten, ibland
+  över midnatt. Har båten varit i flera hav står därför havets namn efter datumet ("21 oktober, Karibien"), och raderna i den ordning de sades.
 - **Tak:** 400 rader per båt: de 150 senaste, och av de äldre telegrammen och de viktiga händelserna längst.
 - **Var:** `sim/patrullogg.py`, `Logbook.log`, `Seat.connect` och `Seat.push`, `scenario/inpassering.py` (`bring_log`), klientens `Logg.tidigare`. `docs/SERVER.md` § 3 och menyns sida Det servern sparar
   säger det. Äldre sparfiler läses utan logg, och `EPOCH` är oförändrad.
@@ -217,6 +218,8 @@ Provet med två riktiga klienter, 136 spel med botar och en granskning av koden 
 - **I spelet:** när patrullen är slut, också när båten förlorats, går den att läsa dag för dag sist i slutrapporten: dagen som rubrik, vad vi hörde, vad vi gjorde och vad som kom
   i några meningar, och de rapporter som betydde mest (högst åtta om dagen, fem på en patrull som är längre än fyra dagar), med stabens uppgifter i klartext. "Ur dagens logg" fäller ut
   resten. Allt är ur det besättningen rapporterat; facit står för sig, som förut. Berättelsen ersätter listan "Viktiga händelser".
+- **Flera hav:** varje hav har sina egna dagar med havets namn i rubriken ("Den 22 oktober, Firth of Clyde", sedan "Den 21 oktober, Karibien"), i den ordning de var. Haven har var sin klocka,
+  så samma datum kan komma två gånger. Slutet står alltid sist, under dagen då patrullen slutade.
 - **Slutrapporten öppnas från början** i stället för vid slutet, och knapparna Ny båt och Till menyn står fast nederst medan ni läser.
 - **Loggens tak** gallrar nu efter vikt: en lång jakt tränger inte längre ut patrullens första dag.
 - **Rättat:** vår egen rapport om ett namngivet sovjetiskt fartyg blev delvis svensk på engelska, och likaså raden i facit om ett sovjetiskt fraktfartyg som uppgift.
