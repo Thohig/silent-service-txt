@@ -721,7 +721,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   systemrad (`Game._drop_vetoed`, `order.suggestion_dropped`; turbin efter snabbstopp). De första 2 min efter att kaptenen beordrat oss ned föreslår ingen masterna
   (`DOWN_ORDER_HOLD_S`), och smygmotor föreslås inte när de har oss. Ett förslag kommer aldrig före en
   rapport nära det i kön (`ReportQueue`). Gå-ned-förslag tar djupet ur `Station.dive_depth()`;
-  de som gäller radarn, flyget och ett nära fartyg (`down_depth`) i världen ur `hiding_depth`: 60 meter om det är minst 3 meter under språngskiktet som sonar mätt det, annars 20 under skiktet (större marginal gav ingen vinst, AN3 i `kalibrering/README.md`). Vid tystnad (10 min) tar vakthavande initiativ ur
+  de som gäller radarn, flyget och ett nära fartyg (`down_depth`) i världen ur `hiding_depth`: 60 meter om det är minst 3 meter under språngskiktet som sonar mätt det, annars 20 under skiktet (större marginal gav ingen vinst i Norska havet och Karibien, i Clyde mäts det om, AN3 i `kalibrering/README.md`). Vid tystnad (10 min) tar vakthavande initiativ ur
   stationernas `idle_proposals()`.
 - **Beredskap och stridslarm** (SL1, `stations/alert.py`, `AlertMixin` i vakthavandes station, `tests/test_stridslarm.py`): två steg ur kunskapen.
   - *Beredskap* (`off.ready`): lugn rapport utan larmljud med skälet; tiden går till 1×, som för en ny fientlig kontakt (inte för
