@@ -78,7 +78,9 @@ export class ChartTable {
   }
 }
 
-export type SonarPacket = SeriePacket;
+export type Bruspunkt = SonarView["noise"][number];
+/** `noise`: brusets punkter som [bort, kapa, nya]; en äldre server skickar dem inte. */
+export interface SonarPacket extends SeriePacket { noise?: [number, number, Bruspunkt[]] }
 export type ProfilePacket = SeriePacket;
 
 type Series = [head: Record<string, unknown> | null, points: unknown[]];
@@ -124,7 +126,19 @@ class SerieTabell<V extends { items: unknown[] }> {
 }
 
 export class SonarTable extends SerieTabell<SonarView> {
+  private noise: Bruspunkt[] = [];
+
   constructor() { super("sonaren"); }
+
+  override unpack(p: SonarPacket): SonarView {
+    if (p.reset) this.noise = [];
+    if (p.noise) {
+      const [bort, kapa, nya] = p.noise;
+      // samma lista när inget ändrats: vattenfallet ser på den om dess raster gäller (vyer/brus.ts)
+      if (bort || kapa || nya.length) this.noise = [...this.noise.slice(bort, this.noise.length - kapa), ...nya];
+    }
+    return { ...super.unpack(p), noise: this.noise };
+  }
 }
 
 /** Djupprofilen (sim/remote.py ProfileTable): vårt djup och sjökortets djup är serier. */

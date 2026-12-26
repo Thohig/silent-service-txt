@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import bisect
 import math
 import random
 from dataclasses import dataclass, field
@@ -30,6 +31,8 @@ OWN_LOSE_AFTER = 60        # egen torped: sekunder tyst innan operatören tappar
 OWN_TURN_DEG = 20.0        # så mycket måste en egen torped svänga för att det ska höras
 OWN_END_WAIT = 2           # sekunder att vänta på detonation när en torped tystnar
 INCOMING_LOSE_AFTER = 15   # fientlig torped: så länge tyst innan den räknas som tappad
+NOISE_LOG_S = 5            # vattenfallets brus läses av så här ofta (`_log_noise`)
+NOISE_KEEP_S = 3600        # och minns en timme bakåt, som vattenfallet (`sonar_view.KEEP_S`)
 # Döda sektorn akterut (`OwnShip.baffle_deg`, halva bredden): skrovet skymmer bogsonarn och skruven
 # bullrar. Förlusten är skrovets plus skruvens per knop över smygfart; kanten tonar över BAFFLE_EDGE_DEG.
 BAFFLE_HULL_DB = 12.0
@@ -213,6 +216,8 @@ class SonarStation:
     animal_rng: random.Random | None = None      # bäringsbruset för djuren: en egen ström, så att inget annat flyttas
     _animals: dict[str, tuple[int, float]] = field(default_factory=dict)     # djuren: (nummer, samlad lyssning)
     boat: Any = None              # båten vi lyssnar från (`OwnShip`); None: världens första (tester)
+    # bruset i vattenfallet (SB1): (tid, havet eller isen dB, vi själva dB), en punkt när något av dem ändrats
+    noise_log: list[tuple[int, int, int]] = field(default_factory=list)
 
     def me(self, world: World):
         """Båten sonaren sitter i."""
@@ -243,11 +248,25 @@ class SonarStation:
         t = self._tracks.get(vessel_id)
         return t.designation if t else None
 
+    def _log_noise(self, world: World) -> None:
+        """Vattenfallets brus: bakgrunden och vårt eget brus i hela dB, de två talen som tröskeln redan räknar med. Aldrig något
+        om fartygen: `World.masking_noise` hör inte hit, för ett handelsfartyg som dränker en bäring kan vara ohört."""
+        t, log = world.time, self.noise_log
+        if log and t % NOISE_LOG_S:
+            return
+        n = bisect.bisect_right(log, t - NOISE_KEEP_S, key=lambda p: p[0])
+        if n > 1:
+            del log[:n - 1]                     # den sista före gränsen står kvar: den gäller i början av vattenfallet
+        levels = (round(self.background), round(self.me(world).self_noise()))
+        if not log or log[-1][1:] != levels:
+            log.append((t, *levels))
+
     def update(self, world: World, own_xy: tuple[float, float]) -> list[SonarEvent]:
         events: list[SonarEvent] = []
         # Bakgrundsbruset operatören hör i lurarna (havet eller isen).
         self.background = world.background_at_own(boat=self.me(world))
         self.under_ice = world.env.ice is not None
+        self._log_noise(world)
         me = self.me(world)
         # de andra båtarna: ubåtar som alla andra; de förtöjda vid kajen (7.6) ligger med maskin i hamndrift och hörs inte
         others = [b for b in world.boats if b is not me and not b.sys.moored]

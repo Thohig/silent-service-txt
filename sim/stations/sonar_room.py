@@ -662,6 +662,9 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
                                      sol.quality if sol is not None else None, kind, tr.held))
         return items
 
+    def sonar_noise(self) -> tuple:
+        return tuple(self.sensor.noise_log)
+
     # --- systemtavlan ------------------------------------------------------------
     def system_items(self) -> list:
         held = self.held_designations()

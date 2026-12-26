@@ -28,7 +28,7 @@ const visa = (v: SonarView, ...tangenter: string[]) => {
   return s;
 };
 const tom = (items: SonarView["items"], over: Partial<SonarView> = {}): SonarView =>
-  ({ _typ: "SonarView", clock: "12:00:00", now: 1000, start_clock: 43200, course: 0, items, ...over });
+  ({ _typ: "SonarView", clock: "12:00:00", now: 1000, start_clock: 43200, course: 0, items, noise: [], ...over });
 const spar = (points: [number, number, number][], o: Partial<BearingTrace> = {}): BearingTrace =>
   ({ _typ: "BearingTrace", designation: "S-1", points, kind: "contact", held: true, ...o });
 const linjer = (p: Prim[]) => p.filter((x): x is Extract<Prim, { typ: "linje" }> => x.typ === "linje");
@@ -288,7 +288,8 @@ describe("vattenfallet ur konvojen", () => {
   it("teckenförklaringen är terminalens", () => {
     const poster = [...visa(VY).el.querySelectorAll(".sonarforklaring .post")].map((p) => p.textContent);
     expect(poster).toContain("bredare spår = starkare ljud");
-    expect(poster.length).toBe(ORD.sonar.forklaring.length + 2);      // + styrkan och döda sektorn (klientens)
+    expect(poster.length).toBe(ORD.sonar.forklaring.length + 3);      // + styrkan, bruset och döda sektorn (klientens)
+    expect(poster).toContain("░ bruset: havet och vi själva");
     expect(poster.at(-1)).toBe("▒ döda sektorn akterut");
     expect(poster).toContain("‹gir plottet: målet girade");
   });

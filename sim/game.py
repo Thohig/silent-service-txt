@@ -1128,6 +1128,7 @@ class Game:
                          self.boat.state.course)
         for st in self.stations:
             view.items.extend(st.sonar_items())
+            view.noise += st.sonar_noise()
         return view
 
     # ------------------------------------------------------------------ systemtavla
