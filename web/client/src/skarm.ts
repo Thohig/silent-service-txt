@@ -48,6 +48,13 @@ const ERBJUDS: Record<string, string> = { "tour.offer": "rundtur", "tour.stop": 
   "trial.offer": "manöverprov", "trial.start": "manöverprov",
   "first.offer": "första uppdraget", "first.ack": "första uppdraget", "first.start": "första uppdraget" };
 
+/** Så länge (s) räknas inga klick på fjärrskrivaren sedan den kom upp: de hör till menyn. */
+const FJARR_NY_S = 0.5;
+/** … och så länge efter att ordern blev klar: ett dubbelklick tar inte befälet. */
+const FJARR_KLAR_S = 0.6;
+/** Så långt (bildpunkter) har musen flyttats mellan ned och upp när kaptenen drog i stället för att klicka. */
+const DRAG_PX = 5;
+
 export class Spelskarm {
   readonly el = el("main", "spel");
   /** Båten överst i alla vyer (R1): avdelningarna, var kaptenen är, och ett klick går dit. */
@@ -412,7 +419,13 @@ export class Spelskarm {
       if (utskrift) {
         this.fore = this.logg.slutet;
         this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed, undefined, nyBat);
-        this.fjarr.vidKlar = () => { this.fjarrljud?.("klar"); this.fjarrbyte(); };
+        this.fjarrNar = this.klockan();
+        this.fjarr.vidKlar = () => { this.klarNar = this.klockan(); this.fjarrljud?.("klar"); this.fjarrbyte(); };
+        let ner: [number, number] | null = null;
+        this.fjarr.el.addEventListener("pointerdown", (e) => { ner = [e.clientX, e.clientY]; });
+        this.fjarr.el.addEventListener("click", (e) => {      // den som drar markerar text att kopiera
+          if (!ner || Math.hypot(e.clientX - ner[0], e.clientY - ner[1]) < DRAG_PX) this.papperklick();
+        });
         this.fjarr.satFot(this.vaktGar ? BEFAL.fot_vanta : this.fotKlar);
         this.el.append(this.fjarr.el);
         this.fjarr.start();
@@ -430,6 +443,24 @@ export class Spelskarm {
 
   /** Fjärrskrivarens fot när befälet kan tas. */
   protected fotKlar: string = BEFAL.fot_klar;
+
+  /** När fjärrskrivaren kom upp, och när ordern var utskriven. */
+  private fjarrNar = 0;
+  private klarNar = 0;
+
+  /** Ett tryck med musen eller fingret på fjärrskrivaren gör det Enter gör: hela ordern, sedan befälet. Klicket som öppnade havet,
+   *  och det som kom just när ordern blev klar, räknas inte. */
+  protected fjarrklick(): void {
+    const nu = this.klockan();
+    if (!this.fjarr || nu - this.fjarrNar < FJARR_NY_S) return;
+    if (!this.fjarr.klar) this.fjarr.avsluta();
+    else if (nu - this.klarNar >= FJARR_KLAR_S) this.stangFjarr();
+  }
+
+  /** Ett klick på själva papperet (telefonen har sin knapp: där rullas papperet med fingret). */
+  protected papperklick(): void {
+    this.fjarrklick();
+  }
 
   /** Fjärrskrivaren skriver, är klar eller stängd (telefonens knapp under den). */
   protected fjarrbyte(): void {}
@@ -471,7 +502,9 @@ export class Spelskarm {
       .replace("{depth}", heltal(s.depth)));
     this.logg.system(nu, this.tips.hjalp);
     this.logg.system(nu, this.tips.vyer);
-    if (h.boats > 1) this.logg.system(nu, BEFAL.rum);
+    // i världen räknar `boats` alla platser i havet: raden kommer bara när en annan kapten är inne
+    const andra = spel.lage?.seats.some(([, plats], i) => i !== h.boat && plats === "kapten") ?? false;
+    if (h.area ? andra : h.boats > 1) this.logg.system(nu, BEFAL.rum);
     this.logg.system(nu, this.tips.logg);
     const utrop = (BEFAL.utrop_text as Record<string, string>)[h.room];
     if (utrop) {

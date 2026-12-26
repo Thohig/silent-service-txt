@@ -200,7 +200,8 @@ ORD: dict[str, str] = med_punkt({
     **{sv.upper(): en.upper() for sv, en in {
         "I {} börjar nya kaptener": "New captains begin in {}", "Staben har uppdrag i {}": "The staff has missions in {}",
         "Staben behöver er i {}": "The staff needs you in {}",
-        **{f"{sv} {ord} är där": f"{en} {word} there" for sv, en in _ANTAL.items()
-           for ord, word in ((("kapten", "captain is"),) if sv in ("Ingen", "En") else (("kaptener", "captains are"),))}}.items()},
+        **{f"{sv} {ord} är där{p}": f"{en} {word} there{q}" for sv, en in _ANTAL.items()
+           for ord, word in ((("kapten", "captain is"),) if sv in ("Ingen", "En") else (("kaptener", "captains are"),))
+           for p, q in ((" nu", " now"), ("", ""))}}.items()},
     "Tab nästa": "Tab next", "Enter trycker på knappen": "Enter presses the button",
 })

@@ -317,7 +317,7 @@ export const SPRAKRAD: Record<Klientsprak, string> = { sv: "Språk / Language: s
 /** Spelaren har engelska, men ordboken gick inte att hämta (main.ts `hamtaOrdboken`): resten av menyn är då på svenska. */
 export const UTAN_ENGELSKA = "English could not be loaded. Reload the page.";
 
-const TANGENTER = "↑ ↓ välj · Enter starta eller öppna · dubbelklick öppnar";
+const TANGENTER = "↑ ↓ välj · Enter eller ett klick på den valda raden startar eller öppnar";
 
 /** [text, stil]-följder (exportera.py runs) som spann med CSS. */
 export function spann(runs: string[][]): Node[] {
@@ -372,6 +372,8 @@ export class Startmeny {
   private kodVantar: string | null = null;
   private fragar = false;
   private nastaFraga = 0;
+  /** Det senaste klicket startade något: resten av samma dubbelklick räknas inte, var det än hamnar. */
+  private klicketGick = false;
 
   constructor(private o: MenyOpts) {
     this.tid = o.tid ?? VANLIG;
@@ -389,6 +391,10 @@ export class Startmeny {
     this.el.classList.toggle("telefon", o.telefon ?? false);
     this.bygg();
     this.el.addEventListener("keydown", (e) => this.tangent(e));
+    this.el.addEventListener("click", (e) => {
+      if (e.detail <= 1) this.klicketGick = false;
+      else if (this.klicketGick) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
     this.rita();
     this.fraga(0);
     this.kodVantar = o.varlden?.harKod && o.adress ? o.varlden.kod ?? null : null;
@@ -524,7 +530,7 @@ export class Startmeny {
           // är alla platser tagna står det före beskrivningen: på en telefon hamnar det annars under kanten (SP3)
           const fullt = !(bat && !bat.slut && bat.omrade === a.nyckel) && nastaPlats(this.lage?.omraden.find((o) => o.nyckel === a.nyckel)) !== null;
           return [el("b", "", a.titel), ...flyttad(), ...(fullt ? [...rader, om] : [om, ...rapport(), ...rader]),
-            el("p", "dim tangenttips", "Enter går ombord.")];
+            el("p", "dim tangenttips", "Enter eller ett klick på raden går ombord.")];
         },
         valj: () => { if (server) varlden?.ga(a.nyckel); } });
     };
@@ -623,8 +629,12 @@ export class Startmeny {
         n.setAttribute("role", "option");
         n.setAttribute("aria-label", T(r.etikett));
         n.dataset["id"] = r.id;
-        n.addEventListener("click", () => this.markera(i));
-        if (!this.o.telefon) n.addEventListener("dblclick", () => { this.markera(i); r.valj(); });
+        // datorn: ett klick på raden som redan är vald är Enter, så ett dubbelklick väljer och går vidare. Telefonen har sin knapp
+        n.addEventListener("click", () => {
+          if (this.o.telefon || this.vald !== i) return this.markera(i);
+          this.klicketGick = true;
+          r.valj();
+        });
       }
       this.noder.push(n);
     }
@@ -675,7 +685,7 @@ export class Startmeny {
     const stangt = v.stangt?.();
     if (stangt) ut.push(el("p", "", stangtText(stangt, omradesNamn)));
     if (varld) ut.push(el("p", "dim", `${varldsrad(varld)}${varld.slut_nara ? " Den är snart slut: staben kallar hem alla båtar." : ""}`));
-    if (val || !this.lage?.staben) ut.push(el("p", "dim tangenttips", "Enter går ombord."));
+    if (val || !this.lage?.staben) ut.push(el("p", "dim tangenttips", "Enter eller ett klick på raden går ombord."));
     return ut;
   }
 
@@ -735,7 +745,10 @@ export class Startmeny {
     const knapp = el("button", "stor", r.omrade || r.id === "_fortsatt" || r.id === "_ga_in" ? M.ombord : r.id === "_farger" || r.id === "_sprak" ? M.byt
       : r.id === "_lamna_bat" ? M.lamna : ["_varldskarta", "_bjud_in", "_har_kod", "_installningar", "_handbok", "_inledning", "_sparas"].includes(r.id) ? M.oppna : M.starta);
     knapp.type = "button";
-    knapp.addEventListener("click", () => r.valj());
+    knapp.addEventListener("click", () => {
+      this.klicketGick = true;
+      r.valj();
+    });
     const kan = r.id !== "_ga_med" && (this.o.adress !== null || !(r.omrade || r.id === "_ga_in" || r.id.startsWith("_rum_")));
     // knappen först: beskrivningen kan vara längre än skärmen
     this.utfalld.replaceChildren(...(kan ? [knapp] : []), this.beskrivning);

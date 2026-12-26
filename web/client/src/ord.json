@@ -1472,7 +1472,7 @@
   }
  },
  "befal": {
-  "fot_klar": "Tryck Enter för att ta befälet.",
+  "fot_klar": "Tryck Enter för att ta befälet. Ett klick gör detsamma.",
   "fot_vanta": "Vakthavande gör klart vakten …",
   "inledning": "Du har befälet. Ubåten går kurs {course}, fart {speed} knop, djup {depth} meter.",
   "hjalp": "Skriv hjälp för en lista över order. Besättningens förslag godkänns med ja, avslås med nej.",
