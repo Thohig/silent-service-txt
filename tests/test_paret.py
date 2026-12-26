@@ -1146,3 +1146,14 @@ def test_the_pair_gets_a_mission_in_every_sea(key, phase):
         _run(games, 1900)
         got.append(all(any("BEVAKAR" in t for t in _texts(g)) for g in games))
     assert sum(got) >= 2, got
+
+
+@pytest.mark.parametrize("who", [0, 1])
+def test_the_bar_on_attacks_also_holds_for_the_staffs_own_pairs(who):
+    """Medvetet också för stabens egna par: utan ett par i `companies` ges konvojen inte heller när den ena är spärrad."""
+    sea, games, th = _pair_sea(phase=WAR)
+    boats = [g.boat for g in games[:2]]
+    a, o = (th.assignment(b) for b in boats)
+    assert not th.companies and th._coop_possible(sea.world, CONVOY, boats[0], a, boats[1], o)
+    (a, o)[who].unheard = True
+    assert not th._coop_possible(sea.world, CONVOY, boats[0], a, boats[1], o)

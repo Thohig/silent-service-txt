@@ -1017,7 +1017,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
 
 - **Paret: två kaptener som valt att segla ihop** (BK2, 2026-12-25; `sim/paret.py`, `CompanyMixin` i `WorldTheatre`, bara med `World.epoch`): samma
   gemensamma uppdrag, men kaptenerna har valt varandra, och koden är jaet. **Ingen spelare når det än:** servern (BK1) ska anropa gränssnittet, som
-  står i `docs/system/varlden.md`. Utan ett par räknar inget, och ingen annans uppdrag ändras.
+  står i `docs/system/varlden.md`. Utan ett par räknar inget. **En regel gäller också stabens egna par** (KM2): konvojen ges
+  inte om någon av de två är spärrad från anfall (`samarbete._convoy_barred`); förr räckte det att den ena inte var det. I övrigt ändras ingen annans uppdrag.
   - **Ordet genast på långvåg** till båda: att de opererar tillsammans, kamratens namn och ungefärliga läge, och varför uppdraget dröjer om det gör det
     (kamraten gör sig klar, senast ett klockslag; en uppgift gäller först). Sedan kommer uppdraget så snart båda är klara.
   - **Klar** är den som är inne, vars rundtur och manöverprov är över (senast efter 25 min, som förut) och som inte har något som ska göras klart: ett
@@ -1029,16 +1030,19 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     **Konvojen** ges bara i krig, och bara när ingen av dem var ny när de möttes: botarna löser den inte (`kalibrering/README.md`). Den och avledningen läggs bara ut när
     huvudrollen hinner fram i 6 knop (`MAIN_KN`) på 75 min, och konvojen aldrig om någon av dem missade sin förra order eller ska hem inom två timmar (`_attack_barred`).
   - **Posten** ligger minst 4,5 nm bort där det går, för inom 3,5 räknas båten som framme. Nästa post är alltid en annan än den förra, helst minst 6 nm från den, och
-    både avståndet och ordern räknas från posten båten höll (`Company.posts`), inte från ett timmar gammalt läge.
+    räknas från posten om båten höll den, inte från ett timmar gammalt läge. Avbröts hans del vet staben inte om han kom fram: då räknas avståndet och ordern från hans senaste
+    rapport, som kan vara timmar gammal (telegrammet säger klockslaget), men den nya posten läggs ändå bort från den avbrutna (`Company.posts`).
   - **Går inget att lägga ut** får båda veta det och ett vanligt, lugnt uppdrag genast, och staben försöker igen vid nästa sambandstillfälle.
   - **Väntan:** den som är klar med sin del får veta att kamraten har sin kvar, och väntar högst 40 min (`WAIT_S`). Då avslutas vakten för båda, och frågan kommer. Är det
     huvudrollen i konvojen eller avledningen som dröjer får den göra klart, och den som väntar får ett eget, lugnt uppdrag genast. När anfallet på konvojen är avgjort ställs
-    spanarens del in, med skälet. Radion ombord säger inget klockslag för nästa order medan paret har ett uppdrag: staben hör av sig på långvåg.
+    spanarens del in. Hur det gick sägs först när anfallaren har rapporterat efter det (`_coop_known`); hörs han inte av på 20 min (`REPORT_WAIT_S`) sägs bara att
+    rapporten inte behövs, och frågan säger att uppdraget är avslutat, inte löst. Radion ombord säger inget klockslag för nästa order medan paret har ett uppdrag: staben hör av sig på långvåg.
   - **Efteråt** frågar staben båda om de vill fortsätta (`staben ja|nej`, tio minuter från att frågan nått var och en). Ett nej skiljer dem åt. Utan svar fortsätter de.
     **En passiv kamrat** håller aldrig den andra: den som två gånger i rad varken blir klar med sin del eller svarar, eller lät postens fyra timmar gå ut och tiger,
-    är inte längre med i paret. Andra gången är väntan en kvart. Telegrammet säger vad tystnad betyder för just den båten.
+    är inte längre med i paret. Andra gången är väntan en kvart. Telegrammet säger vad tystnad betyder för just den båten,
+    och skiljer den dem åt påminner radion en gång också medan fienden har oss: då ges inget förslag, och tystnaden vore annars besättningens.
   - **Slut:** ett nej, en passiv kamrat, brutet, borta i 15 min, förlorad, hemkallad eller på väg till ett annat hav. Den som är kvar får veta att de inte längre
-    opererar tillsammans, aldrig varför eller vem som sade nej, och har ett uppdrag: det han hade (samma telegram säger om han har det ensam) eller ett nytt.
+    opererar tillsammans, aldrig varför eller vem som sade nej (och att hans uppgift är inställd, om han inte hört det), och har ett uppdrag: det han hade (samma telegram säger om han har det ensam) eller ett nytt.
   - **Det staben inte vet** får kamraten inte höra: hemkallelsen efter en skada bryter paret först när den skadade båten hört den, och en förlorad båt har bara
     tystnat i 15 min. Loggar en kapten ut medan andra spelar för starpom båten i 15 min innan den vilar (`REST_AFTER_S`): för den som väntar tar det ungefär en halvtimme.
   - Slutrapporten och facit säger vem de seglade med, hur länge och vad de löste (inte om paret bröts inom en halvtimme utan ett uppdrag). Mät med `kalibrering/segla_tillsammans.py`; tester: `tests/test_paret.py`.

@@ -18,7 +18,7 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   efter ett missat anfall letar spanaren vidare i upp till fyra timmar. För dem som valt att segla ihop väntar ordet i 15 min (`samarbete._coop_gone`), och spanaren ställs in. Gör
   samma sak för alla när KM2 rörs nästa gång.
 - **Konvojen för två** (BK2, 2026-12-25): botarna löser den aldrig (`kalibrering/README.md`), så den ges bara åt två vana kaptener. Mät med en skjutande bot, som för de ensamma
-  anfallen (UT6), innan den ges åt fler. Avledningen likaså.
+  anfallen (UT6), innan den ges åt fler. (Avledningen går att lösa: verktygsboten 8 av 16.)
 - **Färre rapporterade ubåtar i duellen efter rådens ändringar till utläggning 12?** (2026-12-25, 2e4b790 ⇒ 8e3905a7, Norska havet i krig): 71 ⇒ 63 av 128 (p 0,08), på 128 nya
   frön 70 ⇒ 67 (p 0,65). Inte visat och inte uteslutet. Mät 256 nya frön till (2256–2511, i Actions) innan någon letar orsaken bland d73e5613, 876de578 och 63158199.
 - **Mobilvyn på en riktig telefon** (MV1, 2026-12-23; provad bara i emulerad telefon): iPhone med Safari och helst en Android med
