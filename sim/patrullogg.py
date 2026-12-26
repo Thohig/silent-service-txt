@@ -5,8 +5,10 @@ Raderna kommer bara ur `ReportDelivered` (`Logbook`), aldrig ur sanningen. Kapte
 ("Jest, kurs 090") säger vad som gjordes, och citatet i "förstod inte «…»" stryks. En rad är en färdig JSON-text, med rapportens svenska text
 och dess `data`, så att engelskan kan formulera om den vid gränsen (`net.Seat`, `en.Tolk`): den delar inget med spelet, och är billig att spara.
 
-Taket är `MAX_ROWS` per båt. De `RECENT` senaste står kvar vad de än är; av de äldre går rutinen först och det viktiga sist: telegrammen, och
-larmen och händelserna som slutrapporten citerar (`Logbook.events`: samma slag högst en gång i kvarten).
+Taket är `MAX_ROWS` per båt. De `RECENT` senaste står kvar vad de än är; av de äldre går rutinen först och det viktigaste sist (`weight`): samma
+slags larm räknas högst en gång i kvarten (`Logbook.events`), så att en lång jakt inte tränger ut patrullens första dag.
+
+När patrullen är slut blir raderna berättelsen dag för dag (`sim/berattelse.py`, LB2). Det den räknar står i `marks`, för raderna gallras.
 """
 from __future__ import annotations
 
@@ -25,19 +27,59 @@ MAX_ROWS = 400
 RECENT = 150
 SLACK = 50              # så många över taket innan loggen gallras (inte för varje rad)
 SKIP_TYPES = frozenset({"system.help", "order.suggestion_repeat"})      # svaret på en fråga om spelet, och en rad som redan står här
+MARKS = 1000            # så många räknade händelser (`COUNTED`) loggen håller
+BURST_S = 60            # samma sak så tätt räknas ihop
 _NOT_KEPT = ("read_aloud", "advice")        # telegrammets text en gång till, och besättningens egen nivå
 
-Row = tuple[int, bool, str]     # när, viktig, raden som JSON
+# rapporterna som berättelsen räknar: nya kontakter, stridslarm, skott, träffar …
+COUNTED = frozenset({"sonar.new_contact", "sonar.explosion", "torp.fired", "torp.run.hit", "radio.sent", "radio.message", "off.battle_stations",
+                     "damage", "damage.more"})
+# hur mycket en rapport betyder för patrullen; ett annat larm är 1 och resten 0. Fem: det som avgör den. Fyra: det vi gjorde, och angreppen
+WEIGHT: dict[str, int] = {
+    **dict.fromkeys(("torp.fired", "torp.run.hit", "torp.own_boat", "sonar.torpedo", "sonar.breakup", "damage", "council.raised", "crisis.war",
+                     "radio.task_done", "ice.collision", "bottom.collision", "collision", "net.caught", "trawl.caught", "reactor.scram",
+                     "surfaced"), 5),
+    **dict.fromkeys(("radio.sent", "off.photo.done", "sonar.record.done", "sonar.explosion", "sonar.splash", "torp.run.silent", "torp.run.timeout",
+                     "plot.convoy.found", "passage.arrived", "passage.passed", "nav.record.arrived", "radio.company.answer", "first.done",
+                     "trial.done"), 4),
+    **dict.fromkeys(("sonar.ping.fast", "off.battle_stations", "off.periscope.contact", "off.periscope.hit", "bridge.contact", "bridge.hit",
+                     "sonar.buoy.ring", "radio.kennedy", "fire.out", "dc.leak_held", "reactor.online", "off.tail_free"), 3),
+    **dict.fromkeys(("sonar.new_contact", "sonar.nuclear", "sonar.ping.first", "sonar.dip", "off.esm.air", "broach", "radio.moscow",
+                     "nav.station.arrived"), 2)}
+ALWAYS = 5              # så tungt räknas varje gång, också tätt inpå förra
+TASK = "UPPGIFT "       # stabens telegram om en uppgift (`dispatch.py`): tråden i patrullen
+
+Row = tuple[int, int, str]      # när, hur viktig (`weight`), raden som JSON
+Mark = tuple[int, str, int]     # när, rapportens typ, antal
+
+
+def weight(r: Report) -> int:
+    """Så viktig är rapporten för patrullen, 0–5: för gallringen och för berättelsens urval."""
+    if r.type == "radio.message":
+        return 4 if TASK in str(r.data.get("text", "")) else 1
+    if r.type == "sonar.explosion" and r.data.get("practice"):
+        return 2
+    return 0 if r.kind == "suggest" else WEIGHT.get(r.type, 1 if r.alarm or "telegram" in r.data else 0)
 
 
 @dataclass
 class PatrolLog:
     rows: list[Row] = field(default_factory=list)
+    marks: list[Mark] = field(default_factory=list)
 
     # --- skriva ---------------------------------------------------------------
-    def report(self, t: int, r: Report, important: bool) -> None:
+    def report(self, t: int, r: Report, repeated: bool) -> None:
+        """`repeated`: samma slags händelse nyss (`Logbook`), och bara det tyngsta räknas då som viktigt."""
         if r.type in SKIP_TYPES:
             return
+        if r.type in COUNTED:
+            typ = "practice" if r.type == "sonar.explosion" and r.data.get("practice") else r.type
+            t0, n = t, r.data.get("count", 1) if r.type == "damage.more" else 1
+            if self.marks and self.marks[-1][1] == typ and t - self.marks[-1][0] < BURST_S:      # en fällning: en rad med antalet
+                t0, _, before = self.marks.pop()
+                n += before
+            self.marks.append((t0, typ, n))
+            del self.marks[:-MARKS]
         text, data = r.text, r.data
         if (clean := without_quote(r.__dict__)) is not r.__dict__:      # besättningen citerar kaptenen: raden utan hans ord
             said = replace(r, data=clean["data"])
@@ -53,28 +95,21 @@ class PatrolLog:
             row["a"] = 1
         if r.table:
             row["b"], row["h"] = r.table, r.table_header
-        self._add(t, important or "telegram" in data, row)
+        w = weight(r)
+        self._add(t, 0 if repeated and w < ALWAYS and "telegram" not in data else w, row)
 
-    def _add(self, t: int, important: bool, row: dict[str, Any]) -> None:
-        self.rows.append((t, important, _text(row)))
+    def _add(self, t: int, w: int, row: dict[str, Any]) -> None:
+        self.rows.append((t, w, _text(row)))
         if len(self.rows) >= MAX_ROWS + SLACK:
             self._trim()
 
     def _trim(self) -> None:
         old, new = self.rows[:-RECENT], self.rows[-RECENT:]
-        room = MAX_ROWS - RECENT
-        if (n := sum(row[1] for row in old)) >= room:
-            old = [row for row in old if row[1]][n - room:]
-        else:                               # rutinen som får plats: den senaste
-            spare = len(old) - room         # så många rutinrader går
-            out = []
-            for row in old:
-                if spare > 0 and not row[1]:
-                    spare -= 1
-                else:
-                    out.append(row)
-            old = out
-        self.rows = old + new
+        out = set(sorted(range(len(old)), key=lambda i: (old[i][1], i))[:len(self.rows) - MAX_ROWS])      # det lättaste går, det äldsta först
+        self.rows = [row for i, row in enumerate(old) if i not in out] + new
+
+    def clear(self) -> None:
+        self.rows, self.marks = [], []
 
     # --- läsa -----------------------------------------------------------------
     def read(self, telegrams: Iterable[Any]) -> Iterator[tuple[int, Report]]:
@@ -96,18 +131,20 @@ class PatrolLog:
         telegrammens text med, och allt packat, för raderna går genom lobbyn och dess fil."""
         texts = {(e.kind, e.number): e.text for e in telegrams}
         out = []
-        for t, important, text in self.rows:
+        for t, w, text in self.rows:
             row = json.loads(text)
             if "d" in row and "text" not in row["d"] and _numbered(row["d"]):
                 row["d"]["text"] = texts.get((row["d"]["telegram_kind"], row["d"]["telegram"]), "")
                 text = _text(row)
-            out.append([t + base, important, text])
-        return base64.b64encode(zlib.compress(_text(out).encode(), 6)).decode("ascii")
+            out.append([t + base, w, text])
+        packed = _text({"rows": out, "marks": [[t + base, typ, n] for t, typ, n in self.marks]})
+        return base64.b64encode(zlib.compress(packed.encode(), 6)).decode("ascii")
 
     def bring(self, packed: str, base: int, now: int) -> None:
         """Raderna ur packningen, före dem som redan står här, i det här havets tid."""
-        rows = json.loads(zlib.decompress(base64.b64decode(packed)))
-        self.rows = [(min(t - base, now), bool(i), text) for t, i, text in rows] + self.rows
+        old = json.loads(zlib.decompress(base64.b64decode(packed)))
+        self.rows = [(min(t - base, now), w, text) for t, w, text in old["rows"]] + self.rows
+        self.marks = [(min(t - base, now), typ, n) for t, typ, n in old["marks"]] + self.marks
 
 
 def _text(v: Any) -> str:

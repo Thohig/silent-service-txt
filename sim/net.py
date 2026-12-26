@@ -25,9 +25,10 @@ import threading
 import time
 from typing import Any, Callable, Iterable
 
-from . import chartfile, medbatar, patrullogg, wire
+from . import berattelse, chartfile, medbatar, patrullogg, wire
 from .botkapten import botkapten_i
-from .events import BY_ROOM, ReportDelivered
+from .broadcasts import first_day
+from .events import BY_ROOM, GameEnded, ReportDelivered
 from .game import QUIT_CONFIRMED
 from .en import Tolk, giltigt
 from .remote import PROTOCOL, ChartItems, GameHost, ProfileItems, PushGame, SonarItems
@@ -335,6 +336,7 @@ class Seat:
         events = self.host.drain()
         if self.tolk is not None:
             events = [self.tolk.event(e) for e in events]
+        events = [self._with_story(e) if isinstance(e, GameEnded) and e.outcome != "transferred" else e for e in events]
         seats = self.room.seats_for(self.n)
         takt = self.room.tempo.view(self.n)
         now = time.monotonic()
@@ -371,6 +373,13 @@ class Seat:
         if self.noted:
             push["noted"], self.noted = self.noted, 0
         return wire.dumps({"push": push})
+
+    def _with_story(self, e: GameEnded) -> GameEnded:
+        """Slutet med patrullen dag för dag (LB2). Bara i sändningen: `Game.ending` sparas, och raderna står redan i loggboken."""
+        g = self.host.game
+        return dataclasses.replace(e, summary={**e.summary, "days": berattelse.days(
+            g.patrol_log(), g.logbook.log.marks, first=first_day(g.scenario) if g.scenario is not None else None, start_clock=g.start_clock,
+            render=None if self.tolk is None else self._in_english)})
 
     def _in_english(self, t: int, r) -> Any:
         """En rad ur loggen på engelska, som när den sades."""

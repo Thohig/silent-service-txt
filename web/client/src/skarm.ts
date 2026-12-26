@@ -783,6 +783,7 @@ export class Spelskarm {
     if (vidare) rapport.append(vidare);
     this.logg.skriv(rapport);
     this.visaSlutet();
+    this.logg.visaFran(rapport);                 // boken läses från början (LB2); knapparna följer med
     const f = e.summary["facit"];
     if (!arFacit(f)) { this.slutLast?.(); return; }
     this.tal.tyst();

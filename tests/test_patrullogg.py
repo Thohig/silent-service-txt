@@ -11,7 +11,7 @@ from sim import patrullogg
 from sim.area import AREAS
 from sim.game import Game
 from sim.net import Room
-from sim.patrullogg import MAX_ROWS, RECENT, SLACK, PatrolLog
+from sim.patrullogg import MARKS, MAX_ROWS, RECENT, SLACK, PatrolLog
 from sim.reports import Quality, Report
 from sim.scenario.inpassering import LOG, _base, pack, rebuilt, without_log
 from sim.scenario.varld import world_patrol_room
@@ -141,16 +141,25 @@ def _r(typ="nav.course.done", text="Kurs 090.", **data):
 def test_the_cap_lets_routine_go_first_and_keeps_the_latest():
     log = PatrolLog()
     for t in range(3000):
-        log.report(t, _r(text=f"rad {t}"), important=t % 100 == 0)
+        log.report(t, _r("torp.fired") if t % 100 == 0 else _r(text=f"rad {t}"), False)
         assert len(log.rows) < MAX_ROWS + SLACK
     log._trim()
     times = [t for t, _, _ in log.rows]
     assert len(times) == MAX_ROWS and times == sorted(times) and times[-RECENT:] == list(range(3000 - RECENT, 3000))
     assert set(range(0, 3000, 100)) <= set(times)                   # det viktiga är kvar från början
-    for t in range(3000, 6000):
-        log.report(t, _r(), important=True)
+    for t in range(3000, 6000):                                     # en lång jakt: larmen tränger inte ut det tyngsta
+        log.report(t, _r("sonar.ping.fast"), t % 900 != 0)
     log._trim()
-    assert [t for t, _, _ in log.rows] == list(range(6000 - MAX_ROWS, 6000))        # annars de senaste
+    times = [t for t, _, _ in log.rows]
+    assert set(range(0, 3000, 100)) <= set(times) and times[-RECENT:] == list(range(6000 - RECENT, 6000))
+    for t in range(6000, 9000):
+        log.report(t, _r("torp.fired"), False)
+    log._trim()
+    assert [t for t, _, _ in log.rows] == list(range(9000 - MAX_ROWS, 9000))        # annars de senaste
+    assert sum(n for _, _, n in log.marks) == 3030                  # räknade också när raderna är borta, tätt på varandra ihop
+    for t in range(0, 60 * (MARKS + 50), 60):
+        log.report(9000 + t, _r("torp.fired"), False)
+    assert len(log.marks) == MARKS
 
 
 def test_a_row_shares_nothing_with_the_game_and_a_broken_one_is_skipped():
@@ -227,6 +236,7 @@ def test_the_times_follow_the_calendar_between_two_seas():
     new.games[0].world.time = 5 * 86400
     b = renew_boat(new, 0, bag)
     assert [t + _base(b) for t, _ in b.patrol_log()] == [t + _base(a) for t, _ in a.patrol_log()]
+    assert [t + _base(b) for t, _, _ in b.logbook.log.marks] == [t + _base(a) for t, _, _ in a.logbook.log.marks] != []
 
 
 def test_a_rebuilt_sea_keeps_the_log_also_for_a_boat_that_never_went_in():
@@ -258,6 +268,6 @@ def test_a_new_boat_begins_a_new_log_and_an_older_bag_has_none():
 def test_what_was_said_in_a_free_boat_is_no_captains_log():
     (room, _) = _areas("norska", "clyde")
     g = room.games[0]
-    g.logbook.log.report(0, _r(), True)
+    g.logbook.log.report(0, _r("sonar.new_contact"), False)
     seat = room.take()
-    assert _r().text not in str(g.logbook.log.rows) and "log" not in json.loads(seat.push())["push"]["views"]
+    assert _r().text not in str(g.logbook.log.rows) and not [m for m in g.logbook.log.marks if m[0] == 0] and "log" not in json.loads(seat.push())["push"]["views"]

@@ -74,8 +74,9 @@ class Logbook:
     def _on_report(self, e: ReportDelivered) -> None:
         r = e.report
         # samma slags händelse tätt inpå varandra räknas en gång
-        event = citerbar(r) and not any(typ == r.type and e.t - t0 < SAME_EVENT_S for t0, typ, _ in self.events)
-        self.log.report(e.t, r, event)
+        repeated = any(typ == r.type and e.t - t0 < SAME_EVENT_S for t0, typ, _ in self.events)
+        event = citerbar(r) and not repeated
+        self.log.report(e.t, r, repeated)
         key = r.type
         if r.type == "sonar.explosion":
             key = "sonar.explosion.practice" if r.data.get("practice") else "sonar.explosion.real"

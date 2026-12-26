@@ -85,6 +85,21 @@
   "öster",
   "östgående"
  ],
+ "sim/berattelse.py": [
+  "Det blev",
+  "Vi hörde",
+  "ny kontakt",
+  "nya kontakter",
+  "och",
+  "räknade till",
+  "skarp sjunkbomb",
+  "skarpa sjunkbomber",
+  "sköt",
+  "sände",
+  "till staben",
+  "träff",
+  "träffar"
+ ],
  "sim/bevis.py": [
   "skärper"
  ],
@@ -301,6 +316,9 @@
   "var uppgiften löst",
   "vi gick upp",
   "vi sköt"
+ ],
+ "sim/patrullogg.py": [
+  "UPPGIFT"
  ],
  "sim/periscope.py": [
   "överbyggnad"

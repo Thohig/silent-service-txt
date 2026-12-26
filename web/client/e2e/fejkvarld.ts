@@ -28,7 +28,18 @@ export const FACIT = { rubrik: "K-8 är förlorad", plats: "Norska havet, sydvä
   sista: [{ s: 0.5, djup: 180, text: "Sjunde: vattnet är över durken. Vi stänger luckan.", ljud: "knak" }, { s: 2, djup: 320, text: "Femte svarar inte.", ljud: "knak" },
     { s: 3.5, djup: 510, text: "", ljud: "" }] };
 
-export interface Fejk { order: string[]; oppningar: Record<string, unknown>[]; resa(kvar: number): void; platser(p: [string, string][]): void; rapporter(n: number, seats?: [string, string][]): void; sluta(facit?: unknown): void }
+const rapport = (kl: string, speaker: string, text: string, mer: Record<string, unknown> = {}) => ({ t: 0, kl, type: "x", kind: "info", role: "sonar", speaker, text,
+  alarm: false, quality: null, data: {}, ...mer });
+/** Patrullen dag för dag (LB2, sim/berattelse.py): två dagar, med ett telegram och rader som bara står i dagens logg. */
+export const DAGAR = [
+  { dag: 26, text: ["Vi hörde två nya kontakter."], rader: [rapport("21:10", "Navigatör (Orlov)", "Jest, kurs 090."),
+    rapport("21:14", "Radio (Belov)", "Kapten, radio. Radiogram nummer 2 från huvudstaben.", { top: 1, alarm: true, data: { telegram: 2, telegram_kind: "telegram",
+      text: "FRÅN HUVUDSTABEN. UPPGIFT 1. KONVOJ MED TRUPPTRANSPORTER OCH TANKER UNDER ESKORT CIRKA 11 SJÖMIL SÖDER OM ERT LÄGE. ANFALL KONVOJEN." } })] },
+  { dag: 27, text: ["Vi sköt två torpeder.", "Det blev ett stridslarm."], rader: [
+    rapport("14:20", "Sonar (Volkov)", "Kapten, sonar! Plask i vattnet, bäring 195. Sjunkbomber!", { top: 1, alarm: true }),
+    rapport("14:31", "Navigatör (Orlov)", "Djup 180 meter, kapten.")] }];
+
+export interface Fejk { order: string[]; oppningar: Record<string, unknown>[]; resa(kvar: number): void; platser(p: [string, string][]): void; rapporter(n: number, seats?: [string, string][]): void; sluta(facit?: unknown, mer?: Record<string, unknown>): void }
 
 /** mer: ändrar sändningens vyer innan den går (ett annat läge ombord). nyBat false: kaptenen kommer tillbaka. */
 export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => void = () => {}, nyBat = true): Promise<Fejk> {
@@ -54,11 +65,11 @@ export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => 
       ws.send(JSON.stringify(p));
     });
   });
-  const sluta = (facit: unknown = FACIT) => {
+  const sluta = (facit: unknown = FACIT, mer: Record<string, unknown> = {}) => {
     const p = JSON.parse(f.pushes[1]!) as { push: Record<string, any> };
     p.push["ev"] = [{ __c: "sim.events:GameEnded", f: { t: 100, outcome: "lost", summary: { outcome: "lost", text: "Båten är borta. Ingen kom upp.",
       story: ["Den 26 oktober började K-8 patrullen."], cause: "sänkt av sjunkbomber", clock: "14:32:00", detected: 1, charges: 6, reports_sent: 0, torpedoes: 0,
-      nuclear: false, hull: 0, session: { rows: [], events: [] }, radio: null, council: [], war: null, facit } } }];
+      nuclear: false, hull: 0, session: { rows: [], events: [] }, radio: null, council: [], war: null, facit, days: DAGAR, ...mer } } }];
     p.push["s"] = { ...p.push["s"], over: true };
     skicka(JSON.stringify(p));
   };

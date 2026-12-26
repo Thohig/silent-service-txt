@@ -30,5 +30,16 @@ export async function tillSlutet(page: Page, namn: string, tryck: (blad: ReturnT
   await expect(blad).toHaveCount(0);
   await expect(page.locator(".slutrapport .facit").last()).toContainText("Vad som ledde dit");
   await bild(page, `${namn}-4-rapporten`);
+  // patrullen dag för dag (LB2): resten av dagens logg under ett tryck, och inget går utanför rapporten
+  const rapport = page.locator(".slutrapport").last(), dagar = rapport.locator(".dag");
+  await expect(dagar.locator("h3")).toHaveText(["Den 26 oktober", "Den 27 oktober"]);
+  await expect(dagar.last().locator(".slutet")).toContainText("Båten är borta.");
+  await expect(rapport.locator(".rad")).toHaveCount(0);
+  await dagar.first().locator("summary").click();
+  await expect(dagar.first().locator(".rad")).toHaveCount(2);
+  await expect(dagar.first().locator(".telegramremsa")).toBeVisible();
+  expect(await rapport.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await dagar.first().scrollIntoViewIfNeeded();
+  await bild(page, `${namn}-5-dagarna`);
   expect(fel).toEqual([]);
 }

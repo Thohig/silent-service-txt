@@ -282,5 +282,5 @@ ORD: dict[str, str] = med_punkt({
     "{}, stopped",
     "fraktfartyget {}, på väg hem": "the freighter {}, heading home", "fraktfartyget {}, framme": "the freighter {}, "
     "arrived",
-    **_NAMN,
+    **_NAMN, **{sv.upper(): e.upper() for sv, e in _NAMN.items()},        # versaler i våra egna rapporter
 })

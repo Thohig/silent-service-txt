@@ -34,13 +34,20 @@ export function rapportRad(klocka: string, r: Loggrad | Report): HTMLElement {
   return rad;
 }
 
-function textMedRyska(t: string): Barn[] {
+export function textMedRyska(t: string): Barn[] {
   return fraser(t).flatMap((f) => {
     if (typeof f === "string") return medNamn(f, true);
     const span = el("span", "ru", ra(f.latin));
     span.title = f.kyrilliska;
     return span;
   });
+}
+
+/** En rapport som den står i loggen: raden, och telegrammets remsa under radiomannens rad. */
+export function loggrader(klocka: string, r: Loggrad | Report): HTMLElement[] {
+  const d = r.data as Record<string, unknown>, rad = rapportRad(klocka, r);
+  return d["telegram"]
+    ? [rad, remsa(d["telegram"] as number | string, d["telegram_kind"] ?? "telegram", klocka.slice(0, 5), String(d["text"] ?? ""))] : [rad];
 }
 
 function tabell(huvud: string[] | null, rader: string[][]): HTMLElement {
@@ -130,6 +137,13 @@ export class Logg {
     this.satt = this.remsa.scrollTop;
   }
 
+  /** Raden överst i rutan (slutrapporten läses från början): loggen följer inte slutet längre. */
+  visaFran(rad: HTMLElement): void {
+    if (this.foljer !== null) this.foljer = false;
+    this.remsa.scrollTop += rad.getBoundingClientRect().top - this.remsa.getBoundingClientRect().top;
+    this.satt = this.remsa.scrollTop;
+  }
+
   /** Loggen står kvar vid slutet när dess ruta ändrar storlek (telefonen: tangentbordet, frågan över flikarna, vridningen),
    *  om kaptenen inte läser bakåt. */
   hallSlutet(): void {
@@ -161,10 +175,9 @@ export class Logg {
   }
 
   private rapportrader(klocka: string, r: Loggrad | Report): HTMLElement[] {
-    const d = r.data as Record<string, unknown>, rad = rapportRad(klocka, r);
-    if (!d["telegram"]) return [rad];
-    if (d["telegram_kind"] !== "outgoing") this.mottagna.add(nyckel(d["telegram"], d["text"]));
-    return [rad, remsa(d["telegram"] as number | string, d["telegram_kind"] ?? "telegram", klocka.slice(0, 5), String(d["text"] ?? ""))];
+    const d = r.data as Record<string, unknown>;
+    if (d["telegram"] && d["telegram_kind"] !== "outgoing") this.mottagna.add(nyckel(d["telegram"], d["text"]));
+    return loggrader(klocka, r);
   }
 
   /** Båtens logg från före anslutningen (LB1), utan ljud och tal: raderna efter `sist` (speltiden för den senaste sändningen före

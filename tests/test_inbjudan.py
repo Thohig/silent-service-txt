@@ -178,6 +178,33 @@ def test_a_held_seat_is_nobody_elses(tmp_path, monkeypatch):
     assert _hello(b.enter(52, new_key()))["new_boat"]                                       # han kom aldrig
 
 
+def test_the_comrade_reads_only_the_log_of_his_own_boat(tmp_path):
+    """Båda i samma hav, bredvid varandra (LB3): loggen efter en omladdad sida och patrullen dag för dag är båtens egna."""
+    a, host, guest = _area(tmp_path), new_key(), new_key()
+    a.enter(1, host)
+    a.enter(2, guest, host=owner(host))
+    a.pair(owner(host), owner(guest), True)
+    seats = [a.conns[1], a.conns[2]]
+    seats[1].speak("en")
+    games = [a.room.games[s.n] for s in seats]
+    for g, course in zip(games, ("123", "234")):
+        g.command(f"kurs {course}")
+    for _ in range(30):
+        a.room.step(1.0)
+    said = []
+    for seat, g in zip(seats, games):
+        seat.push()
+        seat.connect()                                  # sidan laddas om
+        views = json.loads(seat.push())["push"]["views"]
+        g.world.boat_outcomes[g.boat.id] = {"outcome": "quit", "t": g.now}
+        a.room.step(1.0)
+        ended = next(e["f"] for e in json.loads(seat.push())["push"]["ev"] if e["__c"].endswith(":GameEnded"))
+        said.append((json.dumps(views["log"]), json.dumps(ended["summary"]["days"])))
+    for mine, other, texts in (("123", "234", said[0]), ("234", "123", said[1])):
+        assert all(f" {mine}" in t and f" {other}" not in t for t in texts), texts
+    assert "Jest, course 234" in said[1][1] and "Jest, kurs 123" in said[0][1]
+
+
 def _hello(out) -> dict:
     return json.loads(next(t for _, k, t in out if k == "o" and "hello" in t))["hello"]
 

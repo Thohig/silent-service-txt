@@ -378,7 +378,7 @@ class Game:
         """Båten går in i ett område som gått utan den (M5.4): tystnaden och förslagen räknas från nu."""
         self.last_command_t = self.last_suggestion_t = self.logbook.start_t = e.t
         if self.scenario.arrival is None:       # det som sades medan båten var ledig är ingen kaptens logg (LB1)
-            self.logbook.log.rows.clear()
+            self.logbook.log.clear()
 
     def warm_up(self) -> None:
         """Kör vakten före kaptenen (Scenario.warmup) och lämna över befälet.
