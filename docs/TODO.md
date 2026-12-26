@@ -148,7 +148,7 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 ### Prövat: ta inte upp igen utan en ny idé
 
 - **Större marginal under språngskiktet i djupråden** (AN3, 2026-12-26, ingen ändring): 15 och 20 meter i stället för 3 gav ingen vinst i Norska havet och Karibien, och ingen säker
-  vinst i Clyde i krig på nya frön (32 mot 25 förlorade på 128 par, p 0,32) ("Marginalen under skiktet i djupråden" i `kalibrering/README.md`). Skiktet hinner ibland förbi på kvällen, och då säger sonar till.
+  vinst i Clyde i krig på nya frön (55 mot 41 förlorade på 224 par, p 0,07) ("Marginalen under skiktet i djupråden" i `kalibrering/README.md`). Skiktet hinner ibland förbi på kvällen, och då säger sonar till.
 - **Uppdragsråd mellan två jaktlarm** (prövat 2026-12-25, ingen ändring): 13 av 3 382 uppdragsråd drogs undan av jakten på 552 timmar. Lät vi faran "hunted" hålla nivå 3–5 i
   åtta minuter till blev det 21, och 87 klara uppgifter mot 90 (96 spel, frön 11–16). Ta inte upp det igen utan en ny idé.
 - **Målrapporten och det vanliga sambandet i duellen** (2026-12-25): går ja-boten upp för sambandstiden före rapporten om ubåten rapporterar den i 40 av 87 spel,

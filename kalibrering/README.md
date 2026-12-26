@@ -1548,12 +1548,15 @@ tillbaka till djupet han senast fick. ± är medelfelet för skillnaden mellan p
 | | 15 och 20 m (samma utfall) | 25 | −0,9 ± 0,9 | −3,1 ± 1,2 |
 | Clyde, krig, start kl 13, nya frön 5001–5128, 128 par (ett per frö) | nu | 32 | 16,3 % | 19,3 % |
 | | 15 m | 25 | −1,4 ± 1,0 | −2,1 ± 1,3 |
+| Clyde, krig, start kl 13 och 19, nya frön 4315–4362, 96 par | nu | 23 | | |
+| | 15 m | 16 | | |
 | Clyde, fred, samma frön, 144 par | nu | 0 | 28,9 % | 29,8 % |
 | | 15 och 20 m (samma spel) | 0 | −1,9 ± 1,5 | −3,0 ± 1,4 |
 
-- **Ingen säker vinst i Clyde.** Första mätningen gav 44 ⇒ 25 förlorade i krig (p 0,01), men kl 13 och kl 16 var ofta samma spel, så paren var färre än de såg ut. Ommätningen på nya
-  frön, en klocka per frö så att paren är oberoende, gav 32 ⇒ 25: 15 meter förlorade 15 båtar som klarade sig med dagens marginal och räddade 22, p 0,32. Gränsen för att byta var satt i
-  förväg till p < 0,05. Tecknen pekar åt samma håll båda gångerna, så en liten vinst går inte att utesluta, men värdet står kvar.
+- **Ingen säker vinst i Clyde.** Första mätningen gav 44 ⇒ 25 förlorade i krig (p 0,01), men kl 13 och kl 16 var ofta samma spel, så paren var färre än de såg ut. Två ommätningar på
+  nya frön, räknade per frö och med gränsen för att byta satt i förväg (p < 0,05), nådde den inte: frön 5001–5128 32 ⇒ 25 (p 0,32), och frön 4315–4362, kl 13 och 19, 23 ⇒ 16 (p 0,12).
+  Tillsammans 55 ⇒ 41 på 224 par: 15 meter var bättre på 33 frön och sämre på 19 (p 0,07). En liten vinst är alltså trolig men inte visad, och den gäller bara kaptenen som `håller` rådets
+  djup: `ja` förlorade 17 med dagens marginal och 16 med 15 meter (48 frön, 96 par). Värdet står kvar. Frön 4315–4338 är spelade på en Mac, resten i Actions; varje par på samma ställe.
 - **Ingen vinst i Norska havet och Karibien.** Med dagens marginal hinner skiktet ibland förbi på kvällen (3,1 % av tiden på rådets djup i spelen från kl 19, 0 med större marginal). Då säger
   sonar till, 107 gånger på 384 spel, och båten går under det igen. Det räcker.
 - 10 meter prövades bara i första omgången (frön 3001–3048): i Norska havet jagad +2,7 ± 1,4, och rådet blir grundare på natten.
