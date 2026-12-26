@@ -137,13 +137,13 @@ def test_a_weak_ping_from_the_destroyer_hunting_us_is_no_new_far_searcher():
     room, g, sonar, reports = _room("karibien", 2)
     _run_to(room, g, BOARD_LISTEN_S + 5)
     reports.clear()
-    for t in (100, 110, 120, 130):
+    for t in (120, 130, 140, 150):
         _ping(room, g, sonar, t, 300.0, PING_NEAR_RL + 8)
     assert [r.type for _, r in _pings(reports)] == ["sonar.ping.first", "sonar.ping.fast"]
     reports.clear()
-    for t in (140, 150):
+    for t in (160, 170):
         _ping(room, g, sonar, t, 302.0, PING_NEAR_RL - 12)
-    _run_to(room, g, 170)
+    _run_to(room, g, 190)
     assert not _pings(reports)
 
 
