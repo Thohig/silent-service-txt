@@ -1,4 +1,4 @@
-# Uppdrag: patrullens loggbok (LB1–LB3; kaptenen, 2026-12-26: "lägg patrullens loggbok i kön efter 17")
+# Uppdrag: patrullens loggbok (LB1–LB3; kaptenen, 2026-12-26: "lägg patrullens loggbok i kön efter 17", sedan ihopslagen med 17)
 
 I dag bor loggen i webbsidan. Laddas den om kommer bara ordern och de senaste telegrammen tillbaka (`sim/telegrammen.py`, SM1), och när patrullen är
 slut finns bara starpoms korta rapport och några händelser (`sim/logbook.py`, `sim/patrol_report.py`). Loggboken ska följa med båten och gå att läsa
@@ -22,4 +22,4 @@ som patrullens berättelse.
 
 ## Klart
 Tester för sparandet, omladdningen, överfarten och språken, `kalibrering/sparprov.py` mot det utlagda, oförändrat fingeravtryck för spelet, dokumenten och
-loggpost som fil. Raden om loggboken i `docs/TODO.md` stryks. Granskas av någon annan än byggaren. Byggs när utläggning 17 är ute; utläggningen kräver kaptenens ja.
+loggpost som fil. Raden om loggboken i `docs/TODO.md` stryks. Granskas av någon annan än byggaren. Läggs ut med utläggning 17 (kaptenen, samma kväll: "slå ihop 18 med 17").

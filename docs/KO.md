@@ -11,11 +11,8 @@ ska ge felkod 0: vid 1 rättas det, eller kaptenen frågas. `BOATS` förblir 8 p
 
 ## Utläggning 17
 
-Godkänd av kaptenen 2026-12-26, när proven är gröna: Radio Moskvas tio sändningar om krigets utbrott (inspelade) och de första tio minuterna för en ny kapten (mäts och byggs).
-
-## Utläggning 18
-
-`docs/uppdrag/loggboken.md`: patrullens loggbok (LB1–LB3). Börjar när utläggning 17 är ute, och utläggningen kräver kaptenens ja.
+Godkänd av kaptenen 2026-12-26, när proven är gröna: Radio Moskvas tio sändningar om krigets utbrott (inspelade), de första tio minuterna för en ny kapten
+(mäts och byggs) och patrullens loggbok (LB1–LB3, `docs/uppdrag/loggboken.md`; inslagen från utläggning 18 samma kväll).
 
 ## När kön är klar
 
