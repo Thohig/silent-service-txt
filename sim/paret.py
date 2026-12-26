@@ -61,6 +61,8 @@ LATE, ENDED, WAITS = "dröjer", "nej", "väntar"
 COMRADE_WORDS = {LATE: "{bat} ÄR INTE KLAR ÄN. BÖRJA SJÄLV. NI FÅR ORDER TILLSAMMANS NÄR {bat} ÄR KLAR.",
                  ENDED: "{bat} KOMMER INTE ATT OPERERA MED ER. ER ORDER GÄLLER.",
                  WAITS: "{bat} VÄNTAR PÅ ER I {hav}."}
+# kan staben ge en inbjuden kamrat order till havet där den andra är (`campaign.WorldTheatre.may_go`)
+MAY, ALREADY, MAY_NOT = "ja", "redan", "nej"
 # varför ett par tog slut
 NO, SILENT, BROKEN_UP, AWAY, LOST, SENT_OFF = "nej", "inget svar", "brutet", "borta", "förlorad", "annan order"
 # det som görs klart före det gemensamma: anfallet, jakten, ubåtsduellerna och det första uppdraget
@@ -535,12 +537,15 @@ class CompanyMixin:
 
     @staticmethod
     def _order_first(a: Assignment) -> None:
-        """Ordern genast på långvåg, före det andra som väntat i kön på sambandstillfället. Kriget läses alltid först, och parets egna ord och det som
-        själv ger en order (svaret på det förra uppdraget: "fortsätt patrullera") före den nya: besättningen följer den order den läste sist."""
-        from .campaign import PATROL, CrisisNews
+        """Ordern genast på långvåg, före det andra som väntat i kön på sambandstillfället. Kriget läses alltid först, och parets egna ord och stabens
+        svar till båten själv (på det förra uppdraget: "fortsätt patrullera", eller ett avslag: "tidigare order gäller") före den nya: besättningen
+        följer den order den läste sist."""
+        from .campaign import PATROL, AreaReply, CrisisNews
+        from .svaret import FollowWord
+        from .uppdrag import TaskReply
         a.hurry = True
         a.queue.sort(key=lambda i: -1 if isinstance(i, CrisisNews) and i.kind in (WAR, AGREEMENT) else 1 if i is a.task
-                     else 0 if isinstance(i, CompanyWord) or i == PATROL or getattr(i, "tasks", ()) else 2)
+                     else 0 if isinstance(i, (CompanyWord, TaskReply, AreaReply, FollowWord)) or i == PATROL else 2)
 
     def _company_entry(self, world: World, boat: OwnShip, a: Assignment) -> bool:
         """Båten har gått in och är klar att få sin första order (`standing_orders`). Sant: den har fått den gemensamma, eller väntar på den."""

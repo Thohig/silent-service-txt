@@ -244,6 +244,7 @@ describe("sidan för den som har en kod", () => {
     await vanta();
     expect(a.s.el.textContent).toContain("Er båt B-4 är i Barents hav.");
     expect(a.s.el.textContent).toContain("Resan tar flera timmar i havet");
+    expect(a.s.el.textContent).toContain("Startar servern om under resan behöver ni en ny kod.");
     expect(a.s.el.textContent).toContain("Vägen går genom Norska havet.");
     expect(a.s.el.textContent).toContain("ni behåller er båt");
     knapp(a.s.el, "Ja, segla ihop").click();

@@ -416,6 +416,21 @@ def test_a_boat_on_its_way_further_gets_the_next_order():
     assert th.assignment(g.boat).transfer == "karibien" and th.assignment(g.boat).bound is None
 
 
+@pytest.mark.parametrize("asked", [True, False])
+def test_on_a_voyage_the_captain_asked_for_the_next_order_comes_at_once(asked):
+    """Bjud in en kamrat (BK1): i mellanhavet låg ordern i kön i 1–2,75 h, och kom aldrig till den som inte gick upp till periskopdjup."""
+    g, out = _arrive(_bag("nord3", "norska", bound="clyde", requested=asked), NORSKA)
+    _ticks(g, 240)
+    texts = [t.text for t in g.knowledge.telegrams]
+    if not asked:
+        assert g.knowledge.transfer is None and not any("ÄR SLUT" in t for t in texts)      # stabens egen resa: som förut
+        return
+    order = [t for t in texts if "GÅ TILL FIRTH OF CLYDE" in t]
+    assert g.knowledge.transfer == "clyde" and len(order) == 1, texts
+    assert "RESAN FORTSÄTTER" in order[0] and "ÄR SLUT" not in order[0]
+    assert "passage.arrived" in _types(out)
+
+
 def test_a_sea_with_boats_from_elsewhere_can_be_saved():
     g, _ = _arrive(_bag("clyde", "norska", detected=True), NORSKA)
     g.sea.games[0].log("spara")

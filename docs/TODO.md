@@ -54,6 +54,13 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   - Bildprovet av världskartan ombord är ostadigt: 1 av 5 på en belastad Mac (och hyttens första körning). `pageshow` eller `online` väcker klienten,
     provets låtsasserver är tyst, och provets klocka går förbi `VAKNA_S`: "förbindelsen dog medan sidan vilade" står i loggraden på bilden.
 
+- **Bjud in en kamrat, kvar efter slutgranskningen** (2026-12-26):
+  - Den nya kamraten får inte det första uppdraget erbjudet när paret tar slut: frågan stryks när den kommer på tur medan de seglar ihop. Att bara låta den vänta räcker inte (prövat): staben
+    ger genast en vanlig order när paret är slut, och med en sådan frågar starpom aldrig. `första uppdraget` går att säga själv, och klienten bör fråga vid nästa inloggning (läst, inte provat).
+    Lösningen är att staben låter bli den vanliga ordern när frågan väntar, men inte håller tillbaka den gemensamma (`HarborOfficer.showing`).
+  - Kallas kamraten hem först när han är på väg ligger mötet kvar tills båten är borta eller tiden är slut (högst sex timmar): bara när han går ombord prövas det (`may_go`).
+  - Startar servern om under resan sägs inget ombord om att mötet är glömt. Packningen kunde bära att resan gjordes på en inbjudan, så att staben säger det vid framkomsten.
+
 - **Rensa arkiven från före SP1** (kaptenens beslut 2026-12-23), när versionen med SP1 och SP3 är ute: `ssh <administratören>@<servern> sudo k114-admin rensa-arkiv`
   visar filerna, och med `--ja` stryks texten. Filer som inte går att läsa nämns och rörs inte: titta på dem för hand.
 - **`k114-admin` på servern** (A2): kommandot lades in för hand 2026-12-21, men det står ingenstans att det är provat där. Kör `k114-admin batar` nästa gång någon är inne på servern.

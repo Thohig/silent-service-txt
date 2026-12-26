@@ -115,8 +115,10 @@ export class Logg {
     return this.remsa.scrollHeight - this.remsa.scrollTop - this.remsa.clientHeight < 40;
   }
 
-  /** Remsan till slutet (när loggen krymper för en vy). */
+  /** Remsan till slutet (när loggen krymper för en vy, och när telefonens Läget visas igen): därifrån följer den med, också om kaptenen
+   *  läste bakåt innan. Rullningshändelsen säger inte det: höjden är en annan när rutan varit borta ur sidan. */
   tillSlutet(): void {
+    if (this.foljer !== null) this.foljer = true;
     this.remsa.scrollTop = this.remsa.scrollHeight;
     this.satt = this.remsa.scrollTop;
   }

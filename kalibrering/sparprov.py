@@ -4,7 +4,7 @@
     uv run python kalibrering/sparprov.py                     # den commit som `pages.yml` senast lade ut (gh)
 
 1. **Den gamla koden** (commiten, uppackad med `git archive` i en tillfällig mapp) bygger en datamapp som serverns: varje
-   område den versionen har, spelat `--gammal` minuter med kaptener ombord, med starpom och i vila, order och torpeder
+   område den versionen har, spelat `--gammal` minuter med kaptener ombord, med starpom och i vila, två par som seglar ihop, order och torpeder
    på väg, en markering (`fel`), en båt på väg till vart och ett av grannområdena (`overfarter.json`) och en som lobbyn
    inte kvitterat. Inget kommer från den riktiga servern.
 2. **Varje område, med den nya koden** (en process var): samma epok, samma båtar på samma plats med samma ägare,
@@ -161,6 +161,27 @@ def _new_world() -> dict | None:
         return WorldState(Path(d), old_areas()).message()
 
 
+def _pair_up(area, bots: Captains, owners: list[str]) -> bool:
+    """Två par som seglar ihop (BK2), i ett hav i en version som har dem: ett som är slut genast (starpom och vila), och ett som får sitt gemensamma
+    uppdrag (de två ombord). Falskt: versionen har inga par, eller så är det ett pass."""
+    if not hasattr(area.room, "pair") or area.key in passes():
+        return False
+    bots.play(200)                                  # de har läst sin hemliga order och gått in
+    for host, guest in (owners[2:4], owners[:2]):
+        if (why := area.pair(host, guest, False)) is not None:
+            raise RuntimeError(f"{area.key}: två kaptener gick inte att para ihop: {why}")
+        if host == owners[2]:
+            g = area.room.games[area.owners.index(host)]
+            g.scenario.theatre.part_ways(g.world, g.boat.id)
+    return True
+
+
+def _pairs(area) -> list[dict]:
+    """Paren i havet, som de sparas: båtarna, skedet och uppdragen de haft."""
+    th = area.room.games[0].scenario.theatre
+    return [{"batar": list(c.boats), "skede": c.state, "uppdrag": list(c.missions)} for c in getattr(th, "companies", ())]
+
+
 def build(key: str, out: Path, minutes: float) -> None:
     """Ett områdes sparfil, och `<nyckel>.plan.json`: vad som ska finnas i den."""
     from server.omrade import BOATS, Area, area_path
@@ -192,6 +213,7 @@ def build(key: str, out: Path, minutes: float) -> None:
         bots = Captains(a)
         a.message(1, _cmd("djup 80, fart 8"))
         total = minutes * 60
+        pairs = _pair_up(a, bots, [owner(keys[c]) for c in range(len(roles))])
         bots.play(max(60.0, total - 1200))
         if len(roles) > 2:
             a.message(3, _cmd("gå kojerna"))        # avdelning 2 som den hette före hytten (H4)
@@ -248,7 +270,7 @@ def build(key: str, out: Path, minutes: float) -> None:
     world = a.room.games[0].world
     plan = {"nyckel": key, "oppet": open_area(key), "epok": a.epoch, "kodens_epok": EPOCH, "platser": seats if key in passes() else BOATS,
             "varlden": world is not None, "havet_s": int(world.time), "batar": boats, "overfarter": posts, "okvitterade": unsent,
-            "markeringar": len(a.room.marks or []), "slut": world.outcome is not None}
+            "par": _pairs(a) if pairs else [], "markeringar": len(a.room.marks or []), "slut": world.outcome is not None}
     (out / f"{key}.plan.json").write_text(json.dumps(plan, ensure_ascii=False))
 
 
@@ -323,6 +345,8 @@ def _boats_moved(area, plan: dict) -> list[str]:
                        f"{b['djup']:.1f} m")
         elif len(g.knowledge.tracks) != b["kontakter"]:
             bad.append(f"{name}: {len(g.knowledge.tracks)} kontakter i plottet, hade {b['kontakter']}")
+    if plan.get("par") and (now := _pairs(area)) != plan["par"]:       # planer från före paren har inget
+        bad.append(f"paren som seglar ihop är {now}, var {plan['par']}")
     return bad
 
 

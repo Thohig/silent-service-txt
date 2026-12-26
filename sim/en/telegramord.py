@@ -481,6 +481,7 @@ reaktor  reactor
 regeringarna  government
 reserv  reserve|alternat|backup
 reservområde  reserve area|alternate area|reserve
+resan  voyage|passage
 rest  rest
 ringer  ring|surround|call|encircl
 robotarna  missile

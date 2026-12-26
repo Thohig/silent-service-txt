@@ -163,6 +163,7 @@ ORD: dict[str, str] = med_punkt({
     "Säger ni ja får ni order från staben att gå till {}, och ni behåller er båt": "If you say yes the staff orders you to {}, and you keep your boat",
     "Staben ger er order att gå dit": "The staff orders you there",
     "Ordern kommer strax efter att ni gått ombord": "The order comes soon after you go aboard",
+    "Startar servern om under resan behöver ni en ny kod": "If the server restarts during the voyage you will need a new code",
     "Resan tar flera timmar i havet, en timme eller mer vid skärmen också i högsta takten, och ni seglar ihop när ni är framme":
         "The voyage takes several hours in the sea, an hour or more at the screen even at the highest rate, and you sail together when you arrive",
     "Vägen går genom {}": "The way goes through {}", "Vägen går genom {} och {}": "The way goes through {} and {}",

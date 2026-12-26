@@ -307,13 +307,16 @@ får aldrig ett sådant meddelande, för en äldre server hade stängt den; där
   koden, och kan ge en ändå till någon som redan har en båt. Platsen släpps genast när inbjudan dras tillbaka, ersätts av en annan eller inte blir av (`Areas.release`). Lägesfilen
   säger inget om att en plats hålls: lobbyn räknar bort dem själv (`Areas._free_from`), också för ett stängt hav och i menyn.
 - **Kamraten har en båt:** i samma hav (eller på väg dit) möts de när båda är inne. I ett annat säger han ja till en order dit; den begärs åt honom när han är
-  ombord (`Room.ask_area`, som `begär …`, men ordern kommer genast på långvåg, inte vid nästa sambandstid), och överfarten är den vanliga. Säger han nej skickas inget, och koden gäller än.
+  ombord (`Room.ask_area`, som `begär …`, men ordern kommer genast på långvåg, inte vid nästa sambandstid), och överfarten är den vanliga. Går vägen genom ett hav till kommer ordern vidare genast också där.
+  Säger han nej skickas inget, och koden gäller än. Har båten redan order dit sägs bara att den andra väntar. Är den hemkallad eller på väg åt ett annat håll (`may_go`)
+  tar mötet slut: kamraten får veta att det inte blir av, och kaptenens sida att inbjudan inte gäller.
 - **Mötet:** lobbyn ser varje sekund (`meet`) om båda är inne i samma hav, och havets process gör dem till ett par (`Room.pair`, `paret.sail_together`). Den väntar högst 6 h.
   Varje möte prövas i en egen uppgift, så att ett fel eller ett långsamt hav inte håller upp de andra. Är kaptenen inte ombord när kamraten är inne säger staben det till kamraten
   efter 20 s (`LATE_S`), och kaptenens öppna sida, som frågar igen var 20:e s (`lage`, som aldrig skapar en kod), säger att kamraten väntar.
 - **Det blir inget möte:** när kamraten går in, och sedan var halvminut (`LOOK_S`), prövas att den som bjöd in finns kvar med båten i havet. Är han spärrad, förlorad eller i ett annat
   hav, eller drog han tillbaka inbjudan, får en kamrat som inte gått in än ett hav av staben och ett besked om det (`bytt` i hälsningen), och den som är ombord ett telegram. Aldrig varför.
-- **Omstart:** koden och mötet är borta, och platsen hålls inte längre. Båtarna är kvar, och kaptenen ger en ny kod.
+- **Omstart:** koden och mötet är borta, och platsen hålls inte längre. Båtarna är kvar, och kaptenen ger en ny kod. Är kamraten på väg mellan två hav är resan också kvar, men
+  ingen säger ombord att mötet är glömt: det står i inbjudan. En ny kod går att lösa in genast på hela vägen till kaptenens hav (utom medan båten är i ett pass).
 
 Säger havet självt nej, två om den sista platsen, prövas nästa utan att klienten ser felet (`_refusals`). Skälet till bytet står i
 hälsningens `bytt`, och skälet till havet i en ny båts order (`Room.sent_here`, `staben` i journalen). Den som redan har en båt kommer
@@ -853,7 +856,7 @@ uv run python kalibrering/sparprov.py                    # den som pages.yml sen
 ```
 
 - **De gamla filerna** byggs av den gamla koden själv (`git archive` av commiten i en tillfällig mapp): varje område den
-  versionen har, spelat en halvtimme med kaptener ombord, med starpom och i vila, order på väg, en markering, en båt på
+  versionen har, spelat en halvtimme med kaptener ombord, med starpom och i vila, två par som seglar ihop (ett med sitt uppdrag, ett som är slut), order på väg, en markering, en båt på
   väg till varje granne (`overfarter.json`), en överfart som lobbyn inte kvitterat och en spärrad och en hemkallad
   spelare. Inget hämtas från servern. *Varför inte en sparad fixtur:* den måste förnyas vid varje utläggning, och den
   gång det glöms provas fel version. Så här följer filen alltid den version som faktiskt ligger ute.
@@ -943,8 +946,15 @@ byggda av version 6 (`967438b6`), öppnade och sparade av den nya, och sedan ver
 | mappen som den var före utläggningen | allt som då: båtarna, ägarna, och båtarna på väg kommer fram |
 
 Servern stannar alltså aldrig på en för ny fil, och säger inget utom i loggen. Hittar den gamla versionen läget `avtal` i `varldslaget.json` läggs
-också den filen undan (`.olasbar-<tid>`) och läget tas ur havens. Därför: **ta en kopia av hela mappen före varje utläggning som höjer
-`FORMAT_VERSION`**, och lägg tillbaka den *innan* den gamla versionen startar. Kommandona för filerna är prövade med version 6 på en egen dator och
+också den filen undan (`.olasbar-<tid>`) och läget tas ur havens. Därför: **ta en kopia av hela mappen före varje utläggning**, inte bara när
+`FORMAT_VERSION` höjs, och lägg tillbaka den *innan* den gamla versionen startar. En ny klass i det som sparas gör filen lika oläslig med samma nummer.
+
+**Utläggning 14 till 13** (prövat 2026-12-26; formatet är 8 i båda): 13 läser ett hav där ingen seglat ihop, men inte ett där två någon gång gjort det, också om paret är slut
+("sim.paret:Company finns inte"): då öppnas en kopia från före det första paret, och finns ingen börjar havet om för alla där. Med världen från före bytet (`k114-backa`, eller för
+hand nedan) finns alla båtar som de var då. Paren är borta, och en kamrat som fick sin båt efter kopian får en ny. Sparprovet stoppar en push av 13:s kod sedan det bygger par.
+`FORMAT_VERSION` höjdes inte för det: då hade 13 inte läst något hav alls, inte heller de utan par.
+
+Kommandona för filerna är prövade med version 6 på en egen dator och
 `misslyckad` i `tests/test_deploy.py`; på servern är de inte körda. Som root:
 
 ```bash

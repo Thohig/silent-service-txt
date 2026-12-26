@@ -69,6 +69,20 @@ def test_the_saved_area_still_opens_with_its_boats(prov, old):
     assert not row["fel"] and "4 båtar kvar" in row["text"], row
 
 
+def test_the_pairs_are_in_the_file_and_must_be_there_afterwards(prov, old):
+    """Två som seglar ihop (BK2): ett par med sitt uppdrag och ett som är slut. Förut byggde provet inget, och utläggning 13 "läste" 14:s filer."""
+    root, plan = old
+    assert [p["skede"] for p in plan["par"]] == ["slut", "uppdrag"] and plan["par"][1]["uppdrag"], plan["par"]
+    plan["par"][1]["skede"] = "väntar"
+    assert "paren som seglar ihop" in "\n".join(prov.check_area(root, plan, 0.01)["fel"])
+
+
+def test_a_version_without_pairs_fails_on_them(prov, old):
+    root, plan = old
+    _rewrite(root, lambda text: text.replace("sim.paret:Company", "sim.paret:Companion"))
+    assert "Companion" in "\n".join(prov.check_area(root, plan, 0.01)["fel"])
+
+
 @pytest.mark.slow
 def test_the_saved_area_plays_on(prov, old):
     root, plan = old

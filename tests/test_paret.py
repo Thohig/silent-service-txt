@@ -9,7 +9,7 @@ from test_uppdrag import W, _sea
 from sim import medbatar, samarbete
 from sim import overfart
 from sim.area import AREAS
-from sim.campaign import HULL_RECALL, PATROL, CrisisNews, FriendlyBoat
+from sim.campaign import HULL_RECALL, PATROL, AreaReply, CrisisNews, FriendlyBoat
 from sim.events import ReportDelivered
 from sim.epok import CRISIS, PEACE, WAR
 from sim.forsta import FIRST
@@ -25,6 +25,7 @@ from sim.stations.passage import ORDERS_S, SHOWN_S, PassageStation
 from sim.stations.radio import RadioStation
 from sim.scenario.varld import renewed_boat, world_patrol_room
 from sim.theatre import Task
+from sim.svaret import FollowWord
 from sim.uppdrag import ATTACK_LEFT_S, FOLLOW, POST, TaskReply
 
 HAVEN = ("karibien", "clyde", "nord3", "norska")
@@ -976,6 +977,19 @@ def test_the_war_is_read_before_the_order():
     th._give(a, t)
     th._order_first(a)
     assert isinstance(a.queue[0], CrisisNews) and isinstance(a.queue[1], CompanyWord) and a.queue[2] is t
+
+
+@pytest.mark.parametrize("item", [AreaReply("FRÅN HUVUDSTABEN. NYTT OMRÅDE AVSLÅS. TIDIGARE ORDER GÄLLER."), TaskReply("FRÅN HUVUDSTABEN. NYTT UPPDRAG AVSLÅS. "
+                                  "UPPGIFT 1 GÄLLER."), FollowWord("FRÅN HUVUDSTABEN. ER RAPPORT NR 1 ÄR LÄST.")])
+def test_every_answer_to_the_boat_itself_is_read_before_the_new_order(item):
+    """"Tidigare order gäller" efter den nya ordern gick att missförstå."""
+    sea, games, th, c = _company()
+    a = th.assignment(games[0].boat)
+    t = th._own(sea.world, games[0].boat, POST, [], 10**6, (0.0, 0.0))
+    th._give(a, t)
+    a.queue = [FriendlyBoat("B1"), *a.queue, item]
+    th._order_first(a)
+    assert a.queue.index(item) < a.queue.index(t) < a.queue.index(FriendlyBoat("B1"))
 
 
 @pytest.mark.parametrize("what", ["första", "duellen", "övningen", "patrullen"])

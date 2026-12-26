@@ -1256,14 +1256,20 @@ class Area:
             return None
         return self.room.pair(a, b, new)
 
-    def ask_area(self, h: str, to: str, boat: str | None = None) -> bool:
-        """Kamraten vill till havet där den som bjöd in (`boat`) är: som om han själv begärt det, men staben svarar genast."""
+    def ask_area(self, h: str, to: str, boat: str | None = None) -> str | None:
+        """Kamraten vill till havet där den som bjöd in (`boat`) är: som om han själv begärt det, men staben svarar genast. Svaret är
+        `paret.MAY`, `ALREADY` (han har redan order dit) eller `MAY_NOT` (hemkallad eller på väg åt ett annat håll: då sägs inget här,
+        lobbyn avslutar mötet), eller None: han har ingen båt här."""
         n = self._seat_of(h)
-        if n is not None:
+        if n is None:
+            return None
+        g = self.room.games[n]
+        may = g.scenario.theatre.may_go(g.boat, to) if g.scenario.theatre is not None else paret.MAY
+        if may == paret.MAY:
             self.room.ask_area(n, to)
-            if boat is not None:
-                self.room.comrade_word(n, paret.WAITS, boat, to)
-        return n is not None
+        if may != paret.MAY_NOT and boat is not None:
+            self.room.comrade_word(n, paret.WAITS, boat, to)
+        return may
 
     def comrade_word(self, h: str, what: str, boat: str, sea: str) -> bool:
         """Stabens ord till kamraten om den som bjöd in (`paret.COMRADE_WORDS`)."""
@@ -2048,7 +2054,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                         emit([(int(msg["q"]), "a", json.dumps({"svar": area.pair(str(msg["vard"]), str(msg["gast"]), bool(msg["ny"]))},
                                                               ensure_ascii=False))])
                     elif op == "begaran":           # … och kamratens båt ska hit
-                        emit([(int(msg["q"]), "a", json.dumps({"ok": area.ask_area(str(msg["spelare"]), str(msg["till"]), msg.get("bat"))}))])
+                        emit([(int(msg["q"]), "a", json.dumps({"svar": area.ask_area(str(msg["spelare"]), str(msg["till"]), msg.get("bat"))}))])
                     elif op == "kamrat":            # … och stabens ord till kamraten
                         emit([(int(msg["q"]), "a", json.dumps({"ok": area.comrade_word(str(msg["spelare"]), str(msg["ord"]), str(msg["bat"]), str(msg["till"]))}))])
                     elif op == "varlden":           # världens läge (V1)

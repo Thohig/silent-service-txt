@@ -272,7 +272,8 @@ export class HarKod extends Knappsida {
       : k.lage === "samma" ? `${k.bat} är i ${hav}, som er egen båt. Säger ni ja seglar ni ihop, och staben ger er uppdrag ihop.`
         : (k.egen ? `${k.bat} är i ${hav}. Er båt ${k.egen.bat} är i ${omradesNamn(k.egen.omrade)}. Säger ni ja får ni order från staben att gå till ${hav}, och ni behåller er båt.`
           : `${k.bat} är i ${hav}. Staben ger er order att gå dit.`) + " Ordern kommer strax efter att ni gått ombord. "
-          + "Resan tar flera timmar i havet, en timme eller mer vid skärmen också i högsta takten, och ni seglar ihop när ni är framme.";
+          + "Resan tar flera timmar i havet, en timme eller mer vid skärmen också i högsta takten, och ni seglar ihop när ni är framme. "
+          + "Startar servern om under resan behöver ni en ny kod.";
     const vag = (k.vag ?? []).map((h) => omradesNamn(h));
     this.visa(`${k.bat} bjuder in er`, [text, ...(vag.length ? [vag.length > 1 ? `Vägen går genom ${vag[0]} och ${vag[1]}.` : `Vägen går genom ${vag[0]}.`] : []),
       ...(k.ombord === false && k.lage !== "annat" ? [`${k.bat} är inte ombord just nu: ni kan börja själv, och får uppdrag ihop när kaptenen är tillbaka.`] : []), el("p", "dim", DELAD_TID)], [[k.lage === "ny" ? "Ja, gå ombord" : "Ja, segla ihop", () => this.ja(k)],

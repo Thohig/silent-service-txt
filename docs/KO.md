@@ -1,6 +1,6 @@
 # Kön: det som återstår
 
-Läget 2026-12-26: utläggning 1–12 är gjorda (den senaste `f03f9bb6`), och utläggning 13 är hopslagen och slutprovas.
+Läget 2026-12-26: utläggning 1–12 är gjorda (den senaste `f03f9bb6`), utläggning 13 är färdig (`b7704a48`), och utläggning 14 är byggd ovanpå den, granskad och rättad.
 Uppdragen till den som bygger står i `docs/uppdrag/`. Varje steg byggs, granskas på
 nya frön, rättas och provas med hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. Tiderna är
 uppskattningar.
@@ -14,8 +14,8 @@ ska ge felkod 0: vid 1 rättas det, eller kaptenen frågas. `BOATS` förblir 8 p
 
 | Utläggning | Innehåll | Läge |
 |---|---|---|
-| 13 | mindre minne på servern, djurljuden och skiktet över dygnet, arbetslistan, fler anfallsuppdrag i krig, krig av händelser utanför spelarna, radion i råken, inträdet i Clyde, sambandet i duellen, staben väljer havet, musiken (Suliko på Radio Moskva), menyn och kriget, lyssna efter kriget, anfall som går att nå, UT3–UT11 (`docs/uppdrag/utl13.md`); serverns fel med plats i koden, kopian före bytet, siffror per hav, provköraren mot det utlagda, övergångar mitt i uppdrag, ST2 och ST4–ST7 (`docs/uppdrag/utl13-strukturen.md`) | hopslagen 2026-12-26, slutprovas; utläggningen godkänd av kaptenen när den är klar, installationen av ST4 på servern kräver eget ja |
-| 14 | bjud in en kamrat med en kod och segla ett gemensamt uppdrag tillsammans, BK1–BK3 (`docs/uppdrag/utl14.md`) | beställd 2026-12-25; byggs när staben väljer havet (UT9) är inne; utläggningen godkänd av kaptenen när den är klar |
+| 13 | mindre minne på servern, djurljuden och skiktet över dygnet, arbetslistan, fler anfallsuppdrag i krig, krig av händelser utanför spelarna, radion i råken, inträdet i Clyde, sambandet i duellen, staben väljer havet, musiken (Suliko på Radio Moskva), menyn och kriget, lyssna efter kriget, anfall som går att nå, UT3–UT11 (`docs/uppdrag/utl13.md`); serverns fel med plats i koden, kopian före bytet, siffror per hav, provköraren mot det utlagda, övergångar mitt i uppdrag, ST2 och ST4–ST7 (`docs/uppdrag/utl13-strukturen.md`) | färdig 2026-12-26 (`b7704a48`); utläggningen godkänd av kaptenen när den är klar, installationen av ST4 på servern kräver eget ja |
+| 14 | bjud in en kamrat med en kod och segla ett gemensamt uppdrag tillsammans, BK1–BK3 (`docs/uppdrag/utl14.md`) | byggd, granskad och rättad 2026-12-26 på utläggning 13, väntar på slutprovet; utläggningen godkänd av kaptenen när den är klar. **Kopian av världen måste finnas före bytet** (ST4 installerad på servern, eller för hand, `docs/SERVER.md` § 5): utläggning 13 läser inte ett hav där två seglat ihop |
 
 Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
 

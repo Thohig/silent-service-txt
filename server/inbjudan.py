@@ -40,7 +40,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from sim.overfart import AREA_NAMES, PASS_AREAS, next_step
-from sim.paret import ENDED, LATE, NOT_HERE, SAME, STAFFED, TAKEN
+from sim.paret import ENDED, LATE, MAY_NOT, NOT_HERE, SAME, STAFFED, TAKEN
 
 from . import intradet
 from .lobby import CODE_CHARS, LobbyError
@@ -340,6 +340,8 @@ class Inviting:
             b = mine[0].has
             if b["omrade"] == sea:                          # också på väg hit
                 return code, out | {"lage": "samma"}
+            if b["pavag"] and any(_goal(post["bag"]) == sea for post in self.crossings.of(me)):
+                return code, out | {"lage": "samma"}            # på väg hit genom ett annat hav (servern startade om: mötet är glömt)
             if b["pavag"] or b["omrade"] in PASS_AREAS:
                 raise NoInvite("pavag", YOURS_UNDER_WAY)
             if self.bans.match("spelare", me, sea) is not None:
@@ -473,12 +475,19 @@ class Inviting:
             elif got is not None and got["svar"] in FINAL:
                 self.invites.end(m)
         elif sea != m.sea:
-            if m.how == "annat" and not m.asked and await p.ask("begaran", spelare=m.guest, till=m.sea, bat=m.boat) is not None:
+            if m.how == "annat" and not m.asked and (got := await p.ask("begaran", spelare=m.guest, till=m.sea, bat=m.boat)) is not None:
                 m.asked = True                                  # en gång: staben svarar, och resan är hans egen
+                if got["svar"] == MAY_NOT:                      # hemkallad, eller på väg åt ett annat håll: båda får veta att det inte blir av
+                    self.invites.end(m)
         elif not m.late:
             m.alone_t = m.alone_t or now
             if now - m.alone_t >= LATE_S and await p.ask("kamrat", spelare=m.guest, ord=LATE, bat=m.boat, till=m.sea) is not None:
                 m.late = True
+
+
+def _goal(bag: dict) -> str:
+    """Havet dit resan går till slut: bortom nästa hav (`bound`), eller bortom passet (`final`)."""
+    return bag.get("bound") or bag.get("final") or bag["to"]
 
 
 def _between(here: str, there: str) -> list[str]:

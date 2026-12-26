@@ -1220,6 +1220,17 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         else:
             self._transfer(a, step, want, asked=True)
 
+    def may_go(self, boat, want: str) -> str:
+        """Kan staben ge båten order till `want` nu (en inbjudan, BK1)? `MAY`: ja. `ALREADY`: den har redan order dit. `MAY_NOT`: hemkallad, eller på
+        väg åt ett annat håll."""
+        from .paret import ALREADY, MAY, MAY_NOT
+        a = self.assignment(boat)
+        if self.world_ending or a.recalled or "recall" in a.queue:
+            return MAY_NOT
+        if (final := a.bound or a.transfer) is not None:
+            return ALREADY if final == want else MAY_NOT
+        return MAY_NOT if a.recall_queued or next_step(self.adef.key, want) is None else MAY
+
     def _transfer(self, a: Assignment, step: str, final: str, asked: bool = False) -> None:
         a.transfer, a.recall_queued = step, True        # inget nytt i det här området
         a.bound = final if final != step else None
@@ -1234,9 +1245,10 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         a.queue, a.transfer, a.bound, a.recall_queued, a.requested = [], to, None, True, False
         a.task = a.told_t = None
 
-    def _transfer_message(self, item: Transfer) -> RadioMessage:
+    def _transfer_message(self, item: Transfer, requested: bool = False) -> RadioMessage:
         leg, here = LEGS[(self.adef.key, item.area)], self.area_name.upper()
-        head = "ER BEGÄRAN BEVILJAS." if item.asked else f"PATRULLEN I {here} ÄR SLUT."
+        # på en resa kaptenen begärt är havet på vägen ingen patrull som tagit slut
+        head = "ER BEGÄRAN BEVILJAS." if item.asked else "RESAN FORTSÄTTER." if requested else f"PATRULLEN I {here} ÄR SLUT."
         on = f" OCH VIDARE MOT {AREA_NAMES[item.final].upper()}" if item.final != item.area else ""
         return RadioMessage(
             f"FRÅN HUVUDSTABEN. {head} GÅ TILL {AREA_NAMES[item.area].upper()}{on}. LÄMNA {here} VID "
@@ -1332,7 +1344,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
     def standing_orders(self, world: World, boat) -> list[RadioMessage]:
         """Den första uppgiften (9.2), hemkallelsen eller ordern om ett annat område som gällde redan när båten gick in (havet
         byggdes om, eller världen är snart slut): telegrammen genast (`passage.py`), inte vid första sambandstillfället en timme senare. Avgjort vid inträdet: en
-        order som staben ger efter det (genomresan, `bound`) kommer vid sambandstillfället som alltid."""
+        order som staben ger efter det kommer vid sambandstillfället som alltid (genomresan som kaptenen begärt: genast, `_staff`)."""
         a = self.assignment(boat)
         if a.entry:
             a.entry = False
@@ -1535,6 +1547,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                 continue
             if a.bound is not None:                 # på genomresa: staben skickar båten vidare (7.7)
                 self._transfer(a, next_step(self.adef.key, a.bound), a.bound)
+                a.hurry = a.hurry or a.requested    # kaptenens egen resa: genast på långvåg, efter den hemliga ordern (BK1)
                 continue
             if self._recall_due_for(world, boat):
                 on = ONWARD.get(self.adef.key) if world.separate else None
@@ -1720,7 +1733,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             return RadioMessage(f"FRÅN HUVUDSTABEN. INGEN NY UPPGIFT. FORTSÄTT PATRULLERA "
                                 f"{self.area_name.upper()}.", {"tasks": ("patrull",)})
         if isinstance(item, Transfer):
-            return self._transfer_message(item)
+            return self._transfer_message(item, a.requested)
         if isinstance(item, TaskReply) and item.tasks:
             return RadioMessage(item.text, {"tasks": item.tasks})
         if isinstance(item, TaskReply):

@@ -23,7 +23,7 @@ from server.omrade import BOATS, Area, AreaProcess, area_path
 from server.spelare import new_key, owner
 from sim.entry import AVOID_NM, BESIDE_NM, RETURN_CLEAR_NM, in_water
 from sim.geo import distance
-from sim.paret import COMRADE_WORDS, ENDED, LATE, REFUSALS, WAITING, _comrade_text
+from sim.paret import ALREADY, COMRADE_WORDS, ENDED, LATE, MAY, MAY_NOT, REFUSALS, WAITING, _comrade_text
 
 HAVEN = ("karibien", "clyde", "nord3", "norska")
 
@@ -234,13 +234,34 @@ def test_the_order_to_the_hosts_sea_comes_at_once(tmp_path, key, to):
     a.enter(1, guest)
     g = a.room.games[a.conns[1].n]
     th = g.scenario.theatre
-    assert a.ask_area(owner(guest), to, "B-98") and not a.ask_area(owner(new_key()), to)
+    assert a.ask_area(owner(guest), to, "B-98") == MAY and a.ask_area(owner(new_key()), to) is None
     for _ in range(120):
         g.sea.step()
     order = th.assignment(g.boat)
     assert order.transfer == to and order.requested
     texts = [t.text for t in g.knowledge.telegrams]
     assert g.knowledge.transfer == to and any("B-98 VÄNTAR PÅ ER" in t for t in texts) and any("ER BEGÄRAN BEVILJAS" in t for t in texts), texts
+
+
+@pytest.mark.parametrize("how, answer", [("hemkallad", MAY_NOT), ("annat håll", MAY_NOT), ("redan dit", ALREADY), ("redan dit, längre bort", ALREADY)])
+def test_the_staff_never_says_two_things_about_the_voyage(tmp_path, how, answer):
+    """Förut: "B-98 VÄNTAR PÅ ER" och "NYTT OMRÅDE AVSLÅS" i samma andetag."""
+    a, guest = _area(tmp_path, "norska"), new_key()
+    a.enter(1, guest)
+    g = a.room.games[a.conns[1].n]
+    th = g.scenario.theatre
+    order = th.assignment(g.boat)
+    if how == "hemkallad":
+        order.recall_queued = True
+        order.queue.append("recall")
+    else:
+        th._transfer(order, *{"annat håll": ("nord3", "nord3"), "redan dit": ("clyde", "clyde"), "redan dit, längre bort": ("clyde", "karibien")}[how])
+    to = "karibien" if how == "redan dit, längre bort" else "clyde"
+    assert a.ask_area(owner(guest), to, "B-98") == answer
+    for _ in range(120):
+        g.sea.step()
+    texts = [t.text for t in g.knowledge.telegrams]
+    assert any("VÄNTAR PÅ ER" in t for t in texts) is (answer == ALREADY) and not any("AVSLÅS" in t for t in texts), texts
 
 
 def test_the_staff_tells_the_comrade_about_the_one_who_invited_him(tmp_path):
@@ -410,6 +431,41 @@ def test_two_who_already_have_boats(real):  # noqa: F811
         assert (h["name"], h["new_boat"]) == (names[near], False)
         assert _until(lambda: _pump(a, b, c) or not srv.invites.meetings, timeout=30)
         assert names[near] in _ask(addr, "skapa", host)["error"]
+
+
+@pytest.mark.slow
+def test_a_recalled_comrade_ends_the_meeting_and_both_are_told(real):  # noqa: F811
+    addr, srv, root = real
+    host, far = new_key(), new_key()
+    a = _area(root, "norska")
+    a.enter(1, far)
+    g = a.room.games[a.conns[1].n]
+    order = g.scenario.theatre.assignment(g.boat)
+    order.recall_queued, order.recalled, order.entry = True, True, False
+    a.leave(1)
+    a.save()
+    with contextlib.ExitStack() as st:
+        h = _ws(st, addr, "karibien", host)
+        _answer(h)
+        code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
+        assert _ask(addr, "losa", far, kod=code, flytta=True)["kamrat"]["lage"] == "annat"
+        b = _ws(st, addr, "staben", far)
+        _answer(b)
+        assert _until(lambda: _pump(h, b) or not srv.invites.meetings, timeout=30)          # han har fått ordet (`ENDED`)
+        assert _ask(addr, "lage", host) == {"slut": True} and "inbjudan" in _ask(addr, "skapa", host)
+
+
+@pytest.mark.slow
+def test_after_a_restart_a_new_code_works_all_the_way_there(real):  # noqa: F811
+    """Servern startade om medan kamraten var på väg genom ett annat hav: förut gick ingen kod att lösa in förrän han var i det."""
+    addr, srv, root = real
+    host, guest, other = new_key(), new_key(), new_key()
+    _put_boat(root, "clyde", host)
+    srv.crossings.add({"id": "x", "owner": owner(guest), "bag": _bag("nord3", "norska", "B-9", bound="clyde", requested=True)})
+    srv.crossings.add({"id": "y", "owner": owner(other), "bag": _bag("nord3", "norska", "B-8")})
+    code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
+    assert _ask(addr, "visa", other, kod=code)["skal"] == "pavag"                           # han ska bara till Norska havet
+    assert _ask(addr, "losa", guest, kod=code)["kamrat"]["lage"] == "samma" and srv.invites.meetings[owner(guest)].sea == "clyde"
 
 
 @pytest.mark.slow

@@ -620,4 +620,14 @@ test("loggen följer med när en ruta och rader kommer på en gång, och står s
   v.rapporter(3);
   await expect(remsan.locator(".rad")).toHaveCount(rader + 3);
   expect(await remsan.evaluate((e) => Math.round(e.scrollTop))).toBe(100);
+  // en annan flik och tillbaka: loggen står vid slutet, och följer med därifrån
+  await flik(page, "Styr");
+  await page.waitForTimeout(300);
+  await flik(page, "Läget");
+  await expect.poll(kvar).toBeLessThan(3);
+  for (let i = 0; i < 3; i++) {
+    v.rapporter(2);
+    await page.waitForTimeout(300);
+    expect(await kvar()).toBeLessThan(3);
+  }
 });

@@ -45,6 +45,22 @@ describe("loggen på telefonen", () => {
     expect(kvar()).toBe(0);
   });
 
+  it("en annan flik och tillbaka efter att kaptenen läst bakåt: loggen följer med igen", () => {
+    const { logg, remsa, rulla, kvar } = loggen(40);
+    remsa.scrollTop = 100;
+    rulla();
+    hojd = 0;                                      // fliken byts: rutan är borta ur sidan
+    andras();
+    logg.system("12:00:01", "medan han är borta");
+    hojd = 200;
+    logg.tillSlutet();                             // Läget visas igen (mobil/skarm.ts `byt`)
+    rulla();                                       // före observatören: höjden är inte den den minns
+    andras();
+    expect(kvar()).toBe(0);
+    logg.system("12:00:02", "UPPGIFT 1");
+    expect(kvar()).toBe(0);
+  });
+
   it("läser kaptenen bakåt står texten still, tills han är vid slutet igen", () => {
     const { logg, remsa, rulla, kvar } = loggen(40);
     remsa.scrollTop = 100;
