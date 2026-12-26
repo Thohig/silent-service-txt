@@ -1,6 +1,6 @@
 # Kön: det som återstår
 
-Läget 2026-12-26: utläggning 1–14 är ute (den senaste `0f741c17`). Utläggning 15 byggs.
+Läget 2026-12-26: utläggning 1–16 är ute (den senaste `039c9349`). Utläggning 17 byggs.
 Uppdraget till den som bygger står i `docs/uppdrag/`; är det ute flyttas det till `docs/historik/uppdrag/`. Varje steg byggs, granskas på
 nya frön, rättas och provas med hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här.
 
@@ -9,14 +9,13 @@ Main pushas bara på kaptenens ord, ett ja per utläggning. Villkor: hela sviten
 frågas kaptenen först). **Provköraren mot den utlagda versionen** (`skytt.py haven frön=1-4` på kandidaten och på `origin/main`, sedan jämförelsen)
 ska ge felkod 0: vid 1 rättas det, eller kaptenen frågas. `BOATS` förblir 8 per hav. Processorgränsen är 150 % och ändras inte.
 
-## Utläggning 15
+## Utläggning 17
 
-`docs/uppdrag/utl15.md`: råden fram till skottet (AN1), sonarens pingtakt (AN2), marginalen under skiktet (AN3), felen bland nattens larm (LA1), kopian före
-varje byte, installerad på servern 2026-12-26 (ST4), och dokumentationen (DO1). Rapporten som väntar på helikoptern (HE1) är mätt på 600 spel och byggs inte: ingen vinst.
+Godkänd av kaptenen 2026-12-26, när proven är gröna: Radio Moskvas tio sändningar om krigets utbrott (inspelade) och de första tio minuterna för en ny kapten (mäts och byggs).
 
-## Efter utläggning 15
+## Utläggning 18
 
-**RB1, referensbilder bara från GitHub**, är byggd (2026-12-26, `docs/andringar/2026-12-26-referensbilderna.md`). Den läggs ut med nästa utläggning.
+`docs/uppdrag/loggboken.md`: patrullens loggbok (LB1–LB3). Börjar när utläggning 17 är ute, och utläggningen kräver kaptenens ja.
 
 ## När kön är klar
 
