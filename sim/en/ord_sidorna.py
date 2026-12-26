@@ -96,6 +96,9 @@ ORD: dict[str, str] = med_punkt({
     "ett hav där någon spelar": "The orders you type are kept for as long as they are needed to rerun the sea after a fault: usually half "
                                 "a day, and at most 30 days in a sea where someone is playing",
     "Text som inte är en order sparas inte": "Text that is not an order is not saved",
+    "Loggen med det besättningen sagt sparas med båten, så att den finns kvar när ni kommer tillbaka":
+        "The log of what the crew has said is saved with the boat, so that it is there when you come back",
+    "Det ni själva skrev står inte där": "What you typed yourself is not in it",
     "Rapporterar ni ett fel i spelet med ordern \"fel\" och en text sparas textens 80 första tecken tills världen tar slut: skriv inget "
     "privat där": "If you report a fault in the game with the order \"bug\" and a text, the first 80 characters are kept until the world ends: write nothing private there",
     "En logg över vem som gick in och vem som sköt har avtryck i stället för både namn och nätadress, och gallras efter 30 dygn":

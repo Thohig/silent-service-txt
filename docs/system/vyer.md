@@ -39,7 +39,11 @@ ligger ovanpå båda. Färger och storlekar är värden i `stil.css` som vyerna 
   rad ur `Report.data`, ordern skrivs först ut på fjärrskrivaren (Enter, Esc, Tab eller en order stänger, inte när en
   sparad båt tas tillbaka) och slutrapporten är донесение och `ending_rows` sist i loggen, med boken öppen
   (fjärrskrivaren stängs först, så att ordern blir en remsa före). Stämplarna och staberna ur `ord.json loggbok`.
-  Efter en omladdad sida är loggen tom: servern skickar då de 60 senaste mottagna telegrammen en gång per anslutning (`Seat.connect`,
+  Efter en omladdad sida är loggen i sidan tom, och båtens logg kommer tillbaka från servern (LB1, `sim/patrullogg.py`): vyn `log`, ren JSON med bara det som
+  loggen visar, en gång per anslutning (`Seat.connect`, `Spel.logg`, `Logg.tidigare`), under raden "Loggen hittills under patrullen:", med datumet som egen rad när loggen har flera
+  dygn. Inget läses upp eller låter. Efter ett avbrott på samma sida skrivs bara det som sades medan förbindelsen var nere (raderna efter speltiden i den senaste sändningen). Kaptenens egna
+  order kommer inte tillbaka: de sparas inte. Den som nyss fått båten får ingen logg, om hon inte har den med sig från ett annat hav.
+  Telegrammen som inte står i loggen (gallrade, eller från en båt sparad före den) kommer för sig: servern skickar de av de 60 senaste mottagna telegrammen en gång per anslutning (`Seat.connect`,
   `sim/telegrammen.py`, vyn `telegrams` som ren JSON), under raden "De senaste telegrammen under patrullen:", med dagen
   på det som inte är från i dag i båtens tid (`Spel.annanDag`). Aldrig våra egna rapporter, aldrig ett
   telegram radiomannen ännu inte sagt till om, och inget till den som nyss fått båten. Efter ett avbrott fylls bara det som fattas i (`Logg.gamla`,

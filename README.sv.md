@@ -92,7 +92,8 @@ De tar aldrig din plats, din uppgift eller ditt mål. Skjut inte på dem: de är
 
 **Det servern sparar.** Inget namn, ingen e-post och ingen nätadress i klartext. Servern känner igen din webbläsare på ett avtryck av nyckeln och
 minns båten. Orderna du skriver sparas så länge de behövs för att räkna om havet efter ett fel, oftast ett halvt dygn, och högst 30 dygn
-i ett hav där någon spelar. Skriver du något som inte är en order sparas det inte. Skriver du `fel …` för att anmäla ett fel sparas de 80
+i ett hav där någon spelar. Skriver du något som inte är en order sparas det inte.
+Loggen med det besättningen sagt sparas med båten och finns kvar när du kommer tillbaka; det du själv skrev står inte där. Skriver du `fel …` för att anmäla ett fel sparas de 80
 första tecknen tills världen tar slut: skriv inget privat där. Servern för också en logg över vem som gick in och sköt, med avtryck i
 stället för både namn och nätadress; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
 Seglar två kaptener ihop sparas med havet vilka båtar det var, deras uppdrag och deras ja eller nej till staben.

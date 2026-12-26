@@ -132,7 +132,7 @@ Tagna av kaptenen när världen planerades (2026-12-17 till 2026-12-22); skälen
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
   `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena
   JSON-värden) i `scenario/inpassering.py`, och båtarna på väg i `server/overfarter.py`. Bara i `World.separate`. Nytt som ska
-  följa med båten: `pack` och `fit`.
+  följa med båten: `pack` och `fit`. Patrullens logg går vid sidan om: `bring_log`, `without_log`.
 - **De spelade passen** (V4, `sim/passteatern.py`, `scenario/passen.py`): `bjorno` och `giuk` är områden på vägen, aldrig mål (`overfart.PASS_LEGS`,
   `PASS_AREAS`; `LEGS`, `next_step` och `ONWARD` känner dem inte). Passet spelas när kaptenen begärt resan (`Assignment.requested`), annars, och när det
   är fullt, räknas det ut (`resolve`, `past`). Servern har två listor: `omrade.all_areas()` (allt lobbyn kan öppna) och `world_areas()` (det som går
