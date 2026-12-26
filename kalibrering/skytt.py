@@ -243,6 +243,7 @@ KNOWN = (
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
     ("råd_", r"(plot\.suggest|sonar\.baffles\.clear) .*off\.suggest\.freight_course",
      "kursen till fraktfartyget strax efter plottets ben eller sonars lyssning akterut (ST7, `docs/TODO.md`)"),
+    ("råd_", r"radio\.suggest\.leave .*nav\.suggest\.lights", "ned från sändningsplatsen och upp för nästa fyr strax efter (fyrarna frö 22, `docs/TODO.md`)"),
     ("råd_om_slut", r"samma sekund som det blev klart", "rådet om uppdraget i samma sekund som det blev klart (ST7: bevakningens post)"),
 )
 _TYPE = re.compile(r"\b(?:first|nav|sonar|plot|off|radio|eng|torp|dc|trim|passage)\.[a-z_.]+")

@@ -87,8 +87,9 @@ from .pejlplatsen import SPOT_S, Fix, center, same_place, weight
 from .radiogram import RadioMessage
 from .medbatar import SILENT_WINDOWS, WAYS as STAFF_WAYS, beside, draws_hunters, give_way, is_staff, players
 from .reports import Quality
+from .norska import DUEL_MAX_S
 from .paret import Company, CompanyWord
-from .samarbete import COOP_KINDS, CoopAsk, Pair
+from .samarbete import COOP_KINDS, DECOY, DECOY_MAX_S, CoopAsk, Pair
 from .svaret import QUIET, ConfirmAsk, FollowUp, FollowWord
 from .signaler import SignalItem
 from .ship import ShipState
@@ -1957,6 +1958,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                     item.t_done = world.time + HUNT_MAX_S + PACE_REACH_S
                 elif item.kind == TAIL:
                     self._tail_told(world, item)
+                elif item.kind in (DUEL, DECOY):        # telegrammet lovar tre timmar från nu, med stabens marginal som när ordern skrevs
+                    item.t_done = world.time + (DUEL_MAX_S if item.kind == DUEL else DECOY_MAX_S) + 3600
         a.queue, a.unheard = [], False
         if comrades or a.comrades is not None:
             a.comrades = comrades

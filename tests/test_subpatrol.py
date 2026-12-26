@@ -284,4 +284,4 @@ def test_b36_is_held_down_now_and_then(seeds):
 @pytest.mark.slow
 def test_a_world_saved_while_b36_is_held_down_goes_on_the_same():
     from tests.test_state import same_forward
-    same_forward("karibien", 7, 13000, 600, when=lambda g: bool(g.scenario.theatre.subs.holds))
+    same_forward("karibien", 7, 13000, 2400, when=lambda g: bool(g.scenario.theatre.subs.holds))

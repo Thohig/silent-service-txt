@@ -21,6 +21,7 @@ from ..duellen import DUELS
 from ..forsta import FIRST
 from ..geo import angle_diff, bearing_to, distance
 from ..knowledge import hunter_class
+from ..ownship import PERISCOPE_DEPTH
 from ..reports import Quality
 from .base import NOTED_S
 
@@ -36,6 +37,7 @@ RADAR_AGAIN_S = 10800           # … inom så här lång tid
 WARSHIPS = ("patrullbåt", "eskort")     # utöver det som kan jaga oss (`hunter_class`)
 SAME_NM = 8.0                   # en kontakt längre från stabens läge är inte den ordern gäller
 FREIGHT_UP_NM = 5.0             # fraktfartyget så nära: masterna behövs nu eller strax (`freighter.LOOK_NM`)
+FREIGHT_STAY_NM = 2.0           # … och uppe redan: plottets läge hoppar ett par sjömil när det byter beteckning, och båten pendlade
 PHOTO_SOON_H = 1 / 6             # tio minuter från bilderna går båten inte ned för rapportens skull
 PLACED = frozenset({"foto", "linjen", "följ", "bevakning", "fyrar", "råken", "inspelning", "avledning", "rapport", "anfall"}) | DUELS
 LISTEN = ("off.suggest.duel", "sonar.suggest.clear_baffles",)               # duellens egna sökben, och att lyssna akterut i tre minuter: sonar tar oss tillbaka till kursen
@@ -162,7 +164,8 @@ class StepMixin:
         r, wp = distance(ex, ey, x, y), k.waypoints.get(k.task_place)
         met = self._freight_way(place, again=True)
         b = float(met[0]) if met is not None else bearing_to(ex, ey, x, y)
-        up, going = r <= FREIGHT_UP_NM and not self._too_thick(r), r > ARRIVED_NM["foto"] and not self._elsewhere(x, y)
+        near = FREIGHT_UP_NM + (FREIGHT_STAY_NM if self.own.state.ordered_depth <= PERISCOPE_DEPTH else 0.0)
+        up, going = r <= near and not self._too_thick(r), r > ARRIVED_NM["foto"] and not self._elsewhere(x, y)
         ships = (d,) if d is not None else [t.designation for t in k.tracks.values() if t.threat and wp is not None and self._near_place(t, wp)]
         return Step("fraktfartyget", up=up, way=b if going else None, speed=WAY_KN if going and self.own.state.ordered_speed >= 1 else 0.0,
                     serves=self._serves(*ships) + (() if up else LISTEN), goals=self._goals()) if up or going else None

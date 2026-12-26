@@ -1582,6 +1582,25 @@ den sista timmen före orderns slut. Karibien, krig och kris, frön 401–700, 6
 Rapporten blev 10 min senare i median, 27 i medeltal, och båten varken mindre jagad eller oftare framme. Räknas bara de mycket starka doppen slår väntan till i 2 av 400 spel. Fallet det började med
 (karibien krig ja 212: upp, och ned igen 80 s senare) är alltså äkta men sällsynt.
 
+## Larmens rättningar: fraktfartyget och titten i grov sjö (LA1)
+
+Mätt 2026-12-26 i molnet, ja-boten. Varje par börjar i samma sparade läge, strax innan staben ger uppdraget, och spelas högst 3,5 timmar med och utan ändringen.
+Frön där uppdraget inte gick att ge är borträknade.
+
+| prov | spel | lösta före | lösta efter | förlorade före/efter | beslut |
+|---|---|---|---|---|---|
+| Uppe redan räknas fraktfartyget som nära till 7 sjömil i stället för 5 (kris, frön 101–212) | 39 | 23 | 23 | 0/0 | infört |
+| Samma, i fred (frön 101–124) | 24 | 18 | 18 | 0/0 | infört |
+| Samma villkor upp som ned nära en trolig jagare (`threat_close` också i `_freight_ship_near`; kris, frön 101–212) | 39 | 23 | 20 | 0/0 | inte infört |
+| Kort titt i grov sjö också när radion sänder eller ett följt råd tog oss upp, och med ett fartyg i närheten (linjen, fyrarna, duellen och jagad i krig, frakt i fred; jagad undkom 31 av 32 i båda) | 152 | 78 | 76 | 1/1 | inte infört |
+
+- **Fraktfartyget till sju sjömil:** utfallet är detsamma i alla 63 paren. Vinsten är rådet som vände: nattens två larm (130 meter och upp igen på tre minuter) är borta, och de andra fem
+  fraktövergångarna fick inget nytt.
+- **Samma villkor upp som ned** tar bort ett råd upp mot en trolig jagare, men tre uppdrag gick förlorade (frön 104, 120 och 151) och inget vanns: båten kommer inte upp i tid.
+- **Titten:** trimmarens "djup 25" gick från 33 till 23, men lika många rapporter kom i väg (143 och 141). Tornet bröt ytan i ett spel av 152 med titten (73 sekunder, duellen frö 111), aldrig utan.
+- **`skytt.py haven uppdrag=frakt`** går inte att ge i kris eller krig: havet börjar 18.16, i mörker, och uppdraget kräver dagsljus. Mätningen ovan började havet tolv timmar senare,
+  som `overgangar.DAY_W`.
+
 ## Sändningarna och jagarna
 
 `sandningar.py` (RA5, 2026-12-24, i Actions): 24 frön × fyra hav × kris och krig × tre kaptener, 8 h, 1 152 spel. Före ⇒ efter är samma kod och

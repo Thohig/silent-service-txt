@@ -127,6 +127,9 @@ isen (`ice.py`), vädret (`weather.py`) och himlen (`sky.py`). Ett hav beskrivs 
   Står vi nästan stilla under en sådan bit nyis går `vak` till den bästa loggade öppningen (den maskin nämner).
   Längre än 250 m (`LONG_OPENING_M`): stopp där vi är. Slår kaptenen back under mätningen (fortare stopp, hörs)
   gäller vaken: stopp i mitten om slutet är sett, annars när farten framåt är borta (`nav.vak.back_ordered`).
+  *Radion och öppningen (LA1, 2026-12-26):* medan navigatören mäter kommer varken förvarningen eller påminnelsen (`_measuring_lead`, utom de sista
+  fem minuterna), och ligger vi stilla under nyis ber radion inte om masterna alls (`_young_ice`): skrovet bryter igenom i ytläge, antennen gör det inte. `radio.closing`
+  säger då varför (`why: ice`, `thin`), och isen går före den dåliga lösningen. Förut tog "periskopdjup" navigatörens råd från kaptenen (råken i Barents: 60 ⇒ 17 ⇒ 60 ⇒ ytläge på sex minuter).
   Arktis ja-boten (8 frön): stationen nådd 5 ⇒ 6, arktis-kort 2 ⇒ 3. Maskin säger inte "vi har ingen öppning" de första 5 min efter att ha föreslagit en.
   Mätt (arktis-kort, ja-boten efter 1/5/20 s, 16 frön): stötar efter ytläge 7 ⇒ 3, "tjock is" efter
   ytläge 7 ⇒ 1, stationen nådd 17 ⇒ 13 av 48 (omläggningarna tar tid).

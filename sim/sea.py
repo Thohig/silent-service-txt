@@ -222,7 +222,7 @@ class Sea:
                 return False
             if r.kind == "suggest":
                 advice.append(r)
-            return r.kind == "suggest" or r.type.endswith(".ack") or r.type.startswith(STALE_WORDS) and not r.type.startswith(STILL_TRUE)
+            return r.kind == "suggest" or r.type.endswith(".ack") or (r.kind == "ack" or r.type.startswith(STALE_WORDS)) and not r.type.startswith(STILL_TRUE)
         game.queue.drop(stale)
         for r in advice:
             game._put_back(r)

@@ -276,6 +276,8 @@ class WorldOrakel:
             # regel 7
             if not g.over and not resting:
                 self.orakel[bid].says_yes = seat.who == "starpom" or n in self.yes
+                if seat.who == "starpom" and self.orakel[bid].waits_for_captain():
+                    self.orakel[bid].still_t = None     # ytläget och vägen upp för en sändning är kaptenens beslut: starpom väntar rätt (`stilla`)
                 self.orakel[bid].tick()
         # regel 5
         if w.sea_end is not None and t >= w.sea_end + GRACE and \

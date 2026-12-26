@@ -153,3 +153,17 @@ def test_the_time_at_rest_is_not_time_lying_still():
     g.sea.wake(1)
     _go(room, orakel, 1)
     assert o.still_t is None or o.still_t >= g.now - 1
+
+
+def test_a_boat_waiting_for_the_captains_word_is_not_stuck_but_one_that_is_not_waiting_is(monkeypatch):
+    """Starpom har befälet under råken: ytläget är kaptenens beslut. Väntar båten inte på honom är den stilla av ett fel (`stilla`)."""
+    room, orakel = _room()
+    g = room.games[0]
+    o = orakel.orakel[g.boat.id]
+    monkeypatch.setattr(o, "tick", lambda: None)
+    for who, waits, kept in (("starpom", True, False), ("starpom", False, True), ("kapten", True, True)):
+        monkeypatch.setattr(type(room.seats[0]), "who", property(lambda s, w=who: w))
+        monkeypatch.setattr(o, "waits_for_captain", lambda w=waits: w)
+        o.still_t = 1
+        orakel.after_step()
+        assert (o.still_t == 1) is kept

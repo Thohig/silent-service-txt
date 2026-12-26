@@ -393,7 +393,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   (`World.all_boats`): världspatrullen slutar inte medan en båt som inte kallats hem vilar, duellens utfall gäller båda,
   och stabens telegram och beredskapens meddelanden väntar på den som vilar (inga uppgifter avgörs eller ges medan den
   vilar). Sambandstiderna som stängde medan båten vilade säger radion inget om, det hon hade i kö om dem släpps, och staben saknar ingen
-  lägesrapport från dem, inte heller från en som ännu är öppen när hon väcks (`RadioStation._after_rest`). Uppdragets frist står still så länge, eller så är målet borta när kaptenen kommer tillbaka: starpom säger vilket när han lämnar
+  lägesrapport från dem, inte heller från en som ännu är öppen när hon väcks (`RadioStation._after_rest`). Förslagen och kvittona som låg i kö sägs inte heller efter vilan (`Sea._drop_stale`,
+  LA1: alla av slaget `ack`, inte bara de vars namn slutar på `.ack`; "smygmotor" kom två timmar för sent). Uppdragets frist står still så länge, eller så är målet borta när kaptenen kommer tillbaka: starpom säger vilket när han lämnar
   över (`sim/vilan.py`, `PassageStation.back`, `docs/system/scenarier.md`, Uppdraget och vilan). Kunskapen som blivit gammal får sämre kvalitet av sig själv. Platsraden i klienten säger «kaptenen borta,
   båten vilar» (`net.SEAT_WORDS`, ord.json). Tester: `tests/test_vila.py`. Genom servern med botar som tappar
   anslutningen, loggar ut och byter nyckel: `kalibrering/anslutningsprov.py` (V6).
@@ -528,7 +529,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   - *Fastnat djuproder* (`maybe_jam`, `jam_step`): en skada som tar rodren under 0,35 medan de står ute låser dem
     (dykläge om vi var på väg ned); båten går 0,05 m/s per knop ned (upp), back vänder det, i 90 s tills de kopplats
     om till handstyrning (`dc.planes_manual`). Maskin föreslår `back 5` (dykläge) eller `stopp` (larmförslag; stigläge,
-    eller dykläge när vi redan går back och rodren drar oss uppåt).
+    eller dykläge när vi redan går back och rodren drar oss uppåt). Medan de sitter fast skriver trimmen inte över kaptenens beordrade djup (`OwnShip._trim_step`): båten går
+    tillbaka dit när de är loss (LA1).
   - *Läckan mot djupet:* läcker det kvar (kilad spricka, utrymd avdelning) mer än pumparna tar föreslår maskin det djup
     där de tar det (inte grundare än 40 m, inte medan fienden har oss; `dc.suggest.leak_up`).
   - *Skadad framdrivning* (< 0,7) hörs, +3 dB (`PROP_RATTLE_DB`).
@@ -633,7 +635,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     Plottets ben: samma kurs kommer inte tillbaka för nästa kontakt sedan kaptenen låtit bli den (`_leg_worn`, 30 min), och högst tre gånger i timmen.
     Pingar någon inom tre sjömil medan vi ligger över skiktet föreslår sonar det igen (`_near_pinger_watch`); flytkabeln får vänta, ett ärende vid masterna inte.
   - *(f) Uppdragets pågående steg* (`Step`, `stations/steps.py`, 2026-12-24): vakthavande säger vilket steg i ordern som pågår och vad det
-    behöver: masterna (`up`: fraktfartyget inom 5 nm, fotot, fyrarna, rapporten som går att sända), kursen dit (`way`, högst 60° ifrån,
+    behöver: masterna (`up`: fraktfartyget inom 5 nm, eller 7 när vi redan är uppe (`FREIGHT_STAY_NM`, LA1: plottets läge hoppar när det byter beteckning), fotot, fyrarna, rapporten som går att sända), kursen dit (`way`, högst 60° ifrån,
     `WAY_OFF_DEG`) och farten (`speed`, 5 kn), läget navigatören håller (`stay`: väntläget, råken) eller posten (`afloat`: inte till botten).
     Råden på nivå 4–5 tar det inte ifrån oss så länge steget pågår, också nästa steg i en plan; (c) räckte bara tio minuter. Råd som
     hjälper steget får fram (`serves`: plottets ben och sonars gir om fartyget det gäller, lyssnandet akterut; hela beteckningen, S-2 är inte S-21).
@@ -936,7 +938,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   över kavitationsfarten), bilden (upp, titt, foto; i mörker räcker titten) och rapporten. Under isen (`ICE_STEPS`) föreslår navigatören
   och radion orderna som alltid, och starpom säger varför. Varje steg är en mening och ett förslag (`Level.LEARN`, `follows=ANY`), bockas av
   ur egna instrument och plottet, hoppas över med `nej`, och kaptenen kan ge ordern själv. Botten föreslås inte (`_settle_proposal`). Under isen avslutar ett nej
-  till `sök råk` genomgången efter 2,5 min, och en halvtimme utan väg mot råken också (`_idle`). Samma råd kommer igen efter 2,5 min, högst tre gånger.
+  till `sök råk` genomgången efter 2,5 min, och en halvtimme utan väg mot råken också (`_idle`). Samma råd kommer igen efter 2,5 min, högst tre gånger,
+  och en sådan påminnelse vänder inte ett råd en annan station gav och kaptenen just följt (`_turns_followed`, LA1). Rådens övriga väntan gäller inte genomgången (`ANY`).
   *En sak i taget:* de andras `LEARN` och `ROUTINE` väntar (`concerns`), och tuberna laddas efteråt (`vetoes`).
   *Fara:* ett larm (utom telegrammet, nya kontakter, isen som driver in (också när vi stöter i den), sjöns sug och navigatörens grundråd: `NO_DANGER`), jakten, en torped, ett klassat örlogsfartyg inom 4 nm (`trouble(but=, sure=)`),
   eller vapen avslutar genast (`first.another_time`). Uppdraget gäller ändå. Kommer faran efter rapporten är uppdraget gjort:

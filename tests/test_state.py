@@ -888,7 +888,7 @@ def test_an_older_file_gets_new_dataclass_fields_with_their_defaults():
 def test_a_long_world_patrol_saved_after_six_hours_goes_on_the_same():
     """Världspatrullen (`karibien`) sparad efter sex timmar: kalendern, rörelserna, staben per båt och
     beredskapen går vidare som om den aldrig avbrutits."""
-    n, size = same_forward("karibien", 4, 6 * 3600, 900)   # frö 3 förloras före 6 h efter krisen (3.13)
+    n, size = same_forward("karibien", 4, 6 * 3600, 2400)   # frö 3 förloras före 6 h efter krisen (3.13)
     assert n > 0 and size < 3_000_000
 
 

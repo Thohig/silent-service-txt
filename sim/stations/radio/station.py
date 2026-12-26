@@ -411,6 +411,16 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
         nav = self._nav()
         return nav is not None and nav.vak is not None and end - self.now > CLOSING_WARN_S
 
+    def _ice_above(self) -> bool:
+        """Visar navigatörens isekolod is rakt ovanför, också nyis? Skrovet bryter igenom nyisen i ytläge, men masterna gör det inte."""
+        nav = self._nav()
+        ice = nav.icemap.latest(self.now) if nav is not None else None
+        return ice is not None and not ice.open
+
+    def _young_ice(self) -> bool:
+        """Ligger vi stilla under nyis? Navigatören säger om den går att bryta (ytläge): radions "periskopdjup" tog hans råd från kaptenen."""
+        return self._ice_above() and not self._iced_over() and self.own.state.speed < 0.5
+
     def _ice_route(self) -> tuple[bool, dict]:
         """Är det is ovanför (enligt navigatörens isekolod), och finns en öppning att gå till?"""
         nav = self._nav()
@@ -555,6 +565,8 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
             # påminnelse: förvarningen är redan given men vi är kvar på djupet
             if i in self._prewarned and i not in self._handled \
                     and self.now < w0 + self.window_len:
+                if self._measuring_lead(w0 + self.window_len):
+                    return []           # navigatören mäter öppningen: som i förvarningen
                 d = {"clock": self.game.clock_str(w0)[:5]}
                 ice, opening = self._ice_route()
                 if ice:
@@ -563,7 +575,7 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
                     return [Proposal(3, f"idle_window{i}", "radio.prewarn_ice", "vak",
                                      {**d, **opening}, cooldown=900, level=Level.MISSION, needed=True)]
                 up, how = self._up_order()
-                if up is None or i in self._waiting or self._threat_near() is not None or self._attacking() or \
+                if up is None or (how.get("send") or how.get("mast")) and self._young_ice() or i in self._waiting or self._threat_near() is not None or self._attacking() or \
                         self._threat_lost() is not None or self.game.knowledge.hunted(self.now):
                     return []           # vi väntar på djupet för ett hot (radio.wait): ingen påminnelse
                 return [Proposal(3, f"idle_window{i}", self._prewarn_type(), up,
@@ -990,12 +1002,13 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
             return
         self._closing_said.add(i)
         k, st = self.game.knowledge, self.own.state
-        near = self._threat_near()
+        near, poor = self._threat_near(), self._only_poor_holds()
+        iced = not self.masts_free if st.depth <= PERISCOPE_DEPTH + 0.5 else self._ice_above()
         if k.hunted(self.now):
             why = {"why": "hunted"}
         elif self._attacking():
             why = {"why": "attack"}
-        elif (poor := self._only_poor_holds()) is not None:
+        elif poor is not None and not iced:
             # bara en dålig lösning håller oss nere (handprovet 2026-12-20, kuba-kort frö 4, 12, 15: plottet "kanske
             # 4,7–5,6 nm", sanningen 8–9 nm vid stängningen, och rapporten missades): föreslå att gå upp och sända
             d = {"clock": self.game.clock_str(w0 + self.window_len)[:5], "minutes": max(1, round(left / 60)),
@@ -1018,12 +1031,12 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
                 return
             self.say("radio.closing", {**d, "what": up, "held": True})
             return
-        elif near is not None:
+        elif near is not None and poor is None:
             why = {"why": "threat", "designation": near[0], "range": near[1]}
         elif k.air_close_now():
             why = {"why": "air"}
-        elif not self.masts_free if st.depth <= PERISCOPE_DEPTH + 0.5 else self._ice_route()[0]:
-            why = {"why": "ice"}
+        elif iced:
+            why = {"why": "ice", **({} if self._iced_over() else {"thin": True})}
         elif st.depth > PERISCOPE_DEPTH + 0.5:
             why = {"why": "depth"}
         else:

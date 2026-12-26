@@ -92,7 +92,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
     plottets lösning är ny och åldras, och rapporten väntar bara 3 min efter jakt och radar (`SIGN_REPORT_S`). Rådet säger själv vad det bryter. Tio minuter är prövat och
     inte infört (`docs/andringar/2026-12-25-rapporten-efter-jakten.md`): se *Beslut som väntar på kaptenen*.
   - `radio.suggest.leave` och fem minuter senare upp för nästa fyr (fyrarna frö 22); `radio.clear` "inga hot nära längre" en halv minut efter nära pingar (linjen frö 11);
-    `trim.heave` mot djup 25 medan radion sänder (duellen frö 6). Radions och trimmens filer.
+    `trim.heave` mot djup 25 medan radion sänder (duellen frö 6, linjen krig frö 5:
+    en längre titt är mätt 2026-12-26 och inte införd, `kalibrering/README.md`, Larmens rättningar). Radions och trimmens filer.
   - Fler frön (21–28, alla fyra haven, 384 spel): 71 larm före rättelserna och 56 efter, mest i isen, och de flesta fanns redan före. Flytkabelns 40 m och en halv till två minuter
     senare vägen ned till 60 m för nästa post eller råk (nord3 fred och kris ja 28, sänder 25, slump 27; `nav.vak.search` är rättad, och `task_dive` ber inte om 60 m när vi redan
     är på väg djupare; kvar är `lead` och `task_dive` från kabelns djup). Kölarna tar oss
@@ -115,7 +116,6 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   (`LINE_MAX_S`). Förslag: avgör linjen på besättningens besked, som posten (`post_done`), eller godta rapportens läge med dess osäkerhet.
 - **Kanten under jakt** (2026-12-25): regel g låter i en fara `nav.suggest.area` gå före råden på nivå 3–5, men medan de har oss väntar rådet ändå på undanmanövern (regel a), och kursen bort
   från pingaren prövas mot kortets djup, inte mot havets kant. Läst i koden, inte sett i spel.
-- **Vägen hem, utanför det snabba läget** (2026-12-24, `skytt.py haven skede=hem`, karibien frö 5): oraklet räknar starpoms "Verkställ" till fyra olika förslag på 40 s som en upprepning (`upprepar`, boten stavfel).
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
   protokollet, och `tal ryska` i verkstaden. Ordlistan (`WORDS`, `ru()`), all rysk text och Radio Moskvas `ru` ska stå kvar.
