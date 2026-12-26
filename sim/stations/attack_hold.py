@@ -58,14 +58,16 @@ class AttackHoldMixin:
     """Del av `OfficerStation`."""
     _fired_t: int = -10**9              # senaste skottet (klassvärden för äldre sparfiler)
     _shot_t: int = -10**9               # senast skottet var nära (`attack_first`)
-    _fired_told: int = -10**9           # … och det vi sagt undan för
-    _hold_pings: int = 0                # våra pingar i den
-    _hold_said: int = -10**9            # jakten (dess början) som vi sagt att vi håller anfallet i
+    _fired_told: int = -10**9           # skottet vi sagt undan för
+    _hold_said: int = -10**9            # jakten (dess början) som vi sagt att vi håller anfallet i …
+    _hold_pings: int = 0                # … och våra pingar i den
 
     # --- läget ur kunskapen ----------------------------------------------------------------------
     def _wants_attack(self) -> bool:
-        """Staben har beordrat anfallet, eller kaptenen har själv valt ett mål (`anfall S-x`)."""
-        if not self.in_world or self.own.surfaced or self.game.recalled():
+        """Staben har beordrat anfallet, eller kaptenen har själv valt ett mål (`anfall S-x`). Har starpom befälet är ingen i centralen som får
+        skjuta: då är det undan som gäller."""
+        from .starpom import FirstOfficer
+        if not self.in_world or self.own.surfaced or self.game.recalled() or self.game.station(FirstOfficer).in_command:
             return False
         nav = self._nav()
         return "anfall" in self.game.knowledge.order_tasks or nav._attack_own and nav.attack_pending()
@@ -115,9 +117,17 @@ class AttackHoldMixin:
     def _comes_near(self, s: Shot) -> bool:
         if s.quality is None:
             return True                 # vi hör dem åt det hållet, och staben har dem nära: vägen förbi vet ingen än
-        ways = (self._pass(s, self._ordered_course(), self.own.state.speed),
-                self._pass(s, rendezvous(s.dx, s.dy, s.motion, CLOSE_KN).course, CLOSE_KN))
-        return s.range_nm <= SHOT_NEAR_NM and any(near <= SHOT_PASS_NM and minutes <= SHOT_MIN for near, minutes in ways)
+        ways = ((self._ordered_course(), self.own.state.speed), (rendezvous(s.dx, s.dy, s.motion, CLOSE_KN).course, CLOSE_KN))
+        return s.range_nm <= SHOT_NEAR_NM and any(self._in_reach_min(s, *way) <= SHOT_MIN for way in ways)
+
+    def _in_reach_min(self, s: Shot, course: float, speed: float) -> float:
+        """Minuterna tills målet är inom `SHOT_PASS_NM` på den kursen: 0 om det är det nu, oändligt om det inte kommer så nära."""
+        if s.range_nm <= SHOT_PASS_NM:
+            return 0.0
+        near, minutes = self._pass(s, course, speed)
+        if near > SHOT_PASS_NM or minutes <= 0:
+            return math.inf
+        return minutes * (1 - math.sqrt((SHOT_PASS_NM ** 2 - near ** 2) / (s.range_nm ** 2 - near ** 2)))
 
     def _ordered_course(self) -> float:
         st = self.own.state
@@ -141,18 +151,18 @@ class AttackHoldMixin:
 
     def attack_first(self) -> Shot | None:
         """Går anfallet före undanmanövern nu? Målet i så fall."""
-        if self.now - self._fired_t <= FIRED_S or self._attack_threatened():
-            return None
-        k = self.game.knowledge
-        if k.hunted(self.now) and k.hunts and self.now - k.hunts[-1].t0 > HOLD_MAX_S:
-            return None
-        from .torpedo_room.common import MAX_LAUNCH_DEPTH
-        if k.hunted(self.now) and self.own.state.ordered_depth > MAX_LAUNCH_DEPTH + 20:
-            return None                 # vi är redan på väg undan: inte upp igen medan de har oss
-        shot = self.shot_near()
+        shot = self.shot_near() if self._may_hold() else None
         if shot is not None:
             self._shot_t = self.now
         return shot
+
+    def _may_hold(self) -> bool:
+        """Får anfallet hållas? Inte i fara, inte när vi skjutit, inte hur länge som helst, och inte upp igen när vi redan är på väg undan."""
+        from .torpedo_room.common import MAX_LAUNCH_DEPTH
+        k, now = self.game.knowledge, self.now
+        if now - self._fired_t <= FIRED_S or self._attack_threatened():
+            return False
+        return not k.hunted(now) or now - k.hunts[-1].t0 <= HOLD_MAX_S and self.own.state.ordered_depth <= MAX_LAUNCH_DEPTH + 20
 
     # --- råden ---------------------------------------------------------------------------------------
     def _attack_hold_watch(self) -> bool:
@@ -165,12 +175,12 @@ class AttackHoldMixin:
             return False
         if (shot := self.attack_first()) is None:
             # plottet började om, eller sonar tappade dem en stund: inte undan och tillbaka för det
-            return hunted and self.now - self._shot_t <= LOST_S and self.now - self._fired_t > FIRED_S and not self._attack_threatened()
+            return hunted and self.now - self._shot_t <= LOST_S and self._may_hold()
         parts, data = self._shot_needs(shot, hunted)
         if parts:
             if hunted or self._too_deep_to_shoot():
                 self.suggest("attack_hold", "off.suggest.attack_hold", data, order=", ".join(parts), cooldown=AGAIN_S,
-                             alarm=hunted, level=Level.ESCAPE, quality=shot.quality)
+                             alarm=hunted, level=Level.ESCAPE if hunted else Level.MISSION, quality=shot.quality)
         elif hunted:
             if self._hold_said != k.hunts[-1].t0:
                 self._hold_said = k.hunts[-1].t0
@@ -255,7 +265,7 @@ phrases.register({
     "off.suggest.attack_hold": lambda d: "Kapten, vakthavande. " + (
         f"De har troligen oss, men {_target(d)}. Viker vi undan nu förlorar vi skottet. Föreslår {_needs(d)}. Skjut först, vik undan sedan."
         if d.get("hunted") else f"{_target(d)[0].upper()}{_target(d)[1:]}, och härifrån kan vi inte skjuta. Föreslår {_needs(d)}."),
-    "off.attack.hold": lambda d: f"Kapten, vakthavande. De har troligen oss, men {_target(d)}. Vi ligger rätt för att skjuta och håller oss tysta här. "
+    "off.attack.hold": lambda d: f"Kapten, vakthavande. De har troligen oss, men {_target(d)}. Djupet och farten går att skjuta på, och vi håller oss tysta. "
     "Skjut först, vik undan sedan. Går jagaren på oss säger jag till.",
     "off.suggest.attack_ping": lambda d: f"Kapten, vakthavande. De har oss redan på aktiv sonar, och {_target(d)}. En egen ping röjer inte mycket mer, "
     "och den ger plottet avståndet. Föreslår aktiv sonar.",
@@ -263,7 +273,7 @@ phrases.register({
 phrases.register_ru({
     "off.suggest.attack_hold": lambda d: f"{R.CAPTAIN}, вахтенный офицер. {'Нас, видимо, держат. ' if d.get('hunted') else ''}{_target_ru(d)}. "
     f"Предлагаю {_needs_ru(d)}." + (" Сначала залп, потом уклонение." if d.get("hunted") else ""),
-    "off.attack.hold": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Нас, видимо, держат. {_target_ru(d)}. Держим позицию для залпа. "
+    "off.attack.hold": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Нас, видимо, держат. {_target_ru(d)}. Глубина и ход для залпа годятся. "
     "Сначала залп, потом уклонение.",
     "off.suggest.attack_ping": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Нас уже держат гидролокатором. {_target_ru(d)}. "
     "Предлагаю измерить дистанцию активной посылкой.",

@@ -556,13 +556,38 @@ def _shake(d: dict) -> str:
     what = " and ".join(x for x in (", ".join(parts[:-1]), parts[-1]) if x)
     if d.get("cause") == "charges":
         return f"Captain, officer of the watch. Charges in the water! Recommend {what}, so they're set for the wrong depth."
+    if d.get("fired"):
+        return f"Captain, officer of the watch. Torpedoes are away, and they can hear where the shots came from. Recommend {what}, away from here."
     has = "They have us on active sonar" if d.get("pinged", True) else "They have us"
     both = "Sonar and engine room agree: recommend" if d.get("depth") is not None and d.get("speed") else "Recommend"
     return f"Captain, officer of the watch. {has}. {both} {what}, so they lose us."
 
 
+def _attack_target(d: dict) -> str:
+    if d.get("sol") is None:
+        near = f"the staff puts the convoy within {d['within']} miles"
+        return f"we hear {d['designation']}, and {near}" if d.get("designation") else near
+    return f"{d['designation']} is {nm(d['range'])} miles off ({quality(d['sol'])} solution)"
+
+
+def _attack_hold(d: dict) -> str:
+    parts = ([f"depth {d['depth']}"] if d.get("depth") else []) + ([f"speed {d['speed']}"] if d.get("speed") else []) + \
+        ([f"course {fmt_course(d['course'])}"] if d.get("course") is not None else [])
+    what = " and ".join(x for x in (", ".join(parts[:-1]), parts[-1]) if x)
+    target = _attack_target(d)
+    if d.get("hunted"):
+        return f"Captain, officer of the watch. They probably have us, but {target}. If we evade now we lose the shot. Recommend {what}. " \
+            "Shoot first, then evade."
+    return f"Captain, officer of the watch. {target[0].upper()}{target[1:]}, and we can't fire from here. Recommend {what}."
+
+
 HUNTERS = {
     "off.suggest.shake": _shake,
+    "off.suggest.attack_hold": _attack_hold,
+    "off.attack.hold": lambda d: f"Captain, officer of the watch. They probably have us, but {_attack_target(d)}. We can fire at this depth and "
+    "speed, and we're staying quiet. Shoot first, then evade. If the destroyer comes for us I'll tell you.",
+    "off.suggest.attack_ping": lambda d: f"Captain, officer of the watch. They already have us on active sonar, and {_attack_target(d)}. "
+    "A ping of our own gives away little more, and it gives the plot the range. Recommend active sonar.",
     "off.suggest.tail_sneak": lambda d: "Captain, officer of the watch. "
     + ("The submarine astern is following the sound of our turbine. " if d["turbine"] else
        "We have to go quieter to get rid of the submarine astern. ")
