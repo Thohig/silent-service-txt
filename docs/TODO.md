@@ -168,8 +168,6 @@ Allt här fungerar som det är. Säger kaptenen inget händer inget.
 - **Inloggning?** En ihärdig spelare med många nätadresser kan ta alla platser i ett hav genom att komma tillbaka varje dygn. Bara en inloggning stoppar det, och den kräver
   personuppgifter (`docs/SERVER.md` § 3).
   *Rekommendation:* vänta tills någon faktiskt gör så.
-- **En provserver bredvid den riktiga?** Föreslagen i `docs/KO.md`; i dag provas varje version i Actions, mot de sparade haven och direkt efter utläggningen.
-  *Rekommendation:* vänta, proven räcker så länge.
 - **Helikopterns torped?** Den är avstängd (`HeloDef.torpedo`): med den på förlorade ja-boten 6 av 8 spel i krig.
   *Rekommendation:* låt den vara av.
 - **Snorkel på K-114?** Den finns inte i spelet, och ingen har kontrollerat om den riktiga båten hade någon. Den skulle ladda batteriet när reaktorn står, och bli ett nytt system med en ny order.
