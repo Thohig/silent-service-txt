@@ -588,15 +588,18 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     är i plottet (`EngineeringStation._note_cut`, `_speed_back`). En fart, ett stopp eller smygmotorn på kaptenens order gäller, liksom `ligg still`,
     `väntläget` och vägen till en råk: då är den låga farten hans.
     **Skjut först, vik undan sedan** (`stations/attack_hold.py`, AN1, bara i världens hav, `tests/test_attack_hold.py`): har kaptenen order att anfalla (eller
-    har han själv valt målet med `anfall S-x`), torpeder i tuberna och skottet nära, väntar undanmanövern när eskorten pingar. Skottet är nära när plottet har ett stort
-    fartyg (minst osäker lösning) inom 6 nm som är, eller inom 30 min kan vara, 3,5 nm bort. Utan lösning räcker stabens konvoj inom 8 nm (säkrare än 5 nm) om vi hör fartyg åt
+    är det krig och har han själv valt målet med `anfall S-x`), torpeder i tuberna och skottet nära, väntar undanmanövern när eskorten pingar. Skottet är nära när plottet har ett stort
+    fartyg (aldrig ett "ytfartyg" eller en okänd kontakt: det kan vara eskorten; minst osäker lösning) inom 6 nm som är, eller inom 30 min kan vara, 3,5 nm bort. Utan lösning räcker stabens konvoj inom 8 nm (säkrare än 5 nm) om vi hör fartyg åt
     det hållet, eller inom 4 nm när eskorten har oss. Vakthavande säger då varför vi ligger kvar (`off.attack.hold`), föreslår det som fattas för skottet
     (`off.suggest.attack_hold`: djup 90 när vi ligger djupare än tuberna klarar, tyst fart, kursen mot mötet på plottets lösning, aldrig på stabens läge) och högst tre
     egna pingar per jakt när de redan har oss på sin sonar (`off.suggest.attack_ping`). Skottet är kaptenens och föreslås aldrig. En minut efter det kommer
     undanmanövern (`fired`, "Torpederna är ute"), också om ingen hunnit få kontakt.
-    *Båten går före* (`_attack_threatened`, `_may_hold`): laddningar nära eller i vattnet, en torped, öppnade luckor, eld mot oss, en läcka, eller en jagare inom 0,8 nm på väg mot oss ger
-    undanmanövern som förut. Så gör en jakt som pågått i 15 min utan skott, och starpom med befälet (han får inte skjuta). Har kaptenen redan gått ned under
-    120 m hålls inget: ingen ber honom upp igen medan de har oss.
+    *Båten går före* (`_attack_threatened`, `_may_hold`): skarpa laddningar (nära eller inte), en torped, öppnade luckor eller eld mot oss de senaste fem minuterna (`DANGER_S`),
+    en läcka, eller en eskort inom 0,8 nm ger undanmanövern som förut. Eskorten räknas på plottets lösning om den inte går ifrån oss, på vårt eget eko och på pingens styrka
+    (165 dB, `ping_within`): plottet börjar ofta om lösningen just när jagaren girar in. Så gör också en jakt som pågått i 15 min utan skott, ett nej till rådet (resten av den
+    jakten), och starpom med befälet (han får inte skjuta). Har kaptenen redan gått ned under 120 m hålls inget: ingen ber honom upp igen medan de har oss. Inom två minuter från rådet
+    undan (`SHAKEN_S`) vänder ingen på det, och det som ligger i kön om att hålla släpps när rådet undan ges eller torpeden går (`_drop_hold`). Medan anfallet hålls får ingen
+    annan föreslå ett djup vi inte kan skjuta från (`_below_the_shot`, i `vetoes`), och är vi på väg upp mot masterna säger vakthavande skjutdjupet.
   - *(c) Stå fast:* `Game.followed` minns det följda rådet per axel (`Followed`, också starpoms beslut). Ett råd på samma eller lägre
     nivå som ändrar det mer än 30 m, 3 kn eller 45° väntar i 10 min (`HOLD_S`), om inget viktigt hänt sedan dess (en ny fara, skada,
     laddningar; för uppdraget stabens nya order) och ingen frist stänger (`deadline`, sambandstiden, målet tvärs i skjutläget). För ett
@@ -781,7 +784,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     knop under jagaren och lättade igen när bomberna föll (Karibien: förlorad 9 av 30 gånger inom 4 h med ja, 0 med nej). Vid ett
     vrak (`wreck_settle`) föreslås det än, men inte när skarpa laddningar fallit nära de senaste
     5 min (`Knowledge.charged_close`). Kaptenens egen `botten` gäller alltid. Ligger vi på botten och de bombar oss där föreslår maskin att lätta
-    (`eng.suggest.lift`, larm: turbin och sprintfart, `sprint(lift=True)`).
+    (`eng.suggest.lift`, larm: turbin och sprintfart, `sprint(lift=True)`). I världen också medan vi lägger oss, och där vattnet är för grunt för språnget (Clyde, under 100 m):
+    så djupt kortet tillåter och så fort det går utan kavitation (`_shallow_lift`). Där föreslås heller varken botten eller vraket medan de har oss och skarpa laddningar
+    fallit de senaste fem minuterna, också en bit bort (`CHARGED_LATELY_S`).
     Har de bombat oss på botten föreslås den inte igen under jakten på `SETTLE_AFTER_BOMBED_S` (30 min;
     jagad frö 61 la sig igen 9 min efter lyftet och sänktes där).
   - *För nära för att skjuta:* träffpunkten närmare än `ARM_DISTANCE_NM` + `TOO_CLOSE_MARGIN_NM` (0,25 +
