@@ -3,11 +3,14 @@
 #
 #   sh installera.sh "<publik nyckel för utläggningen>"
 #
-# Filerna k114.service, k114-byt.service, k114-byt.timer, k114-deploy, k114-byt, k114-gemensamt, k114-backa och k114-admin
+# Filerna k114.service, k114-byt.service, k114-byt.timer, k114-deploy, k114-byt, k114-gemensamt, k114-backa, k114-admin och prova.sh
 # ska ligga i samma mapp som skriptet. Servern ska redan vara uppsatt med cloud-init.yaml från serverrepot (thohig-server-hetzner),
 # där Caddy skickar /k114* till 127.0.0.1:8802. Skriptet rör inte Caddy, ufw eller de andra spelen. uv
 # (fast version, kontrollsumman nedan) och spelets egen Python ligger under /opt/k114. Själva servern
 # kommer med första utläggningen från GitHub Actions. docs/SERVER.md § 5.
+#
+# Rör aldrig tjänsten, världen eller pekarna, och startar inte om något: det går att köra medan servern går. Gränserna i k114.service
+# (MemoryMax, CPUQuota) gäller däremot genast, också för den som går.
 set -eu
 cd "$(dirname "$0")"
 
@@ -20,6 +23,8 @@ esac
 
 KEY="${1:-}"
 case "$KEY" in
+  *"
+"*) echo "Bara en nyckel, på en rad: en andra rad hade blivit en nyckel utan spärrar." >&2; exit 1 ;;
   ssh-ed25519\ *) ;;
   *) echo "Ange den publika nyckeln (ssh-ed25519 …) som första argument." >&2; exit 1 ;;
 esac
@@ -27,7 +32,7 @@ esac
 for c in curl flock timeout tar; do
   command -v "$c" > /dev/null || { echo "$c saknas." >&2; exit 1; }
 done
-for f in k114.service k114-byt.service k114-byt.timer k114-deploy k114-byt k114-gemensamt k114-backa k114-admin; do
+for f in k114.service k114-byt.service k114-byt.timer k114-deploy k114-byt k114-gemensamt k114-backa k114-admin prova.sh; do
   [ -f "$f" ] || { echo "$f saknas bredvid skriptet." >&2; exit 1; }
 done
 sh -n k114-deploy
@@ -35,6 +40,13 @@ sh -n k114-byt
 sh -n k114-gemensamt
 sh -n k114-backa
 sh -n k114-admin
+sh -n prova.sh
+# Klarar datorns egna verktyg bytet och backningen? I en tillfällig mapp; faller det är inget ändrat.
+sh ./prova.sh || exit 1
+
+# Filen $2 till $3 med rättigheterna $1, i ett steg: timern och en utläggning kan köra skripten medan de byts, och en som redan kör
+# läser klart sin gamla fil.
+lagg() { install -m "$1" "$2" "$3.ny" && mv -f "$3.ny" "$3"; }
 
 # 1. Användaren som lägger ut. Får bara köra k114-deploy och starta bytet.
 if ! id k114-deploy > /dev/null 2>&1; then
@@ -46,24 +58,26 @@ passwd -l k114-deploy > /dev/null
 chown root:root /home/k114-deploy
 chmod 755 /home/k114-deploy
 install -d -m 755 -o root -g root /home/k114-deploy/.ssh
-printf 'restrict,command="/usr/local/bin/k114-deploy" %s\n' "$KEY" > /home/k114-deploy/.ssh/authorized_keys
-chown root:root /home/k114-deploy/.ssh/authorized_keys
-chmod 644 /home/k114-deploy/.ssh/authorized_keys
+NYCKLAR=/home/k114-deploy/.ssh/authorized_keys
+printf 'restrict,command="/usr/local/bin/k114-deploy" %s\n' "$KEY" > "$NYCKLAR.ny"
+chown root:root "$NYCKLAR.ny"
+chmod 644 "$NYCKLAR.ny"
+mv -f "$NYCKLAR.ny" "$NYCKLAR"
 
 # Enheterna före skripten: timern kan köra k114-byt mitt i installationen, och det nya skriptet behöver den nya enhetens
 # skrivrätt i datamappen och dess längre tidsgräns. Det gamla skriptet går lika bra under den nya enheten.
-install -m 644 k114.service /etc/systemd/system/k114.service
-install -m 644 k114-byt.service /etc/systemd/system/k114-byt.service
-install -m 644 k114-byt.timer /etc/systemd/system/k114-byt.timer
+lagg 644 k114.service /etc/systemd/system/k114.service
+lagg 644 k114-byt.service /etc/systemd/system/k114-byt.service
+lagg 644 k114-byt.timer /etc/systemd/system/k114-byt.timer
 systemctl daemon-reload
-install -m 755 k114-deploy /usr/local/bin/k114-deploy
+lagg 755 k114-deploy /usr/local/bin/k114-deploy
 # Det gemensamma före de två som läser in det: timern kan köra k114-byt mitt i installationen.
-install -m 644 k114-gemensamt /usr/local/bin/k114-gemensamt
-install -m 755 k114-byt /usr/local/bin/k114-byt
+lagg 644 k114-gemensamt /usr/local/bin/k114-gemensamt
+lagg 755 k114-byt /usr/local/bin/k114-byt
 # Backningen, med världen som den var före bytet: bara root kör den, för hand (docs/SERVER.md § 5).
-install -m 755 k114-backa /usr/local/bin/k114-backa
+lagg 755 k114-backa /usr/local/bin/k114-backa
 # Administratörsverktyget (server/admin.py): bara root kör det, som tjänstens användare (docs/SERVER.md § 7).
-install -m 755 k114-admin /usr/local/bin/k114-admin
+lagg 755 k114-admin /usr/local/bin/k114-admin
 # /opt/k114 (pekarna aktuell och forra, läget) och uv ägs av root. k114-deploy skriver bara i utlagg, där
 # versionerna, Python och paketen ligger: den kör paketets kod, och root skriver aldrig där (docs/SERVER.md § 5).
 install -d -m 755 -o root -g root /opt/k114 /opt/k114/bin
@@ -100,4 +114,5 @@ else
   echo "(caddy/installera.sh där); det här skriptet rör inte Caddy." >&2
 fi
 
-echo "Klart. Tjänsten startar vid första utläggningen."
+if [ -L /opt/k114/aktuell ]; then echo "Klart. Tjänsten är inte omstartad; nästa byte tar en kopia av världen först."
+else echo "Klart. Tjänsten startar vid första utläggningen."; fi

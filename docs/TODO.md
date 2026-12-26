@@ -47,8 +47,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Efter hopslagningen till utläggning 7** (2026-12-24):
   - Lasten på servern med alla fyra haven, medbåtarnas egna platser och passen samtidigt (`docs/SERVER.md` § 6): räknat 0,54 kärna på Macen, aldrig mätt i en körning.
   - `varld.py takt` med medbåtarnas platser i hav med många frånvarande: jagad tid och förluster är bara mätta i hav med lediga platser.
-  - Backas utläggningen: `k114-backa` lägger tillbaka versionen och världen tillsammans (ST4), men **skripten är inte installerade på servern**: på kaptenens ord, med
-    kommandona i `docs/SERVER.md` § 5, Bytet och backningen, före utläggning 13. Se efter nästa byte att `/opt/k114/lage` nämner kopian.
+  - Backas utläggningen: `k114-backa` lägger tillbaka versionen och världen tillsammans (ST4), men **skripten är inte installerade på servern**: kaptenen har
+    sagt ja (2026-12-26), efter utläggning 14 och före 15, med checklistan i `docs/SERVER.md` § 5, Bytet och backningen. Se efter nästa byte att `/opt/k114/lage` nämner kopian.
   - **Pythons version på servern:** `k114-deploy` tar sedan 2026-12-25 den som står i `.python-version` (3.12); förut tog den nyaste som fanns. Gäller när skripten är installerade, från nästa
     utläggning med ändrat paket. Se efter då: `/opt/k114/aktuell/.venv/bin/python -V`.
   - Bildprovet av världskartan ombord är ostadigt: 1 av 5 på en belastad Mac (och hyttens första körning). `pageshow` eller `online` väcker klienten,
