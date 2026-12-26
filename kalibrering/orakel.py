@@ -153,7 +153,7 @@ class Orakel:
             if len(ts) >= NAG_N and not self._may_nag(r.type, r.data["order"]):
                 self.flag("tjatar", f"{r.type} '{r.data['order']}' {len(ts)} gånger på "
                           f"{(ts[-1] - ts[0]) // 60} min", once_key=f"{r.type}{r.data['order']}")
-            same = [t for (_, o), when in self.suggested.items() if o == r.data["order"] for t in when if g.now - t <= NAG_S]
+            same = [t for (what, o), when in self.suggested.items() if o == r.data["order"] and not self._may_nag(what, o) for t in when if g.now - t <= NAG_S]
             if len(same) >= NAG_ANY_N > len(ts) and not self._may_nag(r.type, r.data["order"]):     # … men sex gånger är för många, vem som än säger det
                 self.flag("tjatar", f"'{r.data['order']}' {len(same)} gånger på {(g.now - min(same)) // 60} min, ur flera råd", once_key=f"alla{r.data['order']}")
         if r.type == "nav.attack.arrived":

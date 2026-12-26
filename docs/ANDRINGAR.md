@@ -106,9 +106,9 @@ Provet med två riktiga klienter, 136 spel med botar och en granskning av koden 
 - **Tester:** `tests/test_overfart.py`, `tests/test_inbjudan.py`, `tests/test_paret.py`, `tests/test_sparprov.py`, `web/client/test/logg-slutet.test.ts`, `e2e/mobil.spec.ts`.
 
 <!-- 2026-12-26-installationen-av-kopian.md -->
-## 2026-12-26 – Installationen av kopian före bytet är förberedd (ST4)
+## 2026-12-26 – Kopian av världen före varje byte är installerad på servern (ST4)
 
-- **Vad det betyder:** inget ändras för spelaren. Skripten som tar en kopia av världen före varje byte ligger inte på servern än; nu finns en kort checklista för att lägga dit dem, kontrollera dem och gå tillbaka
+- **Vad det betyder:** inget ändras för spelaren. Skripten som tar en kopia av världen före varje byte ligger på servern sedan 2026-12-26, och nästa byte tar den första. En kort checklista säger hur de läggs dit, kontrolleras och tas tillbaka
   (`docs/SERVER.md` § 5, Bytet och backningen).
 - **`deploy/prova.sh`** (ny) provar bytet, kopian, en version som inte svarar och backningen med datorns egna verktyg i en tillfällig mapp. `installera.sh` kör den först, och avbryter innan något ändrats om den faller: servern har
   Ubuntu 26.04 med andra grundverktyg än behållaren som skripten provades i.

@@ -95,6 +95,40 @@ def test_the_closing_warning_leaves_the_way_up_through_new_ice_to_the_navigator(
     assert ("nyis" in text) is (thick == 0.73) and ("öppet vatten" in text) is (thick == 3.0)
 
 
+def test_the_way_up_is_asked_for_when_the_new_ice_is_gone(monkeypatch):
+    """Rådet uteblev under nyisen och kom aldrig mer, fast båten sedan låg i öppet vatten (slutgranskningen av utläggning 15)."""
+    g, _ = _report_game(window_at=2000)
+    _far(g)
+    radio, given = g.station(RadioStation), []
+    monkeypatch.setattr(radio, "suggest", lambda key, typ, data, order, **k: given.append((g.now, typ, order)) or True)
+    monkeypatch.setattr(radio, "say", lambda typ, data=None, **k: given.append((g.now, typ, None)))
+    for t in range(0, 2000, 10):
+        _ice(monkeypatch, g, 0.7 if t < 1600 else 0.0)
+        g.world.time, g.boat.state.speed = t, 0.0
+        radio.update()
+    warned = [(t, o) for t, typ, o in given if typ.startswith("radio.prewarn")]
+    assert [o for _, o in warned] == [None, "periskopdjup"] and warned[0][0] < 1600 <= warned[1][0] <= 1610
+
+
+def test_new_ice_that_never_ends_does_not_eat_the_closing_warning(monkeypatch):
+    from sim.stations.radio.station import THIN_WAIT_S
+    g, _ = _report_game()
+    _far(g)
+    st, radio = g.boat.state, g.station(RadioStation)
+    st.depth = st.ordered_depth = 60.0
+    st.speed = 5.0
+    monkeypatch.setattr(radio, "window_len", 1200)
+    _ice(monkeypatch, g, 0.4)
+    radio._closing_said.clear()
+    left = []
+    for t in range(60 + 1200 - 310, 60 + 1200, 5):
+        g.world.time = t
+        radio._closing_warning(0, 60)
+        if radio._closing_said and not left:
+            left.append(1260 - t)
+    assert left == [CLOSING_WARN_S - THIN_WAIT_S]
+
+
 def test_under_way_the_closing_warning_waits_for_the_patch_of_new_ice_to_pass(monkeypatch):
     """Varningen kommer bara en gång: en bit nyis i den sekunden tog förslaget om periskopdjup (granskningen av LA1)."""
     for thick_later, left, why in ((0.0, 100, "poor"), (0.4, 60, "ice")):

@@ -44,6 +44,7 @@ from .sending import SendingMixin
 
 
 # det radion säger om en sambandstid: har den stängt medan båten vilade sägs det inte (`_after_rest`)
+THIN_WAIT_S = 120               # stängningsvarningen väntar högst så länge på att en bit nyis ska passera
 WINDOW_WORDS = ("radio.prewarn", "radio.window_open", "radio.opening_now", "radio.stay", "radio.wait", "radio.clear", "radio.closing", "radio.missed", "radio.nothing",
                 "radio.cable", "radio.ice", "radio.suggest.report", "radio.suggest.look", "radio.suggest.air_clear")
 
@@ -57,6 +58,7 @@ def _task_word(text: str | None) -> str | None:
 class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMixin, CoopMixin, ConfirmMixin, RadioSignalsMixin, PresidentMixin, Station):
     REACHES_WORLD = True        # sändningar (pejlbara emissioner), stabens meddelanden och krigsskådeplatsen
     role = Role.RADIO
+    _thin_told: int = -1        # sambandstiden (index) som förvarnats utan råd, för nyis över oss (klassvärde för äldre sparfiler)
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
     _clear_open: tuple[int, int, str, bool] | None = None
     _wait_open: int | None = None        # sambandstiden radion lovat säga till om, och inte gjort det än (`_wait_over`)
@@ -961,7 +963,13 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
                     self.say("radio.wait_lost", {**d, "designation": lost[0], "minutes": lost[1]})
                     self._waiting.add(i)
                     self._lost_wait[i] = lost[0]
-                elif up[0] is not None and not ((up[1].get("send") or up[1].get("mast")) and self._young_ice()):
+                elif up[0] is not None and (up[1].get("send") or up[1].get("mast")) and self._young_ice():
+                    if self._thin_told != i:
+                        self._thin_told = i
+                        self.say(self._prewarn_type(), {**d, **self._report_data(i)})
+                    if self.now < w0 + self.window_len:
+                        self._prewarned.discard(i)      # rådet uteblev bara för nyisens skull: det ges när vattnet är öppet
+                elif up[0] is not None:
                     rep = self._report_data(i)
                     if not self._advise(i, f"window{i}", self._prewarn_type(), {**d, **up[1], "what": up[0], **rep},
                                         order=up[0], cooldown=0) and self.now < w0 + self.window_len and \
@@ -1003,9 +1011,10 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
         k, st = self.game.knowledge, self.own.state
         near, poor = self._threat_near(), self._only_poor_holds()
         iced = not self.masts_free if st.depth <= PERISCOPE_DEPTH + 0.5 else self._ice_above()
-        if iced and st.speed >= 0.5 and not self._iced_over() and left > CLOSING_RETRY_LEFT_S and not (
+        wait_to = max(CLOSING_RETRY_LEFT_S, min(CLOSING_WARN_S, self.window_len // 2) - THIN_WAIT_S)
+        if iced and st.speed >= 0.5 and not self._iced_over() and left > wait_to and not (
                 k.hunted(self.now) or self._attacking() or near is not None and poor is None or k.air_close_now()):
-            return              # i fart under nyis: om några sekunder kan det vara öppet vatten, och varningen kommer bara en gång
+            return              # i fart under nyis: snart kan det vara öppet vatten, och varningen kommer bara en gång. Tar isen inte slut sägs den ändå
         self._closing_said.add(i)
         if k.hunted(self.now):
             why = {"why": "hunted"}

@@ -342,6 +342,15 @@ def test_the_watch_officer_who_says_why_we_stay_has_answered_the_destroyer():
         assert o.answered_t < g.now and (o.stays_t == g.now) is (told == "off.tail_destroyer")
 
 
+def test_advice_that_may_be_repeated_is_not_counted_as_nagging_with_another():
+    g, o = _sea()
+    o.says_yes = False
+    for typ in ("nav.suggest.shoal",) * 5 + ("nav.suggest.search",):
+        g.world.time += 60
+        _advise(g, o, typ, "djup 60", yes=False)
+    assert "tjatar" not in _kinds(o)
+
+
 def test_the_advice_to_go_on_with_the_attack_is_no_answer_to_a_torpedo():
     """"Aktiv sonar" för skottets skull räknades som svar på en torped, och larmet teg."""
     g, o = _sea()
