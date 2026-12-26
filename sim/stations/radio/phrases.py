@@ -218,6 +218,7 @@ PHRASES = {
     "radio.suggest.company": lambda d: f"Kapten, radio. Staben frågar om vi fortsätter tillsammans med {d['mate']}. Föreslår att vi svarar ja.",
     "radio.company.answer": lambda d: f"Uppfattat, kapten. Jag svarar staben {'ja, vi fortsätter' if d['yes'] else 'nej, vi fortsätter inte'} tillsammans "
     f"med {d['mate']}.",
+    "radio.company.waits": lambda d: f"Kapten, radio. Staben väntar på svar om {d['mate']} senast kl {d['clock']}: staben ja eller staben nej. Utan svar skiljs vi åt.",
     "radio.company.late": lambda d: f"Kapten, radio. Tiden för svaret till staben om {d['mate']} är ute.",
     "radio.suggest.confirm": lambda d: f"Kapten, radio. Staben vill ha {d['name'] or d['what']} bekräftad senast kl {d['clock']}, och plottet "
     "har en lösning. " + (f"Föreslår rapporten nu, {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}." if d["now"]
@@ -466,6 +467,7 @@ RU_PHRASES = {
     "radio.suggest.company": lambda d: f"{R.CAPTAIN}, радист. Штаб спрашивает, продолжаем ли мы вместе с другой нашей лодкой. Предлагаю "
     "ответить согласием.",
     "radio.company.answer": lambda d: f"Есть. Отвечаем штабу: {'согласны' if d['yes'] else 'не согласны'}.",
+    "radio.company.waits": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт ответа, продолжаем ли мы вместе с другой нашей лодкой.",
     "radio.company.late": lambda d: f"{R.CAPTAIN}, радист. Время ответа штабу истекло.",
     "radio.suggest.confirm": lambda d: f"{R.CAPTAIN}, радист. Штаб просит подтвердить "
     + (f"{R.contact(d['name'])}" if d["name"] else "конвой") + ". Есть решение. " + (

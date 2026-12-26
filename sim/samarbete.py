@@ -55,6 +55,7 @@ GUARD_REACH_NM = (2.0, 10.0)    # posten så långt från båten som ska dit
 POST_AGAIN_NM = 4.5             # … och minst så långt från den post samma båt nyss höll, för två som seglar ihop
 GUARD_NM = (0.4, 0.65)          # avståndet mellan posterna, i delar av områdets `apart_nm`
 TRIES = 80
+REPORT_WAIT_S = 20 * 60         # två som seglar ihop: så länge väntar staben på anfallarens rapport innan spanaren får veta att hans inte behövs
 GOON = "fortsättningen"         # slaget i stabens fråga till ett par om de fortsätter tillsammans (`paret.py`)
 WAR_ASK = {
     CONVOY: "KONVOJEN: EN BÅT SPANAR OCH RAPPORTERAR DEN, DEN ANDRA LIGGER I DESS VÄG OCH ANFALLER",
@@ -78,6 +79,7 @@ class Pair:
     told_alone: list[str] = field(default_factory=list)     # de som fått veta att de är ensamma
     instead_of: str | None = None                   # det de sade ja till, när det inte gick och vakten kom i stället
     reach: tuple[float, float] = GUARD_REACH_NM     # posten så långt från båten (`paret.GUARD_REACHES`)
+    done_t: int | None = None                       # två som seglar ihop: när huvudrollen löste sin del (staben vet det först när han rapporterat)
 
     def mate(self, boat_id: str) -> str:
         return self.boats[1 - self.boats.index(boat_id)]
@@ -382,6 +384,7 @@ class CoopMixin:
         if both:                            # också den vars kamrat redan är klar med sin del kan gå bort
             for b in p.boats:
                 p.away[b] = 0 if b in here and self._at_sea(world, b) else p.away.get(b, 0) + STEP_S
+            self._coop_done(world, p)
         for b in p.boats:
             mine, other = self._coop_task(p, b), p.mate(b)
             a = self.assignments[b]
@@ -398,17 +401,26 @@ class CoopMixin:
                                          ("patrull",), urgent=True))
                 continue
             if both and mine.kind == SPOT and done not in (None, "inställd"):       # anfallet är avgjort: ingen väntar på rapporten
-                n, how = a.n, "ÄR GENOMFÖRT" if done in SOLVED else "LYCKADES INTE"
-                self._resolve_for(world, a, "inställd")
-                a.queue.append(TaskReply(f"FRÅN HUVUDSTABEN. UPPGIFT {n}: ANFALLET PÅ KONVOJEN {how}. ER RAPPORT BEHÖVS INTE LÄNGRE. FORTSÄTT PATRULLERA.",
+                if self._coop_quiet(world, p):
+                    continue                        # … men det vet staben inte än
+                n, what = a.n, "ANFALLET PÅ KONVOJEN ÄR GENOMFÖRT. " if done in SOLVED else "ANFALLET PÅ KONVOJEN LYCKADES INTE. "
+                if not self._coop_known(world, p):
+                    what = ""                       # hördes han aldrig av: inte ett ord om hur det gick
+                self._resolve_for(world, a, "genomförd" if all(v.sunk for v in mine.targets) else "inställd")
+                a.free = False                      # telegrammet säger redan att han ska patrullera
+                a.queue.append(TaskReply(f"FRÅN HUVUDSTABEN. UPPGIFT {n}: " + what + "ER RAPPORT BEHÖVS INTE LÄNGRE. FORTSÄTT PATRULLERA.",
                                          ("patrull",), urgent=True))
                 continue
             if gone:
                 p.told_alone.append(b)
                 a.queue.append(TaskReply(f"FRÅN HUVUDSTABEN. {self._coop_name(world, other)} ÄR INTE LÄNGRE MED I DET GEMENSAMMA UPPDRAGET. "
                                          f"UPPGIFT {a.n} GÄLLER, NI HAR DEN ENSAM.", urgent=True))
-        if any(self._coop_task(p, b) is not None and not self._coop_gone(world, p, b) for b in p.boats):
+        if any(self._coop_task(p, b) is not None and not self._coop_gone(world, p, b) for b in p.boats) or self._company_waits_for_report(world, p):
             return
+        self._coop_close(world, p)
+
+    def _coop_close(self, world: World, p: Pair) -> None:
+        from .kamrater import SOLVED
         p.state = "slut"
         got = [self._coop_result(p, b) for b in p.boats]
         solved = got[0] in SOLVED if p.kind != GUARD else any(r in SOLVED for r in got)
@@ -442,7 +454,9 @@ class CoopMixin:
         if any(c.get("id") in ids for r in sent for c in r["contacts"]):
             self._resolve_for(world, a, "rapporterad")
         elif all(v.sunk for v in t.targets):                # anfallaren hann före: konvojen är borta
-            self._resolve_for(world, a, "genomförd")
+            p = self._pair_of(boat.id)
+            if p is None or not self._company_in(p) or boat.id in p.told_alone:     # ett par får veta det när staben gör det (`_coop_watch`)
+                self._resolve_for(world, a, "genomförd")
         elif t.result is not None or now - a.told_t >= SPOT_MAX_S:
             self._resolve_for(world, a, "missad")
 

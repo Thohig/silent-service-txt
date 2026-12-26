@@ -1,7 +1,8 @@
 """Paret: två kaptener som valt att segla ihop (BK2, `docs/uppdrag/utl14.md`), och stabens uppdrag åt dem. Sanning, bara i haven med en epok.
 
 `uppdrag.TaskingMixin` ärver delen här. Uppdragen är de gemensamma (`samarbete.py`, `Pair`); skillnaden är att staben inte valt paret och inte
-frågar före det första: koden är jaet. Utan ett par räknar inget här, och ingen annans uppdrag ändras.
+frågar före det första: koden är jaet. Utan ett par räknar inget här. En regel gäller också stabens egna par:
+konvojen ges inte om någon av de två är spärrad från anfall (`samarbete._convoy_barred`).
 
 **Gränssnittet** (servern, BK1; tills dess bara testerna och botarna). Mellan två steg i havet, aldrig mitt i ett:
 - `sail_together(theatre, world, host, guest, new=())` (funktionen, för serverns skull; metoden utan `theatre`): para ihop två båtar i samma hav (id:n, båda inne: för den som just kommit efter `Sea.wake`).
@@ -21,7 +22,8 @@ frågar före det första: koden är jaet. Utan ett par räknar inget här, och 
 - `OVER`: någon sade nej, svarade inte (ovan), bröt det, var borta i `AWAY_S`, förlorades, kallades hem eller skickades till ett annat hav (`Company.why`).
   Båda får veta att de inte längre är ett par, aldrig varför.
 
-**Det staben inte vet** får kamraten aldrig höra: en skada eller en förlust märks först när båten själv hört sin hemkallelse, eller varit borta i `AWAY_S`.
+**Det staben inte vet** får kamraten aldrig höra: en skada eller en förlust märks först när båten själv hört sin hemkallelse, eller varit borta i `AWAY_S`,
+och hur anfallet på konvojen gick först när anfallaren rapporterat efter det (`_coop_known`); efter `REPORT_WAIT_S` utan rapport sägs inget om utfallet.
 
 **Valet** (`_company_kinds`): vakten är alltid det första; sedan det som var längst sedan av vakten, avledningen och konvojen (bara i krig, och bara för två
 vana: botarna löser den nästan aldrig, `kalibrering/README.md`). Konvojen och avledningen läggs bara ut när huvudrollen hinner fram i `MAIN_KN`.
@@ -40,7 +42,7 @@ from .kamrater import SOLVED
 from .medbatar import give_way, is_staff
 from .ownship import boat_name
 from .radiogram import RadioMessage
-from .samarbete import ANSWER_S, AWAY_S, CONVOY, DIVERT, GOON, GUARD, GUARD_REACH_NM, UNHEARD_S, Pair
+from .samarbete import ANSWER_S, AWAY_S, CONVOY, DIVERT, GOON, GUARD, GUARD_REACH_NM, REPORT_WAIT_S, UNHEARD_S, Pair
 from .theatre import STEP_S, Task, _compass
 
 if TYPE_CHECKING:
@@ -93,7 +95,8 @@ class Company:
     idle: list[str] = field(default_factory=list)           # de vars tystnad om frågan betyder att paret är slut
     strikes: list[str] = field(default_factory=list)        # de som förra gången varken blev klara med sin del eller svarade
     cut: list[str] = field(default_factory=list)            # de vars del avslutades för att den andra väntat länge nog
-    posts: dict[str, tuple[float, float]] = field(default_factory=dict)      # båten → posten den senast höll
+    untold: dict[str, int] = field(default_factory=dict)    # … och deras uppgifts nummer, tills de hört att den inte gäller
+    posts: dict[str, tuple[float, float]] = field(default_factory=dict)      # båten → posten den senast hade (också den som avbröts)
     met: list[str] = field(default_factory=list)            # de som läst att de seglar ihop
     novice: bool = False                                    # någon av dem var ny när de möttes
     led: str = ""                                           # den som hade huvudrollen senast
@@ -173,7 +176,7 @@ class CompanyMixin:
                                   else self._coop_result(p, boat_id) is not None)
         return {"med": boat_name(c.mate(boat_id)), "skede": c.state, "vantar_pa": late,
                 "uppdrag": p.kind if c.state == TASKED and told else None, "uppdragen": len(c.missions),
-                "losta": self._company_solved(world, c), "sedan": c.since, "slut": c.over_t, "skal": c.why}
+                "losta": self._company_solved(world, c, known=True), "sedan": c.since, "slut": c.over_t, "skal": c.why}
 
     # ------------------------------------------------------------------ vem och när
     def _company(self, boat_id: str) -> Company | None:
@@ -309,6 +312,8 @@ class CompanyMixin:
             c.heard[boat.id] = world.time
         elif item.what == "nu":
             c.met.append(boat.id)
+        if item.what in ("fråga", "slut", "slut ensam", "inget"):
+            c.untold.pop(boat.id, None)
 
     def company_calls(self, boat_id: str) -> bool:
         """Hör staben av sig på långvåg om nästa order (ett gemensamt uppdrag pågår)? För radion ombord, som annars säger sambandstiden."""
@@ -316,7 +321,7 @@ class CompanyMixin:
         return c is not None and c.state == TASKED and boat_id in c.met
 
     def _company_held(self, one: str, other: str) -> dict[str, tuple[float, float]]:
-        """Posterna de två senast höll, om de seglar ihop."""
+        """Posterna de två senast hade, om de seglar ihop."""
         c = self._company(one)
         return c.posts if c is not None and other in c.boats else {}
 
@@ -339,8 +344,30 @@ class CompanyMixin:
     def _solved_ones(world: World) -> set[int]:
         return {r["n"] for r in world.mission.get("coop", []) if r["result"] == "löst"}
 
-    def _company_solved(self, world: World, c: Company) -> int:
-        return len(self._solved_ones(world) & set(c.missions))
+    def _company_solved(self, world: World, c: Company, known: bool = False) -> int:
+        """`known`: bara dem staben vet är lösta (det en spelare får se medan han är ute)."""
+        return sum(not known or self._coop_known(world, self.pairs[n - 1]) for n in self._solved_ones(world) & set(c.missions))
+
+    # ------------------------------------------------------------------ det staben vet om huvudrollen
+    def _coop_done(self, world: World, p: Pair) -> None:
+        """Antecknar när huvudrollen löste sin del (sanning): en rapport efter det säger staben hur det gick, som i `kamrater._solved`."""
+        if p.done_t is None and p.kind != GUARD and (how := self._coop_result(p, p.boats[0])) not in (None, "inställd"):
+            now = world.time - STEP_S
+            p.done_t = min(now, world.mission.get("last_sink_t", now)) if how == "sänkt" else now
+
+    def _coop_known(self, world: World, p: Pair) -> bool:
+        """Vet staben hur det gick för huvudrollen? Först när han rapporterat efter det."""
+        lead = p.boats[0]
+        return p.done_t is None or self._coop_result(p, lead) == "rapporterad" or \
+            any(r.get("boat") == lead and r["t"] >= p.done_t for r in world.mission.get("report_truth", []))
+
+    def _coop_quiet(self, world: World, p: Pair) -> bool:
+        """Är anfallet på konvojen avgjort utan att staben vet det, så att spanaren inget får höra än?"""
+        return p.kind == CONVOY and p.done_t is not None and world.time - p.done_t < REPORT_WAIT_S and not self._coop_known(world, p)
+
+    def _company_waits_for_report(self, world: World, p: Pair) -> bool:
+        """Väntar paret med frågan om att fortsätta, för att den säger att uppdraget är slut? Inte när spanarens tid också är ute: det vet staben."""
+        return self._coop_quiet(world, p) and self._coop_result(p, p.boats[1]) != "missad" and any(c.state == TASKED and c.missions[-1] == p.n for c in self.companies)
 
     def _company_gone(self, world: World, c: Company) -> str | None:
         """Är någon av dem borta för gott? En hemkallelse eller en order till ett annat hav räknas när båten hört den (`_sent_off`).
@@ -365,10 +392,12 @@ class CompanyMixin:
         p = self._mission(c)
         for b in c.boats:
             t = next((t for t in self.tasks if t.n == p.tasks.get(b)), None)
-            if t is not None and t.kind == POST and c.posts.get(b) != t.at and self._coop_result(p, b) in SOLVED:
+            if t is not None and t.kind == POST and c.posts.get(b) != t.at and (how := self._coop_result(p, b)) is not None:
                 c.posts[b] = t.at
-                a = self.assignments[b]
-                self._staff_picture(world, next(x for x in world.all_boats if x.id == b), a)       # läser den senaste rapporten
+                a, boat = self.assignments[b], next((x for x in world.all_boats if x.id == b), None)
+                if boat is None or how not in SOLVED:       # platsen har en ny båt, eller så vet staben inte om han kom fram
+                    continue
+                self._staff_picture(world, boat, a)         # läser den senaste rapporten
                 if a.known is None or world.time - a.known[3] > POST_NEWS_S:
                     a.known = (*t.at, POST_KNOWN_NM, world.time)
         for b in c.boats:
@@ -391,7 +420,10 @@ class CompanyMixin:
             other, a = c.mate(b), self.assignments[b]
             if p.kind == GUARD:
                 c.cut.append(other)
-                self._resolve_for(world, self.assignments[other], "inställd")
+                o, t = self.assignments[other], self._coop_task(p, other)
+                if o.told_t is not None:
+                    c.untold[other], c.posts[other] = o.n, t.at     # nästa post läggs inte där han redan är eller är på väg
+                self._resolve_for(world, o, "inställd")
                 self._coop_watch(world, p)
             elif a.task is None and b not in c.owed and not self._leaves(a):
                 c.owed.append(b)                            # en gång: sedan får han sina vid sambandstillfällena
@@ -497,6 +529,8 @@ class CompanyMixin:
         """Paret är slut. Den som är kvar får veta det, och ett vanligt uppdrag om han inget har. Ett gemensamt uppdrag som pågår löper vidare."""
         c.state, c.why, c.over_t = OVER, why, world.time
         p = self._mission(c)
+        if p is not None and p.state == "pågår" and all(self._coop_task(p, b) is None for b in p.boats):
+            self._coop_close(world, p)                  # det väntade bara på anfallarens rapport: ingen fråga kommer nu
         for boat in [b for b in world.all_boats if b.id in c.boats]:
             a = self.assignment(boat)
             unheard = CompanyWord(c.n, "nu") in a.queue
@@ -523,6 +557,8 @@ class CompanyMixin:
         mate_id = c.mate(boat.id)
         mate, head = boat_name(mate_id), "FRÅN HUVUDSTABEN. "
         if item.what in ("slut", "slut ensam"):
+            if off := self._company_off(c, a, boat.id):
+                return RadioMessage(head + f"NI OCH {mate} OPERERAR INTE LÄNGRE TILLSAMMANS." + off, {"tasks": ("patrull",)}, ask_over=True)
             rest = "" if a.told_t is None else f" UPPGIFT {a.n} GÄLLER, NI HAR DEN ENSAM." if item.what == "slut ensam" else f" UPPGIFT {a.n} GÄLLER."
             return RadioMessage(head + f"NI OCH {mate} OPERERAR INTE LÄNGRE TILLSAMMANS." + rest,
                                 ask_over=True)
@@ -530,19 +566,20 @@ class CompanyMixin:
             until = world.time + ANSWER_S               # från att han hör frågan
             if c.state != ASKED or boat.id in c.said or boat.id in c.heard:
                 return None
-            how = "LÖST" if c.missions[-1] in self._solved_ones(world) else "AVSLUTAT"
-            mine = f" UPPGIFT {self.assignments[boat.id].n} GÄLLER INTE LÄNGRE." if boat.id in c.strikes and self._coop_result(self._mission(c), boat.id) == "inställd" else ""
+            how = "LÖST" if c.missions[-1] in self._solved_ones(world) and self._coop_known(world, self._mission(c)) else "AVSLUTAT"
+            mine = self._company_off(c, a, boat.id)
             silent = "UTAN SVAR OPERERAR NI INTE LÄNGRE TILLSAMMANS." if boat.id in c.idle else "UTAN SVAR FORTSÄTTER NI TILLSAMMANS."
             return RadioMessage(head + f"DET GEMENSAMMA UPPDRAGET ÄR {how}.{mine} VILL NI FORTSÄTTA TILLSAMMANS MED {mate}? SVARA STABEN JA ELLER STABEN NEJ "
-                                f"SENAST KL {self._clock(until)}. {silent}", {"tasks": ("patrull",)} if mine else {}, ask=(-c.n, mate, GOON, until))
+                                f"SENAST KL {self._clock(until)}. {silent}", {"tasks": ("patrull",)} if mine else {}, ask=(-c.n, mate, GOON, until, boat.id in c.idle))
         if item.what == "byte":
             return RadioMessage(head + f"UPPGIFT {item.task} INSTÄLLD. NI OCH {mate} FÅR ETT GEMENSAMT UPPDRAG.")
         if item.what == "del":
             return RadioMessage(head + f"ER DEL AV DET GEMENSAMMA UPPDRAGET ÄR AVSLUTAD. {mate} HAR SIN DEL KVAR. FORTSÄTT PATRULLERA.",
                                 {"tasks": ("patrull",)}) if c.state == TASKED and self._mission(c).state != "slut" else None
         if item.what == "inget":
-            return RadioMessage(head + f"DET FINNS INGET GEMENSAMT UPPDRAG FÖR ER OCH {mate} NU. STABEN FÖRSÖKER IGEN VID NÄSTA SAMBANDSTILLFÄLLE.") \
-                if c.state == WAITING else None
+            off = self._company_off(c, a, boat.id)
+            return RadioMessage(head + f"DET FINNS INGET GEMENSAMT UPPDRAG FÖR ER OCH {mate} NU." + off + " STABEN FÖRSÖKER IGEN VID NÄSTA SAMBANDSTILLFÄLLE.",
+                                {"tasks": ("patrull",)} if off else {}) if c.state == WAITING else None
         other = next((b for b in world.all_boats if b.id == mate_id), None)
         if other is None:                               # kamraten är borta och platsen har en ny båt: slutordet kommer när staben märker det
             return None
@@ -553,6 +590,12 @@ class CompanyMixin:
         if c.state == WAITING:
             text += self._company_wait(world, a, boat.id, mate_id, mate)
         return RadioMessage(text, {}, (mate, x, y, max(sig, 1.0), world.time), friend=(mate, True), ask_over=True)
+
+    @staticmethod
+    def _company_off(c: Company, a: Assignment, boat_id: str) -> str:
+        """Orden om att båtens del ställdes in, om den inte hört det. En ny uppgift som den hört har redan ersatt den."""
+        n = c.untold.get(boat_id)
+        return f" UPPGIFT {n} GÄLLER INTE LÄNGRE." if n is not None and a.told_t is None and a.n - (a.task is not None) == n else ""
 
     def _company_wait(self, world: World, a: Assignment, me: str, mate_id: str, mate: str) -> str:
         """Varför uppdraget inte kommer genast."""

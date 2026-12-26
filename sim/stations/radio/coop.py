@@ -4,7 +4,8 @@ Frågan kommer i ett telegram (`RadioMessage.ask`) och besvaras med stabens ord,
 uppdragets nivå och aldrig medan de har oss; ett nej på förslaget är också ett nej till staben. Svaret är ett ord och ingen sändning
 som går att pejla, som i omplaceringen (`moves.py`). Tyst i tio minuter: staben ger ett vanligt uppdrag.
 
-Två som seglar ihop (BK2, `sim/paret.py`) får samma fråga om de fortsätter (slaget `GOON`): där är tystnad inget nej."""
+Två som seglar ihop (BK2, `sim/paret.py`) får samma fråga om de fortsätter (slaget `GOON`): där är tystnad inget nej, utom när telegrammet säger det. Då
+påminner radion en gång också medan de har oss."""
 from __future__ import annotations
 
 from ...advice import Level
@@ -17,14 +18,17 @@ from .common import POST_NEAR_NM, REPORT_SUGGEST_S
 DECOY = "avledning"
 ASK_STEP_S = 5
 ASK_AGAIN_S = 240
+REMIND_S = 120                  # så länge efter telegrammet, som själv ställer frågan
 
 
 class CoopMixin:
     """Det gemensamma, som RadioStation ärver. Klassvärdet: äldre sparfiler."""
     _coop: tuple | None = None          # stabens fråga som väntar på svar: (numret, den andra båten, slaget, senast, när den kom)
+    _coop_ends: bool = False            # skiljs vi från den andra utan svar? Tills radion sagt det medan de har oss
 
-    def _coop_asked(self, ask: tuple[int, str, str, int]) -> None:
-        n, mate, kind, until = ask
+    def _coop_asked(self, ask: tuple) -> None:
+        n, mate, kind, until, *ends = ask
+        self._coop_ends = any(ends)
         self._coop = (n, mate, kind, until, self.now)
 
     def _coop_answer(self, yes: bool) -> None:
@@ -51,6 +55,9 @@ class CoopMixin:
         if not self.game.knowledge.hunted(self.now):
             self.suggest("coop", ask, {"mate": mate, "task": kind, "clock": self.game.clock_str(until)[:5]},
                          order="staben ja om uppdraget", cooldown=ASK_AGAIN_S, level=Level.MISSION, follows="radio.", deadline=until)
+        elif self._coop_ends and self.now - t >= REMIND_S:      # inget råd medan de har oss, men tystnaden ska vara kaptenens egen
+            self._coop_ends = False
+            self.say("radio.company.waits", {"mate": mate, "clock": self.game.clock_str(until)[:5]})
 
     def _coop_items(self) -> list:
         if self._coop is None:

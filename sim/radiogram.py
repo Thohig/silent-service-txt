@@ -30,7 +30,8 @@ class RadioMessage:
     friend: tuple[str, bool] | None = None
     # medbåtarna i området (M10.2), flera i ett telegram: (namn, i området, läget som i `waypoint` eller None)
     staff: tuple[tuple[str, bool, tuple[float, float, float, int] | None], ...] = ()
-    ask: tuple[int, str, str, int] | None = None    # stabens fråga om ett gemensamt uppdrag (KM2): (numret, båten, slaget, senast)
+    # stabens fråga om ett gemensamt uppdrag (KM2): (numret, båten, slaget, senast), och för ett par (BK2) om tystnad skiljer dem åt
+    ask: tuple[int, str, str, int] | tuple[int, str, str, int, bool] | None = None
     ask_over: bool = False              # frågan om det gemensamma uppdraget gäller inte längre: radion väntar inte på kaptenens svar
     confirm: tuple[str, str, int] | None = None     # stabens följdfråga (RA2): (beteckningen eller "", målet, senast)
     confirm_over: bool = False          # följdfrågan är avgjord hos staben: radion väntar inte på något mer svar

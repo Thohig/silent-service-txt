@@ -28,6 +28,8 @@ from sim.kamrater import SOLVED  # noqa: E402
 from sim.scenario.varld import world_patrol_room  # noqa: E402
 from sim.sea import Sea  # noqa: E402
 from sim.stations.harbor_officer import HarborOfficer  # noqa: E402
+from sim.stations.radio.common import POST_NEAR_NM  # noqa: E402
+from sim.uppdrag import POST  # noqa: E402
 
 HOST_S = 20 * 60                # värden har varit ute så länge
 APART = (8.0, 15.0)             # dit ska platsen läggas (BK1) …
@@ -72,6 +74,8 @@ def run(job):
         def hear(e, g=g, cap=cap, n=n):
             if n != passive - 1:
                 cap.feed(g, e)
+                if e.report.type == "radio.company.waits":      # ingen ja-order: kaptenen svarar själv medan de har oss
+                    g.command("staben ja")
             if show:
                 print(f"{seed}.{n + 1} {g.clock_str()} {e.report.type} | {e.report.text[:300]} {e.report.data.get('text', '')}")
         g.bus.subscribe(ReportDelivered, hear)
@@ -95,6 +99,7 @@ def run(job):
     if paired and (why := th.sail_together(world, *ids, new=(ids[1],) if new else ())) is not None:
         raise SystemExit(f"{area} {phase} {seed}: {why}")
     t0, order, idle, since, waits, asked = world.time, None, [0, 0], [None, None], [], set()
+    posts, had = [], 0
     for _ in range(int(hours * 3600)):
         step()
         if order is None:
@@ -114,6 +119,13 @@ def run(job):
                 elif since[i] is not None:
                     waits.append((world.time - since[i]) / 60)
                     since[i] = None
+            if co is not None and len(co.missions) > had:
+                had = len(co.missions)
+                for i in (0, 1):
+                    t, s = th.assignments[ids[i]].task, games[i].boat.state
+                    if had > 1 and t is not None and t.kind == POST:
+                        held = th._coop_result(th.pairs[co.missions[-2] - 1], ids[i]) in SOLVED
+                        posts.append((round(distance(s.x, s.y, *t.at), 1), "höll" if held else "avbröts"))
             if co is not None and co.asked_at:
                 asked.add(co.asked_at)
         if all(games[n].over for n in (0, 1)):
@@ -126,7 +138,7 @@ def run(job):
     return {"hav": area, "skede": phase, "par": paired, "frö": seed, "nm": round(apart, 1), "order_min": None if order is None else round(order / 60, 1),
             "gemensamma": [(r["kind"], r["result"], r["parts"]) for r in coop], "pågår": c is not None and c.state == "uppdrag",
             "egna_lösta": sum(r in SOLVED for r in own), "egna_missade": sum(r == "missad" for r in own), "förlorade": sum(lost),
-            "utan_order_h": sum(idle) / 3600, "väntan": [round(x) for x in waits], "frågan": len(asked),
+            "utan_order_h": sum(idle) / 3600, "väntan": [round(x) for x in waits], "frågan": len(asked), "nya_poster": posts,
             "h": sum(games[n].now - (0 if n == 0 else t0) for n in (0, 1)) / 3600, "slut": c.why if c is not None else ""}
 
 
@@ -154,6 +166,11 @@ def main():
               f"pågår {sum(r['pågår'] for r in rs)}  {sum(r['egna_lösta'] for r in rs)}/{sum(r['egna_missade'] for r in rs)}  "
               f"{sum(r['förlorade'] for r in rs)}/{sum(r['h'] for r in rs):.0f}  {100 * sum(r['utan_order_h'] for r in rs) / sum(r['h'] for r in rs):.0f} %  "
               f"{sum(r['frågan'] > 0 for r in rs)} av {len(rs)}  {waited([x for r in rs for x in r['väntan']])}")
+    for how in ("höll", "avbröts"):
+        ds = sorted(d for r in rows for d, x in r["nya_poster"] if x == how)
+        if ds:
+            print(f"nästa post, för den vars förra del {how if how == 'avbröts' else 'hölls'}: {len(ds)}, närmast {ds[0]} sjömil från båten, median {ds[len(ds) // 2]}, "
+                  f"{sum(d <= POST_NEAR_NM for d in ds)} inom {POST_NEAR_NM}")
     if o.get("rader") == "1":
         for r in rows:
             print("  ", r)

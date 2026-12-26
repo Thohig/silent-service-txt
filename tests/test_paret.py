@@ -18,7 +18,7 @@ from sim.geo import distance
 from sim.ownship import boat_name
 from sim.paret import (ASKED, AWAY, BROKEN_UP, LEAVING, LOST, NO, NOT_HERE, NOT_IN, OVER, REPORT_KEPT_S, SAME, SENT_OFF, SILENT, STAFFED, TAKEN, TASKED,
                        WAIT_AGAIN_S, WAIT_S, WAITING, CompanyWord, sail_together)
-from sim.samarbete import ANSWER_S, AWAY_S, CONVOY, DECOY, DIVERT, GUARD, SPOT, CoopAsk
+from sim.samarbete import ANSWER_S, AWAY_S, CONVOY, DECOY, DIVERT, GUARD, REPORT_WAIT_S, SPOT, CoopAsk
 from sim.stations.harbor_officer import HarborOfficer
 from sim.stations.passage import ORDERS_S, SHOWN_S, PassageStation
 from sim.stations.radio import RadioStation
@@ -373,6 +373,56 @@ def test_the_one_who_is_done_first_is_told_and_waits_forty_minutes_at_most():
     assert c.state == TASKED and len(c.missions) == 2 and c.strikes == []
 
 
+@pytest.mark.parametrize("new_task", [False, True])
+def test_the_one_whose_part_was_cut_is_told_also_when_the_other_says_no_first(new_task, monkeypatch):
+    """Beskedet stod bara i frågan, och den försvann med kamratens nej: uppgiften stod kvar ombord."""
+    sea, games, th, c = _tasked()
+    g, o = games[:2]
+    _post_done(sea.world, g)
+    _run([g, o], 25)
+    hears = PassageStation._urgent
+    monkeypatch.setattr(PassageStation, "_urgent", lambda self: None if self.own is o.boat else hears(self))
+    c.part_t[g.boat.id] -= WAIT_S
+    _run([g, o], 25)
+    if not new_task:
+        monkeypatch.setattr(type(th), "_pick", lambda self, *a, **k: None)
+    g.command("staben nej")
+    n = len(_texts(o))
+    _run([g, o], 25)
+    assert (c.state, c.why) == (OVER, NO) and _texts(o)[n:] == []
+    monkeypatch.setattr(PassageStation, "_urgent", hears)
+    _run([g, o], 25)
+    told = [t for t in _texts(o)[n:] if "UPPGIFT 2 GÄLLER INTE LÄNGRE" in t]
+    assert len(told) == 1 and "OPERERAR INTE LÄNGRE TILLSAMMANS" in told[0] and c.untold == {}
+    assert new_task or o.knowledge.order_tasks == {"patrull"}
+    assert (th.assignment(o.boat).told_t is not None) == new_task
+
+
+@pytest.mark.parametrize("ends", [False, True])
+def test_the_radio_reminds_once_while_they_hunt_us_when_silence_parts_us(ends, monkeypatch):
+    """Inget råd ges under jakten, så tystnaden var besättningens och inte kaptenens."""
+    sea, games, th, c = _tasked()
+    g, o = games[:2]
+    _post_done(sea.world, g)
+    _run([g, o], 25)
+    if ends:
+        c.strikes = [o.boat.id]
+    c.part_t[g.boat.id] -= WAIT_S
+    monkeypatch.setattr(type(o.knowledge), "hunted", lambda self, *a, **k: self is o.knowledge)
+    said = []
+    o.bus.subscribe(ReportDelivered, lambda e: said.append(e.report))
+    _run([g, o], ANSWER_S - 30)
+    assert c.state == ASKED and (c.idle == [o.boat.id]) == ends
+    told = [r for r in said if r.type == "radio.company.waits"]
+    assert len(told) == ends and not any(r.type == "radio.suggest.company" for r in said)
+    if ends:
+        assert boat_name(g.boat.id) in told[0].text and "Utan svar skiljs vi åt" in told[0].text
+        g.command("staben ja")
+        o.command("staben ja")
+        _run([g, o], 60)
+        assert c.state in (TASKED, WAITING) and not c.why
+
+
 def test_a_passive_mate_never_holds_the_other():
     """Varken posten eller ett svar två gånger i rad: paret är slut, och den andra har ett eget uppdrag. Andra gången väntar han en kvart."""
     sea, games, th, c = _tasked()
@@ -555,6 +605,21 @@ def test_the_place_is_given_to_a_new_boat_before_the_first_word_is_read(sunk):
     assert c.state == OVER
 
 
+@pytest.mark.parametrize("dt", range(0, 21))
+def test_the_place_is_given_to_a_new_boat_right_after_the_post_was_held(dt):
+    """Havet föll (StopIteration) om platsen förnyades i sekunderna efter att posten hållits, innan staben antecknat den."""
+    sea, games, th, c = _tasked()
+    gone = games[1].boat
+    _post_done(sea.world, games[1])
+    _run(games[:2], dt)
+    sea.world.end("aborted", boat=gone.id)
+    sea.rest(1)
+    boat, sc = renewed_boat(games[1].scenario, random.Random(5), 1, gone)
+    sea.renew(1, boat, lambda: Game(sc, seed=3, sea=sea), idle=True)
+    _run(games[:1], 60)
+    assert c.state == OVER and th.assignment(games[0].boat).told_t is not None
+
+
 # ------------------------------------------------------------------ passen och hamnen
 def test_not_in_a_pass_or_in_the_harbor():
     for key in overfart.PASS_AREAS:
@@ -584,6 +649,27 @@ def test_the_next_post_is_another_one_counted_from_the_one_he_held():
         for g in games[:2]:
             assert distance(*th.assignment(g.boat).task.at, *old[g.boat.id]) >= 4.5
             assert any("OM ER." in t or "OM ER " in t for t in _texts(g)[-2:])
+
+
+def test_the_next_post_is_another_one_also_for_the_one_whose_part_was_cut():
+    """Stabens läge är timmar gammalt, och posten hamnade 1–2 sjömil från den båten låg vid."""
+    for s in range(1, 9):
+        sea, games, th, c = _tasked(seed=s)
+        g, o = games[:2]
+        a = th.assignment(o.boat)
+        old = a.task.at
+        a.known = (*a.known[:3], sea.world.time - 7200)
+        o.boat.state.x, o.boat.state.y = old
+        _post_done(sea.world, g)
+        _run([g, o], 25)
+        c.part_t[g.boat.id] -= WAIT_S
+        _run([g, o], 25)
+        assert c.state == ASKED and c.posts[o.boat.id] == old and a.known[3] < sea.world.time - 3600     # staben vet inte om han kom fram
+        c.new, c.strikes, th._company_kinds = [], [], lambda c: [GUARD]
+        for x in (g, o):
+            x.command("staben ja")
+        _run([g, o], 25)
+        assert c.state == TASKED and distance(*a.task.at, *old) >= 4.5
 
 
 @pytest.mark.parametrize("who", [0, 1])
@@ -622,20 +708,93 @@ def test_the_main_role_must_get_there_at_a_moderate_speed(monkeypatch):
     assert not th._company_try(w, c) and len(th.tasks) == n
 
 
-@pytest.mark.parametrize("result, words", [("missad", "LYCKADES INTE"), ("sänkt", "ÄR GENOMFÖRT")])
-def test_the_scout_stops_looking_when_the_attack_is_over(result, words):
+def _convoy():
+    """Paret har fått konvojen: anfallaren och spanaren."""
     for s in range(1, 13):
         sea, games, th, c = _second(phase=WAR, seed=s)
         _run(games[:2], 25)
         if c.state == TASKED and th._mission(c).kind == CONVOY:
-            break
+            return sea, games, th, c, *(next(g for g in games if g.boat.id == b) for b in th._mission(c).boats)
+    raise AssertionError("ingen konvoj")
+
+
+def _reported(w, g):
+    """Båten har sänt en rapport nu."""
+    w.mission.setdefault("report_truth", []).append({"boat": g.boat.id, "t": w.time, "contacts": []})
+
+
+def _sunk(w, th, lead, all_of_them=True):
+    """Anfallaren sänker konvojen, eller ett av fartygen, och hans del är löst."""
+    a = th.assignment(lead.boat)
+    for v in a.task.targets if all_of_them else a.task.targets[:1]:
+        v.sunk = True
+        w.mission.setdefault("sunk_by", {})[v.id] = lead.boat.id
+    w.mission["last_sink_t"] = w.time
+    if not all_of_them:
+        th._resolve_for(w, a, "sänkt")
+
+
+@pytest.mark.parametrize("how", ["ett fartyg", "alla", "missat", "spanaren klar"])
+def test_the_scout_hears_nothing_of_the_attack_before_the_attacker_has_reported(how):
+    """Staben berättade utfallet inom en halv minut, ur sanningen."""
+    sea, games, th, c, lead, scout = _convoy()
+    w = sea.world
+    if how == "spanaren klar":
+        th._resolve_for(w, th.assignment(scout.boat), "rapporterad")
+        _run(games[:2], 15)
+    if how == "missat":
+        th._resolve_for(w, th.assignment(lead.boat), "missad")
     else:
-        raise AssertionError("ingen konvoj")
-    p = th._mission(c)
-    lead, scout = (next(g for g in games if g.boat.id == b) for b in p.boats)
+        _sunk(w, th, lead, how != "ett fartyg")
+    n = len(_texts(scout))
+    _run(games[:2], 300)
+    assert c.state == TASKED and not any("KONVOJ" in t or "LÖST" in t or "AVSLUTAT" in t for t in _texts(scout)[n:])
+    assert th.together(w, scout.boat.id)["losta"] == 0
+    _reported(w, lead)
+    _run(games[:2], 25)
+    new = " ".join(_texts(scout)[n:])
+    assert c.state == ASKED and ("UPPDRAGET ÄR LÖST" in new) == (how != "missat")
+    assert how == "spanaren klar" or f"KONVOJEN {'LYCKADES INTE' if how == 'missat' else 'ÄR GENOMFÖRT'}" in new
+    assert th.together(w, scout.boat.id)["losta"] == (how != "missat")
+    assert scout.boat.id not in c.idle
+
+
+def test_without_a_report_the_scout_is_let_go_without_a_word_about_the_outcome():
+    sea, games, th, c, lead, scout = _convoy()
+    w = sea.world
+    _sunk(w, th, lead)
+    n = len(_texts(scout))
+    _run(games[:2], REPORT_WAIT_S - 60)
+    assert c.state == TASKED and th.assignment(scout.boat).task is not None
+    _run(games[:2], 90)
+    new = " ".join(_texts(scout)[n:])
+    assert c.state == ASKED and "ER RAPPORT BEHÖVS INTE LÄNGRE" in new and "UPPDRAGET ÄR AVSLUTAT" in new
+    assert "ANFALLET" not in new and "LÖST" not in new and th.together(w, scout.boat.id)["losta"] == 0
+    _reported(w, lead)
+    assert th.together(w, scout.boat.id)["losta"] == 1
+
+
+def test_parted_while_the_staff_waits_for_the_report_both_get_a_task():
+    sea, games, th, c, lead, scout = _convoy()
+    w = sea.world
+    th._resolve_for(w, th.assignment(scout.boat), "rapporterad")
+    _sunk(w, th, lead)
+    _run(games[:2], 30)
+    assert c.state == TASKED and th.pairs[-1].state == "pågår"
+    th.part_ways(w, lead.boat.id)
+    _run(games[:2], 25)
+    assert th.pairs[-1].state == "slut" and all(th.assignment(g.boat).told_t is not None for g in games[:2])
+    assert not any("LÖST" in t for t in _texts(scout))
+
+
+@pytest.mark.parametrize("result, words", [("missad", "LYCKADES INTE"), ("sänkt", "ÄR GENOMFÖRT")])
+def test_the_scout_stops_looking_when_the_attack_is_over(result, words):
+    sea, games, th, c, lead, scout = _convoy()
     a = th.assignment(lead.boat)
     a.done.append({"n": a.n, "task": a.task.n, "kind": "anfall", "result": result})
     a.task = a.told_t = None
+    _run(games[:2], 15)
+    _reported(sea.world, lead)
     _run(games[:2], 25)
     assert c.state == ASKED and th.assignment(scout.boat).task is None
     assert any(f"ANFALLET PÅ KONVOJEN {words}. ER RAPPORT BEHÖVS INTE LÄNGRE" in t for t in _texts(scout))

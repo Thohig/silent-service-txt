@@ -214,6 +214,8 @@ PHRASES = {
     "radio.suggest.company": lambda d: f"Captain, radio. The staff asks whether we'll continue together with {d['mate']}. Recommend we answer yes.",
     "radio.company.answer": lambda d: f"Understood, Captain. I'm answering the staff {'yes, we continue' if d['yes'] else 'no, we do not continue'} together "
     f"with {d['mate']}.",
+    "radio.company.waits": lambda d: f"Captain, radio. The staff is waiting for an answer about {d['mate']}, at the latest {d['clock']}: staff yes or staff no. "
+    "Without an answer we part.",
     "radio.company.late": lambda d: f"Captain, radio. The time to answer the staff about {d['mate']} is up.",
     "radio.signal.mute": lambda d: f"Understood, Captain. Signals from {d['boat']} "
     + ("will not be passed on to you." if d["off"] else "will be passed on to you again."),
