@@ -885,9 +885,10 @@ uv run python kalibrering/sparprov.py --fran 0f741c17 --python-gammal /tmp/k114-
 **Inte installerat på servern.** Skripten är byggda och provade på en egen dator och under systemd i en Linuxbehållare (nedan, Prövat); på servern går `k114-byt` från före
 ST4, utan kopia, tills det här är kört. Installationen ändrar inget i spelet, rör varken världen eller pekarna och startar inte om tjänsten.
 
-**Installera, när utläggning 14 är ute och ingen spelar.** På datorn, i repots mapp med den version som ska installeras:
+**Installera, när utläggning 14 är ute och ingen spelar.** På datorn, i repots mapp med den version som ska installeras (`main` har den först när utläggning 15 är inne):
 
 ```bash
+test -f deploy/prova.sh && git log -1 --oneline -- deploy                      # finns, och är den granskade
 ssh <administratören>@<servern> rm -rf k114-skript
 scp -r deploy <administratören>@<servern>:k114-skript
 ssh <administratören>@<servern>
@@ -898,7 +899,7 @@ På servern. **1. Före** (läser bara; stämmer något inte: installera inte, f
 ```bash
 cat /opt/k114/lage; curl -fsS http://127.0.0.1:8802/k114/halsa; echo          # "utlagd: …", inget "väntar"; "alla_rum": 0
 systemctl show k114 -p MemoryMax,CPUQuotaPerSecUSec,StateDirectory,ActiveEnterTimestamp,DropInPaths
-#   MemoryMax=1610612736, CPUQuotaPerSecUSec=1.5s, StateDirectory=k114, inget i DropInPaths. Är någon gräns LÄGRE höjer installationen den, genast: fråga först
+#   MemoryMax=1610612736, CPUQuotaPerSecUSec=1.5s (kan stå som 1.500000s), StateDirectory=k114, inget i DropInPaths. Är någon gräns LÄGRE höjer installationen den, genast: fråga först
 diff /etc/systemd/system/k114.service ~/k114-skript/k114.service               # bara raden med /opt/k114/flyttar, och kommentarer
 df -h /opt; sudo du -sh /var/lib/private/k114                                  # ledigt: minst tre gånger världen, och 1 GB
 ```
