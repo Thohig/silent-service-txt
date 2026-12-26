@@ -191,7 +191,7 @@ SPOT_SECOND_S = 20 * 60         # vid den tydligaste platsen kommer en andra gru
 # Områdets jagare kan gå in så mycket fortare än ubåten när de hållit den länge utan att fälla
 # (`DestroyerAI.overtake_kn`, `enemy.OVERTAKE_AFTER_S`; 12 kn räcker från dödzonen kring en djup ubåt, 0,4 nm på
 # 280 m, till fällningen inom de 90 s utan kontakt). Av (None): med 12 kn gick 7–8 av 8 spel förlorade för båda
-# botarna (3.11, `kalibrering/README.md`); ett beslut för användaren.
+# botarna (3.11, `kalibrering/HISTORIK.md`); ett beslut för användaren.
 OVERTAKE_KN: float | None = None
 # Jakten går att undkomma (förlusterna, 2026-12-20; kaptenen: "det ska vara möjligt att undkomma"): områdets jagare
 # (patrullerna och jaktgrupperna) bryter en jakt de inte kommer någon vart med och går hem (`DestroyerAI.give_up_s`,

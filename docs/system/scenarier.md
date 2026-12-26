@@ -453,7 +453,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   `kalibrering/sandningar.py`. **Jagaren som inte kommer ikapp:** en jagare i anfall går in i 15 kn (`SPEED_ATTACK`) och följer en ubåt i
   13–15 kn på 280 m i timmar strax utanför dödzonen (0,4 nm) utan att fälla; det är mest av den tid botarna är jagade.
   `DestroyerAI.overtake_kn` (efter `OVERTAKE_AFTER_S`, 20 min utan att fälla, 12 kn fortare än ubåten) bryter det men
-  är av (`campaign.OVERTAKE_KN = None`): med den gick 7–8 av 8 spel förlorade (`kalibrering/README.md`, 3.11).
+  är av (`campaign.OVERTAKE_KN = None`): med den gick 7–8 av 8 spel förlorade (`kalibrering/HISTORIK.md`, 3.11).
   **Jakten går att undkomma** (2026-12-20, kaptenen: "att vara jagad är inte dötid, och det ska vara möjligt att
   undkomma"): områdets jagare, patrullerna, jaktgrupperna och blockadlinjens, bryter en jakt de inte kommer någon vart
   med (`DestroyerAI.give_up_s`, `patterns`, `gave_up_t`): har jagaren haft båten 30 min (`campaign.GIVE_UP_S`) utan att
@@ -637,7 +637,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   verktyg som förut; avgångarna rättade ja 62 %, 51 min, verktyg 63 %, 50 min; efter 3.13 (krisens kalender) ja
   64 %, 53 min, verktyg 72 %, 89 min (jakten är kvar som det som står i vägen); slutmätningen efter M3b (3.14, 8 frön
   mot utgångsläget) ja 74 ⇒ 62 %, 83 ⇒ 49 min, verktyg 68 ⇒ 80 %, 76 ⇒ 135 min, målet inte nått (jakten är 47 och 76
-  procentenheter av dötiden, natten tommast); siffrorna i `kalibrering/README.md`.
+  procentenheter av dötiden, natten tommast); siffrorna i `kalibrering/HISTORIK.md`.
   *Flera båtar i området* (M5.4, `World.separate`, `Sea.retire`, `events.Boarded`; servern i `docs/SERVER.md`): med fler
   än en båt (`world_patrol_room(boats > 1)`) slutar varje båt för sig: sänkt, avbruten (`avbryt patrullen`),
   civilt fartyg sänkt med båtens egen torped (`mission["sunk_by"]`) eller hemma (`PatrolGoal`) står i

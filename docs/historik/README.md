@@ -11,6 +11,8 @@ världskartan och de spelade passen är `PLAN_EN_VARLD.md`. V1–V5 från 2026-1
 **Avsnittet M10.1–M10.3 i `docs/KO.md`**, som `uppdrag/medbatarna.md` hänvisar till, ströks 2026-12-26. Reglerna för medbåtarna står i
 `docs/system/scenarier.md` (Botkaptenen och Medbåtarna i haven).
 
+**Äldre mätningar** ur `kalibrering/README.md`, som filerna här hänvisar till (3.8–3.14, lasten i M3.6), står sedan 2026-12-26 i `kalibrering/HISTORIK.md`.
+
 Filerna låg i `docs/`, `docs/uppdrag/` och `docs/skisser/` till 2026-12-26. Ändringsloggen skrevs före flytten och har kvar de gamla sökvägarna: samma
 filnamn finns här. Grenar, filer och rader som nämns i texterna kan vara borta.
 

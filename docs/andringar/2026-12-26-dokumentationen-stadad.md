@@ -7,4 +7,6 @@
 - **Räddat ur planerna:** besluten som fortfarande gäller om världen (`docs/system/varlden.md`), klientens utseende (`docs/system/vyer.md`), botkaptenens villkor
   (`docs/system/scenarier.md`) och det som sköts på framtiden (`docs/IDEER.md`).
 - **Kön:** `docs/KO.md` har bara det som återstår.
-- **Kvar:** delningen av `kalibrering/README.md` görs sist i utläggning 15.
+- **Kalibreringen delad:** `kalibrering/README.md` har det som gäller (hur verktygen körs, värdena, varför, de senaste siffrorna) och `kalibrering/HISTORIK.md`
+  de äldre mätningarna, i samma ordning med samma rubriker. Texten är flyttad ordagrant, och varje rad finns i exakt en av dem. Hänvisar en äldre post här till ett
+  avsnitt som inte finns i den första står det i den andra. En tabell under Siffrorna säger vilka gällande värden som har sin mätning i historiken.

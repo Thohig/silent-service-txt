@@ -14,7 +14,7 @@ Användning (från repots rot):
     uv run python kalibrering/radbyten.py [scenarier|alla] [frön] [timmar] [ja|passiv] [--spara fil.json] [--par n]
 
 frön: antal (0 … n−1) eller `16-31`. Högst 4 processer. Den passiva följer inget: där räknas varje par av förslag som
-säger emot varandra. Siffrorna i `kalibrering/README.md` (Rådbyten).
+säger emot varandra. Siffrorna i `kalibrering/HISTORIK.md` (Rådbyten).
 """
 import sys as _sys
 from pathlib import Path as _Path

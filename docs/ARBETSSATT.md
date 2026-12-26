@@ -72,6 +72,8 @@ Actions gör och vad skripten lovar.
   Samma väg har `takt`, `passet`, `krislaget`, `sändningar`, `kontroll` och `haven` (argumenten överst i skriptet, för `haven` överst i `kalibrering/skytt.py`).
   `matning.yml` kör bara mätningarna (testerna har sitt eget flöde, fingeravtrycket körs lokalt):
   Linux och Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
+- **Mätningarnas siffror:** det som gäller (värdena, varför, de senaste siffrorna) i `kalibrering/README.md`, de äldre i `kalibrering/HISTORIK.md` under samma
+  rubriker. En ny mätning skrivs i den första; den som då är ersatt flyttas ordagrant till den andra.
 - Buggjakt efter en ändring (`kalibrering/README.md`, Buggjakt): `kontroll.py` säger vad som flyttat och vilka
   frön; `skillnad.py scenario frö --mot <commit>` visar första rapporten som skiljer (sparar timmar av spårande);
   `skytt.py ja|skjut|lyssna alla` kör botarna med oraklet (larm mot sanningen: grund utan varning, tjat, låg
