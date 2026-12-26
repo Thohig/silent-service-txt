@@ -37,7 +37,8 @@ ligger ovanpå båda. Färger och storlekar är värden i `stil.css` som vyerna 
   den och förstorar nästa panel, och en vys ord stänger den. PageUp och PageDown bläddrar i boken, och i remsan när
   boken är stängd; de öppnar och stänger den aldrig. Hjulet rullar. Remsorna (`ui/strips.py`) står under radiomannens
   rad ur `Report.data`, ordern skrivs först ut på fjärrskrivaren (Enter, Esc, Tab eller en order stänger, inte när en
-  sparad båt tas tillbaka) och slutrapporten är донесение och `ending_rows` sist i loggen, med boken öppen
+  sparad båt tas tillbaka; ett klick gör som Enter: det första skriver klart ordern, nästa tar befälet, men inte inom 0,5 s sedan den kom upp eller
+  0,6 s sedan ordern blev klar, och inte när musen dragits för att markera text; telefonen har sin knapp med samma spärr, `Spelskarm.fjarrklick`) och slutrapporten är донесение och `ending_rows` sist i loggen, med boken öppen
   (fjärrskrivaren stängs först, så att ordern blir en remsa före). Stämplarna och staberna ur `ord.json loggbok`.
   Efter en omladdad sida är loggen i sidan tom, och båtens logg kommer tillbaka från servern (LB1, `sim/patrullogg.py`): vyn `log`, ren JSON med bara det som
   loggen visar, en gång per anslutning (`Seat.connect`, `Spel.logg`, `Logg.tidigare`), under raden "Loggen hittills under patrullen:", med datumet som egen rad när loggen har flera

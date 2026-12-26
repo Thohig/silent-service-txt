@@ -252,7 +252,12 @@ export class Klient {
   private vanta(text: string): HTMLElement {
     const status = el("p", "", text);
     const avbryt = el("button", "liten", "Tillbaka till menyn");
-    avbryt.addEventListener("click", () => { this.anslutning?.stang(); this.anslutning = null; this.start(); });
+    avbryt.addEventListener("click", (e) => {
+      if (e.detail > 1) return;                    // resten av dubbelklicket i menyn: det hann hit före sidan
+      this.anslutning?.stang();
+      this.anslutning = null;
+      this.start();
+    });
     this.root.replaceChildren(el("div", "laddar", status, avbryt));
     this.skarm?.stoppa();
     this.skarm = null;

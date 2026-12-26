@@ -176,7 +176,7 @@ describe("spelarens val", () => {
     expect(aktuella(document.body)).toBe("morka");
     expect(rad().textContent).toContain("Färger i spelet: mörka");
     expect(lager.getItem(FARGER_NYCKEL)).toBe("morka");
-    rad().dispatchEvent(new MouseEvent("dblclick"));
+    rad().click();                               // raden är vald: ett klick är Enter
     expect(aktuella(document.body)).toBe("ljusa");
   });
 });

@@ -333,7 +333,7 @@ def command_taken() -> dict:
     from ui import app, telegram
     titles = {**{k: d.title for k, d in SCENARIOS.items()}, **{k: d.title for k, d in ROOMS.items()}}
     return {
-        "fot_klar": app.FOOTER_READY, "fot_vanta": app.FOOTER_WAIT, "inledning": app.COMMAND_TAKEN,
+        "fot_klar": f"{app.FOOTER_READY} Ett klick gör detsamma.", "fot_vanta": app.FOOTER_WAIT, "inledning": app.COMMAND_TAKEN,
         "hjalp": app.HELP_LINE, "vyer": app.VIEWS_LINE, "rum": app.ROOM_LINE,
         "loggbok": app.LOGBOOK_LINE, "utrop": app.ANNOUNCE_LINE, "slut": app.OVER_PLACEHOLDER,
         "utrop_text": {k: telegram.crew_announcement(k, t)[1] for k, t in sorted(titles.items())},

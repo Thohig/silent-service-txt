@@ -56,10 +56,11 @@ ORD: dict[str, str] = {
     "Har ni en båt här väntar den där ni lämnade den, om den inte har slutat; annars får ni en ledig båt":
         "If you have a boat here, she waits where you left her, unless her patrol has ended; otherwise you get a free boat",
     # menyn i övrigt
-    "Språk / Language: svenska": "Language / Språk: English", "Språk / Language": "Language / Språk", "↑ ↓ välj · Enter starta eller öppna · dubbelklick öppnar": "↑ ↓ select · Enter start or open · double-click opens",
-    "Enter starta eller öppna": "Enter start or open", "dubbelklick öppnar": "double-click opens", "Rummets kod": "Room code", "Starta": "Start", "Öppna": "Open", "Byt": "Change",
+    "Språk / Language: svenska": "Language / Språk: English", "Språk / Language": "Language / Språk",
+    "Ett klick gör detsamma": "A click does the same", "avd": "compts",
+    "Enter eller ett klick på den valda raden startar eller öppnar": "Enter or a click on the selected row starts or opens", "Rummets kod": "Room code", "Starta": "Start", "Öppna": "Open", "Byt": "Change",
     "Ingen server är inställd för den här sidan": "No server is set for this page", "Lägg till ?server=wss://… i adressen": "Add ?server=wss://… to the address",
-    "Enter går ombord": "Enter goes aboard", "Gå ombord": "Go aboard", "Lämna det rummet": "Leave that room", "Lämna rummet": "Leave the room", "Ditt rum på servern": "Your room on the server",
+    "Enter eller ett klick på raden går ombord": "Enter or a click on the row takes you aboard", "Gå ombord": "Go aboard", "Lämna det rummet": "Leave that room", "Lämna rummet": "Leave the room", "Ditt rum på servern": "Your room on the server",
     "Båten väntar där du lämnade den": "The boat waits where you left her", "Rum {}": "Room {}", "rum {}": "room {}", "Enter tar dig tillbaka": "Enter takes you back",
     "Inledningen": "Introduction", "Färger i spelet": "Colors in the game", "Färger i spelet: {}": "Colors in the game: {}",
     "Spelets vyer i ljusa eller mörka färger": "The game's views in light or dark colors",

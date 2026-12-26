@@ -60,7 +60,6 @@ export class Mobilskarm extends Spelskarm {
   private lagesrad = el("div", "lagesrad");
   /** Läget visar bara telegrammen, och knappen tillbaka till hela loggen. */
   private filterrad = el("div", "filterrad");
-  private klarNar = 0;
 
   constructor(anslutning: Pick<Anslutning, "order">, tal: Tal, kropp: Kropp, lager: Lager | null = null,
               private klocka: () => number = () => performance.now() / 1000) {
@@ -103,12 +102,7 @@ export class Mobilskarm extends Spelskarm {
     const andrad = this.logg.andrad;
     this.logg.andrad = () => { andrad(); this.visaSenaste(); };
     this.fjarrknapp.type = "button";
-    this.fjarrknapp.addEventListener("click", () => {
-      if (this.fjarr?.klar === false) {
-        this.fjarr.avsluta();
-        this.klarNar = this.klocka();
-      } else if (this.klocka() - this.klarNar > 0.6) this.stangFjarr();     // ett dubbeltryck tar inte befälet
-    });
+    this.fjarrknapp.addEventListener("click", () => this.fjarrklick());
     this.fjarrknapp.hidden = true;
     this.el.replaceChildren(this.topp, this.yta, this.sistaRad, this.fraga.el, this.flikrad, this.fjarrknapp);
     this.byt("laget");
@@ -271,6 +265,8 @@ export class Mobilskarm extends Spelskarm {
     if (this.flik !== "varldskarta") this.byt("hytten");
     else this.flikar.varldskarta.visa(spel);
   }
+
+  protected override papperklick(): void {}
 
   protected override fjarrbyte(): void {
     const f = this.fjarr;

@@ -65,6 +65,34 @@ test("båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt
   await expect(page.locator("body")).toContainText(oppnar);
 });
 
+test("ett dubbelklick på slutbladet över menyn stänger det och går inte ombord i en ny båt", async ({ page }) => {
+  let oppningar = 0;
+  await page.route(/\/k114\/omraden/, (r) => r.fulfill({ json: LAGET, headers: { "access-control-allow-origin": "*" } }));
+  await page.routeWebSocket(/k114/, (ws) => ws.onMessage((m) => {
+    if ((JSON.parse(String(m)) as { op: string }).op !== "enter") return;
+    oppningar++;
+    ws.send(JSON.stringify({ error: "K-8 gick förlorad i Norska havet medan ni var borta.",
+      borta: { omrade: "norska", bat: "K-8", slut: "gick förlorad i Norska havet medan ni var borta.", facit: FACIT } }));
+  }));
+  await page.goto(`/?server=${encodeURIComponent(FEJK.replace("/k114", ""))}`);
+  await page.getByRole("option", { name: GA_IN }).click();
+  const blad = page.locator(".slutblad"), rad = page.locator("[data-id=_ga_in]");
+  await expect(blad).toHaveAttribute("data-steg", "beskedet");
+  await expect(rad).toHaveClass(/markerad/);
+  const r = (await rad.boundingBox())!;
+  await page.keyboard.press("Enter");
+  await expect(async () => {                       // låst en stund för tangenterna
+    if (await blad.getAttribute("data-steg") !== "facit") await page.keyboard.press("Enter");
+    await expect(blad).toHaveAttribute("data-steg", "facit", { timeout: 100 });
+  }).toPass();
+  await page.mouse.dblclick(r.x + 100, r.y + r.height / 2);
+  await expect(blad).toHaveCount(0);
+  await page.waitForTimeout(800);
+  expect(oppningar).toBe(1);
+  await rad.click();                               // ett eget klick går in som vanligt
+  await expect.poll(() => oppningar).toBe(2);
+});
+
 test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta", async ({ page }) => {
   test.setTimeout(240_000);
   // ett hav som inget annat prov går in i på jaktens server: havet går i den lägsta takten någon valt, och väntar två minuter på en kapten som

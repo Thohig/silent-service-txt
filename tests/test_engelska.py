@@ -252,6 +252,20 @@ def test_every_text_for_the_player_has_english():
     assert nya == {}, "text utan engelska: lägg den i sim/en/ord_*.py och kör web/exportera.py"
 
 
+def test_a_new_captains_first_minutes_are_english():
+    """Ord utan stor bokstav ser provet ovan som nycklar, och skälet i ordern står i versaler: de prövas här (FT4)."""
+    import re
+
+    from server.intradet import NUMBERS
+    from sim.stations.first_mission import NAMES
+    assert [s for s in (*NAMES.values(), "avd") if en.saknas(s)] == []
+    for n, antal in enumerate(NUMBERS):
+        text = f"{antal} {'kapten' if n < 2 else 'kaptener'} är där{' nu' if n == 0 else ''}."
+        for skal in ("I Karibien börjar nya kaptener.", "Staben behöver er i Karibien.", "Staben har uppdrag i Karibien."):
+            hel = f"{skal} {text}".upper()
+            assert not en.saknas(hel) and not re.search(r"[ÅÄÖ]|KAPTEN", en.tr(hel)), (hel, en.tr(hel))
+
+
 def test_the_dictionary_is_english_and_each_text_stands_once():
     import importlib
 
