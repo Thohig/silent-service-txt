@@ -14,7 +14,7 @@ ska ge felkod 0: vid 1 rättas det, eller kaptenen frågas. `BOATS` förblir 8 p
 `docs/uppdrag/utl15.md`: råden fram till skottet (AN1), sonarens pingtakt (AN2), marginalen under skiktet (AN3), felen bland nattens larm (LA1), kopian före
 varje byte installerad på servern (ST4, kräver kaptenens ja), rapporten som väntar på helikoptern (HE1) och dokumentationen (DO1).
 
-Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
+Föreslaget men inte beslutat: en provserver bredvid den riktiga och referensbilder bara från Actions.
 
 ## När kön är klar
 
