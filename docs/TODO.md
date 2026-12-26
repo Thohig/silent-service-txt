@@ -189,5 +189,6 @@ Allt här fungerar som det är. Säger kaptenen inget händer inget.
 
 ## Små brister i bilden
 
+- Starpom i befälet säger "Trim föreslår trimma. Verkställ." fyra gånger på 43 s (`xo.accept`, Norska havet, OWN40 i `sparprov.py --fran f03f9bb6`, 2026-12-26). Ofarligt; inte utrett.
 - Instrumentbandet: batteriets "80 % urladdning" (reaktorn stoppad) och backens fart på engelska ("BK 2.4 ▸ BK 4") klipps i sina spalter från 1440
   punkter. Så var det också före SM1. Länsmätaren blev synligt mindre av SM1: dess spalt är 89 punkter vid 1440, mot 123 när alla var lika breda.
