@@ -634,7 +634,7 @@ def test_allows_the_wire_to_be_cut_but_never_the_council():
 
 
 def test_listens_only_to_what_the_docs_say():
-    """Utöver gränssnittets händelser hör han stabens telegram som händelser: därför samma process som havet (KO.md, M10.2)."""
+    """Utöver gränssnittets händelser hör han stabens telegram som händelser: därför samma process som havet (docs/system/scenarier.md, Botkaptenen)."""
     from sim import protocol
     hor = {typ.__name__ for typ, _ in Botkapten.ny(1)._lyssnar()}
     assert hor - set(protocol.UI_EVENTS) == {"TasksOrdered", "PositionReported"}

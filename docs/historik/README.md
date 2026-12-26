@@ -2,7 +2,14 @@
 
 Det som ligger här är genomfört eller avgjort och styr inget längre. Det som gäller står i `CLAUDE.md`, `docs/system/`, `docs/SERVER.md` och
 `docs/ARBETSSATT.md`; vad som gjordes och när i `docs/ANDRINGAR.md`; det som återstår i `docs/KO.md` och `docs/TODO.md`. Säger en fil här något annat än de
-filerna är det de som gäller. Inget här uppdateras; kommentarer i koden pekar hit för skälen ("planens beslut 5" är § 2 i `PLAN_VARLDEN_D3.md`).
+filerna är det de som gäller. Inget här uppdateras; kommentarer i koden pekar hit för skälen.
+
+**"Planens …" utan filnamn** i kod och dokument är `PLAN_VARLDEN_D3.md`: besluten (§ 2), M-stegen och stegnumren (5.6, 7.5), A1–A4 mot missbruk, och
+V3, V4 och V6 om felsökningen (`spela_upp.py`), bildjämförelsen (`web/client/bilder/`) och anslutningsprovet. V1–V4 om världens gemensamma läge, datumet,
+världskartan och de spelade passen är `PLAN_EN_VARLD.md`. V1–V5 från 2026-11-19 är sjögången och vädret (`docs/system/hav.md`), ingen av planerna.
+
+**Avsnittet M10.1–M10.3 i `docs/KO.md`**, som `uppdrag/medbatarna.md` hänvisar till, ströks 2026-12-26. Reglerna för medbåtarna står i
+`docs/system/scenarier.md` (Botkaptenen och Medbåtarna i haven).
 
 Filerna låg i `docs/`, `docs/uppdrag/` och `docs/skisser/` till 2026-12-26. Ändringsloggen skrevs före flytten och har kvar de gamla sökvägarna: samma
 filnamn finns här. Grenar, filer och rader som nämns i texterna kan vara borta.
@@ -18,5 +25,5 @@ filnamn finns här. Grenar, filer och rader som nämns i texterna kan vara borta
 | `skisser/` | knapparna och mobilvyn (KN2–KN3, MV1–MV3) med två skisser i HTML | byggda, `docs/system/vyer.md` |
 | `uppdrag/` | uppdragen till dem som byggde och granskade, till och med utläggning 14 | alla ute; det som blev kvar står i `docs/TODO.md` |
 
-Kvar i `docs/`: `BYTET.md` (kontrollpunkt C, som `tester.yml` kör, står där), `ENGELSKA.md` och ordlistan (gäller varje ny text) och `GRAFIK_GAMLA.md` (en reserv
+Kvar i `docs/`: `BYTET.md` (villkoren för kontrollpunkt C i § 4; hur `tester.yml` kör den står i `web/README.md`), `ENGELSKA.md` och ordlistan (gäller varje ny text) och `GRAFIK_GAMLA.md` (en reserv
 som varken är byggd eller avslagen).
