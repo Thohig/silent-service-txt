@@ -10,7 +10,7 @@ import pytest
 from sim import en
 from sim.area import AREAS
 from sim.events import ReportDelivered
-from sim.game import Game
+from sim.game import BY_ROOM, Game
 from sim.geo import distance
 from sim.medbatar import is_staff
 from sim.reports import Quality
@@ -19,7 +19,7 @@ from sim.scenario.varld import world_patrol_room
 from sim.sea import Sea
 from sim.stations import first_mission as F
 from sim.stations.first_mission import FirstMission, FirstMissionOfficer
-from sim.stations.harbor_officer import OFFERS, OFFERS_ICE, TOUR, TRIAL, HarborOfficer
+from sim.stations.harbor_officer import OFFERS, OFFERS_ICE, TOUR, TRIAL, UNANSWERED_S, HarborOfficer
 from sim.stations.passage import PassageStation
 from sim.stations.radio import RadioStation
 
@@ -389,21 +389,22 @@ def test_nobody_wants_us_on_the_bottom_while_starpom_goes_through_it(seed):
 
 
 @pytest.mark.parametrize("wait", [90, 200])
-def test_a_slow_reader_still_says_yes_to_the_question(wait):
-    g, out = _sea(seed=3)
-    g.station(HarborOfficer).welcome(["första uppdraget"])
-    _run(g, 300, until=lambda: "first.offer" in _types(out))
+def test_a_slow_reader_who_does_something_else_still_says_yes_to_the_question(wait):
+    """Har han gett en egen order står frågan kvar som förut, så länge förslaget gör det."""
+    g, out = _asked()
+    g.command("maskin")
     _run(g, wait)
     s = g.active_suggestion()
-    assert s is not None and s[0] == "första uppdraget" and not g.knowledge.order_tasks & F.TASKS
+    assert s is not None and s[0] == "första uppdraget" and not g.knowledge.order_tasks & F.TASKS and not _xo(g).wanted
     g.command("ja")
     _run(g, 60, until=lambda: _xo(g).active)
     assert _xo(g).active
 
 
 def test_an_unanswered_question_does_not_hold_the_staff_for_ever():
-    g, out = _sea(seed=3)
-    g.station(HarborOfficer).welcome(["första uppdraget"])
+    """… men inte längre: då kommer den vanliga uppgiften."""
+    g, out = _asked()
+    g.command("maskin")
     _run(g, 900, until=lambda: g.scenario.theatre.assignment(g.boat).told_t is not None)
     assert _task(g) is not None and _task(g).kind != "första" and _types(out).count("first.offer") == 1
 
@@ -644,3 +645,157 @@ def test_the_lead_has_none_of_the_ship_s_times(monkeypatch):
         _run(g, 1200, _yes(g))
         seen.append([(t, r.type, r.text) for t, r in out])
     assert seen[0] == seen[1]
+
+
+# ------------------------------------------------------------------ den som inte svarar (FT3)
+def _asked(area="karibien", seed=3, offers=("första uppdraget",), **kw):
+    """Frågan om det första uppdraget är nyss ställd: (spelet, rapporterna)."""
+    g, out = _sea(area, seed, **kw)
+    g.station(HarborOfficer).welcome(list(offers))
+    _run(g, 300, until=lambda: g.active_suggestion() is not None and g.active_suggestion()[0] == F.ORDER)
+    assert g.active_suggestion()[0] == F.ORDER
+    return g, out
+
+
+def _ordered(g):
+    s = g.boat.state
+    return s.ordered_course, s.ordered_speed, s.ordered_depth
+
+
+@pytest.mark.parametrize("area,seed", [("karibien", 3), ("karibien", 5), ("clyde", 1), ("norska", 2)])
+def test_silence_for_a_minute_gives_the_quiet_mission_and_the_boat_does_not_move(area, seed):
+    g, out = _asked(area, seed, OFFERS)
+    a, was, t = g.scenario.theatre.assignment(g.boat), _ordered(g), g.now
+    _run(g, UNANSWERED_S - 1)
+    assert not _xo(g).wanted and g.active_suggestion()[0] == F.ORDER            # en hel minut
+    _run(g, 30, until=lambda: a.told_t is not None)
+    assert a.first and a.task.kind == "första" and a.told_t - t <= UNANSWERED_S + 15
+    _run(g, 60, until=lambda: _xo(g).active)
+    _run(g, 5)
+    start = next(r for _, r in out if r.type == "first.start")
+    assert "staben har gett oss ett lugnt uppdrag" in start.text and "Då börjar vi" not in start.text and not _xo(g).unasked
+    assert "given us a quiet mission" in en.fraser()["first.start"](start.data)
+    _run(g, 600)
+    assert _ordered(g) == was                                                  # aldrig utan ett ja
+    types = _types(out)
+    assert not {"order.suggestion_dropped", "first.ack", "first.refused", "tour.offer", "trial.offer"} & set(types)
+    assert types.count("first.offer") == 1
+    mail = [r.data["text"] for _, r in out if r.type == "radio.message"]
+    assert "OKÄNT FARTYG" in mail[0] and sum("OKÄNT FARTYG" in x for x in mail) == 1
+
+
+@pytest.mark.parametrize("order", ["kurs 090", "maskin", "tid 2", "nonsens"])
+def test_a_captain_who_says_anything_else_is_left_to_answer_himself(order):
+    g, out = _asked()
+    _run(g, 40)
+    g.command(order)
+    _run(g, 120)
+    assert not _xo(g).wanted and "first.start" not in _types(out) and not g.knowledge.order_tasks & F.TASKS
+
+
+def test_no_within_the_minute_is_a_no():
+    g, out = _asked(offers=OFFERS)
+    _run(g, UNANSWERED_S - 5)
+    g.command("nej")
+    _run(g, 40, until=lambda: "tour.offer" in _types(out))
+    assert "tour.offer" in _types(out) and not _xo(g).wanted and _task(g) is None
+
+
+def _taken(offers=("första uppdraget",)):
+    """Staben ger just uppdraget oombedd, och ordern har inte kommit än."""
+    g, out = _asked(offers=offers)
+    _run(g, UNANSWERED_S + 5, until=lambda: _xo(g).wanted)
+    assert _xo(g).wanted and _xo(g).unasked and g.active_suggestion() is None and _task(g) is None
+    return g, out
+
+
+@pytest.mark.parametrize("word", ["nej", "första uppdraget slut"])
+def test_a_no_just_as_the_question_goes_away_still_counts(word):
+    g, out = _taken(OFFERS)
+    g.command(word)
+    _run(g, 40 if word == "nej" else 90, until=lambda: "tour.offer" in _types(out))
+    assert "first.declined" in _types(out) and "order.declined" not in _types(out) and "tour.offer" in _types(out)
+    a = g.scenario.theatre.assignment(g.boat)
+    _run(g, 2400, lambda k: "nej", until=lambda: a.told_t is not None)
+    assert a.told_t is not None and a.task.kind != "första" and "first.start" not in _types(out)
+
+
+def test_a_yes_just_as_the_question_goes_away_still_counts():
+    g, out = _taken()
+    g.command("ja")
+    _run(g, 60, until=lambda: _xo(g).active)
+    _run(g, 5)
+    assert _xo(g).active and "first.ack" in _types(out) and "order.no_suggestion" not in _types(out)
+    assert "Då börjar vi" in next(r for _, r in out if r.type == "first.start").text
+
+
+@pytest.mark.parametrize("word", ["ja", "nej"])
+def test_an_answer_between_the_order_and_the_first_words(word):
+    g, out = _taken()
+    _run(g, 30, until=lambda: _xo(g)._ours() is not None)
+    assert _xo(g).wanted and not _xo(g).active
+    g.command(word)
+    _run(g, 40)
+    assert _task(g).kind == "första" and _xo(g).active == (word == "ja") and not _xo(g).unasked
+    assert ("first.ended" in _types(out)) == (word == "nej") and "order.no_suggestion" not in _types(out)
+
+
+def test_an_alarm_during_the_minute_puts_it_off_and_the_minute_starts_again():
+    g, out = _asked()
+    _run(g, 40)
+    _alarm(g, "sonar.splash")
+    t = g.now
+    _run(g, 200)
+    assert not _xo(g).wanted and g.active_suggestion() is None and _task(g) is None
+    _run(g, 420, until=lambda: _types(out).count("first.offer") == 2)
+    again = g.now
+    assert _types(out).count("first.offer") == 2 and again - t >= 290
+    _run(g, UNANSWERED_S - 1)
+    assert not _xo(g).wanted
+    _run(g, 60, until=lambda: _xo(g).active)
+    assert _xo(g).active and _task(g).kind == "första"
+
+
+def test_silence_under_the_ice_gives_the_ordinary_task():
+    g, out = _asked("nord3", 1)
+    _run(g, 900, until=lambda: g.scenario.theatre.assignment(g.boat).told_t is not None)
+    a = g.scenario.theatre.assignment(g.boat)
+    assert a.told_t is not None and not a.first and "first.start" not in _types(out)
+
+
+def test_silence_while_starpom_has_the_conn_gives_nothing():
+    g, out = _asked()
+    g.command("starpom har befälet", by=BY_ROOM)            # utloggad: rummets överlämning är ingen order från kaptenen
+    _run(g, 200)
+    assert not _xo(g).wanted and not _xo(g).active and "first.start" not in _types(out)
+
+
+@pytest.mark.parametrize("when", [30, UNANSWERED_S + 3])     # medan frågan står, eller när ordern är på väg
+def test_silence_gives_no_first_mission_to_one_who_sails_with_another(when, monkeypatch):
+    g, out = _asked()
+    _run(g, when)
+    assert _xo(g).wanted == (when > UNANSWERED_S)
+    monkeypatch.setattr(type(g.scenario.theatre), "no_first", lambda self, w, b: "company")
+    assert _xo(g).offer() is None
+    _run(g, 200)
+    a = g.scenario.theatre.assignment(g.boat)
+    assert not a.first and not _xo(g).wanted and not _xo(g).unasked
+    assert not {"first.start", "first.refused"} & set(_types(out))             # han har inte bett om något: inget nej
+
+
+@pytest.mark.parametrize("when", [30, UNANSWERED_S + 3, UNANSWERED_S + 14])
+def test_saved_during_the_minute_it_goes_on_the_same(when):
+    g, _ = _asked(offers=OFFERS)
+    _run(g, when)
+    h = Sea.from_state(json.loads(json.dumps(g.sea.to_state()))).games[0]
+    a, b = _listen(g), _listen(h)
+    _run(g, 300)
+    _run(h, 300)
+    assert [(t, r.type, r.text) for t, r in a] == [(t, r.type, r.text) for t, r in b]
+    start = next(r for _, r in b if r.type == "first.start")
+    assert "staben har gett oss" in start.text
+
+
+def test_a_sea_saved_before_the_field_goes_on():
+    g, out = _asked()
+    assert "unasked" not in vars(_xo(g))                    # på klassen tills det gäller: äldre sparfiler saknar det

@@ -834,8 +834,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     (`mission["contact_t"]`), och staben i spelet får aldrig veta det. På väg hem lämnas båten ifred.
 - **Det första uppdraget** (FU1–FU2, 2026-12-24; `sim/forsta.py`, `FirstTaskMixin`; ombord `stations/first_mission.py`, se
   Besättningen): ett ensamt handelsfartyg 4–5 nm bort (3,5–6,5 i trånga vatten; till FT2 6–8 och 5–9) i 13–15 kn, helst föröver, på väg förbi båten: "ta reda på
-  vad det är och rapportera läge, kurs och fart, anfall får inte ske". Under packisen är det `råken` (9.5). Staben ger det bara när kaptenen
-  bett om det (`first_orders`, `Assignment.first`; `first_ready` prövar det utan att lägga ut något), i stället för den första uppgiften eller den båten har; aldrig åt den som är hemkallad, på väg
+  vad det är och rapportera läge, kurs och fart, anfall får inte ske". Under packisen är det `råken` (9.5). Staben ger det när kaptenen
+  bett om det, eller inte svarat på frågan på en minut (FT3; inte under isen) (`first_orders`, `Assignment.first`; `first_ready` prövar det utan att lägga ut något), i stället för den första uppgiften eller den båten har; aldrig åt den som är hemkallad, på väg
   till ett annat hav, har ett uppdrag ihop med en annan kapten eller seglar ihop med en kamrat (`no_first`). Inget örlogsfartyg inom 6 nm från båten den närmaste halvtimmen, som
   de går nu, inget inom 10 (6) nm från fartyget, och 5 nm till de andras uppdrag (`busy_places`). Går det inte får båten sin vanliga order. Klart när en rapport bär
   fartyget (`rapporterad`, ett annat handelsfartyg inom 3 nm duger: ombord går de inte att skilja åt); fel fartyg ⇒ staben säger det och

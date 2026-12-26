@@ -28,7 +28,7 @@ from ..crew import Role
 from ..crisis_story import FACTS, FOXTROTS, facts_for
 from ..epok import PEACE
 from ..events import Boarded, OrderIssued
-from ..orders import CommandSpec, DeclineSuggestion, Order, Quit, Unknown
+from ..orders import AcceptSuggestion, CommandSpec, DeclineSuggestion, Order, Quit, Unknown
 from ..overfart import AREA_NAMES, PASS_AREAS
 from ..russian import ru
 from .base import Station
@@ -58,6 +58,8 @@ DEPART_EVERY_S = 900
 OFFER_STANDS_S = 300        # ett erbjudande till sjöss utan svar: så länge innan nästa
 OFFER_SEEN_S = 60           # så länge ska frågan ha stått för att räknas som ställd
 OFFER_COMES_S = 90          # … eller senare, när det väntat bakom ett larm (`Game.held`)
+UNANSWERED_S = 60           # det första uppdraget: har frågan stått så länge utan ett ord från kaptenen ger staben uppdraget ändå (FT3)
+UNANSWERED_CHECK_S = 5      # … och kan staben inte just då, så ofta hör starpom efter igen
 ARRIVES_S = 8               # förslaget levereras några sekunder efter att det gjordes
 OFFERS_N = 6                # så många frågor ställs som mest, omtagningarna medräknade
 TOUR = "rundtur"
@@ -172,6 +174,8 @@ class HarborOfficer(Station):
 
     # --- order ------------------------------------------------------------------
     def intercept(self, order: Order) -> bool:
+        if isinstance(order, (AcceptSuggestion, DeclineSuggestion)) and self._late_answer(isinstance(order, AcceptSuggestion)):
+            return True
         if isinstance(order, DeclineSuggestion):
             self._declined()
             return False
@@ -185,6 +189,18 @@ class HarborOfficer(Station):
             return False
         if self.stop is not None and order == self.game.registry.parse(STOPS[self.stop].order):
             self.answered_t = self.now
+        return True
+
+    def _late_answer(self, yes: bool) -> bool:
+        """Kaptenen svarade just när frågan togs bort (`_no_answer`): svaret gäller ändå. Sant om det är besvarat här."""
+        xo = self.game.station(FirstMissionOfficer)
+        if not xo.unasked or not xo.wanted or self.game.active_suggestion() is not None or self.game.active_question() is not None:
+            return False
+        if yes:
+            xo.accept()
+        else:
+            xo.decline()
+            self.offer_t = self.now + TRIAL_OFFER_S
         return True
 
     def _declined(self) -> None:
@@ -309,6 +325,7 @@ class HarborOfficer(Station):
             return
         trials, xo = self._trials(), self.game.station(FirstMissionOfficer)
         self._answered()
+        self._no_answer()
         if xo.wanted or xo.active or xo.sent_t is not None:
             self.offer_t = max(self.offer_t, self.now + AFTER_FIRST_S)      # ingen annan fråga mitt i det första uppdraget
         if self.stop is not None:
@@ -362,6 +379,21 @@ class HarborOfficer(Station):
         if sug is not None and sug[0] != what and self.now - t < OFFER_SEEN_S and self.offer_n < OFFERS_N \
                 and self.game.last_command_t < t:
             self.offers, self.offer_t = (what, *self.offers), self.now + OFFER_SEEN_S
+
+    def _no_answer(self) -> None:
+        """Frågan om det första uppdraget har stått en minut och kaptenen har inte sagt något alls (FT3): staben ger det lugna uppdraget i
+        stället för den vanliga första uppgiften. Bara ordern: kurs, fart och djup ändras inte utan kaptenens ja. Under isen tar det en timme: där väntar vi."""
+        sug = self.game.active_suggestion()
+        if self.offered is None or self.offered[0] != FIRST or sug is None or sug[0] != FIRST or self.game.last_command_t >= self.offered[1]:
+            return
+        stood = self.now - sug[2]
+        if stood < UNANSWERED_S or stood % UNANSWERED_CHECK_S or self.game.station(PassageStation).first_ice():
+            return
+        xo = self.game.station(FirstMissionOfficer)
+        if xo.offer():
+            self.offered = self.game.suggestion = None          # tyst: telegrammet och starpoms första mening säger det
+            self.offer_t = self.now + AFTER_FIRST_S
+            xo.give_unasked()
 
     def put_back(self, advice: dict) -> None:
         """Frågan nådde aldrig kaptenen, eller drogs tillbaka innan han svarat (läget ändrades): den ställs igen när det går."""

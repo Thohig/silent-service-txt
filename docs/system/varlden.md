@@ -93,7 +93,7 @@ Tagna av kaptenen när världen planerades (2026-12-17 till 2026-12-22); skälen
   (också brytningsljudet) och båtens eget ("tub 7 laddad"), för båten stod still i tiden. Rådet läggs tillbaka (`Game._put_back`). Sägs något av det bara en
   gång och är sant också efteråt: lägg typen i `STILL_TRUE`. `kalibrering/overgangar.py` larmar annars (`gammal_rad`; dess `ONCE` är undantagen).
 - **Det första uppdraget** (FU1, `sim/forsta.py`; ombord `stations/first_mission.py`): ett ensamt fartyg (under isen råken) åt en ny kapten, med
-  starpom som säger varför i varje steg. Bara på kaptenens ja eller ordet `första uppdraget`; frågan kommer före rundturen (under isen sist),
+  starpom som säger varför i varje steg. På kaptenens ja, ordet `första uppdraget`, eller när han inte svarat på en minut (FT3, inte under isen); frågan kommer före rundturen (under isen sist),
   och ordern åtta sekunder efter ja (`passage.FIRST_ORDERS_S`), som första telegram. Mät med `kalibrering/forsta_uppdraget.py`.
 - **Medbåtarna** (M10.2, `sim/medbatar.py`, `server/medbatar.py`): datorstyrda båtar (`sim/botkapten/`) när kaptenerna är få. `World.mission["staff_boats"]`
   säger vilka (`is_staff`, `players`): kod som räknar eller väljer bland spelarnas båtar tar `players(world)`, aldrig `world.boats`. De är aldrig

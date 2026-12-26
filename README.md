@@ -129,7 +129,8 @@ to another sea and its captain has to wait an hour before returning.
 **The first time aboard** the starpom briefs you and offers a quiet **first mission**: a lone, unknown ship a few miles off
 (under the ice: a lead to surface through, and there the question comes last). It is a real mission, and at each step the starpom
 says why and recommends the order: listen, first contact, one more leg, close in, the picture, the report to the staff. It takes
-ten to fifteen minutes (an hour or more under the ice). He breaks off if anything happens; `first mission` starts it again. After it, or a no, he offers a tour of the
+ten to fifteen minutes (an hour or more under the ice). If you don't answer within a minute the staff gives you the mission anyway (not under
+the ice), but the boat never changes course, speed or depth without your yes. He breaks off if anything happens; `first mission` starts it again. After it, or a no, he offers a tour of the
 views and the stations, and then a set of handling trials: speed, a turn, stop and astern, a new depth, silent running, periscope
 depth and a fix, one step at a time in about ten minutes while the patrol goes on.
 

@@ -937,6 +937,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   nej (`vetoes`, till exempel ett larm) och ställs igen när det är lugnt (`put_back`). `ja`, eller `första uppdraget` när som helst, sätter `wanted`, och `PassageStation._first_mission` hämtar ordern:
   åtta sekunder senare (`FIRST_ORDERS_S`; under isen som förut), också medan rundturen är kvar att erbjuda, och uppgiften är det första telegrammet (efter ett om kriget).
   Genomgången börjar 10 s efter telegrammet.
+  *Den som inte svarar* (FT3, 2026-12-26; `HarborOfficer._no_answer`): har frågan stått i 60 s (`UNANSWERED_S`) utan att kaptenen skrivit något alls, och kan staben
+  (`offer`), ger den det lugna uppdraget i stället för den vanliga första uppgiften. Frågan tas bort utan ett ord, och `first.start` säger att staben gett det, att vi håller kurs och
+  fart, och hur man slipper (`första uppdraget slut`). Bara ordern: inget råd följs utan kaptenens ja. Varje egen inmatning efter frågan stoppar det, ett larm börjar om minuten med
+  en ny fråga, och under isen, med starpom i befälet och för den som seglar ihop med någon gäller det aldrig. Ett `ja` eller `nej` som kommer just när frågan tagits bort
+  räknas ändå (`_late_answer`; `first.declined`); har ordern redan kommit gäller uppgiften, och ett nej avstår bara genomgången. Fältet är `FirstMissionOfficer.unasked`.
   *Stegen* (`STEPS`): lyssna (sakta, och upp över språngskiktet: under det hörs ett handelsfartyg först på ~2 nm), kontakten (den
   som ligger åt stabens håll; "bäringen säger riktningen, inte avståndet", och frågan `S-1`, när plottet har en lösning), benet (fartyget 55° från fören på
   andra bogen; klart när lösningen är god, eller osäker efter drygt två minuter, högst två och en halv: `LEG_S`, `LEG_MOST_S`), närma (möta det till 2,9 nm, aldrig

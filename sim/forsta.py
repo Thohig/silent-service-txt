@@ -1,7 +1,8 @@
 """Det första uppdraget (FU1): ett ensamt handelsfartyg som staben vill veta mer om, åt en ny kapten. Sanning.
 
 `uppdrag.TaskingMixin` ärver delen här. Uppdraget är ett av båtens egna (`OWN_KINDS`) men väljs aldrig av staben själv: bara
-när kaptenen sagt ja till starpom, eller sagt `första uppdraget` (`stations/first_mission.py`, genom `stations/passage.py`).
+när kaptenen sagt ja till starpom, eller sagt `första uppdraget` (`stations/first_mission.py`, genom `stations/passage.py`), eller inte
+svarat på frågan på en minut (`HarborOfficer._no_answer`).
 
 **Fartyget** läggs ut när ordern ges, 4–5 sjömil från båten och på väg förbi den, långt från fiendens örlogsfartyg och från de
 andra båtarna och deras uppdrag. Det är ett vanligt handelsfartyg: det hörs, ses och går vidare som de andra. Under packisen finns

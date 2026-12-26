@@ -202,7 +202,7 @@ körningen i Actions och tar bort grenen.
 | `norska_uppdrag.py` | världens Norska hav (9.6), två båtar | ja; ett bestämt uppdrag av staben: `svansen`, `duell`, `övningsduell` |
 | `clydes_uppdrag.py` | världens Clyde (9.4) | ja; ett bestämt uppdrag av staben: inspelningen, fyrarna |
 | `barents_uppdrag.py` | världens Barents (9.5) | ja (`bot=botkapten`: medbåtarnas kapten); upp genom isen vid platsen i ordern och rapporten därifrån |
-| `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst, nej; det första uppdraget: hur ofta det ges, klaras, och tiden |
+| `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst, stum, nej; det första uppdraget: hur ofta det ges, klaras, och tiden |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
 | `anfall_i_krig.py` | Karibien och Norska havet i krig, hela pass (UT6) | ja, verktyg och starpom i befälet: hur stor del av stabens uppdrag som är anfall, varje anfall för sig (varifrån, avståndet, strukna inom 10 min), förluster, jakt och luckor |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
@@ -656,6 +656,20 @@ Jagad: spelminuter efter sändningen som besättningen märkt / som någon sant 
 - Boten `själv` (fred / kris / krig, 8 frön): löst i 8/8/8 i Karibien, 7/8/7 i Clyde och 8/8/8 i Norska havet, i Karibien på 13–14–20 min. Boten `tyst` får 7–8 rader, och
   sedan ger starpom upp, i alla tre haven (i Clyde i krig gavs uppdraget honom i 6 av 8).
 - Starpoms råd till sist (ja-boten i Karibien): i dagsljus oftare att två sjömil eller närmare ger en bättre bild (12 av 16 i fred och krig, förut 4), i mörker som förut.
+
+*Den som inte svarar* (FT3, 2026-12-26; staben ger uppdraget när frågan stått i 60 s), Karibien genom serverns väg in, kaptenen säger inget på 15 min, 16 frön per skede,
+sekunder från inträdet, median (minst–mest):
+
+| skede | ordern | första kontakten | inom 600 s |
+|---|---|---|---|
+| fred | 94 (93–419) | 268 (49–654) | 15 av 16 |
+| kris | 94 (93–95) | 347 (162–654) | 15 av 16 |
+| krig | 94 (93–526) | 294 (14–362) | 16 av 16 |
+
+- Uppdraget gavs i alla 48, och uppgiften var det första telegrammet. Inom tre minuter kom kontakten bara i 5: båten går för fort, och under skiktet, tills kaptenen svarar.
+- Den som svarar efter 8 s påverkas inte: samma rapporter i samma sekund i alla 48 spel, före och efter.
+- `forsta_uppdraget.py` bot `stum` (8 frön per skede): gavs i 24 av 24 i Karibien och Norska havet, 22 av 24 i Clyde och aldrig under isen. I Clyde står navigatörens grundråd (`djup 70`)
+  obesvarat och går före frågan, i två krigsspel (frön 5 och 6) så länge att det blev en vanlig uppgift. Starpom ger upp efter 7–8 rader.
 
 **Norska havets uppdrag** (9.6, 2026-12-23; lokalt i molnets container, Linux). Takten i Norska havet (12 h; median, p95, längsta i minuter
 väggtid i tid 10; målet är median ≤ 5 och p95 ≤ 15):

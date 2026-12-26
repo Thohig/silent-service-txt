@@ -108,7 +108,8 @@ gått hem får en ny båt av staben, i havet där den behövs.
 **Första gången ombord** håller starpom en kort genomgång och erbjuder sedan ett lugnt **första uppdrag**: ett ensamt, okänt
 fartyg några sjömil bort (under isen en råk, och där kommer frågan sist). Det är på riktigt, och
 starpom säger i varje steg varför och föreslår ordern: lyssna, första kontakten, ett ben till, närma oss, bilden och rapporten
-till staben. Det tar tio till femton minuter (under isen en timme eller mer). Händer något farligt slutar genomgången genast, och `första
+till staben. Det tar tio till femton minuter (under isen en timme eller mer). Svarar du inte på en minut ger staben dig uppdraget
+ändå (inte under isen), men båten ändrar varken kurs, fart eller djup utan ditt ja. Händer något farligt slutar genomgången genast, och `första
 uppdraget` tar upp den igen. Efter uppdraget, eller ett nej, erbjuder han en **rundtur**: han visar vyerna en i taget,
 stationerna presenterar sig, och du provar en fråga hos dem (`vidare` eller `Esc` går till nästa, `rundtur slut`
 avbryter). Sist frågar han en gång om ett **manöverprov**: fart, gir, stopp och back, nytt djup, tyst
