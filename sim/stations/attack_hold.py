@@ -162,7 +162,12 @@ class AttackHoldMixin:
         k, now = self.game.knowledge, self.now
         if now - self._fired_t <= FIRED_S or self._attack_threatened():
             return False
-        return not k.hunted(now) or now - k.hunts[-1].t0 <= HOLD_MAX_S and self.own.state.ordered_depth <= MAX_LAUNCH_DEPTH + 20
+        return not k.hunted(now) or now - self._hunt_began() <= HOLD_MAX_S and self.own.state.ordered_depth <= MAX_LAUNCH_DEPTH + 20
+
+    def _hunt_began(self) -> int:
+        """När den pågående jakten började, efter det första tecknet (utan antecknad jakt: det senaste)."""
+        k = self.game.knowledge
+        return k.hunts[-1].t0 if k.hunts else k.hunt_t
 
     # --- råden ---------------------------------------------------------------------------------------
     def _attack_hold_watch(self) -> bool:
@@ -182,8 +187,8 @@ class AttackHoldMixin:
                 self.suggest("attack_hold", "off.suggest.attack_hold", data, order=", ".join(parts), cooldown=AGAIN_S,
                              alarm=hunted, level=Level.ESCAPE if hunted else Level.MISSION, quality=shot.quality)
         elif hunted:
-            if self._hold_said != k.hunts[-1].t0:
-                self._hold_said = k.hunts[-1].t0
+            if self._hold_said != self._hunt_began():
+                self._hold_said = self._hunt_began()
                 self._hold_pings = 0
                 self.say("off.attack.hold", data, quality=shot.quality, alarm=True)
             elif self._hold_pings < PINGS and self._ping_helps(shot):
