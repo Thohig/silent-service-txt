@@ -220,6 +220,13 @@ prövad på 240 förlopp och gav ingen vinst.
 - **Var:** `web/client/bilder.mjs` (ny), `playwright.bilder.config.ts`, `tests/ci.py` (`fetch_images`), `tests/valj.py`, `.github/workflows/tester.yml`; beskrivet i `web/README.md`
   (Bildjämförelsen). Tester: `web/client/test/bilder.test.ts`, `tests/test_ci_rapport.py`, `tests/test_valj.py`.
 
+<!-- 2026-12-26-skiktmarginalen-clyde.md -->
+## 2026-12-26 – Djupråden under skiktet i Clyde mätta om: ingen ändring
+
+Vakthavandes råd ned undan radarn och flyget står kvar som de var, också i Clyde. Första mätningen antydde att båten klarade sig bättre med större marginal under språngskiktet (44 mot 25
+förlorade i krig), men flera av de spelen var i praktiken samma spel. På 128 nya, oberoende par förlorades 32 båtar med dagens marginal och 25 med 15 meter, och det går inte att
+skilja från slumpen (p 0,32). Mätningen står i `kalibrering/README.md`, *Marginalen under skiktet i djupråden*.
+
 <!-- 2026-12-26-suliko-borttagen.md -->
 ## 2026-12-26 – Suliko är borttagen ur spelet (SU2)
 
