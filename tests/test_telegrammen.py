@@ -1,5 +1,6 @@
 """Telegrammen efter en omladdad sida (SM1, `sim/telegrammen.py`): de kommer tillbaka en gång per anslutning, utan våra egna rapporter,
-utan dubbletter av det radiomannen ännu inte sagt, på spelarens språk, och en äldre sida märker inget."""
+utan dubbletter av det radiomannen ännu inte sagt, på spelarens språk, och en äldre sida märker inget. De som står i båtens logg (LB1,
+`tests/test_patrullogg.py`) skickas inte en gång till: här är loggen tom, som i en äldre sparfil."""
 import json
 
 from sim import remote, wire
@@ -24,6 +25,7 @@ def _room():
     for _ in range(60):
         room.step(1.0)
     a.push()
+    room.games[0].logbook.log.rows.clear()
     return room, a
 
 

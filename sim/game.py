@@ -377,6 +377,8 @@ class Game:
     def _on_boarded(self, e: Boarded) -> None:
         """Båten går in i ett område som gått utan den (M5.4): tystnaden och förslagen räknas från nu."""
         self.last_command_t = self.last_suggestion_t = self.logbook.start_t = e.t
+        if self.scenario.arrival is None:       # det som sades medan båten var ledig är ingen kaptens logg (LB1)
+            self.logbook.log.rows.clear()
 
     def warm_up(self) -> None:
         """Kör vakten före kaptenen (Scenario.warmup) och lämna över befälet.
@@ -1166,6 +1168,10 @@ class Game:
         """Telegrammen radion tagit emot och radiomannen sagt till om (`sim/telegrammen.py`)."""
         return telegrammen.received(self.knowledge.telegrams, {
             r.data.get("telegram") for r in self.queue.queued() if r.data.get("telegram_kind") != "outgoing"})     # våra egna har egna nummer
+
+    def patrol_log(self) -> list[tuple[int, Report]]:
+        """Loggens rader (`sim/patrullogg.py`), för en omladdad sida och för patrullens berättelse."""
+        return list(self.logbook.log.read(self.knowledge.telegrams))
 
     # ------------------------------------------------------------------ status
     def status(self) -> StatusSnapshot:

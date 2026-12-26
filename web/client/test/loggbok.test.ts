@@ -123,6 +123,78 @@ describe("telegrammen efter en omladdad sida (SM1)", () => {
   });
 });
 
+describe("båtens logg efter en omladdad sida (LB1)", () => {
+  const rad = (t: number, text: string, mer: object = {}) => ({ t, type: "nav.course.ack", kind: "ack", role: "navigator", speaker: "Navigatör (Orlov)", text,
+    alarm: false, quality: null, data: {}, ...mer });
+  const LOGG = [rad(-7200, "Jest, kurs 090."), rad(60, "Radiogram nummer 2.", { kind: "info", role: "radio", speaker: "Radio", alarm: true,
+    data: { telegram: 2, telegram_kind: "telegram", text: "FRÅN HUVUDSTABEN. ETT." } }), rad(70, "Bäringar.", { table: [["047", "god"]], table_header: ["Bäring", "Kvalitet"], quality: 2 })];
+  const med = (push: string, now: number, views: object, order_day: number | null = 21) => {
+    const p = JSON.parse(push) as { push: { s: { now: number }; ev: unknown[]; views: Record<string, unknown> & { status: { f: { order_day: number | null } } } } };
+    p.push.s.now = now;
+    p.push.ev = [];
+    p.push.views.status.f.order_day = order_day;
+    Object.assign(p.push.views, views);
+    return JSON.stringify(p);
+  };
+  const oppna = (utskrift = false) => {
+    const f = JSON.parse(readFileSync(join(process.cwd(), "test", "fixturer", "duell.json"), "utf8")) as { hello: string; pushes: string[] };
+    const sagt = vi.fn(), skarm = new Spelskarm({ order: () => true }, new Tal({ ...tyst, speak: sagt }), document.body), spel = new Spel();
+    spel.ta(f.hello);
+    skarm.hello(spel, utskrift);
+    return { f, skarm, spel, sagt, sand: (p: string) => skarm.sandning(spel, spel.ta(p)) };
+  };
+  const antal = (s: Spelskarm, text: string) => s.logg.rader.filter((r) => r.includes(text)).length;
+
+  it("raderna står i loggen som de sades, med tabell, kvalitet och remsa, och läses inte upp", () => {
+    const { f, skarm, spel, sagt, sand } = oppna();
+    sand(med(f.pushes[0]!, 100, { log: LOGG }));
+    const r = skarm.logg.rader;
+    const i = r.findIndex((x) => x.includes("Loggen hittills under patrullen:"));
+    expect(i).toBeGreaterThan(-1);
+    const kl = klocka(spel.hello!.start_clock - 7200);
+    expect(r.slice(i + 1).find((x) => x.includes("kurs 090"))).toBe(`${kl}Navigatör (Orlov):Jest, kurs 090.`);
+    expect(antal(skarm, "FRÅN HUVUDSTABEN. ETT.")).toBe(1);
+    expect(skarm.logg.el.querySelector("table.svep")!.textContent).toBe("BäringKvalitet047god");
+    expect(skarm.logg.el.querySelector(".rad.larm")!.textContent).toContain("Radiogram nummer 2.");
+    expect(sagt).not.toHaveBeenCalled();
+  });
+
+  it("ett telegram som både loggen och telegrammen har står en gång", () => {
+    const { f, skarm, sand } = oppna();
+    sand(med(f.pushes[0]!, 100, { log: LOGG, telegrams: [{ t: 5, kind: "telegram", number: 1, text: "ÄLDRE." }] }));
+    expect(antal(skarm, "ÄLDRE.")).toBe(1);
+    expect(skarm.logg.remsor).toBe(3);                      // ordern, det äldre och loggens
+  });
+
+  it("efter ett avbrott kommer bara det som sades medan förbindelsen var nere, utan rubrik", () => {
+    const { f, skarm, spel, sand } = oppna();
+    sand(med(f.pushes[0]!, 100, { log: LOGG }));
+    spel.ta(f.hello);
+    skarm.hello(spel);
+    sand(med(f.pushes[0]!, 160, { log: [...LOGG, rad(100, "Redan sagt."), rad(130, "Under avbrottet.")] }));
+    expect([antal(skarm, "kurs 090"), antal(skarm, "Redan sagt."), antal(skarm, "Under avbrottet."), antal(skarm, "Loggen hittills")]).toEqual([1, 0, 1, 1]);
+  });
+
+  it("datumet står före raderna när loggen har flera dygn, och inte annars", () => {
+    const { f, skarm, spel, sand } = oppna(), natt = 86400 - spel.hello!.start_clock;
+    sand(med(f.pushes[0]!, natt + 500, { log: [rad(natt - 60, "Ett."), rad(natt - 30, "Två."), rad(natt + 60, "Tre.")] }));
+    const r = skarm.logg.rader, i = r.findIndex((x) => x.includes("Loggen hittills"));
+    expect(r.slice(i + 1, i + 6).map((x) => x.replace(/^\d\d:\d\d:\d\dNavigatör \(Orlov\):/, ""))).toEqual(["21 oktober", "Ett.", "Två.", "22 oktober", "Tre."]);
+    const en = oppna();
+    en.sand(med(en.f.pushes[0]!, 200, { log: LOGG.slice(1) }));
+    expect(antal(en.skarm, "oktober")).toBe(0);
+  });
+
+  it("båten som kom med sin logg från ett annat hav: ordern på fjärrskrivaren står efter den", () => {
+    const { f, skarm, sand } = oppna(true);
+    sand(med(f.pushes[0]!, 100, { log: LOGG }));
+    skarm.stangFjarr();
+    const r = skarm.logg.rader, plats = (text: string) => r.findIndex((x) => x.includes(text));
+    expect(plats("Bäringar.")).toBeGreaterThan(-1);
+    expect(plats("ШИФРОГРАММА")).toBeGreaterThan(plats("Bäringar."));
+  });
+});
+
 describe("remsorna som terminalen skriver dem", () => {
   it("stabens telegram, vår rapport och Radio Moskva: rubriken och texten ur data", () => {
     expect(new Set(F.remsor.map((r) => (r.event as { f: { report: { f: { data: { telegram_kind: string } } } } }).f.report.f.data.telegram_kind)))

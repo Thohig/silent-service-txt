@@ -496,6 +496,8 @@ export class Spelskarm {
   private ordernKl: string | null = null;
 
   private aterkom = false;
+  /** Speltiden i den senaste sändningen: allt till och med den står i loggen. */
+  private sistNu: number | null = null;
   /** Förbindelsen är nere, och klienten försöker igen. */
   protected bruten = false;
 
@@ -511,6 +513,12 @@ export class Spelskarm {
       this.logg.gamla(spel.telegram, (t) => klocka((spel.hello?.start_clock ?? 0) + t), (t) => spel.annanDag(t),
         tillbaka ? null : this.nu);
     }
+    if (spel.logg.length) {
+      this.logg.tidigare(spel.logg, (t) => klocka((spel.hello?.start_clock ?? 0) + t), (t) => spel.dag(t), tillbaka ? this.sistNu : null, this.nu);
+    }
+    // båten kom med sin logg från ett annat hav (LB3): ordern på fjärrskrivaren är nyare än den
+    if (this.fore !== undefined && (spel.logg.length || spel.telegram.length)) this.fore = this.logg.slutet;
+    this.sistNu = spel.lage?.now ?? this.sistNu;
     if (this.fjarr && spel.lage) this.ordernKl ??= this.nu;
     const v = spel.vyer;
     this.befalet(spel);

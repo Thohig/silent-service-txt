@@ -1,4 +1,5 @@
 // Spelet som klienten ser det: hälsningen, läget och vyerna ur serverns sändningar (som sim/remote.py PushGame).
+import type { Loggrad } from "./vyer/logg";
 import type {
   ChartView, GameEnded, HeardContact, OverviewView, MapBoat, OwnSoundMade, PeriscopePicture, ProfileView, RoomsView,
   ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, Telegram, TimeScaleChanged, WorldMapView,
@@ -124,6 +125,9 @@ export class Spel {
   /** Telegrammen från före anslutningen, i det här meddelandet (SM1, sim/telegrammen.py): en gång, i den första sändningen. En äldre
    *  server skickar dem inte. */
   telegram: Omit<Telegram, "_typ">[] = [];
+  /** Båtens logg från före anslutningen, i det här meddelandet (LB1, sim/patrullogg.py `for_client`): en gång, i den första sändningen,
+   *  på spelarens språk. En äldre server skickar den inte. */
+  logg: Loggrad[] = [];
   /** Bredvid `hello` och `push` (server/forbindelse.py; `nr` null från en äldre server och i ensamspelet): sändningens
    * nummer, förbindelsens namn, löpnumren på orderna som är verkställda, och orderna som kom för sent och kastades
    * (löpnumret, ordern och hur många sekunder sedan). */
@@ -143,6 +147,7 @@ export class Spel {
     this.senast = null;
     this.antecknat = 0;
     this.telegram = [];
+    this.logg = [];
     this.nr = (msg["nr"] as number | undefined) ?? null;
     this.forb = (msg["forb"] as string | undefined) ?? null;
     this.kvitto = (msg["kvitto"] as number[] | undefined) ?? [];
@@ -181,6 +186,7 @@ export class Spel {
       else if (k === "sonar") this.vyer.sonar = this.sonar.unpack(v as unknown as SonarPacket);
       else if (k === "profile") this.vyer.profile = this.profil.unpack(v as unknown as ProfilePacket);
       else if (k === "telegrams") this.telegram = v as unknown as Spel["telegram"];
+      else if (k === "log") this.logg = v as unknown as Loggrad[];
       else (this.vyer as Record<string, unknown>)[k] = decode(v);
     }
     return push.ev.map((e) => decode(e) as Handelse);
@@ -197,7 +203,13 @@ export class Spel {
 
   /** Datumet vid speltiden t i båtens tid (sim/broadcasts.py day_now), eller tomt när det är i dag eller ordern inte har något datum. */
   annanDag(t: number): string {
-    const dygn = (s: number) => Math.floor(s / 86400), da = dygn((this.hello?.start_clock ?? 0) + t), forsta = this.vyer.status?.order_day;
-    return da === dygn(this.klocka) || !forsta ? "" : datum(forsta + da);
+    const dag = this.dag(t);
+    return dag === this.dag(this.lage?.now ?? 0) ? "" : dag;
+  }
+
+  /** Datumet vid speltiden t i båtens tid, eller tomt när ordern inte har något. */
+  dag(t: number): string {
+    const forsta = this.vyer.status?.order_day;
+    return forsta ? datum(forsta + Math.floor(((this.hello?.start_clock ?? 0) + t) / 86400)) : "";
   }
 }
