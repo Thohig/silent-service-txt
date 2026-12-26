@@ -6,7 +6,7 @@ import math
 import pytest
 from test_uppdrag import _run, _sea, _telegrams
 
-from sim import phrases
+from sim import en, phrases
 from sim.dispatch import compose, report_text
 from sim.epok import CRISIS, PEACE, WAR
 from sim.events import PhotoTaken, ReportDelivered, ReportTransmitted, TasksOrdered
@@ -18,7 +18,7 @@ from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
 from sim.theatre import STEP_S
 from sim.traffic import SOVIET_NAMES, MerchantAI, soviet_ai, soviet_name
-from sim.uppdrag import (FREIGHT, FREIGHT_GONE_S, FREIGHT_MAX_S, FREIGHT_NM, HUNT_MAX_S, HUNT_MISSED_S, HUNT_QUIET_S, HUNTED, LINE,
+from sim.uppdrag import (SHIP_WAY, FREIGHT, FREIGHT_GONE_S, FREIGHT_MAX_S, FREIGHT_NM, HUNT_MAX_S, HUNT_MISSED_S, HUNT_QUIET_S, HUNTED, LINE,
                          LINE_NEAR_NM)
 
 LINJEN = (24.0, 46.0, 60.0, 46.0)
@@ -115,6 +115,9 @@ def test_the_freighter_needs_a_photo_and_then_a_report_by_the_same_boat():
     _judge(th, w, g)
     assert a.task is None and a.done[-1]["result"] == "rapporterad"
     assert soviet_name(soviet_ai(w, v)) in a.done[-1]["name"] and "på väg mot Kuba" in a.done[-1]["name"]
+    for way in (*SHIP_WAY.values(), "framme"):              # facitraden på engelska: namnet och numret, inget på svenska
+        line = a.done[-1]["name"].replace("på väg mot Kuba", way) + ": rapporterad"
+        assert not en.saknas(line) and en.tr(line).startswith("the freighter ") and en.tr(line).endswith(": reported"), line
 
 
 def test_the_freighter_is_missed_in_time_and_never_solved_by_sinking_it():
