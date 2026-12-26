@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from .. import phrases
 from .. import russian as R
 from ..advice import MASTS_M, Level
+from ..events import ReportDelivered
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff, distance
 from ..knowledge import hunter_class
@@ -42,6 +43,7 @@ AGAIN_S = 240
 PING_AGAIN_S = 60           # en ny ping för avståndet: plottet behöver två eller tre …
 PINGS = 3                   # … och fler blir det inte i samma jakt
 PING_NM = 5.0
+HOLD_NO_S = 180             # så länge efter "vi ligger kvar" är ett nej ett nej till det
 LOOK_EVERY_S = 10
 LOST_S = 90                 # så länge håller vi anfallet fast målet är borta ur plottet
 
@@ -68,6 +70,7 @@ class AttackHoldMixin:
     _hold_said: int = -10**9            # jakten (dess början) som vi sagt att vi håller anfallet i …
     _hold_pings: int = 0                # … och våra pingar i den
     _hold_no: int = -10**9              # jakten (dess början) där kaptenen sagt nej till att hålla anfallet
+    _hold_heard: int = -10**9           # när kaptenen hörde att vi ligger kvar, om inget råd kommit sedan dess
     _held_t: int = -10**9               # senast anfallet hölls medan de hade oss
 
     # --- läget ur kunskapen ----------------------------------------------------------------------
@@ -229,17 +232,25 @@ class AttackHoldMixin:
         self.game.queue.drop(lambda r: r.type in HOLDS)
 
     def intercept(self, order: Order) -> bool:
-        """Nej till att hålla anfallet: undan, så länge den här jakten pågår. Också när vakthavande bara sagt att vi ligger kvar, och inget annat råd
-        väntar på svar. Nej till vår egen ping: ingen fler fråga om den i jakten. Ordern går vidare som vanligt."""
+        """Nej till att hålla anfallet: undan, så länge den här jakten pågår. Också när vakthavande nyss sagt att vi ligger kvar, och inget annat
+        råd kommit eller fått svar sedan dess (`_note_hold`). Nej till vår egen ping: ingen fler fråga om den i jakten. Ordern går vidare som vanligt."""
         k, a = self.game.knowledge, self.game.suggestion_advice
         if isinstance(order, DeclineSuggestion) and self.game.active_question() is None and k.hunted(self.now):
-            mark = a["mark"] if a is not None and self.game.active_suggestion() is not None else None
-            told = self.game.active_suggestion() is None and self._hold_said == self._hunt_began() and self.now - self._held_t <= 1
+            mark = a["mark"].split(":")[0] if a is not None and self.game.active_suggestion() is not None else None    # utan kontakten: `advice.mark`
+            told = self.game.active_suggestion() is None and self.now - self._hold_heard <= HOLD_NO_S and self.now - self._held_t <= 1
+            self._hold_heard = -10**9
             if mark == "off.suggest.attack_hold" or told:
                 self._hold_no = self._hunt_began()
             elif mark == "off.suggest.attack_ping":
                 self._hold_pings = PINGS
         return super().intercept(order)
+
+    def _note_hold(self, e: ReportDelivered) -> None:
+        """Hör kaptenen att vi ligger kvar för skottet? Ett råd som kommer efter det är det som ett nej gäller."""
+        if e.report.type == "off.attack.hold":
+            self._hold_heard = self.now
+        elif e.report.kind == "suggest":
+            self._hold_heard = -10**9
 
     def _below_the_shot(self, order: str) -> bool:
         """Medan anfallet hålls: tar rådet oss djupare än tuberna klarar? Sonar ville under skiktet, och vakthavande upp igen tio sekunder senare."""

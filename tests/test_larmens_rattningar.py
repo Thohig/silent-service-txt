@@ -13,6 +13,7 @@ from sim.advice import Followed, Level
 from sim.epok import CRISIS
 from sim.icemap import IceSoundingObs
 from sim.norska import DUEL_MAX_S
+from sim.ownship import PERISCOPE_DEPTH
 from sim.reports import Quality
 from sim.samarbete import DECOY, DECOY_MAX_S
 from sim.stations.navigation import NavigationStation
@@ -108,6 +109,21 @@ def test_the_way_up_is_asked_for_when_the_new_ice_is_gone(monkeypatch):
         radio.update()
     warned = [(t, o) for t, typ, o in given if typ.startswith("radio.prewarn")]
     assert [o for _, o in warned] == [None, "periskopdjup"] and warned[0][0] < 1600 <= warned[1][0] <= 1610
+
+
+def test_the_warning_is_not_said_again_when_the_captain_goes_up_by_himself(monkeypatch):
+    g, _ = _report_game(window_at=2000)
+    _far(g)
+    _ice(monkeypatch, g, 0.7)
+    radio, given = g.station(RadioStation), []
+    monkeypatch.setattr(radio, "say", lambda typ, data=None, **k: given.append(typ))
+    for t in range(0, 2000, 10):
+        if t == 1500:
+            g.boat.state.ordered_depth = PERISCOPE_DEPTH
+            g.boat.state.depth = PERISCOPE_DEPTH
+        g.world.time, g.boat.state.speed = t, 0.0
+        radio.update()
+    assert len([t for t in given if t.startswith("radio.prewarn")]) == 1
 
 
 def test_new_ice_that_never_ends_does_not_eat_the_closing_warning(monkeypatch):

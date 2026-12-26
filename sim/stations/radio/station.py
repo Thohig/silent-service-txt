@@ -977,7 +977,7 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
                         # förslaget fick inte ges nu (kaptenen beordrade just oss ned, `DOWN_ORDER_HOLD_S`, eller det
                         # väntar, `sim/advice.py`): försök igen, annars kom det först med vakthavandes initiativ
                         self._prewarned.discard(i)
-                else:
+                elif self._thin_told != i:      # förvarnad redan, under nyisen
                     self.say(self._prewarn_type(), {**d, **self._report_data(i)})
             if i in self._waiting and self._up_order()[0] is not None and self.now % 30 == 0:
                 self._clear_advice(i, w0)

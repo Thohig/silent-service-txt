@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 from sim import phrases
-from sim.events import ChargeHeard, HuntSigns
+from sim.advice import Level
+from sim.events import ChargeHeard, HuntSigns, ReportDelivered
 from sim.game import Game
 from sim.knowledge import ContactTrack, Waypoint
 from sim.orders import Order, split_orders
@@ -300,7 +301,7 @@ def test_the_advice_to_evade_is_not_turned_within_two_minutes_and_a_no_to_the_ho
     g.world.time += SHAKEN_S + 1
     _again(g)
     assert off.attack_first() is not None
-    g.suggestion, g.suggestion_advice = ("djup 90", "", g.now), {"mark": "off.suggest.attack_hold", "level": 2}
+    g.suggestion, g.suggestion_advice = ("djup 90", "", g.now), {"mark": "off.suggest.attack_hold:S-1", "level": 2}
     g.command("nej")
     assert off.attack_first() is None and not {t for t, _ in _watch(g)} & set(MINE)
 
@@ -370,31 +371,87 @@ def test_a_practice_torpedo_is_no_reason_to_run(monkeypatch):
         assert off.fired_lately() is away
 
 
-def test_a_no_when_we_only_said_that_we_stay_means_evade_too(monkeypatch):
-    g = _game(monkeypatch)
-    _again(g)
+def _play(g, seconds, answers=(), quality=Quality.GOD, before=None):
+    """Riktiga tick med målet S-1 färskt i plottet och en ping var 15:e sekund. answers: {sekund: order}. Svarar det som levererats."""
+    heard = []
+    g.bus.subscribe(ReportDelivered, lambda e: heard.append((i, e.report.type)))
+    for i in range(seconds):
+        _track(g, "S-1", TRANSPORT, -2.0, 3.0, quality=quality)
+        if i % 15 == 0:
+            g.bus.publish(HuntSigns(g.now, "ping"))
+            if quality < Quality.GOD:
+                g.knowledge.pinged_t = g.now
+        if before is not None:
+            before(i)
+        if i in dict(answers):
+            g.command(dict(answers)[i])
+        g.tick()
+    return heard
+
+
+def test_a_no_to_the_delivered_advice_to_hold_means_evade(monkeypatch):
+    """Märket bär kontakten ("off.suggest.attack_hold:S-1"): nejet gjorde ingenting (sista granskningen av utläggning 15)."""
+    g = _game(monkeypatch, depth=110.0)
+    g.boat.state.ordered_depth = 110.0
     off = g.station(OfficerStation)
-    assert [t for t, _ in _watch(g)] == ["off.attack.hold"]
-    g.suggestion = g.suggestion_advice = None
+    for _ in range(40):                             # svaret kommer medan rådet står (torpedrummets skenmål kommer strax efter)
+        if "off.suggest.attack_hold" in [t for _, t in _play(g, 1)]:
+            break
+    assert g.active_suggestion() is not None and g.suggestion_advice["mark"] == "off.suggest.attack_hold:S-1"
     g.command("nej")
     assert off.attack_first() is None
-    g = _game(monkeypatch)                          # ett nej till ett annat råd rör inte anfallet
-    _again(g)
+    assert not {t for _, t in _play(g, 300)} & set(MINE)
+
+
+def test_a_no_when_we_only_said_that_we_stay_means_evade_too(monkeypatch):
+    g = _game(monkeypatch)
     off = g.station(OfficerStation)
-    _watch(g)
-    g.suggestion, g.suggestion_advice = ("trimma", "", g.now), {"mark": "trim.suggest", "level": 5}
+    for _ in range(20):
+        if "off.attack.hold" in [t for _, t in _play(g, 1)]:
+            break
+    assert g.active_suggestion() is None
+    g.command("nej")
+    assert off.attack_first() is None
+
+
+def test_a_no_before_we_have_said_anything_does_not_break_the_hold(monkeypatch):
+    """Jakten börjar och rådet som stod dras tillbaka: kaptenens nej till det kom medan "vi ligger kvar" ännu låg i kön."""
+    g = _game(monkeypatch)
+    off = g.station(OfficerStation)
+    _track(g, "S-1", TRANSPORT, -2.0, 3.0)
+    _hunted(g)
+    off._attack_hold_watch()
+    assert any(r.type == "off.attack.hold" for r in g.queue.queued())
+    g.command("nej")
+    assert off.attack_first() is not None
+
+
+def test_a_no_to_other_advice_after_the_hold_is_no_to_that(monkeypatch):
+    g = _game(monkeypatch)
+    off = g.station(OfficerStation)
+    _play(g, 20)
+    off.suggest("prov", "off.suggest.down", {"reason": "Flygradar.", "why": "air", "depth": 60}, order="djup 60", cooldown=0, level=Level.SAVE, alarm=True)
+    _play(g, 10)
+    g.suggestion = g.suggestion_advice = None       # rådet drogs tillbaka
     g.command("nej")
     assert off.attack_first() is not None
 
 
 def test_a_no_to_the_ping_is_remembered_for_the_hunt(monkeypatch):
-    g = _game(monkeypatch)
-    off = g.station(OfficerStation)
-    _again(g)
-    _watch(g)
-    g.suggestion, g.suggestion_advice = ("aktiv sonar", "", g.now), {"mark": "off.suggest.attack_ping", "level": 2}
-    g.command("nej")
-    assert off._hold_pings == PINGS and off.attack_first() is not None
+    for answer, more in (("nej", False), (None, True)):
+        g = _game(monkeypatch)
+        off = g.station(OfficerStation)
+        _track(g, "S-1", TRANSPORT, -2.0, 3.0, quality=Quality.OSAKER)
+        for _ in range(12):
+            _play(g, 10, quality=Quality.OSAKER)
+            if g.active_suggestion() is not None and g.active_suggestion()[0] == "aktiv sonar":
+                break
+        assert g.suggestion_advice["mark"] == "off.suggest.attack_ping:S-1"
+        if answer:
+            g.command(answer)
+        again = [t for _, t in _play(g, 160, quality=Quality.OSAKER)]
+        assert ("off.suggest.attack_ping" in again) is more
+        assert off.attack_first() is not None
 
 
 def test_the_echo_of_a_ship_sonar_lost_counts_against_the_staffs_place(monkeypatch):

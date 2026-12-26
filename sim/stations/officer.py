@@ -22,7 +22,7 @@ from ..advice import ASKED, MASTS_M, Level
 from .. import phrases, rooms
 from ..crew import ROLE_LABEL, Role
 from ..entities import Emission
-from ..events import (AirRadarHeard, BearingObserved, Handover,
+from ..events import (AirRadarHeard, BearingObserved, Handover, ReportDelivered,
                       ContactDetected, PhotoTaken)
 from ..knowledge import AIR_CLOSE
 from ..fmt import count, duration, fmt_course, kn, nm
@@ -428,6 +428,7 @@ class OfficerStation(StepMixin, AlertMixin, AttackHoldMixin, EvasionMixin, Freig
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(Handover, self._on_handover)
+        bus.subscribe(ReportDelivered, self._note_hold)
 
     def vetoes(self, order: str) -> bool:
         """Har fienden oss föreslår ingen att gå upp: periskop- och antenndjup, ytläge, fix,
