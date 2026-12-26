@@ -12,7 +12,7 @@ ska ge felkod 0: vid 1 rättas det, eller kaptenen frågas. `BOATS` förblir 8 p
 ## Utläggning 15
 
 `docs/uppdrag/utl15.md`: råden fram till skottet (AN1), sonarens pingtakt (AN2), marginalen under skiktet (AN3), felen bland nattens larm (LA1), kopian före
-varje byte installerad på servern (ST4, kräver kaptenens ja), rapporten som väntar på helikoptern (HE1) och dokumentationen (DO1).
+varje byte, installerad på servern 2026-12-26 (ST4), och dokumentationen (DO1). Rapporten som väntar på helikoptern (HE1) är mätt på 600 spel och byggs inte: ingen vinst.
 
 ## Efter utläggning 15
 
