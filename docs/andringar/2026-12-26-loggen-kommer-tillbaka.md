@@ -3,7 +3,8 @@
 - **I spelet:** laddas sidan om, loggar kaptenen in igen eller startar servern om står det besättningen sagt kvar i loggen, på spelarens språk, med datumet när den har flera dygn. Den följer
   med båten till ett annat hav, genom passen och när staben byggt om havet, och börjar om med en ny båt. Förut kom bara ordern och de senaste telegrammen tillbaka. Kaptenens egna order
   sparas inte och kommer inte tillbaka; kvittenserna säger vad som gjordes. Efter ett avbrott skrivs bara det som missades. Efter en överfart
-  står klockslagen som de var när det sades, också när det nya havets klocka går efter; då backar klockan i loggen vid överfarten.
+  står klockslagen som de var när det sades, också när det nya havets klocka går efter; då backar klockan i loggen vid överfarten, ibland
+  över midnatt. Har båten varit i flera hav står därför havets namn efter datumet ("21 oktober, Karibien"), och raderna i den ordning de sades.
 - **Tak:** 400 rader per båt: de 150 senaste, och av de äldre telegrammen och de viktiga händelserna längst.
 - **Var:** `sim/patrullogg.py`, `Logbook.log`, `Seat.connect` och `Seat.push`, `scenario/inpassering.py` (`bring_log`), klientens `Logg.tidigare`. `docs/SERVER.md` § 3 och menyns sida Det servern sparar
   säger det. Äldre sparfiler läses utan logg, och `EPOCH` är oförändrad.

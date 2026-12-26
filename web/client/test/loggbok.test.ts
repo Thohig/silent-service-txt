@@ -194,6 +194,19 @@ describe("båtens logg efter en omladdad sida (LB1)", () => {
     expect(antal(en.skarm, "oktober")).toBe(0);
   });
 
+  it("klockan backade över midnatt vid överfarten: varje datum och hav har sin rubrik, raderna står som de sades, och havet nu sist", () => {
+    const utan = (r: string[]) => r.slice(r.findIndex((x) => x.includes("Loggen hittills")) + 1).map((x) => x.replace(/^\d\d:\d\d:\d\dNavigatör \(Orlov\):/, ""));
+    const sagt = (natt: number) => [rad(natt - 60, "Ett.", { fore: 1, hav: "Firth of Clyde" }), rad(natt + 60, "Två.", { fore: 1 })];
+    const a = oppna(), natt = 86400 - a.spel.hello!.start_clock;
+    a.spel.hello!.area = "karibien";
+    a.sand(med(a.f.pushes[0]!, natt - 9000, { log: sagt(natt) }));
+    expect(utan(a.skarm.logg.rader).slice(0, 5)).toEqual(["21 oktober, Firth of Clyde", "Ett.", "22 oktober, Firth of Clyde", "Två.", "21 oktober, Karibien"]);
+    const b = oppna();                                       // laddas om senare: första och sista raden har samma datum
+    b.spel.hello!.area = "karibien";
+    b.sand(med(b.f.pushes[0]!, natt - 8000, { log: [...sagt(natt), rad(natt - 9000, "Tre.", { hav: "Karibien" }), rad(natt - 8900, "Fyra.")] }));
+    expect(utan(b.skarm.logg.rader).slice(0, 7)).toEqual(["21 oktober, Firth of Clyde", "Ett.", "22 oktober, Firth of Clyde", "Två.", "21 oktober, Karibien", "Tre.", "Fyra."]);
+  });
+
   it("båten som kom med sin logg från ett annat hav: ordern på fjärrskrivaren står efter den", () => {
     const { f, skarm, sand } = oppna(true);
     sand(med(f.pushes[0]!, 100, { log: LOGG }));

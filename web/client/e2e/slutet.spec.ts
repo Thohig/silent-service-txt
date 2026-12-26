@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { FACIT, FEJK, fejkvarld, LAGET } from "./fejkvarld";
 import { JAKT_PORT } from "../playwright.config";
 import { GA_IN, haven } from "./menyn";
-import { tillSlutet } from "./slutet";
+import { tillSlutet, tvaHav } from "./slutet";
 
 for (const farger of ["ljusa", "morka"] as const) {
   test(`slutet på datorn, ${farger}`, async ({ page }) => {
@@ -23,6 +23,10 @@ for (const farger of ["ljusa", "morka"] as const) {
     await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
     await expect(page.locator(".slutblad")).toHaveCount(0);
   });
+}
+
+for (const engelska of [false, true]) {
+  test(`samma datum i två hav: havet i rubriken och slutet sist, ${engelska ? "en" : "sv"}`, async ({ page }) => tvaHav(page, `dator-${engelska ? "en" : "sv"}`, engelska));
 }
 
 test("lugn skärm: de sista sekunderna står stilla tills kaptenen går vidare", async ({ page }) => {

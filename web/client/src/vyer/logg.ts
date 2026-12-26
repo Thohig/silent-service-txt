@@ -18,6 +18,13 @@ export interface Loggrad extends Pick<Report, "type" | "kind" | "role" | "speake
   table_header?: string[] | null;
   /** Från ett tidigare hav (LB3): klockslaget är det som gällde då, och kan ligga framför klockan här. */
   fore?: number;
+  /** Havet raden sades i: på den första raden ur vart och ett, när båten varit i flera. */
+  hav?: string;
+}
+
+/** Datumet och havet i en rubrik: "Den 21 oktober, Karibien". */
+export function medHav(datum: string, hav: string | undefined): string {
+  return [datum, hav].filter(Boolean).join(", ");
 }
 
 export function rapportRad(klocka: string, r: Loggrad | Report): HTMLElement {
@@ -183,19 +190,30 @@ export class Logg {
   }
 
   /** Båtens logg från före anslutningen (LB1), utan ljud och tal: raderna efter `sist` (speltiden för den senaste sändningen före
-   *  avbrottet; null på en ny sida: alla). Efter ett avbrott står raderna från ett tidigare hav redan här. dag: datumet, som en egen rad när det byts. nu: som i `gamla`. */
-  tidigare(rader: Loggrad[], klocka: (t: number) => string, dag: (t: number) => string, sist: number | null, nu: string): void {
+   *  avbrottet; null på en ny sida: alla). Efter ett avbrott står raderna från ett tidigare hav redan här. dag: datumet, som en egen rad när det
+   *  eller havet byts: raderna står som de sades, och klockan kan ha backat mellan två hav, också över midnatt. nu: som i `gamla`.
+   *  har: datumet nu och havets namn, sist när raderna slutar i ett annat hav (det som sägs härnäst har det här havets klocka). */
+  tidigare(rader: Loggrad[], klocka: (t: number) => string, dag: (t: number) => string, sist: number | null, nu: string,
+    har: [string, string] = ["", ""]): void {
     const nya = sist === null ? rader : rader.filter((r) => !r.fore && r.t > sist);
     if (!nya.length) return;
     const rubrik = (tid: string, text: string) => el("div", "rad system rubrik", el("span", "tid", tid), el("span", "text", text));
     const ut: HTMLElement[] = sist === null ? [rubrik(nu, "Loggen hittills under patrullen:")] : [];
-    const flera = dag(nya[0]!.t) !== dag(nya.at(-1)!.t);
-    let forra = "";
+    const flera = nya.some((r) => r.hav || dag(r.t) !== dag(nya[0]!.t));
+    let forra = "", hav: string | undefined;
+    const byt = (d: string) => {
+      const text = medHav(d, hav);
+      if (flera && text && text !== forra) ut.push(rubrik("", text));
+      forra = text;
+    };
     for (const r of nya) {
-      const d = dag(r.t);
-      if (flera && d !== forra) ut.push(rubrik("", d));
-      forra = d;
+      hav = r.hav ?? hav;
+      byt(dag(r.t));
       ut.push(...this.rapportrader(klocka(r.t), r));
+    }
+    if (hav && nya.at(-1)!.fore) {
+      hav = har[1];
+      byt(har[0]);
     }
     this.skriv(...ut);
   }

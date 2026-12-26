@@ -742,7 +742,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   går att reparera till), torpederna och skenmålen (tomma tuber laddas på vägen), och timmarna till sjöss i haven (inte resan, V2),
   som loggboken visar som "Dygn till sjöss". Patrullens tid börjar om. Loggen (LB3, `patrullogg.py`)
   följer med som en packad text, med tiderna i kalendern, och går till den nya båtens loggbok (`bring_log`), aldrig till scenariot eller journalen.
-  Klockslagen är de som gällde när raderna sades: går målhavets klocka efter (Karibiens gör det mot Clydes) ligger de framför nu, och raderna är märkta (`EARLIER`, `fore` till
+  Klockslagen är de som gällde när raderna sades: går målhavets klocka efter (Karibiens gör det mot Clydes) ligger de framför nu, och raderna är märkta med sitt hav (`EARLIER`, `PatrolLog.seas`; `fore` till
   klienten) så att inget jämför dem med klockan här. De stympade telegrammens hela text (`RadioStation.keep_whole`) följer med för engelskan. Båten kommer in vid målets eget datum, vid kanten den kom från.
 
 - **De spelade passen** (V4, 2026-12-23; `sim/passteatern.py`, `scenario/passen.py`, `area.BJORNO` och `area.GIUK`): Björnöpassagen

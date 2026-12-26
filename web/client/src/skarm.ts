@@ -15,6 +15,7 @@ import { laddaKonturer } from "./vyer/siluett";
 import { Huvudrad } from "./vyer/huvudrad";
 import { Fjarrskrivare } from "./vyer/fjarrskrivare";
 import { avdelning, AVDELNINGAR, Batremsa, rumFor, type Rumsnamn } from "./vyer/batremsa";
+import { omradesNamn } from "./meny";
 import { Logg } from "./vyer/logg";
 import { Loggbok } from "./vyer/loggbok";
 import { arFacit, Slutblad } from "./vyer/slutet";
@@ -514,7 +515,8 @@ export class Spelskarm {
         tillbaka ? null : this.nu);
     }
     if (spel.logg.length) {
-      this.logg.tidigare(spel.logg, (t) => klocka((spel.hello?.start_clock ?? 0) + t), (t) => spel.dag(t), tillbaka ? this.sistNu : null, this.nu);
+      this.logg.tidigare(spel.logg, (t) => klocka((spel.hello?.start_clock ?? 0) + t), (t) => spel.dag(t), tillbaka ? this.sistNu : null, this.nu,
+        [spel.dag(spel.lage?.now ?? 0), omradesNamn(spel.hello?.area ?? "")]);
     }
     // båten kom med sin logg från ett annat hav (LB3): ordern på fjärrskrivaren är nyare än den
     if (this.fore !== undefined && (spel.logg.length || spel.telegram.length)) this.fore = this.logg.slutet;

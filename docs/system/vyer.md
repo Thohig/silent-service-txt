@@ -41,7 +41,7 @@ ligger ovanpå båda. Färger och storlekar är värden i `stil.css` som vyerna 
   (fjärrskrivaren stängs först, så att ordern blir en remsa före). Stämplarna och staberna ur `ord.json loggbok`.
   Efter en omladdad sida är loggen i sidan tom, och båtens logg kommer tillbaka från servern (LB1, `sim/patrullogg.py`): vyn `log`, ren JSON med bara det som
   loggen visar, en gång per anslutning (`Seat.connect`, `Spel.logg`, `Logg.tidigare`), under raden "Loggen hittills under patrullen:", med datumet som egen rad när loggen har flera
-  dygn. Inget läses upp eller låter. Efter ett avbrott på samma sida skrivs bara det som sades medan förbindelsen var nere (raderna efter speltiden i den senaste sändningen). Kaptenens egna
+  dygn, och havets namn efter det när båten varit i flera hav (`hav`): klockan kan ha backat mellan dem, så raden kommer varje gång datumet eller havet byts, och sist för havet nu om inget sagts där än. Inget läses upp eller låter. Efter ett avbrott på samma sida skrivs bara det som sades medan förbindelsen var nere (raderna efter speltiden i den senaste sändningen). Kaptenens egna
   order kommer inte tillbaka: de sparas inte. Den som nyss fått båten får ingen logg, om hon inte har den med sig från ett annat hav.
   Telegrammen som inte står i loggen (gallrade, eller från en båt sparad före den) kommer för sig: servern skickar de av de 60 senaste mottagna telegrammen en gång per anslutning (`Seat.connect`,
   `sim/telegrammen.py`, vyn `telegrams` som ren JSON), under raden "De senaste telegrammen under patrullen:", med dagen
@@ -52,7 +52,7 @@ ligger ovanpå båda. Färger och storlekar är värden i `stil.css` som vyerna 
   sekunderna (bara förluster på djupt vatten; aldrig rök), beskedet, facit; Enter, mellanslag, Esc eller ett tryck går vidare (tangenterna låsta 1,5 s per blad, mellanslag bara med tom orderrad). Lugn skärm
   (`prefers-reduced-motion`): allt står på en gång och inget går av sig själv. Den som var borta får bladet i menyn, från beskedet.
   Under bladet står slutrapporten i loggboken, från sin början (`Logg.visaFran`), med knapparna Ny båt och Till menyn fast nederst (på telefonen i frågans plats). Sist i den är
-  patrullen dag för dag (LB2, `vyer/dagarna.ts`, `summary["days"]`): dagen som rubrik, meningarna, de framlyfta rapporterna utan tilltal, stabens uppgifter med sin text, och "Ur dagens
+  patrullen dag för dag (LB2, `vyer/dagarna.ts`, `summary["days"]`): dagen som rubrik (med havet när båten varit i flera), meningarna, de framlyfta rapporterna utan tilltal, stabens uppgifter med sin text, och "Ur dagens
   logg" under ett tryck, vars rader görs först när den öppnas. En äldre server skickar inga dagar: då står "Viktiga händelser" som förut. Den som var borta när båten slutade får den inte.
 - **Loggen** (`ReportLog` i `ui/widgets.py`, en `RichLog`): `min_width` 20, så raderna bryts efter panelens
   bredd; `RichLog`s standard 78 klippte loggen i fönster upp till ~100 kolumner (80×24: ord saknades).

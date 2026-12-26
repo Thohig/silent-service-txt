@@ -9,6 +9,7 @@ import pytest
 from server.omrade import renew_boat
 from sim import berattelse, patrullogg
 from sim.area import AREAS
+from sim.broadcasts import first_day
 from sim.game import Game
 from sim.net import Room
 from sim.patrullogg import EARLIER, MARKS, MAX_ROWS, RECENT, SLACK, PatrolLog
@@ -156,7 +157,7 @@ def test_the_cap_lets_routine_go_first_and_keeps_the_latest():
         log.report(t, _r("torp.fired"), False)
     log._trim()
     assert [t for t, _, _ in log.rows] == list(range(9000 - MAX_ROWS, 9000))        # annars de senaste
-    assert sum(n for _, _, n in log.marks) == 3030                  # räknade också när raderna är borta, tätt på varandra ihop
+    assert sum(n for _, _, n, _ in log.marks) == 3030                  # räknade också när raderna är borta, tätt på varandra ihop
     for t in range(0, 60 * (MARKS + 50), 60):
         log.report(9000 + t, _r("torp.fired"), False)
     assert len(log.marks) == MARKS
@@ -216,7 +217,7 @@ def test_the_log_sails_with_the_boat_and_not_into_the_journal():
     new.games[0].world.time = 100
     g = renew_boat(new, 0, bag)
     rows = g.patrol_log()
-    assert [(r.type, r.text) for _, r in rows] == said and all(r.data[EARLIER] for _, r in rows)
+    assert [(r.type, r.text) for _, r in rows] == said and all(r.data[EARLIER] == 0 for _, r in rows)
     assert next(r for _, r in rows if r.type == "radio.message").data["text"] == ORDER        # kunskapen om det blev kvar i det gamla havet
     assert bag[LOG] not in json.dumps(new.journal) and new.journal[-1][3:] == ["ny", without_log(bag)] and LOG not in g.scenario.arrival
     for lang in ("sv", "en"):
@@ -241,20 +242,52 @@ def test_the_times_follow_the_calendar_between_two_seas(frm, to, ahead):
     if ahead <= 0:
         assert b.patrol_log()[-1][0] > b.now                    # sagt före överfarten, och ändå framför klockan här
     assert [t + _base(b) for t, _ in b.patrol_log()] == [t + _base(a) for t, _ in a.patrol_log()]
-    assert [t + _base(b) for t, _, _ in b.logbook.log.marks] == [t + _base(a) for t, _, _ in a.logbook.log.marks] != []
+    assert [t + _base(b) for t, *_ in b.logbook.log.marks] == [t + _base(a) for t, *_ in a.logbook.log.marks] != []
 
 
 def test_a_sea_whose_clock_is_behind_counts_and_shows_its_own_events_apart():
     old, new, _, bag = _sail("clyde", "karibien")
     g = renew_boat(new, 0, bag)
     log = g.logbook.log
-    log.marks.append((g.now + 9000, "torp.fired", 1))           # före överfarten, i det här havets tid
+    log.marks.append((g.now - 10, "torp.fired", 1, 0))          # före överfarten, i det här havets tid: tio sekunder på klockan, timmar i verkligheten
     log.report(g.now + 5, _r("torp.fired", "Torped avfyrad."), False)
-    assert log.marks[-2:] == [(g.now + 9000, "torp.fired", 1), (g.now + 5, "torp.fired", 1)]
+    assert log.marks[-2:] == [(g.now - 10, "torp.fired", 1, 0), (g.now + 5, "torp.fired", 1, 1)]
     sent = patrullogg.for_client(g.patrol_log())
     assert [r.get("fore") for r in sent] == [1] * (len(sent) - 1) + [None]      # klienten: de äldre är inte från avbrottet
     rows = [(9000, _r("torp.fired")), (5, _r("torp.fired"))]
     assert berattelse.chosen(rows) == {0, 1}
+
+
+def test_a_crossing_back_over_midnight_keeps_the_order_and_names_the_seas():
+    """Clyde strax efter midnatt den 22 och Karibien samma världstid: där är det kväll den 21 (sett 2026-12-27)."""
+    old, new, said, bag = _sail("clyde", "karibien", 14370)
+    now = old.games[0].now
+    new.games[0].world.time = now
+    g = renew_boat(new, 0, bag)
+    new.take()
+    g.command("kurs 100")
+    for _ in range(40):
+        new.step(1.0)
+    log, rows = g.logbook.log, g.patrol_log()
+    assert log.seas == ["Firth of Clyde", "Karibien"] and [(r.type, r.text) for _, r in rows][:len(said)] == said and len(rows) > len(said)
+    out = berattelse.days(rows, log.marks, first=first_day(g.scenario), start_clock=g.start_clock, seas=log.seas, end=g.now)
+    heads = [(d["dag"], d["hav"]) for d in out]
+    assert heads == [(21, "Firth of Clyde"), (22, "Firth of Clyde"), (21, "Karibien")]
+    assert [r["text"] for d in out for r in d["rader"]] == [r.text for _, r in rows]
+    sent = patrullogg.for_client(rows, None, log.seas)
+    assert [(i, r["hav"]) for i, r in enumerate(sent) if "hav" in r] == [(0, "Firth of Clyde"), (len(said), "Karibien")]
+    again = json.loads(json.dumps(pack_again(g)))               # och vidare till ett tredje hav: varje rad har kvar sitt
+    _, third = _areas("norska", "clyde")
+    b = renew_boat(third, 0, again)
+    assert b.logbook.log.seas == ["Firth of Clyde", "Karibien", "Firth of Clyde"]
+    assert [r.data[EARLIER] for _, r in b.patrol_log()] == [0] * len(said) + [1] * (len(rows) - len(said))
+    assert _saved(b).logbook.log == b.logbook.log
+
+
+def pack_again(g):
+    g.world.boat_outcomes[g.boat.id] = {"outcome": "transferred", "t": g.now, "trip": {
+        "from": "karibien", "to": "clyde", "mode": "djupt", "hours": 30.0, "detected": False, "seed": 1}}
+    return pack(g)
 
 
 def test_a_garbled_signal_is_still_english_in_the_log_and_after_a_crossing():

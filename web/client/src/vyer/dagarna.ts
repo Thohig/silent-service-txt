@@ -3,10 +3,11 @@
 import { el } from "../dom";
 import { datum } from "../format";
 import { ra } from "../sprak";
-import { loggrader, textMedRyska, type Loggrad } from "./logg";
+import { loggrader, medHav, textMedRyska, type Loggrad } from "./logg";
 
 export interface Dagsrad extends Loggrad { kl: string; top?: number }
-export interface Dag { dag: number | null; text: string[]; rader: Dagsrad[] }
+/** hav: bara när båten varit i flera; haven har var sin klocka, så samma datum kan komma två gånger. */
+export interface Dag { dag: number | null; hav?: string; text: string[]; rader: Dagsrad[] }
 
 /** "Kapten, sonar!" först i en rapport: raden säger redan vem som talar. */
 const TILLTAL = new RegExp("^(?:Tovarisjtj komandir|Tovarishch komandir|Kapten|Captain), (?:vakthavande|navigatören|radio|sonar|starpom|maskin|"
@@ -23,11 +24,11 @@ function hojdpunkt(r: Dagsrad): HTMLElement {
       ...(telegram ? [el("span", "telegramtext", ra(telegram.replace(AVSANDARE, "")))] : textMedRyska(r.text.replace(TILLTAL, "")))));
 }
 
-function dagen(d: Dag, n: number): HTMLElement {
+function dagen(d: Dag, n: number, sist: boolean): HTMLElement {
   const top = d.rader.filter((r) => r.top);
-  const ut = el("section", "dag", el("h3", "", d.dag === null ? `Dygn ${n}` : `Den ${datum(d.dag)}`));
+  const ut = el("section", "dag", el("h3", "", medHav(d.dag === null ? `Dygn ${n}` : `Den ${datum(d.dag)}`, d.hav)));
   if (d.text.length) ut.append(el("p", "", ...d.text.flatMap((t, i) => (i ? [ra(" "), t] : [t]))));
-  if (!top.length && !d.text.length) ut.append(el("p", "", "En lugn dag, inget av vikt rapporterades."));
+  if (!top.length && !d.text.length && (d.rader.length || !sist)) ut.append(el("p", "", "En lugn dag, inget av vikt rapporterades."));
   ut.append(...top.map(hojdpunkt));
   if (d.rader.length > top.length) {                               // servern gallrar rutinen ur de äldre dagarna: "ur", inte "hela"
     const allt = el("details", "", el("summary", "", `Ur dagens logg, ${d.rader.length} rader`));
@@ -41,7 +42,7 @@ function dagen(d: Dag, n: number): HTMLElement {
 
 /** `slut`: klockslaget och meningen om hur det gick, sist på den sista dagen. */
 export function dagarna(dagar: Dag[], slut: [string, string]): HTMLElement {
-  const ut = el("div", "dagar", el("div", "slutrubrik", "Patrullen dag för dag"), ...dagar.map((d, i) => dagen(d, i + 1)));
+  const ut = el("div", "dagar", el("div", "slutrubrik", "Patrullen dag för dag"), ...dagar.map((d, i) => dagen(d, i + 1, i === dagar.length - 1)));
   const sista = ut.lastElementChild!, rad = el("div", "dagsrad slutet", el("span", "tid", ra(slut[0])), el("div", "", slut[1]));
   const allt = sista.querySelector("details");
   if (allt) allt.before(rad);

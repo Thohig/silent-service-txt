@@ -5,11 +5,11 @@ dagens rader för den som vill bläddra. Byggs när slutet går till klienten (`
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 from .fmt import clock, count
-from .patrullogg import MARKS, Mark, for_client, weight
+from .patrullogg import MARKS, Mark, for_client, sea_of, weight
 from .reports import Report
 
 TOP = 8                 # så många rapporter lyfts fram en dag …
@@ -50,7 +50,7 @@ def chosen(rows: Rows, most: int = TOP) -> set[int]:
         if weight(r) == 0:
             continue
         same = by_type.setdefault(r.type, [])
-        if not same or abs(t - rows[same[-1]][0]) >= APART_S:       # ett annat havs klocka kan gå efter (LB3)
+        if not same or abs(t - rows[same[-1]][0]) >= APART_S:       # ett ombyggt havs klocka kan gå efter
             same.append(i)
     ranked = []
     for same in by_type.values():
@@ -59,27 +59,44 @@ def chosen(rows: Rows, most: int = TOP) -> set[int]:
     return {i for key, i in sorted(ranked)[:most] if key < 0}
 
 
-def days(rows: Iterable[tuple[int, Report]], marks: Iterable[Mark], *, first: int | None, start_clock: int,
-         render: Callable[[int, Report], Report | None] | None = None) -> list[dict[str, Any]]:
-    """Dagarna, äldst först, som ren JSON: `dag` (räknad från oktober, None om ordern inte har något datum), `text` (meningarna), och `rader`
-    som i loggen med klockslaget (`kl`) och `top` på de framlyfta. `first`: dagen när havet började. Inom en dag står raderna som de sades:
-    efter en överfart till ett hav vars klocka går efter kan klockslagen backa."""
-    by_day: dict[int, Rows] = {}
+def days(rows: Iterable[tuple[int, Report]], marks: Iterable[Mark], *, first: int | None, start_clock: int, seas: Sequence[str] = (),
+         end: int | None = None, render: Callable[[int, Report], Report | None] | None = None) -> list[dict[str, Any]]:
+    """Dagarna, i den ordning de var, som ren JSON: `dag` (räknad från oktober, None om ordern inte har något datum), `text` (meningarna),
+    och `rader` som i loggen med klockslaget (`kl`) och `top` på de framlyfta. `first`: dagen när havet började. `end`: när patrullen slutade;
+    den dagen står sist, också när ingen rad är från den.
+
+    Haven har var sin klocka, och efter en överfart kan den backa, också över midnatt (LB3): därför sorteras inget på tiden. Ett nytt hav är
+    en ny rubrik, och har båten varit i flera (`seas`, `PatrolLog.seas`) står havets namn i dem (`hav`): samma datum kan komma två gånger."""
+    def day(t: int) -> int:
+        return (start_clock + t) // 86400
+
+    here = max(len(seas) - 1, 0)
+    parts: list[tuple[str, int, set[tuple[int, int]], Rows]] = []          # havets namn, dagen, (hav, dag) som ingår, raderna
+
+    def part(n: int, sea: str, d: int) -> Rows:
+        if not parts or parts[-1][:2] != (sea, d):              # ett hav som byggts om samma dag är samma dag
+            parts.append((sea, d, set(), []))
+        parts[-1][2].add((n, d))
+        return parts[-1][3]
+
     for t, r in rows:
-        by_day.setdefault((start_clock + t) // 86400, []).append((t, r))
+        part(*sea_of(r, seas), day(t)).append((t, r))
+    if parts and end is not None:
+        part(here, seas[here] if seas else "", day(end))
     marks = list(marks)
-    counts: dict[int, Counter[str]] = {}
-    for t, typ, n in marks:
-        counts.setdefault((start_clock + t) // 86400, Counter())[typ] += n
-    if len(marks) >= MARKS:             # de äldsta är borta: den dagen är inte hel, och de före den har inga
-        counts.pop((start_clock + marks[0][0]) // 86400, None)
-    most = TOP if len(by_day) <= LONG_DAYS else TOP_LONG
+    counts: dict[tuple[int, int], Counter[str]] = {}
+    for t, typ, n, sea in marks:
+        counts.setdefault((sea, day(t)), Counter())[typ] += n
+    cut = (marks[0][3], day(marks[0][0])) if len(marks) >= MARKS else None      # de äldsta är borta: den dagen är inte hel, och de före den har inga
+    most = TOP if len(parts) <= LONG_DAYS else TOP_LONG
     out = []
-    for d in sorted(by_day):
-        top = chosen(by_day[d], most)
+    for name, d, keys, said in parts:
+        top = chosen(said, most)
         lines = []
-        for i, row in enumerate(by_day[d]):
+        for i, row in enumerate(said):
             for line in for_client([row], render):
                 lines.append({**line, "kl": clock(start_clock + row[0])[:5], **({"top": 1} if i in top else {})})
-        out.append({"dag": None if first is None else first + d, "text": sentences(counts.get(d, Counter())), "rader": lines})
+        counted = sum((counts.get(k, Counter()) for k in keys), Counter()) if cut not in keys else Counter()
+        out.append({"dag": None if first is None else first + d, **({"hav": name} if len(set(seas)) > 1 else {}),
+                    "text": sentences(counted), "rader": lines})
     return out
