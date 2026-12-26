@@ -104,9 +104,11 @@ export type Prim =
   | Bas & { typ: "tecken"; x: number; y: number; tecken: string };
 
 /** Hur vattenfallet ritas med bruset bakom (SB1) och utan (en server från före det): det svagaste spåret, de neutralas
- *  dämpning, och färgerna för rutnätet och våra girar, som annars drunknar i 13 kn. */
-export const UTAN_BRUS = { golv: 0.35, neutral: 0.55, rutnat: "--s-rutnat", gir: "--s-egen-gir-linje" };
-export const MED_BRUS = { golv: 0.55, neutral: 0.8, rutnat: "--s-brus-rutnat", gir: "--s-brus-gir" };
+ *  och de tappades dämpning, pingarna, plottets lösning, och färgerna för rutnätet och våra girar. Annars drunknar de i 13 kn. */
+export const UTAN_BRUS = { golv: 0.35, neutral: 0.55, tappad: 0.5, ping: 0.75, losning: 0.95, neutralLosning: 0.5,
+  rutnat: "--s-rutnat", gir: "--s-egen-gir-linje" };
+export const MED_BRUS = { golv: 0.55, neutral: 0.8, tappad: 0.6, ping: 0.9, losning: 1, neutralLosning: 0.6,
+  rutnat: "--s-brus-rutnat", gir: "--s-brus-gir" };
 
 /** Rutnätets styrka när bruset är som svagast. */
 export const NAT_LUGN = 0.5;
@@ -181,7 +183,7 @@ export function ritlista(f: Fall, visaLosning: boolean, baringssteg: number): Ri
           const b = f.baring(t, b0);
           if (forra && Math.abs(vinkel(b, forra[0])) <= BINDA_GRADER) {
             for (const [x0, y0, x1, y1] of strackor(f, forra[0], forra[1], b, y)) {
-              prim.push({ typ: "linje", x0, y0, x1, y1, bredd: 1.5, streck: [5, 4], farg, alfa: neutral ? 0.5 : 0.95, prio });
+              prim.push({ typ: "linje", x0, y0, x1, y1, bredd: 1.5, streck: [5, 4], farg, alfa: neutral ? ljus.neutralLosning : ljus.losning, prio });
             }
           }
           forra = [b, y];
@@ -191,7 +193,7 @@ export function ritlista(f: Fall, visaLosning: boolean, baringssteg: number): Ri
       case "BearingTrace": {
         const neutral = NEUTRALA.has(it.kind);
         const farg = SLAGFARG[it.kind] ?? SLAGFARG["contact"]!;
-        const dampa = (neutral ? ljus.neutral : 1) * (it.held ? 1 : 0.5);
+        const dampa = (neutral ? ljus.neutral : 1) * (it.held ? 1 : ljus.tappad);
         const nyast = spar(prim, f, it.points, farg, dampa, neutral ? PRIO.neutralt : PRIO.spar, ljus.golv);
         if (nyast && it.held) {                   // en tappad kontakt får sin etikett vid ∅
           etiketter.push({ x: nyast[0], y: nyast[1], dx: 6, text: it.designation, lager: neutral ? 2 : it.kind === "threat" ? 4 : 3,
@@ -201,7 +203,7 @@ export function ritlista(f: Fall, visaLosning: boolean, baringssteg: number): Ri
       }
       case "TorpedoTrace": {
         const farg = it.hostile ? "--s-torped" : "--s-egen-torped";
-        const nyast = spar(prim, f, it.points, farg, it.held ? 1 : 0.5, it.hostile ? PRIO.torped : PRIO.spar, ljus.golv);
+        const nyast = spar(prim, f, it.points, farg, it.held ? 1 : ljus.tappad, it.hostile ? PRIO.torped : PRIO.spar, ljus.golv);
         if (nyast) {
           etiketter.push({ x: nyast[0], y: nyast[1], dx: 6, text: it.label, lager: it.hostile ? 5 : 2,
             klass: `${it.hostile ? "s-torpedo" : "s-own_torpedo"}${it.held ? "" : " dampad"}`, vanster: false });
@@ -213,7 +215,7 @@ export function ritlista(f: Fall, visaLosning: boolean, baringssteg: number): Ri
         if (y === null) break;
         const tyst = TYSTA.has(it.kind);          // pingarna är täta: under spåren
         prim.push({ typ: "tecken", x: f.x(f.baring(it.t, it.bearing)), y, tecken: [...it.symbol][0] ?? "·",
-          farg: LJUDFARG[it.style] ?? "--s-ovrigt", alfa: tyst ? 0.75 : 1, prio: tyst ? PRIO.tyst : PRIO.marke });
+          farg: LJUDFARG[it.style] ?? "--s-ovrigt", alfa: tyst ? ljus.ping : 1, prio: tyst ? PRIO.tyst : PRIO.marke });
         break;
       }
       case "LostMark": {
@@ -306,52 +308,56 @@ export function radurval<T>(rader: T[], max: number): { visas: T[]; fler: number
 }
 
 // ---------------------------------------------------------------------- målaren
-/** Kantens täckning under en del med styrkan `alfa`: ett starkt spår skjuter undan bruset, ett svagt ligger i det. */
-export const kantalfa = (alfa: number) => 0.4 + 0.45 * alfa;
-const KANT_LINJE = 0.6, KANT_TECKEN = 0.6;       // rutnätet och girstrecken; tecknen
+/** Kantens täckning under en del av ritlistan: ett starkt spår skjuter undan bruset, ett svagt ligger i det. I steg om en
+ *  tiondel, så att ett spår vars styrka växlar lite blir en enda kant. */
+export function kanttackning(p: Prim): number {
+  if (p.prio === PRIO.rutnat || p.prio === PRIO.egenGir) return 0.6;
+  return Math.round((0.4 + 0.45 * p.alfa) * 10) / 10;
+}
+const KANT_HOJD = 3;                             // ett spårs kant ritas i bitar som är minst så här höga
+const KANT_TECKEN = 5;                           // rutan under ett tecken, halva sidan
 
-/** Kanten i skärmens färg mellan bruset och allt som ritas ovanpå (SB1). Linjerna samlas efter bredd och styrka, så att
- *  tusentals sträckor blir en handfull penseldrag. */
-export function malaKant(ctx: CanvasRenderingContext2D, lista: Prim[], skarm: string, typsnitt: string): void {
-  const linjer = new Map<string, { bredd: number; alfa: number; delar: Prim[] }>();
-  ctx.strokeStyle = ctx.fillStyle = skarm;
-  ctx.lineCap = ctx.lineJoin = "round";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = typsnitt;
-  ctx.setLineDash([]);
+/** Kanten i skärmens färg mellan bruset och allt som ritas ovanpå (SB1). Den ritas om i varje bild, tusentals sträckor, och får
+ *  inte kosta: den är rektanglar på hela bildpunkter, som brusets korn, och aldrig linjer eller konturer (de var dyrare än
+ *  spåren själva i en långsam webbläsare). Punkter tätare än `KANT_HOJD` blir en rektangel. */
+export function malaKant(ctx: CanvasRenderingContext2D, lista: Prim[], skarm: string): void {
+  ctx.fillStyle = skarm;
+  const ruta = (x0: number, y0: number, x1: number, y1: number, alfa: number) => {
+    const x = Math.round(x0), y = Math.round(y0), w = Math.round(x1) - x, h = Math.round(y1) - y;
+    if (w <= 0 || h <= 0) return;
+    ctx.globalAlpha = alfa;
+    ctx.fillRect(x, y, w, h);
+  };
+  // biten av ett spår som växer: från x0 till x1 och y0 till y1, och där spåret slutar (sx, sy)
+  let bit: { x0: number; x1: number; y0: number; y1: number; sx: number; sy: number; ut: number; alfa: number } | null = null;
+  const rita = () => {
+    if (!bit) return;
+    const platt = bit.y1 - bit.y0 < Math.min(KANT_HOJD, bit.x1 - bit.x0) ? bit.ut : 0;      // går det på tvären syns kanten ovan och under
+    ruta(bit.x0 - bit.ut, bit.y0 - platt, bit.x1 + bit.ut, bit.y1 + platt, bit.alfa);
+    bit = null;
+  };
   for (const p of lista) {
-    if (p.typ === "tecken") {
-      ctx.globalAlpha = KANT_TECKEN;
-      ctx.lineWidth = 3;
-      ctx.strokeText(p.tecken, p.x, p.y);
+    const alfa = kanttackning(p);
+    if (p.typ !== "linje") {
+      const r = p.typ === "prick" ? p.r + 1.5 : KANT_TECKEN;
+      ruta(p.x - r, p.y - r, p.x + r, p.y + r, alfa);
       continue;
     }
-    const nat = p.prio === PRIO.rutnat || p.prio === PRIO.egenGir;
-    const alfa = nat ? KANT_LINJE : Math.round(kantalfa(p.alfa) * 20) / 20;
-    const bredd = p.typ === "linje" ? p.bredd + (nat ? 2 : 3) : 0;
-    const nyckel = `${bredd}|${alfa}`;
-    const g = linjer.get(nyckel) ?? { bredd, alfa, delar: [] };
-    if (!g.delar.length) linjer.set(nyckel, g);
-    g.delar.push(p);
-  }
-  for (const g of linjer.values()) {
-    ctx.globalAlpha = g.alfa;
-    ctx.beginPath();
-    for (const p of g.delar) {
-      if (p.typ === "linje") {
-        ctx.moveTo(p.x0, p.y0);
-        ctx.lineTo(p.x1, p.y1);
-      } else if (p.typ === "prick") {
-        ctx.moveTo(p.x + p.r + 1.5, p.y);
-        ctx.arc(p.x, p.y, p.r + 1.5, 0, 2 * Math.PI);
-      }
+    if (p.prio === PRIO.rutnat) { ruta(p.x0 - 1.5, p.y0, p.x1 + 1.5, p.y1, alfa); continue; }      // lodrätt
+    if (p.prio === PRIO.egenGir) { ruta(p.x0, p.y0 - 1.5, p.x1, p.y1 + 1.5, alfa); continue; }      // vågrätt
+    const ut = p.bredd / 2 + 1.5;
+    const n = Math.max(1, Math.ceil(Math.abs(p.y1 - p.y0) / KANT_HOJD));                    // en lång sned sträcka i trappsteg
+    if (bit && (bit.sx !== p.x0 || bit.sy !== p.y0 || bit.ut !== ut || bit.alfa !== alfa)) rita();
+    let x: number = p.x0, y: number = p.y0;
+    for (let i = 1; i <= n; i++) {
+      bit ??= { x0: x, x1: x, y0: y, y1: y, sx: x, sy: y, ut, alfa };
+      x = i === n ? p.x1 : p.x0 + ((p.x1 - p.x0) * i) / n;
+      y = i === n ? p.y1 : p.y0 + ((p.y1 - p.y0) * i) / n;
+      bit = { ...bit, x0: Math.min(bit.x0, x), x1: Math.max(bit.x1, x), y0: Math.min(bit.y0, y), y1: Math.max(bit.y1, y), sx: x, sy: y };
+      if (bit.y1 - bit.y0 >= KANT_HOJD) rita();
     }
-    if (g.bredd) {
-      ctx.lineWidth = g.bredd;
-      ctx.stroke();
-    } else ctx.fill();
   }
+  rita();
   ctx.globalAlpha = 1;
 }
 

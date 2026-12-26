@@ -185,8 +185,10 @@ ligger ovanpå båda. Färger och storlekar är värden i `stil.css` som vyerna 
   eget fält (`SonarItems`, `noise`: bort, kapa, nya), inte som en ny klass: den skulle stoppa sidor som redan är öppna. Klienten (`vyer/brus.ts`) gör kornen av loggen, kursen och
   tiden, aldrig av kontakterna: 3 × 2 bildpunkter, fasta vid sin tid, medelstyrka 0,04–0,20 mellan 52 och 90 dB. Rastret sparas tills en ny rad börjar. I döda sektorn är bruset
   svagare än runt om (`DOD_DEL`), så att skuggan läses som en slöja och inte som ett ljud. Ovanpå bruset har spåren, tecknen, rutnätet och girstrecken en kant i skärmens färg
-  (`malaKant`), de svagaste spåren är ljusare (`MED_BRUS`) och rutnätet följer det högsta bruset i fönstret; `test/brus.test.ts` kräver minst samma kontrast som utan brus i
-  alla tre färgerna. Utan logg (en äldre server) ritas vattenfallet som förut, och före loggens början (en äldre sparfil) är det svart. En skadad sonar syns inte i bruset.
+  (`malaKant`: bara rektanglar på hela bildpunkter, för linjer och konturer kostade lika mycket som resten av vattenfallet), de svagaste och de tappade spåren, pingarna och
+  plottets lösning är starkare (`MED_BRUS`) och rutnätet följer det högsta bruset i fönstret. `test/brus.test.ts` går genom hela ritlistan i alla tre färgerna, i lugn fart och i
+  13 kn, mot brusets medelstyrka: minst samma kontrast som utan brus, eller minst 3:1. Det som redan ritas med full styrka (starka spår, ∅, plask, detonationer) har alltså lägre
+  kontrast än utan brus, men aldrig under 3:1; pingarna, som är små och täta, har alltid minst samma. Mot de ljusaste kornen är kontrasten lägre, och det provas inte. Utan logg (en äldre server) ritas vattenfallet som förut, och före loggens början (en äldre sparfil) är det svart. En skadad sonar syns inte i bruset.
 - **Takten i huvudraden** (klienten, M5.4): i ett rum eller område med flera båtar står havets takt (den lägsta önskan,
   på servern högst 10× med mer än en båt i havet) och kaptenens egen önskan efter pilen när de skiljer sig
   (`TAKT 10× ▸ 60×`). Platsraden visar båtarna och vem som för dem; i ett område inte de lediga.

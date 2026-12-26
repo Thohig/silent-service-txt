@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 // Bruset i vattenfallet (SB1): att det aldrig beror på kontakterna, inte liknar ett spår, rinner med tiden, räknas om bara
-// när en ny rad börjar, och att det svagaste spåret, rutnätet och girstrecken syns lika bra som utan brus i alla tre färgerna.
+// när en ny rad börjar, att allt i ritlistan syns mot det i alla tre färgerna, och att kanten under spåren inte kostar.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { BearingTrace, SonarView } from "../src/kontrakt";
 import { type Bruspunkt, type SonarPacket, SonarTable } from "../src/tabeller";
 import { DODA_SEKTORN_GRADER, Sonar } from "../src/vyer/sonar";
-import { Brusmalare, brusraster, brusstyrka, type Brusyta, DOD_DEL, HOGST, hogstaBrus, KORN_X, KORN_Y, LAGST, nyasteRad } from "../src/vyer/brus";
-import { Fall, kantalfa, malaKant, MED_BRUS, NAT_LUGN, PRIO, ritlista, styrka, UTAN_BRUS } from "../src/vyer/sonarritning";
+import { Brusmalare, brusraster, brusstyrka, type Brusyta, DOD_DEL, HOGST, KORN_X, KORN_Y, LAGST, nyasteRad } from "../src/vyer/brus";
+import { Fall, kanttackning, LJUDFARG, malaKant, MED_BRUS, PRIO, type Prim, ritlista, SLAGFARG, STARK_SE, UTAN_BRUS } from "../src/vyer/sonarritning";
 
 const LUGN: Bruspunkt = [0, 64, 60], FART: Bruspunkt = [0, 65, 83];
 const yta = (o: Partial<Brusyta> = {}): Brusyta =>
@@ -129,28 +129,39 @@ describe("det som ritas ovanpå syns lika bra som utan brus", () => {
   };
   const kontrast = (a: Rgb, b: Rgb) => { const [x, y] = [ljus(a), ljus(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
 
+  // varje slags del vattenfallet kan ha, spåren hållna och tappade, från det svagaste till det starkaste
+  const steg = [0, 0.25, 0.5, 0.75, 1].map((d) => d * STARK_SE);
+  const punkter = (b: number) => steg.flatMap((se, i) => [[2400 + 100 * i, b, se], [2405 + 100 * i, b, se]] as [number, number, number][]);
+  const allt = [
+    ...Object.keys(SLAGFARG).flatMap((kind, i) => [true, false].map((held) => ({ ...spar(0), kind, held, points: punkter(10 * i) }))),
+    ...[true, false].flatMap((hostile) => [true, false].map((held) => ({ _typ: "TorpedoTrace", label: "T", hostile, held, points: punkter(80) }))),
+    ...["threat", "civil"].flatMap((kind) => [0, 1, 2, 3].map((quality) =>
+      ({ _typ: "SolutionTrace", designation: "S-1", kind, quality, points: [[2400, 5], [2405, 5]] }))),
+    ...Object.keys(LJUDFARG).flatMap((style) => ["ping", "splash"].map((kind) =>
+      ({ _typ: "HeardMark", t: 3000, kind, bearing: 90, symbol: "◦", style, designation: "" }))),
+    { _typ: "LostMark", t: 3000, bearing: 100, designation: "S-2" },
+    { _typ: "OwnTurn", t: 3000, course_from: 0, course_to: 90 },
+  ] as unknown as SonarView["items"];
+
   for (const [namn, valjare] of [["ljusa", ":root"], ["mörka", "body[data-farger=morka]"], ["rött", "body.rott"]] as const) {
     const f = farger(valjare), c = (n: string) => rgb(f.get(n)!);
     const skarm = c("--s-skarm");
 
-    it(`det svagaste hållna spåret av varje slag, i lugn fart och i 13 kn (${namn})`, () => {
+    // allt som ritas, mot medelbruset, i lugn fart och i 13 kn: minst samma kontrast som utan brus, eller minst 3:1 för det som
+    // redan har full styrka (en färg kan inte bli starkare än sig själv när det ljusnar bakom)
+    it(`allt i ritlistan: spåren, de tappade, lösningarna, tecknen, rutnätet och girarna (${namn})`, () => {
       for (const p of [LUGN, FART]) {
         const brus = over(c("--s-brus"), skarm, brusstyrka(p[1], p[2]));
-        for (const [slag, neutral] of [["--s-hot", 0], ["--s-kontakt", 0], ["--s-civil", 1], ["--s-ofarlig", 1]] as const) {
-          const fore = styrka(0, UTAN_BRUS.golv).alfa * (neutral ? UTAN_BRUS.neutral : 1);
-          const nu = styrka(0, MED_BRUS.golv).alfa * (neutral ? MED_BRUS.neutral : 1);
-          const under = over(skarm, brus, kantalfa(nu));
-          expect(kontrast(over(c(slag), under, nu), brus), `${slag} ${p}`).toBeGreaterThanOrEqual(kontrast(over(c(slag), skarm, fore), skarm));
-        }
-      }
-    });
-
-    it(`rutnätet och girstrecken (${namn})`, () => {
-      for (const p of [LUGN, FART]) {
-        const brus = over(c("--s-brus"), skarm, brusstyrka(p[1], p[2]));
-        const nat = NAT_LUGN + (1 - NAT_LUGN) * hogstaBrus([p], 0);
-        expect(kontrast(over(c(MED_BRUS.rutnat), brus, nat), brus), `rutnätet ${p}`).toBeGreaterThanOrEqual(kontrast(c(UTAN_BRUS.rutnat), skarm));
-        expect(kontrast(c(MED_BRUS.gir), brus), `giren ${p}`).toBeGreaterThanOrEqual(kontrast(c(UTAN_BRUS.gir), skarm));
+        const lista = (noise: Bruspunkt[]) => ritlista(new Fall(vy({ items: allt, noise }), 1080, 600, 1800, 0, false), true, 90).prim;
+        const fore = lista([]), nu = lista([p]);
+        expect(nu.length).toBe(fore.length);
+        const mat = (x: Prim, bakom: Rgb) => kontrast(over(c(x.farg), bakom, x.alfa), bakom === skarm ? skarm : brus);
+        nu.forEach((x, i) => {
+          const krav = mat(fore[i]!, skarm);
+          const k = mat(x, over(skarm, brus, kanttackning(x)));
+          expect(k, `${x.typ} ${x.farg} ${x.alfa.toFixed(2)} ${p}`).toBeGreaterThanOrEqual(Math.min(krav, 3));
+          if (x.prio === PRIO.tyst) expect(k, `pingen ${x.farg} ${p}`).toBeGreaterThanOrEqual(krav);      // de är små och täta
+        });
       }
     });
   }
@@ -165,14 +176,33 @@ describe("det som ritas ovanpå syns lika bra som utan brus", () => {
     expect(lista(vy({ items })).find((p) => p.prio === PRIO.egenGir)!.farg).toBe(MED_BRUS.gir);
   });
 
-  it("kanten ritas i en handfull drag, inte ett per sträcka", () => {
-    let drag = 0;
-    const ctx = new Proxy({}, { get: (_, k) => () => { if (k === "stroke" || k === "fill") drag++; }, set: () => true }) as CanvasRenderingContext2D;
-    const f = new Fall(vy({ items: [spar(40), spar(200)] }), 1080, 600, 1800, 0, false);
-    const { prim } = ritlista(f, true, 30);
-    expect(prim.length).toBeGreaterThan(500);
-    malaKant(ctx, prim, "#000000", "13px mono");
-    expect(drag).toBeLessThan(10);
+  // Mätt 2026-12-27 i en strypt webbläsare: kanten som linjer och konturer kostade lika mycket som allt annat i vattenfallet.
+  it("kanten är bara rektanglar på hela bildpunkter, högst en för var femte sträcka, och täcker spåret", () => {
+    const anrop: string[] = [], rutor: number[][] = [];
+    const ctx = new Proxy({}, { get: (_, k) => (...a: number[]) => { anrop.push(String(k)); if (k === "fillRect") rutor.push(a); }, set: () => true }) as CanvasRenderingContext2D;
+    const vagigt: BearingTrace = { ...spar(200), points: Array.from({ length: 1500 }, (_, i) => [2100 + i, 200 + 2 * Math.sin(i / 40), 30]) };
+    const ping = { _typ: "HeardMark", t: 3000, kind: "ping", bearing: 90, symbol: "◦", style: "heard_ping", designation: "" } as SonarView["items"][number];
+    const { prim } = ritlista(new Fall(vy({ items: [vagigt, ping] }), 1080, 600, 1800, 0, false), true, 30);
+    expect(prim.length).toBeGreaterThan(1000);
+    malaKant(ctx, prim, "#000000");
+    expect(new Set(anrop)).toEqual(new Set(["fillRect"]));
+    expect(rutor.length).toBeLessThan(prim.length / 5);
+    expect(rutor.flat().every(Number.isInteger)).toBe(true);
+    const tackt = (x: number, y: number) => rutor.some(([a, b, w, h]) => x >= a! && x <= a! + w! && y >= b! && y <= b! + h!);
+    for (const p of prim) if (p.typ === "linje" && p.prio === PRIO.spar) expect(tackt((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2)).toBe(true);
+    for (const p of prim) if (p.typ === "tecken") expect(tackt(p.x, p.y)).toBe(true);
+  });
+
+  it("ett språng i sidled får en smal kant längs strecket, inte en ruta över hela", () => {
+    const rutor: number[][] = [];
+    const ctx = new Proxy({}, { get: (_, k) => (...a: number[]) => { if (k === "fillRect") rutor.push(a); }, set: () => true }) as CanvasRenderingContext2D;
+    const linje = (x1: number, y1: number): Prim => ({ typ: "linje", x0: 100, y0: 100, x1, y1, bredd: 2.5, farg: "--s-hot", alfa: 1, prio: PRIO.spar });
+    malaKant(ctx, [linje(140, 101)], "#000000");               // nästan vågrätt: kant ovan och under
+    expect(rutor).toEqual([[97, 97, 46, 7]]);
+    rutor.length = 0;
+    malaKant(ctx, [linje(160, 160)], "#000000");               // snett: trappsteg
+    expect(rutor.length).toBe(20);
+    expect(Math.max(...rutor.map((r) => r[2]! * r[3]!))).toBeLessThan(40);
   });
 });
 

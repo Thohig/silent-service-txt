@@ -160,7 +160,7 @@ export class Sonar implements Vy {
         w: f.w, h: f.h, now: f.vy.now, fonsterS: f.fonsterS, mitt: f.mitt, relativ: f.relativ,
         kurs: (t) => f.kurs.vid(t), doda: this.dodaSektorn ? DODA_SEKTORN_GRADER : 0,
       }, logg, farg("--s-brus", this.el));
-      malaKant(ctx, prim, farg("--s-skarm", this.el), typsnitt);
+      malaKant(ctx, prim, farg("--s-skarm", this.el));
     }
     mala(ctx, prim, (n) => farg(n, this.el), typsnitt);
   }
