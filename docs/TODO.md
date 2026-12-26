@@ -58,7 +58,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   - Den nya kamraten får inte det första uppdraget erbjudet när paret tar slut: frågan stryks när den kommer på tur medan de seglar ihop. Att bara låta den vänta räcker inte (prövat): staben
     ger genast en vanlig order när paret är slut, och med en sådan frågar starpom aldrig. `första uppdraget` går att säga själv, och klienten bör fråga vid nästa inloggning (läst, inte provat).
     Lösningen är att staben låter bli den vanliga ordern när frågan väntar, men inte håller tillbaka den gemensamma (`HarborOfficer.showing`).
-  - Kallas kamraten hem först när han är på väg ligger mötet kvar tills båten är borta eller tiden är slut (högst sex timmar): bara när han går ombord prövas det (`may_go`).
+  - Kallas kamraten hem först när han är på väg ligger mötet kvar tills båten är borta eller tiden är slut (högst sex timmar): bara när han går ombord prövas det (`may_go`),
+    och när båda är inne i samma hav (`LEAVING`).
   - Startar servern om under resan sägs inget ombord om att mötet är glömt. Packningen kunde bära att resan gjordes på en inbjudan, så att staben säger det vid framkomsten.
 
 - **Rensa arkiven från före SP1** (kaptenens beslut 2026-12-23), när versionen med SP1 och SP3 är ute: `ssh <administratören>@<servern> sudo k114-admin rensa-arkiv`

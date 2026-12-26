@@ -262,6 +262,31 @@ def test_the_staff_never_says_two_things_about_the_voyage(tmp_path, how, answer)
         g.sea.step()
     texts = [t.text for t in g.knowledge.telegrams]
     assert any("VÄNTAR PÅ ER" in t for t in texts) is (answer == ALREADY) and not any("AVSLÅS" in t for t in texts), texts
+    assert answer != ALREADY or g.knowledge.transfer == "clyde", texts                      # ordern låg osänd i kön: den skyndas på
+
+
+@pytest.mark.parametrize("seed", [5, 6])
+def test_a_voyage_the_staff_chose_goes_on_at_once_for_a_comrade(tmp_path, seed):
+    """På genomresa som staben gav, och ordern vidare är inte ens skriven när han säger ja: den kommer genast, och passen räknas som förut."""
+    a, guest = _area(tmp_path, "norska", seed), new_key()
+    a.enter(1, guest, crossing={"id": "x", "bag": _bag("nord3", "norska", "B-34", bound="clyde", requested=False)})
+    g = a.room.games[a.conns[1].n]
+    order = g.scenario.theatre.assignment(g.boat)
+    assert order.transfer is None and a.ask_area(owner(guest), "clyde", "B-98") == ALREADY
+    for _ in range(240):
+        g.sea.step()
+    texts = [t.text for t in g.knowledge.telegrams]
+    assert g.knowledge.transfer == "clyde" and any("VÄNTAR PÅ ER" in t for t in texts) and not order.requested, texts
+
+
+def test_an_order_already_heard_is_not_sent_again(tmp_path):
+    a, guest = _area(tmp_path, "norska"), new_key()
+    a.enter(1, guest)
+    g = a.room.games[a.conns[1].n]
+    order = g.scenario.theatre.assignment(g.boat)
+    g.scenario.theatre._transfer(order, "clyde", "clyde")
+    order.queue.clear()                                                                     # sänd
+    assert a.ask_area(owner(guest), "clyde", "B-98") == ALREADY and not order.hurry and not order.asked_now
 
 
 def test_the_staff_tells_the_comrade_about_the_one_who_invited_him(tmp_path):
@@ -466,6 +491,42 @@ def test_after_a_restart_a_new_code_works_all_the_way_there(real):  # noqa: F811
     code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
     assert _ask(addr, "visa", other, kod=code)["skal"] == "pavag"                           # han ska bara till Norska havet
     assert _ask(addr, "losa", guest, kod=code)["kamrat"]["lage"] == "samma" and srv.invites.meetings[owner(guest)].sea == "clyde"
+
+
+@pytest.mark.slow
+def test_a_comrade_only_passing_through_is_told_so(real):  # noqa: F811
+    """På väg till ett hav längre bort: förut "samma hav, ni seglar ihop", och mötet stod kvar i sex timmar."""
+    addr, srv, root = real
+    host, guest = new_key(), new_key()
+    _put_boat(root, "norska", host)
+    srv.crossings.add({"id": "x", "owner": owner(guest), "bag": _bag("nord3", "norska", "B-9", bound="clyde", requested=True)})
+    code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
+    assert _ask(addr, "visa", guest, kod=code)["skal"] == _ask(addr, "losa", guest, kod=code)["skal"] == "pavag"
+    assert not srv.invites.meetings and _ask(addr, "skapa", host)["inbjudan"]["kod"] == code      # koden är inte använd
+
+
+@pytest.mark.slow
+def test_a_comrade_ordered_away_ends_the_meeting_in_the_same_sea(real):  # noqa: F811
+    """Han är i kaptenens hav men har order därifrån, som aldrig tas tillbaka: båda får veta att det inte blir av."""
+    addr, srv, root = real
+    host, guest = new_key(), new_key()
+    a = _area(root, "norska")
+    a.enter(1, host)
+    a.enter(2, guest)
+    g = a.room.games[a.conns[2].n]
+    g.scenario.theatre._transfer(g.scenario.theatre.assignment(g.boat), "clyde", "clyde")
+    a.leave(1)
+    a.leave(2)
+    a.save()
+    with contextlib.ExitStack() as st:
+        h = _ws(st, addr, "norska", host)
+        _answer(h)
+        code = _ask(addr, "skapa", host)["inbjudan"]["kod"]
+        assert _ask(addr, "losa", guest, kod=code)["kamrat"]["lage"] == "samma"
+        b = _ws(st, addr, "norska", guest)
+        _answer(b)
+        assert _until(lambda: _pump(h, b) or not srv.invites.meetings, timeout=30)          # han har fått ordet (`ENDED`)
+        assert _ask(addr, "lage", host) == {"slut": True}
 
 
 @pytest.mark.slow

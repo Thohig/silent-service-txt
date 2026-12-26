@@ -1258,7 +1258,7 @@ class Area:
 
     def ask_area(self, h: str, to: str, boat: str | None = None) -> str | None:
         """Kamraten vill till havet där den som bjöd in (`boat`) är: som om han själv begärt det, men staben svarar genast. Svaret är
-        `paret.MAY`, `ALREADY` (han har redan order dit) eller `MAY_NOT` (hemkallad eller på väg åt ett annat håll: då sägs inget här,
+        `paret.MAY`, `ALREADY` (han har redan order dit: är den inte sänd skyndas den på) eller `MAY_NOT` (hemkallad eller på väg åt ett annat håll: då sägs inget här,
         lobbyn avslutar mötet), eller None: han har ingen båt här."""
         n = self._seat_of(h)
         if n is None:

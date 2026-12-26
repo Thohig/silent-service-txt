@@ -131,13 +131,16 @@ def sail_together(theatre: Any, world: World, host: str, guest: str, new: tuple[
 
 
 def comrade_word(theatre: Any, boat: OwnShip, what: str, mate: str, area: str) -> None:
-    """Stabens ord till `boat` om `mate` (`COMRADE_WORDS`). Ett som ännu inte sänts och inte gäller längre tas bort."""
+    """Stabens ord till `boat` om `mate` (`COMRADE_WORDS`). Ett som ännu inte sänts och inte gäller längre tas bort. Väntar `mate` i ett annat hav
+    skyndas en order dit som redan är given på (`WorldTheatre.hurry_on`): här, så att uppspelningen gör detsamma."""
     from .uppdrag import TaskReply
     if theatre is None or not theatre.COMPANY:
         return
     a = theatre.assignment(boat)
     _forget_words(a, mate)
     a.queue.append(TaskReply(_comrade_text(what, mate, area), urgent=True))
+    if what == WAITS:
+        theatre.hurry_on(boat)
 
 
 def _comrade_text(what: str, mate: str, area: str = "") -> str:

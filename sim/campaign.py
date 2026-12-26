@@ -1231,6 +1231,15 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
             return ALREADY if final == want else MAY_NOT
         return MAY_NOT if a.recall_queued or next_step(self.adef.key, want) is None else MAY
 
+    def hurry_on(self, boat) -> None:
+        """En inbjuden kamrat har redan order till havet (`ALREADY`): är den inte sänd kommer den genast. Är den på en genomresa som staben gav, och ordern
+        vidare inte är skriven än, kommer den genast när den är det (`_staff`). Resan blir inte kaptenens egen (`requested`): passen räknas som förut."""
+        a = self.assignment(boat)
+        if any(isinstance(i, Transfer) for i in a.queue):
+            a.hurry = True
+        elif a.bound is not None and a.transfer is None:
+            a.asked_now = True
+
     def _transfer(self, a: Assignment, step: str, final: str, asked: bool = False) -> None:
         a.transfer, a.recall_queued = step, True        # inget nytt i det här området
         a.bound = final if final != step else None
@@ -1547,7 +1556,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                 continue
             if a.bound is not None:                 # på genomresa: staben skickar båten vidare (7.7)
                 self._transfer(a, next_step(self.adef.key, a.bound), a.bound)
-                a.hurry = a.hurry or a.requested    # kaptenens egen resa: genast på långvåg, efter den hemliga ordern (BK1)
+                a.hurry = a.hurry or a.requested or a.asked_now    # kaptenens egen resa, eller en kamrat väntar: genast på långvåg, efter den hemliga ordern (BK1)
+                a.asked_now = False
                 continue
             if self._recall_due_for(world, boat):
                 on = ONWARD.get(self.adef.key) if world.separate else None

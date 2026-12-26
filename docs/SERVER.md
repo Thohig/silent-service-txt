@@ -308,8 +308,10 @@ får aldrig ett sådant meddelande, för en äldre server hade stängt den; där
   säger inget om att en plats hålls: lobbyn räknar bort dem själv (`Areas._free_from`), också för ett stängt hav och i menyn.
 - **Kamraten har en båt:** i samma hav (eller på väg dit) möts de när båda är inne. I ett annat säger han ja till en order dit; den begärs åt honom när han är
   ombord (`Room.ask_area`, som `begär …`, men ordern kommer genast på långvåg, inte vid nästa sambandstid), och överfarten är den vanliga. Går vägen genom ett hav till kommer ordern vidare genast också där.
-  Säger han nej skickas inget, och koden gäller än. Har båten redan order dit sägs bara att den andra väntar. Är den hemkallad eller på väg åt ett annat håll (`may_go`)
-  tar mötet slut: kamraten får veta att det inte blir av, och kaptenens sida att inbjudan inte gäller.
+  Säger han nej skickas inget, och koden gäller än. Har båten redan order dit sägs bara att den andra väntar, och är ordern inte sänd än kommer den
+  genast (`hurry_on`). Är den hemkallad eller på väg åt ett annat håll (`may_go`)
+  tar mötet slut: kamraten får veta att det inte blir av, och kaptenens sida att inbjudan inte gäller. Detsamma gäller när de är i samma hav och någon av dem har order därifrån
+  (`LEAVING`). En kamrat på väg genom kaptenens hav till ett annat kan inte lösa in koden (`pavag`); den är inte använd.
 - **Mötet:** lobbyn ser varje sekund (`meet`) om båda är inne i samma hav, och havets process gör dem till ett par (`Room.pair`, `paret.sail_together`). Den väntar högst 6 h.
   Varje möte prövas i en egen uppgift, så att ett fel eller ett långsamt hav inte håller upp de andra. Är kaptenen inte ombord när kamraten är inne säger staben det till kamraten
   efter 20 s (`LATE_S`), och kaptenens öppna sida, som frågar igen var 20:e s (`lage`, som aldrig skapar en kod), säger att kamraten väntar.

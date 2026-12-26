@@ -40,7 +40,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from sim.overfart import AREA_NAMES, PASS_AREAS, next_step
-from sim.paret import ENDED, LATE, MAY_NOT, NOT_HERE, SAME, STAFFED, TAKEN
+from sim.paret import ENDED, LATE, LEAVING, MAY_NOT, NOT_HERE, SAME, STAFFED, TAKEN
 
 from . import intradet
 from .lobby import CODE_CHARS, LobbyError
@@ -58,7 +58,7 @@ WORD_S = 10 * 60.0              # … och de sista minuterna av det är till fö
 MEET_EVERY_S = 1.0              # så ofta ser lobbyn efter
 LOOK_S = 30.0                   # så ofta prövas att den som bjöd in finns kvar
 LATE_S = 20.0                   # så länge är kamraten ensam i havet innan staben säger att den andra inte är inne
-FINAL = (SAME, STAFFED, TAKEN, NOT_HERE)        # havets nej som inte går över: lobbyn slutar fråga
+FINAL = (SAME, STAFFED, TAKEN, LEAVING, NOT_HERE)       # havets nej som inte går över (en order härifrån tas aldrig tillbaka): lobbyn slutar fråga
 
 NO_CODE = "koden gäller inte. Den kan vara felskriven, använd, dragen tillbaka eller äldre än 30 minuter. Be kaptenen om en ny"
 OWN_CODE = "det är er egen kod. Ge den till den ni vill bjuda in"
@@ -338,10 +338,8 @@ class Inviting:
         mine = await self._elsewhere(me, intradet.STAFF) if me is not None else []
         if mine:
             b = mine[0].has
-            if b["omrade"] == sea:                          # också på väg hit
-                return code, out | {"lage": "samma"}
-            if b["pavag"] and any(_goal(post["bag"]) == sea for post in self.crossings.of(me)):
-                return code, out | {"lage": "samma"}            # på väg hit genom ett annat hav (servern startade om: mötet är glömt)
+            if any(_goal(post["bag"]) == sea for post in self.crossings.of(me)) if b["pavag"] else b["omrade"] == sea:
+                return code, out | {"lage": "samma"}            # här, eller på väg hit, också genom ett annat hav (servern startade om: mötet är glömt)
             if b["pavag"] or b["omrade"] in PASS_AREAS:
                 raise NoInvite("pavag", YOURS_UNDER_WAY)
             if self.bans.match("spelare", me, sea) is not None:
