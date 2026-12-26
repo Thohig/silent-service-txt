@@ -13,12 +13,13 @@ import random
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .geo import distance
+from .geo import bearing_to, distance
 
 if TYPE_CHECKING:
     from .area import AreaDef
     from .overfart import Leg
     from .ownship import OwnShip
+    from .ship import ShipState
     from .world import World
 
 START_DEPTH_M = 100.0               # så djupt där båten börjar (den går på 80 m) …
@@ -32,6 +33,7 @@ ROUNDS = 6                          # så många försök per inträdesplats, se
 TRIES = 150
 FIRM = frozenset({"clyde"})         # haven där avståndet till fienden alltid håller, också när båtarna ligger tätt (`place`, firm)
 FLOOR_NM = 1.5                      # … och så långt från en annan båt också när platsen ska vara långt från den förra båtens slut
+BESIDE_NM = (8.0, 15.0)             # kamraten som bjudits in går in så långt från den som bjöd in (BK1, `place_beside`)
 SWEEP_NM = 0.5                      # … hittar försöken ingen bra plats prövas hela vattnet kring inträdesplatserna, så tätt
 
 
@@ -137,6 +139,43 @@ def place(world: World, x: float, y: float, course: float, others: list[OwnShip]
             if (s := score(x, y)) > best[0]:
                 best = (s, x, y, course)
     return best[1:]
+
+
+def place_beside(world: World, host: ShipState, others: list[OwnShip], rng: random.Random, entries: tuple[Entry, ...], apart_nm: float,
+                 clear_nm: float, avoid: list[float] | None = None) -> tuple[float, float, float] | None:
+    """(x, y, kurs) för kamraten som bjudits in (BK1): helst `BESIDE_NM` från `host`, med kursen mot den, i djupt vatten och inom kraven som
+    `place` har mot fienden, jaktubåtarna, de andra båtarna (`others`, utan `host`: mot den gäller bara `BESIDE_NM`) och platsen där kamratens förra båt
+    slutade. Kraven går före närheten: är vattnet runt `host` för trångt blir det den plats som är närmast avståndet. Haven där båtarna ligger
+    tätare än så (Clyde, under isen) är trånga och har vatten där ingen ska börja: där bara kring inträdesplatserna. None: ingen plats
+    uppfyller kraven, och då gäller `place`."""
+    enemies = [v.state for v in world.enemy_ships if v.kind != "submarine" and not v.sunk]
+    subs = [v.state for v in world.enemy_ships if v.kind == "submarine" and not v.sunk]
+    n, (lo, hi) = world.size_nm, BESIDE_NM
+    small = bool(entries) and apart_nm < lo
+    if small:
+        spots = [(x, y) for x, y, _ in _sweep(entries, apart_nm / 2, n)]
+        rng.shuffle(spots)
+    else:
+        m = MARGIN_SHARED_NM
+        ring = [(rng.uniform(lo, hi), rng.uniform(0.0, 2 * math.pi)) for _ in range(TRIES)]
+        spots = [(host.x + r * math.sin(b), host.y + r * math.cos(b)) for r, b in ring]
+        spots = [(x, y) for x, y in spots if m <= x <= n - m and m <= y <= n - m]
+        spots += [(rng.uniform(m, n - m), rng.uniform(m, n - m)) for _ in range(2 * TRIES)]
+    best, at = math.inf, None
+    for x, y in spots:
+        off = distance(x, y, host.x, host.y)
+        miss = max(lo - off, off - hi, 0.0)
+        if miss >= best or off < apart_nm and small:
+            continue
+        if min((distance(x, y, s.x, s.y) for s in enemies), default=math.inf) < clear_nm \
+                or min((distance(x, y, s.x, s.y) for s in subs), default=math.inf) < RETURN_CLEAR_NM \
+                or min((distance(x, y, b.state.x, b.state.y) for b in others), default=math.inf) < apart_nm \
+                or avoid is not None and distance(x, y, *avoid) < AVOID_NM or not in_water(world, x, y):
+            continue
+        best, at = miss, (x, y, bearing_to(x, y, host.x, host.y))
+        if miss == 0.0:
+            break
+    return at
 
 
 def _sweep(entries: tuple[Entry, ...], spread: float, size_nm: float) -> list[tuple[float, float, float]]:

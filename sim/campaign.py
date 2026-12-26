@@ -72,7 +72,7 @@ from .duellen import DUEL, TAIL
 from .epok import AGREEMENT, CRISIS, CRISIS_FLOOR, LAGEN, WAR, way as phases_to
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
-from .entry import entries_for, neighbours, place
+from .entry import entries_for, neighbours, place, place_beside
 from .fishing import FishingFleet
 from .harbor import HarborDefense
 from .geo import bearing_to, distance
@@ -1267,13 +1267,27 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         if world.epoch is not None:                         # inte mitt i en annan båts uppdrag heller (9.2)
             others = [*others, *self.busy_places(world, boat)]
         rest = (others, rng, entries_for(self.adef, leg), self.adef.apart_nm, self.adef.start_clear_nm)
-        got = place(world, st.x, st.y, st.course, *rest, world.mission.get("avoid", {}).pop(boat.id, None),
-                    firm=self.adef.clear_firm)
+        avoid = world.mission.get("avoid", {}).pop(boat.id, None)
+        host = world.mission.get("beside", {}).pop(boat.id, None)
+        if host is not None and (near := self._beside_host(world, boat, host, others, rest[1:], avoid)) is not None:
+            return near
+        got = place(world, st.x, st.y, st.course, *rest, avoid, firm=self.adef.clear_firm)
         if is_staff(world, boat.id):                        # en medbåt i rutan bredvid en spelares, inte i andra änden av havet
             got = beside(world, got, rest, self.adef.clear_firm)
         if self.adef.clear_firm:
             got = make_way(self, world, got, rest)
         return None if got[:2] == (st.x, st.y) else got
+
+    def _beside_host(self, world: World, boat, host: str, others: list, rest: tuple, avoid: list[float] | None) -> tuple[float, float, float] | None:
+        """Platsen bredvid kaptenen som bjöd in (BK1, `entry.place_beside`), eller None: båten finns inte i havet, eller ingen plats håller.
+        Platsen för hans uppdrag räknas inte: det ska de två göra ihop."""
+        at = next((b for b in (*world.boats, *world.resting) if b.id == host and not b.sunk), None)
+        if at is None:
+            return None
+        a = self.assignments.get(host)
+        plan = self._plan(a.task) if a is not None and a.task is not None and a.task.result is None else None
+        crowd = [b for b in others if b is not at and (plan is None or (b.state.x, b.state.y) != (plan[0], plan[1]))]
+        return place_beside(world, at.state, crowd, *rest, avoid)
 
     def boarded(self, world: World, boat) -> None:
         """En båt som ingen haft går in i området nu (`Sea.wake`, M5.4): det staben samlat åt den medan den låg ledig

@@ -480,6 +480,29 @@ class Room:
         self.record(n, "undvik", at)
         self.games[n].world.mission.setdefault("avoid", {})[self.games[n].boat.id] = at
 
+    # --- två som seglar ihop (BK1): servern (`server/inbjudan.py`) säger vilka, i journalen så att uppspelningen gör detsamma
+    def beside(self, n: int, host: int) -> None:
+        """Den nya båten på plats n går in bredvid den på plats `host`, vars kapten bjöd in (`entry.place_beside`)."""
+        self.record(n, "bredvid", host)
+        self.games[n].world.mission.setdefault("beside", {})[self.games[n].boat.id] = self.games[host].boat.id
+
+    def pair(self, host: int, guest: int, new: bool) -> str | None:
+        """De två på platserna `host` och `guest` seglar ihop från och med nu (`paret.sail_together`); None, eller varför det inte går. `new`:
+        kamraten är ny. Bara när det gick står det i journalen."""
+        from .paret import sail_together
+        a, b = self.games[host], self.games[guest]
+        why = sail_together(a.scenario.theatre, a.world, a.boat.id, b.boat.id, (b.boat.id,) if new else ())
+        if why is None:
+            self.record(guest, "par", [host, new])
+        return why
+
+    def ask_area(self, n: int, area: str) -> None:
+        """Kaptenen på plats n har sagt ja till att gå till `area`, där den som bjöd in är: som när han själv begärt det (`begär …`),
+        och staben svarar med ordern vid nästa sambandstid."""
+        self.record(n, "begaran", area)
+        w = self.games[n].world
+        w.mission.setdefault("area_requests", []).append({"boat": self.games[n].boat.id, "t": w.time, "area": area})
+
     def world_state(self, state: dict) -> bool:
         """Världens läge ur lobbyn (V1, `campaign.WorldTheatre.world_state`). Ändrade det havet står det i journalen, så att
         uppspelningen byter läge samtidigt."""

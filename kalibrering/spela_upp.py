@@ -222,6 +222,13 @@ class Replay:
             game.log("VILA: båten tas ur havet tills kaptenen kommer tillbaka")
         elif kind == "undvik":              # SF1: en ny båt långt från den förra
             room.avoid(n, value)
+        elif kind == "bredvid":             # BK1: kamraten går in bredvid den som bjöd in, de två seglar ihop, eller han begär dennes hav
+            room.beside(n, value)
+        elif kind == "par":
+            if (why := room.pair(value[0], n, value[1])) is not None:
+                raise UppError(f"paret i rad {row[0]} gick inte: {why}")
+        elif kind == "begaran":
+            room.ask_area(n, value)
         elif kind == "lamnad":              # H2: kaptenen lämnade båten för ett annat hav
             room.give_up(n)
         elif kind == "medbat":              # M10.2: en medbåt går ut, kallas hem, eller tas ur havet
