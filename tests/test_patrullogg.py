@@ -7,11 +7,11 @@ import re
 import pytest
 
 from server.omrade import renew_boat
-from sim import patrullogg
+from sim import berattelse, patrullogg
 from sim.area import AREAS
 from sim.game import Game
 from sim.net import Room
-from sim.patrullogg import MARKS, MAX_ROWS, RECENT, SLACK, PatrolLog
+from sim.patrullogg import EARLIER, MARKS, MAX_ROWS, RECENT, SLACK, PatrolLog
 from sim.reports import Quality, Report
 from sim.scenario.inpassering import LOG, _base, pack, rebuilt, without_log
 from sim.scenario.varld import world_patrol_room
@@ -194,8 +194,9 @@ def _areas(frm: str, to: str):
     return rooms
 
 
-def _sail(frm="norska", to="clyde"):
+def _sail(frm="norska", to="clyde", at=0):
     old, new = _areas(frm, to)
+    old.games[0].world.time = at
     seat = old.take()
     g = old.games[0]
     g.station(RadioStation)._telegram(ORDER)
@@ -215,7 +216,7 @@ def test_the_log_sails_with_the_boat_and_not_into_the_journal():
     new.games[0].world.time = 100
     g = renew_boat(new, 0, bag)
     rows = g.patrol_log()
-    assert [(r.type, r.text) for _, r in rows] == said and all(t <= 100 for t, _ in rows)
+    assert [(r.type, r.text) for _, r in rows] == said and all(r.data[EARLIER] for _, r in rows)
     assert next(r for _, r in rows if r.type == "radio.message").data["text"] == ORDER        # kunskapen om det blev kvar i det gamla havet
     assert bag[LOG] not in json.dumps(new.journal) and new.journal[-1][3:] == ["ny", without_log(bag)] and LOG not in g.scenario.arrival
     for lang in ("sv", "en"):
@@ -230,13 +231,52 @@ def test_the_log_sails_with_the_boat_and_not_into_the_journal():
     assert [(r.type, r.text) for _, r in back.patrol_log()][:len(said)] == said
 
 
-def test_the_times_follow_the_calendar_between_two_seas():
-    old, new, _, bag = _sail()
+@pytest.mark.parametrize("frm, to, ahead", [("norska", "clyde", 5 * 86400), ("clyde", "karibien", 0), ("norska", "clyde", -5400)])
+def test_the_times_follow_the_calendar_between_two_seas(frm, to, ahead):
+    """Också när det andra havets klocka går efter: Karibiens är timmar efter Clydes vid samma världstid."""
+    old, new, _, bag = _sail(frm, to, 7200)
     a = old.games[0]
-    new.games[0].world.time = 5 * 86400
+    new.games[0].world.time = a.now + ahead
     b = renew_boat(new, 0, bag)
+    if ahead <= 0:
+        assert b.patrol_log()[-1][0] > b.now                    # sagt före överfarten, och ändå framför klockan här
     assert [t + _base(b) for t, _ in b.patrol_log()] == [t + _base(a) for t, _ in a.patrol_log()]
     assert [t + _base(b) for t, _, _ in b.logbook.log.marks] == [t + _base(a) for t, _, _ in a.logbook.log.marks] != []
+
+
+def test_a_sea_whose_clock_is_behind_counts_and_shows_its_own_events_apart():
+    old, new, _, bag = _sail("clyde", "karibien")
+    g = renew_boat(new, 0, bag)
+    log = g.logbook.log
+    log.marks.append((g.now + 9000, "torp.fired", 1))           # före överfarten, i det här havets tid
+    log.report(g.now + 5, _r("torp.fired", "Torped avfyrad."), False)
+    assert log.marks[-2:] == [(g.now + 9000, "torp.fired", 1), (g.now + 5, "torp.fired", 1)]
+    sent = patrullogg.for_client(g.patrol_log())
+    assert [r.get("fore") for r in sent] == [1] * (len(sent) - 1) + [None]      # klienten: de äldre är inte från avbrottet
+    rows = [(9000, _r("torp.fired")), (5, _r("torp.fired"))]
+    assert berattelse.chosen(rows) == {0, 1}
+
+
+def test_a_garbled_signal_is_still_english_in_the_log_and_after_a_crossing():
+    """Radion mindes bara de två senaste: de äldre blev bara block på engelska (sett 2026-12-26)."""
+    old, new = _areas("norska", "clyde")
+    seat, g = old.take(), old.games[0]
+    seat.speak("en")
+    for n in range(3, 8):
+        g.station(RadioStation)._say_garbled(f"FRÅN HUVUDSTABEN. ER RAPPORT NR {n} MOTTAGEN. RAPPORTERA LÄGE VID NÄSTA SAMBANDSTID.", ["day"])
+        for _ in range(400):
+            old.step(1.0)
+
+    def garbled(views):
+        return [r["data"]["text"] for r in views["log"] if r["type"] == "radio.garbled"]
+    said = garbled(_back(old, seat))
+    assert len(said) == 5 and all(re.search("[A-Z]{4}", t) and "░" in t and not SWEDISH.search(t) for t in said)
+    g.world.boat_outcomes[g.boat.id] = {"outcome": "transferred", "t": g.now, "trip": {
+        "from": "norska", "to": "clyde", "mode": "djupt", "hours": 30.0, "detected": False, "seed": 1}}
+    renew_boat(new, 0, json.loads(json.dumps(pack(g))))
+    there = new.take()
+    there.speak("en")
+    assert garbled(json.loads(there.push())["push"]["views"]) == said
 
 
 def test_a_rebuilt_sea_keeps_the_log_also_for_a_boat_that_never_went_in():

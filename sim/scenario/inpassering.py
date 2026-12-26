@@ -106,13 +106,15 @@ def _base(game: Game) -> int:
 
 
 def _log(game: Game) -> str:
-    return game.logbook.log.pack(_base(game), game.knowledge.telegrams)
+    from ..stations.radio import RadioStation
+    return game.logbook.log.pack(_base(game), game.knowledge.telegrams, game.station(RadioStation)._garbled_whole)
 
 
 def bring_log(game: Game, bag: dict | None) -> None:
     """Loggen ur packningen till den nya båten; en packning från före LB3 har ingen."""
     if bag is not None and bag.get(LOG):
-        game.logbook.log.bring(bag[LOG], _base(game), game.now)
+        from ..stations.radio import RadioStation
+        game.station(RadioStation).keep_whole(game.logbook.log.bring(bag[LOG], _base(game)))
 
 
 def without_log(bag: dict | None) -> dict | None:

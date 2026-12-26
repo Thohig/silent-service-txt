@@ -16,6 +16,8 @@ export interface Loggrad extends Pick<Report, "type" | "kind" | "role" | "speake
   t: number;
   table?: string[][];
   table_header?: string[] | null;
+  /** Från ett tidigare hav (LB3): klockslaget är det som gällde då, och kan ligga framför klockan här. */
+  fore?: number;
 }
 
 export function rapportRad(klocka: string, r: Loggrad | Report): HTMLElement {
@@ -181,9 +183,9 @@ export class Logg {
   }
 
   /** Båtens logg från före anslutningen (LB1), utan ljud och tal: raderna efter `sist` (speltiden för den senaste sändningen före
-   *  avbrottet; null på en ny sida: alla). dag: datumet, som en egen rad när det byts. nu: som i `gamla`. */
+   *  avbrottet; null på en ny sida: alla). Efter ett avbrott står raderna från ett tidigare hav redan här. dag: datumet, som en egen rad när det byts. nu: som i `gamla`. */
   tidigare(rader: Loggrad[], klocka: (t: number) => string, dag: (t: number) => string, sist: number | null, nu: string): void {
-    const nya = sist === null ? rader : rader.filter((r) => r.t > sist);
+    const nya = sist === null ? rader : rader.filter((r) => !r.fore && r.t > sist);
     if (!nya.length) return;
     const rubrik = (tid: string, text: string) => el("div", "rad system rubrik", el("span", "tid", tid), el("span", "text", text));
     const ut: HTMLElement[] = sist === null ? [rubrik(nu, "Loggen hittills under patrullen:")] : [];

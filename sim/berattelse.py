@@ -50,7 +50,7 @@ def chosen(rows: Rows, most: int = TOP) -> set[int]:
         if weight(r) == 0:
             continue
         same = by_type.setdefault(r.type, [])
-        if not same or t - rows[same[-1]][0] >= APART_S:
+        if not same or abs(t - rows[same[-1]][0]) >= APART_S:       # ett annat havs klocka kan gå efter (LB3)
             same.append(i)
     ranked = []
     for same in by_type.values():
@@ -62,7 +62,8 @@ def chosen(rows: Rows, most: int = TOP) -> set[int]:
 def days(rows: Iterable[tuple[int, Report]], marks: Iterable[Mark], *, first: int | None, start_clock: int,
          render: Callable[[int, Report], Report | None] | None = None) -> list[dict[str, Any]]:
     """Dagarna, äldst först, som ren JSON: `dag` (räknad från oktober, None om ordern inte har något datum), `text` (meningarna), och `rader`
-    som i loggen med klockslaget (`kl`) och `top` på de framlyfta. `first`: dagen när havet började."""
+    som i loggen med klockslaget (`kl`) och `top` på de framlyfta. `first`: dagen när havet började. Inom en dag står raderna som de sades:
+    efter en överfart till ett hav vars klocka går efter kan klockslagen backa."""
     by_day: dict[int, Rows] = {}
     for t, r in rows:
         by_day.setdefault((start_clock + t) // 86400, []).append((t, r))

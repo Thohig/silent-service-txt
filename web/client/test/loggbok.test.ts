@@ -175,6 +175,15 @@ describe("båtens logg efter en omladdad sida (LB1)", () => {
     expect([antal(skarm, "kurs 090"), antal(skarm, "Redan sagt."), antal(skarm, "Under avbrottet."), antal(skarm, "Loggen hittills")]).toEqual([1, 0, 1, 1]);
   });
 
+  it("efter ett avbrott kommer raderna från ett tidigare hav inte en gång till, fast de ligger framför klockan här", () => {
+    const { f, skarm, spel, sand } = oppna(), forra = rad(9000, "Sagt i det förra havet.", { fore: 1 });
+    sand(med(f.pushes[0]!, 100, { log: [forra] }));
+    spel.ta(f.hello);
+    skarm.hello(spel);
+    sand(med(f.pushes[0]!, 160, { log: [forra, rad(130, "Under avbrottet.")] }));
+    expect([antal(skarm, "Sagt i det förra havet."), antal(skarm, "Under avbrottet.")]).toEqual([1, 1]);
+  });
+
   it("datumet står före raderna när loggen har flera dygn, och inte annars", () => {
     const { f, skarm, spel, sand } = oppna(), natt = 86400 - spel.hello!.start_clock;
     sand(med(f.pushes[0]!, natt + 500, { log: [rad(natt - 60, "Ett."), rad(natt - 30, "Två."), rad(natt + 60, "Tre.")] }));

@@ -47,6 +47,7 @@ WEIGHT: dict[str, int] = {
     **dict.fromkeys(("sonar.new_contact", "sonar.nuclear", "sonar.ping.first", "sonar.dip", "off.esm.air", "broach", "radio.moscow",
                      "nav.station.arrived"), 2)}
 ALWAYS = 5              # så tungt räknas varje gång, också tätt inpå förra
+EARLIER = "earlier_sea"  # i `data` på en rad från ett tidigare hav: hennes klockslag jämförs inte med det här havets
 TASK = "UPPGIFT "       # stabens telegram om en uppgift (`dispatch.py`): tråden i patrullen
 
 Row = tuple[int, int, str]      # när, hur viktig (`weight`), raden som JSON
@@ -75,7 +76,7 @@ class PatrolLog:
         if r.type in COUNTED:
             typ = "practice" if r.type == "sonar.explosion" and r.data.get("practice") else r.type
             t0, n = t, r.data.get("count", 1) if r.type == "damage.more" else 1
-            if self.marks and self.marks[-1][1] == typ and t - self.marks[-1][0] < BURST_S:      # en fällning: en rad med antalet
+            if self.marks and self.marks[-1][1] == typ and 0 <= t - self.marks[-1][0] < BURST_S:      # en fällning: en rad med antalet
                 t0, _, before = self.marks.pop()
                 n += before
             self.marks.append((t0, typ, n))
@@ -118,17 +119,21 @@ class PatrolLog:
         texts = {(e.kind, e.number): e.text for e in telegrams}
         for t, _, text in self.rows:
             try:
-                r = _report(t, json.loads(text))
+                row = json.loads(text)
+                r = _report(t, row)
             except (ValueError, KeyError, TypeError, AttributeError, ImportError):
                 continue
             if "text" not in r.data and _numbered(r.data):
                 r.data["text"] = texts.get((r.data["telegram_kind"], r.data["telegram"]), "")
+            if "o" in row:
+                r.data[EARLIER] = True
             yield t, r
 
     # --- vägen runt (LB3) -----------------------------------------------------
-    def pack(self, base: int, telegrams: Iterable[Any]) -> str:
+    def pack(self, base: int, telegrams: Iterable[Any], garbled: dict[str, str]) -> str:
         """Loggen i packningen till ett annat hav (`scenario/inpassering.py`): tiderna räknade från den 1 oktober (`base`: havets början),
-        telegrammens text med, och allt packat, för raderna går genom lobbyn och dess fil."""
+        telegrammens text med, och allt packat, för raderna går genom lobbyn och dess fil. `garbled`: de stympade telegrammens hela text
+        hos radion, som engelskan görs ur (`en._stympat`)."""
         texts = {(e.kind, e.number): e.text for e in telegrams}
         out = []
         for t, w, text in self.rows:
@@ -137,14 +142,16 @@ class PatrolLog:
                 row["d"]["text"] = texts.get((row["d"]["telegram_kind"], row["d"]["telegram"]), "")
                 text = _text(row)
             out.append([t + base, w, text])
-        packed = _text({"rows": out, "marks": [[t + base, typ, n] for t, typ, n in self.marks]})
+        packed = _text({"rows": out, "marks": [[t + base, typ, n] for t, typ, n in self.marks], "garbled": garbled})
         return base64.b64encode(zlib.compress(packed.encode(), 6)).decode("ascii")
 
-    def bring(self, packed: str, base: int, now: int) -> None:
-        """Raderna ur packningen, före dem som redan står här, i det här havets tid."""
+    def bring(self, packed: str, base: int) -> dict[str, str]:
+        """Raderna ur packningen, före dem som redan står här, i det här havets tid; ger `garbled` tillbaka. Klockslagen är de som gällde
+        när raderna sades: går det här havets klocka efter ligger de framför nu, och därför är de märkta (`o`, `EARLIER`)."""
         old = json.loads(zlib.decompress(base64.b64decode(packed)))
-        self.rows = [(min(t - base, now), w, text) for t, w, text in old["rows"]] + self.rows
-        self.marks = [(min(t - base, now), typ, n) for t, typ, n in old["marks"]] + self.marks
+        self.rows = [(t - base, w, _text({**json.loads(text), "o": 1})) for t, w, text in old["rows"]] + self.rows
+        self.marks = [(t - base, typ, n) for t, typ, n in old["marks"]] + self.marks
+        return old.get("garbled", {})
 
 
 def _text(v: Any) -> str:
@@ -182,6 +189,7 @@ def for_client(rows: Iterable[tuple[int, Report]], render: Callable[[int, Report
         data = {k: r.data[k] for k in ("hushed", "telegram", "telegram_kind", "text") if k in r.data and (k == "hushed" or "telegram" in r.data)}
         out.append({"t": t, "type": r.type, "kind": r.kind, "role": r.role, "speaker": r.speaker, "text": r.text, "alarm": r.alarm,
                     "quality": None if r.quality is None else int(r.quality), "data": data,
+                    **({"fore": 1} if r.data.get(EARLIER) else {}),
                     **({"table": r.table, "table_header": r.table_header} if r.table else {})})
     return out
 

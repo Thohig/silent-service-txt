@@ -70,7 +70,8 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
     _reply_t: int | None = None     # när staben svarar på begäran om ett uppdrag (9.2)
     _posts_noted = False            # antecknar radion när posten är klar (`_note_post`)? False: en sparfil från före det (`_note_old_post`)
     _post_s = 0                     # så länge vi bevakat posten, enligt besticket (9.2)
-    # stympad text ⇒ den hela, som den lät då (klockslagen ändras medan den väntar): för engelskan (`en._stympat`)
+    # stympad text ⇒ den hela, som den lät då (klockslagen ändras medan den väntar): för engelskan (`en._stympat`), också i
+    # båtens logg (`keep_whole`)
     _garbled_whole: dict[str, str] = {}
     _post_order_t = 0               # ordern tiden gäller: en ny post räknas från början
     MAST_ORDERS = (SendReport, RequestArea, RequestTask)
