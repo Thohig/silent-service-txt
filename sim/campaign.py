@@ -1960,6 +1960,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
                     self._tail_told(world, item)
                 elif item.kind in (DUEL, DECOY):        # telegrammet lovar tre timmar från nu, med stabens marginal som när ordern skrevs
                     item.t_done = world.time + (DUEL_MAX_S if item.kind == DUEL else DECOY_MAX_S) + 3600
+                    for ai in self._tail_ais(world, item) if item.kind == DUEL else ():
+                        ai.until = max(ai.until, item.t_done)       # ubåten stannar lika länge: annars gick den hem före klockslaget i telegrammet
         a.queue, a.unheard = [], False
         if comrades or a.comrades is not None:
             a.comrades = comrades

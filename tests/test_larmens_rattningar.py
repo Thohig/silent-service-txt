@@ -65,6 +65,7 @@ def test_the_closing_warning_leaves_the_way_up_through_new_ice_to_the_navigator(
     g, _ = _report_game()
     _far(g)
     g.boat.state.depth = g.boat.state.ordered_depth = 60.0
+    g.boat.state.speed = 0.0
     radio = g.station(RadioStation)
     _warship(g, 5.0, 4.0, Quality.DALIG)
     monkeypatch.setattr(radio, "_only_poor_holds", lambda: ("S-9", 5.0))
@@ -77,6 +78,30 @@ def test_the_closing_warning_leaves_the_way_up_through_new_ice_to_the_navigator(
     assert r.data["why"] == why and ("order" in r.data) is (why == "poor") and (r.kind == "suggest") is (why == "poor")
     text = phrases.render(r, g.clock_str).text
     assert ("nyis" in text) is (thick == 0.73) and ("öppet vatten" in text) is (thick == 3.0)
+
+
+def test_under_way_the_closing_warning_waits_for_the_patch_of_new_ice_to_pass(monkeypatch):
+    """Varningen kommer bara en gång: en bit nyis i den sekunden tog förslaget om periskopdjup (granskningen av LA1)."""
+    for thick_later, left, why in ((0.0, 100, "poor"), (0.4, 60, "ice")):
+        g, _ = _report_game()
+        _far(g)
+        st = g.boat.state
+        st.depth = st.ordered_depth = 60.0
+        st.speed = 5.0
+        radio = g.station(RadioStation)
+        monkeypatch.setattr(radio, "_only_poor_holds", lambda: ("S-9", 5.0))
+        monkeypatch.setattr(radio, "_too_late", lambda end, up: False)
+        _warship(g, 5.0, 4.0, Quality.DALIG)
+        radio._closing_said.clear()
+        said = lambda: [r.data["why"] for r in g.queue.queued() if r.type == "radio.closing"]      # noqa: E731, B023
+        _ice(monkeypatch, g, 0.4)
+        g.world.time = 60 + 300 - 120
+        radio._closing_warning(0, 60)
+        assert said() == []
+        _ice(monkeypatch, g, thick_later)
+        g.world.time = 60 + 300 - left
+        radio._closing_warning(0, 60)
+        assert said() == [why]
 
 
 def test_a_ship_that_is_near_is_still_the_reason_under_the_ice(monkeypatch):
@@ -102,6 +127,7 @@ def test_the_duel_has_its_three_hours_also_when_the_order_was_heard_late():
     w.time += 7200
     text = th.deliver(w, games[0].boat)[0]
     assert text.flags["task_until"] == a.told_t + DUEL_MAX_S <= t.t_done
+    assert all(ai.until >= t.t_done for ai in th._tail_ais(w, t)) and th._tail_ais(w, t)       # ubåten går inte hem före klockslaget
     w.time = a.told_t + DUEL_MAX_S - STEP_S
     th._moves_on(w)
     assert t.result is None                                 # före rättningen "borta" två timmar tidigare
