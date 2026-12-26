@@ -8,7 +8,8 @@
 - **Platsen** hålls i tio minuter från ja och räknas i havets och världens tak, som inte är höjda. Är det fullt får kaptenen veta det innan koden ges, och kan ge en ändå
   åt någon som redan har en båt.
 - **Var kamraten går in:** 8–15 sjömil från den som bjöd in, med kursen mot honom. Kraven mot fienden, jaktubåtarna, djupet och de andra båtarna går före, så i Norska
-  havet blir det ibland upp till 20. Åtta frön per hav, i fred och i krig: hälften av båtarna inom 13 sjömil i alla fyra haven, aldrig närmare än 8.
+  havet blir det ibland upp till 20. Mätt med åtta frön per hav, i fred och i krig: 60 av 64 inträden blev
+  8–15 sjömil, och de fyra andra, alla i Norska havet, 16,7–19,8.
 - **Det servern minns:** koden och vilka två som ska mötas, bara i minnet och aldrig i en logg. En omstart glömmer dem; båtarna är kvar, och kaptenen ger en ny
   kod. Tio fel koder i timmen från samma nät, sedan nej. Texterna: `docs/SERVER.md` § 3, "Det servern sparar" och README, skrivna före koden.
 - **Gammalt och nytt:** en äldre klient märker inget. En ny klient mot en äldre server visar inga rader i menyn, och ombord säger den att servern inte kan än.
