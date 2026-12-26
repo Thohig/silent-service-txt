@@ -9,6 +9,7 @@ import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
 import { sattHamtare } from "./sjokortsdata";
+import { BjudIn, fragaServern, type Fraga, HarKod, Kamratruta, kodUr, lankTill } from "./kamrat";
 import { harErbjudits, hortKriget, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaHort, sparaOmplacerad, STANGT_NYCKEL, stangtText } from "./minbat";
 import { Handbok, Inledning, Installningar, LamnaBaten, type Sida } from "./sidor";
 import { Ljud } from "./ljud/ljud";
@@ -48,6 +49,9 @@ export interface Miljo {
   telefon?: boolean;                    // mobilvyn och menyn för telefon (MV1, telefon.ts)
   bytSprak?: () => void;                // spelaren får välja språk (sprak.ts); utan: ingen rad i menyn
   utanEngelska?: boolean;               // spelaren har engelska, men ordboken gick inte att hämta: menyn säger det
+  sida?: string;                        // sidans adress utan fragment: länken till en kamrat (BK1)
+  kod?: { las: () => string | null; minns: (kod: string | null) => void };     // kamratens kod i adressens fragment
+  kopiera?: (text: string) => Promise<void>;    // urklippet; utan: länken markeras
   stilla?: boolean;                     // ?stilla: uppdragets klocka går bara med stega() (bildjämförelsen, bilder/)
 }
 
@@ -202,6 +206,13 @@ export class Klient {
         ga: (area: string) => this.varlden(area),
         staben: (f) => this.varlden(STABEN, [], f),
         lamna: () => this.lamnaVantande(),
+        ...(this.m.sida ? {
+          bjudIn: () => this.bjudIn(() => this.menyn?.stangSida(), "Tillbaka till menyn"),
+          harKod: (kod: string | null) => new HarKod({ kod, fraga: (f) => this.fragaOmKamrat(f), minns: (k) => this.m.kod?.minns(k),
+            tillbaka: () => this.menyn?.stangSida(),
+            ga: (k) => this.varlden(STABEN, [], { ny: false, senast: null, forslag: k.egen?.omrade ?? k.omrade }) }),
+          kod: fel ? null : this.m.kod?.las() ?? null,
+        } : {}),
         omplacerad: () => omplacerad(this.m.forvaring, this.m.adress),
         stangt: () => omplacerad(this.m.forvaring, this.m.adress, undefined, STANGT_NYCKEL),
         hort: () => hortKriget(this.m.forvaring, this.m.adress),
@@ -246,7 +257,7 @@ export class Klient {
   }
 
   /** Spelskärmen för en transport, första gången hälsningen kommer. */
-  private visaSkarm(a: Transport, lamnaText: string, lamna: () => void): Spelskarm {
+  private visaSkarm(a: Transport, lamnaText: string, lamna: () => void, bjudIn?: () => void): Spelskarm {
     const skarm = new (this.m.telefon ? Mobilskarm : Spelskarm)(a, this.m.tal, this.m.kropp, this.m.forvaring);
     this.skarm = skarm;
     skarm.ljudet = (pa) => this.ljudet(pa);
@@ -267,6 +278,11 @@ export class Klient {
     };
     const knapp = el("button", "lamna", lamnaText);
     knapp.addEventListener("click", lamna);
+    if (bjudIn) {
+      const k = el("button", "lamna", "Bjud in en kamrat");
+      k.addEventListener("click", bjudIn);
+      skarm.lamnaKnapp(k);
+    }
     skarm.lamnaKnapp(knapp);
     this.root.replaceChildren(skarm.el);
     skarm.fokus();
@@ -301,6 +317,26 @@ export class Klient {
     }
     const erbjud = kvarAttErbjuda(this.m.forvaring, this.m.adress);
     this.anslut({ oppning: { ...oppning, ...fraga, ...(lamna.length ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning });
+  }
+
+  /** En fråga om en inbjudan (BK1) med spelarens nyckel. Den som löser in en kod får en nyckel nu, sparad först som när han går in. */
+  private fragaOmKamrat(f: Fraga) {
+    if (f.gor === "losa" && !iOmradet(this.m.forvaring, this.m.adress, STABEN)) {
+      return Promise.resolve({ error: "Webbläsaren sparar inte spelarens nyckel (localStorage är avstängt): världen går inte att spela utan den." });
+    }
+    return fragaServern(this.m.adress!, f, spelarNyckel(this.m.forvaring, this.m.adress), this.m.socket);
+  }
+
+  private bjudIn(tillbaka: () => void, tillbakaText: string): BjudIn {
+    return new BjudIn({ fraga: (f) => this.fragaOmKamrat(f), sida: this.m.sida!, tillbaka, tillbakaText, ...(this.m.kopiera ? { kopiera: this.m.kopiera } : {}) });
+  }
+
+  /** Bjud in en kamrat ombord: en ruta över spelet. */
+  private bjudInOmbord(): void {
+    if (this.root.querySelector(".kamratruta")) return;
+    const ruta = new Kamratruta((stang) => this.bjudIn(stang, "Tillbaka till båten"), () => this.skarm?.fokus());
+    this.root.append(ruta.el);
+    ruta.fokus();
   }
 
   /** Båten väntar vid ett fullt hav: spelaren får lämna henne, och staben ger honom en ny i ett annat hav (UT9). */
@@ -374,7 +410,9 @@ export class Klient {
           this.m.tal.tyst();
           this.start();
         };
-        this.skarm = this.visaSkarm(a, v.oppning.op === "enter" ? "Till menyn" : "Lämna rummet", lamna);
+        if (v.oppning.op === "enter") this.m.kod?.minns(null);       // ombord: länkens kod har gjort sitt
+        this.skarm = this.visaSkarm(a, v.oppning.op === "enter" ? "Till menyn" : "Lämna rummet", lamna,
+          v.oppning.op === "enter" && this.m.sida ? () => this.bjudInOmbord() : undefined);
         this.skarm.efterSlut = lamna;
         if (v.oppning.op === "enter") {
           const omrade = v.oppning.area;
@@ -578,7 +616,15 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     stilla: new URLSearchParams(window.location.search).has("stilla"),
     utveckling: new URLSearchParams(window.location.search).get("utveckling") === "1",
     telefon: arTelefon(skarmen(window)),
+    sida: window.location.href.split("#")[0]!,
+    kod: { las: () => kodUr(window.location.hash), minns: (kod) => {
+      const nu = window.location.href.split("#")[0]!;
+      if (kod !== kodUr(window.location.hash)) window.history.replaceState(null, "", kod ? lankTill(nu, kod).replace(/^[^#]*/, nu) : nu);
+    } },
+    ...(navigator.clipboard ? { kopiera: (t: string) => navigator.clipboard.writeText(t) } : {}),
   });
+  // en länk från en kamrat i en flik där menyn redan står (bara fragmentet ändras, och sidan laddas inte om)
+  window.addEventListener("hashchange", () => { if (klient.menyn && kodUr(window.location.hash)) klient.start(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) klient.vakna(); });
   window.addEventListener("pageshow", () => klient.vakna());
   window.addEventListener("online", () => klient.vakna());
@@ -598,6 +644,6 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
   const scenario = sok.get("scenario");
   const omrade = sok.get("omrade");
   if (scenario) klient.ensam(scenario);
-  else if (omrade && klient.harServer) klient.varlden(omrade);
+  else if (omrade && klient.harServer && !kodUr(window.location.hash)) klient.varlden(omrade);
   else klient.start();
 }

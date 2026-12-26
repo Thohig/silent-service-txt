@@ -1511,6 +1511,21 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 @media (orientation: landscape) { .startmeny.telefon .remsa, .startmeny.telefon .hemlig .sv { display: none; } }
 .telefon .laddar button { min-height: var(--tryck); }
 
+/* ---- bjud in en kamrat (BK1, kamrat.ts): sidan i menyn, och samma sida i en ruta ombord ---- */
+.kamratkod { font-size: 2em; font-weight: 700; letter-spacing: .3em; margin: .3em 0; user-select: all; }
+.kamrat input.lank { font: inherit; width: 100%; max-width: 64ch; box-sizing: border-box; padding: 6px 1ch; background: transparent; color: inherit;
+  border: 1px solid currentColor; border-radius: var(--radie); text-overflow: ellipsis; }
+.kamrat .besked:empty { display: none; }
+.kamratruta { position: fixed; inset: 0; z-index: 40; overflow: auto; display: flex; background: var(--skarm); color: var(--ljus);
+  font: 400 var(--text)/1.6 var(--mono);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.kamratruta .blad { margin: auto; width: 100%; max-width: 80ch; box-sizing: border-box; padding: 24px; }
+.kamratruta .sida { outline: none; }
+.kamratruta h2 { font-size: 1.3em; margin: 0 0 .8em; }
+.kamratruta .rad { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.2em; }
+.kamratruta .rad button { min-height: 44px; }
+.telefon .kamrat input { font-size: 16px; min-height: var(--tryck); }
+
 /* ---- världskartan (V3): samma blad ombord, i menyn och på telefonen, i sjökortets färger ---- */
 .varldskarta { display: flex; flex-direction: column; gap: var(--mellan); min-height: 0; height: 100%; box-sizing: border-box; outline: none;
   background: var(--k-papper); color: var(--k-text); border-radius: var(--radie); padding: var(--luft); overflow: hidden; }
