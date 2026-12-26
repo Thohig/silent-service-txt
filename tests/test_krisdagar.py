@@ -284,10 +284,6 @@ def test_every_broadcast_is_recorded_and_known_to_the_client():
     from ui.menu_audio import recording_path
     ord_ = json.loads((Path(__file__).resolve().parents[1] / "web/client/src/ord.json").read_text())
     known = dict(ord_["ljud"]["moskva"]["inslag"])
-    from sim.utbrottet import BROADCASTS as WAITING
     for b in SPOKEN:
-        if b in WAITING and not recording_path(b.ru).is_file():
-            assert b.sv not in known            # inte inspelad än (UT7): text, som klienten visar utan röst
-            continue
         assert recording_path(b.ru).is_file(), b.sv
         assert known[b.sv] == recording_path(b.ru).stem

@@ -1,13 +1,13 @@
 """Spela in Radio Moskvas sändningar med Milena till `ui/radio/` (görs på en Mac, sedan committas).
 
-    uv run python web/spela_in_radio.py
+    uv run python web/spela_in_radio.py [--alla]
 
 Webbklienten har ingen talsyntes som kan gå genom radion; den spelar inspelningarna (`web/ljud.py`,
 `ui.menu_audio.recorded`), och terminalen gör det också utan Milena. Menyns sändningar är
 `BULLETINS` (`ui/menutext.py`), radiohyttens `SPOKEN` (`sim/krisdagar.py`). Kör om när någon av dem ändras, och
 sedan `web/exportera.py`, så att klienten vet vilka som finns. `tests/test_menu_audio.py` säger till när en av menyns
-saknar inspelning; en av radiohyttens utan inspelning är text och tal som förut. Gamla inspelningar
-som ingen sändning använder tas bort.
+eller radiohyttens saknar inspelning. Bara det som saknas spelas in: rösten ger inte samma fil två gånger, och de gamla
+är godkända (`--alla` gör om dem också). Gamla inspelningar som ingen sändning använder tas bort.
 """
 from __future__ import annotations
 
@@ -46,6 +46,9 @@ def main() -> int:
     keep = set()
     for b in [*BULLETINS, *SPOKEN]:
         path = recording_path(b.ru)
+        if path.name in keep or path.is_file() and "--alla" not in sys.argv[1:]:
+            keep.add(path.name)
+            continue
         keep.add(path.name)
         x = say.render(b.ru, voice, RADIO_RATE_WPM, RECORDING_RATE)
         if x is None or not len(x):

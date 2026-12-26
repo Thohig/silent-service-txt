@@ -65,8 +65,6 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **`k114-admin` på servern** (A2): kommandot lades in för hand 2026-12-21, men det står ingenstans att det är provat där. Kör `k114-admin batar` nästa gång någon är inne på servern.
 - **Lasten på servern med tolv kaptener** (7.10, mätt på Macen, `docs/SERVER.md` § 6; `MemoryMax=1536M` sedan V4, läggs in för hand före
   utläggningen, och `CPUQuota=150%`): mät där när fler spelar (`systemctl show k114 -p MemoryPeak,CPUUsageNSec`).
-- **Radio Moskvas nya sändningar** (UT7, 2026-12-25): kör `web/spela_in_radio.py` på Macen, sedan `web/exportera.py`: tio nya sändningar (`sim/utbrottet.py`, `BROADCASTS`) är bara text. Undantagen för dem i
-  `tests/test_menu_audio.py`, `test_krisdagar.py` och `test_webbljud.py` kan strykas efteråt.
 - **`dygn` i överfartens meddelande** (`server/overfarter.py`, `Crossings.message`): bara för sidor som laddades före V2. V2 har
   varit ute i flera utläggningar, så fältet kan tas bort nu.
 - **Slutproven som ändå faller** (ST3, 2026-12-25): räkna under de två utläggningar som följer på förkontrollen (`tests/forkontroll.py`) hur många
