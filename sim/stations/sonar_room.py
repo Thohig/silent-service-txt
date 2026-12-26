@@ -108,7 +108,8 @@ SPLASH_HEARD_S = 120        # hördes plasken så nyss har rådet om laddningarn
 HUNT_FAR_PINGS = 3
 HUNT_FAR_SURE_S = 1800
 # Är pingarna en och samma sändares (`_pace_up`)? Mätt 2026-12-26 (6 800 pingpar från jagare som har oss): utanför 0,6 nm skiljer två pingar
-# i rad mindre än 1,3 dB i 98 % av fallen; närmare än så ändras styrkan fort.
+# i rad mindre än 1,3 dB i 98 % av fallen; närmare än så ändras styrkan fort (patrullbåtens 196 dB når
+# aldrig PACE_CLOSE_RL: därför också pingarna som stiger eller faller hela vägen).
 PACE_DB = 1.5
 PACE_CLOSE_RL, PACE_CLOSE_DB = 158.0, 6.0
 PACE_JITTER_S = 3           # så ojämnt pingar en jagare i lugn takt
@@ -1344,7 +1345,7 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
             if world:
                 self._far_ping(ev, d, p, near, sure, listening, hunted)
             p["last"] = self.now
-            p["heard"] = [*(h for h in p.get("heard", ()) if self.now - h[0] <= PACE_KEPT_S), (self.now, ev.rl)]
+            p["heard"] = [*(h for h in p.get("heard", ()) if self.now - h[0] <= PACE_KEPT_S), (self.now, self._ping_level(ev.rl))]
         elif ev.kind == "splash":
             if self._dedupe("splash", 20):
                 self.say("sonar.splash", {**d, "near": ev.se > 45}, kind="contact", alarm=True)
@@ -1564,17 +1565,23 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
 
     def _pace_up(self, p: dict, rl: float) -> bool:
         """Pingar en och samma sändare tätt? Två eskorter i nästan samma bäring blir en pingare i `_pings`, och mellanrummen mellan den enas
-        och den andras pingar såg ut som en jagare i anfall (AN2). Räknas gör bara mellanrummet till en ping av samma styrka, och ingen
-        pingare pingar tätare än `PING_MIN_GAP_S`. Är de lika starka avgör takten: kommer pingen i den lugna takt som redan hördes är den
-        däremellan troligen någon annans, och operatören väntar på nästa ping (högst `FAST_PING_S`); två täta mellanrum i rad räcker."""
-        tol = PACE_CLOSE_DB if self._ping_level(rl) >= PACE_CLOSE_RL else PACE_DB
-        same = [t for t, level in p.get("heard", ()) if abs(level - rl) <= tol and self.now - t >= PING_MIN_GAP_S]
-        if not same or self.now - same[-1] > FAST_PING_S:
+        och den andras pingar såg ut som en jagare i anfall (AN2). Operatören skiljer dem på styrkan (med skiktets avdrag, så att ett dyk
+        inte gör en sändare till två): bara mellanrummet till en ping av samma styrka räknas. Är de lika starka avgör takten: kommer pingen
+        i den lugna takt som redan hördes är den däremellan troligen någon annans, och operatören väntar på nästa ping (högst `FAST_PING_S`);
+        två täta mellanrum i rad räcker. Lika starka i lika lugn takt går inte att skilja från en i anfall. Den som är mycket nära men svag
+        (hamnens patrullbåt) ändrar styrkan fort: tre täta pingar i rad som stiger eller faller hela vägen är en som närmar sig eller går förbi."""
+        level, heard = self._ping_level(rl), p.get("heard", ())
+        tol = PACE_CLOSE_DB if level >= PACE_CLOSE_RL else PACE_DB
+        same = [t for t, x in heard if abs(x - level) <= tol and self.now - t >= PING_MIN_GAP_S]
+        if same and self.now - same[-1] <= FAST_PING_S:
+            if len(same) >= 2 and same[-1] - same[-2] <= FAST_PING_S:
+                return True
+            if not any(t - before > FAST_PING_S and abs((self.now - t) - (t - before)) <= PACE_JITTER_S for before, t in zip(same, same[1:-1])):
+                return True
+        if len(heard) < 2:
             return False
-        if len(same) >= 2 and same[-1] - same[-2] <= FAST_PING_S:
-            return True
-        return not any(t - before > FAST_PING_S and abs((self.now - t) - (t - before)) <= PACE_JITTER_S
-                       for i, t in enumerate(same[:-1]) for before in same[:i])
+        (t0, a), (t1, b) = heard[-2:]
+        return all(PING_MIN_GAP_S <= gap <= FAST_PING_S for gap in (t1 - t0, self.now - t1)) and (a < b < level or a > b > level)
 
     def ping_within(self, nm: float, seconds: int) -> bool:
         """Har en ping de senaste `seconds` varit så stark att pingaren är inom `nm` (3 eller 5)? Tumregeln `PING_RANGE_DB`: styrkan

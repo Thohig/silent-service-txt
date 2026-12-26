@@ -197,7 +197,7 @@ def check_plan(config: dict) -> dict[str, str]:
 SCRIPT_MODES = {
     "skiktet": ("skiktmarginal", {"hav": ("norska", "karibien", "clyde", "giuk", "bjorno"), "skede": EPOCH_PHASES, "kapten": ("håller", "ja"),
                                   "klocka": tuple(str(h) for h in range(24)), "arm": ("nu", "10", "15", "20")}),
-    "pingtakt": ("pingtakt", {"hav": ("norska", "karibien", "clyde", "giuk", "bjorno", "jagad-kort", "krig-kort", "konvoj-kort", "kuba-kort"),
+    "pingtakt": ("pingtakt", {"hav": ("norska", "karibien", "clyde", "giuk", "bjorno", "jagad-kort", "krig-kort", "konvoj-kort", "kuba-kort", "sundet", "sundet-in", "sundet-ut"),
                               "skede": EPOCH_PHASES, "bot": ("ja", "passiv", "undvik", "verktyg", "sänder"), "regel": ("ny", "gammal")}),
 }
 

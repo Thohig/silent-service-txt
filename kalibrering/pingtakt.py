@@ -3,8 +3,10 @@
 Spelet går med reglerna som de är i arbetsträdet. Bredvid sonar lyssnar två skuggor på exakt samma ljud, var och en med eget minne av
 pingarna: `gammal` (mellanrummet till den förra pingen i samma bäring, som före utläggning 15) och `ny` (`SonarRoom._pace_up`). Skuggan
 `ny` ska larma precis som sonar i spelet, annars säger rapporten det. Ett larm är falskt när ingen jagare har båten i sanningen då eller
-30 s senare. En episod är en och samma jagare som har oss och pingar tätt (två mellanrum i rad på 6–13 s) och nära, med högst 15 minuters
-uppehåll; väntan räknas från dess första täta ping till första jakttecknet.
+30 s senare. "Egna" sanna larm är de där jagaren vars ping utlöste larmet själv har oss. En
+episod är en jagare som har oss och pingar nära med ett mellanrum på 6–13 s, räknad för sig och med högst 10 minuters uppehåll; väntan går från
+den första täta pingen till första jakttecknet (0: det fanns redan de senaste 60 s). Ett enda mellanrum räcker, annars börjar mätningen först där
+regeln fungerar.
 
   uv run python kalibrering/pingtakt.py [hav=norska,karibien] [skede=krig] [bot=ja] [regel=ny] [timmar=4] [frön=1-4] [kärnor=4] [--ut FIL]
   uv run python kalibrering/pingtakt.py ihop FIL… [--ut FIL]
@@ -34,7 +36,7 @@ from varld import Captain, epoch_game, parse_seeds  # noqa: E402
 
 AREAS = ("karibien", "norska", "clyde", "bjorno", "giuk")
 AHEAD_S = 30            # ett larm så strax före att jagaren får oss är sant
-EPISODE_S = 900
+EPISODE_S = 600
 NEW_RULE = SonarRoom._pace_up
 DEFAULTS = {"hav": "norska,karibien", "skede": "krig", "bot": "ja", "regel": "ny", "timmar": "4", "frön": "1-4", "kärnor": "4"}
 
@@ -64,7 +66,7 @@ class Shadow:
     """Sonar med eget minne av pingarna: metoderna är `SonarRoom`s, det den säger antecknas, och det den inte har själv läses ur den riktiga."""
 
     def __init__(self, real, rule):
-        self.__dict__.update(_real=real, _pings={}, _unknown_pingers=0, _ping_levels=(), alarms=[], signs=[], calls=[])
+        self.__dict__.update(_real=real, _pings={}, _unknown_pingers=0, _ping_levels=(), alarms=[], signs=[], mine=[], hunter=False)
         self.__dict__.update(game=_Game(real.game, self.signs), _pace_up=lambda p, rl: rule(self, p, rl))
 
     def __getattr__(self, name):
@@ -76,6 +78,7 @@ class Shadow:
     def say(self, typ, data=None, **_):
         if typ == "sonar.ping.fast":
             self.alarms.append(self.now)
+            self.mine.append(self.hunter)
 
     def later(self, *_):
         pass
@@ -110,11 +113,12 @@ def play(place: str, phase: str, bot: str, hours: float, seed: int, rule: str) -
 
     def on_sound(ev):
         if ev.kind == "ping":
-            for s in shadows.values():
-                s._on_sound(ev)
             src, rng = source(ev)
+            ai = next((a for a in w.ais if src and a.vessel.id == src), None)
+            for s in shadows.values():
+                s.hunter = bool(ai and w._hunting_us(ai, boat=g.boat))
+                s._on_sound(ev)
             if src:
-                ai = next((a for a in w.ais if a.vessel.id == src), None)
                 pings.append((g.now, src, sonar._ping_near(ev.rl)[0], bool(ai and w._hunting_us(ai, boat=g.boat)), rng, round(ev.bearing), round(ev.rl, 1)))
         elif ev.kind == "breakup" and ev.designation:
             for s in shadows.values():
@@ -167,19 +171,21 @@ def play(place: str, phase: str, bot: str, hours: float, seed: int, rule: str) -
         return cur or any(on and t < a <= t + AHEAD_S for a, on in has)
 
     episodes, last, seen = [], {}, {}
-    for t, src, near, hunting, rng, *_ in pings:
-        q = last.get(src)
-        quick = q is not None and near and hunting and PING_MIN_GAP_S <= t - q[0] <= FAST_PING_S
-        last[src] = (t, quick)
-        if quick and q[1]:
-            if not episodes or t - seen["t"] > EPISODE_S:
-                episodes.append(q[0])
-            seen["t"] = t
+    for t, src, near, hunting, *_ in pings:
+        if src in last and near and hunting and PING_MIN_GAP_S <= t - last[src] <= FAST_PING_S:
+            if t - seen.get(src, -10**9) > EPISODE_S:
+                episodes.append(t)
+            seen[src] = t
+        last[src] = t
+
+    def wait(signs, t):
+        return 0 if any(t - 60 <= x <= t for x in signs) else next((x - t for x in signs if x > t), None)
+
     out = {"plats": place, "skede": phase, "bot": bot, "seed": seed, "regel": rule, "h": round((g.now - start) / 3600, 3), "lost": bool(g.boat.sunk),
            "jagad": hunted / 3600, "sann": truly / 3600, "pingar": len(pings), "lika": said == shadows[rule].alarms, "episoder": [t - start for t in episodes]}
     for name, s in shadows.items():
-        out[name] = {"larm": [(t - start, true(t)) for t in s.alarms], "falska_tecken": sum(not true(t) for t in s.signs),
-                     "väntan": [next((x - t for x in s.signs if x >= t - 60), None) for t in episodes]}
+        out[name] = {"larm": [(t - start, true(t), m) for t, m in zip(s.alarms, s.mine)], "falska_tecken": sum(not true(t) for t in s.signs),
+                     "väntan": [wait(s.signs, t) for t in episodes]}
     # pingarna kring varje larm som regeln `ny` gav utan att någon hade oss
     out["ur"] = [[p[0] - start, *p[1:]] for p in pings if any(-130 <= p[0] - t <= 5 for t in shadows["ny"].alarms if not true(t))]
     return out
@@ -195,10 +201,10 @@ def show(rows: list[dict]) -> None:
         print(f"{' '.join(key).strip()}: {len(rs)} spel, {h:.0f} h, {sum(r['pingar'] for r in rs)} pingar, "
               f"{sum(len(r['episoder']) for r in rs)} episoder" + ("" if all(r["lika"] for r in rs) else "  SKUGGAN SKILJER FRÅN SPELET"))
         for name in ("gammal", "ny"):
-            al = [ok for r in rs for _, ok in r[name]["larm"]]
+            al = [ok for r in rs for _, ok, _ in r[name]["larm"]]
             wait = [x for r in rs for x in r[name]["väntan"]]
-            c = Counter("aldrig" if x is None else "i tid" if x <= 0 else "≤ 13 s" if x <= FAST_PING_S else "≤ 60 s" if x <= 60 else "> 60 s" for x in wait)
-            print(f"  {name:7} larm {sum(al)} sanna, {len(al) - sum(al)} falska (i {sum(any(not ok for _, ok in r[name]['larm']) for r in rs)} spel), "
+            c = Counter("aldrig" if x is None else "i tid" if x == 0 else "≤ 13 s" if x <= FAST_PING_S else "≤ 60 s" if x <= 60 else "> 60 s" for x in wait)
+            print(f"  {name:7} larm {sum(al)} sanna ({sum(ok and m for r in rs for _, ok, m in r[name]['larm'])} egna), {len(al) - sum(al)} falska (i {sum(any(not ok for _, ok, _ in r[name]['larm']) for r in rs)} spel), "
                   f"falska jakttecken {sum(r[name]['falska_tecken'] for r in rs)}; episoder hörda: {dict(sorted(c.items()))}")
         diff = Counter()
         for r in rs:
@@ -208,8 +214,12 @@ def show(rows: list[dict]) -> None:
                 elif b is None or a is None:
                     diff["bara gammal" if b is None else "bara ny"] += 1
                 else:
-                    diff[b - a] += 1
-        print("  ny minus gammal (s):", dict(sorted(diff.items(), key=lambda x: (isinstance(x[0], str), x[0]))))
+                    d = b - a
+                    diff["samma" if d == 0 else "tidigare" if d < 0 else "1–13 s senare" if d <= FAST_PING_S else "14–60 s senare" if d <= 60 else "> 60 s senare"] += 1
+        print("  ny mot gammal:", dict(sorted(diff.items())))
+        late = [(r["plats"], r["seed"], t, a, b) for r in rs for t, a, b in zip(r["episoder"], r["gammal"]["väntan"], r["ny"]["väntan"]) if a is not None and (b is None or b - a > FAST_PING_S)]
+        if late and key[0] == "alla":
+            print("  sena (plats, frö, episodens tid, gammal, ny):", late)
 
 
 def effect(rows: list[dict]) -> None:
