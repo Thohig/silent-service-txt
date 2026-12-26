@@ -306,6 +306,7 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
 # råden som svarar på en fara (`fara_utan_råd`): undan, ned, tyst eller skenmål. Alla andra råd räknas inte
 ANSWERS = ("sonar.suggest.depth_change", "sonar.suggest.evade", "sonar.suggest.spoil", "sonar.suggest.layer", "off.suggest.evade",
            "off.suggest.down", "off.suggest.shake", "off.suggest.attack", "eng.suggest.lift", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
+STAYS = ("off.attack.hold", "off.tail_destroyer")       # vakthavande säger att vi ligger kvar, och varför: också ett svar
 NO_LEVEL = 9
 WAIT_S = 1200                   # ett följt råd om sambandet: så länge får båten ligga still och vänta på det
 _ID = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?")
@@ -354,6 +355,7 @@ class HavsOrakel(Orakel):
         self.staff_done: tuple[int, int, frozenset] | None = None
         self.told_n: int | None = None
         self.danger: dict[str, int] = {}        # faran → när den började och väntar på ett råd
+        self.danger_by: str | None = None       # jagaren som var faran
         self.near: dict[str, tuple[float, int]] = {}        # jagarna inom räckhåll → (avståndet, tiden)
         self.prev: dict = {}
         self.state = self._state()
@@ -447,7 +449,7 @@ class HavsOrakel(Orakel):
             m["vrak_jagad"] += r.type.startswith("nav.suggest.wreck") and g.knowledge.hunted(g.now)
         elif r.type == "order.suggestion_dropped" and g.knowledge.hunted(g.now) and g.now - self.task_advice_t <= WITHDRAWN_S:
             m["undandragna"] += 1
-        if r.type == "off.attack.hold":
+        if r.type in STAYS:
             self.answered_t = g.now                 # vakthavande har sett jagaren, och säger varför vi ligger kvar
         m["klara"] += r.type in ("radio.task_done", "radio.post_done")
 
@@ -548,6 +550,8 @@ class HavsOrakel(Orakel):
             self.suggested.clear()
         if followed and self.pending is not None and self.pending[0].startswith(ANSWERS):
             self.escape, self.escape_t = None, g.now    # det beordrade läget läses när ordern är verkställd (`tick`)
+        elif followed and self.pending is not None and self.pending[0] == "nav.suggest.shoal" and self.escape == (self.prev.get("djup"), self.prev.get("fart")):
+            self.escape = None                          # navigatören lyfte oss över ett grund mitt i undanmanövern: den pågår ännu
         if axis is None:
             return
         name, new = axis[0], getattr(e.order, axis[1])
@@ -688,8 +692,15 @@ class HavsOrakel(Orakel):
             elif now - t > DANGER_S:
                 del self.danger[what]
                 o = g.boat.state
+                if what == "jagare" and not k.hunted(now) and self._gone_by():
+                    continue
                 self.flag("fara_utan_råd", f"{what}, inget råd på {now - t} s (djup {o.depth:.0f}, fart {o.speed:.0f}, "
                           f"{'jagade' if k.hunted(now) else 'inte jagade'})", once_key=f"{what}{now // 1800}")
+
+    def _gone_by(self) -> bool:
+        """Jagaren snuddade vid gränsen och är utanför den igen utan att ha jagat oss: ingen fara att svara på."""
+        o, v = self.g.boat.state, next((v for v in self.g.world.contacts if v.id == self.danger_by), None)
+        return v is None or v.sunk or distance(o.x, o.y, v.state.x, v.state.y) >= DANGER_NM
 
     def _cornered(self) -> bool:
         """Inget kvar att föreslå mot bomberna: så djupt som botten eller skrovet tillåter, och båten kan inte springa (reaktorn nere) eller gör redan
@@ -719,7 +730,7 @@ class HavsOrakel(Orakel):
             if v.id not in self.near or now - t0 >= 60:
                 self.near[v.id] = (r, now)
             if war and r < DANGER_NM <= r0 and self._held(v):
-                self.danger["jagare"] = now
+                self.danger["jagare"], self.danger_by = now, v.id
                 self.near[v.id] = (r, now)
 
     def _known_near(self, v) -> bool:

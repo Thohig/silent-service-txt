@@ -3,6 +3,8 @@ import random
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 
 from orakel import SLOW_S, HavsOrakel, Orakel, truth_ids  # noqa: E402
@@ -113,7 +115,7 @@ def _sea(says_yes=True):
 def _advise(g, o, type_, order, role="sonar", yes=True, after=20):
     """Ett råd, och kaptenens ja `after` sekunder senare."""
     _deliver(g, type_, {"order": order, "made_t": g.now, "sigma": 1.0, "depth": 100, "course": 10, "layer": 60, "speed": 5,
-                        "minutes": 5, "designation": "S-1", "now": False, "why": "shot", "reason": "Radar.", "area": "havet", "dist": 5.0, "clear": False}, kind="suggest", role=role)
+                        "minutes": 5, "designation": "S-1", "now": False, "why": "shot", "reason": "Radar.", "area": "havet", "dist": 5.0, "clear": False, "shoal": 60, "water": 60}, kind="suggest", role=role)
     if yes:
         g.world.time += after
         o.tick()
@@ -285,6 +287,46 @@ def test_a_boat_still_running_on_the_crews_advice_needs_no_new_one_for_a_destroy
             g.boat.state.depth = 50.0
             g.world.time += 700
         assert o._evading("jagare", g.now) is not own and not o._evading("sjunkbomb", g.now)
+
+
+def test_a_shoal_in_the_middle_of_the_escape_does_not_end_it():
+    """Navigatören lyfter oss över ett grund (Clyde, bevakningen; Karibien, spaningen): samma undanmanöver. Bröts den redan räknas inte grundet."""
+    for broken in (False, True):
+        g, o = _sea()
+        _advise(g, o, "sonar.suggest.depth_change", "djup 200", yes=True)
+        o.tick()
+        if broken:
+            g.command("djup 50")
+            o.tick()
+        g.world.time += 100
+        _advise(g, o, "nav.suggest.shoal", "djup 40", role="navigator", yes=True)
+        g.boat.state.depth = 40.0                       # över skiktet: under det räknas smygfarten för sig
+        o.tick()
+        assert o._evading("jagare", g.now) is not broken
+
+
+@pytest.mark.parametrize("r, hunted, alarms", [(3.1, False, 0), (2.8, False, 1), (3.1, True, 1)])
+def test_a_destroyer_that_only_brushed_the_limit_is_no_danger_and_one_that_stays_is(monkeypatch, r, hunted, alarms):
+    """Jagad frö 9: jagaren passerade på 2,98 sjömil och gick ifrån, utan jakt."""
+    from types import SimpleNamespace
+    g, o = _sea()
+    st = g.boat.state
+    st.depth = st.ordered_depth = 40.0
+    v = SimpleNamespace(id="U9E1", kind="destroyer", side="enemy", sunk=False, state=SimpleNamespace(x=st.x + r, y=st.y))
+    monkeypatch.setattr(type(g.world), "contacts", property(lambda self: [v]), raising=False)
+    monkeypatch.setattr(g.knowledge, "hunted", lambda *a, **k: hunted)
+    o.escape, o.answered_t, o.evaded_t = (-1.0, -1.0), -10**9, -10**9
+    o.danger["jagare"], o.danger_by = g.now, v.id
+    g.world.time += 61
+    o._dangers()
+    assert len([a for a in o.larm if a[0] == "fara_utan_råd"]) == alarms
+
+
+def test_the_watch_officer_who_says_why_we_stay_has_answered_the_destroyer():
+    for told in ("off.tail_destroyer", "off.report"):
+        g, o = _sea()
+        _deliver(g, told, {"designation": "S-1", "range": None, "within": 3, "sneak": True, "now": 40, "depth": 120}, role="officer")
+        assert (o.answered_t == g.now) is (told == "off.tail_destroyer")
 
 
 def test_a_danger_may_turn_a_lower_advice_and_a_told_reason_is_a_reason():
