@@ -754,6 +754,10 @@ class Knowledge:
         """Skarpa sjunkbomber nära oss nyligen (sonar eller maskin): jagaren har ett bra läge på oss."""
         return any(c.real and c.near and now - c.t <= window for c in self.charges)
 
+    def charged_t(self) -> int:
+        """När de senaste skarpa sjunkbomberna föll, nära eller inte."""
+        return max((c.t for c in self.charges if c.real), default=-10**9)
+
     def last_seen_t(self, designations) -> int | None:
         """När vi senast fick en bäring på någon av kontakterna, av vem det än var; None utan någon bäring."""
         return max((tr.observations[-1].t for d in designations if (tr := self.tracks.get(d)) is not None and tr.observations), default=None)

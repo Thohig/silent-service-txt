@@ -14,11 +14,12 @@ from dataclasses import dataclass
 
 from .. import phrases
 from .. import russian as R
-from ..advice import Level
+from ..advice import MASTS_M, Level
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff, distance
 from ..knowledge import hunter_class
 from ..moteskurs import passing_on, rendezvous
+from ..orders import DeclineSuggestion, Order, split_orders
 from ..reports import Quality
 
 SHOT_NEAR_NM = 6.0          # de stora fartygen så nära …
@@ -29,7 +30,10 @@ PLACE_SIGMA_NM = 5.0        # … osäkrare än så räknas den inte
 PLACE_DEG = 30.0            # fartygen vi hör så nära bäringen till den, och vad dess osäkerhet gör, är konvojens
 SOLUTION_S = 180            # plottets lösning gäller så länge
 HOLD_MAX_S = 900            # så länge efter att jakten börjat håller vi anfallet
-ESCORT_NEAR_NM = 0.8        # ett örlogsfartyg så nära enligt plottet: undan
+ESCORT_NEAR_NM = 0.8        # ett örlogsfartyg så nära enligt plottet, ett eko eller pingens styrka (`PING_RANGE_DB`): undan
+CLOSE_S = 60                # … ekot eller pingen så nyss
+DANGER_S = 300              # laddningar, luckor, en torped eller eld mot oss så nyss: undan
+SHAKEN_S = 120              # så nyss rådde vi till undanmanöver: vänd inte på det för att plottet fått ett bättre mål
 CREEP_KN, CLOSE_KN = 5, 8   # smygmotorn, och turbinen när vi annars inte kommer nära nog (kaviterar inte på skjutdjupet)
 TURN_DEG = 25.0             # en mindre gir är ingen idé
 FIRED_S = 600               # så nyss sköt vi: nu gäller undanmanövern
@@ -40,6 +44,8 @@ PINGS = 3                   # … och fler blir det inte i samma jakt
 PING_NM = 5.0
 LOOK_EVERY_S = 10
 LOST_S = 90                 # så länge håller vi anfallet fast målet är borta ur plottet
+
+HOLDS = ("off.suggest.attack_hold", "off.attack.hold", "off.suggest.attack_ping")
 
 
 @dataclass(frozen=True)
@@ -61,6 +67,8 @@ class AttackHoldMixin:
     _fired_told: int = -10**9           # skottet vi sagt undan för
     _hold_said: int = -10**9            # jakten (dess början) som vi sagt att vi håller anfallet i …
     _hold_pings: int = 0                # … och våra pingar i den
+    _hold_no: int = -10**9              # jakten (dess början) där kaptenen sagt nej till att hålla anfallet
+    _held_t: int = -10**9               # senast anfallet hölls medan de hade oss
 
     # --- läget ur kunskapen ----------------------------------------------------------------------
     def _wants_attack(self) -> bool:
@@ -88,11 +96,12 @@ class AttackHoldMixin:
         from .officer import is_big_ship
         k, now = self.game.knowledge, self.now
         ex, ey = self.game.own_position_estimate()
+        # en eskort som ännu bara är "ytfartyg" får aldrig bli målet: skottet kräver ett stort fartyg, de andra säger bara att vi hör konvojen
         ships = [t for t in k.tracks.values() if t.threat and not hunter_class(t.classification) and
                  (is_big_ship(t) or t.last_ping_t() is None and ("ytfartyg" in t.classification or "okänd" in t.classification))]
         out = []
         for t in ships:
-            if (s := t.solution) is not None and s.quality >= Quality.OSAKER and now - s.t <= SOLUTION_S:
+            if is_big_ship(t) and (s := t.solution) is not None and s.quality >= Quality.OSAKER and now - s.t <= SOLUTION_S:
                 h = (now - s.t) / 3600.0
                 dx, dy = s.x + s.state[2] * h - ex, s.y + s.state[3] * h - ey
                 out.append(Shot(t.designation, math.hypot(dx, dy), dx, dy, (s.course, s.speed), s.quality))
@@ -136,17 +145,24 @@ class AttackHoldMixin:
 
     def _attack_threatened(self) -> bool:
         """Är båten i verklig fara nu? Då gäller undanmanövern, vad skottet än är värt."""
-        k, now = self.game.knowledge, self.now
-        t, cause = self._sonar().evade_call
-        if k.charged_close(now) or k.torpedo_alarm(now) or now - k.doors_t <= 60 or cause == "charges" and now - t <= 300 \
-                or now - k.shelled_t <= 300 or self.own.sys.flooding > 0:
+        from .officer import is_big_ship
+        k, now, sonar = self.game.knowledge, self.now, self._sonar()
+        t, cause = sonar.evade_call
+        if k.torpedo_alarm(now) or cause == "charges" and now - t <= DANGER_S or self.own.sys.flooding > 0 or \
+                now - max(k.charged_t(), k.torpedo_t, k.doors_t, k.shelled_t) <= DANGER_S:
             return True
+        if sonar.ping_within(ESCORT_NEAR_NM, CLOSE_S):
+            return True                 # rakt över oss: plottets lösning börjar ofta om just när jagaren girar in
         for tr in k.tracks.values():
-            if tr.threat and hunter_class(tr.classification) and (found := self._usable(tr)) is not None:
+            if not tr.threat or is_big_ship(tr):
+                continue
+            if any(o.range_nm is not None and o.range_nm <= ESCORT_NEAR_NM and now - o.t <= CLOSE_S for o in tr.observations[-20:]):
+                return True             # vårt eget eko
+            if (found := self._usable(tr)) is not None:
                 sol, _ = found
                 x, y, r = self._placed(sol)
                 ex, ey = self.game.own_position_estimate()
-                if r <= ESCORT_NEAR_NM and sol.state[2] * (ex - x) + sol.state[3] * (ey - y) > 0:
+                if r <= ESCORT_NEAR_NM and sol.state[2] * (ex - x) + sol.state[3] * (ey - y) >= 0:
                     return True
         return False
 
@@ -163,20 +179,27 @@ class AttackHoldMixin:
         k, now = self.game.knowledge, self.now
         if now - self._fired_t <= FIRED_S or self._attack_threatened():
             return False
+        if k.hunted(now) and (self._hold_no == k.hunts[-1].t0 or now - self._shaken_t <= SHAKEN_S):
+            return False
         return not k.hunted(now) or now - k.hunts[-1].t0 <= HOLD_MAX_S and self.own.state.ordered_depth <= MAX_LAUNCH_DEPTH + 20
 
     # --- råden ---------------------------------------------------------------------------------------
     def _attack_hold_watch(self) -> bool:
         """Sant när anfallet går före: jaktens råd väntar."""
         launched = max((r.launch_t for r in self._torpedo_room().in_water), default=-10**9)
-        self._fired_t = max(self._fired_t, launched)
+        if launched > self._fired_t:
+            self._fired_t = launched
+            self._drop_hold()
         k = self.game.knowledge
         hunted = k.hunted(self.now)
         if not hunted and self.now % LOOK_EVERY_S:
             return False
         if (shot := self.attack_first()) is None:
             # plottet började om, eller sonar tappade dem en stund: inte undan och tillbaka för det
-            return hunted and self.now - self._shot_t <= LOST_S and self._may_hold()
+            held = hunted and self.now - self._shot_t <= LOST_S and self._may_hold()
+            self._held_t = self.now if held else -10**9        # släppt: undanrådets djup är fritt i samma stund
+            return held
+        self._held_t = self.now if hunted else -10**9
         parts, data = self._shot_needs(shot, hunted)
         if parts:
             if hunted or self._too_deep_to_shoot():
@@ -190,7 +213,27 @@ class AttackHoldMixin:
             elif self._hold_pings < PINGS and self._ping_helps(shot):
                 self._hold_pings += self.suggest("attack_ping", "off.suggest.attack_ping", data, order="aktiv sonar", cooldown=PING_AGAIN_S,
                              alarm=True, level=Level.ESCAPE)
-        return True
+        return hunted
+
+    def _drop_hold(self) -> None:
+        """Skottet har gått, eller faran är här: det som ligger i kön om att hålla anfallet gäller inte längre."""
+        self.game.queue.drop(lambda r: r.type in HOLDS)
+
+    def intercept(self, order: Order) -> bool:
+        """Nej till att hålla anfallet: undan, så länge den här jakten pågår. Ordern går vidare som vanligt."""
+        k, a = self.game.knowledge, self.game.suggestion_advice
+        if isinstance(order, DeclineSuggestion) and a is not None and a["mark"] == "off.suggest.attack_hold" and self.game.active_question() is None \
+                and self.game.active_suggestion() is not None and k.hunted(self.now):
+            self._hold_no = k.hunts[-1].t0
+        return super().intercept(order)
+
+    def _below_the_shot(self, order: str) -> bool:
+        """Medan anfallet hålls: tar rådet oss djupare än tuberna klarar? Sonar ville under skiktet, och vakthavande upp igen tio sekunder senare."""
+        from .navigation.common import SetDepth
+        from .torpedo_room.common import MAX_LAUNCH_DEPTH
+        if not 0 <= self.now - self._held_t <= 1:
+            return False
+        return any(isinstance(o, SetDepth) and o.depth > MAX_LAUNCH_DEPTH for o in map(self.game.registry.parse, split_orders(order)))
 
     def _too_deep_to_shoot(self) -> bool:
         from .torpedo_room.common import MAX_LAUNCH_DEPTH
@@ -203,8 +246,9 @@ class AttackHoldMixin:
         st, nav = self.own.state, self._nav()
         d = {"designation": s.designation, "range": s.range_nm, "within": math.ceil(s.range_nm + s.sigma), "sol": None if s.quality is None else int(s.quality), "hunted": hunted}
         parts = []
-        if st.ordered_depth > MAX_LAUNCH_DEPTH:
-            d["depth"] = MAX_LAUNCH_DEPTH - ATTACK_DEPTH_MARGIN_M
+        good = self.dive_depth(MAX_LAUNCH_DEPTH - ATTACK_DEPTH_MARGIN_M)
+        if st.ordered_depth > MAX_LAUNCH_DEPTH or hunted and st.ordered_depth <= MASTS_M and good is not None and good > MASTS_M:
+            d["depth"] = good if st.ordered_depth <= MASTS_M else MAX_LAUNCH_DEPTH - ATTACK_DEPTH_MARGIN_M      # inte upp mot masterna medan de letar
             parts.append(f"djup {d['depth']}")
         course = self._ordered_course()
         speed = min(st.ordered_speed, CLOSE_KN)
@@ -215,7 +259,8 @@ class AttackHoldMixin:
                 if self._pass(s, way.course, kn)[0] <= SHOT_PASS_NM - 1.5:
                     break
             if kn > speed + 1 and (kn <= CREEP_KN or self.own.power):
-                parts += (["turbin"] if kn > CREEP_KN and self.own.sys.propulsion != "turbine" else []) + [f"fart {kn}"]
+                d["turbine"] = kn > CREEP_KN and self.own.sys.propulsion != "turbine"
+                parts += (["turbin"] if d["turbine"] else []) + [f"fart {kn}"]
                 d["speed"] = speed = kn
             if abs(angle_diff(way.course, course)) > TURN_DEG and nav.course_safe(way.course):
                 parts.append(f"kurs {way.course:03d}")
@@ -228,6 +273,10 @@ class AttackHoldMixin:
     def _ping_helps(self, s: Shot) -> bool:
         """De har oss redan på sin sonar: en egen ping röjer inget nytt, och den ger avståndet som skottet väntar på."""
         k = self.game.knowledge
+        echoes = [o.range_nm for t in k.tracks.values() if t.threat and not hunter_class(t.classification) for o in t.observations[-20:]
+                  if o.range_nm is not None and self.now - o.t <= SOLUTION_S]
+        if echoes and min(echoes) > PING_NM:
+            return False                # ekona vi redan fått säger att de är längre bort än så
         return (s.quality is None or s.quality < Quality.GOD) and s.range_nm - s.sigma <= PING_NM and self.now - k.pinged_t <= 120 \
             and self.own.sys.health["sonar"] >= 0.3
 
@@ -245,7 +294,7 @@ def _target(d: dict) -> str:
 
 
 def _needs(d: dict) -> str:
-    parts = ([f"djup {d['depth']}"] if d.get("depth") else []) + ([f"fart {d['speed']}"] if d.get("speed") else []) + \
+    parts = ([f"djup {d['depth']}"] if d.get("depth") else []) + (["turbin"] if d.get("turbine") else []) + ([f"fart {d['speed']}"] if d.get("speed") else []) + \
         ([f"kurs {fmt_course(d['course'])}"] if d.get("course") is not None else [])
     return " och ".join(x for x in (", ".join(parts[:-1]), parts[-1]) if x)
 
@@ -258,7 +307,7 @@ def _target_ru(d: dict) -> str:
 
 def _needs_ru(d: dict) -> str:
     return ", ".join(([f"глубину {R.count(d['depth'], R.METER)}"] if d.get("depth") else []) +
-                     ([f"ход {R.count(d['speed'], R.KNOT)}"] if d.get("speed") else []) +
+                     ([f"{'турбину и ' if d.get('turbine') else ''}ход {R.count(d['speed'], R.KNOT)}"] if d.get("speed") else []) +
                      ([f"курс {R.course(d['course'])}"] if d.get("course") is not None else []))
 
 

@@ -236,3 +236,102 @@ def test_a_captain_who_follows_the_advice_gets_his_shots():
     rows = [run((hav, seed, 1.6, False)) for hav, seed in (("norska", 105), ("karibien", 106), ("norska", 114), ("karibien", 120), ("norska", 127))]
     assert sum(r["shot_t"] is not None for r in rows) >= 3
     assert any(o[1] in MINE for r in rows for o in r["orders"])
+
+
+# --- granskarens fynd (2026-12-26) ---------------------------------------------------------------------
+def _again(g):
+    """Målet och jakten fortfarande där: plottet uppdaterar, och de pingar än."""
+    _track(g, "S-1", TRANSPORT, -2.0, 3.0)
+    g.bus.publish(HuntSigns(g.now, "ping"))
+
+
+@pytest.mark.parametrize("sign", ["ping", "eko", "ytfartyg", "stilla"])
+def test_an_escort_on_top_of_us_ends_the_hold_also_without_a_solution_on_a_destroyer(monkeypatch, sign):
+    """Norska 325 och 309: plottet började om lösningen när jagaren girade in, och vakthavande sade "skjut först" ned till 0,25 sjömil."""
+    from types import SimpleNamespace
+    g = _game(monkeypatch)
+    _track(g, "S-1", TRANSPORT, -2.0, 3.0)
+    _hunted(g)
+    off = g.station(OfficerStation)
+    assert off.attack_first() is not None
+    if sign == "ping":
+        off._sonar()._note_ping(166.0)
+    elif sign == "eko":
+        tr = g.knowledge.tracks["S-9"] = ContactTrack("S-9", g.now, "okänd kontakt", Quality.DALIG, held=True)
+        tr.observations.append(SimpleNamespace(t=g.now, range_nm=0.7))
+    else:
+        _track(g, "S-2", "ytfartyg" if sign == "ytfartyg" else DESTROYER, 0.0, 0.5, course=180.0, speed=0.0 if sign == "stilla" else 20.0)
+    assert off.attack_first() is None and [t for t, _ in _watch(g)] == ["off.suggest.shake"]
+
+
+@pytest.mark.parametrize("what", ["ytfartyg", "okänd kontakt"])
+def test_an_unclassified_ship_is_never_the_target(monkeypatch, what):
+    g = _game(monkeypatch)
+    _track(g, "S-7", what, 1.0, 1.5)
+    assert g.station(OfficerStation).shot_near() is None
+
+
+@pytest.mark.parametrize("danger", ["luckor", "torped", "laddningar längre bort"])
+def test_the_hold_does_not_come_back_minutes_after_a_danger(monkeypatch, danger):
+    g = _game(monkeypatch)
+    off, k = g.station(OfficerStation), g.knowledge
+    _again(g)
+    if danger == "luckor":
+        k.doors_t = g.now
+    elif danger == "torped":
+        k.torpedo_t = g.now
+    else:
+        g.bus.publish(ChargeHeard(g.now, True, Quality.GOD, False, "sonar", 90.0))
+    for back in (False, False, False, True):
+        assert (off.attack_first() is not None) is back
+        g.world.time += 101
+        _again(g)
+        off._sonar()._call_evade("ping")            # en ny ping skriver över skälet
+
+
+def test_the_advice_to_evade_is_not_turned_within_two_minutes_and_a_no_to_the_hold_means_evade(monkeypatch):
+    from sim.stations.attack_hold import SHAKEN_S
+    g = _game(monkeypatch)
+    _hunted(g)
+    off = g.station(OfficerStation)
+    assert [t for t, _ in _watch(g)] == ["off.suggest.shake"]
+    _again(g)                                       # plottet fick ett bättre mål
+    assert not {t for t, _ in _watch(g)} & set(MINE)
+    g.world.time += SHAKEN_S + 1
+    _again(g)
+    assert off.attack_first() is not None
+    g.suggestion, g.suggestion_advice = ("djup 90", "", g.now), {"mark": "off.suggest.attack_hold", "level": 2}
+    g.command("nej")
+    assert off.attack_first() is None and not {t for t, _ in _watch(g)} & set(MINE)
+
+
+def test_the_queued_hold_is_dropped_when_the_boat_evades(monkeypatch):
+    g = _game(monkeypatch, depth=110.0)
+    _again(g)
+    off = g.station(OfficerStation)
+    off._evasion_watch()
+    assert any(r.type == "off.suggest.attack_hold" for r in g.queue.queued())
+    g.bus.publish(ChargeHeard(g.now, True, Quality.GOD, True, "sonar", 90.0))
+    off._sonar()._call_evade("charges")
+    off._evasion_watch()
+    types = {r.type for r in g.queue.queued()}
+    assert "off.suggest.shake" in types and not types & set(MINE)
+
+
+def test_while_the_shot_is_held_nobody_asks_for_a_depth_we_cannot_fire_from_nor_lets_us_up_to_the_masts(monkeypatch):
+    g = _game(monkeypatch)
+    off = g.station(OfficerStation)
+    assert not off.vetoes("djup 120")
+    _again(g)
+    _watch(g)
+    assert off.vetoes("djup 120") and not off.vetoes("djup 90") and not off.vetoes("fart 4")
+    st = g.boat.state
+    st.ordered_depth = 17.0                         # på väg upp på radions råd när eskorten pingar
+    (type, data), = _watch(g)
+    assert type == "off.suggest.attack_hold" and data["depth"] > 30
+
+
+def test_the_words_name_the_turbine_the_order_starts(monkeypatch):
+    from sim.en.fras_befal import _attack_hold
+    d = {"designation": "S-1", "range": 4.0, "within": 4, "sol": int(Quality.GOD), "hunted": True, "speed": 8, "course": 63, "turbine": True}
+    assert "turbin" in phrases.PHRASES["off.suggest.attack_hold"](d) and "turbine" in _attack_hold(d)

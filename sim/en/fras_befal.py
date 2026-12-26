@@ -555,7 +555,8 @@ def _shake(d: dict) -> str:
         ([f"course {fmt_course(d['course'])}"] if d.get("course") is not None else []) + (["turbine", f"speed {d['speed']}"] if d.get("speed") else [])
     what = " and ".join(x for x in (", ".join(parts[:-1]), parts[-1]) if x)
     if d.get("cause") == "charges":
-        return f"Captain, officer of the watch. Charges in the water! Recommend {what}, so they're set for the wrong depth."
+        aim = "so they're set for the wrong depth" if d.get("depth") is not None or d.get("course") is None else "away from where they're aiming"
+        return f"Captain, officer of the watch. Charges in the water! Recommend {what}, {aim}."
     if d.get("fired"):
         return f"Captain, officer of the watch. Torpedoes are away, and they can hear where the shots came from. Recommend {what}, away from here."
     has = "They have us on active sonar" if d.get("pinged", True) else "They have us"
@@ -571,7 +572,7 @@ def _attack_target(d: dict) -> str:
 
 
 def _attack_hold(d: dict) -> str:
-    parts = ([f"depth {d['depth']}"] if d.get("depth") else []) + ([f"speed {d['speed']}"] if d.get("speed") else []) + \
+    parts = ([f"depth {d['depth']}"] if d.get("depth") else []) + (["turbine"] if d.get("turbine") else []) + ([f"speed {d['speed']}"] if d.get("speed") else []) + \
         ([f"course {fmt_course(d['course'])}"] if d.get("course") is not None else [])
     what = " and ".join(x for x in (", ".join(parts[:-1]), parts[-1]) if x)
     target = _attack_target(d)

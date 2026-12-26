@@ -432,7 +432,7 @@ class OfficerStation(StepMixin, AlertMixin, AttackHoldMixin, EvasionMixin, Freig
     def vetoes(self, order: str) -> bool:
         """Har fienden oss föreslår ingen att gå upp: periskop- och antenndjup, ytläge, fix,
         öppningen i isen och ventilation väntar tills jakten är över (nödblåsning och tät rök undantagna)."""
-        if super().vetoes(order):
+        if super().vetoes(order) or self._below_the_shot(order):
             return True
         if self._radar_sees_masts() and self._goes_to_periscope(order) and not self._nav().fix_first():
             return True     # mycket stark radar nyss: masterna syns (fixen tas mot botten i stället)
