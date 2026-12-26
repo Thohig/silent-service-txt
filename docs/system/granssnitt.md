@@ -16,7 +16,8 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   `ord.json`, kaptenerna i högra kolumnen) finns bara i utvecklingsläget, för proven och en server med `--valj-hav`. `minbat.ts` minns senaste båten (`k114.hamn`:
   havet, namnet, klockan, slutrapportens mening) och vad starpom erbjudit (`k114.erbjudet`), per server och bara i webbläsaren.
   **Bjud in en kamrat** (BK1, `kamrat.ts`) står under "Fortsätt i …" och ombord bredvid "Till menyn" (på telefonen i Hytten), som en ruta över spelet: koden, länken
-  och att dra tillbaka den. **Jag har en kod** står under "Gå in i världen". Länken `#kamrat=…` öppnar samma sida av sig själv, efter inledningen för den som är ny,
+  och att dra tillbaka den. Den öppna sidan frågar igen var 20:e s: koden är använd, kamraten är inne och väntar (i menyn med knappen Gå ombord), eller den gäller inte längre.
+  **Jag har en kod** står under "Gå in i världen". Länken `#kamrat=…` öppnar samma sida av sig själv, efter inledningen för den som är ny,
   och koden tas bort ur adressen när spelaren är ombord eller säger nej. Raderna syns bara när servern säger att den kan (`inbjudan` i läget).
   Väntar båten vid ett fullt hav (`lamnas`) står **Lämna B-59** under "Fortsätt i …", och menyn frågar en gång (`LamnaBaten` i `sidor.ts`: vänta, lämna den,
   tillbaka); staben ger då en ny i ett annat hav. Menyn frågar servern om läget

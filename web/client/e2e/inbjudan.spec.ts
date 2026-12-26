@@ -122,3 +122,32 @@ test("från menyn: koden dras tillbaka, och kamraten får veta att den inte gäl
   expect(fel).toEqual([]);
   await kamrat.context().close();
 });
+
+test("från menyn: kamraten går in ensam, båda får veta det, och kaptenen går ombord ur sidan", async ({ page, browser }) => {
+  test.setTimeout(300_000);
+  const fel = felPaSidan(page);
+  await page.goto(sida);
+  await page.getByRole("option", { name: GA_IN }).dblclick();
+  await ombord(page);
+  const jag = (await page.evaluate(() => localStorage.getItem("k114.hamn")))!.match(/"bat":"([^"]+)"/)![1]!;
+  await knapp(page, "Till menyn").click();
+  await page.getByRole("option", { name: "Bjud in en kamrat" }).dblclick();
+  await expect(page.locator(".kamratkod")).toHaveText(/^[A-Z]{6}$/, { timeout: 30_000 });
+  await expect(page.locator(".sida")).toContainText("först när ni själv är ombord");
+  const kamrat = await ny(browser), kamratfel = felPaSidan(kamrat);
+  await kamrat.goto(await page.locator("input.lank").inputValue());
+  await expect(kamrat.locator(".sida")).toContainText(`${jag} är inte ombord just nu`, { timeout: 30_000 });
+  await bild(kamrat, "kamraten-ensam");
+  await knapp(kamrat, "Ja, gå ombord").click();
+  await ombord(kamrat);
+  await expect(page.locator(".sida")).toContainText("och väntar på er.", { timeout: 60_000 });
+  await bild(page, "menyn-vantar");
+  await expect(kamrat.locator("section.logg")).toContainText(new RegExp(`${jag}\\s+ÄR\\s+INTE\\s+KLAR\\s+ÄN`), { timeout: 90_000 });
+  await bild(kamrat, "kamraten-ordet");
+  await knapp(page, "Gå ombord").click();
+  await expect(page.locator("section.logg")).toBeVisible({ timeout: 60_000 });
+  await expect(kamrat.locator("section.logg")).toContainText(/OPERERAR\s+TILLSAMMANS\s+TILLS\s+VIDARE/, { timeout: 120_000 });
+  expect(fel).toEqual([]);
+  expect(kamratfel).toEqual([]);
+  await kamrat.context().close();
+});

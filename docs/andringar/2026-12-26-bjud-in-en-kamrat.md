@@ -13,6 +13,11 @@
 - **Det servern minns:** koden och vilka två som ska mötas, bara i minnet och aldrig i en logg. En omstart glömmer dem; båtarna är kvar, och kaptenen ger en ny
   kod. Tio fel koder i timmen från samma nät, sedan nej. Texterna: `docs/SERVER.md` § 3, "Det servern sparar" och README, skrivna före koden.
 - **Gammalt och nytt:** en äldre klient märker inget. En ny klient mot en äldre server visar inga rader i menyn, och ombord säger den att servern inte kan än.
+- **Är den andra inte där** får båda veta det. Är kaptenen inte ombord står det på inbjudan, och staben säger till kamraten att han kan börja själv. Kaptenens sida säger när
+  kamraten är inne och väntar, med knappen Gå ombord. Kommer kaptenen aldrig (båten förlorad, i ett annat hav, inbjudan tillbakadragen) säger staben det till kamraten, utan skäl. Ska
+  kamraten till ett annat hav säger inbjudan att det tar flera timmar och vilken väg, och staben genast att ordern kommer.
+- **Efter granskningen:** den som löst in en egen kod kunde gissa andras utan att det räknades; platsen hölls kvar i tio minuter efter en tillbakadragen inbjudan; samma sista plats
+  i ett stängt hav kunde lovas två; en kod som drogs tillbaka medan den löstes in gällde ändå; ett fel i ett möte stoppade de andra.
 - **Rättat på vägen:** stabens skäl till havet i den hemliga ordern ("VARFÖR HIT") stod på svenska också för den som spelar på engelska.
 - **Var:** `server/inbjudan.py`, `server/omrade.py` (`hold`, `_all_held`, `pair`), `sim/entry.py` (`place_beside`), `sim/net.py` (`beside`, `pair`, `ask_area`),
   `web/client/src/kamrat.ts`. **Tester:** `tests/test_inbjudan.py`, `web/client/test/kamrat.test.ts`, `e2e/inbjudan.spec.ts` (två webbläsare mot en riktig server,

@@ -293,17 +293,23 @@ första som gäller spelaren, och lobbyn väljer på nytt ur samma ordning (`Ser
   (tjänsten på servern) startar den inte med flaggan, och inget meddelande från en klient slår på den. Provet efter utläggningen har ingen sådan väg (nedan).
 
 **Bjud in en kamrat** (BK1, `server/inbjudan.py`, där tiderna och meddelandena står; klienten: `kamrat.ts`) är det enda undantaget från att staben väljer havet.
-Varje fråga går på en egen websocket som svarar en gång och stängs: `{"op": "inbjudan", "gor": "skapa" | "dra" | "visa" | "losa", …}`. Spelets egen förbindelse
+Varje fråga går på en egen websocket som svarar en gång och stängs: `{"op": "inbjudan", "gor": "skapa" | "lage" | "dra" | "visa" | "losa", …}`. Spelets egen förbindelse
 får aldrig ett sådant meddelande, för en äldre server hade stängt den; där blir svaret "okänt meddelande", som klienten gör till vanliga ord. `/k114/omraden` har
 `inbjudan: true` när servern kan, och annars visar menyn inga rader. En äldre klient vet inget om koder och märker inget.
 - **Koden:** sex tecken, 30 min, en per kapten och för en person. Att titta på inbjudan använder inte koden, bara ja gör det. Fel koder: `WRONG_CODES_PER_HOUR`
   per nät (`granser.py`), och då är svaret nej också på en kod som stämmer. En kod som är använd, för gammal eller tillbakadragen får samma svar som en som aldrig funnits.
+  Den som löst in en kod får samma svar igen på just den; varje annan prövas och räknas som för alla andra. Koden står kvar medan den löses in, så att den går att dra tillbaka också då.
 - **Platsen** hålls 10 min från ja och räknas i havets och världens tak (`Areas._full`, `Area._all_held`), aldrig utöver dem. Går kamraten in under tiden kommer han till
   det havet vad klienten än ber om, bredvid den som bjöd in (`Room.beside`, `entry.place_beside`), och skälet står i ordern. Är det fullt får kaptenen veta det före
-  koden, och kan ge en ändå till någon som redan har en båt.
+  koden, och kan ge en ändå till någon som redan har en båt. Platsen släpps genast när inbjudan dras tillbaka, ersätts av en annan eller inte blir av (`Areas.release`). Lägesfilen
+  säger inget om att en plats hålls: lobbyn räknar bort dem själv (`Areas._free_from`), också för ett stängt hav och i menyn.
 - **Kamraten har en båt:** i samma hav (eller på väg dit) möts de när båda är inne. I ett annat säger han ja till en order dit; den begärs åt honom när han är
   ombord (`Room.ask_area`, som `begär …`), och överfarten är den vanliga. Säger han nej skickas inget, och koden gäller än.
 - **Mötet:** lobbyn ser varje sekund (`meet`) om båda är inne i samma hav, och havets process gör dem till ett par (`Room.pair`, `paret.sail_together`). Den väntar högst 6 h.
+  Varje möte prövas i en egen uppgift, så att ett fel eller ett långsamt hav inte håller upp de andra. Är kaptenen inte ombord när kamraten är inne säger staben det till kamraten
+  efter 20 s (`LATE_S`), och kaptenens öppna sida, som frågar igen var 20:e s (`lage`, som aldrig skapar en kod), säger att kamraten väntar.
+- **Det blir inget möte:** när kamraten går in, och sedan var halvminut (`LOOK_S`), prövas att den som bjöd in finns kvar med båten i havet. Är han spärrad, förlorad eller i ett annat
+  hav, eller drog han tillbaka inbjudan, får en kamrat som inte gått in än ett hav av staben och ett besked om det (`bytt` i hälsningen), och den som är ombord ett telegram. Aldrig varför.
 - **Omstart:** koden och mötet är borta, och platsen hålls inte längre. Båtarna är kvar, och kaptenen ger en ny kod.
 
 Säger havet självt nej, två om den sista platsen, prövas nästa utan att klienten ser felet (`_refusals`). Skälet till bytet står i

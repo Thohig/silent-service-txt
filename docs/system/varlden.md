@@ -88,9 +88,10 @@ och planen i `docs/PLAN_EN_VARLD.md`. Uppdatera här när en del flyttar eller f
   `varld.py takt … medbatar=0,3` (`kalibrering/medbatar.py`).
 - **Gemensamma uppdrag** (KM2, `sim/samarbete.py`, `CoopMixin`; ombord `stations/radio/coop.py`): staben frågar två båtar (`staben ja|nej`), rollerna,
   och vad som händer när en går bort. Bara här får två båtar ha samma mål (`mates`). Mät med `kalibrering/samarbete.py`.
-- **Bjud in en kamrat** (BK1, `server/inbjudan.py`: koden, tiderna, platsen som hålls, mötet; klienten `kamrat.ts`; `docs/SERVER.md` *Bjud in en kamrat*). I havet är det tre
+- **Bjud in en kamrat** (BK1, `server/inbjudan.py`: koden, tiderna, platsen som hålls, mötet; klienten `kamrat.ts`; `docs/SERVER.md` *Bjud in en kamrat*). I havet är det fyra
   saker, alla i journalen (`kalibrering/spela_upp.py` spelar upp dem): `Room.beside` (den nya båten går in bredvid den som bjöd in: `entry.place_beside`, `BESIDE_NM` 8–15
-  sjömil), `Room.pair` (de två är ett par) och `Room.ask_area` (kamraten i ett annat hav begär ordern hit). Kraven vid inträdet går före närheten: fienden, jaktubåtarna, de
+  sjömil), `Room.pair` (de två är ett par) och `Room.ask_area` (kamraten i ett annat hav begär ordern hit)
+  och `Room.comrade_word` (stabens ord till kamraten genast på långvåg, `paret.COMRADE_WORDS`: den som bjöd in är inte klar än, kommer inte, eller väntar i sitt hav). Kraven vid inträdet går före närheten: fienden, jaktubåtarna, de
   andra båtarna, djupet och platsen där hans förra båt slutade; mot den som bjöd in gäller 8 sjömil i stället för havets `apart_nm`. I Clyde och Barents, där båtarna ligger
   tätare än så, bara kring inträdesplatserna. Platsen säger kamraten aldrig: menyn har båtens namn och havet, ordern namnet, och läget kommer med stabens första ord till paret.
 - **Paret** (BK2, `sim/paret.py`, `CompanyMixin`; frågan ombord i `stations/radio/coop.py`): två kaptener som valt att segla ihop. Reglerna står i
