@@ -1395,6 +1395,12 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         by = world.mission.get("sunk_by", {})
         return [v for v in task.targets if v.sunk and by.get(v.id, boats[0]) in boats]
 
+    def window_missed(self, world: World, boat) -> None:
+        """Också när ingen order väntade: i krig får båten inget nytt anfall förrän hon hört staben igen, för det hade räknats från ett läge
+        som är timmar gammalt."""
+        if world.epoch is not None and self.at_war:
+            self.assignment(boat).unheard = True
+
     def _missed(self, world: World, a: Assignment) -> bool:
         """Har tillfället som ordern väntade på gått förbi? Den läggs ut `PREP_S` före, och prövades förut igen vart 10:e s ända till
         tillfället: Svansen och "följ" drogs då tillbaka innan båten kunnat höra dem. Det som läggs ut vid båten prövas aldrig (staben

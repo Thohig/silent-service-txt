@@ -8,6 +8,6 @@
   djup, och föreslår ett djup med marginal. Han ger ett råd om skiktet i taget, och den som ligger kvar får det inte varje halvtimme. Ingen ny order, och samma i telefonen.
 - **Mätt** (`kalibrering/README.md`, Språngskiktet över dygnet): ingen stor skillnad för ja-boten i förluster och tid som jagad
   (Norska havet, 28 dygn: 4 förlorade före, 1 efter; jagad 28 mot 30 procent). Rådet om det flyttade skiktet kommer två gånger om dygnet för den
-  som ligger på 60 meter och nästan aldrig annars. Inte mätt: jakt och förlust för den som håller 60 meter. Osäkert: den som sänder ofta i Norska havet var jagad något mer, på bara åtta frön.
+  som ligger på 60 meter och nästan aldrig annars. Den som håller 60 meter: mätt 2026-12-26 (Råden och skiktet). Osäkert: den som sänder ofta i Norska havet var jagad något mer, på bara åtta frön.
 - **Var:** `sim/skiktet.py` (sanningen), `sim/stations/layer.py` (mätningen och rådet), stegen i `campaign.py` och `passteatern.py`. En sparfil från före
   ändringen läses som förut, och havet i den får sitt dygn. Tester: `test_skiktet.py`.

@@ -56,6 +56,9 @@ WRECK_FIX_SIGMA_NM = 0.05
 WRECK_SUGGEST_NM = 2.0      # jagade: ett vrak på kortet så nära föreslås att gömma sig vid
 WRECK_ON_WAY_DEG = 20.0      # beordrad kurs så nära den mot vraket: vi går redan dit
 ONE_TURN_S = 150             # två varningar om samma grund eller land så tätt: samma gir (landet sägs om var 120:e s)
+SEEKS = frozenset({"följ", "duell"})     # uppdragen där vi ska efter ett mål: inte till botten medan ingen jagar oss
+TASK_NEW_S = 600            # … och inte så här snart efter rådet om kursen mot ett uppdrag
+WAY_IN_DEG = 45             # utanför kanten: så nära kursen mot havets mitt är vi på väg in
 EDGE_NM = 0.5               # så nära områdets kant ber navigatören oss vända (`nav.suggest.area`): dit räknar han en möteskurs
 EDGE_LEG_NM = 1.5           # så långt ska en lyssningsgir eller plottets ben ha kvar dit (tio minuter i marschfart)
 WRECK_AT_NM = 0.1           # framme vid vraket: botten
@@ -401,6 +404,8 @@ class BottomMixin:
             return None                 # vi ska höra målet, inte gömma oss för det (FU1: starpom går igenom hur)
         if not k.hunted(self.now) and ("fyrar" in k.order_tasks and not self.lights_done() or self._mast_errand()):
             return None                 # staben väntar på fyrarna, eller vi gick just upp för en fix eller titt: inte till botten nu
+        if self.in_world and not k.hunted(self.now) and (k.order_tasks & SEEKS or self.attack_pending() or self._task_just_given()):
+            return None                 # vi ska efter målet, inte ligga still: starpom följde båda råden och lade oss på botten
         if (self.game.recalled() or self.crossing()) and not k.hunted(self.now):
             return None                 # hemkallade: vi ska ut, inte ligga still
         if not k.hunted(self.now) and self._radio_window_pending():
@@ -419,6 +424,10 @@ class BottomMixin:
         return Proposal(2, "settle", "nav.suggest.settle", "botten",
                         {"depth": round(here[0], -1), "kind": here[1]},
                         quality=self._shoal_quality(), cooldown=1200, level=self._hide_level())
+
+    def _task_just_given(self) -> bool:
+        """Föreslog navigatören nyss kursen mot uppdraget?"""
+        return any(key.startswith("task_") and self.now - t < TASK_NEW_S for key, t in self._suggested.items())
 
     def _hide_level(self) -> Level:
         """Nivån för botten och vraket. Pågår uppdraget krävs en fara som gäller oss (ekot, radarn, flyget): mot ett fartyg som bara är nära
@@ -609,12 +618,30 @@ class BottomMixin:
 
     def inside(self, course: float) -> bool:
         """Håller kursen oss kvar i havet en bit till (`EDGE_LEG_NM`), innan navigatören ber oss vända (`EDGE_NM`)? För sonars gir och plottets
-        ben: de förde oss ut över kanten, och en stund senare kom "vi är på väg ut". Bara i världen; på väg ut gäller ingen kant."""
+        ben: de förde oss ut över kanten, och en stund senare kom "vi är på väg ut". Är vi redan utanför håller bara en kurs nära vägen in
+        (`WAY_IN_DEG`). Bara i världen; på väg ut gäller ingen kant."""
         if not self.in_world or self.game.escape_nm is not None or self.crossing():
             return True
+        if self.outside():
+            return self.heads_in(course)
         b, far = math.radians(course), self.area_nm - EDGE_NM
         return not any(v > 1e-9 and at + EDGE_LEG_NM * v > far or v < -1e-9 and at + EDGE_LEG_NM * v < EDGE_NM
                        for at, v in ((self.est_x, math.sin(b)), (self.est_y, math.cos(b))))
+
+    def outside(self) -> bool:
+        """Är vi enligt besticket utanför linjen där navigatören ber oss vända?"""
+        return not all(EDGE_NM <= at <= self.area_nm - EDGE_NM for at in (self.est_x, self.est_y))
+
+    def heads_in(self, course: float) -> bool:
+        """För kursen oss in mot havets mitt, dit navigatören vill?"""
+        mid = self.area_nm / 2
+        return abs(angle_diff(course, bearing_to(self.est_x, self.est_y, mid, mid))) <= WAY_IN_DEG
+
+    def _out_of_area(self) -> bool:
+        """Ska navigatören be oss vända in i området? I världen inte när kursen redan för oss in: vi är då inte på väg ut."""
+        s = self.ship
+        return not self.crossing() and self.outside() and not (
+            self.in_world and s.ordered_speed > 0 and s.ordered_course is not None and self.heads_in(s.ordered_course))
 
     def leg_ok(self, course: float) -> bool:
         """Kursen för en lyssningsgir eller ett ben: fri från kortets land och kvar i havet."""

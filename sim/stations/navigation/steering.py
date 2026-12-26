@@ -15,7 +15,7 @@ from .common import (
     ATTACK_IN_POSITION_H,
     ATTACK_IN_POSITION_NM,
     ATTACK_LEAD_H,
-    ATTACK_AGAIN_S, ATTACK_DEPTH_MARGIN_M, ATTACK_MAX_H,
+    ATTACK_AGAIN_S, ATTACK_BLIND_BASE_S, ATTACK_BLIND_S, ATTACK_DEPTH_MARGIN_M, ATTACK_MAX_H,
     ATTACK_OFFSET_NM,
     ATTACK_PASSED_NM,
     ATTACK_REST_S,
@@ -137,6 +137,9 @@ class SteeringMixin:
         if c is not None and tr.designation in c.members:
             x, y, vx, vy = c.advance(self.now)
             basis = "base" if c.base is not None and c.base.quality >= Quality.OSAKER else "leg"
+            seen = k.last_seen_t(c.members) if self.in_world else None
+            if seen is not None and self.now - seen > (ATTACK_BLIND_BASE_S if basis == "base" else ATTACK_BLIND_S):
+                return None             # konvojen räknas fram i det oändliga: utan ett nytt tecken på den är anfallet över
             q = c.base.quality if basis == "base" else Quality.DALIG
             return x, y, vx, vy, "konvojen", basis, q
         sol = tr.solution

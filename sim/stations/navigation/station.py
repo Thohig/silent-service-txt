@@ -889,7 +889,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                                      **({"depth": deep} if deep else {})},
                                     cooldown=900,
                                     level=Level.ESCAPE if self.game.knowledge.hunted(self.now) else Level.MISSION))
-        elif not self.crossing() and not (0.5 <= self.est_x <= size - 0.5 and 0.5 <= self.est_y <= size - 0.5):
+        elif self._out_of_area():
             c = bearing_to(self.est_x, self.est_y, size / 2, size / 2)
             out.append(Proposal(3, "idle_area", "nav.suggest.area", f"kurs {fmt_course(c)}",
                                 {"course": c, "area": self.game.area_name}, cooldown=900, level=Level.MISSION))
@@ -1098,7 +1098,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         elif no_lights:
             pass
         elif s.depth <= PERISCOPE_DEPTH and s.ordered_depth <= PERISCOPE_DEPTH and sigma > 0.8 \
-                and "fix" not in self.tasks and s.speed <= 7 and "depth" not in changing:
+                and "fix" not in self.tasks and s.speed <= 7 and "depth" not in changing and self.masts_free:
             self.suggest("fix_now", "nav.suggest.fix_now", {"sigma": sigma}, order="fix",
                          cooldown=900, level=Level.MISSION if self.fix_first() or self.fix_must() else Level.LEARN)
         elif sigma > 1.0 and s.depth > PERISCOPE_DEPTH and self.icemap.soundings:
@@ -1123,7 +1123,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         size = self.area_nm
         if self.game.escape_nm is not None:
             self._escape_watch()
-        elif not self.crossing() and not (0.5 <= self.est_x <= size - 0.5 and 0.5 <= self.est_y <= size - 0.5):
+        elif self._out_of_area():
             c = bearing_to(self.est_x, self.est_y, size / 2, size / 2)
             self.suggest("area", "nav.suggest.area", {"course": c, "area": self.game.area_name},
                          order=f"kurs {fmt_course(c)}", cooldown=900, level=Level.MISSION)

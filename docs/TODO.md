@@ -114,6 +114,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Packisen, det som är kvar** (2026-12-25, 72 spel på 5 h): slingan med fixen är borta (13 ⇒ 0), vägarna upp 280 ⇒ 266. Kvar:
   - Ungefär var sjätte väg upp bryts av att isen driver in under de fyra minuterna. Navigatören mäter inte isens drift och kan inte räkna på den.
 
+- **En kontakt som bara setts i periskopet hålls för alltid** (`ContactTrack.held`, 2026-12-26): bara sonar släpper kontakter. Anfallet och titterna mot en sådan konvoj tar nu
+  slut, men den står kvar på kortet och räknas som ett hot i plottet (`threat_held`). Att släppa den ändrar radions väntan, rapporterna och bottenråden: mät i så fall först.
+- **Kortet när staben väljer ett annat hav än klienten trodde** (UT3, UT9): då har klienten fel fil, och servern skickar hela kortet. Det går, men kostar minne i Clyde. Förslag:
+  kortets namn för alla haven i `enter`.
+
 ### Prövat: ta inte upp igen utan en ny idé
 
 - **Uppdragsråd mellan två jaktlarm** (prövat 2026-12-25, ingen ändring): 13 av 3 382 uppdragsråd drogs undan av jakten på 552 timmar. Lät vi faran "hunted" hålla nivå 3–5 i

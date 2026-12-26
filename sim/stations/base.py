@@ -39,6 +39,8 @@ if TYPE_CHECKING:
     from ..ownship import OwnShip
     from ..world import World
 
+HIDE_FROM_M = 60        # råd ned undan radarn och flyget: så djupt eller djupare, och i världen under språngskiktet
+
 # Obesvarade förslag glesas ut: får kaptenen samma förslag (nyckel) igen utan
 # att ha sagt något sedan förra gången, fördubblas väntetiden för varje gång.
 BACKOFF_BASE_S = 420
@@ -250,9 +252,24 @@ class Station:
 
     def down_depth(self, want: int) -> int | None:
         """Som `dive_depth`, för ett förslag att gå ned undan något: None också när vi redan är på väg ned djupare än så
-        (kaptenen har sagt 120 meter, och "djup 60" hade stannat båten i skiktet)."""
-        depth, st = self.dive_depth(want), self.own.state
+        (kaptenen har sagt 120 meter, och "djup 60" hade stannat båten i skiktet). I världen under språngskiktet (`hiding_depth`)."""
+        depth, st = self.hiding_depth(want), self.own.state
         return None if depth is not None and st.depth < st.ordered_depth and depth < st.ordered_depth else depth
+
+    def hiding_depth(self, want: int) -> int | None:
+        """Som `dive_depth`, men i världens hav så djupt att vi också är under språngskiktet som sonar mätt det: på natten ligger det
+        djupare än 60 meter, och där hörs vi. Grundare än `HIDE_FROM_M` har rådet ett eget skäl till djupet (inspelningen), och går det inte
+        att komma under skiktet här gäller `want`."""
+        if self.in_world and want >= HIDE_FROM_M:
+            from .layer import below
+            from .sonar_room import SonarRoom
+            try:
+                layer = self.game.station(SonarRoom).layer_reach()
+            except KeyError:
+                layer = None
+            if layer is not None and (depth := self.dive_depth(below(layer, want))) is not None and depth > layer:
+                return depth
+        return self.dive_depth(want)
 
     def hull_depth(self) -> int:
         """Djupaste besättningen föreslår med skrovet som det är: provdjupet (sänkt av skadorna) − 20 m."""
