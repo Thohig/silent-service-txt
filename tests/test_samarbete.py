@@ -10,6 +10,7 @@ from sim.events import ReportDelivered
 from sim.game import Game
 from sim.geo import distance
 from sim.ownship import boat_name
+from sim.scenario.varldsupplagg import lay_out
 from sim.samarbete import ANSWER_S, APART_NM, AWAY_S, CONVOY, DECOY, DIVERT, EVERY_S, GUARD, SPOT, CoopAsk
 from sim.stations.passage import PassageStation
 from sim.stations.radio import RadioStation
@@ -181,6 +182,27 @@ def test_the_convoy_gives_one_the_attack_and_the_other_the_scouting():
     # ingen tredje får samma konvoj
     third = th.assignment(sea.games[2].boat)
     assert th._taken(sea.world, a.task, sea.games[2].boat) and third.task is None
+
+
+@pytest.mark.parametrize("seed", [6, 7])
+@pytest.mark.parametrize("hours", [0, 3])
+def test_the_boat_the_staff_has_lost_never_gets_the_convoy_of_the_calendar(seed, hours):
+    """UT6: den som låg längst fram i konvojens väg fick anfallet, också när läget staben hade på den var tre timmar gammalt."""
+    got = []
+    for flip in (False, True):
+        sea, games, th = _pair_sea(phase=WAR, seed=seed, nm=10.0)
+        w, (g, o) = sea.world, games[:2][::-1] if flip else games[:2]
+        if (t := lay_out(th, w, g.boat, "konvoj")) is None:
+            continue
+        t.setup, t.boat = "", None
+        s = o.boat.state
+        th.assignment(o.boat).known = (s.x, s.y, 0.3, w.time - hours * 3600)
+        p = samarbete.Pair(1, CONVOY, [g.boat.id, o.boat.id], w.time)
+        th.pairs.append(p)
+        if not th._coop_begin(w, p, g.boat, o.boat):
+            continue
+        got.append(th.assignment(o.boat).task.kind == "anfall")
+    assert got and (any(got) if not hours else not any(got))
 
 
 def _report(w, th, g, ids, what="KONVOJ", kind="full", pos=None):

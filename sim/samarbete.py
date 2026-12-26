@@ -99,6 +99,11 @@ class CoopMixin:
         p = self._pair_of(one)
         return p is not None and p.state == "pågår" and other in p.boats
 
+    def mates_task(self, boat_id: str) -> bool:
+        """Är båtens uppgift en del av ett pågående gemensamt uppdrag? Den byts inte ut för den ena."""
+        p = self._pair_of(boat_id)
+        return p is not None and p.state == "pågår"
+
     def _pair_ids(self, boat_id: str) -> tuple[str, ...]:
         """Båten, och den den har ett pågående gemensamt uppdrag med: deras torpeder räknas som ens."""
         p = self._pair_of(boat_id)
@@ -263,7 +268,8 @@ class CoopMixin:
         t = self._coop_target(world, ("anfall",), boat, a, other, o) or self._setup_task(world, boat, ("anfall",), asked=True)
         if t is None:
             return None
-        if not is_staff(world, other.id) and self._ahead_nm(t, world, other, o) > self._ahead_nm(t, world, boat, a) \
+        # aldrig den som staben inte vet var den är: den blir spanare (UT6)
+        if not is_staff(world, other.id) and not self._astray(world, other, o) and self._ahead_nm(t, world, other, o) > self._ahead_nm(t, world, boat, a) \
                 and self._reach(world, t, self._staff_picture(world, other, o)[:2], world.time) is not None:
             boat, other, a, o = other, boat, o, a       # den som ligger längst fram i konvojens väg, och når den, anfaller
             t.boat = boat.id if t.boat is not None else None
