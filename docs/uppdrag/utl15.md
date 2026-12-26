@@ -34,3 +34,10 @@ Provkörningen 2026-12-26 (36 larm på 3 558 speltimmar). Utredningen säger vil
 
 Skripten är byggda och granskade (`deploy/k114-byt`, `k114-backa`, `k114-gemensamt`). De installeras för hand, efter utläggning 14 och före 15
 (`docs/SERVER.md` § 5), när ingen spelar.
+
+## HE1. Rapporten väntar medan en helikopter pingar nära (kaptenen: ja, 2026-12-26)
+
+I karibien krig ja 212 gick båten upp för rapporten medan en helikopter letade i närheten, och ned igen 80 s senare. Besättningen ska vänta med rådet om
+rapporten så länge en pingande helikopter hörs nära (bara det sonaren hör). Mät först, parat: rapporterna ska ändå komma fram i tid, uppdrag med
+sluttid och spaningen får inte missas oftare, och väntan har en övre gräns. Kommer rapporterna inte fram: bygg det inte, och skriv varför.
+Byggs efter AN1 (samma råd). Tre lugna minuter efter en jakt ändras inte.
