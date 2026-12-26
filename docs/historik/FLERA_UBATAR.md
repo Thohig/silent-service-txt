@@ -1,12 +1,12 @@
 # Utredning: flera ubåtar i samma värld (2026-12-16)
 
-> Fortsättning: en bestående gemensam värld i stället för scenarier, `docs/VARLDEN.md`.
+> Fortsättning: en bestående gemensam värld i stället för scenarier, `docs/historik/VARLDEN.md`.
 >
 > **Byggd.** `sim/sea.py` (`Sea` äger världen, ett `Game` per båt), `World.boats`, rummet och takten i `sim/net.py`. Läge A blev världens hav
 > (`server/omrade.py`), läge B rummet `duell-ovning` och övningsduellen i Norska havet; läge C byggdes inte. Rummen med kod går i lobbyns process,
 > och en egen process har bara världens hav (jämför § 9). § 2 beskriver koden före ändringen.
 
-Fortsättning på `docs/FLERSPEL.md` (steg 4 där). Frågan: flera spelare, var och en med sin ubåt, i samma
+Fortsättning på `docs/historik/FLERSPEL.md` (steg 4 där). Frågan: flera spelare, var och en med sin ubåt, i samma
 hav; de får möta varandra men behöver inte. Servern står hos Hetzner. Den här utredningen ändrar ingen
 kod. Den beskriver vad som måste ändras i `sim/`, hur "valfritt att interagera" kan se ut i spelet, hur
 servern ska byggas och i vilken ordning. Inget ska byggas innan kaptenen sagt ja till en väg.
@@ -159,7 +159,7 @@ rummets inställning.
 
 ## 9. Servern hos Hetzner
 
-Samma grund som i `docs/FLERSPEL.md` (servern äger spelet, webbsidan på GitHub Pages ritar, ljud och tal
+Samma grund som i `docs/historik/FLERSPEL.md` (servern äger spelet, webbsidan på GitHub Pages ritar, ljud och tal
 i webbläsaren). Med flera båtar tillkommer:
 
 - **En process per rum.** En lobbyprocess (aiohttp) tar emot `wss://`, sköter rumskoder och startar ett
@@ -169,7 +169,7 @@ i webbläsaren). Med flera båtar tillkommer:
   (nya rum får den nya koden, gamla rum kör klart på sin).
 - **Kapacitet:** mätt på Macen 0,2–2 ms per båttick. Räkna 3–4× långsammare på en delad vCPU. En CAX11
   (2 vCPU ARM, 4 GB) eller motsvarande räcker för ett tiotal rum med några båtar var i realtid. Priserna
-  och tillgången: se `docs/FLERSPEL.md` (CAX11 5,99 €/mån exkl. moms och IPv4 sedan juni 2026; de
+  och tillgången: se `docs/historik/FLERSPEL.md` (CAX11 5,99 €/mån exkl. moms och IPv4 sedan juni 2026; de
   billigaste planerna har periodvis inte gått att beställa).
 - **Protokollet:** per båt som i `FLERSPEL.md` (`RemoteGame`: ordrar in, ögonblicksbild, vyer, rapporter
   och ljudhändelser ut). Servern skickar bara det spelarens `Game` bygger ur kunskapen; ett test vaktar

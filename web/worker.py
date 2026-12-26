@@ -1,4 +1,4 @@
-"""Ensamspelet i webbläsarens worker (docs/PLAN_VARLDEN_D3.md M6.4, docs/GRAFIK_VAG_D.md § 2, form D3).
+"""Ensamspelet i webbläsarens worker (docs/historik/PLAN_VARLDEN_D3.md M6.4, docs/historik/GRAFIK_VAG_D.md § 2, form D3).
 
 Webbklienten (`web/client/src/worker.ts`) laddar Pyodide, numpy och `k114-sim.zip` (`sim/` och den här filen,
 `web/sim_paket.py`) i en Web Worker och kör ett rum med en båt (`sim.net.Room.scenario`) som servern kör sina rum:

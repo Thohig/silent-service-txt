@@ -1,4 +1,4 @@
-"""Världskartan ombord (V3, `docs/PLAN_EN_VARLD.md`): det båten hört om världens läge och de andra båtarna, med tiden.
+"""Världskartan ombord (V3, `docs/historik/PLAN_EN_VARLD.md`): det båten hört om världens läge och de andra båtarna, med tiden.
 
 Staben säger det i ordern vid inträdet och i telegram (`FleetWord`, skriven i `campaign.WorldTheatre`), radion lägger det på
 bussen (`events.TelegramReceived.world`), och kunskapen minns det (`WorldPicture`, `Knowledge.world`). Kartan visar bara det

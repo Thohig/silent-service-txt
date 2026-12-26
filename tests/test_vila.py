@@ -1,4 +1,4 @@
-"""Hytten som utloggning (planens 5.3, `docs/VARLDEN.md` § 7): ensam i området har starpom befälet genast och havet
+"""Hytten som utloggning (planens 5.3, `docs/historik/VARLDEN.md` § 7): ensam i området har starpom befälet genast och havet
 står still; spelar andra för starpom båten i `REST_AFTER_S`, sedan vilar den utanför havet (`Sea.rest`) tills
 kaptenen kommer tillbaka, där den låg eller på närmaste säkra plats, och starpom ger lägesrapporten."""
 import json

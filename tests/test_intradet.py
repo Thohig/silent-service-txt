@@ -1,4 +1,4 @@
-"""Staben väljer havet (IN1, `server/intradet.py`, `docs/uppdrag/intradet.md`): ett test per regel, inträdet genom lobbyn,
+"""Staben väljer havet (IN1, `server/intradet.py`, `docs/historik/uppdrag/intradet.md`): ett test per regel, inträdet genom lobbyn,
 två om den sista platsen, och skälet i ordern."""
 import asyncio
 import contextlib

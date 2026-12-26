@@ -1,4 +1,4 @@
-"""Staben väljer havet (IN1, `docs/uppdrag/intradet.md`; UT9, `docs/uppdrag/utl13.md`): den enda vägen in med en ny båt.
+"""Staben väljer havet (IN1, `docs/historik/uppdrag/intradet.md`; UT9, `docs/historik/uppdrag/utl13.md`): den enda vägen in med en ny båt.
 
 Reglerna och deras konstanter står bara här. Menyn visar ordningen (`offer`, i `/k114/omraden` under `staben`), och lobbyn
 väljer ur samma ordning när spelaren går in (`app.Server._staff_sends`). Det klienten ber om (`area`, `forslag`) väljer aldrig

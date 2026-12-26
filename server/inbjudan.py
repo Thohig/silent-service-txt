@@ -1,4 +1,4 @@
-"""Bjud in en kamrat (BK1, `docs/uppdrag/utl14.md`): koden, platsen som hålls, och när de två börjar segla ihop.
+"""Bjud in en kamrat (BK1, `docs/historik/uppdrag/utl14.md`): koden, platsen som hålls, och när de två börjar segla ihop.
 
 Koden är det enda undantaget från att staben väljer havet (`intradet.py`): kamraten kommer till havet där den som bjöd in har sin båt, och staben
 placerar honom bredvid (`sim/entry.py`, `BESIDE_NM`). Därifrån är de ett par (`sim/paret.py`, BK2). Tiderna och gränserna är gissningar och står bara här

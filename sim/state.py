@@ -1,4 +1,4 @@
-"""Att spara världen: ett pågående spel som JSON och tillbaka (`docs/PLAN_VARLDEN_D3.md`, M2).
+"""Att spara världen: ett pågående spel som JSON och tillbaka (`docs/historik/PLAN_VARLDEN_D3.md`, M2).
 
 Formen är en objektgraf i ren JSON, inte `pickle`: varje objekt står en gång i en tabell med sin klass som
 namn (`"sim.world:World"`) och sina fält som JSON-värden, och pekare mellan objekten är `{"$r": n}`. Så
@@ -63,7 +63,7 @@ FORMAT_VERSION = 8
 # Världens epok (planens M5.5, `server/omrade.py`): höj den när en ändring i `sim/` inte går att migrera (en ny klass
 # med fält som en äldre sparfil saknar och som inte är en dataklass, ett system som byggts om). Världarna som sparats
 # med en lägre epok slutar när de öppnas efter driftsättningen ("staben kallar hem alla båtar") och börjar om.
-EPOCH = 2                       # 2 (V1 och V2, docs/PLAN_EN_VARLD.md): de fyra haven är en värld, med gemensamt läge och datum
+EPOCH = 2                       # 2 (V1 och V2, docs/historik/PLAN_EN_VARLD.md): de fyra haven är en värld, med gemensamt läge och datum
 
 # paket vars klasser och funktioner en sparfil får nämna (testerna lägger till sin egen modul)
 _ALLOWED = {"sim"}

@@ -1,4 +1,4 @@
-"""Facit (SF1, `docs/uppdrag/slutet.md`): vad som hände med båten, ur sanningen, när kaptenens spel är slut.
+"""Facit (SF1, `docs/historik/uppdrag/slutet.md`): vad som hände med båten, ur sanningen, när kaptenens spel är slut.
 
 Sanningslagret antecknar för varje båt när någon fann den, hur och på vilket avstånd, vad båten gjorde just då, och vem
 som sköt (`note`, i `World.mission["facit"]`, rena JSON-värden som sparas med havet). `Game` skriver bredvid vad

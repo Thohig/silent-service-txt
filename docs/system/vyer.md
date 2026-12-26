@@ -10,6 +10,11 @@ klienten finns i `ui/views.py` (planens beslut 7; undantaget är världskartan).
 klienten, och Textual får det bara om testerna eller botarna behöver det. Punkterna nedan beskriver förlagan i `ui/`
 först och klienten under "I klienten".
 
+**Klientens utseende** (kaptenens beslut 2026-12-17): varje vy ser ut som instrumentet den föreställer (sjökortet på papper, sonaren i grön fosfor,
+utsikten i periskopets okular, ubåten som varvets ritning, loggen maskinskriven). Tätt läge är standard: rader i stället för kort, text med fast minsta
+storlek (ett litet fönster får färre rader, inte mindre text), ingen glöd och inga rundade skärmar. Spelaren väljer ljusa eller mörka färger, och rött ljus
+ligger ovanpå båda. Färger och storlekar är värden i `stil.css` som vyerna läser, aldrig siffror i en vy.
+
 - **Huvudskärmen** (`GameScreen` i `ui/app.py`, 2026-11-24): statusraden, översikten (`OverviewPanel` i
   `ui/widgets.py`, ritad varannan halvsekund medan den syns) och under den loggremsan med djupmätaren bredvid,
   9 rader från 100 × 30 (`BIG_MIN`, klassen `big`), annars 7. `Esc` och `översikt` går tillbaka hit

@@ -1,7 +1,7 @@
 """Världens epok (7.8, sanning): fred, kris, krig, och hur spelarna kan tippa den (`docs/system/scenarier.md`).
 
 Ett hav på servern har en epok i taget (`World.epoch`; None överallt annars: scenarierna, världspatrullen med en båt och
-hav sparade före 7.8). Alla fyra haven hör till en värld (V1, `docs/PLAN_EN_VARLD.md`): den börjar den 21 oktober 1962
+hav sparade före 7.8). Alla fyra haven hör till en värld (V1, `docs/historik/PLAN_EN_VARLD.md`): den börjar den 21 oktober 1962
 klockan 19.00 UTC, i fred, och **världstiden W** är sekunder sedan dess. Havets W är `base_s + World.time`. Krisen kommer
 när W är `CRISIS_W` och följer sedan de verkliga dagarna (`krisdagar.py`). Den 28 oktober klockan 14.00 UTC (`AGREEMENT_W`) är
 den löst: läget blir `avtal`, alla kallas hem, och ett dygn senare är världen slut (`World.sea_end`, utfallet `epoch_over`).

@@ -1,4 +1,4 @@
-"""Scenariernas upplägg i världen runt en båt (M9, 9.1, `docs/PLAN_VARLDEN_D3.md`): sanning.
+"""Scenariernas upplägg i världen runt en båt (M9, 9.1, `docs/historik/PLAN_VARLDEN_D3.md`): sanning.
 
 Ett scenario är ett hav och ett drama. Havet är ett område sedan M7; här läggs dramat, scenariots styrkor, ut i den
 levande världen runt en båt, med scenariernas egna byggare (`konvoj.convoy_force`, `kuba.quarantine_destroyer`,

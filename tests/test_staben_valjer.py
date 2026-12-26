@@ -1,4 +1,4 @@
-"""Spelaren väljer aldrig hav (UT9, `docs/uppdrag/utl13.md`): servern som den är för spelarna, utan `choose_sea`. Han når den på
+"""Spelaren väljer aldrig hav (UT9, `docs/historik/uppdrag/utl13.md`): servern som den är för spelarna, utan `choose_sea`. Han når den på
 egen websocket, med en äldre klient eller med en nyckel som redan använts; det klienten ber om ger bara beskedet om varför."""
 import contextlib
 import importlib.util

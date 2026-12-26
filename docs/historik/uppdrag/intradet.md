@@ -6,7 +6,7 @@ I dag (H2): menyn visar spelarens båt överst om det finns en, sedan de fyra ha
 - **Raderna:** har spelaren en båt ute är "Fortsätt i …" överst, som i dag. Annars "Gå in i världen". Under den "Välj hav själv", som öppnar dagens fyra
   hav och världskartan. Under det första valet står havet och skälet: "Staben behöver er i Karibien. Två kaptener är där."
 - **Reglerna, i ordning** (konstanterna är gissningar, samla dem på ett ställe):
-  1. aldrig ett hav som är fullt, slutar, spelar klart en gammal värld eller är stängt för spelaren efter ett slut (SF1, `docs/uppdrag/slutet.md`);
+  1. aldrig ett hav som är fullt, slutar, spelar klart en gammal värld eller är stängt för spelaren efter ett slut (SF1, `docs/historik/uppdrag/slutet.md`);
   2. den som aldrig haft en båt börjar i Karibien, och aldrig i Barents under isen första gången (är Karibien fullt: Norska havet eller Clyde);
   3. helst där det redan finns kaptener, men högst tre (takten i havet är den lägsta bland kaptenerna); medbåtar räknas inte som kaptener;
   4. inte samma hav som sist, om två är lika bra;

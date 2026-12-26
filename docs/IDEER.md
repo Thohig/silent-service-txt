@@ -3,7 +3,7 @@
 Samlat 2026-11-15 ur tidigare samtal, genomgånget 2026-11-19. Inget av detta är beställt; varje punkt
 väntar på kaptenens (användarens) beslut. Det som redan är byggt står i CLAUDE.md, README.sv.md,
 `docs/system/` och `docs/ANDRINGAR.md`; konkreta öppna uppgifter i `docs/TODO.md`; avslagna förslag i
-CLAUDE.md.
+CLAUDE.md och de senaste under *Avböjt* nedan.
 
 **Riktlinje (2026-11-19):** ubåtens realism går först, men spelaren ska inte få fler system att sköta.
 Realismen ligger hos besättningen: ett nytt system hörs i besättningens rapporter och förslag och märks
@@ -30,6 +30,19 @@ området och fienden, och hörs som besättningens rapporter och förslag.
 - **Ett nytt skrammel efter fart:** slitaget (`damage.py`) märks innan det blir ett haveri ("nytt skrammel
   akterut över 12 knop"); undvik farten eller `reparera`.
 - **Soporna:** tyngda säckar på natten, en transient och ett spår som fienden kan hitta på dagen.
+
+## Skjutet på framtiden i planerna
+
+- **Sonarens brus:** ett vattenfall med bredbandsbrus, som kräver ny kunskap i `sim/` och en egen kalibrering (`docs/historik/PLAN_VARLDEN_D3.md`, beslut 12).
+- **Danmarkssundet** som eget hav (samma plan, beslut 13: inte före de fyra hav som finns).
+- **Grafik som en terminal**, reserven om instrumenten inte håller: `docs/GRAFIK_GAMLA.md`.
+
+## Avböjt
+
+Kaptenen har sagt nej; föreslå det inte igen.
+
+- **Anseende för kaptenerna** (förslag 5 om vad rapporterna leder till, 2026-12-24): valdes inte.
+- **Ett körstycke i startmenyn** (MM1, 2026-12-25): byggt och avböjt efter lyssning; menymusiken är kvar som den var.
 
 ## Scenarier
 

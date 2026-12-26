@@ -4,7 +4,7 @@
 > (`sim/epok.py`, gemensamt i `server/varldslaget.py`), överfarten och de spelade passen (`sim/overfart.py`, `sim/passteatern.py`), en process per hav
 > (`server/omrade.py`). Reglerna som gäller: `docs/system/varlden.md` och `docs/SERVER.md`. Texten nedan är utredningen, med det byggda inlagt.
 
-Fortsättning på `docs/FLERSPEL.md` och `docs/FLERA_UBATAR.md`. Frågan: i stället för scenarier, en enda
+Fortsättning på `docs/historik/FLERSPEL.md` och `docs/historik/FLERA_UBATAR.md`. Frågan: i stället för scenarier, en enda
 värld som servern sparar och som spelarna går in i och ut ur. Uppdrag förekommer i världen; scenarierna
 parkeras. Världen behöver inte gå när ingen är ansluten. Den här utredningen ändrar ingen kod; den
 beskriver formen, vad som finns att bygga på, vad som krockar med reglerna och en ordning. Inget ska byggas
@@ -30,7 +30,7 @@ utredningarna om flera båtar (`Sea`, båten som argument, servern) gäller ofö
 - **En ombord: som i dag.** Tidskomprimeringen (1–60×) och sömnen i hytten fungerar, eftersom bara en
   människa bestämmer takten.
 - **Flera ombord i samma område:** rummets lägsta önskan och larm sänker till 1× för alla
-  (`docs/FLERA_UBATAR.md` §7). `tid` blir en önskan; huvudraden visar båda (havets takt, och önskan efter pilen).
+  (`docs/historik/FLERA_UBATAR.md` §7). `tid` blir en önskan; huvudraden visar båda (havets takt, och önskan efter pilen).
   På servern högst 10× när mer än en båt är i havet (M5.4).
 - **Flera ombord i olika områden:** se avsnitt 3. Områden utan båtar står still, var för sig.
 
@@ -96,7 +96,7 @@ Det här är vad en bestående värld ger som scenarierna inte kan:
 ## 6. Fred, kris och krig: epoken
 
 *Byggt i planens 7.8 (2026-12-22): `docs/system/scenarier.md`, Epoken. Ett enda skott tippar aldrig krisen.
-Sedan V1 (`docs/PLAN_EN_VARLD.md`, kaptenens beslut 2026-12-22) har alla haven ett läge: världen börjar den 21 oktober i fred. Sedan V2 har de
+Sedan V1 (`docs/historik/PLAN_EN_VARLD.md`, kaptenens beslut 2026-12-22) har alla haven ett läge: världen börjar den 21 oktober i fred. Sedan V2 har de
 också ett datum: ett hav där ingen varit på länge flyttas till världens dag när det öppnas, med sina båtar.*
 
 - **Världens tillstånd** är fred, kris eller krig, inte scenariots. Kalendern för krisen framåt (som
@@ -163,13 +163,13 @@ Det svåraste, och det som måste göras först och göras bra.
   driftsättningen ("staben kallar hem alla båtar") och en ny börjar. Det är ärligt och billigt, och det
   ska stå i menyn.
 - **När:** vid utloggning, när ett område somnar, och var 5:e min speltid. Sparfilerna ligger på servern;
-  inga personuppgifter, bara båtar och rumskoder (`docs/FLERSPEL.md` §4).
+  inga personuppgifter, bara båtar och rumskoder (`docs/historik/FLERSPEL.md` §4).
 - **Felsökning:** sparad värld + orderlogg (båt, tick, text) ⇒ samma spel. `skillnad.py`, oraklet och
   sanningsloggen fungerar då från en sparad punkt i stället för från början.
 
 ## 10. Servern
 
-Som i `docs/FLERA_UBATAR.md` §9, med två skillnader:
+Som i `docs/historik/FLERA_UBATAR.md` §9, med två skillnader:
 
 - **En process per aktivt område** i stället för per rum. Ett område utan båtar har ingen process, bara
   en sparfil. Lobbyprocessen startar området när en båt går in och sparar och stänger det när den sista går. *(byggt
@@ -181,7 +181,7 @@ Kapacitet som förut: en liten Hetzner-server räcker för ett tiotal aktiva omr
 
 ## 11. Förslag till ordning
 
-Steg 1–2 är desamma som i `docs/FLERA_UBATAR.md` och lönar sig oavsett.
+Steg 1–2 är desamma som i `docs/historik/FLERA_UBATAR.md` och lönar sig oavsett.
 
 1. **Gränssnittets protokoll** (byggt 2026-12-17) (`RemoteGame`, läckan i `ui/app.py`).
 2. **`Sea` och båten som argument, med en båt.** (byggt 2026-12-17) Fingeravtrycket och baslinjen oförändrade.

@@ -1,6 +1,6 @@
 """Krigsskådeplatsen i världen (sanning): det som rör sig efter kalendern, och stabens order per båt.
 
-Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. I världen (`docs/VARLDEN.md` § 4,
+Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. I världen (`docs/historik/VARLDEN.md` § 4,
 `scenario/varld.py`) är det tvärtom: det som rör sig finns oavsett båtarna, och staben väljer ur det.
 
 - **Kalendern** (`area.Calendar`, dragen ur områdets frö): konvojerna och styrkorna avgår längs rutterna och

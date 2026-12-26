@@ -5,7 +5,7 @@ granska är `main` (`5fc7d149`), den som är ute hos spelarna. Du har inte byggt
 
 **Ändra inget i spelet.** Resultatet är en rapport. Skript som återskapar felen läggs bredvid den.
 
-Läs först `CLAUDE.md`, `docs/ANDRINGAR.md` (posterna från 2026-12-17 och framåt), `docs/SERVER.md`, `docs/TODO.md` och `docs/uppdrag/kanda-fel.md`. Det som redan står i de två
+Läs först `CLAUDE.md`, `docs/ANDRINGAR.md` (posterna från 2026-12-17 och framåt), `docs/SERVER.md`, `docs/TODO.md` och `docs/historik/uppdrag/kanda-fel.md`. Det som redan står i de två
 sista, och raderna i `KNOWN` i `kalibrering/skytt.py`, är kända: rapportera dem bara om de är värre än det står.
 
 ## Leta här, i den här ordningen

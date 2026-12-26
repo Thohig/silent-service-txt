@@ -1,4 +1,4 @@
-// Huvudmenyns tider och texter (ui/menutext.py, docs/PLAN_VARLDEN_D3.md 6.3): fjärrskrivaren som skriver kalendern 1–28
+// Huvudmenyns tider och texter (ui/menutext.py, docs/historik/PLAN_VARLDEN_D3.md 6.3): fjärrskrivaren som skriver kalendern 1–28
 // oktober, Radio Moskva som bryter in, och stilarna som rich skriver dem ("bold #d8c8a0 on #5a1410") gjorda till CSS.
 // Texterna och tiderna kommer ur ord.json (web/exportera.py), aldrig skrivna här.
 import ORD from "./ord.json";

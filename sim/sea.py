@@ -9,7 +9,7 @@ ett steg först när alla båtar bett om det. Rummets takt blir då den lägsta 
 är varje båts egen önskan), och ett larm som sänker en båts takt till 1× håller alla där. Uppvärmning
 (`Scenario.warmup`) finns bara med en båt.
 
-En båt kan vila (`rest`, `docs/VARLDEN.md` § 7): kaptenen har loggat ut medan andra spelar och starpom har haft
+En båt kan vila (`rest`, `docs/historik/VARLDEN.md` § 7): kaptenen har loggat ut medan andra spelar och starpom har haft
 befälet en stund (`sim/net.py`, `REST_AFTER_S`). Båten tas då ur havet (`World.resting`): den hörs inte, syns inte,
 går inte att sänka och väntar ingen på; dess spel står still. `wake` lägger tillbaka den där den låg, eller på
 närmaste säkra plats om ett fientligt fartyg eller en annan båt är inom `RETURN_CLEAR_NM`. Flytten är starpoms gång

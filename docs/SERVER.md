@@ -125,7 +125,7 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
 
 ### Världens områden (M5.1, 2026-12-20)
 
-Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "player": …}` går in i området
+Världen (`docs/historik/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "player": …}` går in i området
 (`server/omrade.py` `WORLD_AREAS`: `karibien`, `clyde`, `nord3`, `norska`). Havet i `area` är en önskan: på den riktiga servern väljer alltid staben (UT9, *Staben väljer havet* nedan).
 
 **En båt i världen åt gången** (H2, 2026-12-21; frågan om att lämna båten ställs sedan UT9 bara med `--valj-hav` och till den som har två båtar från före H2). Har nyckeln en båt i ett annat hav, eller på väg till ett, svarar lobbyn
@@ -377,7 +377,7 @@ Havet står still medan det sparas, så filen får inte växa för varje dygn: p
 än en timme (`Knowledge.prune_lost`, S10).
 Går disken inte att skriva (full) spelar havet vidare och försöker vid nästa sparande, också när världen just börjar om
 (`Area._restart`, `_end_epoch`): den gamla världen kan då saknas i arkivet, och loggen säger det.
-**Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`, `server/varldslaget.py`): lobbyn äger det som är gemensamt för de fyra
+**Den gemensamma världen** (V1, `docs/historik/PLAN_EN_VARLD.md`, `server/varldslaget.py`): lobbyn äger det som är gemensamt för de fyra
 haven, i `varldslaget.json` (0600, atomärt med fsync): världens nummer, världstiden, läget (fred, kris, krig, avtal) och stegen dit
 (med `orsak` när ingen spelare tippade kriget, UT7), varningarna som getts, från vilken världstid ödet gäller (`odet_fran`) och det hemliga tal det dras ur (`odets_tal`,
 också i havens `lage.json`; det går aldrig ut till klienten, menyn eller loggen, för med det går kriget att räkna ut i förväg),
@@ -786,7 +786,7 @@ Kaptenerna i ett område kan be staben skicka en annan spelares båt till ett an
 ## 4. Webben *(byggt som klienten, M1 och M8; Pyodide-transporten byggdes aldrig)*
 
 Förslaget här var att låta den gamla webben (Textual i Pyodide) köra `RemoteGame` över en websocket i JavaScript.
-Det byggdes aldrig: planen (`docs/PLAN_VARLDEN_D3.md`, beslut 1) ersatte det med en egen klient i TypeScript.
+Det byggdes aldrig: planen (`docs/historik/PLAN_VARLDEN_D3.md`, beslut 1) ersatte det med en egen klient i TypeScript.
 
 - **Klienten** (`web/client/`, M1 och M4) talar direkt med servern över en websocket (`anslutning.ts`) till
   `K114_SERVER`, som byggs in av Pages-workflowen (`adress.ts`; `?server=` i adressen går före, och på localhost
@@ -1149,7 +1149,7 @@ Allt är byggt. Varje steg committas för sig; inget av dem ändrar spelet för 
    ingen spelar; `installera.sh` och hemligheterna. Kräver din SSH och dina hemligheter: du gör det, eller
    jag på din uttryckliga order steg för steg.
 
-Den gemensamma, bestående världen (`docs/VARLDEN.md`) bygger på samma server och rum; det här var första
+Den gemensamma, bestående världen (`docs/historik/VARLDEN.md`) bygger på samma server och rum; det här var första
 steget dit.
 
 ## Besluten (alla tagna)

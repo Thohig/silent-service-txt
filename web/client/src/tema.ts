@@ -1,4 +1,4 @@
-// Färgerna (docs/PLAN_VARLDEN_D3.md beslut 9): grafiken C i tätt läge, med ljusa eller mörka färger efter
+// Färgerna (docs/historik/PLAN_VARLDEN_D3.md beslut 9): grafiken C i tätt läge, med ljusa eller mörka färger efter
 // spelarens val; de mörka är standard (2026-12-20, som terminalens). Värdena står i stil.css (:root och
 // body[data-farger=morka]); rött ljus (body.rott) ligger ovanpå båda. Sjökortet kan ha sina egna färger
 // (body[data-kort], spelarens val med orden "sjökort ljust/mörkt"); utan val följer det spelets.

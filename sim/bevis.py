@@ -1,4 +1,4 @@
-"""Bilder och bevis (RA4, `docs/uppdrag/rapporterna.md`, sanning): det kaptenerna fotograferat och spelat in rör krisen lite.
+"""Bilder och bevis (RA4, `docs/historik/uppdrag/rapporterna.md`, sanning): det kaptenerna fotograferat och spelat in rör krisen lite.
 
 `campaign.WorldTheatre` ärver delen. Bara i haven med en epok, i fred och kris; i kriget och efter avtalet betyder de inget.
 

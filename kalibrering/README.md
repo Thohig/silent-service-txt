@@ -1756,7 +1756,7 @@ provspel, och uppdatera här. Botarnas utfall står under Siffrorna nedan.
   omstrukturering inte ändrar spelet (samma frö ⇒ samma rapporter).
 ## Siffrorna
 
-**Felen till utläggning 8 (2026-12-24).** De fem felen, `direktiv håll undan` och råden som krockade (`docs/uppdrag/kanda-fel.md`), före
+**Felen till utläggning 8 (2026-12-24).** De fem felen, `direktiv håll undan` och råden som krockade (`docs/historik/uppdrag/kanda-fel.md`), före
 (`bygg/varlden`) och efter på frön som ingen ställt in något på.
 
 - **Provköraren, alla hav och pass** (Actions, frön 200–201, alla skeden och botar, 180 samma spel, 1 270 h per sida; larmen med de kända):
@@ -2590,7 +2590,7 @@ processen börjar på 43 MB. Sjökortets tabell hos servern 1,0–1,3 MB per spe
 området som fylls (41 ⇒ 75 fartyg) och fler kontakter i vyerna. Sparfilen med 8 båtar efter 6 h (10,9 MB) ändrades inte:
 med fler båtar hör var och en mindre (150–1 800 bäringar per båt), och filen är djupprofilens hörda ljud (3,9 MB, 32 000,
 fönster 3 h) och vattenfallets märken (2,0 MB, 1 h); bäringarna 2,4 ⇒ 2,1 MB. Fasta fönster, så filen följer aktiviteten,
-inte patrullens längd. Målet (`docs/PLAN_VARLDEN_D3.md`, 3.6 och M5): högst 8 båtar per område i tid ≤ 10 (~¼ kärna och
+inte patrullens längd. Målet (`docs/historik/PLAN_VARLDEN_D3.md`, 3.6 och M5): högst 8 båtar per område i tid ≤ 10 (~¼ kärna och
 ~110 MB här efter 6 h, ~½ kärna på servern), och 8 sammanlagt på servern (256 MB, 100 %) bredvid lobbyns rum.
 Rummen (`server_matning.py`, duell-ovning): 0,4–1,6 ms och 1–3 MB per båt.
 

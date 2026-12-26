@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Klientens småfel ur granskningen av helheten (L9, docs/uppdrag/smafelen.md): ett prov per rättelse.
+// Klientens småfel ur granskningen av helheten (L9, docs/historik/uppdrag/smafelen.md): ett prov per rättelse.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

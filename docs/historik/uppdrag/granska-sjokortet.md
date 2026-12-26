@@ -2,7 +2,7 @@
 
 Kaptenen, 2026-12-24: ja till en molnsession nu. Slås ihop först efter utläggning 8.
 
-Grenen är `origin/claude/youthful-gauss-e4a4pv` (pull request 26), uppdraget `docs/uppdrag/sjokortet.md`. Lägg din gren på den. Du har inte byggt den: leta
+Grenen är `origin/claude/youthful-gauss-e4a4pv` (pull request 26), uppdraget `docs/historik/uppdrag/sjokortet.md`. Lägg din gren på den. Du har inte byggt den: leta
 fel först, rätta sedan. Bilder: `node mat_kortet.mjs --bild <mapp> --omraden … --farger ljusa,morka` i `web/client` (kommentaren överst säger hur).
 
 ## Sett på bilderna, att rätta

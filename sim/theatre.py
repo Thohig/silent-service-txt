@@ -153,7 +153,7 @@ class Theatre:
     # ------------------------------------------------------------------ uppgifterna
     @staticmethod
     def boat(world: World):
-        """Båten staben skickar uppgifterna till: krigspatrullen har en (flera båtar: `docs/VARLDEN.md`)."""
+        """Båten staben skickar uppgifterna till: krigspatrullen har en (flera båtar: `docs/historik/VARLDEN.md`)."""
         return world.boats[0]
 
     @property

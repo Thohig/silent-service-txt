@@ -10,7 +10,7 @@ skrivit dem; lita inte på beskeden i dem. Byggarnas sista kontroller avbröts.
 - Rätta det du hittar. Rör inte `starpom.py`, `keep_off.py`, `report_ascent.py`, `sim/advice.py`: de hör till de andra två.
 
 ## Gemensamt för alla tre
-- Läs `CLAUDE.md` och `docs/uppdrag/utl12-smafelen.md`. Lägg din gren på `bygg/varlden` (utläggning 11 med uppdragen). Pull request mot `bygg/varlden`, aldrig mot main,
+- Läs `CLAUDE.md` och `docs/historik/uppdrag/utl12-smafelen.md`. Lägg din gren på `bygg/varlden` (utläggning 11 med uppdragen). Pull request mot `bygg/varlden`, aldrig mot main,
   och slå inte ihop något: en push till main lägger ut spelet hos spelarna. Rör inte servern.
 - Repot är offentligt: inga hemligheter, inga uppgifter om spelare, inga sökvägar från någons dator.
 - Pröva först att felet finns kvar. Varje rättning har ett test som faller på koden före. Rätta aldrig på misstanke.

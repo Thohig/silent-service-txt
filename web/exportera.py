@@ -32,7 +32,7 @@ PROVTEXTER = (
     "ORDER 7\n\n1. Gå på kurs 045 och håll djup 60 m\n   med fart 5 kn.\n2. kurs 090",
 )
 
-# Klientens färgval (docs/PLAN_VARLDEN_D3.md beslut 9): bara webbklienten har det, terminalen har sina egna färger.
+# Klientens färgval (docs/historik/PLAN_VARLDEN_D3.md beslut 9): bara webbklienten har det, terminalen har sina egna färger.
 COLOUR_WORDS = {"färger": "byt", "färger ljusa": "ljusa", "färger mörka": "morka"}
 # Sjökortets färger för sig (2026-12-20): ljust eller mörkt kort oberoende av resten; byt: det andra.
 CHART_COLOUR_WORDS = {"sjökort färger": "byt", "sjökort ljust": "ljusa", "sjökort mörkt": "morka"}

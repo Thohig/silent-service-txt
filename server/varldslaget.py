@@ -1,4 +1,4 @@
-"""Världens läge (V1, `docs/PLAN_EN_VARLD.md`): lobbyn äger det som är gemensamt för de fyra haven.
+"""Världens läge (V1, `docs/historik/PLAN_EN_VARLD.md`): lobbyn äger det som är gemensamt för de fyra haven.
 
 Filen är `<datamapp>/varldslaget.json` (0600, atomärt med fsync, som `server/overfarter.py`), och bara lobbyn skriver den.
 Haven talar aldrig med varandra: de rapporterar hit (ramen `v`, `omrade.Area.world_frame`) och lyder (`varlden`,
