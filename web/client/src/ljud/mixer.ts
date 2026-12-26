@@ -24,7 +24,7 @@ const ROT2 = Math.SQRT2;
 const BEGRANS = 4;                       // tanh(x) för |x| ≤ 4; WaveShaper tar [-1, 1]
 const TYST = 1e-3;
 /** Rummens engångsljud (rum.ts) och Radio Moskva (moskva.ts) räknas inte mot taket på samtidiga ljud. */
-const UTOM_TAKET: ReadonlySet<string | null> = new Set(["rum", "moskva", "moskva_matta"]);
+const UTOM_TAKET: ReadonlySet<string | null> = new Set(["rum", "moskva"]);
 /** Så fort en ändrad volym slår igenom (tidskonstanten, s). */
 const VOLYM_GLID_S = 0.05;
 /** Slingans slut tonar över i det som står före dess början i filen, så att MP3:ans kodningsfel inte blir ett klick (s). */

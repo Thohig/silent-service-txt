@@ -231,9 +231,6 @@ def sound() -> dict:
     from sim.krisdagar import SPOKEN
     from sim.stations.torpedo_room import RELOAD_CLANK_S, RELOAD_QUIET_S, RELOAD_S
     from ui import ambience, audio, menu_audio
-    from sim.krisdagar import OUTBREAK_BROADCASTS
-    from sim.stations.radio.cabin import may_have_music
-    from web import suliko
     return {
         "mixervolym": ambience.MIX_VOLUME,
         "glid_s": ambience.SMOOTH_S,
@@ -252,12 +249,9 @@ def sound() -> dict:
                  "telegraf": menu_audio.TELEGRAPH_GAIN, "ratt": menu_audio.TUNING_GAIN, "rost": menu_audio.RADIO_GAIN,
                  "efter_s": menu_audio.OFF_AIR_S},
         # Radio Moskva ombord (ljud/moskva.ts): radiohyttens rad före och efter texten, och de sändningar som är inspelade
-        "moskva": {"rad": rooms.text("radio.moscow", {"text": "|"}).split("|"), "musik": suliko.NAME,
+        "moskva": {"rad": rooms.text("radio.moscow", {"text": "|"}).split("|"),
                    "inslag": [[b.sv, menu_audio.recording_path(b.ru).stem] for b in SPOKEN
-                              if menu_audio.recording_path(b.ru).is_file()],
-                   # Suliko svagt under en och annan nyhet (SU2), samma dagar som musiken mellan dem
-                   "matta": {"fil": suliko.BED, "styrka": suliko.BED_LEVEL, "andel": suliko.BED_CHANCE,
-                             "under": [b.sv for b in SPOKEN if may_have_music(b) and b not in OUTBREAK_BROADCASTS]}},
+                              if menu_audio.recording_path(b.ru).is_file()]},
     }
 
 

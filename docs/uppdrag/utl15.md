@@ -49,3 +49,7 @@ Byggs efter AN1 (samma råd). Tre lugna minuter efter en jakt ändras inte.
   Står något i en avslutad plan som fortfarande gäller och inte finns i systemdokumenten, flyttas det dit först.
 - `docs/KO.md`: det som gjorts stryks; utläggning 13 och 14 är ute.
 - Kalibreringen delas sist, när de andra delarna är inslagna: `kalibrering/README.md` har gällande värden och varför, `kalibrering/HISTORIK.md` de äldre mätningarna.
+
+## SU2. Suliko bort (kaptenen, 2026-12-26)
+
+Klart: Suliko är borttagen ur startmenyn, radiohytten, klienten och ljudfilerna. Radio Moskva läser bara nyheter.
