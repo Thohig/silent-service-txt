@@ -131,6 +131,17 @@ def test_two_escorts_of_different_strength_on_one_bearing_are_no_attack():
         assert not hunts, seed
 
 
+@pytest.mark.parametrize("db", [4, 6])
+def test_two_calm_escorts_on_one_bearing_are_no_attack_when_we_are_hunted(monkeypatch, db):
+    """Under pågående jakt räcker två täta pingar av ungefär samma styrka (`PACE_KNOWN_DB`): 4 dB isär är ändå två sändare."""
+    for seed in SEEDS:
+        rng = random.Random(seed)
+        g, sonar, hunts, reports = _game()
+        monkeypatch.setattr(g.knowledge, "hunted", lambda *a, **k: True)
+        _hear(g, sonar, _calm(rng, 0, 900, 15, NEAR) + _calm(rng, rng.randint(2, 14), 900, 20, NEAR + db))
+        assert not hunts and not [r for r in reports if r.type == "sonar.ping.fast"], seed
+
+
 def test_an_equally_strong_escort_on_the_bearing_does_not_break_into_a_slow_patrol():
     """Lika starka skiljer bara takten dem: den gamla pingaren kommer i den lugna takt som redan hördes."""
     for seed in SEEDS:

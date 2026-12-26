@@ -1581,6 +1581,8 @@ ingen jagare har båten då eller 30 s senare; ett anfall är en jagare som har 
 - **Patrullbåten på några hundra meter** (slutgranskningen 2026-12-26): startade anfallet med kontakt på 0,1–0,7 nm kunde larmet komma 55–115 s sent eller utebli, för styrkan ändras 2–3 dB per ping så
   nära och den tredje pingen kom aldrig. Vet besättningen redan att vi är jagade räcker nu två pingar inom `PACE_KNOWN_DB` (3 dB). Efter ändringen, krig, ja-boten och sändaren, nya frön (karibien och
   norska 7401–7404, clyde 7401–7406, 28 spel): 52 av 52 anfall larmade på samma ping som med gamla regeln, falska larm 32 ⇒ 9.
+- **Priset för det:** under pågående jakt kan två lugna eskorter i samma bäring med 2–3 dB skillnad ge falskt larm, som i utläggning 14. Från 4 dB hålls de isär också då
+  (`tests/test_pingtakt.py`, 4 och 6 dB, 20 frön).
 
 ## Kalibreringen
 

@@ -12,10 +12,10 @@ HOUR = 3600.0
 
 
 class Hav:
-    """Ett område med verklig tid som provet ställer (`clock`), för kopiornas ålder."""
+    """Ett område med verklig tid som provet ställer (`t`), för kopiornas ålder. `decimals`: sekundens decimaler, alltid samma."""
 
-    def __init__(self, root, monkeypatch):
-        self.root, self.t = root, time.time() - 10 * HOUR
+    def __init__(self, root, monkeypatch, decimals=0.0):
+        self.root, self.t = root, int(time.time()) - 10 * HOUR + decimals
         monkeypatch.setattr(sparande, "_now", lambda: self.t)
 
     def open(self, key="nord3"):
@@ -39,7 +39,9 @@ class Hav:
         self.area.save()
 
     def fall(self):
-        """Som i `_serve`: minns fallet, spara, och processen är borta. En minut senare går någon in igen."""
+        """Som i `_serve`: minns fallet, spara, och processen är borta. En minut senare går någon in igen. Fallet kommer en sekund efter
+        det förra som sparades: kopians namn har bara millisekunder, så på samma tid avgjorde klockans decimaler vilken som var äldst."""
+        self.t += 1
         self.area.fell()
         self.save()
         self.t += 60
@@ -50,10 +52,15 @@ def _seat(a, key):
 
 
 @pytest.fixture
-def hav(tmp_path, monkeypatch):
-    return Hav(tmp_path, monkeypatch)
+def hav(tmp_path, monkeypatch, request):
+    return Hav(tmp_path, monkeypatch, getattr(request, "param", 0.0))
 
 
+# Decimalerna där kopians namn (millisekunder) är exakt (.0, .3) och där det är avrundat nedåt
+DECIMALS = pytest.mark.parametrize("hav", [0.0, 0.000001, 0.0004, 0.3, 0.9996], indirect=True)
+
+
+@DECIMALS
 def test_the_first_fall_keeps_the_newest_and_the_second_goes_back(hav, tmp_path):
     a = hav.open()
     k = hav.enter(1)
@@ -184,6 +191,7 @@ def _hang(hav, t=None, opened=None, key="nord3"):
     if t is not None:
         p.sea_t, p.opened_t = t, opened
         p.loaded.set()
+    hav.t += 1                                      # efter det som sparades (som i `Hav.fall`)
     p._note_hang()
     hav.t += 60
     return p
@@ -203,6 +211,7 @@ def _now(a):
     return a.room.games[0].now
 
 
+@DECIMALS
 def test_a_fault_that_hangs_the_clock_goes_back_too(hav):
     k, (good, bad) = _played(hav, 30, 30)
     _hang(hav, bad + 12, 0)
