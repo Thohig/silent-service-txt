@@ -31,6 +31,7 @@ DEPTH_OFF_M = 15.0
 TURN_DEG = 100.0                # girens storlek: kölvattnet ut ur döda sektorn, och bort från vår gamla väg
 TURNED_DEG = 45.0               # så långt måste vi ha girat för att ha lyssnat i vårt eget kölvatten
 SECOND_S = 10 * 60
+UNKNOWN = "okänd kontakt"       # `ContactTrack.classification` innan sonar vet
 HEARD_S = 60 * 60               # så länge minns vi åt vilket håll vi hörde den: nästa gir går inte dit
 AWAY_DEG = 60.0                 # hörs den: närmare dess bäring än så är vår kurs inte undan
 FREE_S = 20 * 60
@@ -238,9 +239,14 @@ class TailMixin:
                      level=self._tail_level(), follows=PLAN)
 
     def _tail_heard(self, subs: list) -> float | None:
-        """Bäringen till ubåten vi hörde senast, om det var inom `HEARD_S`."""
+        """Bäringen till ubåten vi hörde senast, om det var inom `HEARD_S`; annars till den nyaste kontakten som sonar hör men inte vet vad det är:
+        den kan vara skuggaren (norska krig frö 501: giren gick 11 grader från S-7, och två minuter senare var det S-7)."""
         t, b = max(((t.observations[-1].t, t.last_bearing) for t in subs), default=(-HEARD_S, None))
-        return b if self.now - t < HEARD_S else None
+        if self.now - t < HEARD_S:
+            return b
+        unknown = [t for t in self.game.knowledge.tracks.values()
+                   if t.held and t.last_bearing is not None and t.classification == UNKNOWN and not t.friendly and not t.sunk]
+        return max(unknown, key=lambda t: t.first_t).last_bearing if unknown else None
 
     def _tail_course(self, from_deg: float, off: float, heard: float | None = None) -> int | None:
         """`off` grader från en riktning, åt det håll som är närmast vår kurs och fritt på kortet; heard: helst inte mot den bäringen."""

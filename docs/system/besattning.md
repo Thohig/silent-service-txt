@@ -622,7 +622,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     `EVASIONS`), för svaret bara en ny jakt. Det periskopet och bryggan ser (`Station.note`: flyg, ett fartyg nära) vänder ett
     grundråd som tagit oss upp. Botten räknas som fart 0, så den bryter inte turbinen ur jaktens råd. Farten ur jaktens råd står
     inte fast när vi gått upp till ett djup där den kaviterar; väntar rådet om farten säger maskin ändå att vi kaviterar
-    (`eng.cavitating`). Kaptenens egen order på axeln
+    (`eng.cavitating`). Ligger vi på det beordrade djupet säger maskin till hur lite farten än är över gränsen (9 knop på 70 m, gränsen 8,8;
+    `_cavitates_steadily`), på väg någonstans först 0,2 knop över. Kaptenens egen order på axeln
     släpper spärren, och `förslag` går förbi den. Nästa steg i samma plan (lyssna akterut och tillbaka, vaken,
     plottets ben och sonars gir om samma kontakt, `hearing`) hindras inte (`follows`, `ANY`).
     Styrorderna har sin plats på kursaxeln (`settings`: "kurs mot linjejagaren 7", väntläget, `anfall S-1`, `vak`): två olika mål, eller ett
@@ -967,7 +968,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   räknas ändå (`_late_answer`; `first.declined`); har ordern redan kommit gäller uppgiften, och ett nej avstår bara genomgången. Detsamma gäller mellan
   starpoms första mening och det första rådet, vem som än bad om uppdraget (`opening`, `first.go`). Fältet är `FirstMissionOfficer.unasked`.
   *Stegen* (`STEPS`): lyssna (sakta, och upp över språngskiktet: under det hörs ett handelsfartyg först på ~2 nm; ligger vi grunt ned till 60 m, men aldrig genom skiktet, `_listen_deeper`), kontakten (den
-  som ligger åt stabens håll och aldrig har pingat; "bäringen säger riktningen, inte avståndet", och frågan `S-1`, när plottet har en lösning), benet (fartyget 55° från fören på
+  som ligger åt stabens håll och aldrig har pingat: pingar den senare börjar han om vid kontakten, `_drop_pinger`; "bäringen säger riktningen, inte avståndet", och frågan `S-1`, när plottet har en lösning), benet (fartyget 55° från fören på
   andra bogen; klart när lösningen är god, eller osäker efter drygt två minuter, högst två och en halv: `LEG_S`, `LEG_MOST_S`), närma (möta det till 2,9 nm, aldrig
   över kavitationsfarten; "nära nog" säger starpom bara när lösningen är minst osäker och avståndet högst 3,3 nm, annars att plottet inte vet, `_unsure`), bilden (upp, titt, foto; i mörker räcker titten; såg periskopet inget men plottet har en lösning att rapportera går vi vidare 45 s efter den
   första titten, `UNSEEN_S`, annars tre tittar) och rapporten. Uppdraget tar omkring tio minuter (FT2; tiderna gäller fartyget, inte råken). Under isen (`ICE_STEPS`) föreslår navigatören

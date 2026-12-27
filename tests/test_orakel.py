@@ -608,10 +608,10 @@ def test_bombs_need_no_advice_when_the_boat_can_go_neither_deeper_nor_faster(mon
 
 @pytest.mark.parametrize("depth, limit, kn, bottom, alarms", [
     (70.0, 70.0, 7.0, False, 0), (150.0, 150.0, 11.0, False, 0), (70.0, 200.0, 7.0, False, 1), (70.0, 70.0, 6.0, False, 1), (70.0, 70.0, 14.0, False, 1),
-    (70.0, 70.0, 7.0, True, 1), (70.0, 70.0, 9.0, False, 0), (70.0, 70.0, 10.0, False, 1)])
+    (70.0, 70.0, 7.0, True, 1), (70.0, 70.0, 8.0, False, 0), (70.0, 70.0, 9.0, False, 1)])
 def test_bombs_need_no_advice_when_the_boat_already_goes_as_fast_as_it_can_without_cavitating(monkeypatch, depth, limit, kn, bottom, alarms):
     """Inspelningen i Clyde och linjen frö 16: så djupt det går och i högsta tysta farten, på ett råd som är äldre än tio minuter. Nio knop när
-    gränsen är 8,8 är samma sak (clyde krig sänder frö 1), tio är det inte."""
+    gränsen är 8,8 är för fort: då finns rådet att sakta (clyde krig sänder frö 1)."""
     from sim.stations.navigation import NavigationStation
     g, o = _sea()
     st = g.boat.state
@@ -695,11 +695,27 @@ def test_looks_for_the_freighter_are_nagging_only_when_the_periscope_sees_nothin
     assert ("tjatar" in _kinds(o)) is nags
 
 
-def test_away_from_the_shadower_after_the_turn_that_found_it_is_planned():
-    """Svansen: giren hämtar fram ubåten akterut, och då gäller kursen undan den (norska krig frö 4). Tvärtom är det inte."""
-    _, o = _sea()
-    assert o._planned("kurs", "off.suggest.tail_turn", "off.suggest.tail_away")
-    assert not o._planned("kurs", "off.suggest.tail_away", "off.suggest.tail_turn")
+@pytest.mark.parametrize("heard, alarms", [(False, 0), (True, 1)])
+def test_away_from_the_shadower_after_the_turn_is_planned_only_when_the_turn_found_it(heard, alarms):
+    """Svansen: giren hämtar fram ubåten akterut, och då gäller kursen undan den (norska krig frö 4). Hörde sonar den redan gick giren mot den
+    (norska krig frö 501), och det är ett fel."""
+    from sim.knowledge import ContactTrack
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 24.0
+    g.knowledge.tracks.clear()
+    tr = ContactTrack("S-7", first_t=g.now)
+    tr.held = True
+    if heard:
+        g.knowledge.tracks["S-7"] = tr
+    _deliver(g, "off.suggest.tail_turn", {"order": "kurs 124", "course": 124.0, "minutes": 10}, kind="suggest", role="officer")
+    g.world.time += 150
+    st.ordered_course = 124.0
+    o.followed["kurs"] = (g.now - 150, 24.0, 124.0, "off.suggest.tail_turn", 9, g.now - 151)
+    o.reason_t = -10**9
+    g.knowledge.tracks["S-7"] = tr
+    _deliver(g, "off.suggest.tail_away", {"order": "kurs 047", "designation": "S-7", "bearing": 122.0, "course": 47.0}, kind="suggest", role="officer")
+    assert _kinds(o).count("råd_vänds") == alarms
 
 
 def test_the_same_order_from_two_stations_is_not_nagging_but_from_one_it_is():

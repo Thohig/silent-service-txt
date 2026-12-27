@@ -432,7 +432,8 @@ class Watch:
             self.flag("samma_telegram", text[:140])
 
     def _any_ship(self, r) -> bool:
-        """I krig föreslår navigatören anfall på varje stort fartyg vi ligger framför (`_convoy_watch`): det gäller inte uppdraget som drogs in."""
+        """I krig föreslår navigatören anfall på varje stort fartyg vi ligger framför (`_convoy_watch`), vilken order som
+        än gäller. Därför också på det indragna uppdragets egna: det är fienden, och rådet är inte ett råd om uppdraget."""
         return r.type == "nav.suggest.attack" and self.play.game().knowledge.at_war()[0]
 
     def _twice(self) -> set[str]:

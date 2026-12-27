@@ -310,7 +310,6 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("djup", "off.suggest.attack", "off.suggest.shake"), ("fart", "off.suggest.attack", "off.suggest.shake"),      # skjut först, vik undan sedan
     ("kurs", "off.suggest.attack", "off.suggest.shake"), ("djup", "nav.suggest.attack", "off.suggest.shake"), ("fart", "nav.suggest.attack", "off.suggest.shake"),
     ("djup", "off.suggest.shake", "off.suggest.shake"),                         # de fick oss igen på det nya djupet: undan i steg
-    ("kurs", "off.suggest.tail_turn", "off.suggest.tail_away"),                 # giren hämtade fram skuggaren, och nu gäller kursen undan den
     ("fart", "nav.suggest.land_astern", "nav.suggest.way"),                     # stopp i backen, sedan framåt igen
     ("fart", "nav.suggest.ice_closing", "nav.suggest.resume"), ("djup", "nav.suggest.bumped", "nav.suggest.up"),    # isen: vidare, och nästa öppning
     ("djup", "passage.suggest.ridge", "passage.suggest.deep"),                  # förbi ryggen (navigatören väntar i `HOLD_S`)
@@ -325,6 +324,7 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
 NARROW = ("djup", "nav.vak.too_narrow", "nav.suggest.up")
 LISTENED = ("djup", "radio.listened", "nav.suggest.up")         # ned efter lyssningen, och upp i en råk: en annan än den vi låg i
 MOVED_NM = 2 * HULL_HALF_M / 1852       # … när båten flyttat sig sin egen längd
+TAIL_FOUND = ("kurs", "off.suggest.tail_turn", "off.suggest.tail_away")         # giren hämtade fram skuggaren, och nu gäller kursen undan den
 UP_AND_ON = ("djup", "nav.suggest.up", "nav.suggest.lead")
 ROUNDED = ("kurs", ("nav.suggest.shoal_turn", "nav.suggest.land"), "sonar.suggest.record_close")
 ROUNDED_CLEAR_M, ROUNDED_AGAIN_S = 21, 3600     # med navigatörens marginal (`LAND_CLEAR_M`), och en gång i timmen: tillbaka igen är pendling
@@ -334,7 +334,6 @@ CAPTAINS_S = 1200               # ett råd utanför starpoms mandat: så länge 
 ANSWERS = ("sonar.suggest.depth_change", "sonar.suggest.evade", "sonar.suggest.spoil", "sonar.suggest.layer", "off.suggest.evade",
            "off.suggest.down", "off.suggest.shake", "eng.suggest.lift", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
 BOMBED_KN = 6                   # bombade i den farten eller lägre har besättningen ett råd (`evasion.SLOW_KN`)
-CAV_OVER_KN = 0.5               # … och så lite över kavitationsfarten är samma sak (`_as_fast_as_it_goes`)
 STAYS = ("off.attack.hold", "off.suggest.attack", "off.tail_destroyer")       # början på typen: vakthavande säger att vi ligger kvar, och varför: också ett svar
 NO_LEVEL = 9
 WAIT_S = 1200                   # ett följt råd om sambandet: så länge får båten ligga still och vänta på det
@@ -385,6 +384,8 @@ class HavsOrakel(Orakel):
         self.told_n: int | None = None
         self.rounded_t = -10**9         # så sent godtogs kursen tillbaka efter grundet
         self.followed_at: dict[str, tuple[float, float]] = {}       # … och var båten var då
+        self.heard_at_turn: set[str] = set()    # kontakterna som hördes när vakthavande bad om giren (`TAIL_FOUND`)
+        self.shadower: str | None = None        # … och den som rådet nu gäller
         self.narrow: tuple[float, float, float] | None = None       # den trånga råken: var båten låg, och hur lång den var (sjömil)
         self.captains_t = -10**9                # rådet om att flytta båten som bara kaptenen kan svara ja på, och som ingen svarat på
         self.danger: dict[str, int] = {}        # faran → när den började och väntar på ett råd
@@ -496,6 +497,9 @@ class HavsOrakel(Orakel):
             self.answered_t = g.now
         self.pending, self.pending_level, self.pending_t = key, self._level(r), g.now
         self._possible(r, order)
+        if r.type == TAIL_FOUND[1]:
+            self.heard_at_turn = {d for d, tr in g.knowledge.tracks.items() if tr.held}
+        self.shadower = r.data.get("designation")
         if r.type == NARROW[1]:
             self.narrow = (g.boat.state.x, g.boat.state.y, r.data.get("length", 0) / 1852)
         if self._moves(order).keys() & {"djup", "fart"} and self._captains(r, order):
@@ -561,6 +565,8 @@ class HavsOrakel(Orakel):
         annan; efter "djup 60 igen" när radion lyssnat: minst en båtlängd bort. Efter en gir från grundet: bottnen bär på den nya kursen. Annars
         är det samma råk som först dömts ut, eller tillbaka mot grundet, och kommer kursen tillbaka en gång till inom timmen är det pendling. Ned mot råken i ordern efter vägen upp: bara om masterna var uppe däremellan."""
         o = self.g.boat.state
+        if (axis, first, then) == TAIL_FOUND:
+            return self.shadower not in self.heard_at_turn      # hördes den redan gick giren mot den, och det är ett fel
         if (axis, first, then) == UP_AND_ON:
             return self.up_t >= self.followed["djup"][0]        # masterna var uppe: ärendet är gjort, och nu gäller platsen i ordern
         if (axis, first, then) == LISTENED:
@@ -797,10 +803,10 @@ class HavsOrakel(Orakel):
                                     self.escape is not None and CRAWL_KN < self.escape[1] <= self.g.boat.state.ordered_speed)
 
     def _as_fast_as_it_goes(self) -> bool:
-        """Går båten (inte bara beordrad: den kan ligga på botten) i den högsta farten utan kavitation? Farten beordras i hela knop, ibland på
-        ett djup som grundet sedan minskat: en halv knop över gränsen (9 mot 8,8) finns ändå ingen mer fart att föreslå."""
+        """Går båten (inte bara beordrad: den kan ligga på botten) i den högsta farten utan kavitation? Är farten över gränsen, hur lite det än
+        är, finns det ett råd kvar: sakta (`EngineeringStation._cavitates_steadily`)."""
         o, cav = self.g.boat.state, cavitation_speed(self.g.boat.state.ordered_depth)
-        return int(cav) - 1 <= o.ordered_speed <= cav + CAV_OVER_KN and o.ordered_speed > BOMBED_KN and o.speed > CRAWL_KN and not self.g.boat.sys.on_bottom
+        return int(cav) - 1 <= o.ordered_speed <= cav and o.ordered_speed > BOMBED_KN and o.speed > CRAWL_KN and not self.g.boat.sys.on_bottom
 
     def _deepest(self) -> bool:
         """Ligger vi så djupt som botten tillåter här?"""

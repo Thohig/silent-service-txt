@@ -1546,7 +1546,13 @@ Frön där uppdraget inte gick att ge är borträknade.
 
 - *Det första uppdraget:* starpom hade själv tagit båten till 36 m, över skiktet, och bad sedan om 60 m för att 36 är grundare än `SHALLOW_M`. Nu går han aldrig ned genom skiktet (`_listen_deeper`).
 - *Isen:* navigatören väntade på radion bara på periskopdjup, och antenndjup är 28 m. Lyssningen tog i frö 20 två försök, nu ett. Flytkabelns "djup 40" är ett annat fall (prövat, inte infört).
-- Fingeravtrycket är lika i alla scenarier.
+  Det är ovanligt: på 32 nya spel (Nord-3 kris, frön 401–420 med ja-boten, 401–412 med slumpboten) var allt lika före och efter, och med tvingade skäl att lyssna skilde ett spel av 20.
+- *Kavitationen strax över gränsen:* maskin teg upp till 0,2 knop över, så 9 knop på 70 m (gränsen 8,8) smattrade i 756 s under bomberna (clyde krig, sändande boten, frö 1). Nu
+  säger han till när vi ligger på det beordrade djupet (`_cavitates_steadily`). Mätt i Clyde i krig: spelet grenas när rådet först skiljer, 4–6 omsådda slumper per frö, två timmar till. Nio frön
+  (tre av dem valda för att de kaviterade, 47 andra frön kom aldrig dit): förlorade 11 av 44 ⇒ 11 av 43, jagad 62 ⇒ 53 min och kavitation 518 ⇒ 29 s per spel. Färre förluster är alltså inte visat.
+  `kontroll.py` på sundet-in, krig-kort, jagad-kort och duell-kort: som baslinjen.
+- *Svansens gir mot en okänd kontakt:* 40 spel av uppdraget i krig (frön 25–64) lika före och efter; granskaren fann 1 av 43 girar. På frö 501 kommer rådet undan inte längre efter giren.
+- Fingeravtrycket (30 min, 2 frön) är lika i alla scenarier utom sundet-in 0 och krig-kort 0 och 1, där rådet om kavitationen kommer några sekunder tidigare eller tillkommer.
 
 ## Sändningarna och jagarna
 
