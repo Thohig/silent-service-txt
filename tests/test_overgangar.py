@@ -118,8 +118,9 @@ def test_advice_about_a_task_the_crew_no_longer_has_is_flagged(saved):
 
 @pytest.mark.slow
 @pytest.mark.parametrize("war, flagged", [(True, False), (False, True)])
-def test_an_attack_on_another_ship_in_the_war_is_not_about_the_task_that_ended(saved, monkeypatch, war, flagged):
-    """Anfallet drogs in medan båten vilade, och navigatören föreslog S-9 ur styrkan i den nya ordern (anfall råd vila 361)."""
+def test_an_attack_in_the_war_is_not_about_the_task_that_ended(saved, monkeypatch, war, flagged):
+    """Anfallet drogs in medan båten vilade, och navigatören föreslog S-9 ur styrkan i den nya ordern (anfall råd vila 361). Rådet gäller varje
+    stort fartyg vi ligger framför, också det indragna uppdragets: i krig är det fienden."""
     w = _watch(saved)
     w.task = {**w.task, "kind": "anfall", "name": "konvoj 1"}
     k = w.play.game().knowledge
