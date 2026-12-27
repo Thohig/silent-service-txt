@@ -271,6 +271,28 @@ detsamma tecken för tecken efteråt. Reglerna står i modulens text. Skeden som
 
 Uppdrag som följer av en annan båts rapport (`foljder.py`) prövas inte för sig, bara slaget de har.
 
+## Mätdatabasen
+
+`databas.py` (MD1, 2026-12-27) samlar botarnas spel ur `skytt.py haven`, en rad per spel, i huvudmappens `.matning/matdatabas.sqlite3`. Filen
+versionshanteras inte, och alla arbetskopior delar den. Bara botarnas spel, aldrig något om spelare.
+
+```bash
+python3 kalibrering/databas.py bas                               # vad som finns
+python3 kalibrering/databas.py larm säker_men_fel hav=karibien   # när larmet först syntes, och i vilka spel
+python3 kalibrering/databas.py förluster hav=clyde skede=krig    # per version, med 95 % intervall
+python3 kalibrering/databas.py jämför 30173ae6 e497ff62          # samma spel i två versioner: vad skiljer
+python3 kalibrering/databas.py skriv 30173ae6 ut/ute.json som=ut/ny.json     # för "haven ihop ut/ny.json ute=ut/ute.json", utan att mäta om
+python3 kalibrering/databas.py natt                              # nattens spel från GitHub, inom tre dygn
+python3 kalibrering/databas.py läs alla.json commit=<sha> plats=linux        # en fil för hand
+```
+
+- **Fylls av sig själv** av `matning_ci.py haven` och av `skytt.py haven` med `ut=` eller `mot=`, aldrig i Actions. En trasig eller låst databas
+  ger en rad om det och fäller inget. Nätterna hämtas för hand.
+- **Versionen** är commiten, med `+` och ett tal om spelet eller verktygen var ändrade. Mac och Linux, och olika långa spel, jämförs aldrig.
+- **Samma spel två gånger** lagras en gång. Går det annorlunda med samma version och regler sparas båda, och det sägs till: spelet är inte deterministiskt.
+- **Larmen beror också på reglerna** (`orakel.py`). `jämför` och `skriv` säger till; har reglerna ändrats är `mot=<commit>` det rätta.
+- **Förlusterna** varnar under 100 spel eller fyra frön: 0 av 32 utesluter bara mer än 11 %.
+
 ## Kandidaten mot den utlagda versionen
 
 `jamforelse.py` (ST6, 2026-12-25) läser två körningar av samma spel och säger vad kandidaten gör värre. Kommandona står i `docs/ARBETSSATT.md`.

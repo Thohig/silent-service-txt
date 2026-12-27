@@ -5,6 +5,7 @@ gränssnitt) körs bara med `--slow`. Ett långsamt test som rör gränssnittet 
 import ast
 import inspect
 import json
+import os
 import re
 import sys
 import time
@@ -14,6 +15,7 @@ import beroenden
 import pytest
 import tider
 
+os.environ["K114_MATDATABAS"] = "av"            # testerna skriver aldrig i mätdatabasen (`kalibrering/databas.py`)
 _UI_TEXT = re.compile(r"run_test|SubApp|\b(?:from|import) (?:ui|web)\b|\b(?:ui|web)\.\w")
 _ui_names: dict[str, frozenset[str]] = {}
 

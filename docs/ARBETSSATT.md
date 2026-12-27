@@ -109,3 +109,7 @@ Actions gör och vad skripten lovar.
 
   I Actions är det två körningar av `matning_ci.py haven` med samma argument, den ena med `mot=origin/main`; `ihop` tar rapporternas `alla.json`.
   Skriv `frön=` i båda: `läge=fullt mot=…` utan frön vägrar, för övergångarna tar annars dagens nummer.
+- **Mätdatabasen** (MD1, `kalibrering/databas.py`, kommandona i `kalibrering/README.md`): varje havsmätning läggs in av sig själv i huvudmappens
+  `.matning/matdatabas.sqlite3`. Den svarar på när ett larm först syntes, förlusterna per hav och version och vad som skiljer två versioner.
+  Finns den utlagda versionen där, från samma ställe, med samma spel, längd och regler, ersätter `databas.py skriv <version> ut/ute.json som=ut/ny.json`
+  den andra mätningen ovan. Är `orakel.py` ändrad sedan dess: mät om med `mot=`. Kör `databas.py natt` minst vart tredje dygn, annars är nattens delar borta.
