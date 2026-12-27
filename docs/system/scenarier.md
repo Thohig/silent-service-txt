@@ -1018,8 +1018,10 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     Är den som är kvar redan klar med sin del avslutas uppdraget efter samma kvart, utan ett ord om den andra, och han får en ny order vid nästa
     sambandstillfälle (GU1, 2026-12-26; förr stod det som pågående så länge kamraten vilade). Tiden borta räknas därför alltid för båda (`Pair.away`).
   - **Det staben inte vet** (GU2, 2026-12-26; förr bara för två som valt att segla ihop) får den andra inte höra. En förlorad båt har för staben bara tystnat: orden och
-    tiden är desamma som när en kapten loggat ut. Förloras den medan staben väntar på svaren är den som en som inte svarar. När anfallet på konvojen är avgjort ställs spanarens
+    tiden är desamma som när en kapten loggat ut. Förloras den medan staben väntar på svaren är den som en som inte svarar, också om den hunnit
+    säga ja, och detsamma gäller den som skadats illa eller skjutit sin sista torped tills den själv hört hemkallelsen (`_coop_secret`). När anfallet på konvojen är avgjort ställs spanarens
     del in, men först när anfallaren rapporterat efter det (`paret._coop_known`), eller efter 20 min utan ett ord om hur det gick (`REPORT_WAIT_S`).
+    Anfallaren själv väntar inte på det: hans del är klar, och han får en ny order vid nästa sambandstillfälle (`Pair.let_go`).
   - Undantaget från "aldrig samma mål åt två" gäller bara de två (`mates`). Utfallet står i `World.mission["coop"]`; mät med
     `kalibrering/samarbete.py`.
 

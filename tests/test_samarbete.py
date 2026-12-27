@@ -446,9 +446,57 @@ def test_lost_while_the_staff_waits_for_the_answers(said):
     _run([stay, gone], 300)
     assert p.state == "frågar" and not any("INGET GEMENSAMT" in t.text for t in stay.knowledge.telegrams)
     stay.command("staben ja")
-    _run([stay, gone], 25 if said else ANSWER_S)
-    assert p.state == "slut" and th.assignment(gone.boat).task is None
+    _run([stay, gone], 60)
+    assert p.said[stay.boat.id] and p.state == "frågar"         # den förlorades ja avgör inget: beskedet kommer som när någon tiger
+    _run([stay, gone], ANSWER_S - 300)
+    assert p.state == "slut" and th.assignment(gone.boat).task is None and sea.world.mission["coop"][-1]["result"] == "inget svar"
     assert any("INGET GEMENSAMT" in t.text for t in stay.knowledge.telegrams)
+
+
+@pytest.mark.parametrize("seed", [1, 4, 7])
+@pytest.mark.parametrize("said", [True, False])
+def test_damaged_while_the_staff_waits_for_the_answers(said, seed):
+    """GU2: hemkallelsen läggs i kön i samma sekund som skrovet skadas, och den andra fick beskedet innan den skadade själv hört den."""
+    sea, games, th, p = _ask(GUARD, first=seed)
+    stay, hurt = games[:2]
+    a = th.assignment(hurt.boat)
+    if said:
+        hurt.command("staben ja")
+    else:
+        stay.command("staben ja")
+    _run([stay, hurt], 5)
+    hurt.boat.sys.hull = 0.3
+    _run([stay, hurt], 60)
+    if said:
+        stay.command("staben ja")
+    _run([stay, hurt], 240)
+    assert a.recall_queued and not a.recalled and p.state == "frågar"
+    assert not any("INGET GEMENSAMT" in t.text for t in stay.knowledge.telegrams)
+    th.deliver(sea.world, hurt.boat)                            # nu har han hört den, och då får den andra veta det
+    assert a.recalled
+    _run([stay, hurt], 25)
+    assert p.state == "slut" and a.task is None and any("INGET GEMENSAMT" in t.text for t in stay.knowledge.telegrams)
+
+
+@pytest.mark.parametrize("staff", [False, True])
+@pytest.mark.parametrize("seed", [1, 4, 7])
+def test_the_attacker_gets_his_next_order_though_the_staff_waits_for_his_report(seed, staff):
+    """GU2: uppdraget står kvar för spanarens skull, och anfallarens sambandstillfälle gick förlorat utan ett ord."""
+    sea, live, th, p = _on(CONVOY, phase=WAR, first=seed, staff=staff)
+    lead, spot = (next(g for g in live if g.boat.id == b) for b in p.boats)
+    a, w = th.assignment(lead.boat), sea.world
+    for v in a.task.targets:
+        v.sunk = True
+        w.mission.setdefault("sunk_by", {})[v.id] = lead.boat.id
+    th._resolve_for(w, a, "sänkt")
+    a.next_at = w.time + 300
+    n = len(spot.knowledge.telegrams)
+    _run(live, 330)
+    assert a.task is not None and a.task.n != p.tasks[lead.boat.id] and th._pair_of(lead.boat.id) is None
+    assert p.state == "pågår" and th._coop_task(p, spot.boat.id) is not None        # spanaren har fått veta lika lite som förut
+    assert not any("UPPGIFT" in t.text for t in spot.knowledge.telegrams[n:])
+    _run(live, REPORT_WAIT_S - 300)
+    assert p.state == "slut" and th._coop_result(p, spot.boat.id) == "genomförd" and w.mission["coop"][-1]["result"] == "löst"
 
 
 @pytest.mark.parametrize("seed", [1, 4, 7])
