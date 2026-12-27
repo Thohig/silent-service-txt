@@ -155,6 +155,9 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   90 grader på 66 timmar, en i timmen, sonars lyssning och plottets ben inräknade. Två ändringar prövade på samma frön, ingen rättad: tio minuter mellan hans girar (`TURN_S` 600) ger 69,
   och ett förbud att vända om i 40 minuter (`FLIP_S` 2400) ger 56 men mer tid inom 3 sjömil från eskorten (408 minuter mot 381) och 0,1 sjömil närmare i snitt.
   Pröva på nytt bara om det märks i spel.
+- **Kvar efter omgranskningen av larmen** (2026-12-27, små, äldre än ändringen): svansens gir räknas ut några sekunder innan rådet sägs och prövas inte om, så en kontakt som
+  sonar får just då kan ligga åt det hållet (norska krig, svansen given, frö 810; 1 av 53 spel). Släpper starpom ett mål som börjat pinga i det första uppdraget säger han inte varför
+  (bara sett med en inlagd ping, aldrig i 30 vanliga spel).
 
 ## Beslut som väntar på kaptenen
 
