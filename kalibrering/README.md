@@ -1630,7 +1630,25 @@ Ja-boten, sex hav, kris och krig, 4 h, frön 21–30 (inte de frön felet hittad
   mindre vinst än ja-botens 22 % ⇒ 7 %.
 - **Neutrala:** två av granskarens spel före ändringen (Clyde, frön 59 och 62) slutade med ett sänkt neutralt fartyg, inget efter; i de andra omgångarna inget alls. För få för en slutsats.
 - **Första uppdraget** (ja-boten i `forsta_uppdraget.py`, 60 uppdrag, tre hav, fred och kris, frön 301–310): benet slutade med dålig lösning efter 150 s i 45, osäker efter 135 s i 15 och god i 0. Berömmet för en bättre lösning hördes i de 15.
-- **Inte prövat:** ett besked också på en osäker lösning nära målet (kaptenens "mildare variant"). Det är varken byggt eller mätt, och inte heller hur skott på osäkra lösningar går.
+- **Den mildare varianten** (`torp.ready_unsure`, byggd och mätt samma dag): torpedrummet säger till också på en osäker lösning, bara i krig, om ett klassat örlogsfartyg inom 3 nm (`UNSURE_NEAR_NM`), en gång per
+  kontakt och utan ja-order. Beskedet väntar medan en fara pågår (nivå 1–2), och medan ett känt neutralt fartyg ligger i banan för den torped `eld S-x` skjuter, eller inom 45° från den och hört den senaste timmen
+  (`_neutral_at_risk`). Boten skjuter på varje besked och upprepar ordern vid en varning. A är före ändringen av "god", B kräver tio minuter för god, C är B med det osäkra beskedet:
+
+  | krig, sex hav, 4 h | spel | sänkta A / B / C | förlorade | slut med sänkt neutralt fartyg | "vi har skjutlösning" (grovt fel) | osäkra besked i C (grovt fel) |
+  |---|---|---|---|---|---|---|
+  | frön 401–412, 701–708, 801–810 | 180 | 77 / 52 / 89 | 7 / 5 / 7 | 1 / 1 / 1 | 137 (35) / 92 (14) / 65 (11) | 96 (49) |
+  | nya frön 811–820 | 60 | 21 / 15 / 28 | 2 / 2 / 5 | 2 / 2 / 1 | 42 (12) / 33 (2) / 24 (3) | 32 (17) |
+  | alla | 240 | 98 / 67 / 117 | 9 / 7 / 12 | 3 / 3 / 2 | 179 (47) / 125 (16) / 89 (14) | 128 (66) |
+
+  - Sänkta, alla 240: C mot B +50 (95 % 36–65), C mot A +19 (4–34). På de nya fröna C mot B +13 (5–22), C mot A +7 (−1–15): bättre än B är belagt, bättre än A är troligt.
+  - *Priset i neutrala fartyg:* den första versionen av C (utan villkoren om fara, rätt torped och 45°) sänkte 96 på de 180 spelen men slutade fem gånger med ett sänkt neutralt fartyg, fyra fler än A och B. Villkoren är
+    hittade på de fyra spelen, så att de försvann där säger lite; på de nya fröna är det 2 / 2 / 1, och C:s kom efter det vanliga "vi har skjutlösning". Villkoren kostade 7 sänkta av 96.
+    De hjälper bara mot det besättningen känner till: ett fartyg den aldrig klassat kan fortfarande tas.
+  - *En varsammare bot* (nya frön, 60 spel, A och C; skjuter inte på en dålig lösning och inte efter en varning för neutrala): sänkta 21 / 22, förlorade 4 / 3, neutrala 2 / 2. Ett av C:s två gick efter ett osäkert
+    besked (Norska havet frö 818; besättningen hade inte klassat något handelsfartyg). För den kaptenen är vinsten mot A alltså inte visad.
+  - Hälften av de osäkra beskeden är grovt fel (avstånd eller kurs), och därför säger orden att avståndet kan vara helt fel. 108 skott följde på dem, 76 träffade, så målsökaren hittar ofta ändå.
+    Förlorade båtar 9 / 7 / 12: för få för en slutsats, men det är inte uteslutet att den som skjuter oftare också förlorar fler.
+  - *Känt sedan förut, inte rört:* `torp.ready` namnger första tuben som når (oftast 53-61), men `eld S-x` skjuter en målsökande om en når. Varningen före skott minns ett tappat neutralt fartyg i 15 min, det osäkra beskedet i en timme.
 - `tma_kvalitet.py` (sju scenarier, frön 1–8, 120 min): goda grovt fel 4,0 % ⇒ 3,2 % (797 ⇒ 772), säkra 0 av 232 ⇒ 0 av 231, samma utfall i alla spel. Skytten (`lyssna`, fyra scenarier): samma skott och träffar. `kontroll.py` på övning, kuba, konvoj-kort, krig-kort, duell-kort och sundet: som baslinjen.
 - *Kvar:* mål som girar i ett långt fönster, och Clyde när vi ligger nästan stilla (för långt eller fel kurs). Navigatörens fix rättar inte de gamla bäringarnas lägen, så ett hopp på över ~0,4 nm ger fel
   lösningar en stund (åtta goda och två säkra i utredningen): eget fel, inte rört.

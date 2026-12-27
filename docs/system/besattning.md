@@ -819,7 +819,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     i högsta fart inom `ATTACK_MAX_H`) och de inte har oss; upprepad order inom en minut skjuter, utan
     `torp.leg_warning` efteråt. Framme i skjutläget djupare än torpedrummets `MAX_LAUNCH_DEPTH` föreslår navigatören
     skjutdjup med farten (`nav.suggest.attack_slow`: `fart 3, djup 90`). Utan känd girrytm varnar torpedrummet annars för gångtid över 5 min (`torp.leg_warning`
-    kind long, målsökarna). Ett köat `torp.ready` mot målet släpps när vi skjuter på det (`ReportQueue.drop`).
+    kind long, målsökarna). Ett köat `torp.ready` eller `torp.ready_unsure` mot målet släpps när vi skjuter på det (`ReportQueue.drop`).
+  - *Den osäkra lösningen* (`torp.ready_unsure`, `_say_unsure`): bara i krig, om ett klassat örlogsfartyg som plottet har inom `UNSURE_NEAR_NM` (3 nm), en gång per kontakt och utan ja-order. Orden säger vad plottet
+    tror och att avståndet kan vara helt fel (hälften av beskeden är grovt fel), och namnger tuben `eld S-x` skjuter (`_pick_tube`). Beskedet väntar medan en fara på nivå 1–2 pågår (`Game.concerns`), och medan ett känt
+    neutralt fartyg kan ta torpeden (`_neutral_at_risk`: i banan, eller inom 45° från den och hört den senaste timmen). Egen nyckel i `suggest`: det får aldrig tysta `torp.ready` när lösningen blir god. Mätt i krig, 240 spel:
+    sänkta 98 före tiominutersregeln, 67 med den, 117 med det osäkra beskedet; slut med ett sänkt neutralt fartyg 3, 3 och 2 (`kalibrering/README.md`, Goda lösningar som var för nära).
   - *Omladdning:* en tub vi skjutit tom föreslås laddad `RELOAD_SUGGEST_S` (60 s) efter skottet, inte medan
     de har oss, igen efter `RELOAD_COOLDOWN_S` (10 min); nekas ett skott för att ingen tub kan (`eld`, `salva`)
     föreslås omladdningen genast, också under jakt (högst var 2:e min). Tystnadens förslag som förut. Vad

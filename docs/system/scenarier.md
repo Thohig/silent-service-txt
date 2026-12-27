@@ -64,6 +64,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   *God kräver tio minuter* (2026-12-27, `knowledge.GOOD_MIN_SPAN_S`): bäringarna i fönstret ska spänna över minst 10 min, annars är lösningen högst
   osäker; på kortare tid kan plottet inte pröva om målet girat. Säker kräver 20 min (`SURE_MIN_SPAN_S`). Ett mätt avstånd i fönstret (periskop,
   radar, aktiv sonar) häver båda. Torpedrummets "vi har skjutlösning" (`torp.ready`) kräver god och kommer därför mer sällan; till en del kontakter aldrig.
+  I krig säger torpedrummet också till om en osäker lösning på nära håll (`torp.ready_unsure`, `docs/system/besattning.md`).
   Med periskoptitt var 4:e min: baskurs inom 5° och säker efter ~10 ben; bara sonar: grov fart
   (TMA drar avståndet mot 6 nm), kvaliteten dålig/osäker.
 - **Anfall** (`anfall S-x`, navigatören, `firecontrol.approach`): kurs till en punkt 1,2 nm vid sidan
