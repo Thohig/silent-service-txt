@@ -686,9 +686,13 @@ median (minst–mest):
 
 - De långa (omkring 550 s) är spel där ett larm eller ett annat råd gick före och frågan kom en gång till.
 - Clyde och Norska havet (frön 1–2, 6 spel per hav och rad): efter frågan 0 ⇒ 6 av 6. Barents: 0 av 6 före och efter, med ordern på samma sekund (under isen gäller det inte).
-- Nya frön i Karibien (201–208, 24 spel per rad): 24 av 24 efter 60–62 s för `tid 5` strax och sent, för fem byten av takten och för `tid 10`, där frågan ställs två gånger.
+- Nya frön i Karibien (201–208, 24 spel per rad): 24 av 24 efter 60–62 s för `tid 5` strax och sent, för fem byten av takten och för `tid 10`, där frågan står kvar hela minuten och ställs en gång.
 - Den som tiger helt, svarar ja eller nej, eller ger en annan order: samma rapporter i samma sekund i alla 108 spel (tre hav), och i 24 där `tid 5` kom före svaret.
 - Håller en annan kapten havet i tid 1 fick den som valt `tid 5` uppdraget efter 277–278 s, och med världens tak på 2 efter 143 s (3 spel vardera): takten som räknas är den han valt, inte havets.
+- Åt andra hållet: den som tigit i tid 1 i över 300 s innan frågan kommer räknas inte när havets takt bestäms. Kör en annan `tid 10` får han uppdraget efter 6 verkliga sekunder (4 av 32 spel i kris och krig, Clyde
+  och Karibien; samma före ändringen).
+- Omladdad sida 20 s efter frågan, ensam i havet (Karibien, Clyde och Norska havet, ett frö per skede, med och utan `tid 5`; 36 spel): vanlig uppgift efter en kvart eller ingen inom 17 minuter ⇒ uppdraget
+  efter 62–70 s i alla 36.
 
 **Norska havets uppdrag** (9.6, 2026-12-23; lokalt i molnets container, Linux). Takten i Norska havet (12 h; median, p95, längsta i minuter
 väggtid i tid 10; målet är median ≤ 5 och p95 ≤ 15):

@@ -55,7 +55,7 @@ INTRO_S = 4                 # mellan stationerna som presenterar sig
 TRY_WAIT_S = 120            # kaptenen har inte provat ordern: `vidare` föreslås ändå
 DEPART_S = 25               # efter genomgången: så länge innan utläggningen föreslås
 DEPART_EVERY_S = 900
-OFFER_STANDS_S = 300        # ett erbjudande till sjöss utan svar: så länge innan nästa
+OFFER_STANDS_S = 300        # ett erbjudande till sjöss utan svar: så länge innan nästa (så länge står ett förslag, `game.SUGGESTION_TTL`)
 OFFER_SEEN_S = 60           # så länge ska frågan ha stått för att räknas som ställd
 OFFER_COMES_S = 90          # … eller senare, när det väntat bakom ett larm (`Game.held`)
 UNANSWERED_S = 60           # det första uppdraget: har frågan stått så länge (verklig tid) utan ett ord från kaptenen ger staben uppdraget ändå (FT3)
@@ -145,6 +145,7 @@ class HarborOfficer(Station):
         bus.subscribe(Boarded, self._on_boarded)
 
     def _on_boarded(self, e: Boarded) -> None:
+        self.offers, self.offered = (), None        # en ny kaptens båt: det den förra hade kvar att svara på gäller inte honom
         th = self.game.scenario.theatre
         if not self.own.sys.moored and th is not None and th.adef.key not in PASS_AREAS:    # i ett pass: `passage.pass_in`
             self._patrol_t = e.t
@@ -153,7 +154,9 @@ class HarborOfficer(Station):
         """Kaptenen är inne till sjöss, och klienten säger att han inte erbjudits det här (`Room.offer`)."""
         if not self.own.sys.moored:
             order = OFFERS_ICE if self.game.station(PassageStation).first_ice() else OFFERS
-            self.offers, self.offer_t = tuple(o for o in order if o in what), self.now + OFFER_SEA_S
+            # frågan om det första uppdraget drogs tillbaka medan han var borta (`put_back`): klienten har visat den, men han har inte svarat
+            again = order is OFFERS and FIRST in self.offers
+            self.offers, self.offer_t = tuple(o for o in order if o in what or o == FIRST and again), self.now + OFFER_SEA_S
             if self.offered is None:            # laddar han om sidan medan frågan står går minuten vidare
                 self.stood = 0
 
@@ -395,6 +398,10 @@ class HarborOfficer(Station):
             self.stood = 0
         elif self.offered is not None and self.offered[0] == FIRST and sug is not None and sug[0] == FIRST:
             self.stood += 60 // self.game.time_scale
+            # i `tid 10` går frågan ut efter en halv minut: den står kvar tills minuten är slut, så att ett svar alltid gäller den
+            if self.now - sug[2] >= OFFER_STANDS_S and self.stood < 60 * UNANSWERED_S and self.game.last_word_t < self.offered[1] and \
+                    not self.game.station(PassageStation).first_ice() and self.game.station(FirstMissionOfficer).offer():
+                self.game.suggestion = (*sug[:2], self.now)
 
     def _answered(self) -> None:
         """Frågan är besvarad, eller har stått länge nog; gick ett annat förslag före den nyss kommer den en gång till."""
@@ -415,8 +422,6 @@ class HarborOfficer(Station):
         if sug is not None and sug[0] != what:
             self.stood = 0                      # … och minuten börjar om med den nya frågan
             self._again(what, OFFER_SEEN_S)
-        elif sug is None and first and self.stood and not self._starpom_leads() and self.game.station(FirstMissionOfficer).offer():
-            self._again(what, 0)                # i `tid 10` går frågan ut efter en halv minut: den ställs genast igen, och minuten går vidare
 
     def _again(self, what: str, wait: int) -> None:
         """Frågan ställs en gång till, på sin plats: ett manöverprov som gick före rundturen (`_warship_heard`) håller aldrig inne den."""

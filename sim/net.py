@@ -250,7 +250,9 @@ class Seat:
             self.starpom = False
             self.starpom_t = None
             if not game.over:
+                word = game.last_word_t
                 game.command(CAPTAIN_TAKES)
+                game.last_word_t = word         # rummets ord, inte hans: en omladdad sida är inget svar på starpoms fråga (TK1)
         self._sent_v = self._sent_seats = self._sent_map = None
         self._views_t = -1e9
         self.fixed = chartfile.for_game(chart, game)

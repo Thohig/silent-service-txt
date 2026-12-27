@@ -26,6 +26,7 @@ from sim.stations.radio import RadioStation
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 import forsta_uppdraget  # noqa: E402
 
+KEY, KEY2 = "den-enes-nyckel-0123456789", "den-andras-nyckel-9876543210"
 SEAS = ("karibien", "clyde", "nord3", "norska")
 
 
@@ -1154,23 +1155,37 @@ def test_an_alarm_that_slows_the_clock_is_counted_too():
     assert _xo(g).wanted
 
 
-def test_at_ten_times_the_pace_the_question_comes_again_and_the_minute_goes_on():
-    """I `tid 10` går frågan ut efter en halv verklig minut."""
+def test_at_ten_times_the_pace_the_question_stands_the_whole_minute():
+    """I `tid 10` går ett förslag ut efter en halv verklig minut."""
     g, out = _asked(offers=OFFERS)
     g.command("tid 10")
     real = _real(g, 90, _given(g))
-    assert _xo(g).unasked and UNANSWERED_S - 1 <= real <= UNANSWERED_S + 3 and _types(out).count("first.offer") == 2
+    assert _xo(g).unasked and UNANSWERED_S - 1 <= real <= UNANSWERED_S + 3 and _types(out).count("first.offer") == 1
     assert "tour.offer" not in _types(out)
 
 
-@pytest.mark.parametrize("when", [200, 299, 303, 400])         # medan den första frågan står, just när den går ut, och medan den andra står
+@pytest.mark.parametrize("when", [200, 299, 303, 400])         # före, just när och efter att ett förslag annars går ut
 def test_at_ten_times_the_pace_a_word_still_stops_it(when):
     g, out = _asked()
     g.command("tid 10")
     _run(g, when)
     g.command("maskin")
     _run(g, 900)
-    assert not _xo(g).wanted and "first.start" not in _types(out) and _types(out).count("first.offer") <= 2
+    assert not _xo(g).wanted and "first.start" not in _types(out) and _types(out).count("first.offer") == 1
+    assert g.active_suggestion() is None or g.active_suggestion()[0] != F.ORDER         # efter ett ord står den inte längre än andra förslag
+
+
+@pytest.mark.parametrize("word", ["ja", "nej"])
+def test_at_ten_times_the_pace_an_answer_always_finds_the_question(word):
+    """Norska havet, frö 331: ett `ja` 34,8 s efter frågan fick "inget förslag", samma fråga kom igen, och sedan ingen uppgift alls på 17 minuter."""
+    for when in range(296, 316, 2):
+        g, out = _asked("norska", 2, offers=OFFERS)
+        g.command("tid 10")
+        _run(g, when)
+        g.command(word)
+        _run(g, 60, until=lambda: _xo(g).active or "tour.offer" in _types(out))
+        assert _xo(g).active == (word == "ja") and ("tour.offer" in _types(out)) == (word == "nej"), when
+        assert "order.no_suggestion" not in _types(out) and _types(out).count("first.offer") == 1, when
 
 
 @pytest.mark.parametrize("word", ["ja", "nej"])
@@ -1221,6 +1236,57 @@ def test_a_page_loaded_again_does_not_start_the_minute_anew():
     g.station(HarborOfficer).welcome([TOUR, TRIAL])
     _run(g, 25)
     assert _xo(g).wanted
+
+
+def _entered(tmp_path):
+    """Genom serverns väg in, och frågan nyss ställd: (området, spelet, rapporterna, klockan att gå vidare med)."""
+    from server.omrade import Area, area_path
+    a = Area("karibien", area_path(tmp_path, "karibien"), seed=3, now=0.0)
+    a.enter(1, KEY, offers=list(OFFERS))
+    g, real = a.room.games[a.conns[1].n], [0.0]
+    out = _listen(g)
+
+    def on(seconds, until=lambda: False):
+        end = real[0] + seconds
+        while real[0] < end and not until():
+            real[0] += 0.2
+            for c in a.conns:
+                a.touch(c)
+            a.frame(real[0])
+    on(200, lambda: "first.offer" in _types(out))
+    assert "first.offer" in _types(out)
+    return a, g, out, on
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("word,given", [(None, True), ("tid 5", True), ("maskin", False), ("nej", False)])
+def test_a_page_loaded_again_by_a_captain_alone_in_the_sea_is_no_answer(tmp_path, word, given):
+    """Starpom tar befälet när den ende kaptenen går, och rummet ger honom det tillbaka: `jag har befälet` räknades som hans ord."""
+    a, g, out, on = _entered(tmp_path)
+    on(20)
+    if word:
+        a.message(1, json.dumps({"op": "command", "a": [word]}))
+    a.leave(1)
+    assert g.station(HarborOfficer)._starpom_leads()
+    a.enter(1, KEY, offers=[TOUR, TRIAL])
+    on(80, _given(g))
+    assert _xo(g).wanted == given and _types(out).count("first.offer") == 1
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("word", [None, "nej"])
+def test_a_question_taken_back_while_the_captain_was_away_comes_again(tmp_path, word):
+    """En annan kapten är inne, så havet går medan starpom har båten: frågan dras tillbaka, och klienten säger att den redan visats."""
+    a, g, out, on = _entered(tmp_path)
+    a.enter(2, KEY2, offers=[])
+    if word:
+        a.message(1, json.dumps({"op": "command", "a": [word]}))
+    a.leave(1, grace=False)
+    on(20)
+    assert g.active_suggestion() is None
+    a.enter(1, KEY, offers=[TOUR, TRIAL])
+    on(200, _given(g))
+    assert _xo(g).wanted == (word is None) and _types(out).count("first.offer") == (2 if word is None else 1)
 
 
 @pytest.mark.parametrize("word", ["tid 5", "maskin"])
