@@ -275,7 +275,7 @@ class FiringMixin:
             t_end=int(self.now + run_nm / spec.speed * 3600), launch_x=lx, launch_y=ly)
         self.in_water.append(run)
         if o.designation:       # ett köat "skjutlösning på S-x" från före skottet gäller inte längre
-            self.game.queue.drop(lambda r: r.type == "torp.ready"
+            self.game.queue.drop(lambda r: r.type in ("torp.ready", "torp.ready_unsure")
                                  and r.data.get("designation") == o.designation)
         if spec.wire_nm:
             self._wire_launched(run, torp)

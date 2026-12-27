@@ -196,6 +196,8 @@ PHRASES = {
     "torp.decoy": lambda d: f"Skenmål ute. {d['left']} kvar.",
     "torp.ready": lambda d: f"Kapten, torped. Vi har skjutlösning på {d['designation']}: "
     f"tub {d['tube']} med {d['type']}, gångtid {_mmss(d['run_s'])}. Inväntar order.",
+    "torp.ready_unsure": lambda d: f"Kapten, torped. {d['designation']} är nära, men lösningen är osäker och avståndet kan "
+    f"vara fel. Tub {d['tube']} med {d['type']} når dit. Ett mätt avstånd eller ett ben till gör den säkrare.",
     "torp.suggest.reload": lambda d: f"Kapten, torped. Tub {d['tube']} är tom. "
     f"Föreslår att vi laddar {d['type']}"
     + (", den trådstyrda: sju sjömil, och vi styr den mot plottets lösning tills målsökaren tar över."
@@ -367,6 +369,7 @@ RU_PHRASES = {
     "torp.decoy": lambda d: f"Есть, имитатор выпущен. Осталось {d['left']}.",
     "torp.ready": lambda d: f"{R.CAPTAIN}, минёр. Есть решение по {R.contact(d['designation'], True)}: "
     f"аппарат {d['tube']}, {R.weapon(d['type'])}, время хода {R.mmss(d['run_s'])}. Ждём команды.",
+    "torp.ready_unsure": lambda d: f"{R.CAPTAIN}, минёр. {R.contact(d['designation'])} близко, но решение ненадёжное.",
     "torp.suggest.reload": lambda d: f"{R.CAPTAIN}, минёр. Аппарат {d['tube']} пуст. "
     f"Предлагаю зарядить {R.weapon(d['type'])}"
     + (", телеуправляемую." if d['type'] == "53-62T" else "."),

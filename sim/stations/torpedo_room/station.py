@@ -20,7 +20,7 @@ from .common import (
     DECOY_ASK_S, DECOY_SUGGEST_S, EARLY_FRACTION, EARLY_MIN_S, END_GRACE_S, CutWire, FireAt, FireSalvo, FireTube, FiringSolution, LaunchDecoy, LoadTube, N_TUBES,
     LEVEL_WAIT_S, MAX_LAUNCH_PITCH, RELOAD_CLANK_S, RELOAD_COOLDOWN_S, RELOAD_QUIET_S, RELOAD_S, RELOAD_SUGGEST_S,
     RELOAD_URGENT_COOLDOWN_S, RUN_REPORT_AFTER, Running, TRACK_FADE_S,
-    TRACK_KEEP_S, TorpedoReport, TorpedoStatus, Tube, TubeStatus, load_order,
+    TRACK_KEEP_S, TorpedoReport, TorpedoStatus, Tube, TubeStatus, load_order, UNSURE_NEAR_NM,
 )
 from .drill import DRILL, DrillMixin
 from .firing import FiringMixin
@@ -265,8 +265,12 @@ class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
             rival = self._rival(tr)
             own_target = tr.friendly and tr.held and (self.game.knowledge.torpedo_exercise or rival)
             if not (tr.threat or own_target) or sol is None \
-                    or sol.quality < Quality.GOD:
+                    or sol.quality < Quality.OSAKER:
                 continue
+            unsure = sol.quality < Quality.GOD
+            if unsure and not (tr.threat and self.game.knowledge.at_war()[0]
+                               and tr.class_quality >= Quality.OSAKER and sol.range_nm <= UNSURE_NEAR_NM):
+                continue            # osäkert sägs bara i krig, nära, om ett mål vi vet något om
             if any(r.designation == tr.designation for r in self.in_water):
                 continue            # våra torpeder är på väg dit: inget nytt skott förrän de är framme
             if self._ready_said.get(tr.designation, Quality.DALIG) >= sol.quality:
@@ -280,7 +284,7 @@ class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
                 if tube.load and not self._blocked(tube.load) and \
                         (aim := self._aim(sol, tube.load)) is not None:
                     self._ready_said[tr.designation] = sol.quality
-                    self.suggest(f"ready{tr.designation}", "torp.ready",
+                    self.suggest(f"ready{tr.designation}", "torp.ready_unsure" if unsure else "torp.ready",
                                  {"designation": tr.designation, "tube": tube.n,
                                   "type": tube.load, "run_s": aim[1]},
                                  quality=sol.quality, cooldown=0, level=Level.LESSON)

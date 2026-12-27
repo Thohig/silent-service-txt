@@ -234,6 +234,9 @@ TORPEDO_ROOM = {
     "torp.decoy": lambda d: f"Decoy away. {d['left']} left.",
     "torp.ready": lambda d: f"Captain, torpedo room. We have a firing solution on {d['designation']}: tube {d['tube']} "
     f"with {_type(d['type'], art=True)}, run time {_mmss(d['run_s'])}. Awaiting orders.",
+    "torp.ready_unsure": lambda d: f"Captain, torpedo room. {d['designation']} is close, but the solution is uncertain and the "
+    f"range may be wrong. Tube {d['tube']} with {_type(d['type'], art=True)} can reach. A measured range or one more leg "
+    "would make it surer.",
     "torp.suggest.reload": lambda d: f"Captain, torpedo room. Tube {d['tube']} is empty. Recommend we load "
     f"{_type(d['type'], art=True)}" + (", the wire-guided one: seven miles, and we steer it by the plot's solution "
     "until the homing head takes over." if d["type"] == "53-62T" else "."),
