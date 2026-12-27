@@ -608,9 +608,10 @@ def test_bombs_need_no_advice_when_the_boat_can_go_neither_deeper_nor_faster(mon
 
 @pytest.mark.parametrize("depth, limit, kn, bottom, alarms", [
     (70.0, 70.0, 7.0, False, 0), (150.0, 150.0, 11.0, False, 0), (70.0, 200.0, 7.0, False, 1), (70.0, 70.0, 6.0, False, 1), (70.0, 70.0, 14.0, False, 1),
-    (70.0, 70.0, 7.0, True, 1)])
+    (70.0, 70.0, 7.0, True, 1), (70.0, 70.0, 9.0, False, 0), (70.0, 70.0, 10.0, False, 1)])
 def test_bombs_need_no_advice_when_the_boat_already_goes_as_fast_as_it_can_without_cavitating(monkeypatch, depth, limit, kn, bottom, alarms):
-    """Inspelningen i Clyde och linjen frö 16: så djupt det går och i högsta tysta farten, på ett råd som är äldre än tio minuter."""
+    """Inspelningen i Clyde och linjen frö 16: så djupt det går och i högsta tysta farten, på ett råd som är äldre än tio minuter. Nio knop när
+    gränsen är 8,8 är samma sak (clyde krig sänder frö 1), tio är det inte."""
     from sim.stations.navigation import NavigationStation
     g, o = _sea()
     st = g.boat.state
@@ -678,6 +679,29 @@ def test_looks_that_show_nothing_are_nagging_and_the_others_not():
 
 
 # ---------------------------------------------------------------------- nattens falsklarm 2026-12-26 (LA1): varje rättning åt båda hållen
+@pytest.mark.parametrize("seen, nags", [("var", False), ("aldrig", True), ("först", True)])
+def test_looks_for_the_freighter_are_nagging_only_when_the_periscope_sees_nothing(seen, nags):
+    """"Periskop S-1" var fjärde minut med nytt avstånd varje gång (frakt framme hytten 361); sonar hör det hela tiden och räknas inte."""
+    from sim.knowledge import ContactTrack
+    from sim.tma import BearingObs
+    g, o = _sea()
+    g.boat.state.depth = g.boat.state.ordered_depth = 17.0
+    tr = g.knowledge.tracks["S-1"] = ContactTrack("S-1", first_t=g.now)
+    for n in range(8):
+        g.world.time += 240
+        for source in ("sonar", *(("periskop",) if seen == "var" or seen == "först" and n == 0 else ())):
+            tr.observations.append(BearingObs(g.now, 30.0, 1.0, 0.0, 0.0, 0.0, designation="S-1", source=source))
+        _deliver(g, "off.suggest.freight_look", {"order": "periskop S-1", "designation": "S-1"}, kind="suggest", role="officer")
+    assert ("tjatar" in _kinds(o)) is nags
+
+
+def test_away_from_the_shadower_after_the_turn_that_found_it_is_planned():
+    """Svansen: giren hämtar fram ubåten akterut, och då gäller kursen undan den (norska krig frö 4). Tvärtom är det inte."""
+    _, o = _sea()
+    assert o._planned("kurs", "off.suggest.tail_turn", "off.suggest.tail_away")
+    assert not o._planned("kurs", "off.suggest.tail_away", "off.suggest.tail_turn")
+
+
 def test_the_same_order_from_two_stations_is_not_nagging_but_from_one_it_is():
     """Undan jagaren till 110 meter två gånger, och ti minuter senare grundet två gånger (clyde krig borta 1)."""
     for types, flagged in ((("off.suggest.shake", "off.suggest.shake", "nav.suggest.shoal", "nav.suggest.shoal"), False),
