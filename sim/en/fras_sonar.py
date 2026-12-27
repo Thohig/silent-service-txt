@@ -218,11 +218,11 @@ PHRASES = {
     "sonar.suggest.clear_baffles": lambda d: f"Captain, sonar. We've held a steady course for {d['minutes']} minutes and "
     "hear nothing astern, where our own hull and screw mask the sound. Recommend course "
     f"{fmt_course(d['course'])} and speed {d['speed']} for a while, to listen in our wake.",
-    "sonar.baffles.clear": lambda d: "Captain, sonar. Baffles clear, nothing in our wake. Recommend "
-    + (f"course {fmt_course(d['course'])} and speed {d['speed']} again." if d.get("course") is not None else
-       f"speed {d['speed']} again."),
+    "sonar.baffles.clear": lambda d: "Captain, sonar. Baffles clear, nothing in our wake."
+    + (f" Recommend course {fmt_course(d['course'])}{' again' if d.get('calm') else ''} and speed {d['speed']}{'' if d.get('calm') else ' again'}." if d.get("course") is not None else
+       f" Recommend speed {d['speed']}{'' if d.get('calm') else ' again'}." if d.get("speed") is not None else ""),
     "sonar.baffles.speed": lambda d: "Captain, sonar. We've finished listening astern. Recommend "
-    f"speed {d['speed']} again.",
+    f"speed {d['speed']}{'' if d.get('calm') else ' again'}.",
     "sonar.suggest.astern_lost": lambda d: f"Captain, sonar. {d['designation']} is in the baffles now, "
     f"{'by the plot on' if d.get('solution') else 'last bearing'} {fmt_course(d['bearing'])}, where the hull and the screw "
     f"mask it. Recommend course {fmt_course(d['course'])}, and we'll hear it again.",

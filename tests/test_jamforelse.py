@@ -246,12 +246,11 @@ def test_the_full_mode_against_another_version_needs_its_seeds():
     assert matning_ci.sea_plan({"argument": {"läge": "fullt", "mot": "5" * 40, "frön": "1-2"}})
 
 
-def test_the_freight_course_after_the_baffles_is_a_known_find_and_other_pairs_are_not():
+def test_the_freight_course_after_the_baffles_is_no_longer_known_but_after_the_plots_leg_it_is():
     known = lambda text: skytt.known({"typ": "råd_vänds", "text": text})        # noqa: E731
-    assert known("OWN2: plot.suggest (kurs 44 ⇒ 344), 2 min senare off.suggest.freight_course 'kurs 053, fart 5'")
-    assert known("OWN2: sonar.baffles.clear (fart 4 ⇒ 13), 2 min senare off.suggest.freight_course 'kurs 054, fart 5'")
-    assert not known("OWN2: eng.suggest.cavitation (fart 4 ⇒ 13), 2 min senare off.suggest.freight_course 'kurs 054, fart 5'")
-    assert not known("OWN2: off.suggest.freight_course (kurs 54 ⇒ 13), 2 min senare plot.suggest 'kurs 013'")
+    assert known("OWN2: radio.suggest.leave (djup 17 ⇒ 100), 5 min senare nav.suggest.lights 'periskopdjup'")
+    assert known("OWN2: plot.suggest (kurs 44 ⇒ 344), 5 min senare off.suggest.freight_course 'kurs 053, fart 5'")
+    assert not known("OWN2: sonar.baffles.clear (fart 4 ⇒ 13), 2 min senare off.suggest.freight_course 'kurs 054, fart 5'")       # rättad i utläggning 18
     assert skytt._pair({"text": "OWN: first.step (djup 36 ⇒ 60), 8 min senare first.step 'periskopdjup'"}) == ["first.step"] * 2
 
 

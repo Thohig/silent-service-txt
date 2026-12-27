@@ -29,6 +29,7 @@ FLAG_NM = 2.0               # flaggan sedd och så här nära: fotografera
 LOOK_NM = 4.0               # så nära: upp och titta
 LOOK_EVERY_S = 240
 COURSE_EVERY_S = 480
+LEG_S = 300                 # plottets ben, på kaptenens ja: så länge väntar kursen dit, annars gav benet ingen lösning
 COURSE_SOON_S = 60          # så strax före det rådet ber ingen annan om en gir
 FOG_MEMORY_S, FOG_MARGIN_NM = 1800, 0.3     # som konvojens titt (`officer.py`)
 COURSE_OFF_DEG = 15.0
@@ -281,6 +282,13 @@ class FreighterMixin:
         self._freight_told = self.now
         self._freight_slow()
 
+    def freight_out(self) -> bool:
+        """Är fraktfartyget ogjort och utom räckhåll, och rådet om lägre fart på väg? Då ber sonar inte om den gamla farten: "fart 13 igen", och
+        fem minuter senare "fart 5"."""
+        k = self.game.knowledge
+        return "frakt" in k.order_tasks and not k.hunted(self.now) and not self._photographed() and self._freighter_place() is not None \
+            and not self.freight_open() and (self._freight_told < k.order_tasks_t or self.now - self._freight_told <= SLOW_S)
+
     def _freight_slow(self) -> None:
         if self.own.state.ordered_speed > APPROACH_KN[0] + 1 and self.game.danger_now() is None:
             self.suggest("freight_slow", "off.suggest.freight_slow", {"speed": APPROACH_KN[0]}, order=f"fart {APPROACH_KN[0]}",
@@ -299,7 +307,8 @@ class FreighterMixin:
         r, b = distance(ex, ey, x, y), bearing_to(ex, ey, x, y)
         way = self._freight_way(place)
         data = {"range": r, "bearing": b, **({"designation": d} if d else {})}
-        if way is not None and not (way[1] > APPROACH_KN[1] and self.game.danger_now() is not None) and not self._sonar_listens():    # ikapp i hög fart: inte under en fara
+        if way is not None and not (way[1] > APPROACH_KN[1] and self.game.danger_now() is not None) and not self._sonar_listens() \
+                and not self._plot_leg():    # ikapp i hög fart: inte under en fara
             turbine = "" if way[1] <= APPROACH_KN[0] or self.own.sys.propulsion == "turbine" else "turbin, "
             if self.suggest("freight_course", "off.suggest.freight_course", {**data, "course": way[0], "speed": way[1]},
                             order=f"kurs {way[0]:03d}, {turbine}fart {way[1]}", cooldown=COURSE_EVERY_S,
@@ -324,6 +333,10 @@ class FreighterMixin:
         """Lyssnar sonar akterut på kaptenens ja? Det tar ett par minuter, och sonar tar oss själv tillbaka till kursen: rådet om samma kurs
         kom en halv minut in i lyssningen."""
         return self._sonar().listening_astern() and any(f.axis == "course" and f.mark.startswith("sonar.suggest.clear_baffles") for f in self.game.followed)
+
+    def _plot_leg(self) -> bool:
+        """Går vi plottets ben på kaptenens ja? Kursen mot fraktfartyget avbröt det efter en och en halv minut, och då hade det inte gett något."""
+        return any(f.axis == "course" and f.mark.startswith("plot.suggest") and self.now - f.t < LEG_S for f in self.game.followed)
 
     def _freight_ship_near(self) -> bool:
         return self.game.knowledge.threat_held() and self._escort_close() is not None

@@ -51,6 +51,8 @@ from .tasks import Lead
 from .tasks import Station as StationSteer
 
 VAK_TRIES = 2                   # så många gånger lägger vi om mot mitten innan vi tar det vi har
+PASSING_S = 300                 # tjock is lodad så nyss: i fart är öppningen ovanför oss en av flera i ett isfält
+UP_ASKED_S = 120                # så länge väntar radions förvarning på svaret om vägen upp
 SEARCH_KN = 5                   # sök vidare efter en öppning, under kölarna (frasens fart när inget annat sägs)
 SEARCH_WAIT_S = 3600            # så länge väntar vägen ned från flytkabelns djup på att radion blir klar
 NARROW_STATION_S = 600          # så länge efter "för smal vid stationen" föreslås inget nytt stopp där
@@ -88,6 +90,18 @@ class IceMixin:
 
     def under_ice(self) -> bool:
         return self.icemap.under_ice(self.now)
+
+    def ice_passing(self) -> bool:
+        """I världen: går vi fram under ett isfält, eller letar vi en råk i det? Då är öppningen ovanför oss förbi innan masterna är uppe: vägen
+        är `vak`, inte periskopdjup. Är de redan uppe är det ingen fråga."""
+        if not self.in_world or self.ship.depth <= ANTENNA_DEPTH + 0.5 and self.masts_free:
+            return False
+        return self.goal == "lead" or self.ship.speed >= 0.5 and any(
+            not o.usable for o in reversed(self.icemap.soundings) if self.now - o.t <= PASSING_S)
+
+    def up_asked(self) -> bool:
+        """I världen: har navigatören nyss bett om vägen upp ur öppningen vi ligger stilla under? Där uppe hör radion staben också."""
+        return self.in_world and self.now - self._suggested.get("vak_up", -10**9) < UP_ASKED_S and self.ship.speed < 0.5
 
     def best_opening(self) -> Opening | None:
         return self.icemap.best(self.now, self.est_x, self.est_y)

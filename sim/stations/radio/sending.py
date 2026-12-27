@@ -538,7 +538,7 @@ class SendingMixin:
                          {"now": True, "designation": best[0], "seconds": r.duration_s,
                           "risk": risk, **kind, **word, **self.spot_word(r.duration_s)},
                          order=order, cooldown=REPORT_SUGGEST_S, quality=q, level=Level.MISSION)
-        elif not self._iced_over():
+        elif not self._masts_shut():
             self.suggest("task_report_up", "radio.suggest.task_report",
                          {"now": False, "designation": best[0], **kind, **word}, order="periskopdjup",
                          cooldown=REPORT_SUGGEST_S, quality=best[1], level=Level.MISSION, needed=True,
@@ -551,6 +551,11 @@ class SendingMixin:
         nav = self._nav()
         ice = nav.icemap.latest(self.now) if nav is not None else None
         return ice is not None and not ice.usable
+
+    def _masts_shut(self) -> bool:
+        """Kommer masterna inte upp här: is ovanför, eller en öppning vi bara går förbi?"""
+        nav = self._nav()
+        return self._iced_over() or nav is not None and nav.ice_passing()
 
     def _lights_sent(self) -> bool:
         """Har vi sedan ordern sänt en rapport som staben godtar: fyrarna, och läget vid platsen (rapportens, som staben räknar)?"""
@@ -657,7 +662,7 @@ class SendingMixin:
                                  **self.spot_word((short if use_short else full).duration_s)},
                                 order="sänd kort rapport" if use_short else "sänd rapport",
                                 cooldown=REPORT_SUGGEST_S, quality=q)
-        elif st.depth > ANTENNA_DEPTH + 0.5 and not self._iced_over() and k.air_close_t is not None and k.air_close_t >= w0 \
+        elif st.depth > ANTENNA_DEPTH + 0.5 and not self._masts_shut() and k.air_close_t is not None and k.air_close_t >= w0 \
                 and not air_recent \
                 and w0 + self.window_len - self.now >= AIR_LEFT_S:
             # flyget drev ned oss under fönstret: gå upp och se om det gått
@@ -665,7 +670,7 @@ class SendingMixin:
                             {"minutes": round((self.now - k.air_close_t) / 60),
                              "close": self.game.clock_str(w0 + self.window_len)[:5]},
                             order="periskopdjup", cooldown=REPORT_SUGGEST_S)
-        elif st.depth <= VLF_DEPTH + 0.5 and not air_recent and not self._iced_over() and any(
+        elif st.depth <= VLF_DEPTH + 0.5 and not air_recent and not self._masts_shut() and any(
                 i in self._handled for i, w in enumerate(self.windows) if w == w0):
             self._advise(i, "report_depth", "radio.suggest.report", {"now": False},
                             order="periskopdjup", cooldown=REPORT_SUGGEST_S)

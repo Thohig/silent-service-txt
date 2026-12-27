@@ -10,7 +10,7 @@ from ...broadcasts import broadcasts_for, first_day
 from ...dispatch import TASK_WORDS, SentReport, report_text
 from ...headquarters import Headquarters
 from ...events import (Boarded, ContactSunk, Handover, InterceptHeard, NuclearOrderRead, OwnActionLogged, PhotoTaken, ReportTransmitted, TasksOrdered)
-from ...icemap import thickness_words
+from ...icemap import HULL_HALF_M, thickness_words
 from ...fmt import duration
 from ...overfart import AREA_NAMES, AREA_WORDS
 from ...signaler import SPEC as SIGNAL_SPEC, SendSignal
@@ -28,7 +28,7 @@ from ..navigation import NavigationStation
 from ..navigation.common import SetDepth
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    ANSWER_S, ANSWERS, CoopAnswer, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, ICE_LEAVE_S, ICE_STAY_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, PlaySpeech, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
+    ANSWER_S, ANSWERS, CoopAnswer, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, ICE_LEAVE_S, ICE_STAY_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, OPEN_NOW_S, PlaySpeech, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, TELEGRAM_GLOW_S,
 )
 from . import cabin
@@ -414,9 +414,10 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
 
     def _measuring_lead(self, end: int) -> bool:
         """Mäter navigatören en öppning just nu? Han säger om masterna får plats: radions "periskopdjup" kom, och 38 sekunder senare hans
-        "för smal, djup 60". Hinner det inte längre vänta (tiden stänger) säger radion till ändå."""
+        "för smal, djup 60". Eller har han just bett om vägen upp? Radions "djup 40" för kabeln kom i samma sekund, och tog hans råd från
+        kaptenen. Hinner det inte längre vänta (tiden stänger) säger radion till ändå."""
         nav = self._nav()
-        return nav is not None and nav.vak is not None and end - self.now > CLOSING_WARN_S
+        return nav is not None and (nav.vak is not None or nav.up_asked()) and end - self.now > CLOSING_WARN_S
 
     def _ice_above(self) -> bool:
         """Visar navigatörens isekolod is rakt ovanför, också nyis? Skrovet bryter igenom nyisen i ytläge, men masterna gör det inte."""
@@ -428,10 +429,25 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
         """Ligger vi stilla under nyis? Navigatören säger om den går att bryta (ytläge): radions "periskopdjup" tog hans råd från kaptenen."""
         return self._ice_above() and not self._iced_over() and self.own.state.speed < 0.5
 
+    def _opening_advice(self, i: int) -> bool:
+        """Vi går under en öppning, och sambandstiden i väntar: stoppa här. Sant också när det nyss är sagt."""
+        nav = self._nav()
+        return self.suggest(f"open_now{i}", "radio.opening_now",
+                            {"kind": thickness_words(nav.icemap.latest(self.now).thickness), "clock": self.game.clock_str(self.windows[i])[:5]},
+                            order="vak", cooldown=OPEN_NOW_S, level=Level.MISSION, needed=True, follows="nav.",
+                            deadline=self.windows[i] + self.window_len) or self.now - self._suggested.get(f"open_now{i}", -10**9) < OPEN_NOW_S
+
+    def _over_opening(self, opening: dict) -> bool:
+        """I världen: är öppningen att gå till den vi redan är under, i fart (`opening`: `_ice_route`)?"""
+        nav = self._nav()
+        if not nav.ice_passing() or (last := nav.icemap.latest(self.now)) is None or not last.usable:
+            return False
+        return nav.opening_now() is not None or bool(opening) and opening["range"] <= HULL_HALF_M
+
     def _ice_route(self) -> tuple[bool, dict]:
         """Är det is ovanför (enligt navigatörens isekolod), och finns en öppning att gå till?"""
         nav = self._nav()
-        if nav is None or not nav.under_ice():
+        if nav is None or not (nav.under_ice() or nav.ice_passing()):
             return False, {}
         o = nav.best_opening()
         d = nav.opening_data(o) if o is not None else {}
@@ -577,7 +593,7 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
                 d = {"clock": self.game.clock_str(w0)[:5]}
                 ice, opening = self._ice_route()
                 if ice:
-                    if not opening:
+                    if not opening or self._over_opening(opening):       # under en öppning: `_opening_advice`
                         return []
                     return [Proposal(3, f"idle_window{i}", "radio.prewarn_ice", "vak",
                                      {**d, **opening}, cooldown=900, level=Level.MISSION, needed=True)]
@@ -864,12 +880,7 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
         if i is not None and nav is not None and nav.opening_now() is not None \
                 and not self.game.queue.has_kind("suggest") \
                 and self.now - self.game.suggested_at.get("vak", -10**9) > 60:
-            latest = nav.icemap.latest(self.now)
-            self.suggest(f"open_now{i}", "radio.opening_now",
-                         {"kind": thickness_words(latest.thickness),
-                          "clock": self.game.clock_str(self.windows[i])[:5]},
-                         order="vak", cooldown=300, level=Level.MISSION, needed=True, follows="nav.",
-                         deadline=self.windows[i] + self.window_len)
+            self._opening_advice(i)
         if self.tx_done_t is not None:
             if st.depth > PERISCOPE_DEPTH + 1:
                 self.tx_done_t = None
@@ -949,7 +960,11 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
                 self._prewarned.add(i)
                 d = {"clock": self.game.clock_str(w0)[:5]}
                 ice, opening = self._ice_route()
-                if ice and opening:
+                if ice and self._over_opening(opening):
+                    # isfältet öppnar sig just här: "is ovanför oss, öppning 6 på cirka 0 meter, vi går dit" var fel ord
+                    if self.game.queue.has_kind("suggest") or not self._opening_advice(i):
+                        self._prewarned.discard(i)
+                elif ice and opening:
                     self.suggest(f"window{i}", "radio.prewarn_ice", {**d, **opening}, order="vak",
                                  cooldown=0, level=Level.MISSION, needed=True, follows="nav.", deadline=w0 + self.window_len)
                 elif ice:

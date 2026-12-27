@@ -241,8 +241,7 @@ KNOWN = (
     ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten några minuter efter jakten (`SIGN_REPORT_S`: lösningen åldras)"),
     ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "inom kravet vid inträdet (Clyde: 5 nm, `entry.FIRM`), eller på väg förbi strax efter"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
-    ("råd_", r"(plot\.suggest|sonar\.baffles\.clear) .*off\.suggest\.freight_course",
-     "kursen till fraktfartyget strax efter plottets ben eller sonars lyssning akterut (ST7, `docs/TODO.md`)"),
+    ("råd_", r"plot\.suggest .*off\.suggest\.freight_course", "kursen till fraktfartyget när plottets ben fått sina fem minuter (`freighter.LEG_S`; tio gav mer tid som jagad)"),
     ("råd_", r"radio\.suggest\.leave .*nav\.suggest\.lights", "ned från sändningsplatsen och upp för nästa fyr strax efter (fyrarna frö 22, `docs/TODO.md`)"),
     ("råd_om_slut", r"samma sekund som det blev klart", "rådet om uppdraget i samma sekund som det blev klart (ST7: bevakningens post)"),
 )

@@ -31,6 +31,7 @@ ASTERN_LOST_S = 30 * 60        # en tappad kontakt så nyss hörd: sonar vill h�
 ASTERN_MARGIN_DEG = 10.0       # ... och den ligger inom sektorn och så här mycket till
 ASTERN_COOLDOWN_S = 10 * 60
 BACK_HOLD_S = 60               # … och så länge har kaptenen på sig att svara på vägen tillbaka innan navigatören säger sitt
+APPROACH_KN = 5                # vakthavandes tysta fart när fraktfartyget är utom räckhåll (`freighter.APPROACH_KN`; testet jämför)
 ONE_TURN_S = 120               # sonar ber om en gir i taget: den ena för döda sektorn inte strax efter den andra
 TORPEDO_QUIET_S = 5 * 60       # så länge efter en torped (eller medan den troligen går akterut) ingen gir
 
@@ -39,11 +40,11 @@ PHRASES = {
     "sonar.suggest.clear_baffles": lambda d: f"Kapten, sonar. Vi har gått rakt i {d['minutes']} "
     "minuter och hör ingenting akterut, där skymmer skrovet och skruven. Föreslår kurs "
     f"{fmt_course(d['course'])} och fart {d['speed']} en stund, så lyssnar vi i kölvattnet.",
-    "sonar.baffles.clear": lambda d: "Kapten, sonar. Akterut är tomt, ingenting i kölvattnet. "
-    + (f"Föreslår kurs {fmt_course(d['course'])} och fart {d['speed']} igen." if d.get("course") is not None
-       else f"Föreslår fart {d['speed']} igen."),
+    "sonar.baffles.clear": lambda d: "Kapten, sonar. Akterut är tomt, ingenting i kölvattnet."
+    + (f" Föreslår kurs {fmt_course(d['course'])}{' igen' if d.get('calm') else ''} och fart {d['speed']}{'' if d.get('calm') else ' igen'}." if d.get("course") is not None
+       else f" Föreslår fart {d['speed']}{'' if d.get('calm') else ' igen'}." if d.get("speed") is not None else ""),
     "sonar.baffles.speed": lambda d: f"Kapten, sonar. Vi lyssnar inte akterut längre. Föreslår "
-    f"fart {d['speed']} igen.",
+    f"fart {d['speed']}{'' if d.get('calm') else ' igen'}.",
     "sonar.suggest.astern_lost": lambda d: f"Kapten, sonar. {d['designation']} ligger akterut nu, "
     f"{'enligt plottet' if d.get('solution') else 'sista bäringen'} {fmt_course(d['bearing'])}, där "
     f"skymmer skrovet och skruven. Föreslår kurs {fmt_course(d['course'])}, så hör vi den igen.",
@@ -55,11 +56,11 @@ RU_PHRASES = {
     f"{R.count(d['minutes'], ('минуту', 'минуты', 'минут'))}, за кормой ничего не слышим. "
     f"Предлагаю курс {R.course(d['course'])} и ход {R.count(d['speed'], R.KNOT)} на время, "
     "прослушаем кильватер.",
-    "sonar.baffles.clear": lambda d: f"{R.CAPTAIN}, акустик. За кормой чисто. Предлагаю "
-    + (f"курс {R.course(d['course'])} и " if d.get("course") is not None else "")
-    + f"ход {R.count(d['speed'], R.KNOT)} снова.",
+    "sonar.baffles.clear": lambda d: f"{R.CAPTAIN}, акустик. За кормой чисто."
+    + (" Предлагаю " + (f"курс {R.course(d['course'])} и " if d.get("course") is not None else "")
+       + f"ход {R.count(d['speed'], R.KNOT)}{'' if d.get('calm') else ' снова'}." if d.get("speed") is not None else ""),
     "sonar.baffles.speed": lambda d: f"{R.CAPTAIN}, акустик. Предлагаю ход "
-    f"{R.count(d['speed'], R.KNOT)} снова.",
+    f"{R.count(d['speed'], R.KNOT)}{'' if d.get('calm') else ' снова'}.",
     "sonar.suggest.astern_lost": lambda d: f"{R.CAPTAIN}, акустик. "
     f"{R.contact(d['designation']).capitalize()} за кормой, в мёртвой зоне. Предлагаю курс "
     f"{R.course(d['course'])}, услышим снова.",
@@ -235,9 +236,20 @@ class BafflesMixin:
         if any(f.axis == "speed" and f.t > self._clear_asked_t and not f.mark.startswith("sonar.suggest.clear_baffles")
                for f in self.game.followed):
             return None
+        if self._freight_calm(kn):
+            kn = APPROACH_KN
         if kn > (limit := cavitation_speed(min(st.depth, st.ordered_depth))):
             kn = int(limit - 0.5)
         return kn if kn > st.ordered_speed else None
+
+    def _freight_calm(self, kn: int) -> bool:
+        """I världen: hinner vi inte ikapp fraktfartyget? Då är vakthavandes tysta fart (`_freight_slow`) den att gå tillbaka till."""
+        from .officer import OfficerStation
+        return self.in_world and kn > APPROACH_KN + 1 and self.game.station(OfficerStation).freight_out()
+
+    def _back_data(self, kn: int, old_kn: int) -> dict:
+        """Farten till frasen, och om den är en annan än den vi hade (då säger sonar inte "igen")."""
+        return {"speed": kn, **({"calm": True} if self._freight_calm(old_kn) else {})}
 
     def _clear_pending(self) -> bool:
         """Står förslaget om lyssningsgiren obesvarat (i kön, väntande bakom ett larm eller levererat)?
@@ -282,7 +294,7 @@ class BafflesMixin:
                 self._clear_plan = None
                 if round(st.ordered_speed) == CLEAR_KN and (kn := self._back_speed(old_kn)) is not None:
                     # lyssningsfarten står kvar fast giren är övergiven: den gamla farten igen
-                    if self.suggest("baffles_speed", "sonar.baffles.speed", {"speed": kn},
+                    if self.suggest("baffles_speed", "sonar.baffles.speed", self._back_data(kn, old_kn),
                                     order=f"fart {kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
                         self._back_t, self._back_asked = self.now, (self.now, kn)
             return
@@ -301,6 +313,11 @@ class BafflesMixin:
             return                                      # sonar har redan sagt vad den hört
         self._clear_empty += 1
         self._clear_tracks = len(k.tracks)
+        if self._freight_next():
+            # farten och kursen är vakthavandes nu: "fart 13 igen", och två minuter senare "kurs 118, fart 5" mot fraktfartyget
+            self.say("sonar.baffles.clear")
+            self._back_asked = (self.now, old_kn) if old_kn > CLEAR_KN else None       # … och uteblir hans råd påminner sonar om farten
+            return
         nav = self._navigator()
         back = None
         for off in (0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90):
@@ -317,17 +334,22 @@ class BafflesMixin:
         kn = None if cable else self._back_speed(old_kn)
         if back is None:
             # ingen kurs nära den gamla går: tillbaka till farten, navigatören tar kursen
-            if kn is not None and self.suggest("baffles_back", "sonar.baffles.clear", {"speed": kn},
+            if kn is not None and self.suggest("baffles_back", "sonar.baffles.clear", self._back_data(kn, old_kn),
                                                order=f"fart {kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
                 self._back_t, self._back_asked = self.now, (self.now, kn)
             elif cable and old_kn > CLEAR_KN:
                 self._back_asked = (self.now, old_kn)       # ingen kurs och ingen fart nu: farten när radion är klar
             return
         kn = round(st.ordered_speed) if kn is None else kn
-        if self.suggest("baffles_back", "sonar.baffles.clear", {"course": back, "speed": kn},
+        if self.suggest("baffles_back", "sonar.baffles.clear", {"course": back, **self._back_data(kn, old_kn)},
                      order=f"kurs {back:03d}, fart {kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
             self._back_t = self.now
             self._back_asked = (self.now, old_kn if cable else kn) if cable and old_kn > CLEAR_KN or kn > CLEAR_KN else None
+
+    def _freight_next(self) -> bool:
+        """I världen: ger vakthavande kursen mot fraktfartyget så fort sonar lyssnat klart?"""
+        from .officer import OfficerStation
+        return self.in_world and self.game.station(OfficerStation).freight_course_due()
 
     def _cable_out(self) -> bool:
         """I världen: ligger vi på flytkabelns djup för ett sambandstillfälle? Kabeln tål inte farten: sonar bad om 7 knop, och radion om 3
@@ -338,7 +360,7 @@ class BafflesMixin:
     def _back_again(self, st) -> bool:
         """Svarade kaptenen inte på den gamla farten, och ligger vi kvar i lyssningsfarten, påminner sonar en gång efter
         `CLEAR_COOLDOWN_S`: båten blev kvar i 4 knop i en halvtimme. Inte efter ett nej, inte medan de har oss eller navigatören styr."""
-        t, kn = self._back_asked
+        t, old_kn = self._back_asked
         if round(st.ordered_speed) != CLEAR_KN or any(m.startswith("sonar.baffles.") and at >= t for m, _, at in self.game.declined):
             self._back_asked = None
             return False
@@ -346,10 +368,10 @@ class BafflesMixin:
         if self.now - t < CLEAR_COOLDOWN_S or k.hunted(self.now) or k.threat_held() or self._cable_out() or self.own.sys.propulsion == "electric" \
                 or nav is not None and (nav.steer is not None or nav.vak is not None):
             return False
-        if (kn := self._back_speed(kn)) is None:
+        if (kn := self._back_speed(old_kn)) is None:
             self._back_asked = None
             return False
-        if not self.suggest("baffles_speed", "sonar.baffles.speed", {"speed": kn}, order=f"fart {kn}", cooldown=CLEAR_COOLDOWN_S,
+        if not self.suggest("baffles_speed", "sonar.baffles.speed", self._back_data(kn, old_kn), order=f"fart {kn}", cooldown=CLEAR_COOLDOWN_S,
                             level=Level.LEARN, follows=ANY):
             return False
         self._back_t, self._back_asked = self.now, None

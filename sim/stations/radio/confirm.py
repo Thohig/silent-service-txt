@@ -66,7 +66,7 @@ class ConfirmMixin:
             return
         k = self.game.knowledge
         if self.tx_done_t is not None or k.hunted(self.now) or self._too_near_to_report() or k.air_close_now() or self._attacking() \
-                or self._iced_over():
+                or self._masts_shut():
             return
         r = self.draft("contact", name) if name else self.draft("full")
         if not self._fresh(r, name, t):     # samma gamla lösning, framräknad, bekräftar ingenting

@@ -78,30 +78,27 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Anfall på en annan båts rapport** räknar med hörhåll (`_meet`, 4 nm; medbåten 2 nm), också på ett mål som går ifrån båten. Bara lägets ålder prövas. Hur ofta det ger ett omöjligt
   anfall är inte mätt: `anfall_i_krig.py` har en enda kapten.
 - **Provkörarens fynd** (`skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat. Råden som krockade är genomgångna
-  (utläggning 12, 2026-12-25, `docs/andringar/2026-12-25-radens-krockar.md`). Kvar:
-  - Upp för rapporten några minuter efter att vakthavande tagit oss ned, eller efter sonars skikt för en avlägsen pingare (karibien krig ja 1, norska krig borta 1 och slump 1):
-    plottets lösning är ny och åldras, och rapporten väntar bara 3 min efter jakt och radar (`SIGN_REPORT_S`). Rådet säger själv vad det bryter. Tio minuter är prövat och
-    inte infört (`docs/andringar/2026-12-25-rapporten-efter-jakten.md`): se *Beslut som väntar på kaptenen*.
-  - `radio.suggest.leave` och fem minuter senare upp för nästa fyr (fyrarna frö 22); `radio.clear` "inga hot nära längre" en halv minut efter nära pingar (linjen frö 11);
-    `trim.heave` mot djup 25 medan radion sänder (duellen frö 6, linjen krig frö 5:
-    en längre titt är mätt 2026-12-26 och inte införd, `kalibrering/README.md`, Larmens rättningar). Radions och trimmens filer.
-  - Fler frön (21–28, alla fyra haven, 384 spel): 71 larm före rättelserna och 56 efter, mest i isen, och de flesta fanns redan före. Flytkabelns 40 m och en halv till två minuter
-    senare vägen ned till 60 m för nästa post eller råk (nord3 fred och kris ja 28, sänder 25, slump 27; `nav.vak.search` är rättad, och `task_dive` ber inte om 60 m när vi redan
-    är på väg djupare; kvar är `lead` och `task_dive` från kabelns djup). Kölarna tar oss
-    ned och radion upp igen, och båten ligger sedan stilla (nord3 ja 22). Clyde: `radio.prewarn_vlf` och fyra minuter senare tillbaka till väntläget (stavfel 28).
-- **Fynden ur provet av övergångarna** (ST7, 2026-12-25; `skytt.py haven övergång=alla frön=1-6 läge=snabbt`, ja-boten, uppdrag, skede, sätt, frö och klockslag; frö 1 med `läge=fullt`). Alla hör till råden:
-  - Lyssningen akterut är klar och sonar vill ha farten tillbaka, en minut senare ger vakthavande kursen till fraktfartyget med fart 5 (`sonar.baffles.clear` >
-    `off.suggest.freight_course`): foto order hytten 2 kl. 15.33.02 och foto råd vila 3 kl. 15.39.04 (karibien fred), frakt råd hytten 2 kl. 07.33.02 (kris). Tio fall.
-    Med plottets ben i stället för sonars fart: frakt order vila 1 kl. 07.36.03. Båda paren står i `skytt.KNOWN`: stryk raden när de är rättade.
-  - Fara utan råd i en minut, ett kvar av nio (2026-12-26, `kalibrering/README.md`, Fara utan råd): inspelning order vila 6 kl. 20.55.11 (clyde krig). En jagare kommer
-    inom tre sjömil utan att jaga oss, plottets lösning på den är dålig, och första rådet är plottets kursändring en och en halv minut efter larmet.
-  - Upp mot ned: spaning svar vila 6 kl. 21.28.04 (skiktet > `photo_up`), råken order vila 4 kl. 21.59.02 och råd hytten 5 kl. 21.45.23 (`up` och `lead`); svansen råd ut 4 kl. 19.20.32
-    (`tail_away` > `tail_turn`); linjen svar vila 5 kl. 15.08.53 (`suggest.slow` > `baffles.clear`); bevakning råd hytten 3 kl. 21.59.24 (`shoal_turn` > `land`);
-    fyrar framme vila 3 kl. 21.06.02 (`radio.suggest.leave` > `record_wait`).
-  - Samma råd: fyrar framme vila 1 kl. 20.58.03 (`radio.suggest.lights` fyra gånger på tio minuter); bevakning råd vila 5 kl. 22.30.23 (vrak 2 fyra gånger på en timme).
-  - Ur provet på det hopslagna trädet (granskningen av PR 43, frö 1, `läge=snabbt`): låg fart kvar i 30 min, anfall svar hytten 1 kl. 21.39.00 (norska krig, fart 4);
-    det första uppdragets råd mot sig självt, `first.step` djup 60 och åtta minuter senare periskopdjup, första råd ut 1 kl. 14.42.39 (karibien fred).
-  - Bevakningens post klar och navigatören föreslår kurs dit i samma sekund (framme vila 1 kl. 23.38.05, bara i `läge=fullt`; `skytt.KNOWN`).
+  (utläggning 12, `docs/andringar/2026-12-25-radens-krockar.md`, och utläggning 18, `docs/andringar/2026-12-27-raden-som-sade-emot.md`). Kvar:
+  - Upp för rapporten några minuter efter att vakthavande tagit oss ned, eller efter sonars skikt för en avlägsen pingare: plottets lösning är ny och åldras, och rapporten väntar bara
+    3 min efter jakt och radar (`SIGN_REPORT_S`). Rådet säger själv vad det bryter. Tio minuter är prövat och inte infört (`docs/andringar/2026-12-25-rapporten-efter-jakten.md`).
+  - Kursen till fraktfartyget fem minuter efter plottets ben (frakt order vila 1, karibien kris): benet får fem minuter (`LEG_S`). Tio tog bort larmet men gav 13 procent mer tid som
+    jagad (24 par), och är inte infört.
+  - `radio.suggest.leave` och fem minuter senare upp för nästa fyr (fyrarna frö 22, ett frö; grundet lyfter båten däremellan); `trim.heave` mot djup 25 fyra gånger medan radion sänder
+    (linjen krig frö 5, frakt fred frö 2 och 6; en längre titt är mätt 2026-12-26 och inte införd, `kalibrering/README.md`, Larmens rättningar).
+  - Isen (nord3), fyra larm på 88 spel: `nav.vak.too_narrow` 'fart 5, djup 60' fyra gånger på 39 minuter (kris ja 69), still tio minuter på 60 m medan rapporten väntar (kris ja 73),
+    och ned från en för trång råk och tre till nio minuter senare upp i nästa (kris ja 53, kris sänder 25).
+  - Isen: flytkabelns "djup 40", och en halv till tre minuter senare ned till 60 m: `nav.suggest.lead` efter 59 s (nord3 krig stavfel frö 106), `resume` ("stilla under tjock is") efter
+    102 och 103 s (krig ja 113, kris ja 134), `keel` efter 25 s (krig ja 115, kris ja 307), ett på omkring 15 spel. Att låta `lead` och `task_dive` vänta på radion är prövat
+    2026-12-27 (92 spel) och inte infört: i frö 106 kom "djup 60" i stället 100 s senare, ur `resume`, och antalet blev detsamma.
+  - Clyde: `radio.prewarn_vlf` och fyra minuter senare tillbaka till väntläget (stavfel 28, boten girade själv bort, ett frö).
+- **Fynden ur provet av övergångarna** (`skytt.py haven övergång=alla`), körda om 2026-12-27. Kvar, alla på ett enda frö och därför inte rättade:
+  - Samma titt före skottet fyra gånger på fyra minuter i mörkret (`off.suggest.fire_look`, spaning råd vila 4 kl. 19.21.02, karibien kris): kom inte igen på 21 andra frön av spaningen och anfallet (110 övergångar) och 24
+    anfall i krig. En spärr (inte samma titt inom 10 min när den förra inget visade) är skriven och lagd åt sidan; ta upp den om det kommer på fler frön.
+  - Fara utan råd i en minut: inspelning order vila 6 kl. 20.55.11 (clyde krig) och anfall svar vila 3. En jagare kommer inom tre sjömil utan att jaga oss, och plottets lösning är dålig.
+  - Upp mot ned: fyrar framme vila 3 kl. 21.06.02 (`radio.suggest.leave` > `record_wait`; grundets djup 70 däremellan), anfall svar ut 2 (`sonar.suggest.layer` > `attack_hold`).
+  - Svansen: giren efter tio minuter, och strax efter "bort från den" när ubåten hörs igen (par frö 4 och 16, norska krig): giren är det som gör att den hörs, så troligen inget fel.
+  - Det första uppdragets råd mot sig självt, `first.step` djup 60 och åtta minuter senare periskopdjup, första råd ut 1 kl. 14.42.39 (karibien fred).
+  - Bevakningens post klar och navigatören föreslår kurs dit i samma sekund (framme vila 1 kl. 23.38.05, bara i `läge=fullt`; `skytt.KNOWN`): inte körd om.
 - **Linjeuppdraget löst ombord men inte hos staben** (karibien krig ja frö 102, 1 av 6 spel, 2026-12-25): rapporten räknas av staben inom 15 sjömil från platsen
   (`LINE_NEAR_NM` i `sim/uppdrag.py`) i det sanna läget, 18,4, medan plottets lösning låg 10,6 fel och radion sade "Uppgiften är löst". Uppdraget kan då stå kvar i fyra timmar
   (`LINE_MAX_S`). Förslag: avgör linjen på besättningens besked, som posten (`post_done`), eller godta rapportens läge med dess osäkerhet.

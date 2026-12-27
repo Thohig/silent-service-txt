@@ -594,8 +594,9 @@ HUNTERS = {
     + "Recommend we turn out of our own wake and creep: "
     + (f"course {fmt_course(d['course'])}, " if d.get("course") is not None else "") + "creep motor, "
     + (f"depth {d['depth']}, " if d.get("depth") else "") + f"speed {d['speed']}. Then sonar hears whatever comes after us.",
-    "off.suggest.tail_turn": lambda d: f"Captain, officer of the watch. {d['minutes']} minutes on this course, and no submarine "
-    f"heard. It may be astern of us again. Recommend course {fmt_course(d['course'])}, so we listen there too.",
+    "off.suggest.tail_turn": lambda d: "Captain, officer of the watch. " + (
+        f"It's {d['minutes']} minutes since we heard the submarine, and we're on the same course." if d.get("heard") else
+        f"{d['minutes']} minutes on this course, and no submarine heard.") + f" It may be astern of us again. Recommend course {fmt_course(d['course'])}, so we listen there too.",
     "off.suggest.tail_away": lambda d: f"Captain, officer of the watch. {d['designation']}, bearing {fmt_course(d['bearing'])}, may "
     f"be our shadow. Recommend course {fmt_course(d['course'])}, away from it, and quiet.",
     "off.tail_free": lambda d: "Captain, officer of the watch. " + (
