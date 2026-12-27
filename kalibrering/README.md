@@ -1516,11 +1516,11 @@ Frön där uppdraget inte gick att ge är borträknade.
 
 ## Larmen i utläggning 18
 
-2026-12-27, på en Mac: provkörarens 16 larm på utläggning 17 (i Actions) spelade om på samma frön med utläggning 18 (`03ca4a55`). De flesta kom igen. Före ⇒ efter:
+2026-12-27, på en Mac: provkörarens 16 larm på utläggning 17 (i Actions) spelade om på samma frön med utläggning 18 (`03ca4a55`). Femton kom igen (det sextonde, råken order vila, inte heller på frön 362–364). Före ⇒ efter:
 
 | | spel | förlorade | utfall | larm |
 |---|---|---|---|---|
-| Det första uppdraget, övergången `ut`, frön 361–368 | 40 | 0 ⇒ 0 | genomgången klar 31 ⇒ 35, bilden tagen 20 ⇒ 21 | 19 ⇒ 1 |
+| Det första uppdraget, övergången `ut`, frön 361–368 | 40 | 0 ⇒ 0 | genomgången klar 31 ⇒ 33, bilden tagen 20 ⇒ 24 | 19 ⇒ 1 |
 | Råken given av staben, Nord-3 kris 101–124, ja-boten, 5 h | 24 | 0 ⇒ 0 | lika i alla | (lyssnar aldrig) |
 | Samma utan svar på "ytläge", 1–20, och haven som de är, 301–316, 5 h | 36 | 0 ⇒ 0 | lösta 32 ⇒ 32 | avbruten lyssning 1 ⇒ 0 |
 

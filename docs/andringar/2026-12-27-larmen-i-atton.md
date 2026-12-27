@@ -5,7 +5,7 @@
     efter ett handelsfartyg.
   - Starpom tar inte en kontakt som pingar för fartyget staben frågat om (fyra tittar på fyra minuter mot en jagare).
   - Under isen väntar navigatörens "djup 60, sök råk" medan radion lyssnar på antenndjup på sitt eget råd. Förut avbröts lyssningen, och radion bad om samma sak en gång till.
-- **Mätt**, samma frön före och efter: första uppdraget 19 larm ⇒ 1 på 40 övergångar, genomgången klar 31 ⇒ 35 och bilden tagen i 20 ⇒ 21; isen 60 spel, avbruten lyssning 1 ⇒ 0, lika många lösta uppdrag.
+- **Mätt**, samma frön före och efter: första uppdraget 19 larm ⇒ 1 på 40 övergångar, genomgången klar 31 ⇒ 33 och bilden tagen i 20 ⇒ 24; isen 60 spel, avbruten lyssning 1 ⇒ 0, lika många lösta uppdrag.
   Ingen båt förlorad före eller efter. Siffrorna i `kalibrering/README.md`, Larmen i utläggning 18.
 - **Oraklet** larmar inte längre för: tittar mot fraktfartyget som ger nytt avstånd, kursen undan skuggaren efter giren som hämtade fram den, bomber när båten redan går i högsta tysta fart (en halv knop över
   räknas som det), anfallsråd i krig mot ett annat fartyg än det indragna uppdragets, och starpom som just kallat kaptenen till centralen. Varje undantag har ett test åt båda hållen.
