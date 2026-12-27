@@ -292,6 +292,10 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
             return "vi väntar redan på stabens svar"
         return None
 
+    def sending(self) -> bool:
+        """Sänder vi just nu? Rapporten kommer med i `sent` först när den är ute."""
+        return self.tx_done_t is not None
+
     def busy_up(self) -> bool:
         """Är vi uppe, eller på väg upp, för sambandet: ett tillfälle som pågår och inte är avklarat, eller stabens svar?"""
         i = self.window_pending()

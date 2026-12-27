@@ -145,6 +145,10 @@ class ManeuverTrialOfficer(Station):
         return any(t.threat and (not sure or t.warship) and t.designation != but and t.solution is not None and t.solution.quality > Quality.DALIG
                    and t.solution.range_nm <= NEAR_NM for t in k.tracks.values())
 
+    def warship_heard(self) -> bool:
+        """Hör sonar ett klassat örlogsfartyg just nu?"""
+        return any(t.held and t.warship and not t.sunk and not t.friendly for t in self.game.knowledge.tracks.values())
+
     def overview_items(self) -> list:
         if self.step is None:
             return []
@@ -292,7 +296,7 @@ class ManeuverTrialOfficer(Station):
             case "tyst":
                 return "smygmotor, fart 4"
             case "periskop":
-                return "periskopdjup"
+                return None if self.warship_heard() else "periskopdjup"      # däruppe syns masterna: bara när sonar är lugn
             case "fix":
                 return "fix" if s.depth <= PERISCOPE_DEPTH else None
             case "is":
