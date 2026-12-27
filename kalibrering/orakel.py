@@ -62,11 +62,11 @@ LOOK_GAVE_S = 600               # en titt mot fraktfartyget var fjärde minut: s
 NAG_ANY_N = 6                   # samma order ur flera råd
 # förslag som ska upprepas: korta periskoptittar mot konvojen och fraktfartyget (så länge de ger något, `_vain_look`), upp för en titt
 LOOKS = ("off.suggest.convoy_look", "off.suggest.freight_look")
-NAG_OK = (*LOOKS, "off.suggest.convoy_up", "torp.ready")
+NAG_OK = (*LOOKS, "off.suggest.convoy_up", "torp.ready", "torp.ready_unsure")
 REPEAT_N, REPEAT_S = 4, 60
 # rapporter som följer händelser en och en och får komma tätt (torpedens bäring var 20:e s, en serie sjunkbomber)
 REPEAT_OK = ("sonar.torpedo.bearing", "sonar.explosion", "shock", "off.esm", "order.executing", "leak_stopped",
-             "sonar.bearing", "sonar.new_contact", "torp.ready")
+             "sonar.bearing", "sonar.new_contact", "torp.ready", "torp.ready_unsure")
 SLOW_KN, SLOW_S = 4, 1800
 # förslag om låg fart som ska tas tillbaka (sonars "Vi hör dåligt" är menat att stå kvar)
 TEMP_SLOW = ("sonar.suggest.clear_baffles", "sonar.suggest.record_close")

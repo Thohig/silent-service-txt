@@ -1323,3 +1323,14 @@ def test_every_way_of_asking_for_another_pace_is_no_word(text):
     assert g.last_word_t == t and g.last_command_t == g.now and g.time_scale == (1 if "30" in text else 5)
     g.command("maskin")
     assert g.last_word_t == g.now
+
+
+@pytest.mark.parametrize("before, after, praise", [
+    (Quality.DALIG, Quality.OSAKER, "ben_mer"), (Quality.OSAKER, Quality.GOD, "ben"),
+    (Quality.OSAKER, Quality.OSAKER, "tyst"), (Quality.OSAKER, Quality.DALIG, "tyst"),
+    (None, Quality.OSAKER, "tyst")])            # en sparfil från före fältet
+def test_a_leg_that_made_the_solution_better_is_praised_without_claiming_a_good_one(before, after, praise):
+    """God kräver tio minuters bäringar, och benet är högst två och en halv."""
+    xo = _xo(_sea()[0])
+    xo.leg_t, xo.leg_before, xo.leg_quality = 0, before, after
+    assert xo._good(True) == praise

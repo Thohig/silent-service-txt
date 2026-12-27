@@ -18,9 +18,9 @@ from ..base import Proposal, Station
 from . import compartment
 from .common import (
     DECOY_ASK_S, DECOY_SUGGEST_S, EARLY_FRACTION, EARLY_MIN_S, END_GRACE_S, CutWire, FireAt, FireSalvo, FireTube, FiringSolution, LaunchDecoy, LoadTube, N_TUBES,
-    LEVEL_WAIT_S, MAX_LAUNCH_PITCH, RELOAD_CLANK_S, RELOAD_COOLDOWN_S, RELOAD_QUIET_S, RELOAD_S, RELOAD_SUGGEST_S,
+    LEVEL_WAIT_S, MAX_LAUNCH_DEPTH, MAX_LAUNCH_PITCH, RELOAD_CLANK_S, RELOAD_COOLDOWN_S, RELOAD_QUIET_S, RELOAD_S, RELOAD_SUGGEST_S,
     RELOAD_URGENT_COOLDOWN_S, RUN_REPORT_AFTER, Running, TRACK_FADE_S,
-    TRACK_KEEP_S, TorpedoReport, TorpedoStatus, Tube, TubeStatus, load_order,
+    TRACK_KEEP_S, TorpedoReport, TorpedoStatus, Tube, TubeStatus, load_order, UNSURE_NEAR_NM,
 )
 from .drill import DRILL, DrillMixin
 from .firing import FiringMixin
@@ -265,11 +265,18 @@ class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
             rival = self._rival(tr)
             own_target = tr.friendly and tr.held and (self.game.knowledge.torpedo_exercise or rival)
             if not (tr.threat or own_target) or sol is None \
-                    or sol.quality < Quality.GOD:
+                    or sol.quality < Quality.OSAKER:
                 continue
+            unsure = sol.quality < Quality.GOD
+            if unsure and not (tr.threat and self.game.knowledge.at_war()[0]
+                               and tr.warship and sol.range_nm <= UNSURE_NEAR_NM):
+                continue            # osäkert sägs bara i krig, nära, om ett klassat örlogsfartyg
             if any(r.designation == tr.designation for r in self.in_water):
                 continue            # våra torpeder är på väg dit: inget nytt skott förrän de är framme
             if self._ready_said.get(tr.designation, Quality.DALIG) >= sol.quality:
+                continue
+            if unsure:
+                self._say_unsure(tr, sol)
                 continue
             for tube in self.tubes:
                 # mot vårt eget fartyg bara med övningstorped
@@ -285,6 +292,22 @@ class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
                                   "type": tube.load, "run_s": aim[1]},
                                  quality=sol.quality, cooldown=0, level=Level.LESSON)
                     break
+
+    def _say_unsure(self, tr, sol) -> None:
+        """Den osäkra lösningen på nära håll, en gång per kontakt. Beskedet väntar medan en fara pågår, och medan ett
+        känt neutralt fartyg kan ta torpeden som `eld S-x` skjuter. Egen nyckel: det får aldrig tysta `torp.ready`."""
+        if any(c.level <= Level.ESCAPE for c in self.game.concerns()):
+            return
+        n = self._pick_tube(tr.designation)
+        load = self._tube(n).load if n else None
+        aim = self._aim(sol, load) if load else None
+        if aim is None or self._neutral_at_risk(tr.designation, aim[0], load):
+            return
+        if self.suggest(f"unsure{tr.designation}", "torp.ready_unsure",
+                        {"designation": tr.designation, "tube": n, "type": load, "range": sol.range_nm,
+                         **({"deep": MAX_LAUNCH_DEPTH} if self.own.state.depth > MAX_LAUNCH_DEPTH else {})},
+                        quality=sol.quality, cooldown=0, level=Level.LESSON):
+            self._ready_said[tr.designation] = sol.quality
 
     # --- omladdning ------------------------------------------------------------------
     def _reload_offer(self, tubes=None, straight: bool = False) -> tuple[int, str] | None:

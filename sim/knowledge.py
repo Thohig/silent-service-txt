@@ -302,6 +302,9 @@ GAP_S = 180
 # 4, 5; ett nära långsamt mål och ett avlägset snabbt ger samma bäringar). Mätt 2026-11-24 (ja-boten, 7 scenarier,
 # 8 frön): säkra på 8–20 min grovt fel ~10 %, på över 20 min 0 %.
 SURE_MIN_SPAN_S = 1200
+# God kräver bäringar över minst GOOD_MIN_SPAN_S, om inget avstånd mätts i fönstret: brytpunktstestet behöver 5 min
+# före giren och 5 efter (`tma.SPLIT_AGES_S`), så på kortare tid kan plottet inte pröva om målet girat.
+GOOD_MIN_SPAN_S = 600
 # En jagare som pingar utan att jaga oss söker: den går sina ben men girar oftare än ett handelsfartyg
 # (krig frö 61: en pingande patrulljagare kallades säker på 1,4 nm, sant 4,0). Mätt 2026-11-25 (ja-boten,
 # övning/kuba/konvoj-kort/sundet/krig-kort/konvoj, 8 frön): goda grovt fel 4,7 % ⇒ 4,1 %, > 3σ 6,5 % ⇒ 5,5 %,
@@ -842,9 +845,11 @@ class Knowledge:
             (gap_end is not None and t_now - gap_end < GAP_HOLD_S)
         if unsettled and sol.quality >= Quality.GOD:
             sol = replace(sol, quality=Quality(int(sol.quality) - 1))
-        if sol.quality == Quality.SAKER and ts[-1] - ts[0] < SURE_MIN_SPAN_S and \
+        span = ts[-1] - ts[0]
+        if sol.quality >= Quality.GOD and span < SURE_MIN_SPAN_S and \
                 not any(o.range_nm is not None for o in obs if o.t >= ts[0]):
-            sol = replace(sol, quality=Quality.GOD)     # för kort för att vara säker utan ett avstånd
+            # för kort för att vara säker, eller god, utan ett avstånd
+            sol = replace(sol, quality=min(sol.quality, Quality.GOD if span >= GOOD_MIN_SPAN_S else Quality.OSAKER))
         return sol
 
 

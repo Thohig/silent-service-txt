@@ -1599,6 +1599,60 @@ Första mätningen, på en Mac: sex hav × fred, kris och krig × ja och passiv 
   bäringen stämmer, i `PING_KNOWN_S` (15 min) sedan dess senaste ping, och varje främmande ping förlänger tiden. Karibien krig ja frö 6, 17.11.18 (S-3) ser likadan ut, men är inte följd. Inte rättat.
 - Spelet är detsamma med mätaren (rapporterna och det sparade läget, sju spel), och tiden per spel ändras mellan −4 och +2,5 %.
 
+## Goda lösningar som var för nära
+
+2026-12-27, på en Mac. Förslaget väntar på kaptenens ja. Två fel gav nästan alla goda lösningar som var grovt fel och för nära:
+
+- **σ hörde till ett annat avstånd än lösningen** (`tma._fit`). Manöverbruset räknas ur avstånden, och på korta fönster pendlar omviktningen mellan ett nära och ett långt svar. Det nära svaret fick
+  det långas σ, 1,3–3 gånger för liten. Nu räknas kovariansen med vikterna ur slutlösningen; själva lösningen är densamma.
+- **God sades innan plottet kunde pröva om målet girat.** Brytpunktstestet behöver 5 min före giren och 5 efter. Girar målet strax efter vår egen gir läses det som parallax, och lösningen blir för nära och för
+  långsam. Nu kräver god 10 min bäringar (`knowledge.GOOD_MIN_SPAN_S`), utom när ett avstånd är mätt (periskop, radar, aktiv sonar).
+
+Ja-boten, sex hav, kris och krig, 4 h, frön 21–30 (inte de frön felet hittades på), 121 spel i 61 farvatten, före ⇒ efter:
+
+| | god | grovt fel | därav för nära | rätta goda | säkra (grovt fel) | "vi har skjutlösning" |
+|---|---|---|---|---|---|---|
+| alla hav | 288 ⇒ 218 | 22 % ⇒ 7 % (63 ⇒ 16) | 42 ⇒ 5 | 225 ⇒ 202 | 74 (5) ⇒ 71 (3) | 88 ⇒ 51 |
+| Norska havet | 57 ⇒ 30 | 30 ⇒ 3 | | 27 ⇒ 27 | 6 (1) ⇒ 7 (1) | 28 ⇒ 10 |
+
+- Var för sig (60 spel, 30 farvatten): utan 20 % grovt fel, bara σ 14 %, bara 10 min 9 %, båda 6 %; rätta goda 122, 115, 109, 106.
+- Kontakter som fick god båda gångerna fick den i median lika tidigt, i snitt 0,6 min senare. 42 kontakter av 89 fick den aldrig (hos 32 av dem hade god varit grovt fel någon gång), 3 fick den bara efter.
+- Skotten: `anfallsrad.py` (Karibien och Norska havet, krig, frön 301–520, 440 anfall): genomförda 48 ⇒ 46 (bara före 11, bara efter 9), anfall med skott 144 ⇒ 140, första skottet i median lika
+  tidigt, i snitt 0,2 min senare, förlorade båtar 3 ⇒ 2.
+  Boten som skjuter på "vi har skjutlösning" i krig (72 spel): goda 16 % ⇒ 6 % grovt fel, rätta 117 ⇒ 117, sänkta 21 ⇒ 17, förlorade 2 ⇒ 1.
+- **Priset för den som väntar på beskedet:** granskaren körde samma bot på nya frön (50 par): sänkta 24 ⇒ 16, förlorade 3 ⇒ 6. Tillsammans 122 par i krig: sänkta 45 ⇒ 33, förlorade 5 ⇒ 7. Boten sänkte alltså omkring en
+  fjärdedel färre fartyg. Förlusterna är för få för en slutsats. I granskarens par försvann beskedet helt för 21 kontakter, och för 12 av dem var lösningen rätt (inte grovt fel) när det kom: ungefär hälften av de
+  försvunna beskeden var alltså rätta. Också skott på fel avstånd träffade ofta. Priset är att beskedet uteblir, inte att det dröjer:
+  de 24 kontakter som fick det båda gångerna fick det i median lika tidigt (18 av dem samma minut, två 28 och 109 min senare).
+- **En tredje omgång** (72 par i krig, sex hav, frön 401–412, 4 h, samma bot): sänkta 27 ⇒ 21, träffar 22 ⇒ 17, missar 11 ⇒ 11, förlorade 4 ⇒ 3, besked 47 ⇒ 35. Fler sänkta före i 5 par, efter i 0. Alla 194 paren: sänkta 72 ⇒ 54
+  (kvot 0,75, 95 % 0,64–0,87), förlorade 9 ⇒ 10. De 32 kontakter som fick beskedet båda gångerna fick det i median samtidigt.
+- **Hur ofta "vi har skjutlösning" är grovt fel** (de två senare omgångarna): 12 av 46 ⇒ 2 av 27, och 12 av 47 ⇒ 6 av 35; tillsammans 26 % ⇒ 13 %. Alla goda lösningar i den tredje omgången: 19 av 213 ⇒ 12 av 194 (9 % ⇒ 6 %), en
+  mindre vinst än ja-botens 22 % ⇒ 7 %.
+- **Neutrala:** två av granskarens spel före ändringen (Clyde, frön 59 och 62) slutade med ett sänkt neutralt fartyg, inget efter; i de andra omgångarna inget alls. För få för en slutsats.
+- **Första uppdraget** (ja-boten i `forsta_uppdraget.py`, 60 uppdrag, tre hav, fred och kris, frön 301–310): benet slutade med dålig lösning efter 150 s i 45, osäker efter 135 s i 15 och god i 0. Berömmet för en bättre lösning hördes i de 15.
+- **Den mildare varianten** (`torp.ready_unsure`, byggd och mätt samma dag): torpedrummet säger till också på en osäker lösning, bara i krig, om ett klassat örlogsfartyg inom 3 nm (`UNSURE_NEAR_NM`), en gång per
+  kontakt och utan ja-order. Beskedet väntar medan en fara pågår (nivå 1–2), och medan ett känt neutralt fartyg ligger i banan för den torped `eld S-x` skjuter, eller inom 45° från den och hört den senaste timmen
+  (`_neutral_at_risk`). Boten skjuter på varje besked och upprepar ordern vid en varning. A är före ändringen av "god", B kräver tio minuter för god, C är B med det osäkra beskedet:
+
+  | krig, sex hav, 4 h | spel | sänkta A / B / C | förlorade | slut med sänkt neutralt fartyg | "vi har skjutlösning" (grovt fel) | osäkra besked i C (grovt fel) |
+  |---|---|---|---|---|---|---|
+  | frön 401–412, 701–708, 801–810 | 180 | 77 / 52 / 89 | 7 / 5 / 7 | 1 / 1 / 1 | 137 (35) / 92 (14) / 65 (11) | 96 (49) |
+  | nya frön 811–820 | 60 | 21 / 15 / 28 | 2 / 2 / 5 | 2 / 2 / 1 | 42 (12) / 33 (2) / 24 (3) | 32 (17) |
+  | alla | 240 | 98 / 67 / 117 | 9 / 7 / 12 | 3 / 3 / 2 | 179 (47) / 125 (16) / 89 (14) | 128 (66) |
+
+  - Sänkta, alla 240: C mot B +50 (95 % 36–65), C mot A +19 (4–34). På de nya fröna C mot B +13 (5–22), C mot A +7 (−1–15): bättre än B är belagt, bättre än A är troligt.
+  - *Priset i neutrala fartyg:* den första versionen av C (utan villkoren om fara, rätt torped och 45°) sänkte 96 på de 180 spelen men slutade fem gånger med ett sänkt neutralt fartyg, fyra fler än A och B. Villkoren är
+    hittade på de fyra spelen, så att de försvann där säger lite; på de nya fröna är det 2 / 2 / 1, och C:s kom efter det vanliga "vi har skjutlösning". Villkoren kostade 7 sänkta av 96.
+    De hjälper bara mot det besättningen känner till: ett fartyg den aldrig klassat kan fortfarande tas.
+  - *En varsammare bot* (nya frön, 60 spel, A och C; skjuter inte på en dålig lösning och inte efter en varning för neutrala): sänkta 21 / 22, förlorade 3 / 3, neutrala 2 / 2. Ett av C:s två gick efter ett osäkert
+    besked (Norska havet frö 818; besättningen hade inte klassat något handelsfartyg). För den kaptenen är vinsten mot A alltså inte visad.
+  - Hälften av de osäkra beskeden är grovt fel (avstånd eller kurs), och därför säger orden att avståndet kan vara helt fel. 108 skott följde på dem, 76 träffade, så målsökaren hittar ofta ändå.
+    Förlorade båtar 9 / 7 / 12: för få för en slutsats, men det är inte uteslutet att den som skjuter oftare också förlorar fler.
+  - *Känt sedan förut, inte rört:* `torp.ready` namnger första tuben som når (oftast 53-61), men `eld S-x` skjuter en målsökande om en når. Varningen före skott minns ett tappat neutralt fartyg i 15 min, det osäkra beskedet i en timme.
+- `tma_kvalitet.py` (sju scenarier, frön 1–8, 120 min): goda grovt fel 4,0 % ⇒ 3,2 % (797 ⇒ 772), säkra 0 av 232 ⇒ 0 av 231, samma utfall i alla spel. Skytten (`lyssna`, fyra scenarier): samma skott och träffar. `kontroll.py` på övning, kuba, konvoj-kort, krig-kort, duell-kort och sundet: som baslinjen.
+- *Kvar:* mål som girar i ett långt fönster, och Clyde när vi ligger nästan stilla (för långt eller fel kurs). Navigatörens fix rättar inte de gamla bäringarnas lägen, så ett hopp på över ~0,4 nm ger fel
+  lösningar en stund (åtta goda och två säkra i utredningen): eget fel, inte rört.
+
 ## Larmen i utläggning 18
 
 2026-12-27, på en Mac: provkörarens 16 larm på utläggning 17 (i Actions) spelade om på samma frön med utläggning 18 (`03ca4a55`). Femton kom igen (det sextonde, råken order vila, inte heller på frön 362–364). Före ⇒ efter:
@@ -1848,6 +1902,8 @@ provspel, och uppdatera här. Botarnas utfall står under Siffrorna nedan.
   16 % färre säkra. Luckan som sänker ett steg är > 3 min (`GAP_S`, förut 10): goda grovt fel 5,2 % ⇒ 3,2 %.
   En jagare som pingar utan att jaga oss (patrull, eskort) q = 10 (`PINGER_MANEUVER_Q`, 2026-11-25): goda grovt fel
   4,7 % ⇒ 4,1 %, konvojens 10,3 % ⇒ 5,3 %; säkra 232 ⇒ 242, grovt fel 0,4 % som förut. Täckningskrav före säker gav inget.
+  God kräver bäringar över minst 10 min (`GOOD_MIN_SPAN_S`) om inget avstånd mätts, och kovariansen räknas med vikterna ur
+  lösningens egna avstånd (2026-12-27, förslag som väntar på kaptenens ja; se Goda lösningar som var för nära).
   Varmstart (T1, 2026-12-21): plottet börjar Levenberg–Marquardt från spårets förra lösning på samma ben (framräknad
   till t_ref; inte efter en omstart, `tma_from_t`) och söker från alla sju startavstånd bara när den inte konvergerar,
   passar sämre än normaliserad chi² 2 (`WARM_MAX_FIT`) eller hamnar orimligt; brytpunktstestet börjar från lösningen.

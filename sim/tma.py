@@ -414,6 +414,9 @@ def _fit(obs: list[BearingObs], t_ref: int, maneuver_q: float, warm: tuple | Non
         for _ in range(2):
             p = _Problem(obs, t_ref, maneuver_q, s)
             s, _ = _levenberg_marquardt(p, s)
+        # kovariansen ur lösningens egna avstånd: på korta fönster pendlar omräkningen mellan ett nära och ett
+        # långt svar, och med det långa svarets vikter fick det nära för liten σ (sades god fast det var grovt fel)
+        p = _Problem(obs, t_ref, maneuver_q, s)
 
     H, _ = p.normal_equations(s)
     try:

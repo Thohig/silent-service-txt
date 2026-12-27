@@ -15,7 +15,7 @@ from .common import (
     ASPECT_MAX_SIGMA, ASPECT_MIN_KN, CONFIRM_S, HUNTING_RUN_S, LONG_RUN_S, LOST_CONE_DEG, LOST_LANE_S,
     NARROW_DEG, FireSalvo, FireTube,
     MAX_LAUNCH_DEPTH, MAX_LAUNCH_PITCH, MAX_LAUNCH_SPEED, NEUTRAL_CONE_DEG, NEUTRAL_LANE_NM, NEUTRAL_STEP_S, N_TUBES,
-    RIVAL_NM, Running, SALVO_GAP_MAX_NM, SALVO_GAP_NM, SEEKER_LANE_NM,
+    RIVAL_NM, Running, SALVO_GAP_MAX_NM, SALVO_GAP_NM, SEEKER_LANE_NM, UNSURE_LANE_S,
     SALVO_MAX, SALVO_STEP_DEG, TOO_CLOSE_MARGIN_NM, Tube,
 )
 
@@ -275,7 +275,7 @@ class FiringMixin:
             t_end=int(self.now + run_nm / spec.speed * 3600), launch_x=lx, launch_y=ly)
         self.in_water.append(run)
         if o.designation:       # ett köat "skjutlösning på S-x" från före skottet gäller inte längre
-            self.game.queue.drop(lambda r: r.type == "torp.ready"
+            self.game.queue.drop(lambda r: r.type in ("torp.ready", "torp.ready_unsure")
                                  and r.data.get("designation") == o.designation)
         if spec.wire_nm:
             self._wire_launched(run, torp)
@@ -450,6 +450,15 @@ class FiringMixin:
                     out.append({"designation": tr.designation, "classification": tr.classification,
                                 "bearing": b, "range": None})
         return out
+
+    def _neutral_at_risk(self, target: str, course: float, type_key: str) -> bool:
+        """Kan ett känt neutralt fartyg ta torpeden om avståndet är fel? I banan eller nära målet som i varningen före
+        skott, eller åt samma håll (`LOST_CONE_DEG`) och hört den senaste timmen. Strängare än varningen: kaptenen har inte bett om skottet."""
+        near = {r["designation"] for r in self._neutrals_in_lane(target, [course], type_key)}
+        return any(self._neutral(tr) and tr.designation != target and tr.observations and tr.sunk_t is None
+                   and (tr.designation in near or self.now - tr.observations[-1].t <= UNSURE_LANE_S
+                        and abs(angle_diff(tr.last_bearing, course)) <= LOST_CONE_DEG)
+                   for tr in self.game.knowledge.tracks.values())
 
     @staticmethod
     def _neutral(tr) -> bool:
