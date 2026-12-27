@@ -231,8 +231,9 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   slutrapporten visar, på svenska och engelska: rapporterna som besättningen sade dem och telegrammens text, aldrig rapporternas `data` och aldrig något kaptenen skrivit. Den går med beskedet
   genom havets fil till lobbyn, och ligger där i en egen fil, `berattelse-<beskedets nummer>.xz` (0600, omkring 15 kB med full logg, aldrig över 150 kB; numret är slumpat och säger inget om spelaren), lika länge som beskedet
   i `overgivna.json`: tills han läst det, det blivit gammalt eller ersatts av ett nyare, eller det är 500 nyare som väntar. Någon annan tidsgräns har beskedet inte. Bara båtens egen kapten får den.
-  Filer utan besked tas bort när lobbyn startar. Slutar hela havet eller världen på en gång görs inget besked, och då ingen berättelse: den som var borta får bara veta varför världen
-  började om (`epoch_end` i hälsningen), och loggen följer med havet till arkivet.
+  Filer utan besked tas bort när lobbyn startar. Slutar hela världen på en gång (VS1) är det likadant för alla som var borta, i alla hav: samma innehåll, samma
+  fil, samma gallring, och i beskedet också varför världen slutade (`varld`). För ett stängt hav görs den först när havet öppnas i den nya världen; tills dess finns bara loggen i havets fil. Loggen
+  följer sedan med havet till arkivet, som förut.
 - **Signalerna** mellan kaptenerna (KM3) är åtta färdiga ord, aldrig fri text. Områdets sparfil har vilken båt som sände vilken signal till vilken
   båt, när och från vilket bestick (`World.mission["signals"]`), och vad som blinkats de senaste sekunderna (`["lamp"]`); det följer med till arkivet.
 - **Paret** (BK2, `sim/paret.py`): har två kaptener valt att segla ihop sparas i havets fil vilka två båtar det är, vem som bjöd in, när det började och slutade och
@@ -354,9 +355,20 @@ sparad, prövas nästa hav. En spärr från ett hav (omplaceringen) gäller ocks
 - Kaptenen får veta det en gång, nästa gång han går in i något hav: `{"error": "er plats i Karibien har gått till en annan
   kapten …", "borta": {"omrade", "bat"}}`. Klienten visar det i menyn, och staben ger honom en ny båt. Området säger till med ramen `t`
   när havet är sparat, och lobbyn minns det i `$STATE_DIRECTORY/overgivna.json` (0600, nyckelns SHA-256, högst 500).
-- Samma besked, med `slut` och `facit`, får den vars båt slutade medan han var borta (SF1, i passen sedan V4; `Area._lost_away`), en gång. Inte när hela havet eller världen slutar på en gång: då säger hälsningen
-  från den nya världen varför (`epoch_end`), utan facit och dagar.
-  Också den som var ombord men inte läst klart: klienten kvitterar sista bladet (`{"op": "sedd", "sedd": n, "slut": true}`, `Area.end_seen`), och beskedet i
+- Samma besked, med `slut` och `facit`, får den vars båt slutade medan han var borta (SF1, i passen sedan V4; `Area._lost_away`), en gång.
+- **Slutar hela världen** (VS1: krigsslut, avtal) får alla som var borta samma besked, med `varld` = skälet ur lobbyns lista (`WorldState.why`; `app.WORLD_ENDED` har orden). Båten slutade med världen,
+  där den låg (`Game.end_with_world`), också en som vilade.
+  - *Stängt hav:* inget görs när världen slutar. Första gången havet öppnas i den nya världen, av vem som helst eller av ägaren (`Areas.unread` öppnar det åt honom innan staben ger en ny båt),
+    läses det gamla havet, beskeden byggs (`Area._world_ends`) och sparas i det nya havets fil, och går till lobbyn därifrån. Dör processen dessförinnan görs det om.
+  - *Öppet hav:* beskeden går när havet slutat och lobbyn sagt att världen är slut (`Area._lost_away`), eller när det börjar om. Så länge andra spelar klart lever den utloggades båt, och han kan gå ombord.
+  - Den som läst slutet klart ombord får inget besked. Den som var ombord men inte läst klart får det, utan "medan ni var borta". Den som redan fått veta varför (`WorldState.told`) får inget gammalt besked
+    när ett hav öppnas långt senare: lobbyn kvitterar det bara.
+  - Hälsningen från den nya världen har `epoch_end` som förut. Går den gamla filen inte att läsa, eller börjar världen om för en ändring som inte går att migrera, är det allt han får.
+  - En båt på väg mellan haven följer med till den nya världen: dess patrull slutar inte, så inget besked. Hamnen (verkstad, en egen värld) säger bara varför, som förut.
+  - `slut_med_varlden` i havets läge är de som var borta när havet självt nådde slutet: de står inte i `owners` längre, och lobbyn ska ändå minnas att de inte fått veta.
+  - Mätt (Linux, 4 haven fulla, 32 båtar, 440 rader i varje logg, alla fyra öppnade samtidigt): när världen slutar läses inget stängt hav. Första öppningen tar 1,1–2,1 s mot 0,3–1,0 förut, högst 8 MB mer minne som mest,
+    och 24 kB per besked. Öppet hav: 0,8–1,0 s för sju besked och 12 MB, medan slutrapporten visas. Varje hav är en egen process: lobbyn svarade inom 43 ms hela tiden.
+- **Kvittensen**, för alla dessa besked: också den som var ombord men inte läst klart får dem. Klienten kvitterar sista bladet (`{"op": "sedd", "sedd": n, "slut": true}`, `Area.end_seen`), och beskedet i
   menyn med `sett: <beskedets nummer>` nästa gång hen går in. Numret (`Area._end_nr`) får klienten med beskedet (`nr`) och med båten (`slutnr` i hälsningen), och
   lobbyn stryker bara det: stängs ett gammalt slut i en annan flik ligger det nya kvar. `sett: true` (en äldre klient) stryker det som väntar. Klienter som inte skickar `kvitterar: true` i `enter` (äldre) räknas som förut.
   Med `dagar` följer patrullen dag för dag på spelarens språk (LB4, `berattelser.pack`): områdets process bygger den på båda språken (`Area._end_post`), lobbyn lägger den
@@ -415,7 +427,7 @@ slutade. Haven talar aldrig med varandra:
 - **Epoken** i ett hav är världens nummer. När världen slutar (ett dygn efter överenskommelsen, eller en vecka efter krigsutbrottet) räknas numret upp. Ett stängt hav hör
   då till den gamla världen: menyn visar det som tomt, och det börjar om när det öppnas. I ett öppet hav får kaptenerna spela
   klart, högst 60 min verklig tid (`OLD_WORLD_S`), och sedan läsa slutrapporten i högst en kvart; under tiden kommer ingen ny
-  in där. Ägarna till båtarna i den gamla världen får en gång veta varför, i vilket hav de än går in (`former`).
+  in där. Ägarna till båtarna i den gamla världen får en gång veta varför, i vilket hav de än går in (`former`), och beskedet om sin egen patrull (VS1, ovan).
   En båt som lämnat ett hav utan att lobbyn kvitterat den (`pa_vag` i havets läge) förs till överfarterna när världen byts:
   den är fortfarande kaptenens, och han får ingen till. Menyn visar `gammal_varld` för ett öppet hav i den gamla världen.
 - **Första gången** finns ingen fil. Då kopieras `omraden/` och `overfarter.json` till `fore-varlden/` innan något öppnas (finns mappen men saknar

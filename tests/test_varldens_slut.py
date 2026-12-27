@@ -10,11 +10,12 @@ from test_berattelser import SWEDISH, WORD, _files, _order, _unpack
 from test_byt_hav import _answer, _ws
 from test_nybat import _posts
 from test_omraden import _until, lobby  # noqa: F401  (fixturen)
-from test_varldslaget import OVER_W, World
+from test_varldslaget import OVER_W, World, _sailing
 
 from server import granser
 from server.app import LostPlace, Server
 from server.omrade import OLD_WORLD_S, RESTART_AFTER_S, Areas, area_path
+from server.overfarter import Crossings
 from server.overgivna import Abandoned
 from server.spelare import new_key, owner
 from server.varldslaget import WorldState
@@ -182,6 +183,16 @@ def test_a_pass_is_no_exception(tmp_path):
     _end(w, "norska")
     assert w.ws.why(h) is None                                      # `World` känner bara haven
     assert [q["spelare"] for q in _posts(w.open("bjorno").unread(), "t")] == [h]
+
+
+def test_a_boat_on_its_way_to_another_sea_goes_on_in_the_new_world_and_gets_no_notice(tmp_path):
+    w = World(tmp_path, "clyde", "norska")
+    crossings = w.ws.crossings = Crossings(tmp_path)
+    sailor, me = _sailing(w), _away(w, "clyde", 7)
+    w.close("clyde")
+    _end(w, "norska")
+    assert [p["bag"]["to"] for p in crossings.of(owner(sailor))] == ["norska"] and w.ws.why(owner(sailor)) is None
+    assert [p["spelare"] for p in _posts(w.open("clyde").unread(), "t")] == [owner(me)]
 
 
 def test_an_older_file_and_one_that_cannot_be_read_say_only_why(tmp_path, capsys, monkeypatch):
