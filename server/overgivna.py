@@ -49,9 +49,9 @@ class Abandoned:
         self.stories.sweep({p["id"] for p in self.owed.values()})
 
     def add(self, id: str, owner: str, area: str, boat: str, end: str | None = None, facit: dict | None = None,
-            aboard: bool = False, days: str | None = None) -> bool:
+            aboard: bool = False, days: str | None = None, world: str | None = None) -> bool:
         """Ägarens plats i området är en annans, eller båten slutade medan han var borta (`end`, `Area._lost_away`; `facit`: slutrapportens, SF1; `aboard`: han var
-        ombord när den slutade, men läste inte klart; `days`: patrullen dag för dag, `berattelser.pack`). Sant när det står i filen: området får stryka honom ur sin."""
+        ombord när den slutade, men läste inte klart; `days`: patrullen dag för dag, `berattelser.pack`; `world`: hela världen slutade, och varför, VS1). Sant när det står i filen: området får stryka honom ur sin."""
         if id in self.done:
             return True
         old = self.owed.pop(owner, None)
@@ -59,7 +59,7 @@ class Abandoned:
             self._finished(old["id"])
         if days is not None:
             self.stories.keep(id, days)             # före beskedet: dör lobbyn emellan städas filen när den startar
-        self.owed[owner] = {"id": id, "omrade": area, "bat": boat, **({"slut": end} if end else {}), **({"ombord": True} if aboard else {}),
+        self.owed[owner] = {"id": id, "omrade": area, "bat": boat, **({"slut": end} if end else {}), **({"varld": world} if world else {}), **({"ombord": True} if aboard else {}),
                             **({"facit": facit} if isinstance(facit, dict) else {})}
         for h in list(self.owed)[:-KEPT]:
             self.stories.drop(self.owed.pop(h)["id"])

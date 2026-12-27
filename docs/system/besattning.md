@@ -222,7 +222,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   Inget sorteras på tiden: klockan kan backa över midnatt mellan två hav (`PatrolLog.seas`), så dagarna står som raderna kom, ett nytt hav är en ny rubrik med havets namn (`hav`), och
   dagen då patrullen slutade står sist. Ett hav som byggts om samma dag är samma rubrik.
   Byggs i `Seat._with_story` när slutet sänds, på spelarens språk; `Game.ending` och sparfilen har den inte. Inte vid en överfart: loggen följer med båten.
-  Var kaptenen borta när båten slutade byggs den i havets process (`net.days_of`, `server/berattelser.py`, LB4) och väntar hos lobbyn med beskedet (`docs/SERVER.md`).
+  Var kaptenen borta när båten slutade byggs den i havets process (`net.days_of`, `server/berattelser.py`, LB4) och väntar hos lobbyn med beskedet, också när hela världen slutade (VS1, `docs/SERVER.md`).
 - **Starpom** (`stations/starpom.py`, `FirstOfficer`, `Role.XO`, Sokolov, kapten 3:e rang): `starpom har befälet`
   ⇒ kaptenen i hytten; starpom svarar på förslag via `Station.on_suggestion` (Game frågar stationerna efter
   leverans; sant = beslutat) och ger ordern med `game.command(order, by="starpom")` (`OrderIssued.by`, räknas

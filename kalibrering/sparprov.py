@@ -380,6 +380,10 @@ def _new_epoch(area, ws, plan: dict, fel: list[str], varning: list[str]) -> None
             fel.append("kaptenen med en båt på väg får veta att den är borta")
     b = plan["batar"][0]
     frames = area.enter(1, b["spelare"], ended=ws.why(owner(b["spelare"])))
+    if any(k == 1 and kind == "b" for k, kind, _ in frames):         # beskedet om hans patrull i den förra världen (VS1): som lobbyn, kvittera och gå in igen
+        for id in list(area.taken):
+            area.told(id)
+        frames = area.enter(1, b["spelare"], ended=ws.why(owner(b["spelare"])))
     hello = _hello(frames, 1)
     if hello is None and plan["oppet"]:
         fel.append(f"kaptenen kom inte in i den nya världen: {_refusal(frames, 1)}")

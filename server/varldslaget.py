@@ -263,7 +263,7 @@ class WorldState:
         old = {k: s for k, s in summaries.items() if s["epoch"] != number}
         if not old:
             return
-        here = {h for s in mine for h in _owners(s)} | self._collect_posts()
+        here = {h for s in mine for h in owners_of(s)} | self._collect_posts()
         why = last["skal"] if last is not None else WAR_END if all(
             s.get("code_epoch") == EPOCH for s in old.values()) else DEPLOYED
         self._former(why, old, here)
@@ -410,7 +410,7 @@ class WorldState:
     def _former(self, why: str, summaries: dict[str, dict], sailing: Iterable[str] = ()) -> None:
         """Ägarna i haven får veta att deras värld slutat, utom de vars båt är på väg (`sailing`): den finns kvar."""
         for s in summaries.values():
-            for h in _owners(s):
+            for h in owners_of(s):
                 if h not in sailing:
                     self.former[h] = why
 
@@ -576,9 +576,10 @@ class WorldState:
                 "skede": self.phase, "slut_nara": self.ending, "forra": self.last}
 
 
-def _owners(summary: dict) -> list[str]:
+def owners_of(summary: dict) -> list[str]:
+    """Ägarna i ett havs läge: de som har en båt där, och de vars båt slutade med världen medan de var borta (VS1)."""
     owners = summary.get("owners")
-    return [str(h) for h in owners] if isinstance(owners, dict) else []
+    return [*(str(h) for h in (owners if isinstance(owners, dict) else ())), *_strings(summary.get("slut_med_varlden"))]
 
 
 def _strings(v: Any) -> list[str]:

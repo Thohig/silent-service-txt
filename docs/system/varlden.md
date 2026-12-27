@@ -39,7 +39,8 @@ Tagna av kaptenen när världen planerades (2026-12-17 till 2026-12-22); skälen
   `sim/taktfragan.py` (`Room.tempo`: varför havet går långsammare eller fortare än kaptenen valt, och frågan om fortare tid; orden når rummet, aldrig båten).
 - **Slutet** (SF1): `sim/facit.py` (sanning) antecknar vem som fann, sköt på och träffade varje båt (`note`, `found`, i `World.mission["facit"]`) och skriver
   slutrapportens `summary["facit"]` (`build`, bara i `Game._end`; `Knowledge` når det aldrig). Aldrig id:n, bäringar eller var någon annan är nu. Nytt
-  vapen, ny sensor eller nytt utfall: anteckna där det händer och ge det ord i `facit.py`. Klienten: `vyer/slutet.ts`. En ny båt efter slutet: `server/nybat.py`.
+  vapen, ny sensor eller nytt utfall: anteckna där det händer och ge det ord i `facit.py`. Klienten: `vyer/slutet.ts`. En ny båt efter slutet: `server/nybat.py`. Den som var borta får slutet i menyn, också när
+  hela världen slutade (VS1, `Area._world_ends`, `docs/SERVER.md`).
 - **Den gemensamma världen** (V1, `docs/historik/PLAN_EN_VARLD.md`): lobbyn äger läget (`server/varldslaget.py`, `varldslaget.json`), haven rapporterar
   (ramen `v`, `Area.world_up`) och lyder (`varlden`, `Area.world_state` → `Room.world_state` → `WorldTheatre.world_state`). En epok är då
   ledd (`Epoch.led`) och byter aldrig läge själv. Ett datum (V2): ett hav som legat stilla byggs om på världens dag när det

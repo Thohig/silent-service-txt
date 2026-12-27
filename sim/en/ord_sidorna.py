@@ -77,6 +77,11 @@ ORD: dict[str, str] = med_punkt({
     "gick förlorad i {}": "was lost in {}", "gick förlorad i {} medan ni var borta": "was lost in {} while you were away",
     "är hemkallad i {}": "has been recalled in {}", "är hemkallad i {} medan ni var borta": "was recalled in {} while you were away",
     "{} är hemkallad i {}": "{} has been recalled in {}", "{} är hemkallad i {} medan ni var borta": "{} was recalled in {} while you were away",
+    # hela världen slutade (VS1): med och utan båtens namn, borta eller ombord, och de fyra skälen (`server/app.py`, WORLD_ENDED)
+    **{f"{b}kallades hem från {{}}{sv}: {{}}, och världen har börjat om": f"{b}was called home from {{}}{en}: {{}}, and the world has begun again"
+       for b in ("", "{} ") for sv, en in (("", ""), (" medan ni var borta", " while you were away"))},
+    "krisen löstes": "the crisis was resolved",
+    "spelet hade ändrats": "the game had been changed",
     "Starpom hade befälet": "The starpom had the conn", "er båts patrull är slut": "your boat's patrol is over", "Ny båt": "New boat",
     **{f"{er} förra båt slutade nyss i {{}}, och havet är för litet för en ny på annat håll. Det öppnar för er kl. {{n}}{utc}; de andra "
        f"haven är öppna": f"{your} last boat ended just now in {{}}, and the sea is too small for a new one elsewhere in it. It opens to you "
