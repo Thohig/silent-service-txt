@@ -308,12 +308,14 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("djup", "passage.suggest.ridge", "passage.suggest.deep"),                  # förbi ryggen (navigatören väntar i `HOLD_S`)
     # under isen: ned och vidare, och upp i nästa öppning; upp föreslås bara när båten ligger stilla under en
     ("djup", "nav.suggest.resume", "nav.suggest.up"), ("djup", "nav.suggest.ice_stop", "nav.suggest.up"), ("djup", "nav.suggest.task_dive", "nav.suggest.up"),
+    ("djup", "nav.suggest.lead", "nav.suggest.up"), ("djup", "radio.listened", "nav.suggest.up"),       # också vägen till råken i ordern
     ("djup", "nav.suggest.up", "nav.suggest.resume"),                           # öppningen var borta när vi kom upp
     ("djup", "nav.suggest.up", "nav.suggest.task_dive"),                        # klara uppe (spelet väntar med rådet medan fixen tas)
 )
 # … och de som bara hör ihop när läget är ett annat (`HavsOrakel._elsewhere`): råken var för trång, och nästa duger; grundet är rundat, och sonar
 # vill mot fartyget igen (`recording.NEXT`)
 NARROW = ("djup", "nav.vak.too_narrow", "nav.suggest.up")
+UP_AND_ON = ("djup", "nav.suggest.up", "nav.suggest.lead")
 ROUNDED = ("kurs", ("nav.suggest.shoal_turn", "nav.suggest.land"), "sonar.suggest.record_close")
 ROUNDED_CLEAR_M, ROUNDED_AGAIN_S = 21, 3600     # med navigatörens marginal (`LAND_CLEAR_M`), och en gång i timmen: tillbaka igen är pendling
 ROUNDED_NM = 1.0                # så långt fram på den nya kursen ska bottnen bära
@@ -377,6 +379,7 @@ class HavsOrakel(Orakel):
         self.stays_t = -10**9                   # när vakthavande senast sade varför vi ligger kvar (`STAYS`): svar på jagaren, aldrig på torpeden eller bomberna
         self.danger_by: dict[str, int] = {}     # jagarna som är faran, och när de kom
         self.near: dict[str, tuple[float, int]] = {}        # jagarna inom räckhåll → (avståndet, tiden)
+        self.up_t = -10**9                      # när båten senast låg på periskopdjup eller grundare
         self.prev: dict = {}
         self.state = self._state()
         self.charge_t = -10**9
@@ -544,8 +547,10 @@ class HavsOrakel(Orakel):
     def _elsewhere(self, axis: str, first: str, then: str, new) -> bool:
         """Är läget ett annat än när det första rådet kom? Efter en för trång råk: båten har flyttat sig längre än råken var lång, så det är en
         annan. Efter en gir från grundet: bottnen bär på den nya kursen. Annars är det samma råk som först dömts ut, eller tillbaka mot grundet,
-        och kommer kursen tillbaka en gång till inom timmen är det pendling."""
+        och kommer kursen tillbaka en gång till inom timmen är det pendling. Ned mot råken i ordern efter vägen upp: bara om masterna var uppe däremellan."""
         o = self.g.boat.state
+        if (axis, first, then) == UP_AND_ON:
+            return self.up_t >= self.followed["djup"][0]        # masterna var uppe: ärendet är gjort, och nu gäller platsen i ordern
         if axis == NARROW[0] and first == NARROW[1] and then == NARROW[2]:
             return self.narrow is not None and distance(o.x, o.y, *self.narrow[:2]) > self.narrow[2]
         if axis != ROUNDED[0] or first not in ROUNDED[1] or then != ROUNDED[2]:
@@ -632,6 +637,8 @@ class HavsOrakel(Orakel):
         g, b = self.g, self.g.boat
         now, o = g.now, b.state
         self.measure["jagad"] += g.knowledge.hunted(now)
+        if o.depth <= MAST_M:
+            self.up_t = now
         if self.escape is None:
             self.escape = (o.ordered_depth, o.ordered_speed)
         self.prev = {"kurs": o.ordered_course, "fart": o.ordered_speed, "djup": o.ordered_depth, "drivning": b.sys.propulsion}

@@ -743,6 +743,32 @@ def test_the_next_lead_may_do_but_not_the_one_just_judged_too_narrow(moved_nm, f
     assert ("råd_vänds" in _kinds(o)) is flagged
 
 
+@pytest.mark.parametrize("up, flagged", [(True, False), (False, True)])
+def test_down_towards_the_lead_in_the_order_only_when_the_masts_have_been_up(up, flagged):
+    """Uppe för rapporten och fixen, och sedan vägen till råken i ordern, är nästa ärende (nord3 krig vila 4). Ned igen innan båten var uppe larmar."""
+    g, o = _sea()
+    g.command("djup 60")
+    g.world.time += 700
+    o.tick()
+    _deliver(g, "nav.suggest.up", {"order": "periskopdjup", "made_t": g.now, "kind": "råk", "open": True}, kind="suggest")
+    g.world.time += 20
+    o.tick()
+    g.suggestion = ("periskopdjup", "", g.now)
+    g.command("ja")
+    o.tick()
+    g.world.time += 280
+    g.boat.state.depth = 17.0 if up else 45.0
+    o.tick()
+    _deliver(g, "nav.suggest.lead", {"order": "djup 60, sök råk", "made_t": g.now, "range": 4.9, "course": 306, "here": False, "depth": 60, "kind": "råk"}, kind="suggest")
+    assert ("råd_vänds" in _kinds(o)) is flagged
+
+
+def test_down_to_look_for_the_lead_and_up_in_it_is_planned():
+    _, o = _sea()
+    assert o._planned("djup", "nav.suggest.lead", "nav.suggest.up") and o._planned("djup", "radio.listened", "nav.suggest.up")
+    assert not o._planned("djup", "nav.suggest.lead", "radio.suggest.report")
+
+
 @pytest.mark.parametrize("bottom, flagged", [(200.0, False), (30.0, True)])
 def test_back_towards_the_contact_after_the_shoal_only_where_the_bottom_allows(bottom, flagged):
     """Grundet är rundat, och sonar vill mot S-4 för bandet (clyde fred borta 1). Bär bottnen inte på den kursen är det ett fel."""
