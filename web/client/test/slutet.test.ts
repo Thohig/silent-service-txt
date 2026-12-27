@@ -90,6 +90,69 @@ describe("slutbladet", () => {
   });
 });
 
+describe("borta när båten slutade: patrullen dag för dag efter facit (LB4)", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); document.body.replaceChildren(); });
+  const dagar = [{ dag: 26, text: ["Vi hörde en ny kontakt."], rader: [{ t: 1, kl: "22:01", type: "x", kind: "info", role: "sonar", speaker: "Sonar (Volkov)",
+    text: "Kurs 090.", alarm: false, quality: null, data: {} }] }] as never;
+  const vidFacit = (d: unknown, klar = vi.fn()) => {
+    const b = new Slutblad({ ...FACIT, sista: [] }, "K-114 gick förlorad i Karibien medan ni var borta.", klar, null, "Till menyn", false, d as never);
+    document.body.append(b.el);
+    b.el.click();
+    expect(b.steg).toBe("facit");
+    return { b, klar };
+  };
+
+  it("ett blad till, där ett tryck bläddrar och bara knappen stänger", () => {
+    const { b, klar } = vidFacit(dagar);
+    expect(b.el.querySelector(".vidare")!.textContent).toBe("Patrullen dag för dag");
+    b.el.click();
+    expect(b.steg).toBe("dagarna");
+    expect(document.activeElement).toBe(b.el);
+    expect(b.el.querySelector(".slutet")!.textContent).toBe("14.32K-114 gick förlorad i Karibien medan ni var borta.");
+    b.el.click();
+    b.el.querySelector<HTMLElement>(".dag p")!.click();
+    expect(klar).not.toHaveBeenCalled();                          // inte läst förrän han stänger det: laddar han om kommer det igen
+    b.el.querySelector<HTMLElement>(".vidare")!.click();
+    expect(klar).toHaveBeenCalledTimes(1);
+    expect(b.el.isConnected).toBe(false);
+  });
+
+  it("tangenterna: blanksteg och Enter på en rubrik är webbläsarens, Tabb stannar på bladet, Esc stänger", () => {
+    const { b, klar } = vidFacit(dagar);
+    b.el.click();
+    vi.advanceTimersByTime(LAS_S * 1000);
+    const tryck = (vid: Element, key: string) => {
+      const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      vid.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const ute = vi.fn(), rubrik = b.el.querySelector("summary")!, knapp = b.el.querySelector(".vidare")!;
+    document.body.addEventListener("keydown", ute);
+    expect(tryck(b.el, " ")).toBe(false);
+    expect(tryck(b.el, "Tab")).toBe(true);
+    expect(document.activeElement).toBe(rubrik);
+    expect(tryck(rubrik, "Enter")).toBe(false);
+    tryck(rubrik, "Tab");
+    expect(document.activeElement).toBe(knapp);
+    tryck(knapp, "Tab");
+    expect(document.activeElement).toBe(rubrik);
+    expect(klar).not.toHaveBeenCalled();
+    tryck(rubrik, "Escape");
+    expect(klar).toHaveBeenCalledTimes(1);
+    expect(ute).not.toHaveBeenCalled();                           // menyn bakom hör inget
+  });
+
+  it("ett äldre besked utan dagar slutar med facit som förut", () => {
+    for (const d of [undefined, null, [], "x"]) {
+      const { b, klar } = vidFacit(d);
+      expect(b.el.querySelector(".vidare")!.textContent).toBe("Till menyn");
+      b.el.click();
+      expect(klar).toHaveBeenCalledTimes(1);
+    }
+  });
+});
+
 describe("patrullen dag för dag (LB2)", () => {
   const rad = (kl: string, text: string, mer: Record<string, unknown> = {}) => ({ t: 1, kl, type: "x", kind: "info", role: "sonar",
     speaker: "Sonar (Volkov)", text, alarm: false, quality: null, data: {}, ...mer });

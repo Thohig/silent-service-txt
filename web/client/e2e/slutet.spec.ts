@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { FACIT, FEJK, fejkvarld, LAGET } from "./fejkvarld";
 import { JAKT_PORT } from "../playwright.config";
 import { GA_IN, haven } from "./menyn";
-import { tillSlutet, tvaHav } from "./slutet";
+import { borta, tillSlutet, tvaHav } from "./slutet";
 
 for (const farger of ["ljusa", "morka"] as const) {
   test(`slutet på datorn, ${farger}`, async ({ page }) => {
@@ -27,6 +27,14 @@ for (const farger of ["ljusa", "morka"] as const) {
 
 for (const engelska of [false, true]) {
   test(`samma datum i två hav: havet i rubriken och slutet sist, ${engelska ? "en" : "sv"}`, async ({ page }) => tvaHav(page, `dator-${engelska ? "en" : "sv"}`, engelska));
+}
+
+for (const engelska of [false, true]) {
+  test(`borta när båten slutade: patrullen dag för dag i menyn, med tangenterna, ${engelska ? "en" : "sv"}`, async ({ page }) => {
+    await page.addInitScript((f) => localStorage.setItem("k114.farger", f), engelska ? "morka" : "ljusa");
+    await borta(page, `dator-${engelska ? "en" : "sv"}`, engelska, () => page.locator("[data-id=_ga_in]").dblclick(),
+      async () => { await page.waitForTimeout(1600); await page.keyboard.press("Escape"); });
+  });
 }
 
 test("lugn skärm: de sista sekunderna står stilla tills kaptenen går vidare", async ({ page }) => {
@@ -129,6 +137,10 @@ test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan ladd
   await page.waitForTimeout(1600);
   await page.keyboard.press("Enter");
   await expect(blad).toContainText("sköt en torped");
+  await page.waitForTimeout(1600);
+  await page.keyboard.press("Enter");
+  await expect(blad).toHaveAttribute("data-steg", "dagarna");       // patrullen dag för dag också här (LB4), ur havets process genom lobbyn
+  await expect(blad.locator(".dagsrad").filter({ hasText: "Torped" }).first()).toBeAttached();
   await page.waitForTimeout(1600);
   await page.keyboard.press("Enter");
   await expect(blad).toHaveCount(0);

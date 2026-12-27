@@ -113,9 +113,6 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - B-36 som hålls nere i världspatrullen (M3b 3.12): staben säger det nu högst en gång på sex timmar per båt. Kvar att pröva för hand: borde B-36 gå ifrån platsen
   där den hölls innan den snorklar igen?
 
-- **Patrullen dag för dag för den som var borta** (LB2, 2026-12-26): slutade båten medan kaptenen var utloggad, eller laddar han om sidan innan han läst beskedet, visar menyn beskedet
-  och facit, men inte berättelsen: slutrapporten finns bara i spelet. Att visa den kräver att båtens logg sparas hos lobbyn tills han läst den (ungefär 23 kB per båt). Beslut väntar.
-
 - **Tid 10 efter ett nytt larm** (granskat 2026-12-25): står båten redan i tid 1 och har kaptenen inte gett någon order på fem minuter gäller en annan
   kaptens tid 10 trots ett nytt larm (`Room._judge` ser larmet bara som att takten sänks, och 1 kan inte sänkas). Samma sak när telefonen ringer en andra
   gång i hytten. Fanns före utläggning 12. Förslag: anteckna larmets tid där spelet begär tid 1, och jämför den.

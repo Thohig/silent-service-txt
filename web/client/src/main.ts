@@ -386,7 +386,7 @@ export class Klient {
     this.start(`${text.charAt(0).toUpperCase()}${text.slice(1)}. Gå in i världen, så ger staben er en ny båt.`);
     if (!arFacit(plats.facit)) { slutLast(this.m.forvaring, this.m.adress); return; }     // båten slutade medan han var borta (SF1): beskedet först, en gång, utan de sista sekunderna
     const blad = new Slutblad({ ...plats.facit, sista: [] }, `${plats.bat} ${plats.slut}`,
-      () => slutLast(this.m.forvaring, this.m.adress), null, "Till menyn");
+      () => slutLast(this.m.forvaring, this.m.adress), null, "Till menyn", false, plats.dagar);
     this.root.append(blad.el);
     blad.fokus();
   }
