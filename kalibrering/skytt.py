@@ -19,7 +19,7 @@ Användning (från repots rot):
 Standard: skjut, alla, frön 0-7, 180 min. Frön som 0-7 eller 1,4,9. NPROC=n processer.
 Sammanfattningen: larmen per typ (med det första exemplets sammanhang), skotten, utfallen.
 
-Provköraren för haven (VK1, 2026-12-23):
+Provköraren för haven (VK1, 2026-12-23; med `ut=` eller `mot=` läggs spelen också in i mätdatabasen, `databas.py`, aldrig i Actions):
     PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven [läge=snabbt|fullt] [hav=nord3,norska,clyde,karibien,bjorno,giuk]
         [skede=fred,kris,krig,hem] [bot=ja,nej,passiv,slump,stavfel,borta,sänder] [frön=1-4] [timmar=3] [ut=fil.json] [mot=<commit>]
     … haven uppdrag=duell,svansen,… [skede=krig] [bot=ja] [frön=1-24] [timmar=4]
@@ -681,8 +681,9 @@ def sea_report(rows: list[dict]) -> int:
     return n + len(pairs) + untried
 
 
-def against(commit: str, argv: list[str]) -> int:
+def against(commit: str, argv: list[str], a: dict) -> int:
     """Samma prov på en äldre commit: ett eget arbetsträd med spelet därifrån och dagens botar och orakel."""
+    import databas
     import shutil
     import signal
     import subprocess
@@ -690,16 +691,26 @@ def against(commit: str, argv: list[str]) -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))         # arbetsträdet tas bort också då
     if subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=ROOT, stderr=subprocess.DEVNULL).returncode:
         subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", commit], cwd=ROOT, check=True)      # Actions: en grund kopia
-    tmp = _Path(tempfile.mkdtemp(prefix="haven-"))
-    tree = tmp / "spel"
+    sha = subprocess.run(["git", "rev-parse", f"{commit}^{{commit}}"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
+    tmp, rules, started = _Path(tempfile.mkdtemp(prefix="haven-")), databas.version(), time.time()
+    tree, out = tmp / "spel", _Path(a["ut"]).resolve() if a["ut"] else tmp / "rader.json"
     subprocess.run(["git", "worktree", "add", "--detach", "-q", str(tree), commit], cwd=ROOT, check=True)
     try:
-        for name in ("orakel.py", "skytt.py", "varldsorakel.py", "varld.py", "passet.py", "overgangar.py"):
+        for name in ("orakel.py", "skytt.py", "varldsorakel.py", "varld.py", "passet.py", "overgangar.py", "databas.py"):
             shutil.copyfile(ROOT / "kalibrering" / name, tree / "kalibrering" / name)
-        return subprocess.run([sys.executable, str(tree / "kalibrering" / "skytt.py"), "haven", *argv], cwd=tree).returncode
+        code = subprocess.run([sys.executable, str(tree / "kalibrering" / "skytt.py"), "haven", *argv, f"ut={out}"], cwd=tree,
+                              env={**os.environ, databas.ENV: "av"}).returncode         # raderna läggs in här, med rätt version
+        if out.exists() and out.stat().st_mtime >= started - 2:
+            databas.spara(out, commit=sha, regler=rules, plats=databas.here(), läge=a["läge"], timmar=a["timmar"], körning=run_name(a))
+        return code
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", str(tree)], cwd=ROOT)
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def run_name(a: dict) -> str:
+    """Körningens namn i mätdatabasen (`databas.py`)."""
+    return f"{_Path(a['ut']).stem if a['ut'] else 'mot'} {time.strftime('%Y-%m-%d %H:%M:%S')}"
 
 
 def sea_main(argv: list[str]) -> int:
@@ -719,12 +730,17 @@ def sea_main(argv: list[str]) -> int:
     if a["mot"] and "ihop" not in argv:
         if needs_seeds(a):
             raise SystemExit("läge=fullt mot=… behöver frön=… (samma i båda körningarna): annars följer övergångarnas frö dagens datum")
-        return against(a["mot"], [x for x in argv if not x.startswith(("mot=", "ut="))] +
-                       ([f"ut={_Path(a['ut']).resolve()}"] if a["ut"] else []))
-    t0 = time.time()
+        return against(a["mot"], [x for x in argv if not x.startswith(("mot=", "ut="))], a)
+    import databas
+    t0, version = time.time(), None
+    place = {databas.here()}                        # var spelen är spelade; för `ihop` det filerna säger
     read = lambda names: [r for f in names for r in json.loads(_Path(f).read_text())["rows"]]      # noqa: E731
     if "ihop" in argv:
         rows = read(files)
+        place = {p for f in (*files, *a["ute"].split(",")) if f and (p := json.loads(_Path(f).read_text()).get("plats"))}
+        if len(place) > 1:
+            print("Mac och Linux skiljer sig i sista decimalen: körningarna går inte att slå ihop eller jämföra")
+            return 2
     else:
         allowed = {"hav": (*SEAS, *PASSES), "skede": (*PHASES, HOME), "bot": SEA_BOTS, "uppdrag": TASKS, "läge": ("snabbt", "fullt")}
         if a["övergång"]:
@@ -736,12 +752,15 @@ def sea_main(argv: list[str]) -> int:
         plan = sea_plan(a)
         if a["delar"] and a["frö"]:                 # Actions: jobbet `frö` av `delar` (`matning_ci.sea_plan`)
             plan = plan[int(a["frö"]) - 1::int(a["delar"])]
+        version = databas.version() if a["ut"] else None
         with ProcessPoolExecutor(int(os.environ.get("NPROC", os.cpu_count() or 4))) as ex:
             rows = [r for x in ex.map(_job, plan, chunksize=1) for r in (x if isinstance(x, list) else [x])]
     n = sea_report(rows)
     if a["ut"]:
         _Path(a["ut"]).parent.mkdir(parents=True, exist_ok=True)
-        _Path(a["ut"]).write_text(json.dumps({"rows": rows}, ensure_ascii=False, default=str))
+        _Path(a["ut"]).write_text(json.dumps({"rows": rows, **{"plats": p for p in place}}, ensure_ascii=False, default=str))
+    if version is not None:                         # aldrig i Actions, och ett fel där fäller inget
+        databas.spara(rows, commit=version, plats=databas.here(), läge=a["läge"], timmar=a["timmar"], körning=run_name(a))
     if a["ute"]:
         import jamforelse
         return jamforelse.report(rows, read(x for x in a["ute"].split(",") if x))

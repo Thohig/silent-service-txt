@@ -9,7 +9,8 @@ inbäddade git-repon kommer aldrig med: skriptet säger vilka (`git add` en fil 
 argumenten och pushas till `refs/heads/matning/<namn>`; skriptet väntar på körningen för just den commiten, hämtar
 rapporten (samma som `varld.py` lokalt), skriver den och sparar den i `.matning/<namn>/` (`rapport.txt`, rådatan
 `alla.json`). Rapporten kommer med git, som en commit överst på grenen (`ci_rapport.py`: en molnsession når inte
-artefakterna), och står också i loggen för jobbet `ihop`; artefakten `rapport` är reserven. Grenen tas bort på GitHub
+artefakterna), och står också i loggen för jobbet `ihop`; artefakten `rapport` är reserven. Havens spel läggs
+också in i mätdatabasen (`databas.py`). Grenen tas bort på GitHub
 efteråt, också när något går fel; `behåll=1` låter den ligga, och då kan rapporten hämtas igen med `hämta`.
 
 Användning (från repots rot), samma argument som `varld.py`:
@@ -50,6 +51,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_rapport  # noqa: E402
+import databas  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ".matning.json"
@@ -504,6 +506,14 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
     return config, name
 
 
+def to_base(config: dict, name: str, out: Path) -> None:
+    """Havens spel till mätdatabasen (`databas.py`); ett fel där säger till och fäller inget. De andra lägena har andra rader."""
+    if config.get("läge") == "haven" and (out / "alla.json").exists():
+        a, tools = config.get("argument", {}), config.get("version", "")
+        databas.spara(out / "alla.json", commit=a.get("mot") or tools, regler=tools, plats="linux", läge=a.get("läge", "snabbt"),
+                      timmar=a.get("timmar"), körning=name)
+
+
 def measure(argv: list[str]) -> int:
     t0 = time.monotonic()
     keep = "behåll=1" in argv
@@ -513,6 +523,8 @@ def measure(argv: list[str]) -> int:
         raise SystemExit(f"namn {name!r}: bokstäver, siffror, . _ -")
     check_gh()                                       # före commiten och pushen
     desc = " ".join(f"{k}={v if not isinstance(v, list) else ','.join(map(str, v))}" for k, v in config.items())
+    if config["läge"] == "haven":
+        config["version"] = databas.version()        # också för `hämta`
     sha = snapshot(config, f"mätning: {desc}")
     name = name or f"{time.strftime('%Y%m%d-%H%M%S')}-{sha[:7]}"
     branch = f"matning/{name}"
@@ -544,6 +556,7 @@ def measure(argv: list[str]) -> int:
             if missing.exists() and missing.read_text().strip():
                 say(missing.read_text().strip())
             say(f"\n  sparad i {out.relative_to(ROOT)}/ (rapport.txt, alla.json)")
+            to_base(config, name, out)
     except (KeyboardInterrupt, SystemExit) as e:
         handler.hit = True                         # nästa signal får inte avbryta städningen
         interrupted = isinstance(e, KeyboardInterrupt)
@@ -587,6 +600,7 @@ def main(argv: list[str]) -> int:
         if not fetch_report(None, f"matning/{argv[1]}", None, out):
             raise SystemExit(f"ingen rapport på matning/{argv[1]} (än)")
         print((out / "rapport.txt").read_text())
+        to_base(json.loads(databas.git("show", f"FETCH_HEAD:{CONFIG}") or "{}"), argv[1], out)
         return 0
     return measure(argv)
 
