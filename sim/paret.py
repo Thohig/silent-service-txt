@@ -181,7 +181,8 @@ class CompanyMixin:
             if p is not None and p.state == "frågar":
                 p.said[b] = False                   # stabens fråga med en annan faller, som vid ett nej
             elif p is not None and guest in p.boats and host in p.boats and not p.let_go:
-                c.state, c.missions = TASKED, [p.n]     # de har redan ett ihop
+                c.state, c.missions, c.owed = TASKED, [p.n], []     # de har redan ett ihop …
+                c.part_t = dict(p.part_t)           # … och den som väntar har redan hört det: hans 40 minuter börjar inte om
             a, mate = self.assignment(here[b]), c.mate(b)
             a.queue = [i for i in a.queue if not (isinstance(i, FriendlyBoat) and i.boat_id == mate)]
             _forget_words(a, boat_name(mate))       # "inte klar än" gäller inte längre
@@ -398,14 +399,20 @@ class CompanyMixin:
         return self._coop_quiet(world, p) and self._coop_result(p, p.boats[1]) != "missad" and any(c.state == TASKED and c.missions[-1] == p.n for c in self.companies)
 
     def _coop_waited(self, world: World, p: Pair) -> None:
-        """Stabens egna par (GU3), medan uppdraget pågår: den vars del är klar får veta att den andra har sin kvar, och efter `WAIT_S` ett eget, lugnt
-        uppdrag genast. Den andra behåller sin del, i vakten också (här kommer ingen fråga efteråt), och får inget veta. Går inget att ge honom
-        väljer staben åt honom vid sambandstillfällena som annars. Två som seglar ihop: `_company_parts` och `_company_waited`."""
+        """Stabens egna par (GU3): den vars del är klar får veta att den andra har sin kvar, och efter `WAIT_S` ett eget, lugnt uppdrag genast (eller
+        målet han själv bekräftat, `_confirmed_task`). Den andra behåller sin del, i vakten också (här kommer ingen fråga efteråt), och får inget veta.
+        Går inget att ge honom väljer staben åt honom vid sambandstillfällena som annars. Tiden gäller också när uppdraget tagit slut under väntan
+        (den andra blev klar eller försvann), om han inte fått något annat dessförinnan. Seglar han nu ihop med en tredje blir han fri för deras
+        gemensamma. Två som seglar ihop, i deras eget uppdrag: `_company_parts` och `_company_waited`."""
         from .uppdrag import TaskReply
-        for b in [b for b in p.boats if b not in p.let_go and self._coop_task(p, b) is None]:
-            first, a = b not in p.part_t, self.assignments[b]
+        over = p.state == "slut"
+        for b in [b for b in (list(p.part_t) if over else p.boats) if b not in p.let_go and self._coop_task(p, b) is None]:
+            first, a, c = b not in p.part_t, self.assignments[b], self._company(b)
             since = p.part_t.setdefault(b, world.time)
-            if self._company(b) is not None or self._leaves(a):
+            if over and (a.task is not None or a.entry or c is not None or self._pair_of(b) is not None or not self._at_sea(world, b)):
+                p.let_go.append(b)                          # han har fått en ny order eller en ny fråga: väntan är över
+                continue
+            if c is not None and p.n in c.missions or self._leaves(a):
                 continue
             if first and a.task is None and self._coop_result(p, b) not in (None, "inställd"):
                 a.free = False                              # telegrammet säger redan att han ska patrullera
@@ -414,7 +421,7 @@ class CompanyMixin:
             if boat is None or world.time - since < WAIT_S or self._war_unheard(a):
                 continue                                    # vilar han får han ordern när han är tillbaka
             p.let_go.append(b)
-            if a.task is None and (t := self._pick(world, boat, a, attack=False)) is not None:
+            if c is None and a.task is None and (t := self._pick(world, boat, a, attack=False)) is not None:
                 self._order_now(world, a, t)
 
     def _part_word_back(self, world: World, p: Pair) -> None:

@@ -17,7 +17,8 @@ ena inte är med. Sanning: `uppdrag.TaskingMixin` ärver delen här. Bara i have
   (`paret._coop_known`); efter `REPORT_WAIT_S` utan rapport sägs inget om hur det gick. Anfallaren väntar inte på det: hans del är klar, och
   han får en ny order vid nästa sambandstillfälle (`Pair.let_go`).
 - **Den andra dröjer** (GU3, `paret._coop_waited`): den som är klar med sin del får veta att den andra har sin kvar, och efter `paret.WAIT_S` ett
-  eget, lugnt uppdrag. Den andra behåller sin del, får inget veta om det, och får den räknad när han löser den.
+  eget, lugnt uppdrag, också när uppdraget tagit slut under väntan. Den andra behåller sin del, får inget veta om det, och får den räknad när han
+  löser den.
 
 Undantaget från "aldrig samma mål åt två" gäller bara här: spanarens uppgift är dess egen (`Task`) med konvojens fartyg som mål. Var och
 en avgörs för sig, så att den som är ensam kvar kan lösa sin del. `mission["coop"]` har utfallet till slutrapporten och mätningen."""
@@ -209,6 +210,8 @@ class CoopMixin:
                 self._coop_answered(world, p)
             elif p.state == "pågår":
                 self._coop_watch(world, p)
+            elif any(b not in p.let_go for b in p.part_t):         # slut medan den ena väntade: hans 40 minuter gäller ändå (GU3)
+                self._coop_waited(world, p)
 
     def _coop_answered(self, world: World, p: Pair) -> None:
         now = world.time

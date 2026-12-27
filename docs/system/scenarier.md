@@ -1016,7 +1016,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   - **Går en bort**: hemkallad eller på väg till ett annat hav (genast), eller borta i 15 min (`AWAY_S`): den andra får veta det på långvåg och
     har uppgiften ensam. Varje del avgörs för sig. Bara avledaren ställs in, när det inte finns någon att avleda för.
     Är den som är kvar redan klar med sin del avslutas uppdraget efter samma kvart, utan ett ord om den andra, och han får en ny order vid nästa
-    sambandstillfälle (GU1, 2026-12-26; förr stod det som pågående så länge kamraten vilade). Tiden borta räknas därför alltid för båda (`Pair.away`).
+    sambandstillfälle, eller senast 40 min efter att hans del blev klar (GU1, 2026-12-26; förr stod det som pågående så länge kamraten vilade). Tiden borta räknas därför alltid för båda (`Pair.away`).
   - **Det staben inte vet** (GU2, 2026-12-26; förr bara för två som valt att segla ihop) får den andra inte höra. En förlorad båt har för staben bara tystnat: orden och
     tiden är desamma som när en kapten loggat ut. Förloras den medan staben väntar på svaren är den som en som inte svarar, också om den hunnit
     säga ja, och detsamma gäller den som skadats illa eller skjutit sin sista torped tills den själv hört hemkallelsen (`_coop_secret`). När anfallet på konvojen är avgjort ställs spanarens
@@ -1024,7 +1024,10 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     Anfallaren själv väntar inte på det: hans del är klar, och han får en ny order vid nästa sambandstillfälle (`Pair.let_go`).
   - **Den andra dröjer** (GU3, 2026-12-27; samma gräns och samma ord som för två som valt att segla ihop): den som är klar med sin del får veta på långvåg att den andra har
     sin kvar, aldrig vad den gör, och efter 40 min (`paret.WAIT_S`, `_coop_waited`) ett eget, lugnt uppdrag genast. Den andra behåller sin del, också i vakten (här kommer
-    ingen fråga efteråt som avslutar den), får inget veta och får den räknad när den är löst. Det han nu rapporterar från sitt nya uppdrag flyttar inte
+    ingen fråga efteråt som avslutar den), får inget veta och får den räknad när den är löst. Blir den andra klar, eller är borta en kvart, medan han väntar gäller de 40 minuterna
+    ändå, om inte ett sambandstillfälle gett honom något förut. Seglar han under väntan ihop med en tredje kapten hör han ordet, och efter 40 min är han fri för deras gemensamma
+    uppdrag; seglar han ihop med just den han väntar på löper tiden vidare. Ett mål som han själv bekräftat på stabens följdfråga (RA2) går före det lugna, som vid varje order, och
+    kan i krig vara ett anfall. Det han nu rapporterar från sitt nya uppdrag flyttar inte
     konvojen i anfallarens order (`_friend_report_message`).
   - Undantaget från "aldrig samma mål åt två" gäller bara de två (`mates`). Utfallet står i `World.mission["coop"]`; mät med
     `kalibrering/samarbete.py`.

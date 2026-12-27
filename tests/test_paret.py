@@ -3,7 +3,7 @@ import json
 import random
 
 import pytest
-from test_samarbete import _on, _pair_sea, _run
+from test_samarbete import _done_first, _on, _pair_sea, _run
 from test_uppdrag import W, _sea
 
 from sim import medbatar, samarbete
@@ -1102,6 +1102,50 @@ def test_a_joint_mission_they_already_have_is_theirs():
     assert c.state == TASKED and c.missions == [p.n]
     _run(live, 25)
     assert p.state == "pågår" and any("OPERERAR TILLSAMMANS" in t for t in _texts(live[1]))
+
+
+@pytest.mark.parametrize("seed", [1, 4])
+def test_one_who_waits_for_a_slow_mate_is_free_for_a_third_after_forty_minutes(seed):
+    """Klar med stabens par och ihop med en tredje: det gamla uppdraget höll honom tills den förra kamraten var klar, i vakten upp till fyra timmar."""
+    sea, live, th, p = _on(GUARD, first=seed)
+    w, (g, slow) = sea.world, live
+    sea.wake(2, fresh=True)
+    third = sea.games[2]
+    z = th.assignment(third.boat)
+    z.entry, z.n, z.stands, z.queue = False, 1, False, []
+    third.station(PassageStation).orders_t = None
+    assert th.sail_together(w, g.boat.id, third.boat.id) is None
+    _post_done(w, g)                            # klar först när de redan seglar ihop: han får ändå veta varför han väntar
+    games = [g, slow, third]
+    _run(games, 25)
+    assert sum("ER DEL AV DET GEMENSAMMA" in t for t in _texts(g)) == 1
+    c, left = th.companies[0], th.assignment(slow.boat).task
+    p.part_t[g.boat.id] = w.time - WAIT_S + 60
+    _run(games, 30)
+    assert c.state == WAITING and p.let_go == []
+    _run(games, 60)
+    assert p.let_go == [g.boat.id] and c.state == TASKED and set(th._mission(c).boats) == {g.boat.id, third.boat.id}
+    assert p.state == "pågår" and left is not None and th.assignment(slow.boat).task is left and th.assignment(g.boat).told_t is not None
+
+
+@pytest.mark.parametrize("seed", [1, 4])
+@pytest.mark.parametrize("kind", [GUARD, CONVOY])
+def test_two_who_sail_together_while_one_already_waits_go_on_with_the_same_wait(kind, seed):
+    """Han fick samma telegram två gånger, och de 40 minuterna började om (i konvojen kom ordern först vid ett sambandstillfälle)."""
+    sea, th, p, g, o = _done_first(seed, kind)
+    _run([g, o], 25)
+    p.part_t[g.boat.id] = at = sea.world.time - WAIT_S + 90
+    assert th.sail_together(sea.world, o.boat.id, g.boat.id) is None
+    c, a = th.companies[0], th.assignment(g.boat)
+    a.next_at = 10**9
+    _run([g, o], 40)
+    assert c.state == TASKED and c.part_t == {g.boat.id: at} and a.task is None
+    assert sum("ER DEL AV DET GEMENSAMMA" in t for t in _texts(g)) == 1
+    _run([g, o], 90)
+    if kind == GUARD:
+        assert c.state == ASKED and th.assignment(o.boat).task is None
+    else:
+        assert c.state == TASKED and a.told_t is not None and a.task.kind != "anfall" and th.assignment(o.boat).task is not None
 
 
 def test_with_a_staff_boat_in_the_sea_the_two_are_still_the_pair():

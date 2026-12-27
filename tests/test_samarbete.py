@@ -545,6 +545,63 @@ def test_two_who_sail_together_after_one_of_them_was_let_go():
     assert not any("ER DEL AV DET GEMENSAMMA" in t.text for t in done.knowledge.telegrams[n:])
 
 
+@pytest.mark.parametrize("seed", [1, 4, 7])
+@pytest.mark.parametrize("kind", [GUARD, CONVOY])
+@pytest.mark.parametrize("how", ["klar", "borta"])
+def test_the_forty_minutes_also_hold_when_the_mission_ends_during_the_wait(how, kind, seed):
+    """Blev kamraten klar, eller var borta en kvart, strax före gränsen kom ordern först vid nästa sambandstillfälle."""
+    sea, th, p, done, other = _done_first(seed, kind)
+    w, a, run = sea.world, th.assignment(done.boat), [done, other]
+    _run(run, 25)
+    a.next_at = 10**9
+    p.part_t[done.boat.id] = w.time - WAIT_S + 120
+    if how == "klar":
+        th._resolve_for(w, th.assignment(other.boat), "genomförd" if kind == GUARD else "missad")
+    else:
+        sea.rest(sea.games.index(other))
+        p.away[other.boat.id] = AWAY_S
+        run = [done]
+    _run(run, 60)
+    assert p.state == "slut" and a.task is None                 # inte i förtid
+    again = Game.from_state(json.loads(json.dumps(done.to_state())))        # sparat under resten av väntan
+    _run(run, 90)
+    assert a.told_t is not None and a.task.kind != "anfall" and p.let_go[-1] == done.boat.id
+    th2 = again.station(RadioStation).theatre
+    _run([g for g in again.sea.games if g.boat.id in {x.boat.id for x in run}], 90)
+    assert th2.assignment(next(g.boat for g in again.sea.games if g.boat.id == done.boat.id)).task.kind == a.task.kind
+    # bara en gång: när den är löst väljer staben vid sambandstillfället som annars
+    th._resolve_for(w, a, "genomförd")
+    _run(run, 60)
+    assert a.task is None
+
+
+@pytest.mark.parametrize("seed", [1, 4])
+def test_an_order_at_the_slot_after_the_mission_ended_is_the_only_one(seed):
+    sea, th, p, done, other = _done_first(seed)
+    w, a = sea.world, th.assignment(done.boat)
+    _run([done, other], 25)
+    th._resolve_for(w, th.assignment(other.boat), "genomförd")
+    a.next_at = w.time + 30
+    _run([done, other], 60)
+    task, n = a.task, a.n
+    assert p.state == "slut" and task is not None and p.let_go == [done.boat.id]
+    p.part_t[done.boat.id] = w.time - WAIT_S
+    _run([done, other], 60)
+    assert a.task is task and a.n == n
+
+
+def test_the_target_the_captain_confirmed_goes_before_a_quiet_task(monkeypatch):
+    """RA2: staben har sagt att svaret avgör hans nästa uppgift, och det gäller också efter de 40 minuterna."""
+    sea, th, p, done, other = _done_first(1, CONVOY)
+    w, a = sea.world, th.assignment(done.boat)
+    want = th._own(w, done.boat, "anfall", [], w.time + 3600, (done.boat.state.x + 5, done.boat.state.y))
+    monkeypatch.setattr(th, "_confirmed_task", lambda world, boat, x, report=None: want if boat is done.boat else None)
+    monkeypatch.setattr(th, "_order_first", lambda x: None)     # bara valet prövas: telegrammet hör till `test_svaret.py`
+    p.part_t[done.boat.id] = w.time - WAIT_S
+    th._coop_waited(w, p)
+    assert a.task is want
+
+
 def _lose(sea, g):
     g.boat.sunk = True
     sea.world.end("lost", boat=g.boat.id)
