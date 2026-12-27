@@ -42,7 +42,7 @@ PART = {
 GOOD = {
     "bild": "What went well: the picture is clear, and the staff can see what it was.",
     "ben": "What went well: you took one more leg, and so we knew where the ship was before we went up.",
-    "ben_mer": "What went well: you took one more leg, and after it plot knew more about the range than before.",
+    "ben_mer": "What went well: you took one more leg, and that gave plot a better idea of the range.",
     "tyst": "What went well: we went slowly all the way, and nobody seems to have heard us.",
     "rapport": "What went well: the staff got the answer it wanted.",
     "sänt": "What went well: you found the ship, and the report is on its way to the staff.",

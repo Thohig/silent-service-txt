@@ -1622,8 +1622,15 @@ Ja-boten, sex hav, kris och krig, 4 h, frön 21–30 (inte de frön felet hittad
   Boten som skjuter på "vi har skjutlösning" i krig (72 spel): goda 16 % ⇒ 6 % grovt fel, rätta 117 ⇒ 117, sänkta 21 ⇒ 17, förlorade 2 ⇒ 1.
 - **Priset för den som väntar på beskedet:** granskaren körde samma bot på nya frön (50 par): sänkta 24 ⇒ 16, förlorade 3 ⇒ 6. Tillsammans 122 par i krig: sänkta 45 ⇒ 33, förlorade 5 ⇒ 7. Boten sänkte alltså omkring en
   fjärdedel färre fartyg. Förlusterna är för få för en slutsats. I granskarens par försvann beskedet helt för 21 kontakter, och för 12 av dem var lösningen rätt (inte grovt fel) när det kom: ungefär hälften av de
-  försvunna beskeden var alltså rätta. Också skott på fel avstånd träffade ofta. För de 24 kontakter som fick beskedet båda gångerna kom det i snitt 6 min senare.
-- **Inte prövat:** ett besked också på en osäker lösning nära målet (kaptenens "mildare variant"). Det är varken byggt eller mätt.
+  försvunna beskeden var alltså rätta. Också skott på fel avstånd träffade ofta. Priset är att beskedet uteblir, inte att det dröjer:
+  de 24 kontakter som fick det båda gångerna fick det i median lika tidigt (18 av dem samma minut, två 28 och 109 min senare).
+- **En tredje omgång** (72 par i krig, sex hav, frön 401–412, 4 h, samma bot): sänkta 27 ⇒ 21, träffar 22 ⇒ 17, missar 11 ⇒ 11, förlorade 4 ⇒ 3, besked 47 ⇒ 35. Fler sänkta före i 5 par, efter i 0. Alla 194 paren: sänkta 72 ⇒ 54
+  (kvot 0,75, 95 % 0,64–0,87), förlorade 9 ⇒ 10. De 32 kontakter som fick beskedet båda gångerna fick det i median samtidigt.
+- **Hur ofta "vi har skjutlösning" är grovt fel** (de två senare omgångarna): 12 av 46 ⇒ 2 av 27, och 12 av 47 ⇒ 6 av 35; tillsammans 26 % ⇒ 13 %. Alla goda lösningar i den tredje omgången: 19 av 213 ⇒ 12 av 194 (9 % ⇒ 6 %), en
+  mindre vinst än ja-botens 22 % ⇒ 7 %.
+- **Neutrala:** två av granskarens spel före ändringen (Clyde, frön 59 och 62) slutade med ett sänkt neutralt fartyg, inget efter; i de andra omgångarna inget alls. För få för en slutsats.
+- **Första uppdraget** (ja-boten i `forsta_uppdraget.py`, 60 uppdrag, tre hav, fred och kris, frön 301–310): benet slutade med dålig lösning efter 150 s i 45, osäker efter 135 s i 15 och god i 0. Berömmet för en bättre lösning hördes i de 15.
+- **Inte prövat:** ett besked också på en osäker lösning nära målet (kaptenens "mildare variant"). Det är varken byggt eller mätt, och inte heller hur skott på osäkra lösningar går.
 - `tma_kvalitet.py` (sju scenarier, frön 1–8, 120 min): goda grovt fel 4,0 % ⇒ 3,2 % (797 ⇒ 772), säkra 0 av 232 ⇒ 0 av 231, samma utfall i alla spel. Skytten (`lyssna`, fyra scenarier): samma skott och träffar. `kontroll.py` på övning, kuba, konvoj-kort, krig-kort, duell-kort och sundet: som baslinjen.
 - *Kvar:* mål som girar i ett långt fönster, och Clyde när vi ligger nästan stilla (för långt eller fel kurs). Navigatörens fix rättar inte de gamla bäringarnas lägen, så ett hopp på över ~0,4 nm ger fel
   lösningar en stund (åtta goda och två säkra i utredningen): eget fel, inte rört.
