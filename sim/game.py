@@ -205,6 +205,7 @@ class Game:
     # (klassens värden gäller också spel ur äldre sparfiler)
     followed: tuple[Followed, ...] = ()
     resumed_t: int = -10**9         # starpom tog upp uppdraget igen efter en fara: råden för det räknar inte sina gamla tider
+    last_word_t: int | None = None          # senaste inmatning som inte bara ändrar takten (TK1; på klassen: hav sparade före fältet)
     suggestion_advice: dict[str, Any] | None = None
     _order_by: str = "captain"          # vem som gav den senaste ordern
     declined: tuple[tuple[str, str, int], ...] = ()     # råden kaptenen sagt nej till: (typ och kontakt, ordern, när)
@@ -218,6 +219,8 @@ class Game:
         # en sparfil från före B1 har loggbokens början kvar på havets, fast båten gick in senare
         if self.world.separate and (t := self.world.boarded_t(self.boat.id)):
             self.logbook.start_t = t
+        if self.last_word_t is None:            # en sparfil från före TK1 vet inte vad kaptenen sade: då räknas det som ett ord, som förut
+            self.last_word_t = self.last_command_t
         self._recall_world()
         self._forget_own_words()
         self._recouple()
@@ -342,6 +345,7 @@ class Game:
         # föreslå eller hålla kvar förslag om sådant kaptenen redan beslutat.
         self._ordered: dict[type[Order], tuple[Order, int]] = {}
         self.last_command_t = 0                  # senaste inmatning från kaptenen
+        self.last_word_t = 0                     # … som inte bara ändrar klockans takt: `tid 5` är inget svar (TK1)
         self.last_suggestion_t = 0               # senaste levererade förslag
         self.suggested_at: dict[str, int] = {}   # order -> senast föreslagen
 
@@ -860,6 +864,8 @@ class Game:
         order = self.registry.parse(text)
         for st in self.stations:
             order = st.resolve(order)
+        if by != BY_ROOM and not isinstance(order, SetTimeScale):
+            self.last_word_t = self.now
         if self.orders_are_asked() and any(st.intercept(order) for st in self.stations):
             self.log(f"ORDER {text!r} -> {order} (stoppad)")
             return

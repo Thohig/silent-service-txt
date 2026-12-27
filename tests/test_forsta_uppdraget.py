@@ -685,7 +685,7 @@ def test_silence_for_a_minute_gives_the_quiet_mission_and_the_boat_does_not_move
     assert "OKÄNT FARTYG" in mail[0] and sum("OKÄNT FARTYG" in x for x in mail) == 1
 
 
-@pytest.mark.parametrize("order", ["kurs 090", "maskin", "tid 2", "nonsens"])
+@pytest.mark.parametrize("order", ["kurs 090", "maskin", "nonsens", "tid 2, maskin", "maskin, tid 2", "tid 3"])     # `tid 2` ensamt är inget ord sedan TK1
 def test_a_captain_who_says_anything_else_is_left_to_answer_himself(order):
     g, out = _asked()
     _run(g, 40)
@@ -1087,3 +1087,173 @@ def test_no_tour_while_the_report_is_being_sent(seed, monkeypatch):
     assert radio.sending() and not radio.sent and xo.under_way()
     _run(g, 200, until=lambda: not radio.sending())
     assert "tour.offer" not in _types(out) and radio.sent and xo.under_way()
+
+
+# ------------------------------------------------------------------ en ändrad takt är inget svar (TK1)
+def _real(g, seconds, until):
+    """`seconds` verkliga sekunder i den takt som gäller, tills `until`: så många gick det."""
+    real = 0.0
+    while real < seconds and not until():
+        real += 1 / g.time_scale
+        _run(g, 1)
+    return real
+
+
+def _given(g):
+    return lambda: _xo(g).wanted
+
+
+@pytest.mark.parametrize("area,seed", [("karibien", 3), ("clyde", 1), ("norska", 2)])
+@pytest.mark.parametrize("stood", [0, 30, 55])
+def test_a_new_pace_is_no_answer_and_the_minute_is_a_real_one(area, seed, stood):
+    """Karibien, 24 frön: den som satte `tid 5` efter frågan fick aldrig uppdraget, och en vanlig uppgift efter 16 minuter."""
+    g, out = _asked(area, seed, OFFERS)
+    was = _ordered(g)
+    _run(g, stood)
+    g.command("tid 5")
+    real = stood + _real(g, 90, _given(g))
+    assert _xo(g).unasked and UNANSWERED_S - 1 <= real <= UNANSWERED_S + 1
+    _run(g, 60, until=lambda: _xo(g).active)
+    assert _task(g).kind == "första" and _ordered(g) == was and _types(out).count("first.offer") == 1
+
+
+@pytest.mark.parametrize("paces", [(5, 1), (1, 5, 2, 1, 5), (10, 1, 10, 2, 5), (5, 5, 5)])
+def test_the_minute_is_real_when_the_pace_goes_up_and_down(paces):
+    g, _ = _asked()
+    real = 0.0
+    for n in paces:
+        g.command(f"tid {n}")
+        real += _real(g, 8, _given(g))
+        assert not _xo(g).wanted
+    real += _real(g, 90, _given(g))
+    assert _xo(g).wanted and UNANSWERED_S - 1 <= real <= UNANSWERED_S + 5
+
+
+def test_a_slower_pace_does_not_cut_the_minute_short():
+    """`tid 5` före frågan och `tid 1` efter 20 verkliga sekunder: frågan hade stått i 100 spelsekunder, inte i en minut."""
+    g, _ = _sea(seed=3)
+    g.command("tid 5")
+    g.station(HarborOfficer).welcome([F.ORDER])
+    _run(g, 300, until=lambda: g.active_suggestion() is not None and g.active_suggestion()[0] == F.ORDER)
+    _run(g, 100)
+    g.command("tid 1")
+    _run(g, 35)
+    assert not _xo(g).wanted
+    _run(g, 12)
+    assert _xo(g).wanted
+
+
+def test_an_alarm_that_slows_the_clock_is_counted_too():
+    g, _ = _asked()
+    g.command("tid 5")
+    _run(g, 200)                                            # 40 verkliga sekunder
+    g.set_time_scale(1, "larm")
+    _run(g, 15)
+    assert not _xo(g).wanted
+    _run(g, 10)
+    assert _xo(g).wanted
+
+
+def test_at_ten_times_the_pace_the_question_comes_again_and_the_minute_goes_on():
+    """I `tid 10` går frågan ut efter en halv verklig minut."""
+    g, out = _asked(offers=OFFERS)
+    g.command("tid 10")
+    real = _real(g, 90, _given(g))
+    assert _xo(g).unasked and UNANSWERED_S - 1 <= real <= UNANSWERED_S + 3 and _types(out).count("first.offer") == 2
+    assert "tour.offer" not in _types(out)
+
+
+@pytest.mark.parametrize("when", [200, 299, 303, 400])         # medan den första frågan står, just när den går ut, och medan den andra står
+def test_at_ten_times_the_pace_a_word_still_stops_it(when):
+    g, out = _asked()
+    g.command("tid 10")
+    _run(g, when)
+    g.command("maskin")
+    _run(g, 900)
+    assert not _xo(g).wanted and "first.start" not in _types(out) and _types(out).count("first.offer") <= 2
+
+
+@pytest.mark.parametrize("word", ["ja", "nej"])
+def test_an_answer_after_a_new_pace_is_an_answer(word):
+    g, out = _asked(offers=OFFERS)
+    g.command("tid 5")
+    _run(g, 100)
+    g.command(word)
+    _run(g, 60, until=lambda: _xo(g).active or "tour.offer" in _types(out))
+    assert _xo(g).active == (word == "ja") and not _xo(g).unasked and ("tour.offer" in _types(out)) == (word == "nej")
+
+
+def test_a_new_pace_before_another_advice_does_not_lose_the_question():
+    g, out = _asked()
+    _run(g, 20)
+    g.command("tid 5")
+    _displaced(g, out, 100)
+    _run(g, 420, until=lambda: _types(out).count("first.offer") == 2)
+    assert _types(out).count("first.offer") == 2
+    real = _real(g, 90, _given(g))
+    assert _xo(g).wanted and real >= UNANSWERED_S - 1          # en ny fråga, en ny minut
+
+
+def test_under_the_ice_and_with_a_comrade_a_new_pace_changes_nothing(monkeypatch):
+    g, out = _asked("nord3", 1)
+    g.command("tid 10")
+    _run(g, 900, until=lambda: g.scenario.theatre.assignment(g.boat).told_t is not None)
+    a = g.scenario.theatre.assignment(g.boat)
+    assert a.told_t is not None and not a.first and _types(out).count("first.offer") == 1
+    g, out = _asked()
+    g.command("tid 10")
+    monkeypatch.setattr(type(g.scenario.theatre), "no_first", lambda self, w, b: "company")
+    _run(g, 900)
+    assert not g.scenario.theatre.assignment(g.boat).first and not _xo(g).wanted and _types(out).count("first.offer") == 1
+
+
+def test_while_starpom_has_the_conn_a_new_pace_gives_nothing():
+    g, out = _asked()
+    g.command("tid 10")
+    g.command("starpom har befälet", by=BY_ROOM)
+    _run(g, 700)
+    assert not _xo(g).wanted and "first.start" not in _types(out) and _types(out).count("first.offer") == 1
+
+
+def test_a_page_loaded_again_does_not_start_the_minute_anew():
+    g, _ = _asked(offers=OFFERS)
+    _run(g, 40)
+    g.station(HarborOfficer).welcome([TOUR, TRIAL])
+    _run(g, 25)
+    assert _xo(g).wanted
+
+
+@pytest.mark.parametrize("word", ["tid 5", "maskin"])
+def test_saved_after_a_word_or_a_new_pace_it_goes_on_the_same(word):
+    g, _ = _asked(offers=OFFERS)
+    _run(g, 20)
+    g.command(word)
+    _run(g, 30)
+    h = Sea.from_state(json.loads(json.dumps(g.sea.to_state()))).games[0]
+    a, b = _listen(g), _listen(h)
+    _run(g, 300)
+    _run(h, 300)
+    assert [(t, r.type, r.text) for t, r in a] == [(t, r.type, r.text) for t, r in b]
+    assert _xo(h).active == (word == "tid 5")
+
+
+def test_a_sea_saved_before_the_word_was_remembered_counts_the_last_input_as_one():
+    g, _ = _asked()
+    g.command("maskin")
+    state = json.loads(json.dumps(g.sea.to_state()).replace('"last_word_t"', '"_borta"').replace('"stood"', '"_borta2"'))
+    h = Sea.from_state(state).games[0]
+    assert h.last_word_t == g.last_command_t
+    _run(h, 200)
+    assert not _xo(h).wanted
+
+
+@pytest.mark.parametrize("text", ["tid 5", "tid 30", "time 5"])      # `tid 30` får nej i centralen, men är ändå bara takten
+def test_every_way_of_asking_for_another_pace_is_no_word(text):
+    g, _ = _asked()
+    g.registry.engelska = text.startswith("time")
+    t = g.last_word_t
+    _run(g, 10)
+    g.command(text)
+    assert g.last_word_t == t and g.last_command_t == g.now and g.time_scale == (1 if "30" in text else 5)
+    g.command("maskin")
+    assert g.last_word_t == g.now
