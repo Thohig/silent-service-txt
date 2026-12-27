@@ -22,6 +22,7 @@ CAME_MIN_S = 10 * 60            # … men inte förr: den som är här fortare �
 CAME_NM = 10.0                  # … och så nära platsen, eller vi är kvar där
 CAME_STEP_S = 30
 OLD_HEARD_S = 10 * 60           # hördes ett känt örlogsfartyg så här nyss när jakten började kan det vara det som har oss
+NEW_JOIN_S = 300        # så långt efter jaktens början kan den som började den ha fått sin beteckning
 GIVEN = frozenset({"bevakning", "fyrar", "råken", "inspelning"})     # platsen står i ordern: rådet att gå härifrån går inte att följa
 
 
@@ -155,8 +156,11 @@ class SpotMixin:
         örlogsfartyg vi redan hade hördes då jakten började."""
         from ..sonar_room import SonarRoom
         k = self.game.knowledge
-        named = [tr for d in self.game.station(SonarRoom).hunting_pingers() if (tr := k.tracks.get(d)) is not None]
-        if named:
-            return Quality.GOD if any(tr.first_t >= since for tr in named) else None
+        named = [tr for d in self.game.station(SonarRoom).hunting_pingers(hunt.t0) if (tr := k.tracks.get(d)) is not None]
+        # en ny räknas bara om den var här när jakten började, och de som var kända före sändningen får radion att tiga hela jakten
+        if any(since <= tr.first_t <= hunt.t0 + NEW_JOIN_S for tr in named):
+            return Quality.GOD
+        if any(tr.first_t < since for tr in named):
+            return None
         old = any(tr.first_t < since and (tr.held or tr.observations and tr.observations[-1].t >= hunt.t0 - OLD_HEARD_S) for tr in ships)
         return Quality.OSAKER if old else Quality.GOD

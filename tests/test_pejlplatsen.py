@@ -18,7 +18,7 @@ from sim.knowledge import ContactTrack  # noqa: E402
 from sim.pejlplatsen import Fix, center, same_place, weight  # noqa: E402
 from sim.reports import Quality  # noqa: E402
 from sim.stations.radio.station import RadioStation  # noqa: E402
-from sim.stations.sonar_room import SonarRoom  # noqa: E402
+from sim.stations.sonar_room import PING_KNOWN_S, SonarRoom  # noqa: E402
 from server.omrade import all_areas  # noqa: E402
 from skytt import sea_game  # noqa: E402
 
@@ -316,6 +316,37 @@ def test_he_does_not_blame_the_transmission_when_something_else_explains_it(g):
     for kind in ("ping", "launch"):
         g.knowledge.hunts.clear()
         assert _hunted_after_two(g, lambda: g.bus.publish(OwnSoundMade(g.now - 60, kind))) is None
+
+
+def test_a_known_hunter_is_not_new_because_sonar_dropped_its_name(g):
+    """Pingaren tappade beteckningen (`SonarRoom._forget_names`): radion sade "troligen pejlade de oss då" om en jagare som var känd långt före
+    sändningen (Norska havet i krig, ja-boten, frö 4)."""
+    sonar, t0 = g.station(SonarRoom), g.now
+
+    def drop(d, first_t):
+        g.knowledge.hunts.clear()
+        g.knowledge.tracks[d] = ContactTrack(d, first_t, "trolig jagare", Quality.OSAKER)
+        sonar._pings = {d: {"last": g.now, "known": g.now - PING_KNOWN_S - 1, "fast": True, "hunting": True, "bearing": 10.0, "rl": 150.0}}
+        sonar._forget_names()
+        assert [k.startswith("okänd") for k in sonar._pings] == [True]
+    assert _hunted_after_two(g, lambda: drop("S-77", t0 - 5400)) is None
+    assert _hunted_after_two(g, lambda: drop("S-78", g.now - 60))[0] == "hunted"        # den kom efter sändningen
+
+
+def test_a_known_hunter_is_not_new_when_his_pings_slow_down_or_another_joins(g):
+    """Radion teg medan jakten pågick men sade samma sak några minuter senare, när takten gått ned (Norska havet i krig, ja-boten, frö 4),
+    eller när ett nytt fartyg började pinga långt in i jakten."""
+    sonar = g.station(SonarRoom)
+
+    def slowed():
+        g.knowledge.tracks["S-77"] = ContactTrack("S-77", g.now - 9000, "trolig jagare", Quality.OSAKER)
+        sonar._pings = {"okänd1": {"last": g.now, "was": "S-77", "fast": False, "hunting": False, "hunt_t": g.now, "bearing": 10.0, "rl": 150.0}}
+    assert _hunted_after_two(g, slowed) is None
+    g.knowledge.tracks["S-78"] = ContactTrack("S-78", g.knowledge.hunts[-1].t0 + 1800, "trolig jagare", Quality.OSAKER)
+    sonar._pings["S-78"] = {"last": g.now, "fast": True, "hunting": True}
+    hunt = g.knowledge.hunts[-1]
+    ships = [g.knowledge.tracks[d] for d in ("S-77", "S-78")]
+    assert g.station(RadioStation)._hunter_is_new(hunt, ships, hunt.t0 - 600) is None
 
 
 def test_the_report_the_staff_wants_is_kept_short(g, monkeypatch):

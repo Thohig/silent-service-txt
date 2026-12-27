@@ -1770,6 +1770,35 @@ ingen jagare har båten då eller 30 s senare; ett anfall är en jagare som har 
   (`tests/test_pingtakt.py`, 4 och 6 dB, 20 frön), men bara så länge båda är svagare än `PACE_CLOSE_RL` (158 dB). Är den starkare 158 dB eller mer är gränsen `PACE_CLOSE_DB`
   (6 dB), en äldre regel som inte beror på jakten: 4 och 6 dB skillnad gav falskt larm i 14 av 20 frön, 7 dB inget.
 
+## Pingarens beteckning
+
+Utläggning 20 (2026-12-27). En ping utan beteckning räknas till en känd, nyss tappad pingare i samma bäring. Tiden (`PING_KNOWN_S`, 15 min) räknades från den senaste pingen, vems den än var,
+så en främmande pingare höll beteckningen vid liv hur länge som helst. Nu räknas den från den senaste pingen då också maskinerna hördes, och en kontakt vars maskiner hörs får inga pingar utan
+beteckning (`SonarRoom._forget_names`). Mätt mot sanningen på samma frön före (e497ff62) och efter, 4 h per spel:
+
+| Mätning | spel | pingar med fel beteckning | pingrapporter med fel beteckning | "Någon söker" | pinglarm | rapporter | larm i oraklet | förlorade |
+|---|---|---|---|---|---|---|---|---|
+| Ja-boten, fem hav, kris och krig, frön 1–12 | 120 | 16 112 ⇒ 954 | 143 ⇒ 15 | 598 ⇒ 590 | 958 ⇒ 965 | 31 285 ⇒ 31 539 | 7 ⇒ 6 | 0 ⇒ 0 |
+| Sändaren, Karibien, Norska havet och Clyde, krig, frön 21–36 | 48 | 22 220 ⇒ 2 316 | 339 ⇒ 59 | 507 ⇒ 492 | 1 350 ⇒ 1 292 | 26 664 ⇒ 26 412 | 2 ⇒ 3 | 14 ⇒ 13 |
+
+- **Priset:** sonar säger oftare ingen beteckning alls. Rätt beteckning på pingar utan maskiner 61 664 ⇒ 22 493 (ja-boten); av dem som fick en beteckning var 79 % rätt förut och 96 % nu.
+- **Nya frön** (karibien, norska och clyde, kris och krig, frön 101–108, och karibien krig frö 6, 49 spel): rätt beteckning utan maskiner 37 993 ⇒ 13 216, fel 13 304 ⇒ 968; pingrapporter med
+  beteckning 882 ⇒ 584, med fel 99 ⇒ 11.
+- **Radions "de kom efter sändningen"** (`radio.spot_came`): när beteckningen släpptes blev en jagare som var känd före sändningen en ny. Pingaren minns nu vem den var (`was`, bara för
+  `hunting_pingers`). Samma läge frågat med och utan minnet, 241 spel (169 med ja-boten, 72 med sändaren): svaret skilde i 10 spel. I 9 tiger radion nu, och jägaren var enligt sanningen hörd före
+  sändningen eller inom 10 minuter efter den; i det tionde säger den "troligen" om en jagare som då var 23 nm bort och hördes först senare. Av 217 spel jämförda rapport för rapport med och utan minnet är 209 lika. Raden Sändaren ovan är mätt
+  före det; med det blev 6 av de 48 spelen andra, och de förlorade 14 ⇒ 12. Det tolfte (norska frö 34) är slump: grenat 16 gånger före första skillnaden 1 förlust förut, 0 utan minnet och 0 med.
+  Det räckte inte: när takten gick ned stod ingen längre som jagande, och då sade radion ofta samma sak ändå, några minuter senare. Nu gäller minnet hela jakten (`hunting_pingers(hunt.t0)`), och en ny kontakt
+  räknas bara om den hördes senast 5 minuter efter att jakten börjat (`NEW_JOIN_S`). 82 spel (sändaren och ja-boten, frön 301–312 och de kända fallen) med och utan: 69 är lika rapport för rapport, och i de 13
+  andra är en sådan mening borta. På de 76 nya spelen säger radion det 22 gånger, mot 29 både utan minnet för hela jakten och före ändringen.
+- **Farorna, samma pingar i samma spel** (den gamla och den nya grinden bredvid varandra, 72 spel, tre hav, kris och krig, frön 1–12): alla 189 anfall (`pingtakt.py`) hördes på samma sekund. Av 923 pinglarm
+  saknade 6 motsvarighet: varken larm inom 5 min eller jakttecken. Åt andra hållet 4 av 918. De 6 räknas nu till en pingare i samma bäring
+  som redan följdes och som larmat 8–23 minuter tidigare (högst ett sådant larm per halvtimme och pingare, `FAR_TOLD_S`).
+- **Förlusterna:** med sändaren bytte tre spel utfall, alla i Clyde (frö 30 förlorat nu, 34 och 36 bara förut). Grenade 16 gånger var strax före första skillnaden: 16 ⇒ 16, 11 ⇒ 10 och 12 ⇒ 11 av 16.
+- **Scenarierna:** `kontroll.py` som baslinjen; fem av fingeravtrycken på 60 min och fyra frön skiljer (jagad 1 och 3, sundet-in 2, konvoj-kort 1, krig-kort 0).
+- **Kvar:** inom de 15 minuterna kan en annan i samma bäring ännu få beteckningen. En gräns på styrkan (6 dB) tog bort var femte av dem på 26 spel och är inte införd. En kedja av täta, lika
+  starka pingar som fick förlänga tiden gav ungefär sju gånger fler fel.
+
 ## Kalibreringen
 
 Flyttad ur CLAUDE.md (2026-12-24): värdena spelet är inställt på, varför, och vad mätningarna visade. Ändra medvetet, kör sedan

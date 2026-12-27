@@ -248,6 +248,10 @@ class SonarStation:
         t = self._tracks.get(vessel_id)
         return t.designation if t else None
 
+    def holds(self, designation: str) -> bool:
+        """Hör operatören maskinerna på kontakten nu?"""
+        return any(t.held and t.designation == designation for t in self._tracks.values())
+
     def _log_noise(self, world: World) -> None:
         """Vattenfallets brus: bakgrunden och vårt eget brus i hela dB, de två talen som tröskeln redan räknar med. Aldrig något
         om fartygen: `World.masking_noise` hör inte hit, för ett handelsfartyg som dränker en bäring kan vara ohört."""

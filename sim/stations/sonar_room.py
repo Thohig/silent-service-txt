@@ -71,7 +71,8 @@ UWT_RESET_S = 1800          # tyst så här länge: nästa är en ny omgång
 CLOSE_FIRST_S = 300         # "pingarna är mycket starka": samma glesning per pingare
 CLOSE_MAX_S = 1800
 CLOSE_RESET_S = 2400
-PING_KNOWN_S = 900          # en känd pingare som tappats som kontakt känns igen på bäringen så länge
+PING_KNOWN_S = 900          # en känd pingare som tappats som kontakt känns igen på bäringen så länge efter den senaste pingen då också
+                            # maskinerna hördes (`q["known"]`); pingarna utan maskiner förlänger inte tiden (`_forget_names`)
 PING_SMOOTH = 0.5           # ny ping väger så här mycket i pingarens bäring
 PING_RATE_GAIN = 0.5        # ny drift väger så här mycket i pingarens skattade drift
 PING_RATE_MAX = 2.0         # pingarens bäringsdrift (°/s, ur pingarna) som grinden räknar med, högst
@@ -1227,11 +1228,13 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
             # okända pingare hålls isär på bäringen: två jagare i skärm är inte en snabb pingare
             # bäringen brusar ett par grader per ping och pingaren rör sig: närmaste inom grinden
             # en ping utan beteckning kan också vara en känd pingare som sonar just tappat som
-            # kontakt: den behåller sin nyckel (annars "Någon söker" igen mitt i jakten)
+            # kontakt: den behåller sin nyckel (annars "Någon söker" igen mitt i jakten). Hörs maskinerna på den
+            # kända kontakten är pingen utan beteckning någon annans
+            self._forget_names()
             unknown, best = None, None
             for k, q in self._pings.items():
                 if not k.startswith("okänd") and (
-                        ev.designation or q["last"] is None or self.now - q["last"] > PING_KNOWN_S):
+                        ev.designation or q["last"] is None or self.now - q["last"] > PING_KNOWN_S or self.sensor.holds(k)):
                     continue
                 since = self.now - q["last"] if q["last"] is not None else 0
                 # där pingaren borde vara nu efter sin egen bäringsdrift (ett nära fartyg som passerar
@@ -1264,6 +1267,10 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
                 self._pings[key] = self._pings.pop(unknown)      # samma pingare, nu identifierad
             p = self._pings.setdefault(key, {"last": None, "fast": False, "close_t": -10**9,
                                              "slow_n": 0, "hunting": False})
+            if ev.designation:
+                p["known"] = self.now
+            if ev.designation or self.sensor.holds(p.get("was", "")):
+                p.pop("was", None)              # den har ett namn igen, eller så hörs den det var, och pingen är inte dess
             p["rl"] = ev.rl if "rl" not in p else p["rl"] + PING_LEVEL_SMOOTH * (ev.rl - p["rl"])
             # utjämnad bäring: en enstaka brusig ping drar inte iväg grinden
             if "bearing" not in p or p["last"] is None or self.now - p["last"] > PING_RATE_HORIZON_S:
@@ -1292,6 +1299,7 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
                 # en ny pingare (eller samma efter ett långt uppehåll): den förra jakten är över
                 p["fast"] = p["hunting"] = False
                 p["slow_n"] = 0
+                p.pop("was", None)
                 if near:
                     self.say("sonar.ping.first", d, kind="contact", alarm=True)
                     if world:
@@ -1552,6 +1560,19 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
                      quality=Quality.GOD if sure else Quality.OSAKER)
             self._suggest_layer("far")
 
+    def _forget_names(self) -> None:
+        """Pingare vars maskiner ingen hört på `PING_KNOWN_S`: bäringen ensam säger inte längre vem det är (kontakten kan ha gått sin väg och
+        någon annan pinga där), så sonar släpper beteckningen. Pingaren är densamma i övrigt: takten, styrkan och jakten går vidare, och
+        inget sägs på nytt. Hörs maskinerna igen får den beteckningen tillbaka. `was` minns den: sonar säger den inte, men radion ska veta att
+        pingaren inte är ny (`hunting_pingers`)."""
+        for k, q in list(self._pings.items()):
+            # utan "known" (en äldre sparfil): räkna från den senaste pingen
+            if not k.startswith("okänd") and q["last"] is not None and self.now - q["last"] <= PING_KNOWN_S and \
+                    self.now - q.setdefault("known", q["last"]) > PING_KNOWN_S:
+                self._unknown_pingers += 1
+                q["was"] = k
+                self._pings[f"okänd{self._unknown_pingers}"] = self._pings.pop(k)
+
     def _ping_near(self, rl: float) -> tuple[bool, bool]:
         """Är pingaren nära nog att jaga oss? Operatören bedömer på styrkan (mottagen nivå), med
         tumregeln att skiktet tar PING_LAYER_DB när vi ligger under det. Ger (nära, säker): säker
@@ -1608,9 +1629,12 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
         heard = [p for p in self._pings.values() if p["last"] is not None and self.now - p["last"] <= PINGER_FRESH_S and "bearing" in p]
         return max(heard, key=lambda p: p.get("rl", 0.0))["bearing"] if heard else None
 
-    def hunting_pingers(self) -> list[str]:
-        """Kontakterna som pingar mot oss nu, så långt sonar vet vilka de är."""
-        return [d for d, p in self._pings.items() if p["hunting"] and not d.startswith("okänd")]
+    def hunting_pingers(self, since: int | None = None) -> list[str]:
+        """Kontakterna som pingar mot oss nu (med `since` också de som gjort det sedan dess, fast takten gått ned), så långt sonar vet vilka de är. En pingare som sonar släppt beteckningen på räknas som den den
+        senast var: för den som frågar om jägaren är ny, aldrig för en rapport som säger vem det är."""
+        names = (p.get("was") if d.startswith("okänd") else d for d, p in self._pings.items()
+                 if p["hunting"] or since is not None and p.get("hunt_t", -10**9) >= since)
+        return [d for d in names if d is not None]
 
     def _call_evade(self, cause: str) -> None:
         """De har oss: vakthavande väger sonars djup mot maskins fart och ger ett råd (`stations/evasion.py`)."""
