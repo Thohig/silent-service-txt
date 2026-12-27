@@ -926,10 +926,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   frågan: det första uppdraget, sedan rundturen, sedan manöverprovet (`OFFERS`; under isen uppdraget sist, `OFFERS_ICE`). Nästa fråga kommer
   15 s efter ett nej eller när rundturen är slut (`TRIAL_OFFER_S`), och tidigast en minut efter uppdragets slutord (`AFTER_FIRST_S`): aldrig mitt i det
   (`FirstMissionOfficer.under_way`: också när genomgången stannat, av ett nej till ett steg, ett larm eller starpoms befäl, medan ordern är yngre än 20 min eller rapporten väntar på svar;
-  inte när kaptenen sagt nej till själva genomgången, `declined`). Rundturen väntar också medan sonar hör ett klassat örlogsfartyg (`_warship_heard`), för den erbjuds bara en gång. I ytläge går de andra
+  inte när kaptenen sagt nej till själva genomgången, också på påminnelsen `first.still`, eller när den gett upp, `first.lost`: `declined`). Rundturen väntar också medan sonar hör ett klassat
+  örlogsfartyg (`_warship_heard`), för den erbjuds bara en gång; manöverprovet väntar inte med den utan frågas då först, och rundturen efteråt (FT5). I ytläge går de andra
   frågorna före uppdraget. Ordningen är serverns, vad klienten än räknar upp. Klienten säger vad som inte erbjudits (`Room.offer`, `HarborOfficer.welcome`); inget erbjuds inom 5 min
   från ett larm, medan starpom har befälet eller ett annat förslag väntar. Går ett annat förslag före innan kaptenen hunnit
-  svara ställs frågan om (`_answered`). Till sjöss provar rundturen frågor som inte rör båten (`Stop.at_sea`), och
+  svara ställs frågan om (`_answered`: inom en minut; frågan om det första uppdraget när som helst medan kaptenen tiger, för i `tid 5` ska den stå i 300 s). Till sjöss provar rundturen frågor som inte rör båten (`Stop.at_sea`), och
   `trouble` avbryter den (`tour.interrupted`). `rundtur` går i alla scenarier.
   **Manöverprovet** (`STEPS`): farten, en gir, stopp, back, framåt och nytt djup, tyst gång, periskopdjup, en fix, och
   tillbaka till farten, kursen, djupet och maskinen vi hade. Under isen (`ICE_STEPS`: området har is, eller isekolodet ser
@@ -968,6 +969,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   Går *fartyget självt* rakt över oss (`sonar.collision_course`) är det ingen fara i den meningen: ned under det, 4 min, och vidare.
   Tar *starpom befälet* (hytten, utloggad) stannar genomgången tyst, och när kaptenen är tillbaka frågar starpom en gång om vi ska fortsätta (`first.still`).
   *Slutet* (`first.done`): stabens svar, och en sak som gick bra och en att göra bättre ur det som hände (`_good`, `_better`).
+  Rådet om en bättre bild sägs bara när staben inte godtagit rapporten: avståndet till bilden valde starpom.
 - **Starpom vid kajen** (7.6, verkstad sedan H2): stationen gör det här när båten är förtöjd
   (`OwnSystems.moored`), och genomgången också när en ny patrull börjar i världen (`Boarded`). **Rundturen** (`STOPS`: vyn, vilka som
   presenterar sig, ordern att prova) erbjuds 5 s efter att kaptenen kommit ombord. Varje steg: starpoms rad, stationerna, ett

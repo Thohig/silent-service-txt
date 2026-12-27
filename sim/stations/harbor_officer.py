@@ -344,10 +344,14 @@ class HarborOfficer(Station):
         if not self.offers or self.now < self.offer_t or trials.active or self._starpom_leads() or self.game.active_suggestion() is not None:
             return
         what = self.offers[0]
+        if what == TOUR and self._warship_heard():
+            if TRIAL not in self.offers:
+                return
+            what = TRIAL                        # rundturen väntar, manöverprovet gör det inte
         # det första uppdraget räknar själv larmen: ett besvarat grundråd är ingen fara för det
         if trials.trouble(self.now - CALM_S, alarm_t=xo.alarm_t if what == FIRST else None):
             return
-        if what == TRIAL and not trials.ready() or what == TOUR and self._warship_heard():
+        if what == TRIAL and not trials.ready():
             return
         if what == FIRST and not (may := xo.offer()):
             if may is None:
@@ -362,7 +366,7 @@ class HarborOfficer(Station):
             more |= {"tour": True} if TOUR in self.offers else {}
         if self.suggest(f"offer{self.offer_n}", offer, {"boat": self.game.scenario.boat_name, "sea": True, **more}, order=what, cooldown=3600,
                         level=Level.LESSON):
-            self.offers, self.offered, self.offer_n = self.offers[1:], (what, self.now), self.offer_n + 1
+            self.offers, self.offered, self.offer_n = tuple(o for o in self.offers if o != what), (what, self.now), self.offer_n + 1
             # en sak i taget: obesvarad står frågan kvar så länge förslaget gör det
             self.offer_t = self.now + OFFER_STANDS_S
 
@@ -386,9 +390,15 @@ class HarborOfficer(Station):
         if self.game.suggested_at.get(what, -1) < t and self.now - t < OFFER_COMES_S:
             return                  # inte levererad än: ett larm går före
         self.offered = None
-        if sug is not None and sug[0] != what and self.now - t < OFFER_SEEN_S and self.offer_n < OFFERS_N \
-                and self.game.last_command_t < t:
-            self.offers, self.offer_t = (what, *self.offers), self.now + OFFER_SEEN_S
+        # den tysta kaptenen ska få det första uppdraget: frågan om det hinner aldrig ha stått länge nog (`_no_answer`; i `tid 5` tar det 300 s)
+        soon = self.now - t < OFFER_SEEN_S or what == FIRST and not self.game.station(PassageStation).first_ice()
+        if sug is not None and sug[0] != what and soon and self.offer_n < OFFERS_N and self.game.last_command_t < t:
+            self._again(what, OFFER_SEEN_S)
+
+    def _again(self, what: str, wait: int) -> None:
+        """Frågan ställs en gång till, på sin plats: ett manöverprov som gick före rundturen (`_warship_heard`) håller aldrig inne den."""
+        i = int(what == TRIAL and self.offers[:1] == (TOUR,))
+        self.offers, self.offer_t = (*self.offers[:i], what, *self.offers[i:]), self.now + wait
 
     def _no_answer(self) -> None:
         """Frågan om det första uppdraget har stått en minut och kaptenen har inte sagt något alls (FT3): staben ger det lugna uppdraget i
@@ -411,7 +421,7 @@ class HarborOfficer(Station):
         super().put_back(advice)
         if self.offered is not None and advice["key"].startswith("offer") and self.offer_n < OFFERS_N:
             what, self.offered = self.offered[0], None
-            self.offers, self.offer_t = (what, *self.offers), self.now + TRIAL_OFFER_S
+            self._again(what, TRIAL_OFFER_S)
 
     def _tour_step(self) -> None:
         stop, key = STOPS[self.stop], f"tour{self.stop}:{self.stop_t}"

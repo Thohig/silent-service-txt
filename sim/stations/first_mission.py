@@ -104,7 +104,7 @@ _WORD = r"(?:det )?(?:första|forsta) (?:uppdraget|uppdrag)"
 class FirstMissionOfficer(Station):
     role = Role.XO
     unasked = False             # staben ger uppdraget fast kaptenen inte svarat (FT3; på klassen: hav sparade före fältet)
-    declined = False            # kaptenen har sagt nej till genomgången, inte bara till ett steg (på klassen, som ovan)
+    declined = False            # genomgången kommer inte igen av sig själv: kaptenen har sagt nej till den, inte bara till ett steg, eller den gav upp (på klassen, som ovan)
     COMMANDS = [
         CommandSpec(rf"{_WORD}", lambda m: FirstMission(), "första uppdraget (ett lugnt uppdrag, ett steg i taget)"),
         CommandSpec(rf"{_WORD} slut|(?:avsluta|avbryt) {_WORD}", lambda m: FirstMissionEnd()),
@@ -217,9 +217,12 @@ class FirstMissionOfficer(Station):
 
     # --- order ------------------------------------------------------------------
     def intercept(self, order: Order) -> bool:
-        if isinstance(order, DeclineSuggestion) and self.step is not None:
+        if isinstance(order, DeclineSuggestion):
             sug = self.game.active_suggestion()
-            if sug is not None and sug[0] == self.order:
+            if self.step is None:
+                if sug is not None and sug[0] == ORDER and self._ours() is not None:
+                    self.declined = True            # nej på påminnelsen (`_remind`)
+            elif sug is not None and sug[0] == self.order:
                 self.skipped = (*self.skipped, self.part)
                 if self.steps[self.step] == "rapport" and self.part == "sänd":
                     self._stop("first.another_time")
@@ -292,7 +295,8 @@ class FirstMissionOfficer(Station):
 
     def under_way(self) -> bool:
         """Är kaptenen mitt i det första uppdraget? Då frågar starpom inget annat (`HarborOfficer`). Också när genomgången stannat, för ett nej till ett steg,
-        ett larm eller starpoms befäl, medan ordern är ny eller rapporten väntar på svar; inte när kaptenen sagt nej till själva genomgången."""
+        ett larm eller starpoms befäl, medan ordern är ny eller rapporten väntar på svar; inte när kaptenen sagt nej till själva genomgången (också på
+        påminnelsen), eller när den gett upp (`first.lost`)."""
         if self.wanted or self.active or self.sent_t is not None:
             return True
         if self._ours() is None:
@@ -367,6 +371,7 @@ class FirstMissionOfficer(Station):
         if sug is not None and self.order is not None and sug[0] == self.order:
             self.game.suggestion = None
         self.step, self.order, self.sent_t = None, None, None
+        self.declined = self.declined or type == "first.lost"       # inget mer kommer av sig självt: rundturen väntar inte
         if type is not None:
             self.say(type, data or {})
 
@@ -478,7 +483,7 @@ class FirstMissionOfficer(Station):
             return
         if (got := self._replied()) is not None:
             minutes = max(1, round((self.now - self.begun_t) / 60))
-            better = self._better(minutes)
+            better = self._better(minutes, got)
             self.step = self.sent_t = None
             self.say("first.done", {"good": self._good(got), **({"solved": True} if self.solved else {}), "better": better, "minutes": minutes, "reply": got, "ice": self.ice})
 
@@ -499,7 +504,7 @@ class FirstMissionOfficer(Station):
             return "ben"
         return "tyst" if not (self.fast or self.loud or self.found) else "rapport" if replied else "sänt"
 
-    def _better(self, minutes: int) -> str:
+    def _better(self, minutes: int, accepted: bool = False) -> str:
         if self.found:
             return "sändning"
         if self.loud:
@@ -513,8 +518,11 @@ class FirstMissionOfficer(Station):
         if self.leg_t is None:
             return "ben"
         pic = self.game.knowledge.periscope
-        if self.photo is not None and self.photo < Quality.GOD or self.photo is None and pic is not None and not pic.day:
-            return "bild" if pic is None or pic.day else "natt"
+        dark = pic is not None and not pic.day
+        if dark and (self.photo is None or self.photo < Quality.GOD):
+            return "natt"
+        if self.photo is not None and self.photo < Quality.GOD and not accepted:    # har staben godtagit rapporten räckte bilden: avståndet valde starpom
+            return "bild"
         return "master" if self.masts_s > MASTS_S else "tid" if minutes > SLOW_MIN else "själv"
 
     def put_back(self, advice: dict) -> None:

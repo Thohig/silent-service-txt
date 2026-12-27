@@ -125,7 +125,8 @@ def test_yes_gives_the_order_at_once_and_the_tour_waits_until_the_end(seed):
     _run(g, 3600, _yes(g), until=lambda: "tour.offer" in _types(out))
     types = _types(out)
     end = min(types.index(t) for t in ("first.done", "first.another_time", "first.lost") if t in types)
-    assert end < types.index("tour.offer") and "trial.offer" not in types
+    # frö 4: sonar hör en jagare efteråt, och då frågas manöverprovet först (FT5)
+    assert end < min(types.index(t) for t in ("tour.offer", "trial.offer") if t in types)
     assert "Välkommen ombord" not in next(r for _, r in out if r.type == "tour.offer").text      # det sade han redan
 
 
@@ -947,3 +948,110 @@ def test_the_camera_takes_the_ship_starpom_talks_about(monkeypatch):
     assert took == [names[b.id], names[a.id], names[a.id]]
     d = {"part": "foto", "n": 5, "of": 6, "designation": "S-3", "range": 2.4, "again": True}
     assert "2,4" not in F.PHRASES["first.step"](d) and "2.4" not in en.fraser()["first.step"](d)
+
+
+# ------------------------------------------------------------------ omgranskningens småfel (FT5)
+def test_no_to_the_reminder_is_no_to_the_mission_and_the_tour_comes_soon():
+    """Karibien, frö 5122: efter ett nej på "Det första uppdraget gäller ännu" kom rundturen först när ordern var tjugo minuter gammal."""
+    g, out = _sea(seed=3)
+    g.station(HarborOfficer).welcome(list(OFFERS))
+    _run(g, 200, _yes(g), until=lambda: _xo(g).active)
+    g.command("starpom har befälet")
+    _run(g, 100)
+    g.command("jag har befälet")
+    _run(g, 60, until=lambda: g.active_suggestion() is not None and g.active_suggestion()[0] == F.ORDER)
+    assert "first.still" in _types(out) and _xo(g).under_way()
+    g.command("nej")
+    assert _xo(g).declined and not _xo(g).under_way() and _xo(g)._ours() is not None
+    _xo(g).alarm_t = g.station(HarborOfficer)._trials().alarm_t = -10**9         # en ny kontakt just innan: annars fem lugna minuter först
+    _run(g, 60, until=lambda: "tour.offer" in _types(out))
+    assert "tour.offer" in _types(out)
+
+
+def test_when_the_walk_through_gives_up_the_tour_comes_within_minutes(monkeypatch):
+    """Norska havet i kris, frö 5105: starpom teg från 632 till 1335 s efter "Den här gången kom vi inte ända fram"."""
+    g, out = _sea(seed=3)
+    ho = g.station(HarborOfficer)
+    ho.welcome(list(OFFERS))
+    _run(g, 200, _yes(g), until=lambda: _xo(g).active)
+    monkeypatch.setattr(type(ho._trials()), "trouble", lambda *a, **kw: False)
+    monkeypatch.setattr(HarborOfficer, "_warship_heard", lambda self: False)
+    _run(g, 10)
+    g.suggestion, ho.offer_t = None, g.now + 60             # annars gäller den första frågans fem minuter, så här tidigt
+    _xo(g)._stop("first.lost")
+    _run(g, 90, lambda k: "nej", until=lambda: "tour.offer" in _types(out))
+    assert "tour.offer" in _types(out)
+    g.command("första uppdraget")                           # och ordet tar upp uppdraget igen, med frågorna i väntan
+    _run(g, 30, until=lambda: _xo(g).active)
+    assert _xo(g).active and not _xo(g).declined
+
+
+def _warship_near(monkeypatch, heard):
+    """Till sjöss med rundturen och manöverprovet kvar; `heard`: listan är tom när sonar inte hör någon jagare."""
+    g, out = _sea(seed=3)
+    ho = g.station(HarborOfficer)
+    monkeypatch.setattr(HarborOfficer, "_warship_heard", lambda self: bool(heard))
+    monkeypatch.setattr(type(ho._trials()), "trouble", lambda *a, **kw: False)
+    ho.welcome([TOUR, TRIAL])
+    return g, out, ho
+
+
+def test_the_trial_does_not_wait_with_the_tour_for_the_warship(monkeypatch):
+    """Clyde: medan sonar hörde en jagare kom varken rundturen eller manöverprovet på 75 minuter i 8 av 24 spel."""
+    heard = [1]
+    g, out, ho = _warship_near(monkeypatch, heard)
+    _run(g, 60, until=lambda: "trial.offer" in _types(out))
+    assert "trial.offer" in _types(out) and "tour.offer" not in _types(out) and ho.offers == (TOUR,)
+    g.command("nej")
+    _run(g, 200)
+    assert "tour.offer" not in _types(out)                  # rundturen väntar fortfarande
+    heard.clear()
+    _run(g, 60, until=lambda: "tour.offer" in _types(out))
+    assert "tour.offer" in _types(out) and _types(out).count("trial.offer") == 1
+
+
+def test_a_trial_asked_again_never_holds_the_tour(monkeypatch):
+    heard = [1]
+    g, out, ho = _warship_near(monkeypatch, heard)
+    _run(g, 60, until=lambda: ho.offered is not None)
+    ho.put_back({"key": "offer0", "before": (None, None)})
+    assert ho.offers == (TOUR, TRIAL)
+
+
+def _displaced(g, out, stood):
+    """Frågan har stått `stood` sekunder när maskins råd tar dess plats."""
+    _run(g, stood)
+    assert not _xo(g).wanted and g.active_suggestion()[0] == F.ORDER
+    g.suggestion = ("smygmotor", "Maskin: smygmotor?", g.now)
+
+
+def test_another_advice_does_not_take_the_question_from_a_silent_captain_at_a_faster_pace():
+    """Karibien i krig, frö 5125, `tid 5`: maskins råd kom efter 244 s, frågan ställdes aldrig igen och ordern kom efter 22 minuter."""
+    g, out = _sea(seed=3)
+    g.command("tid 5")
+    g.station(HarborOfficer).welcome(["första uppdraget"])
+    _run(g, 300, until=lambda: g.active_suggestion() is not None and g.active_suggestion()[0] == F.ORDER)
+    _displaced(g, out, 240)
+    _run(g, 420, until=lambda: _types(out).count("first.offer") == 2)
+    assert _types(out).count("first.offer") == 2
+    _run(g, 5 * UNANSWERED_S + 30, until=lambda: _xo(g).wanted)
+    assert _xo(g).wanted
+
+
+def test_a_captain_who_spoke_is_not_asked_again():
+    g, out = _asked()
+    g.command("maskin")
+    _run(g, 40)
+    g.suggestion = ("smygmotor", "Maskin: smygmotor?", g.now)
+    _run(g, 420)
+    assert _types(out).count("first.offer") == 1
+
+
+def test_a_picture_the_staff_accepted_is_not_blamed():
+    """Uppdraget är kort, och avståndet valde starpom: "två sjömil eller närmare" sades i 12 av 16 spel, också när staben var nöjd."""
+    xo = _xo(_sea()[0])
+    xo.leg_t, xo.photo = 1, Quality.DALIG
+    xo.game.knowledge.periscope = _picture(0, day=True)
+    assert xo._better(20, accepted=True) == "själv" and xo._better(20) == "bild"
+    xo.game.knowledge.periscope = _picture(0)
+    assert xo._better(20, accepted=True) == "natt"
