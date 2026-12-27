@@ -75,6 +75,7 @@ from sim.state import EPOCH
 from sim.weapons import Torpedo
 
 from . import felplats, forbindelse, handelser, intradet, sparande
+from .berattelser import pack
 from .handelser import EventLog, Stay, Watch, short
 from .last import SHORT_S, Load
 from .medbatar import Crew, Governor, from_env
@@ -1413,10 +1414,11 @@ class Area:
 
     @staticmethod
     def _end_post(id: str, h: str | None, g, aboard: bool) -> dict:
-        """Beskedet till lobbyn om en båt som slutat och vars slut kaptenen inte läst klart."""
+        """Beskedet till lobbyn om en båt som slutat och vars slut kaptenen inte läst klart, med patrullen dag för dag (`dagar`, LB4)."""
         how = (g.world.boat_outcome(g.boat.id) or {}).get("outcome")
         return {"id": id, "spelare": h, "bat": g.scenario.boat_name, "slut": "forlorad" if how == "lost" else "slut",
-                **({"ombord": True} if aboard else {}), **({"facit": f} if (f := (g.ending or {}).get("facit")) else {})}
+                **({"ombord": True} if aboard else {}), **({"facit": f} if (f := (g.ending or {}).get("facit")) else {}),
+                **({"dagar": d} if f and (d := pack(g)) else {})}
 
     def end_seen(self, c: int) -> None:
         """Kaptenen har läst slutet till sista bladet (`forbindelse.seen_end`)."""

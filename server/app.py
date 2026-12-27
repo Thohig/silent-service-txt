@@ -133,6 +133,7 @@ class LostPlace(LobbyError):
     def __init__(self, post: dict, closed: dict | None = None) -> None:
         """post: `overgivna.Abandoned.of`. closed: havet är stängt för honom en stund (`Server._closed_word`). Med `slut` slutade båten medan han var borta (V4): ingen har tagit den."""
         area, name, end = post["omrade"], post["bat"], post.get("slut")
+        self.id = post.get("id")
         where = AREA_NAMES.get(area, area)
         self.lost = {"omrade": area, "bat": name, **({"stangt": closed} if closed else {})}
         if end is not None:
@@ -552,7 +553,7 @@ class Server(Inviting):
                     await self._say(ws, out)
         except LobbyError as e:
             release()
-            more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": e.lost} if isinstance(e, LostPlace) else \
+            more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": self._told_days(e, first.get("sprak"))} if isinstance(e, LostPlace) else \
                 {"omplacerad": e.moved} if isinstance(e, Moved) else {"stangt": e.closed} if isinstance(e, ClosedAfterEnd) else \
                 e.more if isinstance(e, (Until, NoInvite)) else {}
             read = await self._error(ws, str(e), **more)
@@ -803,6 +804,11 @@ class Server(Inviting):
     def _lost(self, me: str, lost: dict) -> LostPlace:
         """Beskedet om den förra båten, och om havet är stängt för honom en stund: menyn väljer då ett annat."""
         return LostPlace(lost, self._closed_word(me, lost["omrade"]))
+
+    def _told_days(self, e: LostPlace, sprak: object) -> dict:
+        """Beskedet till klienten, med patrullen dag för dag (LB4) om den finns: läst ur filen först när det skickas."""
+        days = self.abandoned.days(e.id, giltigt(sprak))
+        return {**e.lost, **({"dagar": days} if days else {})}
 
     def _closed_word(self, me: str, key: str) -> dict | None:
         until = self._closed_until(me, key)
@@ -1147,7 +1153,8 @@ class Server(Inviting):
             await self._error(ws, NO_ANSWER)
             return
         e = self._lost(me, lost)
-        if await self._error(ws, str(e), borta=e.lost) and not self.who.get(ws, {}).get("kvitterar"):
+        sprak = self.areas.sprak.get(self.who.get(ws, {}).get("c"))
+        if await self._error(ws, str(e), borta=self._told_days(e, sprak)) and not self.who.get(ws, {}).get("kvitterar"):
             self.abandoned.told(me)
 
     async def _error(self, ws: ServerConnection, text: str, **more) -> bool:
@@ -1201,7 +1208,8 @@ class Server(Inviting):
         """Områdets process: en övergiven plats har gått till en annan (7.10), eller slutet är inte läst (SF1)."""
         if post.get("slut"):
             self._reading.pop(str(post["spelare"]), None)
-        return self.abandoned.add(post["id"], post["spelare"], area, post["bat"], post.get("slut"), post.get("facit"), post.get("ombord") is True)
+        return self.abandoned.add(post["id"], post["spelare"], area, post["bat"], post.get("slut"), post.get("facit"), post.get("ombord") is True,
+                                  post.get("dagar"))
 
     def _finished(self, area: str, post: dict) -> None:
         """Områdets process: en båts patrull är slut (SF1). Var och när, för nästa båt (`server/nybat.py`)."""

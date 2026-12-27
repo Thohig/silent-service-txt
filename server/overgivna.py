@@ -8,7 +8,8 @@ levande båt då är beskedet gammalt och stryks (`app.Server._lost_place`).
 Områdets process säger till med en ram (`t`), när den sparat havet utan hans båt, och stryker honom ur sin fil när lobbyn
 kvitterat. Varje besked har ett eget nummer: det som skickas en gång till (processen stängde före kvittensen) känns igen
 (`done`), så att ingen får det två gånger och tror att hans nya båt är borta. Filen, `<datamapp>/overgivna.json` (0600), överlever en omstart, och lobbyn är dess enda skrivare. Spelaren står bara
-som nyckelns SHA-256 (`spelare.owner`), och stryks när han fått beskedet.
+som nyckelns SHA-256 (`spelare.owner`), och stryks när han fått beskedet. Patrullen dag för dag (LB4) ligger i en egen fil per besked
+(`berattelser.py`) och går med det: när det är läst, ersatt av ett nyare, gammalt eller faller bort.
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ import sys
 from pathlib import Path
 
 from . import felplats
+from .berattelser import Stories
 
 FILE = "overgivna.json"
 KEPT = 500                      # så många som inte kommit tillbaka, och så många nummer, minns lobbyn (de äldsta faller bort)
@@ -30,6 +32,7 @@ def valid(post) -> bool:
 class Abandoned:
     def __init__(self, root: Path) -> None:
         self.path = Path(root) / FILE
+        self.stories = Stories(self.path.parent)
         self.owed: dict[str, dict] = {}             # ägaren → {id, omrade, bat}, i den ordning platserna togs
         self.done: list[str] = []                   # numren på beskeden som lämnats
         try:
@@ -42,20 +45,24 @@ class Abandoned:
             pass
         except (OSError, ValueError) as e:
             print(f"{self.path}: {felplats.tell(e)}", file=sys.stderr)
+            return                                  # filen finns men gick inte att läsa: rör inte berättelserna
+        self.stories.sweep({p["id"] for p in self.owed.values()})
 
     def add(self, id: str, owner: str, area: str, boat: str, end: str | None = None, facit: dict | None = None,
-            aboard: bool = False) -> bool:
+            aboard: bool = False, days: str | None = None) -> bool:
         """Ägarens plats i området är en annans, eller båten slutade medan han var borta (`end`, `Area._lost_away`; `facit`: slutrapportens, SF1; `aboard`: han var
-        ombord när den slutade, men läste inte klart). Sant när det står i filen: området får stryka honom ur sin."""
+        ombord när den slutade, men läste inte klart; `days`: patrullen dag för dag, `berattelser.pack`). Sant när det står i filen: området får stryka honom ur sin."""
         if id in self.done:
             return True
         old = self.owed.pop(owner, None)
         if old is not None and old["id"] != id:
             self._finished(old["id"])
+        if days is not None:
+            self.stories.keep(id, days)             # före beskedet: dör lobbyn emellan städas filen när den startar
         self.owed[owner] = {"id": id, "omrade": area, "bat": boat, **({"slut": end} if end else {}), **({"ombord": True} if aboard else {}),
                             **({"facit": facit} if isinstance(facit, dict) else {})}
         for h in list(self.owed)[:-KEPT]:
-            del self.owed[h]
+            self.stories.drop(self.owed.pop(h)["id"])
         return self._saved()
 
     def of(self, owner: str) -> dict | None:
@@ -68,7 +75,12 @@ class Abandoned:
             self._finished(post["id"])
             self._saved()
 
+    def days(self, id: str, sprak: str) -> list[dict] | None:
+        """Patrullen dag för dag till beskedet, på spelarens språk, om det har någon."""
+        return self.stories.read(id, sprak)
+
     def _finished(self, id: str) -> None:
+        self.stories.drop(id)
         self.done = [*self.done, id][-KEPT:]
 
     def _saved(self) -> bool:
