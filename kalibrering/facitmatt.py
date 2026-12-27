@@ -5,6 +5,8 @@ som prövas är om orden om säkerheten betyder något.
     m = Facitmatt(game); varje tick m.tick(); m.facit() är raden (`skytt.py haven` lägger den som "facit"), m.exempel det värsta med klockslag
     uv run python kalibrering/facitmatt.py alla.json …      # tabellerna ur sparade rader, per hav och per läge
 
+Flera filer: bara frön från samma version och samma slags dator (raderna säger inte vilken). Samma spel två gånger räknas en gång.
+
 Talen (nycklar som är noll står inte med; allt är antal, sekunder eller summor, så att spel går att lägga ihop):
 - lös_<kvalitet>_…: plottets lösning, en gång när kvaliteten ändras eller lösningen är ny: n; r10, r25, r50 (avståndet inom så många
   procent, samma gränser som `tma.quality_from`); grov (avståndet > 50 % fel eller kursen > 90°, som `tma_kvalitet.py`); s3 (> 3σ);
@@ -15,8 +17,10 @@ Talen (nycklar som är noll står inte med; allt är antal, sekunder eller summo
   haft (kontakten hölls någon gång), missat (gick att höra en minut i sträck men hölls aldrig), kort (hördes kortare), ohörbart. Sekunderna
   nära: nära_s, därav utan kontakt borde_s, akterut_s (bara döda sektorn dolde), ohörbar_s. Gick att höra: sonarens signalöverskott
   utan fluktuationen är minst `MARGIN_DB`.
-- dröj_…: från att ett nytt fientligt fartyg gick att höra (inom 15 nm, signalöverskottet noll) eller hölls till första rapporten med
-  beteckningen: n, 60, 180 (inom så många sekunder), sum, och aldrig (hade gått att höra i minst tre minuter vid slutet, och var inte nämnt).
+- dröj_…: från att ett nytt fientligt fartyg gick att höra (inom 15 nm, signalöverskottet noll; tyst längre än `LOSE_AFTER` börjar om) till
+  första rapporten med beteckningen: n, 60, 180 (inom så många sekunder), sum, och aldrig (hade gått att höra i minst tre minuter vid
+  slutet, och var inte nämnt). utan_start: nämnda utan att ha gått att höra så innan (fluktuationen lyfte dem, de pingade eller var
+  längre bort): de har inget dröjsmål att mäta.
 - rap_n: rapporter om en kontakt; rap_sänkt (fartyget är sänkt och besättningen vet det inte), rap_borta (fartyget finns inte kvar i havet),
   rap_aldrig (beteckningen hör inte till något). spöke_s: sekunder som besättningen håller en kontakt vars källa är borta, sänkt eller tyst
   sedan längre än sonaren väntar (`LOSE_AFTER`).
@@ -42,7 +46,7 @@ SURFACE_NM, SUB_NM, FAR_NM = 5.0, 3.0, 15.0
 LEAVE = 1.2                     # mötet är slut när fartyget är så många gånger längre bort
 MARGIN_DB = 3.0                 # två σ av operatörens fluktuation (`SonarStation.update`: 0,5/√(1 − 0,95²) = 1,6 dB)
 MISSED_S, NEVER_S = 60, 180
-MIN_N, MIN_GAMES = 30, 5        # underlaget för att säga att en högre kvalitet inte är bättre
+MIN_N, MIN_PLACES = 30, 5       # underlaget (lösningar, farvatten) för att säga att en högre kvalitet inte är bättre
 SUBS = ("submarine", "ssbn", "foxtrot", "sub627")
 # ord utan fartygsslag i `knowledge.TYPE_KINDS`, och vad de säger
 OTHER = (("isljud", "ice"), ("isskruvning", "ice"), ("drivstation", "station"), ("isstation", "station"), ("undervattens", "ubåt"))
@@ -88,13 +92,26 @@ class Facitmatt:
         self.quality: dict[str, Quality | None] = {}
         self.classed: dict[str, tuple] = {}
         self.meets: dict[str, dict] = {}
-        self.heard: dict[str, int] = {}                     # nytt fientligt fartyg → sedan när det går att höra
+        self.heard: dict[str, list[int]] = {}               # nytt fientligt fartyg → [sedan när det går att höra, senast]
         self.gone: dict[str, int] = {}                      # hållen kontakt → när källan försvann
         self.known: set[str] = set()                        # … de som besättningen redan har eller har nämnt
         self.said: set[str] = set()
-        self._pair()
-        self.known |= {v.id for d, v in self.truth.items() if d in game.knowledge.tracks}
+        self._safe(self._begin)
         game.bus.subscribe(ReportDelivered, self._on)
+
+    def _begin(self) -> None:
+        self._pair()
+        self.known |= {v.id for d, v in self.truth.items() if d in self.g.knowledge.tracks}
+
+    def _safe(self, part, *a) -> None:
+        """Mätarens eget fel ska varken se ut som spelets eller fälla körningen: den slutar mäta och säger det."""
+        if self.n["mätaren_föll"]:
+            return
+        try:
+            part(*a)
+        except Exception as e:
+            self.n["mätaren_föll"] = 1
+            self.exempel.append(("mätaren_föll", self.g.clock_str(), repr(e)))
 
     # --- sanningen -----------------------------------------------------------------
     def _sensor(self):
@@ -113,40 +130,38 @@ class Facitmatt:
 
     # --- varje tick ----------------------------------------------------------------
     def tick(self) -> None:
+        if self.g.now % STEP_S == 0:
+            self._safe(self._step)
+
+    def _step(self) -> None:
         g = self.g
-        if g.now % STEP_S or self.n["mätaren_föll"]:
-            return
-        try:
-            self._pair()
-            self._threats()
-            for d, tr in g.knowledge.tracks.items():
-                v = self.truth.get(d)
-                if v is None:
-                    continue
-                if (tr.classification, tr.class_quality) != self.classed.get(d):
-                    self.classed[d] = (tr.classification, tr.class_quality)
-                    self._class(d, tr, v)
-                if not tr.held:
-                    self.quality.pop(d, None)
-                    self.gone.pop(d, None)
-                    continue
-                if d not in self.alive or v.sunk:
-                    if g.now - self.gone.setdefault(d, g.now) > LOSE_AFTER + STEP_S:
-                        self.n["spöke_s"] += STEP_S
-                        self._note("spöke", f"{d} ({v.kind}) hålls, men är {'sänkt eller tyst' if v.sunk else 'borta'}")
-                    continue
+        self._pair()
+        self._threats()
+        for d, tr in g.knowledge.tracks.items():
+            v = self.truth.get(d)
+            if v is None:
+                continue
+            if (tr.classification, tr.class_quality) != self.classed.get(d):
+                self.classed[d] = (tr.classification, tr.class_quality)
+                self._class(d, tr, v)
+            if not tr.held:
+                self.quality.pop(d, None)
                 self.gone.pop(d, None)
-                sol = tr.solution
-                if sol is None:
-                    self.quality.pop(d, None)
-                elif sol.t == g.now:
-                    changed = self.quality.get(d) != sol.quality
-                    self.quality[d] = sol.quality
-                    if changed or g.now % 60 == 0:
-                        self._solution(d, sol, v, changed)
-        except Exception as e:                      # mätarens eget fel ska inte se ut som spelets
-            self.n["mätaren_föll"] += 1
-            self.exempel.append(("mätaren_föll", g.clock_str(), repr(e)))
+                continue
+            if d not in self.alive or v.sunk:
+                if g.now - self.gone.setdefault(d, g.now) > LOSE_AFTER + STEP_S:
+                    self.n["spöke_s"] += STEP_S
+                    self._note("spöke", f"{d} ({v.kind}) hålls, men är {'sänkt eller tyst' if v.sunk else 'borta'}")
+                continue
+            self.gone.pop(d, None)
+            sol = tr.solution
+            if sol is None:
+                self.quality.pop(d, None)
+            elif sol.t == g.now:
+                changed = self.quality.get(d) != sol.quality
+                self.quality[d] = sol.quality
+                if changed or g.now % 60 == 0:
+                    self._solution(d, sol, v, changed)
 
     def _solution(self, d: str, sol, v, changed: bool) -> None:
         n, o, q = self.n, self.g.boat.state, sol.quality.label
@@ -214,10 +229,10 @@ class Facitmatt:
                     limit, noise = sensor.threshold(w) + MARGIN_DB, w.hydrophones(me)
                 loss = baffle_loss(w, v.state.x, v.state.y, me)
                 se = w.raw_signal_excess(v, boat=me, heard=noise) - limit
-            if fresh and (held or se - loss + MARGIN_DB >= 0):
-                self.heard.setdefault(v.id, g.now)
-            else:
-                self.heard.pop(v.id, None)          # tystnade innan den hann höras: om från början
+            if fresh and not held and se - loss + MARGIN_DB >= 0:
+                self.heard.setdefault(v.id, [g.now, g.now])[1] = g.now
+            elif not held and v.id in self.heard and g.now - self.heard[v.id][1] > LOSE_AFTER:
+                del self.heard[v.id]                # tystnade innan den hann höras: om från början
             if not near:
                 continue
             here.add(v.id)
@@ -248,7 +263,10 @@ class Facitmatt:
 
     # --- rapporterna ---------------------------------------------------------------
     def _on(self, e) -> None:
-        r, g, n = e.report, self.g, self.n
+        self._safe(self._report, e.report)
+
+    def _report(self, r) -> None:
+        g, n = self.g, self.n
         if not (names := names_in(r.data)):
             return
         self._pair()
@@ -260,13 +278,16 @@ class Facitmatt:
                 self._note("aldrig", f"{r.type}: {(r.text or '')[:120]}")
                 continue
             if hostile(v) and v.id not in self.known:
-                late = g.now - self.heard.get(v.id, g.now)
-                n["dröj_n"] += 1
-                n["dröj_60"] += late <= 60
-                n["dröj_180"] += late <= 180
-                n["dröj_sum"] += late
-                if late > NEVER_S:
-                    self._note("sent", f"{d} ({v.kind}) efter {late} s: {r.type}")
+                if (start := self.heard.get(v.id)) is None:
+                    n["dröj_utan_start"] += 1
+                else:
+                    late = g.now - start[0]
+                    n["dröj_n"] += 1
+                    n["dröj_60"] += late <= 60
+                    n["dröj_180"] += late <= 180
+                    n["dröj_sum"] += late
+                    if late > NEVER_S:
+                        self._note("sent", f"{d} ({v.kind}) efter {late} s: {r.type}")
             self.known.add(v.id)
             if r.type.startswith("sonar.lost") or tr is not None and tr.sunk:
                 continue                            # tappad, eller sänkt och det vet de: sant
@@ -277,14 +298,18 @@ class Facitmatt:
 
     def facit(self) -> dict:
         """Raden: bara tal, och bara de som inte är noll. Kallas när spelet är slut."""
+        self._safe(self._end)
+        return {k: v for k, v in sorted(self.n.items()) if v}
+
+    def _end(self) -> None:
         for i in list(self.meets):
             self._over(self.meets.pop(i))
-        for v in self.g.world.contacts:             # `heard` har bara dem som fortfarande går att höra
-            if not v.sunk and v.id not in self.known and self.g.now - self.heard.get(v.id, self.g.now) >= NEVER_S:
+        for v in self.g.world.contacts:
+            start, last = self.heard.get(v.id, (0, 0))
+            if not v.sunk and v.id not in self.known and last - start >= NEVER_S and self.g.now - last <= STEP_S:
                 self.n["dröj_aldrig"] += 1
-                self._note("aldrig nämnd", f"{v.kind} har gått att höra i {self.g.now - self.heard[v.id]} s")
+                self._note("aldrig nämnd", f"{v.kind} har gått att höra i {last - start} s")
         self.heard.clear()
-        return {k: v for k, v in sorted(self.n.items()) if v}
 
 
 # ---------------------------------------------------------------------- sammanfattningen
@@ -295,9 +320,21 @@ def total(rows: list[dict]) -> Counter:
     return out
 
 
+def place(r: dict) -> tuple[str, int]:
+    """Farvattnet: havet och fröet. Det är samma i fred, kris och krig och för alla botar (som `jamforelse.game_of`), och för uppdragen där."""
+    from skytt import TASKS
+    name = r["key"].split()[0]
+    return TASKS[name][0] if name in TASKS else name, r["seed"]
+
+
 def share(rows: list[dict], part: str, whole: str) -> tuple[float, float, int]:
-    """(andelen, medelfelet, spel med underlag): spelen är de oberoende bitarna, för lösningarna i ett spel hör ihop."""
-    x = [(r["facit"].get(part, 0), r["facit"][whole]) for r in rows if r["facit"].get(whole)]
+    """(andelen, medelfelet, farvatten med underlag): farvattnen är de oberoende bitarna, inte lösningarna eller spelen."""
+    by = defaultdict(lambda: [0, 0])
+    for r in rows:
+        if r["facit"].get(whole):
+            by[place(r)][0] += r["facit"].get(part, 0)
+            by[place(r)][1] += r["facit"][whole]
+    x = list(by.values())
     n = sum(b for _, b in x)
     if not n:
         return 0.0, 0.0, 0
@@ -307,11 +344,11 @@ def share(rows: list[dict], part: str, whole: str) -> tuple[float, float, int]:
 
 
 def compared(rows: list[dict]) -> list[tuple[str, str, float, float, float]]:
-    """(högre, lägre, andelen grova fel i den högre, i den lägre, medelfelet i skillnaden) där båda har underlag (`MIN_N`, `MIN_GAMES`)."""
+    """(högre, lägre, andelen grova fel i den högre, i den lägre, medelfelet i skillnaden) där båda har underlag (`MIN_N`, `MIN_PLACES`)."""
     f, out = total(rows), []
     for lo, hi in zip(QUALITIES, QUALITIES[1:]):
         (a, ea, ka), (b, eb, kb) = (share(rows, f"lös_{q}_grov", f"lös_{q}_n") for q in (lo, hi))
-        if min(f[f"lös_{lo}_n"], f[f"lös_{hi}_n"]) >= MIN_N and min(ka, kb) >= MIN_GAMES:
+        if min(f[f"lös_{lo}_n"], f[f"lös_{hi}_n"]) >= MIN_N and min(ka, kb) >= MIN_PLACES:
             out.append((hi, lo, b, a, math.hypot(ea, eb)))
     return out
 
@@ -347,9 +384,10 @@ def _rest(rows: list[dict]) -> None:
     print(f"   hot nära: {f['hot_möten']} möten, hade {f['hot_haft']}, missade {f['hot_missat']}, för kort {f['hot_kort']}, gick inte att höra "
           f"{f['hot_ohörbart']}; av tiden nära utan kontakt fast den gick att höra {_pct(f['hot_borde_s'] / near)}, i döda sektorn "
           f"{_pct(f['hot_akterut_s'] / near)}, ohörbar {_pct(f['hot_ohörbar_s'] / near)}")
-    if f["dröj_n"] or f["dröj_aldrig"]:
+    if f["dröj_n"] or f["dröj_aldrig"] or f["dröj_utan_start"]:
         print(f"   från hörbar till första rapporten: {f['dröj_n']}, inom en minut {f['dröj_60']}, tre {f['dröj_180']}, snitt "
-              f"{f['dröj_sum'] / max(f['dröj_n'], 1):.0f} s; aldrig nämnda {f['dröj_aldrig']}")
+              f"{f['dröj_sum'] / max(f['dröj_n'], 1):.0f} s; aldrig nämnda {f['dröj_aldrig']}; nämnda utan att ha gått att "
+              f"höra innan {f['dröj_utan_start']}")
     print(f"   rapporter om kontakter: {f['rap_n']}, om sänkta {f['rap_sänkt']}, borta {f['rap_borta']}, som aldrig fanns {f['rap_aldrig']}; "
           f"hållna fast de är borta {f['spöke_s'] // 60} min" + (f"; mätaren föll i {f['mätaren_föll']} spel" if f["mätaren_föll"] else ""))
 
@@ -363,12 +401,31 @@ def groups(rows: list[dict]) -> dict[str, list[dict]]:
     return by
 
 
+def once(rows: list[dict]) -> list[dict]:
+    """Varje spel en gång (det första), och en varning om dubbletterna: samma spel med andra tal är en annan version, dator eller längd."""
+    seen, other = {}, 0
+    for r in rows:
+        other += seen.setdefault((r["key"], r["seed"]), r)["facit"] != r["facit"]
+    if n := len(rows) - len(seen):
+        print(f"   OBS: {n} rader är spel som redan är med och räknas inte" +
+              (f"; {other} av dem har andra tal (en annan version, dator eller längd): läs filerna var för sig" if other else ""))
+    return list(seen.values())
+
+
 def report(rows: list[dict], full: bool = False) -> None:
-    """Stycket i havens rapport; `full` skriver också tabellen per hav och läge. Aldrig rött: en avvikelse är inte ett fel i sig."""
+    """Stycket i havens rapport, uppdragsspelen för sig; `full` skriver också tabellen per hav och läge. Aldrig rött: en avvikelse är inte
+    ett fel i sig."""
     rows = [r for r in rows if "facit" in r and len(r["key"].split()) == 3]
-    if not rows:
-        return
-    print(f"\n## det besättningen sade mot facit ({len(rows)} spel)")
+    for name, rs in (("", [r for r in rows if "med" not in r]), (", uppdragsspelen", [r for r in rows if "med" in r])):
+        if rs:
+            print(f"\n## det besättningen sade mot facit{name}")
+            _part(once(rs), full)
+
+
+def _part(rows: list[dict], full: bool) -> None:
+    mins = [r.get("mins_med", r["mins"]) for r in rows]
+    print(f"   {len(rows)} spel i {len({place(r) for r in rows})} farvatten (hav och frö), {'–'.join(map(str, sorted({min(mins), max(mins)})))} minuter, "
+          f"botar: {', '.join(sorted({r['key'].split()[2] for r in rows}))}")
     _table(rows)
     _rest(rows)
     by = groups(rows)
@@ -380,14 +437,14 @@ def report(rows: list[dict], full: bool = False) -> None:
         print()
     parts, tried = {"alla": rows, **by}, defaultdict(list)
     for name, rs in parts.items():
-        for hi, lo, *_ in compared(rs):
-            tried[f"{hi} mot {lo}"].append(name)
+        for hi, lo, b, a, e in compared(rs):
+            tried[f"{hi} mot {lo}"].append(name + ("*" if abs(a - b) <= 2 * e else ""))
     if not tried:
         print("   för lite underlag för att jämföra kvaliteterna")
         return
     for x in [f"{name}: {x}" for name, rs in parts.items() for x in not_better(rs)] or ["högre kvalitet är bättre överallt där underlaget räcker"]:
         print(f"   {x}")
-    print("   underlaget räcker för " + "; ".join(f"{k}: {', '.join(v)}" for k, v in tried.items()))
+    print("   underlaget räcker för " + "; ".join(f"{k}: {', '.join(v)}" for k, v in tried.items()) + " (* skillnaden kan vara slump)")
 
 
 if __name__ == "__main__":

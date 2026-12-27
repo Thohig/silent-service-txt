@@ -1541,31 +1541,37 @@ Frön där uppdraget inte gick att ge är borträknade.
 bara antal, sekunder och summor, så att spel går att lägga ihop; nycklarna står överst i filen) och skriver ett stycke i rapporten. De grova felen skrivs med klockslag sist i spelets
 logg (`exempel`). Boten `borta` och övergångarna mäts inte. Grovt fel är som i `tma_kvalitet.py` (avståndet > 50 % eller kursen > 90° fel), men kursen räknas bara för mål över 3 knop, som i
 oraklet. En lösning räknas när kvaliteten ändras; `grovt/minut` räknar varje minut, som `tma_kvalitet.py`. Att besättningen har fel är inget larm: rapporten säger till bara när en högre
-kvalitet inte är bättre än den närmast lägre, med minst 30 lösningar i minst 5 spel på båda, och det blir aldrig rött. Medelfelet räknas mellan spelen, för lösningarna i ett spel hör ihop.
+kvalitet inte är bättre än den närmast lägre, med minst 30 lösningar i minst 5 farvatten på båda, och det blir aldrig rött. Farvattnen (hav och frö, som i `jamforelse.py`) är de oberoende bitarna, för samma frö är samma hav i fred,
+kris och krig och för alla botar: medelfelet räknas mellan dem. Nattens fulla läge har två frön per hav och kan alltså bara jämföra över haven, inte i ett hav. Uppdragsspelen står för sig.
+Lägg bara ihop frön från samma version och dator: raderna säger inte vilken, bara dubbletter märks och räknas en gång. Faller mätaren slutar den mäta och raden får `mätaren_föll`.
 
 ```bash
 uv run python kalibrering/facitmatt.py alla.json         # tabellerna per hav och läge ur sparade rader (skytt.py haven … ut=alla.json)
 ```
 
-Första mätningen, på en Mac: sex hav × fred, kris och krig × ja och passiv × frön 1–4, 4 h, 144 spel (576 h):
+Första mätningen, på en Mac: sex hav × fred, kris och krig × ja och passiv × frön 1–8, 4 h, 288 spel i 48 farvatten:
 
 | | n | inom 25 % | grovt fel | > 3σ | grovt fel per minut |
 |---|---|---|---|---|---|
-| dålig | 1316 | 27 % | 62 ± 2 % | 3 % | 60 % |
-| osäker | 413 | 52 % | 31 ± 3 % | 15 % | 28 % |
-| god | 220 | 78 % | 11 ± 3 % | 11 % | 6,5 % (scenarierna: 4,7 %) |
-| säker | 67 | 97 % | 0 % | 0 % | 0 % (0,7 %) |
+| dålig | 2691 | 27 % | 63 ± 2 % | 3 % | 61 % |
+| osäker | 803 | 50 % | 32 ± 3 % | 17 % | 29 % |
+| god | 394 | 79 % | 13 ± 3 % | 11 % | 5,2 % (scenarierna: 4,7 %) |
+| säker | 117 | 97 % | 0 % | 3 % | 0 % (0,7 %) |
 
-- **Orden stämmer i ordning** i alla hav och lägen där underlaget räcker: god är bättre än osäker i Clyde, Karibien och Norska havet och i alla tre lägena. Säker mot god gick bara att pröva i Clyde, i
-  fred och över alla hav. Nord-3, Björnö och GIUK gav för få goda lösningar.
-- **Norska havet är svagast:** god är grovt fel i 10 av 30 (33 ± 10 %) mot osäkers 45 ± 6 %, en skillnad som kan vara slump; i Clyde är god fel i 5 %. De tio kommer ur sex spel. När en god lösning är
-  grovt fel är den oftast för nära, 20 av 24 i alla hav (norska krig ja frö 3, 19.16: jagaren 0,6 nm i plottet, 4,2 sant).
-- **Slaget är rätt i alla 975 klassningar som säger ett.** Det är väntat: sonarens steg tas ur fartygets sanna slag, så bara ögat och radarn kan ta fel.
-- **Inget hot nära missades fast det gick att höra** (408 möten inom 5 nm, ubåtar 3), och första rapporten kom 9 s efter att fartyget gick att höra, 331 av 341 inom en minut. Det är delvis samma sak
-  två gånger: mätaren frågar spelets egen akustik. Men 113 möten gick aldrig att höra, och 64 % av tiden nära var fartyget ohörbart. Vanligast är patrullbåtar (48) och jagare (31); över 13 knop
-  på flykt är vårt eget brus 83 dB, och en jagare på 0,8 nm hörs då inte ens tvärs.
-- Ingen rapport om sänkta fartyg eller kontakter som aldrig fanns; en om en jagare som lämnat havet (en annans pingar i samma bäring).
-- Samma frö ger liknande upplägg i de tre lägena, så medelfelen är något för små. Spelet är detsamma med mätaren (rapporterna och det sparade läget, sex spel), och tiden per spel ändras mellan −3 och +2,5 %.
+- **Orden stämmer i ordning** överallt där underlaget räcker. God är belagt bättre än osäker (mer än två medelfel) i Clyde (7 ± 4 mot 24 ± 5 %), Karibien (16 ± 5 mot 41 ± 5 %), i alla tre lägena och
+  över alla hav. I Norska havet (också osäker mot dålig) och Björnö kan skillnaden vara slump. GIUK (30 goda lösningar i för få farvatten) och Nord-3 (10) går inte att pröva. Säker mot god gick att pröva i Clyde (kan vara slump), i lägena och
+  över alla hav.
+- **Norska havet är svagast:** god är grovt fel i 18 av 54 (33 ± 10 %) mot osäkers 47 ± 6 %. De arton kommer ur tolv spel i sex farvatten. När en god lösning är grovt fel är den oftast för nära, 36 av 50 i alla
+  hav (norska krig ja frö 3, 19.16: jagaren 0,6 nm i plottet, 4,2 sant).
+- **Slaget är rätt i alla 2063 klassningar som säger ett.** Det är väntat: sonarens steg tas ur fartygets sanna slag, så bara ögat och radarn kan ta fel.
+- **Inget hot nära missades fast det gick att höra** (859 möten inom 5 nm, ubåtar 3). Av 737 fientliga fartyg som nämndes gick 260 att höra innan: första rapporten kom i snitt efter 25 s, 236 inom en minut och alla inom
+  tre. De andra 477 hade inte gått att höra enligt mätarens gräns (sonarens variation lyfte dem, de pingade, eller var bortom 15 nm) och har inget dröjsmål att mäta. Det är delvis samma sak två gånger: mätaren
+  frågar spelets egen akustik. Men 205 möten gick aldrig att höra, och 57 % av tiden nära var fartyget ohörbart. Vanligast är patrullbåtar (73) och jagare (61); över 13 knop på flykt är vårt eget brus 83 dB, och en
+  jagare på 0,8 nm hörs då inte ens tvärs.
+- Ingen rapport om sänkta fartyg eller kontakter som aldrig fanns; tre om jagare som lämnat havet, varav en säger att den är tappad. De två andra är **ett fel i spelet**: en ny pingare får den gamlas beteckning
+  (karibien fred ja frö 3, 18.09.26: S-4 lämnade havet 17.44, och pingen i bäring 004 kom från en jagare som sonaren aldrig gett någon beteckning). En ping utan beteckning räknas till en känd pingare som tappats om
+  bäringen stämmer, i `PING_KNOWN_S` (15 min) sedan dess senaste ping, och varje främmande ping förlänger tiden. Karibien krig ja frö 6, 17.11.18 (S-3) ser likadan ut, men är inte följd. Inte rättat.
+- Spelet är detsamma med mätaren (rapporterna och det sparade läget, sju spel), och tiden per spel ändras mellan −4 och +2,5 %.
 
 ## Larmen i utläggning 18
 

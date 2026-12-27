@@ -111,6 +111,25 @@ def test_the_delay_runs_from_when_it_could_be_heard_to_the_first_report(game, mo
     assert (f["dröj_n"], f["dröj_sum"], f["dröj_180"], f["rap_n"]) == (1, 90, 1, 2) and "dröj_60" not in f
 
 
+def test_a_ship_never_loud_enough_before_its_report_has_no_delay(game, monkeypatch):
+    se = {"nu": -20.0}
+    monkeypatch.setattr(game.world, "raw_signal_excess", lambda v, boat=None, heard=None: se["nu"])
+    monkeypatch.setattr(facitmatt, "baffle_loss", lambda *a: 0.0)
+
+    def named(levels):
+        m = Facitmatt(game)
+        for se["nu"] in levels:
+            m.tick()
+            game.world.time += 10
+        d = game.station(SonarRoom).sensor.designate(game.world.contacts[0].id)
+        _deliver(game, "sonar.new_contact", {"designation": d, "bearing": 0, "strength": "stark", "classification": "ytfartyg"})
+        return m.facit()
+    f = named([-20.0])
+    assert f["dröj_utan_start"] == 1 and "dröj_n" not in f
+    assert named([20.0, -20.0, 20.0])["dröj_sum"] == 30             # en svacka nollställer inte klockan
+    assert named([20.0] + [-20.0] * 14 + [20.0])["dröj_sum"] == 10  # men en lång tystnad
+
+
 def test_reports_about_the_sunk_the_gone_and_the_never_there(game):
     tr, m = _held(game), Facitmatt(game)
     say = lambda d: _deliver(game, "sonar.bearing", {"designation": d, "bearing": 0, "strength": "stark", "classification": "ytfartyg"})     # noqa: E731
@@ -136,12 +155,14 @@ def test_names_are_found_wherever_they_stand_in_the_report():
     assert names_in({"a": "S-1", "contacts": [{"designation": "S-2"}], "groups": [{"designations": ["S-3"]}], "t": "S-4 hörs", "n": 5}) == {"S-1", "S-2", "S-3"}
 
 
-def test_an_error_in_the_meter_never_reaches_the_game(game, monkeypatch):
+@pytest.mark.parametrize("part", ["_threats", "_report", "_end"])
+def test_an_error_in_the_meter_never_reaches_the_game(game, monkeypatch, part):
     m = Facitmatt(game)
-    monkeypatch.setattr(m, "_threats", lambda: 1 / 0)
+    monkeypatch.setattr(m, part, lambda *a: 1 / 0)
     m.tick()
     m.tick()
-    assert m.facit() == {"mätaren_föll": 1}
+    _deliver(game, "sonar.bearing", {"designation": "S-1", "bearing": 0, "strength": "stark", "classification": "ytfartyg"})
+    assert m.facit()["mätaren_föll"] == 1 and m.exempel[-1][0] == "mätaren_föll"
 
 
 def _row(key, seed, **f):
@@ -152,16 +173,37 @@ def test_it_says_so_only_when_a_higher_quality_is_no_better_and_there_is_enough_
     worse = dict(lös_osäker_n=10, lös_osäker_grov=2, lös_god_n=10, lös_god_grov=5)
     rows = [_row("norska krig ja", s, **worse) for s in range(6)]
     assert facitmatt.not_better(rows) == ["god är inte bättre än osäker: grovt fel 50,0 % mot 20,0 %"]
-    assert facitmatt.not_better(rows[:4]) == []                 # för få spel
+    assert facitmatt.not_better(rows[:4]) == []                 # för få farvatten
     assert facitmatt.not_better([_row("norska krig ja", s, **{**worse, "lös_god_grov": 1}) for s in range(6)]) == []
     old = {k: v for k, v in _row("clyde fred ja", 1).items() if k != "facit"}
     assert skytt.sea_report([*rows, old]) == 0                  # syns, men blir aldrig rött, och rader utan facit går bra
     out = capsys.readouterr().out
-    assert "(6 spel)" in out and "norska: god är inte bättre" in out and "krig: god är inte bättre" in out
+    assert "6 spel i 6 farvatten" in out and "norska: god är inte bättre" in out and "krig: god är inte bättre" in out
     facitmatt.report(rows[:4])
     assert "för lite underlag" in capsys.readouterr().out
+    facitmatt.report([_row("norska krig ja", s, **{**worse, "lös_god_grov": 3 * (s % 2)}) for s in range(6)])
+    assert "god mot osäker: alla*, norska*, krig*" in capsys.readouterr().out      # bättre, men inte belagt
     facitmatt.report(rows, full=True)
     assert "\nnorska (6 spel)" in capsys.readouterr().out
+
+
+def test_the_same_water_in_every_phase_is_one_place_and_not_three():
+    f = dict(lös_osäker_n=6, lös_osäker_grov=1, lös_god_n=6)
+    rows = [_row(f"norska {ph} {b}", s, **f, lös_god_grov=3 if s == 1 else 1) for ph in ("fred", "kris", "krig") for b in ("ja", "nej") for s in (1, 2)]
+    assert facitmatt.compared(rows) == []                       # tolv spel, två farvatten
+    one = [r for r in rows if r["key"] == "norska fred ja"]
+    assert facitmatt.share(rows, "lös_god_grov", "lös_god_n") == pytest.approx(facitmatt.share(one, "lös_god_grov", "lös_god_n"))
+    assert facitmatt.place(_row("duell krig ja", 1)) == facitmatt.place(rows[0])
+
+
+def test_the_same_game_twice_counts_once_and_missions_stand_apart(capsys):
+    rows = [_row("norska krig ja", s, lös_god_n=10, lös_god_grov=s) for s in (1, 2)]
+    facitmatt.report([*rows, rows[0], _row("norska krig ja", 2, lös_god_n=9)])
+    out = capsys.readouterr().out
+    assert "2 spel i 2 farvatten" in out and "OBS: 2 rader" in out and "1 av dem har andra tal" in out
+    facitmatt.report([*rows, {**_row("duell krig ja", 1, lös_god_n=7), "med": False, "mins_med": 240}])
+    sea, task = capsys.readouterr().out.split("uppdragsspelen")
+    assert "2 spel i 2 farvatten" in sea and "OBS" not in sea and "1 spel i 1 farvatten" in task and "240 minuter" in task
 
 
 @pytest.mark.slow
