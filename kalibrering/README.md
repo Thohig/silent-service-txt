@@ -230,6 +230,7 @@ körningen i Actions och tar bort grenen.
 | `arktis.py` | arktis | ja |
 | `arktis_kort.py` | arktis-kort | passiv, ja |
 | `tma_kvalitet.py` | flera | ja; plottets lösningar mot sanningen per kvalitet |
+| `facitmatt.py` | sparade rader ur `skytt.py haven` | ingen bot: det besättningen sade mot facit, per hav och läge (Det besättningen sade mot facit) |
 | `rad.py` | kuba, kuba-kort, jagad, jagad-kort (kommaseparerade) | hök-boten: ja-boten som laddar T-5, håller kärnvapenrådet vid varje bomb nära, går upp till skjutdjup och skjuter med nycklarna |
 | `starpom.py` | kuba, konvoj (kommaseparerade), frön, ev. `salva` | kaptenen lämnar över och sover, går till centralen för sina beslut; med `salva` skjuter han där (som `konvoj_salva.py`); mot samma kapten utan starpom |
 | `langvag.py` | scenarier (kommaseparerade), frön | ja-boten; radiogram med masten och på långvåg, stympade och missade sambandstillfällen |
@@ -1533,6 +1534,38 @@ Frön där uppdraget inte gick att ge är borträknade.
 - *Farten när fraktfartyget är utom räckhåll* (fred 148–172, 25 spel): "fart 13 igen" och fem minuter senare "fart 5" 1 ⇒ 0, klara 18 ⇒ 18, tid som jagad 103 399 ⇒ 102 203 s.
 - *Svansen* (frön 25–44): 10 av 68 girar kom inom tio minuter från att ubåten hördes och 17 gick mot det håll den senast hördes; efter 0 och 0 av 67. Fria lika ofta (19 ⇒ 19).
 - *Plottets ben och fraktfartyget:* tio minuter i stället för fem (`LEG_S`) tog bort det sista larmet men gav 13 procent mer tid som jagad (frön 17–40, 98 880 ⇒ 111 762 s). Inte infört.
+
+## Det besättningen sade mot facit
+
+`facitmatt.py` (MD2, 2026-12-27) följer botarnas spel bredvid oraklet och räknar det besättningen säger mot sanningen. `skytt.py haven` lägger talen i raden som `facit` (platta,
+bara antal, sekunder och summor, så att spel går att lägga ihop; nycklarna står överst i filen) och skriver ett stycke i rapporten. De grova felen skrivs med klockslag sist i spelets
+logg (`exempel`). Boten `borta` och övergångarna mäts inte. Grovt fel är som i `tma_kvalitet.py` (avståndet > 50 % eller kursen > 90° fel), men kursen räknas bara för mål över 3 knop, som i
+oraklet. En lösning räknas när kvaliteten ändras; `grovt/minut` räknar varje minut, som `tma_kvalitet.py`. Att besättningen har fel är inget larm: rapporten säger till bara när en högre
+kvalitet inte är bättre än den närmast lägre, med minst 30 lösningar i minst 5 spel på båda, och det blir aldrig rött. Medelfelet räknas mellan spelen, för lösningarna i ett spel hör ihop.
+
+```bash
+uv run python kalibrering/facitmatt.py alla.json         # tabellerna per hav och läge ur sparade rader (skytt.py haven … ut=alla.json)
+```
+
+Första mätningen, på en Mac: sex hav × fred, kris och krig × ja och passiv × frön 1–4, 4 h, 144 spel (576 h):
+
+| | n | inom 25 % | grovt fel | > 3σ | grovt fel per minut |
+|---|---|---|---|---|---|
+| dålig | 1316 | 27 % | 62 ± 2 % | 3 % | 60 % |
+| osäker | 413 | 52 % | 31 ± 3 % | 15 % | 28 % |
+| god | 220 | 78 % | 11 ± 3 % | 11 % | 6,5 % (scenarierna: 4,7 %) |
+| säker | 67 | 97 % | 0 % | 0 % | 0 % (0,7 %) |
+
+- **Orden stämmer i ordning** i alla hav och lägen där underlaget räcker: god är bättre än osäker i Clyde, Karibien och Norska havet och i alla tre lägena. Säker mot god gick bara att pröva i Clyde, i
+  fred och över alla hav. Nord-3, Björnö och GIUK gav för få goda lösningar.
+- **Norska havet är svagast:** god är grovt fel i 10 av 30 (33 ± 10 %) mot osäkers 45 ± 6 %, en skillnad som kan vara slump; i Clyde är god fel i 5 %. De tio kommer ur sex spel. När en god lösning är
+  grovt fel är den oftast för nära, 20 av 24 i alla hav (norska krig ja frö 3, 19.16: jagaren 0,6 nm i plottet, 4,2 sant).
+- **Slaget är rätt i alla 975 klassningar som säger ett.** Det är väntat: sonarens steg tas ur fartygets sanna slag, så bara ögat och radarn kan ta fel.
+- **Inget hot nära missades fast det gick att höra** (408 möten inom 5 nm, ubåtar 3), och första rapporten kom 9 s efter att fartyget gick att höra, 331 av 341 inom en minut. Det är delvis samma sak
+  två gånger: mätaren frågar spelets egen akustik. Men 113 möten gick aldrig att höra, och 64 % av tiden nära var fartyget ohörbart. Vanligast är patrullbåtar (48) och jagare (31); över 13 knop
+  på flykt är vårt eget brus 83 dB, och en jagare på 0,8 nm hörs då inte ens tvärs.
+- Ingen rapport om sänkta fartyg eller kontakter som aldrig fanns; en om en jagare som lämnat havet (en annans pingar i samma bäring).
+- Samma frö ger liknande upplägg i de tre lägena, så medelfelen är något för små. Spelet är detsamma med mätaren (rapporterna och det sparade läget, sex spel), och tiden per spel ändras mellan −3 och +2,5 %.
 
 ## Larmen i utläggning 18
 
