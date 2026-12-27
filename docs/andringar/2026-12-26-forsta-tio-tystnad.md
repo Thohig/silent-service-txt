@@ -1,6 +1,6 @@
 ## 2026-12-26 – Den som inte svarar får det lugna uppdraget ändå (FT3)
 
-- **I spelet:** har starpoms fråga om det första uppdraget stått i en minut och kaptenen inte skrivit något alls, ger staben det lugna uppdraget i stället för den vanliga första uppgiften.
+- **I spelet:** har starpoms fråga om det första uppdraget stått i en minut (på kaptenens klocka, också i `tid 5`) och kaptenen inte skrivit något alls, ger staben det lugna uppdraget i stället för den vanliga första uppgiften.
   Frågan försvinner utan ett ord, telegrammet kommer, och starpom säger att staben gett oss det, att vi håller kurs och fart tills kaptenen svarar, och att `första uppdraget slut`
   ger lugn och ro. Kurs, fart och djup ändras aldrig utan ett ja.
 - **När det inte gäller:** under isen, när kaptenen skrivit något efter frågan (då väntar vi på honom som förut, högst fem minuter), med starpom i befälet, och för den som seglar ihop med

@@ -20,15 +20,19 @@ PART = {
     + ("Plot has to hear it longer to work that out." if d.get("few") else f"Type {_about(d)} and plot will tell you what we know."),
     "undan": lambda d: f"{_about(d)} is coming right over us. First we go down below its keel; we carry on when it has passed.",
     "ben": lambda d: "Now we turn and listen from a new angle. When the bearing changes, plot can work out the range.",
-    "kurs": lambda d: f"{_about(d)} is about {nm(d['range'])} miles off. " + (
+    "kurs": lambda d: f"Plot guesses that {_about(d)} is about {nm(d['range'])} miles off, but isn't sure. We go where it thinks we'll meet." if d.get("unsure") else
+    f"{_about(d)} is about {nm(d['range'])} miles off. " + (
         "We correct our course so that we meet." if d.get("again") else
         "Now we know enough to go and meet it. We aim ahead of it, not at it."),
     "upp": lambda d: "Up to periscope depth again: the antenna has to be above the surface for the staff to hear us." if d.get("send") else
-    "Close enough. We go up and look. Up there others can see us too, so we stay no longer than we must.",
+    ("Plot isn't sure of the range yet. We go up and look instead, because the periscope measures it better." if d.get("unsure") else
+     "It's still some way off, but we go up and have a look." if d.get("far") else "Close enough. We go up and look.")
+    + " Up there others can see us too, so we stay no longer than we must.",
     "titt": lambda d: f"We saw it. One more look at {_about(d)}, and plot can work out the course." if d.get("seen") else
     f"We didn't see it. One more look at {_about(d)}." if d.get("again") else
     f"Up periscope toward {_about(d)}. A short look is enough, and it gives us a surer range than sonar.",
-    "foto": lambda d: f"There it is, about {nm(d['range'])} miles off. A picture shows what it is.",
+    "foto": lambda d: "We need one more picture, of the right ship and as clear as we can get it." if d.get("again") else
+    f"There it is, about {nm(d['range'])} miles off. A picture shows what it is.",
     "sänd": lambda d: "Now we know what the staff asked about. The report is short, because the transmitter can be located.",
     "väg": lambda d: "The place is under the ice. The navigator takes us there and looks for an opening; we just say yes.",
     "råk": lambda d: "The ice sounder measures the ice right above us. A lead is a crack with thin ice, and there we can come up.",
@@ -80,6 +84,7 @@ PHRASES = {
     f"It takes {'an hour or more, because we go under the ice' if d.get('ice') else 'ten to fifteen minutes'}. "
     + ("After that I'll show you the boat. " if d.get("tour") else "") + "Answer yes or no; `first mission` starts it later as well.",
     "first.ack": lambda d: "Good, Captain. I'll ask the staff for it. The order comes by radio.",
+    "first.go": lambda d: "Good, Captain. The first step comes shortly.",
     "first.declined": lambda d: "Understood, Captain. Then we'll take an ordinary order from the staff instead.",
     "first.start": lambda d: ("Captain, the staff has given us a quiet mission. I'll go through it with you. " if d.get("unasked") else "Then let's begin. ")
     + ("The staff wants to know what the ice is like: we go there, up through a lead, and report." if d["ice"] else

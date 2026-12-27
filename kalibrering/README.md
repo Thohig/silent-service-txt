@@ -651,6 +651,9 @@ Jagad: spelminuter efter sändningen som besättningen märkt / som någon sant 
 | Barents, alla skeden | 8 ⇒ 8 | 40–60–77, samma spel för spel | 42–62–78 | 0 | 0 ⇒ 0 |
 
 - Efter en förlust räknas ingen jakt, så Clyde i krig före är för lågt. Tre förlorade mot ingen på åtta spel är för litet för en slutsats.
+  Nya frön (5001–5016, serverns väg in, svar efter 8 s, en timme efter sändningen) gav Clyde i krig ingen förlorad före och en nu, jagad 374 / 554 ⇒ 415 / 526 min: ingen skillnad visad.
+- Frön 5001–5008 i Karibien, svar efter 8 s: inom 600 s i 22 av 24, och efter rättningen av kameran (2026-12-27) inom 800 s i alla (ett tog 920). Svar efter 20 s, median 631 / 611 / 691 s,
+  inom 600 s i 8 av 24, senast 977. `tid 5`, svar efter 8 verkliga sekunder: median 750 / 682 / 763 spelsekunder, ingen inom 600.
 - Bilden tas oftare inte: periskopet ser inget i mörkret, och rapporten bygger då på plottets lösning. Staben godtog den varje gång.
 - Tippar världen till krig 45–70 s efter inträdet kommer telegrammet efter ungefär två minuter och avbryter genomgången (`first.another_time`); en kris avbryter den inte.
 - Boten `själv` (fred / kris / krig, 8 frön): löst i 8/8/8 i Karibien, 7/8/7 i Clyde och 8/8/8 i Norska havet, i Karibien på 13–14–20 min. Boten `tyst` får 7–8 rader, och
