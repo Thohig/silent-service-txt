@@ -194,12 +194,16 @@ class HarborOfficer(Station):
     def _late_answer(self, yes: bool) -> bool:
         """Kaptenen svarade just när frågan togs bort (`_no_answer`): svaret gäller ändå. Sant om det är besvarat här."""
         xo = self.game.station(FirstMissionOfficer)
-        if not xo.unasked or not xo.wanted or self.game.active_suggestion() is not None or self.game.active_question() is not None:
+        opening = xo.opening()                  # … eller när starpom just börjat och bett om svar
+        if not (opening or xo.unasked and xo.wanted) or self.game.active_suggestion() is not None or self.game.active_question() is not None:
             return False
-        if yes:
+        if opening:
+            xo.answer_opening(yes)
+        elif yes:
             xo.accept()
         else:
             xo.decline()
+        if not yes:
             self.offer_t = self.now + TRIAL_OFFER_S
         return True
 
@@ -225,7 +229,7 @@ class HarborOfficer(Station):
                     self._end("tour.ended")
             case FirstMission():
                 self.offers, self.offered = tuple(o for o in self.offers if o != FIRST), None
-                if self.stop is not None and self.game.station(FirstMissionOfficer).wanted:
+                if self.stop is not None and (self.game.station(FirstMissionOfficer).wanted or self.game.station(FirstMissionOfficer).active):
                     self._drop_step()
                     self._end("tour.ended")
             case Tour():
@@ -326,7 +330,7 @@ class HarborOfficer(Station):
         trials, xo = self._trials(), self.game.station(FirstMissionOfficer)
         self._answered()
         self._no_answer()
-        if xo.wanted or xo.active or xo.sent_t is not None:
+        if xo.under_way():
             self.offer_t = max(self.offer_t, self.now + AFTER_FIRST_S)      # ingen annan fråga mitt i det första uppdraget
         if self.stop is not None:
             if trials.trouble(self.stop_t) or self._starpom_leads():
@@ -343,7 +347,7 @@ class HarborOfficer(Station):
         # det första uppdraget räknar själv larmen: ett besvarat grundråd är ingen fara för det
         if trials.trouble(self.now - CALM_S, alarm_t=xo.alarm_t if what == FIRST else None):
             return
-        if what == TRIAL and not trials.ready():
+        if what == TRIAL and not trials.ready() or what == TOUR and self._warship_heard():
             return
         if what == FIRST and not (may := xo.offer()):
             if may is None:
@@ -361,6 +365,12 @@ class HarborOfficer(Station):
             self.offers, self.offered, self.offer_n = self.offers[1:], (what, self.now), self.offer_n + 1
             # en sak i taget: obesvarad står frågan kvar så länge förslaget gör det
             self.offer_t = self.now + OFFER_STANDS_S
+
+    def _warship_heard(self) -> bool:
+        """Hör sonar ett klassat örlogsfartyg just nu? Då avbryts rundturen oftast av ett larm, och den erbjuds bara en gång. Väntar stabens första
+        uppgift på att kaptenen fått båten visad frågar vi ändå."""
+        return self.game.station(PassageStation).orders_t is None and \
+            any(t.held and t.warship and not t.sunk and not t.friendly for t in self.game.knowledge.tracks.values())
 
     def showing(self) -> bool:
         """Har starpom något kvar att erbjuda den nya kaptenen, eller visar han båten just nu? Stabens första uppgift väntar."""
@@ -387,7 +397,8 @@ class HarborOfficer(Station):
         if self.offered is None or self.offered[0] != FIRST or sug is None or sug[0] != FIRST or self.game.last_command_t >= self.offered[1]:
             return
         stood = self.now - sug[2]
-        if stood < UNANSWERED_S or stood % UNANSWERED_CHECK_S or self.game.station(PassageStation).first_ice():
+        # en minut på kaptenens klocka: har han satt `tid 5` går frågan fem gånger så fort
+        if stood < UNANSWERED_S * self.game.time_scale or stood % UNANSWERED_CHECK_S or self.game.station(PassageStation).first_ice():
             return
         xo = self.game.station(FirstMissionOfficer)
         if xo.offer():

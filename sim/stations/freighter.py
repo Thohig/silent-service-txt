@@ -172,14 +172,17 @@ class FreighterMixin:
                                     "ship": ship, "quality": q.label}, quality=q)
 
     def _first_photo(self) -> None:
-        """Bilden i det första uppdraget (FU1): det närmaste handelsfartyget som går att känna igen, vems det än är."""
+        """Bilden i det första uppdraget (FU1): fartyget starpom går igenom uppdraget med, om kameran når det, annars det närmaste
+        handelsfartyget som går att känna igen, vems det än är."""
+        from .first_mission import FirstMissionOfficer
         from .lookout import plot_type
+        xo, heard = self.game.station(FirstMissionOfficer), self._sonar().sensor.designation_of
         seen = [(r, v.id, v, q) for v in self._surface_ships() if v.kind == "merchant"
                 and (q := self._photo_quality(r := self.world.true_range(v, boat=self.own))) is not None and q >= Quality.OSAKER]
         if not seen:
             self.say("off.photo.ship_nothing", {"day": self.world.env.daylight(self.now)})
             return
-        r, _, v, q = min(seen)
+        r, _, v, q = min(seen, key=lambda s: (not (xo.active and xo.target is not None and heard(s[1]) == xo.target), *s[:2]))
         d = self._sonar().sensor.designate(v.id)
         b = norm360(self.world.true_bearing(v, boat=self.own) + self.rng.gauss(0, 1.0))
         plot_type(self, d, b, "handelsfartyg", True, q >= Quality.GOD)

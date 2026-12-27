@@ -63,6 +63,7 @@ LEG_DEG = 55                # nästa ben: fartyget så här långt från fören,
 LEG_LEAST_DEG = 35
 LEG_S, LEG_MOST_S = 90, 150     # benet: tidigast klart, och längst
 NEAR_NM = 2.9               # så nära: upp och titta (bilden tas några minuter senare, närmare två)
+NEAR_SAID_NM = 3.3          # … och så nära säger starpom att det är nära nog, om lösningen är osäker eller bättre
 NEAR_MOST_S = 40 * 60
 COURSE_S, COURSE_DEG = 240, 20  # en ny kurs mot fartyget
 LOST_S = 10 * 60
@@ -103,6 +104,7 @@ _WORD = r"(?:det )?(?:första|forsta) (?:uppdraget|uppdrag)"
 class FirstMissionOfficer(Station):
     role = Role.XO
     unasked = False             # staben ger uppdraget fast kaptenen inte svarat (FT3; på klassen: hav sparade före fältet)
+    declined = False            # kaptenen har sagt nej till genomgången, inte bara till ett steg (på klassen, som ovan)
     COMMANDS = [
         CommandSpec(rf"{_WORD}", lambda m: FirstMission(), "första uppdraget (ett lugnt uppdrag, ett steg i taget)"),
         CommandSpec(rf"{_WORD} slut|(?:avsluta|avbryt) {_WORD}", lambda m: FirstMissionEnd()),
@@ -239,6 +241,7 @@ class FirstMissionOfficer(Station):
                 self.say("first.none")
             else:
                 self._stop("first.ended")
+                self.declined = True
         elif isinstance(order, FirstMission):
             if self.step is not None:
                 self.part, self.asked_t, self.skipped = "", -10**9, ()          # säg steget igen
@@ -247,7 +250,7 @@ class FirstMissionOfficer(Station):
             elif why := self._refusal():
                 self.say("first.refused", {"why": why})
             else:
-                self.away, self.back_t = False, None
+                self.away, self.back_t, self.declined = False, None, False
                 if self._trials().active:
                     self._trials()._stop("trial.ended")
                 if self._resumes():
@@ -259,7 +262,7 @@ class FirstMissionOfficer(Station):
     def give_unasked(self) -> None:
         """Kaptenen har inte svarat på frågan (`HarborOfficer._no_answer`): staben ger uppdraget ändå."""
         self.wanted = self.unasked = True
-        self.away, self.back_t = False, None
+        self.away, self.back_t, self.declined = False, None, False
 
     def accept(self) -> None:
         """Ja medan ordern är på väg, eller när uppdraget som staben gav oombedd just har kommit: då börjar vi genast."""
@@ -272,7 +275,37 @@ class FirstMissionOfficer(Station):
     def decline(self) -> None:
         """Nej till uppdraget som staben gav oombedd, innan genomgången börjat: har ordern inte kommit blir det en vanlig uppgift."""
         self.wanted = self.unasked = False
+        self.declined = True
         self.say("first.ended" if self._ours() is not None else "first.declined", kind="ack")
+
+    def opening(self) -> bool:
+        """Har starpom börjat men inte hunnit till det första rådet? Han har bett kaptenen svara: ett `ja` eller `nej` gäller också nu."""
+        return self.step == 0 and self.part == ""
+
+    def answer_opening(self, yes: bool) -> None:
+        if yes:
+            self.step_t = min(self.step_t, self.now - PAUSE_S)      # han har läst klart: det första rådet kommer strax
+            self.say("first.go", kind="ack")
+        else:
+            self._stop("first.ended")
+            self.declined = True
+
+    def under_way(self) -> bool:
+        """Är kaptenen mitt i det första uppdraget? Då frågar starpom inget annat (`HarborOfficer`). Också när genomgången stannat, för ett nej till ett steg,
+        ett larm eller starpoms befäl, medan ordern är ny eller rapporten väntar på svar; inte när kaptenen sagt nej till själva genomgången."""
+        if self.wanted or self.active or self.sent_t is not None:
+            return True
+        if self._ours() is None:
+            return False
+        if self._reported_s() < REPLY_S:
+            return True
+        return not self.declined and (self.away or self.now - self.game.knowledge.order_tasks_t < RESUME_S)
+
+    def _reported_s(self) -> int:
+        """Så länge sedan vi började sända den senaste rapporten sedan ordern."""
+        from .radio import RadioStation
+        since = self.game.knowledge.order_tasks_t
+        return self.now - max((r.t for r in self.game.station(RadioStation).sent if r.t >= since), default=-10**9)
 
     def _refusal(self) -> str | None:
         """Varför det inte går nu (nyckel i `WHY_PHRASES`)."""
@@ -528,6 +561,11 @@ class FirstMissionOfficer(Station):
         tr = self.game.knowledge.tracks.get(self.target)
         return tr.solution.quality if tr is not None and tr.solution is not None else None
 
+    def _unsure(self) -> bool:
+        """Vet plottet inte avståndet, eller är lösningen dålig? Då säger starpom det, och aldrig att vi är nära eller vet nog."""
+        q = self._quality()
+        return q is None or q < Quality.OSAKER
+
     def _silent_s(self) -> int:
         tr = self.game.knowledge.tracks.get(self.target)
         return self.now - tr.observations[-1].t if tr is not None and tr.observations else 0
@@ -661,7 +699,7 @@ class FirstMissionOfficer(Station):
         if abs(angle_diff(c, s.ordered_course)) <= COURSE_DEG and s.ordered_speed >= kn - 1 or not self._nav().course_safe(c):
             return None
         turbine = "" if kn <= QUIET_OK_KN or self.own.sys.propulsion == "turbine" else "turbin, "
-        return "kurs", f"kurs {c:03d}, {turbine}fart {kn}", {**d, "range": self._range(), "course": c, "speed": kn}
+        return "kurs", f"kurs {c:03d}, {turbine}fart {kn}", {**d, "range": self._range(), "course": c, "speed": kn, **({"unsure": True} if self._unsure() else {})}
 
     def _masts(self, name: str, d: dict) -> tuple[str, str | None, dict] | None:
         """Bilden och rapporten: upp, titta, fotografera, sänd."""
@@ -675,7 +713,8 @@ class FirstMissionOfficer(Station):
             if risk is not None and risk.why != "ship" and self.now - risk.t < SIGN_NEEDED_S:
                 return None                     # någon pingade nyss: vi väntar på djupet
             slow = f"fart {QUIET_KN}, " if s.ordered_speed > QUIET_OK_KN else ""
-            return "upp", f"{slow}periskopdjup", {**d, "send": name == "rapport"}
+            how = {"unsure": True} if self._unsure() else {"far": True} if self._range() > NEAR_SAID_NM else {}
+            return "upp", f"{slow}periskopdjup", {**d, "send": name == "rapport", **how}
         if s.depth > PERISCOPE_DEPTH + 0.5 or scope.mode is not None or self.game.station(OfficerStation).photo_done_t is not None:
             return None
         if name == "bild" and (r := self._seen()) is not None:
@@ -742,14 +781,18 @@ PART_PHRASES = {
     + ("Plottet behöver höra den längre för att räkna ut det." if d.get("few") else f"Skriv {_about(d)} så säger plottet vad vi vet."),
     "undan": lambda d: f"{_about(d)} går rakt över oss. Först ned under kölen på den; vi fortsätter när den gått förbi.",
     "ben": lambda d: "Nu girar vi och lyssnar från ett nytt håll. När bäringen ändras kan plottet räkna ut avståndet.",
-    "kurs": lambda d: (f"{_about(d)} är cirka {nm(d['range'])} sjömil bort. " + (
+    "kurs": lambda d: f"Plottet gissar att {_about(d)} är cirka {nm(d['range'])} sjömil bort, men är inte säkert. Vi går dit det tror att vi möts." if d.get("unsure") else
+    (f"{_about(d)} är cirka {nm(d['range'])} sjömil bort. " + (
         "Vi rättar kursen så att vi möts." if d.get("again") else "Nu vet vi nog för att gå och möta den. Vi siktar framför den, inte på den.")),
     "upp": lambda d: "Upp till periskopdjup igen: antennen måste över ytan för att staben ska höra oss." if d.get("send") else
-    "Nära nog. Vi går upp och tittar. Däruppe kan andra se oss också, så vi stannar inte längre än vi måste.",
+    ("Plottet vet inte avståndet säkert än. Vi går upp och tittar i stället, för periskopet mäter det bättre." if d.get("unsure") else
+     "Den är en bit bort än, men vi går upp och ser efter." if d.get("far") else "Nära nog. Vi går upp och tittar.")
+    + " Däruppe kan andra se oss också, så vi stannar inte längre än vi måste.",
     "titt": lambda d: f"Vi såg den. En titt till mot {_about(d)}, så kan plottet räkna ut kursen." if d.get("seen") else
     f"Vi såg den inte. En titt till mot {_about(d)}." if d.get("again") else
     f"Periskopet upp mot {_about(d)}. En kort titt räcker, och den ger avståndet säkrare än sonar.",
-    "foto": lambda d: f"Där är den, cirka {nm(d['range'])} sjömil bort. En bild visar vad det är.",
+    "foto": lambda d: "Vi behöver en bild till, av rätt fartyg och så tydlig det går." if d.get("again") else      # avståndet är från första titten
+    f"Där är den, cirka {nm(d['range'])} sjömil bort. En bild visar vad det är.",
     "sänd": lambda d: "Nu vet vi det staben frågade om. Rapporten är kort, för sändaren går att pejla.",
     "väg": lambda d: "Platsen ligger under isen. Navigatören tar oss dit och letar efter en öppning; vi säger bara ja.",
     "råk": lambda d: "Isekolodet mäter isen rakt ovanför oss. En råk är en spricka med tunn is, och där kan vi gå upp.",
@@ -793,6 +836,7 @@ PHRASES = {
     f"Det tar {'en timme eller mer, för vi ska gå under isen' if d.get('ice') else 'tio till femton minuter'}. "
     + ("Sedan visar jag er båten. " if d.get("tour") else "") + "Svara ja eller nej; `första uppdraget` startar det senare också.",
     "first.ack": lambda d: "Bra, kapten. Jag ber staben om det. Ordern kommer på radion.",
+    "first.go": lambda d: "Bra, kapten. Första steget kommer strax.",
     "first.declined": lambda d: "Uppfattat, kapten. Då tar vi en vanlig order från staben i stället.",
     "first.start": lambda d: ("Kapten, staben har gett oss ett lugnt uppdrag. Jag går igenom det med er. " if d.get("unasked") else "Då börjar vi. ")
     + ("Staben vill veta hur isen är: vi ska dit, upp genom en råk, och rapportera." if d["ice"] else
@@ -825,6 +869,7 @@ RU_PARTS = {
 RU_PHRASES = {
     "first.offer": lambda d: f"{R.CAPTAIN}, старпом. Есть спокойное первое задание. Разрешите начать?",
     "first.ack": lambda d: "Есть. Запрашиваю штаб.",
+    "first.go": lambda d: "Есть. Начинаем.",
     "first.declined": lambda d: "Есть. Ждём обычного приказа.",
     "first.start": lambda d: "Начинаем первое задание.",
     "first.step": lambda d: RU_PARTS["upp_is" if d["part"] == "upp" and d["of"] == len(ICE_STEPS) else d["part"]],

@@ -799,3 +799,151 @@ def test_saved_during_the_minute_it_goes_on_the_same(when):
 def test_a_sea_saved_before_the_field_goes_on():
     g, out = _asked()
     assert "unasked" not in vars(_xo(g))                    # på klassen tills det gäller: äldre sparfiler saknar det
+
+
+# ------------------------------------------------------------------ granskningen av FT1–FT3
+@pytest.mark.parametrize("quality,range_nm,words,english", [
+    (None, None, "Plottet vet inte avståndet säkert än", "Plot isn't sure of the range"),
+    (Quality.DALIG, 2.0, "Plottet vet inte avståndet säkert än", "Plot isn't sure of the range"),
+    (Quality.DALIG, 6.7, "Plottet vet inte avståndet säkert än", "Plot isn't sure of the range"),
+    (Quality.GOD, 5.0, "Den är en bit bort än", "It's still some way off"),
+    (Quality.OSAKER, 2.8, "Nära nog", "Close enough")])
+def test_near_enough_is_only_said_when_the_plot_knows(monkeypatch, quality, range_nm, words, english):
+    """Clyde i fred, frö 5008: "Nära nog" när plottets lösning var dålig och avståndet 6,7 sjömil."""
+    g, _ = _sea()
+    xo = _xo(g)
+    xo.step, xo.target = F.STEPS.index("bild"), "S-1"
+    g.boat.state.depth = g.boat.state.ordered_depth = 60.0
+    monkeypatch.setattr(xo, "_quality", lambda: quality)
+    monkeypatch.setattr(xo, "_range", lambda: range_nm)
+    part, order, d = xo._masts("bild", {"designation": "S-1"})
+    d = {**d, "part": part, "n": 5, "of": 6}
+    said, eng = F.PHRASES["first.step"](d), en.fraser()["first.step"](d)
+    assert part == "upp" and words in said and english in eng and ("Nära nog" in said) == (words == "Nära nog")
+
+
+def test_a_guess_is_called_a_guess_on_the_way_there():
+    d = {"part": "kurs", "n": 4, "of": 6, "designation": "S-1", "range": 6.0, "unsure": True}
+    assert "gissar" in F.PHRASES["first.step"](d) and "vet vi nog" not in F.PHRASES["first.step"](d) and "guesses" in en.fraser()["first.step"](d)
+
+
+@pytest.mark.parametrize("area,seed", [("karibien", 3), ("norska", 3)])
+def test_a_captain_who_comes_back_gets_the_mission_and_not_the_tour(area, seed):
+    """Rundturen frågades före påminnelsen i hälften av spelen, och uppdraget blev aldrig gjort."""
+    g, out = _sea(area, seed)
+    g.station(HarborOfficer).welcome(list(OFFERS))
+    _run(g, 200, _yes(g), until=lambda: _xo(g).active)
+    _run(g, 40, _yes(g))
+    g.command("starpom har befälet")
+    _run(g, 300)
+    g.command("jag har befälet")
+    n = len(out)
+    _run(g, 1800, _yes(g), until=lambda: g.station(RadioStation).sent)
+    types = _types(out[n:])
+    assert g.station(RadioStation).sent and "first.still" in types and "tour.offer" not in types
+
+
+def test_taking_the_mission_up_again_ends_the_tour():
+    g, out = _started()
+    _xo(g)._stop(None)
+    g.command("rundtur")
+    _run(g, 10)
+    assert g.station(HarborOfficer).stop is not None
+    g.command("första uppdraget")
+    _run(g, 5)
+    assert _xo(g).active and g.station(HarborOfficer).stop is None
+
+
+def test_no_tour_while_the_report_is_unanswered_though_the_captain_said_no_to_a_step():
+    """Norska havet i krig, frö 5007: nej till starpoms `sänd rapport`, ja till radions, och rundturen frågades mitt i sändningen."""
+    g, out = _sea(seed=1)
+    ho, xo = g.station(HarborOfficer), _xo(g)
+    ho.welcome(list(OFFERS))
+    _run(g, 1500, _yes(g), until=lambda: xo.active and xo.part == "sänd" and g.active_suggestion() is not None and g.active_suggestion()[0] == "sänd rapport")
+    g.command("nej")
+    _run(g, 90)
+    assert not xo.active and xo._ours() is not None and "tour.offer" not in _types(out)
+    g.command("sänd rapport")
+    _run(g, 400, until=lambda: xo._ours() is None)
+    assert xo._ours() is None and "tour.offer" not in _types(out)
+    _run(g, 1500, lambda k: "nej", until=lambda: "tour.offer" in _types(out))
+    assert "tour.offer" in _types(out)
+
+
+def test_one_who_wants_no_help_is_shown_the_boat_though_the_mission_stands():
+    g, out = _sea(seed=3)
+    g.station(HarborOfficer).welcome(list(OFFERS))
+    _run(g, 200, _yes(g), until=lambda: _xo(g).active)
+    g.command("första uppdraget slut")
+    _run(g, 700, _yes(g), until=lambda: "tour.offer" in _types(out))          # en ny kontakt hörs just då: lugnt i fem minuter först
+    assert "tour.offer" in _types(out) and _xo(g)._ours() is not None
+
+
+@pytest.mark.parametrize("word", ["ja", "nej"])
+def test_an_answer_between_the_first_words_and_the_first_step_counts(word):
+    """`ja` gav "inget förslag att verkställa", och efter `nej` kom första steget ändå."""
+    g, out = _taken()
+    _run(g, 40, until=lambda: "first.start" in _types(out))
+    assert "first.step" not in _types(out) and g.active_suggestion() is None
+    g.command(word)
+    _run(g, 40)
+    types = _types(out)
+    assert not {"order.no_suggestion", "order.declined"} & set(types)
+    assert (("first.go" in types, "first.step" in types, "first.ended" in types) == ((True, True, False) if word == "ja" else (False, False, True)))
+
+
+def test_the_minute_is_the_captain_s_own_at_a_faster_pace():
+    """`tid 5` före frågan: staben tog över efter 14 verkliga sekunder."""
+    g, _ = _sea(seed=3)
+    g.command("tid 5")
+    g.station(HarborOfficer).welcome(["första uppdraget"])
+    _run(g, 300, until=lambda: g.active_suggestion() is not None and g.active_suggestion()[0] == F.ORDER)
+    assert g.time_scale == 5
+    _run(g, 5 * UNANSWERED_S - 5)
+    assert not _xo(g).wanted and g.active_suggestion()[0] == F.ORDER
+    _run(g, 15)
+    assert _xo(g).wanted
+
+
+def test_the_tour_waits_while_sonar_hears_a_warship(monkeypatch):
+    """I Clyde avbröts rundturen i 15 av 24 spel: den frågades medan plottet höll klassade jagare, och erbjuds bara en gång."""
+    g, out = _started()
+    _run(g, 900, until=lambda: any(t.held for t in g.knowledge.tracks.values()))
+    g.command("första uppdraget slut")
+    tr = next(t for t in g.knowledge.tracks.values() if t.held)
+    warship = [tr.designation]
+    monkeypatch.setattr(type(tr), "warship", property(lambda t: t.designation in warship))
+    ho = g.station(HarborOfficer)
+    monkeypatch.setattr(type(ho._trials()), "trouble", lambda *a, **kw: False)      # långt bort: ingen fara, men där
+    g.station(PassageStation).orders_t = None
+    ho.welcome([TOUR])
+    _run(g, 200, lambda k: "nej")
+    assert tr.held and "tour.offer" not in _types(out)
+    warship.clear()
+    _run(g, 200, lambda k: "nej", until=lambda: "tour.offer" in _types(out))
+    assert "tour.offer" in _types(out)
+
+
+def test_the_camera_takes_the_ship_starpom_talks_about(monkeypatch):
+    """Karibien i krig, frö 5006: kameran tog ett närmare fartyg två gånger, och starpom bad om en bild till med avståndet från första titten."""
+    from sim.stations.officer import OfficerStation
+    g, out = _started()
+    off, xo = g.station(OfficerStation), _xo(g)
+    a, b = [v for v in g.world.contacts if v.kind == "merchant"][:2]
+    away = {a.id: 1.4, b.id: 2.4}
+    monkeypatch.setattr(off, "_surface_ships", lambda: [a, b])
+    monkeypatch.setattr(off, "_photo_quality", lambda r: Quality.GOD)
+    monkeypatch.setattr(type(g.world), "true_range", lambda self, v, boat=None: away.get(v.id, 9.0))
+    names = {v.id: off._sonar().sensor.designate(v.id) for v in (a, b)}
+    took = []
+    g.bus.subscribe(F.PhotoTaken, lambda e: took.append(e.target))
+    xo.target = names[b.id]
+    off._first_photo()
+    xo.target = "S-77"                                      # når kameran det inte tar den det närmaste, som förut
+    off._first_photo()
+    xo._stop(None)
+    xo.target = names[b.id]                                 # utan genomgången: det närmaste
+    off._first_photo()
+    assert took == [names[b.id], names[a.id], names[a.id]]
+    d = {"part": "foto", "n": 5, "of": 6, "designation": "S-3", "range": 2.4, "again": True}
+    assert "2,4" not in F.PHRASES["first.step"](d) and "2.4" not in en.fraser()["first.step"](d)
