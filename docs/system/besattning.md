@@ -882,6 +882,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   pingare bara på samma nivå (±`PING_DOUBLE_DB` 2 dB) och inom `PING_SAME_DEG` (jagarens dubbelping vid ett nytt
   datum), och driften räknas inte ur dem: krig-kort frö 17 hade två jagare 5° och 4 dB isär som pingade med en
   sekunds mellanrum; de blev en pingare i "snabb takt" med 2°/s drift, och "Någon söker" 15 gånger på 10 min.
+- **Beteckningen på en pingare vars maskiner inte hörs** (utläggning 20, `SonarRoom._forget_names`): en ping utan beteckning räknas till en känd, nyss tappad pingare i samma
+  bäring, så att den inte blir "Någon söker" igen vid varje kort tystnad, men bara i `PING_KNOWN_S` (15 min) efter den senaste pingen då också maskinerna hördes (`known`). Sedan
+  säger bäringen ensam inte vem det är, och sonar släpper beteckningen ("Aktiv sonar i bäring 004. Någon söker."). Pingaren är annars densamma: takten, styrkan, jakten och
+  jakttecknen går vidare och inget sägs på nytt. Hörs maskinerna igen får den tillbaka beteckningen. Hörs maskinerna på den kända kontakten just nu
+  (`SonarStation.holds`) är en ping utan beteckning någon annans. Förut förnyade varje ping i bäringen tiden: Karibien i fred frö 3 kallade en annan pingare S-4 25 minuter
+  efter att S-4 lämnat havet. Siffrorna: `kalibrering/README.md`, Pingarens beteckning.
 - **Avlägsna pingar i världen** (P1, 2026-12-21, `SonarRoom._entry_check`, `_entry_summary`, `_far_ping`): bara för en
   båt som gått in i ett av världens områden (`mission["boarded_t"]`, `Sea.wake`); scenarierna är som förut. Områdets
   eskorter pingar jämt, 12–40 nm bort, och en ny kapten fick 4–9 pingrapporter den första halvminuten, alla "Svaga
