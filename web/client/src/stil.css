@@ -1699,6 +1699,15 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .slutblad .rosterna { min-height: 14em; }
 .slutblad .slutfot { text-align: center; padding-top: 8px; }
 .slutblad .vidare { min-height: 44px; padding: 6px 20px; background: transparent; color: var(--ljus); border-color: var(--dim); }
+/* patrullen dag för dag (LB4): på papper som i slutrapporten, och knappen alltid framme */
+.slutblad[data-steg="dagarna"] { cursor: auto; }
+.slutblad .dagar { background: var(--papper); color: var(--blyerts); border-radius: var(--radie); padding: 12px 2ch; }
+.slutblad .dagslogg .rad { display: block; padding: 2px 0; }
+.slutblad .dagslogg .rad > * + *::before { content: " "; }
+.slutblad .dagslogg .rad .tid { min-width: 0; }
+.slutblad .dagslogg table.svep { display: block; overflow-x: auto; margin-left: 0; }
+.slutblad .dagar summary { min-height: 44px; box-sizing: border-box; padding: 12px 0; }
+.slutblad[data-steg="dagarna"] .slutfot { position: sticky; bottom: 0; padding: 8px 0; background: var(--skarm); }
 .facit { display: flex; flex-direction: column; gap: 8px; }
 .facit .slutrubrik { font-weight: 700; padding-left: 0; }
 .facit .facitrad { display: grid; grid-template-columns: 6ch minmax(0, 1fr); gap: 1ch; }

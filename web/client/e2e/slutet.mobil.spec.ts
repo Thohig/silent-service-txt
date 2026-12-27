@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { stilla } from "./hjalp";
 import { haven } from "./menyn";
-import { tillSlutet, tvaHav } from "./slutet";
+import { borta, tillSlutet, tvaHav } from "./slutet";
 
 for (const farger of ["ljusa", "morka"] as const) {
   test(`slutet på telefonen, ${farger}`, async ({ page }, info) => {
@@ -37,4 +37,20 @@ for (const farger of ["ljusa", "morka"] as const) {
 
 for (const engelska of [false, true]) {
   test(`samma datum i två hav: havet i rubriken och slutet sist, ${engelska ? "en" : "sv"}`, async ({ page }, info) => tvaHav(page, `${info.project.name}-${engelska ? "en" : "sv"}`, engelska));
+}
+
+for (const engelska of [false, true]) {
+  test(`borta när båten slutade: patrullen dag för dag i menyn, ${engelska ? "en" : "sv"}`, async ({ page }, info) => {
+    await page.addInitScript((f) => localStorage.setItem("k114.farger", f), engelska ? "morka" : "ljusa");
+    await borta(page, `${info.project.name}-${engelska ? "en" : "sv"}`, engelska, async () => {
+      await page.locator("[data-id=_ga_in]").tap();
+      await page.waitForTimeout(700);
+      await page.locator(".startmeny").getByRole("button", { name: /ombord|aboard|enter/i }).first().tap();
+    }, async (blad) => {
+      const knapp = blad.locator(".vidare");
+      expect((await knapp.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+      await stilla(page);
+      await knapp.tap();
+    });
+  });
 }

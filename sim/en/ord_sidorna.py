@@ -99,6 +99,8 @@ ORD: dict[str, str] = med_punkt({
     "Loggen med det besättningen sagt sparas med båten, så att den finns kvar när ni kommer tillbaka":
         "The log of what the crew has said is saved with the boat, so that it is there when you come back",
     "Det ni själva skrev står inte där": "What you typed yourself is not in it",
+    "Slutar båten medan ni är borta sparas patrullen dag för dag, ur den loggen, tills ni har läst den":
+        "If the boat's patrol ends while you are away, the patrol day by day, taken from that log, is kept until you have read it",
     "Rapporterar ni ett fel i spelet med ordern \"fel\" och en text sparas textens 80 första tecken tills världen tar slut: skriv inget "
     "privat där": "If you report a fault in the game with the order \"bug\" and a text, the first 80 characters are kept until the world ends: write nothing private there",
     "En logg över vem som gick in och vem som sköt har avtryck i stället för både namn och nätadress, och gallras efter 30 dygn":

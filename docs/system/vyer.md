@@ -54,7 +54,9 @@ ligger ovanpå båda. Färger och storlekar är värden i `stil.css` som vyerna 
   (`prefers-reduced-motion`): allt står på en gång och inget går av sig själv. Den som var borta får bladet i menyn, från beskedet.
   Under bladet står slutrapporten i loggboken, från sin början (`Logg.visaFran`), med knapparna Ny båt och Till menyn fast nederst (på telefonen i frågans plats). Sist i den är
   patrullen dag för dag (LB2, `vyer/dagarna.ts`, `summary["days"]`): dagen som rubrik (med havet när båten varit i flera), meningarna, de framlyfta rapporterna utan tilltal, stabens uppgifter med sin text, och "Ur dagens
-  logg" under ett tryck, vars rader görs först när den öppnas. En äldre server skickar inga dagar: då står "Viktiga händelser" som förut. Den som var borta när båten slutade får den inte.
+  logg" under ett tryck, vars rader görs först när den öppnas. En äldre server skickar inga dagar: då står "Viktiga händelser" som förut. Den som var borta när
+  båten slutade får den efter facit på slutbladet i menyn (LB4, steget `dagarna`): där bläddrar man, så bara knappen, Esc och Enter på bladet stänger; blanksteg och pilar rullar, och Tabb stannar på
+  bladet. Först när det stängs är beskedet läst: laddas sidan om dessförinnan kommer det igen. Ett äldre besked slutar med facit.
 - **Loggen** (`ReportLog` i `ui/widgets.py`, en `RichLog`): `min_width` 20, så raderna bryts efter panelens
   bredd; `RichLog`s standard 78 klippte loggen i fönster upp till ~100 kolumner (80×24: ord saknades).
   En rapport med färdiga rader (`data["table"]`, `table_header`) får en tabell under raden; den läses upp bara

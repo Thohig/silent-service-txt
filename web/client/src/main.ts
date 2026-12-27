@@ -384,9 +384,9 @@ export class Klient {
     if (plats.stangt) this.stangs(plats.stangt);
     sparaBat(this.m.forvaring, this.m.adress, { omrade: plats.omrade, bat: plats.bat, nar: "", slut: plats.slut ?? PLATSEN_BORTA });
     this.start(`${text.charAt(0).toUpperCase()}${text.slice(1)}. Gå in i världen, så ger staben er en ny båt.`);
-    if (!arFacit(plats.facit)) { slutLast(this.m.forvaring, this.m.adress); return; }     // båten slutade medan han var borta (SF1): beskedet först, en gång, utan de sista sekunderna
+    if (!arFacit(plats.facit)) { slutLast(this.m.forvaring, this.m.adress, plats.nr); return; }     // båten slutade medan han var borta (SF1): beskedet först, en gång, utan de sista sekunderna
     const blad = new Slutblad({ ...plats.facit, sista: [] }, `${plats.bat} ${plats.slut}`,
-      () => slutLast(this.m.forvaring, this.m.adress), null, "Till menyn");
+      () => slutLast(this.m.forvaring, this.m.adress, plats.nr), null, "Till menyn", false, plats.dagar);
     this.root.append(blad.el);
     blad.fokus();
   }
@@ -436,7 +436,7 @@ export class Klient {
         this.skarm.efterSlut = lamna;
         if (v.oppning.op === "enter") {
           const omrade = v.oppning.area;
-          this.skarm.slutLast = () => { slutLast(this.m.forvaring, this.m.adress); a.slutLast(); };
+          this.skarm.slutLast = () => { slutLast(this.m.forvaring, this.m.adress, a.spel.hello?.slutnr); a.slutLast(); };
           this.skarm.vidSlut = () => this.minnsBaten(a.spel, omrade);       // också om fliken stängs här
           const hav = spel.hello?.area ?? omrade;
           if (!MENY.passen.some((p) => p.nyckel === hav)) this.skarm.nyBat = () => {     // SF1: en ny båt genast, i havet som staben

@@ -377,14 +377,18 @@ class Seat:
 
     def _with_story(self, e: GameEnded) -> GameEnded:
         """Slutet med patrullen dag för dag (LB2). Bara i sändningen: `Game.ending` sparas, och raderna står redan i loggboken."""
-        g = self.host.game
-        return dataclasses.replace(e, summary={**e.summary, "days": berattelse.days(
-            g.patrol_log(), g.logbook.log.marks, first=first_day(g.scenario) if g.scenario is not None else None, start_clock=g.start_clock,
-            seas=g.logbook.log.seas, end=e.t, render=None if self.tolk is None else self._in_english)})
+        return dataclasses.replace(e, summary={**e.summary, "days": days_of(self.host.game, e.t, None if self.tolk is None else self._in_english)})
 
     def _in_english(self, t: int, r) -> Any:
         """En rad ur loggen på engelska, som när den sades."""
         return self.tolk.event(ReportDelivered(t, r)).report
+
+
+def days_of(g, end: int, render=None) -> list[dict[str, Any]]:
+    """Patrullen dag för dag ur båtens logg (`berattelse.days`). `end`: när den slutade. `render`: engelskan."""
+    log = g.logbook.log
+    return berattelse.days(g.patrol_log(), log.marks, first=first_day(g.scenario) if g.scenario is not None else None,
+                           start_clock=g.start_clock, seas=log.seas, end=end, render=render)
 
 
 class Room:

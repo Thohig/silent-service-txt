@@ -1,9 +1,11 @@
 // Slutet (SF1, `sim/facit.py`): de sista sekunderna när båten förloras, beskedet för sig på en mörk skärm, och vad som ledde
 // dit ur facit, bredvid vad besättningen trodde. Därefter slutrapporten i loggen som förut. Text och ljud, inga bilder. Enter
-// eller ett tryck går vidare; tangenterna först efter `LAS_S` på varje blad, för den som mitt i en order. Bladet hindrar bara den här kaptenen: havet går vidare för de andra.
+// eller ett tryck går vidare; tangenterna först efter `LAS_S` på varje blad, för den som mitt i en order. Den som var borta när båten slutade får sist
+// patrullen dag för dag (LB4), som annars står i slutrapporten: där bläddrar man, så bara knappen, Enter och Esc går vidare. Bladet hindrar bara den här kaptenen: havet går vidare för de andra.
 import { el, medNamn } from "../dom";
 import { T } from "../sprak";
 import type { AvdelningsljudNamn } from "../ljud/avdelning";
+import { dagarna, type Dag } from "./dagarna";
 
 export interface Slutrad { kl: string; text: string; trodde: string }
 export interface Slutsekund { s: number; djup: number; text: string; ljud: string }
@@ -11,7 +13,7 @@ export interface Facit {
   rubrik: string; plats: string; tid: string; orsak: string; forlust: boolean; ledde: string[]; rader: Slutrad[]; sista: Slutsekund[];
 }
 
-export type Slutsteg = "sista" | "beskedet" | "facit";
+export type Slutsteg = "sista" | "beskedet" | "facit" | "dagarna";
 const LJUD: Record<string, AvdelningsljudNamn> = { knak: "skrovknak", brott: "dan" };
 const FACIT_RUBRIK = { true: "Vad som ledde dit", false: "Vad som avgjorde" } as const;
 
@@ -39,18 +41,29 @@ export class Slutblad {
   private stangd = false;
   private visad = 0;
 
+  private dagar: Dag[];
+
   /** `text`: slutrapportens mening om utfallet. `klar`: bladet är stängt. `sista`: knappens ord på sista bladet.
-   * `skrev`: kaptenen höll på att skriva en order, och då går blanksteget inte vidare. */
+   * `skrev`: kaptenen höll på att skriva en order, och då går blanksteget inte vidare.
+   * `dagar`: patrullen dag för dag, ett blad till efter facit. */
   constructor(private f: Facit, private text: string, private klar: () => void,
-              private ljud: ((namn: AvdelningsljudNamn) => void) | null = null, private sista = "Slutrapporten", private skrev = false) {
+              private ljud: ((namn: AvdelningsljudNamn) => void) | null = null, private sista = "Slutrapporten", private skrev = false, dagar?: Dag[]) {
+    this.dagar = Array.isArray(dagar) ? dagar : [];
     this.el.tabIndex = -1;
     this.el.setAttribute("role", "dialog");
     this.el.setAttribute("aria-modal", "true");
     this.el.setAttribute("aria-label", f.rubrik);
-    this.el.addEventListener("click", (e) => { e.stopPropagation(); this.vidare(); });
+    this.el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (this.steg !== "dagarna" || (e.target as Element).closest(".vidare")) this.vidare();
+    });
     this.el.addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;            // ctrl+t: ljudet, som överallt
       e.stopPropagation();
+      if (this.steg === "dagarna") {
+        if (e.key === "Tab") { this.runt(e); return; }
+        if (e.key === " " || (e.key === "Enter" && e.target !== this.el)) return;     // rullar bladet, eller öppnar dagens logg
+      }
       if (e.key === "Tab") { e.preventDefault(); return; }
       if (e.key !== "Enter" && e.key !== " " && e.key !== "Escape") return;
       e.preventDefault();
@@ -67,13 +80,14 @@ export class Slutblad {
 
   vidare(): void {
     if (this.stangd) return;
-    if (this.steg === "facit") {
+    if (this.steg === "dagarna" || (this.steg === "facit" && !this.dagar.length)) {
       this.stang();
       this.klar();
       return;
     }
-    this.steg = this.steg === "sista" ? "beskedet" : "facit";
+    this.steg = this.steg === "sista" ? "beskedet" : this.steg === "beskedet" ? "facit" : "dagarna";
     this.visa();
+    if (this.steg === "dagarna") this.fokus();                   // knappen som trycktes är borta: piltangenterna rullar bladet
   }
 
   stang(): void {
@@ -91,7 +105,8 @@ export class Slutblad {
     this.stoppa();
     this.visad = Date.now();
     this.el.dataset["steg"] = this.steg;
-    this.el.replaceChildren(this.steg === "sista" ? this.sekunderna() : this.steg === "beskedet" ? this.beskedet() : this.facit());
+    this.el.replaceChildren(this.steg === "sista" ? this.sekunderna() : this.steg === "beskedet" ? this.beskedet()
+      : this.steg === "facit" ? this.facit() : this.dagbladet());
     this.el.scrollTop = 0;
   }
 
@@ -129,6 +144,17 @@ export class Slutblad {
   }
 
   private facit(): HTMLElement {
-    return el("div", "blad", facitrader(this.f), this.knapp(this.sista));
+    return el("div", "blad", facitrader(this.f), this.knapp(this.dagar.length ? "Patrullen dag för dag" : this.sista));
+  }
+
+  private dagbladet(): HTMLElement {
+    return el("div", "blad", dagarna(this.dagar, [this.f.tid, this.text]), this.knapp(this.sista));
+  }
+
+  /** Tabb går mellan dagarnas loggar och knappen, aldrig ut till menyn bakom bladet. */
+  private runt(e: KeyboardEvent): void {
+    const alla = [...this.el.querySelectorAll<HTMLElement>("summary, button")], n = alla.indexOf(document.activeElement as HTMLElement);
+    e.preventDefault();
+    alla[n < 0 ? (e.shiftKey ? alla.length - 1 : 0) : (n + (e.shiftKey ? alla.length - 1 : 1)) % alla.length]?.focus();
   }
 }

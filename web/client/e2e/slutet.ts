@@ -1,12 +1,52 @@
 // Slutet (SF1), gemensamt för dator (slutet.spec.ts) och telefon (slutet.mobil.spec.ts): de sista sekunderna, beskedet, facit,
 // slutrapporten, och en ny båt eller menyn. SLUTBILDER=mapp sparar skärmbilder att titta på.
 import { expect, type Page } from "@playwright/test";
-import { DAGAR, FEJK, FACIT, fejkvarld } from "./fejkvarld";
+import { DAGAR, FEJK, FACIT, fejkvarld, LAGET } from "./fejkvarld";
 import { felPaSidan } from "./hjalp";
 
 const bild = async (page: Page, namn: string) => {
   if (process.env.SLUTBILDER) await page.screenshot({ path: `${process.env.SLUTBILDER}/${namn}.png` });
 };
+
+/** Båten slutade medan kaptenen var borta (LB4): beskedet och facit i menyn, sedan patrullen dag för dag på spelarens språk, och menyn igen. */
+export async function borta(page: Page, namn: string, engelska: boolean, ga: () => Promise<void>, tryck: (blad: ReturnType<Page["locator"]>) => Promise<void>): Promise<void> {
+  await page.addInitScript((s) => localStorage.setItem("k114.sprak", s), engelska ? "en" : "sv");
+  const fel = felPaSidan(page), slut = "gick förlorad i Norska havet medan ni var borta. Starpom hade befälet.", oppningar: { sett?: string }[] = [];
+  await page.route(/\/k114\/omraden/, (r) => r.fulfill({ json: LAGET, headers: { "access-control-allow-origin": "*" } }));
+  await page.routeWebSocket(/k114/, (ws) => ws.onMessage((m) => {
+    const o = JSON.parse(String(m)) as { op: string; sett?: string };
+    if (o.op !== "enter") return;
+    oppningar.push(o);
+    ws.send(JSON.stringify({ error: `K-8 ${slut}`, borta: { omrade: "norska", bat: "K-8", nr: "b1", slut, facit: FACIT, dagar: DAGAR } }));
+  }));
+  await page.goto(`/?server=${encodeURIComponent(FEJK.replace("/k114", ""))}`);
+  await ga();
+  const blad = page.locator(".slutblad"), dagar = blad.locator(".dag");
+  await expect(blad).toHaveAttribute("data-steg", "beskedet");
+  await tryck(blad);
+  await expect(blad).toHaveAttribute("data-steg", "facit");
+  await expect(blad.locator(".vidare")).toHaveText(engelska ? "The patrol day by day" : "Patrullen dag för dag");
+  await tryck(blad);
+  await expect(blad).toHaveAttribute("data-steg", "dagarna");
+  await expect(dagar.locator("h3")).toHaveText(engelska ? ["26 October", "27 October"] : ["Den 26 oktober", "Den 27 oktober"]);
+  await expect(dagar.last().locator(".slutet")).toContainText(engelska ? "was lost in the Norwegian Sea while you were away" : "gick förlorad i Norska havet medan ni var borta");
+  await expect(blad.locator(".vidare")).toBeInViewport();
+  await bild(page, `${namn}-7-borta`);
+  await dagar.first().locator("summary").click();                          // bläddrar, och bladet står kvar
+  await expect(dagar.first().locator(".rad")).toHaveCount(2);
+  await dagar.first().locator("p").first().click();
+  await expect(blad).toHaveAttribute("data-steg", "dagarna");
+  expect(await blad.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await bild(page, `${namn}-8-borta-loggen`);
+  await page.waitForTimeout(700);
+  await tryck(blad);
+  await expect(blad).toHaveCount(0);
+  await expect(page.locator("body")).toContainText(engelska ? "Enter the world" : "Gå in i världen, så ger staben er en ny båt.");
+  expect(oppningar.map((o) => o.sett ?? null)).toEqual([null]);
+  await ga();                                                              // nästa gång vet servern vilket besked som är läst
+  await expect.poll(() => oppningar.map((o) => o.sett ?? null)).toEqual([null, "b1"]);
+  expect(fel).toEqual([]);
+}
 
 /** Efter en överfart till ett hav vars klocka går efter kommer samma datum två gånger: havet står i rubriken, och slutet under den sista. */
 export async function tvaHav(page: Page, namn: string, engelska: boolean): Promise<void> {

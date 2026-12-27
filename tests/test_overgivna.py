@@ -227,7 +227,7 @@ def test_the_captain_who_comes_back_is_told_and_chooses_again(lobby, monkeypatch
     assert first(new_key(), "karibien")["hello"]["boat"] == 0
     assert _until(lambda: srv.abandoned.of(owner(keys[0])) is not None, timeout=10)
     msg = first(keys[0], "clyde")                           # också när han väljer ett annat hav
-    assert msg["borta"] == {"omrade": "karibien", "bat": name}
+    assert msg["borta"].pop("nr") and msg["borta"] == {"omrade": "karibien", "bat": name}
     assert msg["error"].startswith("er plats i Karibien har gått till en annan kapten") and name in msg["error"]
     assert _until(lambda: srv.abandoned.of(owner(keys[0])) is None, timeout=5)
     monkeypatch.setattr(granser, "KEYS_PER_NET", 10)
@@ -307,7 +307,7 @@ def test_two_at_once_the_one_who_loses_the_place_is_told(lobby, monkeypatch):  #
         time.sleep(0.1)                                     # processen startar än
         msg = _first(addr, P, "karibien")
         assert q.result()["hello"]["boat"] == 0
-    assert msg.get("borta") == {"omrade": "karibien", "bat": name}, msg
+    assert msg["borta"].pop("nr") and msg["borta"] == {"omrade": "karibien", "bat": name}, msg
     assert _until(lambda: srv.abandoned.of(owner(P)) is None, timeout=5)
     hello = _first(addr, P, "karibien")["hello"]
     assert hello["new_boat"] and hello["boat"] == 1
