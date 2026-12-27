@@ -11,7 +11,7 @@ ska ge felkod 0: vid 1 rättas det, eller kaptenen frågas. `BOATS` förblir 8 p
 
 ## Utläggning 20
 
-Inte godkänd att läggas ut än: kaptenen frågas när proven är gröna. Mätdatabasen (MD1) och jämförelsen mot facit för botarnas spel (MD2), sonarens beteckningar
+Godkänd av kaptenen 2026-12-28, när proven är gröna och inget stort dyker upp. Mätdatabasen (MD1) och jämförelsen mot facit för botarnas spel (MD2), sonarens beteckningar
 på den som pingar (PB1), och plottets goda lösningar med det osäkra beskedet på nära håll (GL1, GL2, kaptenens ja 2026-12-28).
 
 Därefter är kön tom.
