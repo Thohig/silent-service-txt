@@ -1,6 +1,9 @@
-import pytest
 import dataclasses
+import math
 import random
+
+import numpy as np
+import pytest
 
 from sim.geo import bearing_to, distance
 from sim.reports import Quality
@@ -483,3 +486,29 @@ def test_warm_maneuver_statistic_sees_the_turn():
         sol = solve(obs, maneuver_q=0.0)
         turned += maneuver_statistic(obs, warm=(sol.t_ref, sol.state)) > MANEUVER_SPLIT
     assert straight >= 5 and turned >= 5
+
+
+@pytest.mark.parametrize("seed, seconds", [(45, 210), (244, 330), (350, 300)])
+def test_sigma_belongs_to_the_solution_it_is_given_with(seed, seconds):
+    """Kovariansen räknas med vikterna ur lösningens egna avstånd. På korta fönster pendlar omviktningen mellan ett
+    nära och ett långt svar; med det långa svarets vikter blev det nära 1,3–3 gånger för säkert (2026-12-27)."""
+    r = random.Random(seed)
+    own = ShipState(x=0, y=0, course=r.uniform(0, 360), speed=5)
+    b, d = math.radians(r.uniform(0, 360)), r.uniform(2.5, 7)
+    tgt = ShipState(x=d * math.sin(b), y=d * math.cos(b), course=r.uniform(0, 360), speed=r.uniform(10, 20))
+    turn, obs = r.randrange(60, 240), []
+    for t in range(seconds + 1):
+        if t % 5 == 0:
+            m = bearing_to(own.x, own.y, tgt.x, tgt.y) + r.gauss(0, 0.7)
+            obs.append(BearingObs(t, m % 360, 0.7, own.x, own.y, own.course))
+        if t == 60:
+            own.order_course((own.course + 80) % 360)
+        if t == turn:
+            tgt.order_course((tgt.course + r.choice((-1, 1)) * r.uniform(40, 120)) % 360)
+        own.step(1)
+        tgt.step(1)
+    sol = solve(obs, maneuver_q=10.0)
+    s = np.array(sol.state)
+    H, _ = tma._Problem(obs, sol.t_ref, 10.0, s).normal_equations(s)
+    g = np.array([sol.x - obs[-1].own_x, sol.y - obs[-1].own_y, 0.0, 0.0]) / sol.range_nm
+    assert sol.range_sigma == pytest.approx(math.sqrt(g @ np.linalg.inv(H) @ g), rel=1e-6)

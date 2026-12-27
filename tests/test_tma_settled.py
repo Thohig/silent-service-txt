@@ -1,6 +1,6 @@
 """Plottets lösning som inte satt sig (2026-11-23): ett hopp från förra lösningen eller en lång
 lucka i bäringarna nyss ger ett steg lägre kvalitet en stund (`Knowledge._settled`). Säker kräver
-bäringar över minst `SURE_MIN_SPAN_S` utan ett mätt avstånd (2026-11-24)."""
+bäringar över minst `SURE_MIN_SPAN_S` utan ett mätt avstånd (2026-11-24), god över `GOOD_MIN_SPAN_S` (2026-12-27)."""
 from dataclasses import replace
 
 import pytest
@@ -17,6 +17,7 @@ def _no_span_rule(request, monkeypatch):
     """Hopp och luckor prövas på korta serier: spannregeln har ett eget test."""
     if "span" not in request.node.name:
         monkeypatch.setattr(sim.knowledge, "SURE_MIN_SPAN_S", 0)
+        monkeypatch.setattr(sim.knowledge, "GOOD_MIN_SPAN_S", 0)
 
 
 def _sol(t, x, y, q=Quality.SAKER, sigma=0.1):
@@ -85,3 +86,23 @@ def test_a_short_span_is_not_sure_without_a_measured_range():
     long = _obs(range(0, SURE_MIN_SPAN_S + 60, 20))
     t = long[-1].t
     assert k._settled(ContactTrack("S-1", 0), _sol(t, 0.0, 3.0), long, t).quality == Quality.SAKER
+
+
+def test_a_very_short_span_is_not_even_good_without_a_measured_range():
+    """Norska havet krig frö 3: god på 0,57 nm efter några minuters bäringar, sant 4,17: jagaren hade girat, och på så
+    kort tid kan plottet inte pröva det."""
+    from sim.knowledge import GOOD_MIN_SPAN_S, SURE_MIN_SPAN_S
+    from sim.tma import SPLIT_AGES_S, SPLIT_MIN_BEFORE_SPAN_S
+    assert GOOD_MIN_SPAN_S >= min(SPLIT_AGES_S) + SPLIT_MIN_BEFORE_SPAN_S       # brytpunktstestet går att göra
+    assert GOOD_MIN_SPAN_S < SURE_MIN_SPAN_S
+    k = Knowledge()
+    short = _obs(range(0, GOOD_MIN_SPAN_S - 20, 20))
+    t = short[-1].t
+    for said in (Quality.SAKER, Quality.GOD):
+        assert k._settled(ContactTrack("S-1", 0), _sol(t, 0.0, 3.0, said), short, t).quality == Quality.OSAKER
+    assert k._settled(ContactTrack("S-1", 0), _sol(t, 0.0, 3.0, Quality.DALIG), short, t).quality == Quality.DALIG
+    ranged = short[:-1] + [replace(short[-1], range_nm=3.0, range_sigma=0.3, source="periskop")]
+    assert k._settled(ContactTrack("S-1", 0), _sol(t, 0.0, 3.0, Quality.GOD), ranged, t).quality == Quality.GOD
+    long = _obs(range(0, GOOD_MIN_SPAN_S + 20, 20))
+    t = long[-1].t
+    assert k._settled(ContactTrack("S-1", 0), _sol(t, 0.0, 3.0, Quality.GOD), long, t).quality == Quality.GOD

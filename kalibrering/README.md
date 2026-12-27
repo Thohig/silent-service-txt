@@ -1567,6 +1567,31 @@ Första mätningen, på en Mac: sex hav × fred, kris och krig × ja och passiv 
 - Ingen rapport om sänkta fartyg eller kontakter som aldrig fanns; en om en jagare som lämnat havet (en annans pingar i samma bäring).
 - Samma frö ger liknande upplägg i de tre lägena, så medelfelen är något för små. Spelet är detsamma med mätaren (rapporterna och det sparade läget, sex spel), och tiden per spel ändras mellan −3 och +2,5 %.
 
+## Goda lösningar som var för nära
+
+2026-12-27, på en Mac. Förslaget väntar på kaptenens ja. Två fel gav nästan alla goda lösningar som var grovt fel och för nära:
+
+- **σ hörde till ett annat avstånd än lösningen** (`tma._fit`). Manöverbruset räknas ur avstånden, och på korta fönster pendlar omviktningen mellan ett nära och ett långt svar. Det nära svaret fick
+  det långas σ, 1,3–3 gånger för liten. Nu räknas kovariansen med vikterna ur slutlösningen; själva lösningen är densamma.
+- **God sades innan plottet kunde pröva om målet girat.** Brytpunktstestet behöver 5 min före giren och 5 efter. Girar målet strax efter vår egen gir läses det som parallax, och lösningen blir för nära och för
+  långsam. Nu kräver god 10 min bäringar (`knowledge.GOOD_MIN_SPAN_S`), utom när ett avstånd är mätt (periskop, radar, aktiv sonar).
+
+Ja-boten, sex hav, kris och krig, 4 h, frön 21–30 (inte de frön felet hittades på), 121 spel i 61 farvatten, före ⇒ efter:
+
+| | god | grovt fel | därav för nära | rätta goda | säkra (grovt fel) | "vi har skjutlösning" |
+|---|---|---|---|---|---|---|
+| alla hav | 288 ⇒ 218 | 22 % ⇒ 7 % (63 ⇒ 16) | 42 ⇒ 5 | 225 ⇒ 202 | 74 (5) ⇒ 71 (3) | 88 ⇒ 51 |
+| Norska havet | 57 ⇒ 30 | 30 ⇒ 3 | | 27 ⇒ 27 | 6 (1) ⇒ 7 (1) | 28 ⇒ 10 |
+
+- Var för sig (60 spel, 30 farvatten): utan 20 % grovt fel, bara σ 14 %, bara 10 min 9 %, båda 6 %; rätta goda 122, 115, 109, 106.
+- Kontakter som fick god båda gångerna fick den i median lika tidigt, i snitt 0,6 min senare. 42 kontakter av 89 fick den aldrig (hos 32 av dem hade god varit grovt fel någon gång), 3 fick den bara efter.
+- Skotten: `anfallsrad.py` (Karibien och Norska havet, krig, frön 301–520, 440 anfall): genomförda 48 ⇒ 46 (bara före 11, bara efter 9), anfall med skott 144 ⇒ 140, första skottet i median lika
+  tidigt, i snitt 0,2 min senare, förlorade båtar 3 ⇒ 2.
+  Boten som skjuter på "vi har skjutlösning" i krig (72 spel): goda 16 % ⇒ 6 % grovt fel, rätta 117 ⇒ 117, sänkta 21 ⇒ 17, förlorade 2 ⇒ 1. Skillnaden i sänkta kan vara slump.
+- `tma_kvalitet.py` (sju scenarier, frön 1–8, 120 min): goda grovt fel 4,0 % ⇒ 3,2 % (797 ⇒ 772), säkra 0 av 232 ⇒ 0 av 231, samma utfall i alla spel. Skytten (`lyssna`, fyra scenarier): samma skott och träffar. `kontroll.py` på övning, kuba, konvoj-kort, krig-kort, duell-kort och sundet: som baslinjen.
+- *Kvar:* mål som girar i ett långt fönster, och Clyde när vi ligger nästan stilla (för långt eller fel kurs). Navigatörens fix rättar inte de gamla bäringarnas lägen, så ett hopp på över ~0,4 nm ger fel
+  lösningar en stund (åtta goda och två säkra i utredningen): eget fel, inte rört.
+
 ## Larmen i utläggning 18
 
 2026-12-27, på en Mac: provkörarens 16 larm på utläggning 17 (i Actions) spelade om på samma frön med utläggning 18 (`03ca4a55`). Femton kom igen (det sextonde, råken order vila, inte heller på frön 362–364). Före ⇒ efter:
@@ -1787,6 +1812,8 @@ provspel, och uppdatera här. Botarnas utfall står under Siffrorna nedan.
   16 % färre säkra. Luckan som sänker ett steg är > 3 min (`GAP_S`, förut 10): goda grovt fel 5,2 % ⇒ 3,2 %.
   En jagare som pingar utan att jaga oss (patrull, eskort) q = 10 (`PINGER_MANEUVER_Q`, 2026-11-25): goda grovt fel
   4,7 % ⇒ 4,1 %, konvojens 10,3 % ⇒ 5,3 %; säkra 232 ⇒ 242, grovt fel 0,4 % som förut. Täckningskrav före säker gav inget.
+  God kräver bäringar över minst 10 min (`GOOD_MIN_SPAN_S`) om inget avstånd mätts, och kovariansen räknas med vikterna ur
+  lösningens egna avstånd (2026-12-27, förslag som väntar på kaptenens ja; se Goda lösningar som var för nära).
   Varmstart (T1, 2026-12-21): plottet börjar Levenberg–Marquardt från spårets förra lösning på samma ben (framräknad
   till t_ref; inte efter en omstart, `tma_from_t`) och söker från alla sju startavstånd bara när den inte konvergerar,
   passar sämre än normaliserad chi² 2 (`WARM_MAX_FIT`) eller hamnar orimligt; brytpunktstestet börjar från lösningen.

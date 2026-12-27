@@ -12,6 +12,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   gånger. Rättat; andelarna i `kalibrering/README.md` ("De spelade passen") som mätts i Actions är vägda mot de låga fröna och ska
   mätas om efter rådens ordning. De som mätts lokalt berörs inte.
 
+- **Navigatörens fix flyttar inte de gamla bäringarna** (2026-12-27): `BearingObs.own_x/own_y` behåller läget från före fixen, så ett hopp (norska krig frö 9: 0,61 nm) läses som att vi flyttat oss,
+  och plottet får goda och säkra lösningar som är fel, oftast för långt bort. Flytta lägena med rättelsen eller börja om från fixen; pröva hur rättelsen ska fördelas bakåt.
 - **Konvojen för två** (BK2, 2026-12-25): botarna löser den aldrig (`kalibrering/README.md`), så den ges bara åt två vana kaptener. Mät med en skjutande bot, som för de ensamma
   anfallen (UT6), innan den ges åt fler. (Avledningen går att lösa: verktygsboten 8 av 16.)
 - **Färre rapporterade ubåtar i duellen efter rådens ändringar till utläggning 12?** (2026-12-25, 2e4b790 ⇒ 8e3905a7, Norska havet i krig): 71 ⇒ 63 av 128 (p 0,08), på 128 nya
