@@ -76,6 +76,23 @@ def test_the_length_comes_from_the_games_and_must_agree():
     assert databas.split(walk) == ("karibien", "kris", "", "följ") and databas.split(pair) == ("norska", "krig", "ja", "duell")
 
 
+def pair(seed=1, med=240, utan=240, sunk=(False, False), **more):
+    return row(seed, "med kvar, utan kvar", med + utan, key="duell krig ja", med=sunk[0], utan=sunk[1], mins_med=med, **more)
+
+
+def test_the_length_of_the_tasks_is_seen_in_their_games():
+    lone, old = pair(3, 40, 90, (True, True)), row(key="duell krig ja", mins=480, med=False, utan=False)
+    assert databas.lengths([pair(), lone], None, "") == databas.lengths([old, lone], None, "") == ["4 h"] * 2
+    assert databas.lengths([pair(1, 180, 180), lone], None, "snabbt") == ["3 h"] * 2
+    assert databas.lengths([lone], None, "") == ["okänd"] and databas.lengths([pair(1, 200, 60, (False, True))], 3, "snabbt") == ["3 h"]
+    # läge=fullt timmar=3: haven i tre timmar, uppdragen alltid i fyra (`skytt.sea_plan`)
+    plan = skytt.sea_plan({"läge": "fullt", "timmar": "3", "frön": "1", "hav": "norska", "skede": "", "bot": "", "uppdrag": ""})
+    assert {j[5] for j in plan if j[0] == "par"} == {4.0} and {j[5] for j in plan if j[0] == "spel"} == {3.0}
+    assert databas.lengths([row(), pair()], 3, "fullt") == databas.lengths([row(), lone], 3, "fullt") == ["3 h", "4 h"]
+    with pytest.raises(databas.Fel):
+        databas.lengths([pair()], 6, "")
+
+
 def test_the_copied_constants_are_the_ones_of_the_game():
     assert databas.PAIRS == {k: v[0] for k, v in skytt.TASKS.items()} and databas.LOST == skytt.LOST
 
@@ -88,6 +105,18 @@ def test_first_seen(base, capsys):
     assert "först i bbbbbbbb" in out and "1 äldre versioner utan det, 1 av dem med något av samma spel" in out and "clyde krig ja frö 1" in out
     databas.main(["larm", "råd", "hav=norska"])
     assert "inget sådant larm" in capsys.readouterr().out
+
+
+def test_an_alarm_in_only_one_of_the_times_is_found(base, capsys):
+    put(base, [row(1), row(2)])
+    put(base, [row(1, larm=[("tjatar", "x")])])
+    databas.main(["larm", "tjatar"])
+    out = capsys.readouterr().out
+    assert "1 larm i 1 av 2 spel" in out and "bara 1 av 2 gånger: avvikande" in out
+    put(base, [row(1, larm=[("sen", "y")])], commit=B, regler=B)
+    put(base, [row(1)], commit=B, regler=A)
+    databas.main(["larm", "sen"])
+    assert "bara 1 av 2 gånger: olika regler" in capsys.readouterr().out
 
 
 def test_losses_warn_when_there_is_little_to_go_on(base, capsys):
@@ -123,6 +152,20 @@ def test_an_old_version_is_written_for_the_comparison(base, tmp_path, capsys):
     Path(new).write_text(json.dumps({"rows": [row(1, mins=360)], "plats": "linux"}))
     assert databas.main(["skriv", "aaaa", old, f"som={new}"]) == 2
     assert "samma längd" in capsys.readouterr().err
+
+
+def test_a_run_with_tasks_is_written_for_the_comparison(base, tmp_path, capsys):
+    new, old = str(tmp_path / "ny.json"), str(tmp_path / "ute.json")
+    walk = lambda seed: row(seed, key="följ karibien kris stammen", över=True)       # noqa: E731
+    put(base, [row(mins=360), pair(1), pair(2), walk(361)], läge="fullt")
+    Path(new).write_text(json.dumps({"rows": [row(mins=360), pair(1), pair(2)], "plats": "linux"}))
+    assert databas.main(["skriv", "aaaa", old, f"som={new}"]) == 0
+    assert len(json.loads(Path(old).read_text())["rows"]) == 3
+    Path(new).write_text(json.dumps({"rows": [pair(1, 40, 90, (True, True))], "plats": "linux"}))
+    assert databas.main(["skriv", "aaaa", old, f"som={new}"]) == 2 and "säg längd=" in capsys.readouterr().err
+    assert databas.main(["skriv", "aaaa", old, f"som={new}", "längd=4"]) == 0
+    Path(new).write_text(json.dumps({"rows": [pair(1), walk(362)], "plats": "linux"}))
+    assert databas.main(["skriv", "aaaa", old, f"som={new}"]) == 2 and "samma frö" in capsys.readouterr().err
 
 
 def test_a_broken_or_locked_base_never_stops_the_measurement(tmp_path, monkeypatch, capsys, base):
@@ -171,9 +214,14 @@ def test_files_by_hand_and_files_of_another_kind(base, tmp_path, capsys):
     other.write_text(json.dumps({"rows": [{"seed": 1, "bot": "ja", "out": "lost"}]}))
     assert databas.main(["läs", str(good), str(other), f"commit={A}", "plats=linux"]) == 0
     assert "hoppas över" in capsys.readouterr().out
+    assert "längden syns inte" not in databas.told(put(base, [pair(1)], läge="fullt"), "k")
+    good.write_text(json.dumps({"rows": [pair(1)]}))
+    assert databas.main(["läs", str(good), f"commit={A}", "plats=linux"]) == 0 and "0 nya spel, 1 fanns redan" in capsys.readouterr().out
+    good.write_text(json.dumps({"rows": [pair(2, 40, 90, (True, True))]}))
+    assert databas.main(["läs", str(good), "commit=okänd", "plats=linux"]) == 0 and "längden syns inte för 1 spel" in capsys.readouterr().out
     assert databas.main(["läs", str(good), f"commit={A}"]) == 1                      # platsen måste sägas
     assert databas.main(["läs", str(good), "plats=linux"]) == 2                      # och commiten
-    assert base.execute("SELECT count(*) FROM spel").fetchone()[0] == 1
+    assert base.execute("SELECT count(*) FROM spel").fetchone()[0] == 3
 
 
 def test_the_nights_are_fetched_with_their_commit(base, monkeypatch, capsys):

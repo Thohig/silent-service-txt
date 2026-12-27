@@ -291,6 +291,10 @@ python3 kalibrering/databas.py läs alla.json commit=<sha> plats=linux        # 
 - **Versionen** är commiten, med `+` och ett tal om spelet eller verktygen var ändrade. Mac och Linux, och olika långa spel, jämförs aldrig.
 - **Samma spel två gånger** lagras en gång. Går det annorlunda med samma version och regler sparas båda, och det sägs till: spelet är inte deterministiskt.
 - **Larmen beror också på reglerna** (`orakel.py`). `jämför` och `skriv` säger till; har reglerna ändrats är `mot=<commit>` det rätta.
+- **Längden** läses ur spelen: ett som pågick till slutet visar den. Uppdragens är en egen (fyra timmar bredvid haven). Syns den inte säger `läs`
+  till: ge `läge=` eller `timmar=`, annars går spelen inte att jämföra.
+- **`skriv … som=`** kräver att alla den nya körningens spel finns. Övergångarna har ett nytt frö varje natt: `jämför` tar det som är gemensamt.
+- **`larm`** räknar alla omspelningar av ett spel, och säger när larmet bara kom i en del av dem.
 - **Förlusterna** varnar under 100 spel eller fyra frön: 0 av 32 utesluter bara mer än 11 %.
 
 ## Kandidaten mot den utlagda versionen

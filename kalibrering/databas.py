@@ -130,15 +130,24 @@ def is_sea(row: dict) -> bool:
 
 
 def lengths(rows: list[dict], hours: float | None, mode: str) -> list[str]:
-    """Hur långt varje spel skulle vara. Ett spel som pågick till slutet visar det: säger argumenten något annat är det fel fil."""
-    ran = Counter(r["mins"] / (120 if r["key"].endswith(" borta") else 60) for r in rows
-                  if r["out"] == "pågår" and not r.get("över") and not split(r)[3] and not any(a["typ"] in ("undantag", "havet_står") for a in r["larm"]))
+    """Hur långt varje spel skulle vara. Ett spel som pågick till slutet visar det: säger argumenten något annat är det fel fil. Uppdragen
+    har sin egen längd: fyra timmar bredvid havens spel (`skytt.sea_plan`), annars det man bad om."""
+    whole = [r for r in rows if not r.get("över") and not any(a["typ"] in ("undantag", "havet_står") for a in r["larm"])]
+    pairs, alone = [r for r in whole if split(r)[3] and "med" in r], all(split(r)[3] and not r.get("över") for r in rows)
+    ran = Counter(r["mins"] / (120 if r["key"].endswith(" borta") else 60) for r in whole if r["out"] == "pågår" and not split(r)[3])
+    # sidorna där båten klarade sig; äldre rader har bara summan. En ensam sida kan ha slutat i förtid
+    sides = Counter(m / 60 for r in pairs for m in (
+        [m for m, sunk in ((r["mins_med"], r["med"]), (r["mins"] - r["mins_med"], r["utan"])) if not sunk] if "mins_med" in r
+        else [r["mins"] / 2] * 2 if not r["med"] and not r["utan"] else []))
     seen = ran.most_common(1)[0][0] if ran else None
+    pair = next((h for h, n in sides.most_common(1) if n > 1), None)
     told = hours or HOURS.get(mode)
-    if seen and told and abs(seen - told) > 0.02:
-        raise Fel(f"spelen är {seen:g} timmar långa, inte {told:g}".replace(".", ","))
+    for a, b in ((seen, told), (pair, hours if alone else None)):
+        if a and b and abs(a - b) > 0.02:
+            raise Fel(f"spelen är {a:g} timmar långa, inte {b:g}".replace(".", ","))
+    pair = pair or (hours or (PAIR_HOURS if mode else None) if alone else PAIR_HOURS)
     word = lambda h: f"{h:g} h".replace(".", ",") if h else "okänd"       # noqa: E731
-    return ["egen" if r.get("över") else word(hours or (PAIR_HOURS if mode else None)) if split(r)[3] else word(told or seen) for r in rows]
+    return ["egen" if r.get("över") else word(pair) if split(r)[3] else word(told or seen) for r in rows]
 
 
 def _content(row: dict) -> str:
@@ -149,7 +158,7 @@ def _content(row: dict) -> str:
 
 def add(db: sqlite3.Connection, rows: list[dict], *, commit: str, plats: str, körning: str, regler: str = "", läge: str = "",
         timmar: float | str | None = None, datum: str = "") -> Counter:
-    """Lägger in spelen. Svarar hur många som var nya, redan fanns och avvek (samma spel, annat innehåll)."""
+    """Lägger in spelen. Svarar hur många som var nya, redan fanns, avvek (samma spel, annat innehåll) och har okänd längd."""
     if plats not in ("mac", "linux"):
         raise Fel(f"plats {plats!r}: mac eller linux")
     rows = json.loads(json.dumps(rows, ensure_ascii=False, default=str))        # som i filen
@@ -157,6 +166,8 @@ def add(db: sqlite3.Connection, rows: list[dict], *, commit: str, plats: str, k�
         raise Fel(f"{bad} av {len(rows)} rader är inte ur skytt.py haven")
     long = lengths(rows, float(timmar) if timmar else None, läge)
     regler, datum, now, n = regler or commit, date_of(commit) or datum, time.strftime("%Y-%m-%d %H:%M", time.gmtime()), Counter()
+    if blind := long.count("okänd"):
+        n["okänd"] = blind
     db.execute("BEGIN IMMEDIATE")
     with db:
         for r, längd in zip(rows, long):
@@ -182,6 +193,8 @@ def add(db: sqlite3.Connection, rows: list[dict], *, commit: str, plats: str, k�
 
 def told(n: Counter, körning: str) -> str:
     text = f"mätdatabasen: {körning}: {n['nya']} nya spel" + (f", {n['fanns']} fanns redan" if n["fanns"] else "")
+    if n["okänd"]:
+        text += f"\n  VARNING: längden syns inte för {n['okänd']} spel, och då går de inte att jämföra: säg läge= eller timmar="
     return text + (f"\n  VARNING: {n['avvek']} spel gick annorlunda än förra gången med samma version och regler (inte deterministiskt): "
                    "båda är sparade" if n["avvek"] else "")
 
@@ -296,17 +309,26 @@ def find(db: sqlite3.Connection, word: str) -> str:
     return (clean or hits)[0]
 
 
-def games(db: sqlite3.Connection, o: dict, v: str | None = None) -> list[sqlite3.Row]:
-    """Ett spel per version, plats, längd, nyckel och frö: med de senast inlagda reglerna, och den första varianten."""
-    where, args = ["variant = 1"], []
+def word_of(längd: str) -> str:
+    """`längd=` som det står i basen."""
+    return längd if längd in ("egen", "okänd") else längd.replace(".", ",").removesuffix("h").strip() + " h"
+
+
+def same_game(r: sqlite3.Row) -> tuple:
+    return r["version"] or r["körning"], r["plats"], r["längd"], r["nyckel"], r["frö"]
+
+
+def games(db: sqlite3.Connection, o: dict, v: str | None = None, every: bool = False) -> list[sqlite3.Row]:
+    """Ett spel per version, plats, längd, nyckel och frö: med de senast inlagda reglerna, och den första varianten. `every`: alla rader."""
+    where, args = ["1" if every else "variant = 1"], []
     want = {**{k: o[k] for k in ("hav", "skede", "bot", "plats") if o.get(k)}, **({"version": v} if v is not None else {})}
     if o.get("längd"):
-        want["längd"] = o["längd"] if o["längd"] in ("egen", "okänd") else o["längd"].replace(".", ",").removesuffix("h").strip() + " h"
+        want["längd"] = word_of(o["längd"])
     for k, x in want.items():
         where.append(f"{k} = ?")
         args.append(x)
-    return list({(r["version"] or r["körning"], r["plats"], r["längd"], r["nyckel"], r["frö"]): r
-                 for r in db.execute(f"SELECT * FROM spel WHERE {' AND '.join(where)} ORDER BY id", args)}.values())
+    rows = db.execute(f"SELECT * FROM spel WHERE {' AND '.join(where)} ORDER BY id", args).fetchall()
+    return rows if every else list({same_game(r): r for r in rows}.values())
 
 
 def lost(utfall: str) -> bool:
@@ -342,12 +364,16 @@ def contents(db: sqlite3.Connection) -> int:
 
 
 def alarm(db: sqlite3.Connection, typ: str, o: dict) -> int:
-    """När larmet först syntes. Versionerna i commitens ordning, en plats för sig."""
-    every = games(db, o)
+    """När larmet först syntes. Versionerna i commitens ordning, en plats för sig. Ett spel som finns flera gånger (avvikande, eller med andra
+    regler) räknas som ett, och larmet räcker i en av dem."""
     hit = defaultdict(list)
     for a in db.execute("SELECT * FROM larm"):
         if a["typ"].startswith(typ) and o.get("text", "").lower() in a["text"].lower():
             hit[a["spel"]].append(a)
+    times = defaultdict(list)
+    for r in games(db, o, every=True):
+        times[same_game(r)].append(r)
+    every = [next((r for r in rs if r["id"] in hit), rs[-1]) for rs in times.values()]
     if not any(r["id"] in hit for r in every):
         print(f"{typ}: inget sådant larm i {len(every)} spel")
         kinds = Counter(r[0] for r in db.execute("SELECT typ FROM larm"))
@@ -374,8 +400,11 @@ def alarm(db: sqlite3.Connection, typ: str, o: dict) -> int:
             rs = [r for r in by[k] if r["id"] in hit]
             print(f"  {short(k[2]):17} {k[1] or 'okänt datum':16}  {sum(len(hit[r['id']]) for r in rs)} larm i {len(rs)} av {len(by[k])} spel")
             for r in rs[:8]:
-                a = hit[r["id"]][0]
-                print(f"      {r['nyckel']} frö {r['frö']} ({r['längd']}) {a['klocka']} {a['typ']}: {a['text'][:110]}")
+                a, again = hit[r["id"]][0], times[same_game(r)]
+                k = sum(x["id"] in hit for x in again)
+                print(f"      {r['nyckel']} frö {r['frö']} ({r['längd']}) {a['klocka']} {a['typ']}: {a['text'][:110]}"
+                      + (f"  [bara {k} av {len(again)} gånger: " + ("avvikande" if any(x["variant"] > 1 for x in again) else "olika regler") + "]"
+                         if k < len(again) else ""))
             if len(rs) > 8:
                 print(f"      … och {len(rs) - 8} spel till")
         newest = [k for k in order if k[1]][-1:]
@@ -481,8 +510,15 @@ def export(db: sqlite3.Connection, v: str, out: str, o: dict) -> int:
     place = lambda key, seed: (" ".join(key.split()[:3]), seed)       # noqa: E731  (övergångarnas rader beror på vad uppdraget nådde)
     if ny:
         want = {(*place(r["key"], r["seed"]), längd) for r, längd in zip(ny["rows"], lengths(ny["rows"], None, ""))}
+        if any(längd == "okänd" for *_, längd in want):
+            if not o.get("längd"):
+                raise Fel(f"längden syns inte i {o['som']}: säg längd=")
+            want = {(k, s, word_of(o["längd"]) if längd == "okänd" else längd) for k, s, längd in want}
         rows = [r for r in rows if (*place(r["nyckel"], r["frö"]), r["längd"]) in want]
         if missing := sorted(want - {(*place(r["nyckel"], r["frö"]), r["längd"]) for r in rows}):
+            if all(h == "egen" for *_, h in missing):
+                raise Fel(f"{len(missing)} av den nya körningens övergångar finns inte i {short(v)} med samma frö. Nätternas frö är dagens nummer: "
+                          "utan frön= är de aldrig samma spel (databas.py jämför tar det som är gemensamt)")
             raise Fel(f"{len(missing)} av den nya körningens spel finns inte i {short(v)} med samma längd: "
                       + ", ".join(f"{k} frö {s} ({h})" for k, s, h in missing[:4]) + (" …" if len(missing) > 4 else ""))
     if not rows:
