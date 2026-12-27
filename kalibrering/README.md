@@ -1601,7 +1601,7 @@ Första mätningen, på en Mac: sex hav × fred, kris och krig × ja och passiv 
 
 ## Goda lösningar som var för nära
 
-2026-12-27, på en Mac. Förslaget väntar på kaptenens ja. Två fel gav nästan alla goda lösningar som var grovt fel och för nära:
+2026-12-27, på en Mac. Kaptenens ja 2026-12-28, med det osäkra beskedet. Två fel gav nästan alla goda lösningar som var grovt fel och för nära:
 
 - **σ hörde till ett annat avstånd än lösningen** (`tma._fit`). Manöverbruset räknas ur avstånden, och på korta fönster pendlar omviktningen mellan ett nära och ett långt svar. Det nära svaret fick
   det långas σ, 1,3–3 gånger för liten. Nu räknas kovariansen med vikterna ur slutlösningen; själva lösningen är densamma.
@@ -1903,7 +1903,7 @@ provspel, och uppdatera här. Botarnas utfall står under Siffrorna nedan.
   En jagare som pingar utan att jaga oss (patrull, eskort) q = 10 (`PINGER_MANEUVER_Q`, 2026-11-25): goda grovt fel
   4,7 % ⇒ 4,1 %, konvojens 10,3 % ⇒ 5,3 %; säkra 232 ⇒ 242, grovt fel 0,4 % som förut. Täckningskrav före säker gav inget.
   God kräver bäringar över minst 10 min (`GOOD_MIN_SPAN_S`) om inget avstånd mätts, och kovariansen räknas med vikterna ur
-  lösningens egna avstånd (2026-12-27, förslag som väntar på kaptenens ja; se Goda lösningar som var för nära).
+  lösningens egna avstånd (2026-12-27, kaptenens ja 2026-12-28; se Goda lösningar som var för nära).
   Varmstart (T1, 2026-12-21): plottet börjar Levenberg–Marquardt från spårets förra lösning på samma ben (framräknad
   till t_ref; inte efter en omstart, `tma_from_t`) och söker från alla sju startavstånd bara när den inte konvergerar,
   passar sämre än normaliserad chi² 2 (`WARM_MAX_FIT`) eller hamnar orimligt; brytpunktstestet börjar från lösningen.

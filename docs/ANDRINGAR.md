@@ -5,6 +5,18 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 <!-- posterna ur docs/andringar/, byggda av docs/andringar/bygg.py: ändra i filerna, inte här -->
 
+<!-- 2026-12-27-facitmataren.md -->
+## 2026-12-27 – Det besättningen sade mot facit, i botarnas spel
+
+Provköraren för haven räknar nu i varje spel hur ofta besättningen har rätt: plottets lösningar per kvalitet, klassningen, fientliga fartyg nära som ingen sade något om, och rapporter om
+fartyg som inte finns kvar. Bara botarnas spel mäts, aldrig spelarnas, och spelet är oförändrat.
+
+- **Första mätningen** (288 spel, sex hav i fred, kris och krig, åtta frön): grovt fel är 63 % av de dåliga lösningarna, 32 % av de osäkra, 13 % av de goda och ingen av de 117 säkra. Orden betyder alltså något.
+  Sämst är Norska havet, där var tredje god lösning är grovt fel (18 av 54), oftast för nära. Inget fientligt fartyg nära missades när det gick att höra.
+- **Rapporten säger till** bara när en högre kvalitet inte är bättre än en lägre och underlaget räcker. Det blir aldrig rött. Samma hav och frö räknas som ett farvatten, hur många lägen och botar som än spelat det.
+- **Ett fel i spelet hittat, inte rättat:** en ny pingare långt bort kan få beteckningen av en jagare som lämnat havet (Karibien, frö 3).
+- **Var:** `kalibrering/facitmatt.py`, `kalibrering/skytt.py` (`facit` i raden), `tests/test_facitmatt.py`. Siffrorna och hur de räknas: `kalibrering/README.md`, Det besättningen sade mot facit.
+
 <!-- 2026-12-27-forsta-tio-granskningen.md -->
 ## 2026-12-27 – Första uppdraget efter granskningen: inget lovas som plottet inte vet, och ingen rundtur mitt i
 
@@ -42,6 +54,28 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   aldrig klart (1 av 26): larm, eller ett annat råd som kaptenen följer, avbryter det.
 - **Känt:** efter ett nej på påminnelsen frågas rundturen strax, medan radion ännu vill ha rapporten om fartyget. Då avbryts den oftare (13 av 30 mot 9 av 29 när den kom efter 20 minuter).
 
+<!-- 2026-12-27-goda-losningar.md -->
+## 2026-12-27 – "God lösning" sägs senare, och är mer sällan fel
+
+- **I spelet:** plottet säger "god" först efter tio minuters bäringar, om inget avstånd mätts med periskop, radar eller aktiv sonar. Till dess är lösningen högst osäker. Förut kunde en jagare på 4,2 sjömil sägas ligga
+  på 0,6 (god) några minuter efter vår gir, och torpedrummet sa "vi har skjutlösning" direkt efteråt. Det beskedet kommer nu
+  mer sällan: ungefär 30 procent färre gånger för en bot som skjuter på det, 40 för ja-boten. Till en del kontakter kommer det aldrig.
+- **Svårare eller lättare** (utan det osäkra beskedet nedan): svårare i krig för den som väntar på "vi har skjutlösning". En bot som bara skjuter då sänkte 54 fartyg i stället för 72 (194 par spel, tre omgångar frön), en fjärdedel färre. Ungefär hälften av
+  beskeden som försvann i en granskad omgång var rätta, och också skott på fel avstånd träffade ofta. Förlorade båtar 9 ⇒ 10: ingen skillnad att tala om. Två av spelen före ändringen slutade med ett sänkt neutralt fartyg, inget efter; för få för en slutsats.
+- **Hur ofta beskedet är fel:** "vi har skjutlösning" var grovt fel 26 procent av gångerna förut och 13 procent nu (24 av 93 ⇒ 8 av 62). Det är oftare än för goda lösningar i allmänhet. Mät avståndet om du vill vara säkrare.
+- **Den mildare varianten, byggd och mätt:** i krig säger torpedrummet till också när lösningen är osäker, om ett klassat örlogsfartyg som plottet har inom 3 sjömil: "Plottet tror att S-1 är ungefär 2 sjömil bort, men lösningen är
+  osäker och avståndet kan vara helt fel. Skjuter vi nu blir det tub 7 med 53-62T. Ett mätt avstånd eller ett ben till kan göra lösningen säkrare." Det sägs en gång per kontakt, utan ja-order, inte medan de jagar oss eller någon annan
+  fara pågår, och inte med ett känt handelsfartyg eller en fiskebåt åt samma håll. Ligger båten djupare än 100 meter säger det i stället att vi är för djupt för att skjuta.
+- **Vad den ger och kostar** (240 spel i krig per version, en bot som skjuter på varje besked): sänkta 98 före ändringen, 67 med bara tiominutersregeln, 117 med det osäkra beskedet. Förlorade båtar 9, 7 och 12, för få för en
+  slutsats. Spel som slutade med ett sänkt neutralt fartyg: 3, 3 och 2. Den första versionen, utan villkoren om fara och neutrala fartyg, fick fyra fler sådana slut än de andra på 180 spel. Hälften av de osäkra beskeden var
+  grovt fel (66 av 128). En varsammare bot, som inte skjuter på en dålig lösning eller efter en varning, sänkte lika många som före ändringen (22 mot 21, 60 spel).
+- **Första uppdraget:** benet är för kort för en god lösning. Starpom berömmer det nu också när plottet vet mer än före giren; det blev så i 15 av 60 provspelade uppdrag.
+- **Orsaken:** girade målet strax efter att vi själva girat tog plottet dess rörelse för vår parallax, och avståndet blev för kort. På så kort tid kan plottet inte pröva om målet girat. Dessutom räknades osäkerheten på
+  korta fönster ur ett annat, längre avstånd än det plottet sa, och blev för liten.
+- **Mätt** (ja-boten, sex hav, 121 spel på nya frön): goda lösningar grovt fel 22 ⇒ 7 procent, för nära 42 ⇒ 5 stycken, i Norska havet 30 av 57 ⇒ 3 av 30. I samma spel blev de rätta goda lösningarna 10 procent färre (225 ⇒ 202).
+  440 anfall: genomförda 48 ⇒ 46, förlorade båtar 3 ⇒ 2, en skillnad som kan vara slump. Scenarierna: samma utfall.
+- **Var:** det osäkra beskedet är `torp.ready_unsure` (`_say_unsure`, `_neutral_at_risk` i `sim/stations/torpedo_room/`). `GOOD_MIN_SPAN_S` i `sim/knowledge.py` (`_settled`), kovariansen i `sim/tma.py` (`_fit`). Siffrorna: `kalibrering/README.md` (Goda lösningar som var för nära). `EPOCH` är oförändrad, ingen migrering.
+
 <!-- 2026-12-27-hogst-40-minuter.md -->
 ## 2026-12-27 – Högst 40 minuter på en kamrat som dröjer
 
@@ -76,6 +110,17 @@ Sparade hav följer med: är man redan klar räknas de 40 minuterna från inläs
 - **Var:** `sim/stations/first_mission.py` (`_listen_deeper`, `_find`, `_drop_pinger`), `sim/stations/engineering.py` (`_cavitates_steadily`), `tail.py` (`_tail_heard`), `sim/stations/radio/listen.py` (`listening`), `sim/stations/navigation/ice_task.py`, `kalibrering/orakel.py`, `overgangar.py`.
   Tester: `tests/test_utl19_larmen.py`, `test_orakel.py`, `test_overgangar.py`.
 
+<!-- 2026-12-27-matdatabasen.md -->
+## 2026-12-27 – Mätdatabasen: botarnas spel sparade över versionerna (MD1)
+
+- **I spelet:** ingenting. Det är ett verktyg för felsökningen, och bara botarnas spel sparas, aldrig något om spelare.
+- **Vad det ger:** när ett larm först syntes och i vilka spel, förlusterna per hav och version med osäkerhet, och vad som skiljer samma spel i två versioner. En ny version
+  kan jämföras med en som redan är mätt utan att den gamla mäts om. Mac och Linux, och olika långa spel, blandas aldrig.
+- **Fylls** av havsmätningarna själva, och av `databas.py natt` med provkörarens nätter (GitHub sparar dem fjorton dygn, förut tre). Ett spel som går olika två gånger med samma version märks.
+- **Var:** `kalibrering/databas.py`, en SQLite-fil i huvudmappens `.matning/`, utanför git. Krokarna i `matning_ci.py` och `skytt.py haven`, som nu också skriver platsen i
+  sina filer: `ihop` vägrar blanda Mac och Linux.
+- **Prov:** `tests/test_databas.py`, och tre nätter och tre utläggningsmätningar inlästa.
+
 <!-- 2026-12-27-patrullen-dag-for-dag-borta.md -->
 ## 2026-12-27 – Patrullen dag för dag också för den som var borta (LB4)
 
@@ -90,6 +135,20 @@ Sparade hav följer med: är man redan klar räknas de 40 minuterna från inläs
   `EPOCH` är oförändrad, och ingen migrering behövs.
 - **Mätt:** 14–16 kB per besked på disken med full logg. Med 500 väntande besked 7–8 MB på disken, inget i lobbyns minne, och `overgivna.json` är 0,48 MB som förut.
 - **Prov:** `tests/test_berattelser.py`, `web/client/test/slutet.test.ts`, `e2e/slutet*.spec.ts` (båda språken, och det riktiga slutet över servern).
+
+<!-- 2026-12-27-pingens-namn.md -->
+## 2026-12-27 – En jagare får inte en annans beteckning (utläggning 20)
+
+- **I spel:** sonar säger inte längre att det pingar "från S-4" när S-4 är borta och en annan pingar i samma bäring. En tappad kontakt behåller sin beteckning på pingarna i 15 minuter efter
+  att maskinerna senast hördes ihop med en ping. Sedan säger sonar bara bäringen: "Aktiv sonar i bäring 004. Någon söker." Hör vi maskinerna på S-4 är en ping som inte är dess heller aldrig "från S-4".
+- **Som förut:** pingaren är densamma för sonar när beteckningen släpps, så takten, jakten och råden går vidare och ingen "Någon söker" kommer för det. Hörs maskinerna igen är beteckningen tillbaka.
+  Radion, som efteråt säger om de troligen kom för att vi sänt, vet ännu att en jagare som var känd före sändningen inte är ny, fast sonar inte längre säger vem det är. Det gäller hela jakten, också
+  när pingarna saktat in, och en jagare som kommer långt in i jakten räknas inte som den som började den.
+- **Orsaken:** varje ping i bäringen, vems den än var, förnyade de 15 minuterna. I Karibien i fred (frö 3) hade S-4 lämnat havet 25 minuter tidigare; i krig (frö 6) var S-3 samma fel.
+- **Mätt** på samma frön före och efter: pingrapporter med fel beteckning 143 ⇒ 15 (120 spel, fem hav, kris och krig, ja-boten) och 339 ⇒ 59 (48 spel med en kapten som sänder ofta, krig). Förlorade båtar 0 ⇒ 0
+  och 14 ⇒ 12 (slump: grenade spel skiljer inte). Alla 189 anfall larmade på samma sekund med båda reglerna. Priset är att sonar oftare inte säger vem det är, också när det förut blev rätt:
+  ungefär var tredje pingrapport med beteckning (882 ⇒ 584 på 49 nya spel) har den inte längre. Fel kan den ännu bli inom de 15 minuterna (99 ⇒ 11 i samma spel).
+- **Var:** `sim/stations/sonar_room.py` (`_forget_names`, `_on_sound`, `hunting_pingers`), `sim/sonar.py` (`holds`). Tester: `tests/test_utl20_pingens_namn.py`, `tests/test_pejlplatsen.py`. Siffrorna: `kalibrering/README.md`, Pingarens beteckning.
 
 <!-- 2026-12-27-raden-som-sade-emot.md -->
 ## 2026-12-27 – Råden som sade emot varandra
