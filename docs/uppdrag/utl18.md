@@ -13,7 +13,10 @@ att segla ihop). Samma regel för stabens egna par.
 
 ## GU2. Staben får inte veta om en förlust i samma sekund
 För dem som valt att segla ihop väntar ordet i 15 min (`samarbete._coop_gone`), och spanaren ställs in. Samma sak för stabens egna par.
-GU1 och GU2: tester på flera frön, sparfiler mitt i ett gemensamt uppdrag, inget om den andra kaptenen som inte får synas, raderna i TODO stryks.
+## GU3. Högst 40 minuter på en kamrat som dröjer (kaptenen, 2026-12-27: "Ja, 40 minuter")
+Den som är klar med sin del får en ny order efter 40 minuter också när kamraten är kvar i spelet och dröjer med sin. Samma gräns som för dem som valt att segla ihop.
+
+GU1–GU3: tester på flera frön, sparfiler mitt i ett gemensamt uppdrag, inget om den andra kaptenen som inte får synas, raderna i TODO stryks.
 
 ## SB1. Sonarens brus
 Ett bredbandsbrus i vattenfallet (`docs/historik/PLAN_VARLDEN_D3.md`, beslut 12): havets brus och vårt eget syns, svaga mål drunknar i det och stiger ur det. I sonarvyn och
