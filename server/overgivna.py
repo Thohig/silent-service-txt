@@ -69,9 +69,11 @@ class Abandoned:
         """Platsen som ägaren förlorat och inte fått veta om."""
         return self.owed.get(owner)
 
-    def told(self, owner: str) -> None:
-        post = self.owed.pop(owner, None)
-        if post is not None:
+    def told(self, owner: str, read: str | bool = True) -> None:
+        """Beskedet är läst eller gammalt. read: numret på det han läst (`app.read_end`); är det som väntar ett annat ligger det kvar. True: vilket det än är."""
+        post = self.owed.get(owner)
+        if post is not None and (read is True or read == post["id"]):
+            del self.owed[owner]
             self._finished(post["id"])
             self._saved()
 

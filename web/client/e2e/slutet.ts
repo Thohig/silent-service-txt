@@ -11,13 +11,13 @@ const bild = async (page: Page, namn: string) => {
 /** Båten slutade medan kaptenen var borta (LB4): beskedet och facit i menyn, sedan patrullen dag för dag på spelarens språk, och menyn igen. */
 export async function borta(page: Page, namn: string, engelska: boolean, ga: () => Promise<void>, tryck: (blad: ReturnType<Page["locator"]>) => Promise<void>): Promise<void> {
   await page.addInitScript((s) => localStorage.setItem("k114.sprak", s), engelska ? "en" : "sv");
-  const fel = felPaSidan(page), slut = "gick förlorad i Norska havet medan ni var borta. Starpom hade befälet.", oppningar: { sett?: boolean }[] = [];
+  const fel = felPaSidan(page), slut = "gick förlorad i Norska havet medan ni var borta. Starpom hade befälet.", oppningar: { sett?: string }[] = [];
   await page.route(/\/k114\/omraden/, (r) => r.fulfill({ json: LAGET, headers: { "access-control-allow-origin": "*" } }));
   await page.routeWebSocket(/k114/, (ws) => ws.onMessage((m) => {
-    const o = JSON.parse(String(m)) as { op: string; sett?: boolean };
+    const o = JSON.parse(String(m)) as { op: string; sett?: string };
     if (o.op !== "enter") return;
     oppningar.push(o);
-    ws.send(JSON.stringify({ error: `K-8 ${slut}`, borta: { omrade: "norska", bat: "K-8", slut, facit: FACIT, dagar: DAGAR } }));
+    ws.send(JSON.stringify({ error: `K-8 ${slut}`, borta: { omrade: "norska", bat: "K-8", nr: "b1", slut, facit: FACIT, dagar: DAGAR } }));
   }));
   await page.goto(`/?server=${encodeURIComponent(FEJK.replace("/k114", ""))}`);
   await ga();
@@ -42,9 +42,9 @@ export async function borta(page: Page, namn: string, engelska: boolean, ga: () 
   await tryck(blad);
   await expect(blad).toHaveCount(0);
   await expect(page.locator("body")).toContainText(engelska ? "Enter the world" : "Gå in i världen, så ger staben er en ny båt.");
-  expect(oppningar.map((o) => o.sett ?? false)).toEqual([false]);
-  await ga();                                                              // nästa gång vet servern att det är läst
-  await expect.poll(() => oppningar.map((o) => o.sett ?? false)).toEqual([false, true]);
+  expect(oppningar.map((o) => o.sett ?? null)).toEqual([null]);
+  await ga();                                                              // nästa gång vet servern vilket besked som är läst
+  await expect.poll(() => oppningar.map((o) => o.sett ?? null)).toEqual([null, "b1"]);
   expect(fel).toEqual([]);
 }
 

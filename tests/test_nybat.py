@@ -10,7 +10,7 @@ import pytest
 from test_byt_hav import _answer, _area, _hello, _ws
 from test_omraden import _until, lobby  # noqa: F401  (fixturen)
 
-from server.app import LostPlace
+from server.app import LostPlace, read_end
 from server.nybat import CLEAR_NM, CLOSED_S, FILE, KEPT_S, Ends, can_avoid
 from server.omrade import BOATS, WORLD_AREAS
 from server.overgivna import Abandoned
@@ -339,6 +339,54 @@ def test_an_end_read_on_a_dead_connection_is_not_told_again(lobby):  # noqa: F81
         late.start()
         assert "borta" not in _answer(_ws(stack, addr, "karibien", key, kvitterar=True, sett=True))
         assert srv.abandoned.of(owner(key)) is None
+
+
+def test_only_the_end_he_has_read_is_struck(tmp_path):
+    """Två flikar: den gamla stängde bladet om hans förra båt medan beskedet om nästa väntade, och det ströks oläst (granskningen av LB4, 2026-12-27)."""
+    b = Abandoned(tmp_path)
+    b.add("nytt", "h", "norska", "B-98", "forlorad", {"rubrik": "x"}, days="eA==")
+    b.told("h", "gammalt")
+    assert b.of("h")["id"] == "nytt" and list(tmp_path.glob("berattelse-*")) and Abandoned(tmp_path).of("h")
+    b.told("h", "nytt")
+    assert b.of("h") is None and not list(tmp_path.glob("berattelse-*"))
+    said = [read_end({"sett": x}) for x in ("n1", True, None, "", "x" * 41, 1, ["n1"], {})]
+    assert said == ["n1", True] + [False] * 6 and read_end({}) is False
+
+
+def test_the_boat_and_the_notice_have_the_same_number(tmp_path):
+    a, me = _area(tmp_path, "karibien"), new_key()
+    a.acks.update((1, 2))
+    hello = json.loads(next(t for _, k, t in a.enter(1, me) if k == "o"))["hello"]
+    other = json.loads(next(t for _, k, t in a.enter(2, new_key()) if k == "o"))["hello"]
+    n = a.conns[1].n
+    assert hello["slutnr"] != other["slutnr"]
+    a.save()
+    assert not _area(tmp_path, "karibien")._end_nrs                             # en kopia där båten lever: nästa slut är ett annat
+    _lose(a, n)
+    (end,) = _posts(_frames(a), "n")
+    assert end["id"] == hello["slutnr"]
+    a.save()                                                                    # datorn dör medan han läser
+    b = _area(tmp_path, "karibien")
+    assert [p["id"] for p in _posts(_frames(b), "t")] == [hello["slutnr"]]
+
+
+@pytest.mark.slow
+def test_an_old_end_read_in_another_tab_leaves_the_new_notice(lobby):  # noqa: F811
+    addr, srv, _ = lobby
+    key = new_key()
+    me, facit = owner(key), {"rubrik": "B-4 är förlorad", "rader": [], "ledde": [], "sista": []}
+    srv._taken("norska", {"id": "nytt", "spelare": me, "bat": "B-98", "slut": "forlorad", "facit": facit})
+    with contextlib.ExitStack() as stack:
+        no = _answer(_ws(stack, addr, "clyde", key, kvitterar=True, sett="gammalt"))
+        assert no["borta"]["facit"] == facit and no["borta"]["nr"] == "nytt"
+        assert _answer(_ws(stack, addr, "clyde", key, kvitterar=True, sett="nytt"))["hello"]["new_boat"]
+        assert srv.abandoned.of(me) is None
+        # … också när han var ombord och laddade om sidan medan slutet visades
+        srv._finished("clyde", {"spelare": me, "x": 1.0, "y": 1.0, "id": "ombord", "epok": srv.world.number})
+        srv.recalls.wait_until = lambda h: time.time() + 600 if h == me else None      # beskedet före spärren, fast båten lever i det här provet
+        late = threading.Timer(0.5, srv._taken, ("clyde", {"id": "ombord", "spelare": me, "bat": "B-4", "slut": "slut", "facit": facit, "ombord": True}))
+        late.start()
+        assert _answer(_ws(stack, addr, "karibien", key, kvitterar=True, sett="nytt"))["borta"]["nr"] == "ombord"
 
 
 @pytest.mark.slow

@@ -154,20 +154,30 @@ export function iOmradet(f: Forvaring, server: string | null, area: string, ny: 
   return { op: "enter", area, player };
 }
 
-/** Servrarna där spelaren läst beskedet om sin förra båt, men servern kanske inte fått veta det: nästa gång hen går in sägs det. */
+/** Slutet som spelaren läst, men servern kanske inte fått veta det: nästa gång hen går in sägs det, med beskedets nummer (`Borta.nr`,
+ * `Hello.slutnr`). En annan flik kan visa ett gammalt slut medan ett nytt väntar: utan numret ströks det nya oläst. true: en äldre server, utan nummer. */
 const LAST = "k114.slutlast";
-const lasta = new Set<string>();                 // också utan förvaring, annars kom beskedet om och om igen
+const lasta = new Map<string, string | true>();  // också utan förvaring, annars kom beskedet om och om igen
 
-export function slutLast(f: Forvaring, server: string | null): void {
+export function slutLast(f: Forvaring, server: string | null, nr: string | undefined): void {
   if (server === null) return;
-  lasta.add(server);
-  try { f.setItem(LAST, server); } catch { /* minnet räcker tills sidan laddas om */ }
+  lasta.set(server, nr ?? true);
+  try { f.setItem(LAST, JSON.stringify({ server, nr: nr ?? true })); } catch { /* minnet räcker tills sidan laddas om */ }
+}
+
+/** Det sparade märket för servern, eller null. Ett från före numren är bara adressen och säger inte vilket slut: beskedet kommer då en gång till. */
+function sparatSlut(f: Forvaring, server: string): string | true | null {
+  try {
+    const p = JSON.parse(f.getItem(LAST) ?? "null") as { server?: unknown; nr?: unknown } | null;
+    if (p?.server === server && (p.nr === true || typeof p.nr === "string")) return p.nr;
+  } catch { /* ett märke från före numren */ }
+  return null;
 }
 
 /** Servern vet. */
 export function glomSlutLast(f: Forvaring, server: string): void {
+  if (sparatSlut(f, server) !== null) f.removeItem(LAST);
   lasta.delete(server);
-  if (f.getItem(LAST) === server) f.removeItem(LAST);
 }
 
 /** Epoken i världens områden där spelaren senast gick in, per server och område (`{server: {område: epok}}`, 5.6):
@@ -275,9 +285,9 @@ export class Anslutning {
       // `igen`: tillbaka efter ett avbrott, till båten där den är nu (har den gått på en överfart följer vi med)
       const igen = this.oppning.op === "enter" && this.haftHello;
       const ersatter = this.forb !== null ? { ersatter: this.forb } : {};     // det som ännu kommer på den gamla gäller inte
-      // `kvitterar`: klienten säger till när slutet är läst; `sett`: det förra är läst (server/app.py)
-      const slutet = this.oppning.op !== "enter" ? {}
-        : { kvitterar: true, ...(lasta.has(this.url) || this.forvaring.getItem(LAST) === this.url ? { sett: true } : {}) };
+      // `kvitterar`: klienten säger till när slutet är läst; `sett`: numret på det han läst (server/app.py read_end)
+      const last = sparatSlut(this.forvaring, this.url) ?? lasta.get(this.url) ?? null;
+      const slutet = this.oppning.op !== "enter" ? {} : { kvitterar: true, ...(last !== null ? { sett: last } : {}) };
       ws.send(JSON.stringify({ ...this.oppning, ...slutet, ...(igen ? { igen: true } : {}), ...ersatter,
         ...(engelska() ? { sprak: "en" } : {}) }));
     };

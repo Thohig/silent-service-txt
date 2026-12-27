@@ -452,6 +452,7 @@ class Area:
         # båtarna (id) vars slut kaptenen läst till sista bladet, eller som lobbyn har ett besked om (`_lost_away`; sparas, `slut_klara`)
         self._end_done: set[str] = set()
         self._end_aboard: set[str] = set()          # … och de som hade sin kapten ombord när de slutade (sparas, `slut_ombord`)
+        self._end_nrs: dict[str, str] = {}          # båten (id) → numret som beskedet om dess slut får (`_end_nr`; sparas för dem som slutat, `slut_nr`)
         self.acks: set[int] = set()                 # anslutningarna vars klient säger till när slutet är läst (`end_seen`)
         # skyttarna med skarpa torpeder i vattnet när filen sparades (`Watch.shooters`): `Watch` läser dem när den börjar
         self.shooters: dict[str, dict] = {}
@@ -711,6 +712,7 @@ class Area:
         # en fil från före SF1 säger inget: de som redan slutat har setts, eller sagts på annat sätt
         self._end_told = set(state.get("slut_sagda", [g.boat.id for g in room.games if g.over]))
         self._end_done = set(state.get("slut_klara", self._end_told))
+        self._end_nrs = dict(state.get("slut_nr", {}))
         self._end_aboard = set(state.get("slut_ombord", ()))
         self._gone = [s for s in room.seats if s.claimed and not s.starpom]
         if copy:
@@ -768,7 +770,7 @@ class Area:
         for s, g in zip(state["seats"], sea.games):
             how = (g.world.boat_outcome(g.boat.id) or {}).get("outcome")
             if s["owner"] is not None and g.over and g.boat.id not in state["slut_klara"] and how not in ("transferred", "quit"):
-                id = secrets.token_hex(8)
+                id = state.get("slut_nr", {}).get(g.boat.id) or secrets.token_hex(8)
                 out[id] = self._end_post(id, s["owner"], g, g.boat.id in aboard)
         return out
 
@@ -780,7 +782,7 @@ class Area:
         world = self.world
         seed = random.Random(f"{state['seed']}:ombyggd:{world['w']}").randrange(1_000_000)
         room = self._build(seed)
-        self._end_told, self._end_done, self._end_aboard = set(), set(), set()      # båtarna i det nya havet har samma id:n
+        self._end_told, self._end_done, self._end_aboard, self._end_nrs = set(), set(), set(), {}      # båtarna i det nya havet har samma id:n
         self._carry(state)
         for r in self.reports:                      # händelserna är från det gamla havet: bara att skicka klart
             r["i"] = -1
@@ -853,7 +855,7 @@ class Area:
         self.former, self.why, self.reports, self.counted, self.saves = former, why, [], [0, 0, 0], []
         self.last = {"epok": epoch, "skal": why, "datum": date}
         self.ended_t, self.captains, self._addr_captain = None, {}, {}
-        self._ends, self._end_told, self._end_done, self._end_aboard = [], set(), set(), set()      # samma id:n i den nya världen, andra båtar
+        self._ends, self._end_told, self._end_done, self._end_aboard, self._end_nrs = [], set(), set(), set(), {}      # samma id:n i den nya världen, andra båtar
         self.events.write("epok", omrade=self.key, epok=self.epoch, skal=why, datum=date)
         return room
 
@@ -1391,7 +1393,7 @@ class Area:
                 if self.room.seats[n].connected or any(s.n == n for s in self._gone):
                     self._end_aboard = {*self._end_aboard, g.boat.id} & ids
                 if how != "quit":
-                    self._ends.append({"id": secrets.token_hex(8), "epok": self.epoch, "spelare": self.owners[n],
+                    self._ends.append({"id": self._end_nr(g.boat.id), "epok": self.epoch, "spelare": self.owners[n],
                                        "x": g.boat.state.x, "y": g.boat.state.y, "bat": g.boat.id})
             seen = g.boat.id in self._end_done or n in old or how == "quit" and not in_pass
             if self.room.seats[n].connected and not seen:
@@ -1400,7 +1402,7 @@ class Area:
             if self.room.seats[n].connected:
                 continue
             if not seen:
-                id = secrets.token_hex(8)
+                id = self._end_nr(g.boat.id)
                 self.taken[id] = self._end_post(id, self.owners[n], g, g.boat.id in self._end_aboard)
                 self._untold.append(id)
                 gone = True
@@ -1411,6 +1413,11 @@ class Area:
                 self.save()
             except OSError as e:
                 print(f"{self.key}: kunde inte spara den förlorade båten: {felplats.tell(e)}", file=sys.stderr)
+
+    def _end_nr(self, boat: str) -> str:
+        """Numret på båtens slut: klienten får det med båten (`_hello`) och säger vilket slut kaptenen läst. Slumpat, så att det inte säger något
+        om havet. Sparas bara för båtarna som slutat: läses en kopia in där båten lever är nästa slut ett annat."""
+        return self._end_nrs.setdefault(boat, secrets.token_hex(8))
 
     @staticmethod
     def _end_post(id: str, h: str | None, g, aboard: bool) -> dict:
@@ -1546,6 +1553,7 @@ class Area:
         msg["hello"]["token"] = ""                          # platsens nyckel gäller inte: båten hör till spelaren
         msg["hello"]["new_boat"] = new                      # båten blev spelarens nu (klienten skriver ut ordern)
         msg["hello"]["epoch"] = self.epoch
+        msg["hello"]["slutnr"] = self._end_nr(self.room.games[seat.n].boat.id)
         if ended:                                           # spelarens båt var i en värld som slutat sedan sist
             msg["hello"]["epoch_end"] = ended
         if changed:                                         # havet i menyn gick inte längre (IN1)
@@ -1746,6 +1754,7 @@ class Area:
                 "journal": room.journal or [], "journal_seq": room.journal_seq, "marks": room.marks or [], "sparade": self.saves,
                 "posts": list(self.posts.values()), "arrived": self.arrived, "fransagna": list(self.taken.values()), "slut_sagda": sorted(self._end_told),
                 "slut_klara": sorted(self._end_done), "slut_ombord": sorted(self._end_aboard),
+                "slut_nr": {b: nr for b, nr in self._end_nrs.items() if b in self._end_told},
                 "epoch": self.epoch, "code_epoch": EPOCH, "former": self.former, "why": self.why,
                 "omplaceringar": self.moves.state(), "forra": self.last,
                 "handelser": {"rader": [r for r in self.reports if r["slag"] != "kamrat"], "raknade": self.counted[:2]},

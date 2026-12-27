@@ -23,6 +23,8 @@ export interface Hello {
   area?: string; player?: string; new_boat?: boolean;
   /** Världens epok i området, och varför den förra slutade om spelarens båt var i den (M5.5, server/omrade.py). */
   epoch?: number; epoch_end?: "havet" | "driftsattning" | "hamnen" | "krigsslut" | "avtal" | "karnladdning";
+  /** Numret som beskedet får om båtens patrull slutar: läser spelaren slutet ombord är det det numret som är läst (`Borta.nr`). */
+  slutnr?: string;
   /** Det fasta kort som servern räknar med att klienten har (kortfil.ts, 7.5): dess delar skickas inte. */
   kort?: string;
   /** Havet i menyn gick inte längre, och staben valde ett annat (IN1): varför. */
@@ -99,8 +101,9 @@ export interface HarBat { omrade: string; bat: string; pavag: boolean; epok?: nu
 
 /** Spelarens plats har gått till en annan kapten medan han var borta (7.10, server/app.py LostPlace).
  *  `slut`: båten slutade medan han var borta (V4, SF1), och `facit` det slutrapporten säger om varför (vyer/slutet.ts).
- *  `dagar`: patrullen dag för dag (LB4, server/berattelser.py), på spelarens språk; en äldre server, eller ett äldre besked, har den inte. */
-export interface Borta { omrade: string; bat: string; slut?: string; facit?: unknown; dagar?: Dag[]; stangt?: Omplacerad }
+ *  `dagar`: patrullen dag för dag (LB4, server/berattelser.py), på spelarens språk; en äldre server, eller ett äldre besked, har den inte.
+ *  `nr`: beskedets nummer, som klienten säger när det är läst (anslutning.ts `slutLast`). */
+export interface Borta { omrade: string; bat: string; nr?: string; slut?: string; facit?: unknown; dagar?: Dag[]; stangt?: Omplacerad }
 /** Staben har omplacerat spelaren från `omrade`, dit han får komma igen `till` (unix-tid i sekunder; planens A4,
  * server/app.py Moved). `bat`, `vart`: båten väntar vid kanten till ett fullt område. */
 export interface Omplacerad { omrade: string; till: number; bat?: string; vart?: string }

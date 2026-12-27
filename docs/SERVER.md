@@ -229,9 +229,10 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   i `overfarter.json` medan båten är på väg. Aldrig i journalen. Bara båtens egen kapten får den.
 - **Patrullen dag för dag** (LB4, `server/berattelser.py`) sparas när båten slutade medan kaptenen var borta, eller innan han läst slutet. Den görs ur båtens logg och har bara det
   slutrapporten visar, på svenska och engelska: rapporterna som besättningen sade dem och telegrammens text, aldrig rapporternas `data` och aldrig något kaptenen skrivit. Den går med beskedet
-  genom havets fil till lobbyn, och ligger där i en egen fil, `berattelse-<beskedets nummer>.xz` (0600, högst ~14 kB; numret är slumpat och säger inget om spelaren), lika länge som beskedet
+  genom havets fil till lobbyn, och ligger där i en egen fil, `berattelse-<beskedets nummer>.xz` (0600, omkring 15 kB med full logg, aldrig över 150 kB; numret är slumpat och säger inget om spelaren), lika länge som beskedet
   i `overgivna.json`: tills han läst det, det blivit gammalt eller ersatts av ett nyare, eller det är 500 nyare som väntar. Någon annan tidsgräns har beskedet inte. Bara båtens egen kapten får den.
-  Filer utan besked tas bort när lobbyn startar.
+  Filer utan besked tas bort när lobbyn startar. Slutar hela havet eller världen på en gång görs inget besked, och då ingen berättelse: den som var borta får bara veta varför världen
+  började om (`epoch_end` i hälsningen), och loggen följer med havet till arkivet.
 - **Signalerna** mellan kaptenerna (KM3) är åtta färdiga ord, aldrig fri text. Områdets sparfil har vilken båt som sände vilken signal till vilken
   båt, när och från vilket bestick (`World.mission["signals"]`), och vad som blinkats de senaste sekunderna (`["lamp"]`); det följer med till arkivet.
 - **Paret** (BK2, `sim/paret.py`): har två kaptener valt att segla ihop sparas i havets fil vilka två båtar det är, vem som bjöd in, när det började och slutade och
@@ -353,17 +354,19 @@ sparad, prövas nästa hav. En spärr från ett hav (omplaceringen) gäller ocks
 - Kaptenen får veta det en gång, nästa gång han går in i något hav: `{"error": "er plats i Karibien har gått till en annan
   kapten …", "borta": {"omrade", "bat"}}`. Klienten visar det i menyn, och staben ger honom en ny båt. Området säger till med ramen `t`
   när havet är sparat, och lobbyn minns det i `$STATE_DIRECTORY/overgivna.json` (0600, nyckelns SHA-256, högst 500).
-- Samma besked, med `slut` och `facit`, får den vars båt slutade medan han var borta (SF1, i passen sedan V4; `Area._lost_away`), en gång.
+- Samma besked, med `slut` och `facit`, får den vars båt slutade medan han var borta (SF1, i passen sedan V4; `Area._lost_away`), en gång. Inte när hela havet eller världen slutar på en gång: då säger hälsningen
+  från den nya världen varför (`epoch_end`), utan facit och dagar.
   Också den som var ombord men inte läst klart: klienten kvitterar sista bladet (`{"op": "sedd", "sedd": n, "slut": true}`, `Area.end_seen`), och beskedet i
-  menyn med `sett: true` nästa gång hen går in. Klienter som inte skickar `kvitterar: true` i `enter` (äldre) räknas som förut.
+  menyn med `sett: <beskedets nummer>` nästa gång hen går in. Numret (`Area._end_nr`) får klienten med beskedet (`nr`) och med båten (`slutnr` i hälsningen), och
+  lobbyn stryker bara det: stängs ett gammalt slut i en annan flik ligger det nya kvar. `sett: true` (en äldre klient) stryker det som väntar. Klienter som inte skickar `kvitterar: true` i `enter` (äldre) räknas som förut.
   Med `dagar` följer patrullen dag för dag på spelarens språk (LB4, `berattelser.pack`): områdets process bygger den på båda språken (`Area._end_post`), lobbyn lägger den
   i en egen fil och läser den först när beskedet skickas (`Server._told_days`). Går den inte att bygga, spara eller läsa går beskedet utan den, som ett äldre besked.
-  Mätt (Mac, 440 rader): 19 kB i ramen `t` och i havets fil tills lobbyn kvitterat, 14 kB per fil hos lobbyn, 106 kB i svaret före webbsocketens packning, 33 ms att bygga
-  (första gången i processen 210) och 2,5 ms att läsa. Med 500 väntande besked: `overgivna.json` 0,48 MB som förut, berättelserna 6,9 MB på disken och inget i lobbyns minne. I samma fil
+  Mätt (Mac, 440 rader): 19 kB i ramen `t` och i havets fil tills lobbyn kvitterat, 14–16 kB per fil hos lobbyn (taket är `MOST`, 200 000 tecken i ramen, 150 kB i filen), 106 kB i svaret före webbsocketens packning, 33 ms att bygga
+  (första gången i processen 210) och 2,5 ms att läsa. Med 500 väntande besked: `overgivna.json` 0,48 MB som förut, berättelserna 7–8 MB på disken och inget i lobbyns minne. I samma fil
   hade det blivit 10 MB, både i minnet och skrivet om (50 ms) vid varje besked.
   Den som kommer tillbaka efter ett avbrott (`igen`) till en båt som slutat får ingen ny (`app.BOAT_ENDED`).
   Laddas sidan om medan slutet visas väntar lobbyn på havets besked (högst 8 s, `Server._settled`) innan den svarar något annat, också en hemkallad kapten.
-  Kommer han med `sett: true` medan den gamla anslutningen är öppen men död får havet kvittensen där först, och beskedet kommer inte en gång till.
+  Kommer han med `sett` och slutets nummer medan den gamla anslutningen är öppen men död får havet kvittensen där först, och beskedet kommer inte en gång till.
   Dog servern medan han läste lämnar havet beskedet när det läses in, också när det byggs om, och lobbyn öppnar det för att fråga
   (`Areas.unread`, `slut_olast` i läget bredvid sparfilen) innan han får en ny båt någonstans. Var han ombord vid slutet (`ombord`, `slut_ombord` i
   filen) säger texten inte "medan ni var borta".

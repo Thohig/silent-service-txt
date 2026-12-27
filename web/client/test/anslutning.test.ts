@@ -501,14 +501,30 @@ describe("spelaren i världen (M5.2)", () => {
     expect(sagt(0).some((m) => m["slut"])).toBe(false);                        // framme, men inte läst
     a.slutLast();
     expect(sagt(0).at(-1)).toEqual({ op: "sedd", sedd: 7, slut: true });
-    slutLast(minne, "ws://x/k114");
+    slutLast(minne, "ws://x/k114", "nr-1");
     a.oppna();
     sockets[1]!.oppnas();
-    expect(sagt(1)[0]!["sett"]).toBe(true);
+    expect(sagt(1)[0]!["sett"]).toBe("nr-1");                                  // vilket slut det var
     sockets[1]!.tar(halsning("spelarens-nyckel-123456", true));
     a.oppna();
     sockets[2]!.oppnas();
     expect(sagt(2)[0]!["sett"]).toBeUndefined();                               // en gång: nästa slut är ett annat
+  });
+
+  it("ett gammalt slut som stängs i en annan flik säger sitt eget nummer, och ett märke från före numren säger inget", () => {
+    const { a, sockets, minne } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+    const oppning = (i: number) => JSON.parse(sockets[i]!.sent[0]!) as Record<string, unknown>;
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(halsning("spelarens-nyckel-123456", true));                // den nya båten i flik 1
+    minne.setItem("k114.slutlast", JSON.stringify({ server: "ws://x/k114", nr: "gammalt" }));     // flik 2 stänger det gamla bladet
+    a.oppna();
+    sockets[1]!.oppnas();
+    expect(oppning(1)["sett"]).toBe("gammalt");
+    minne.setItem("k114.slutlast", "ws://x/k114");
+    a.oppna();
+    sockets[2]!.oppnas();
+    expect(oppning(2)["sett"]).toBeUndefined();
   });
 
   it("en webbläsare som inte sparar nyckeln går inte in", () => {
@@ -596,10 +612,10 @@ describe("spelaren i världen (M5.2)", () => {
     sockets[0]!.tar(JSON.stringify({ stangt: { omrade: "clyde", till: 7200 } }));
     expect(stangs).toHaveBeenCalledWith({ omrade: "clyde", till: 7200 });
     expect(sockets[0]!.readyState).toBe(1);                                  // inget fel: han läser vidare
-    slutLast(minne, "ws://x/k114");
-    expect(minne.getItem("k114.slutlast")).toBe("ws://x/k114");
+    slutLast(minne, "ws://x/k114", undefined);                                // en äldre server har inget nummer
+    expect(JSON.parse(minne.getItem("k114.slutlast")!)).toEqual({ server: "ws://x/k114", nr: true });
     glomSlutLast(minne, "ws://annan/k114");
-    expect(minne.getItem("k114.slutlast")).toBe("ws://x/k114");
+    expect(minne.getItem("k114.slutlast")).not.toBeNull();
     glomSlutLast(minne, "ws://x/k114");
     expect(minne.getItem("k114.slutlast")).toBeNull();
   });
