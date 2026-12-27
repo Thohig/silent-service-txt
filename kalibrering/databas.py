@@ -9,7 +9,7 @@ en annan, `K114_MATDATABAS=av` stänger av. Bara botarnas spel, aldrig något om
     … databas.py jämför <version> <version> [hav=…] [plats=…] [längd=3]    # samma spel i båda: vad skiljer
     … databas.py skriv <version> <fil.json> [som=ny.json] [plats=…] [längd=3]     # raderna till `skytt.py haven ihop ny.json ute=fil.json`
     … databas.py läs <fil.json> … commit=<sha|okänd> [plats=mac|linux] [läge=snabbt|fullt] [timmar=3] [regler=<sha>] [namn=…]
-    … databas.py natt [dagar=3]                                           # provkörarens nattkörningar från GitHub (delarna sparas tre dygn)
+    … databas.py natt [dagar=3]                                           # provkörarens nattkörningar från GitHub (delarna sparas fjorton dygn)
 
 `matning_ci.py haven` och `skytt.py haven` med `ut=` eller `mot=` lägger in sina spel själva (`spara`), aldrig i Actions.
 

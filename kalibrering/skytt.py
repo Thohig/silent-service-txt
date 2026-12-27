@@ -59,6 +59,7 @@ from sim.reports import Quality
 from sim.scenario import SCENARIOS, build_scenario
 from sim.stations.sonar_room import SonarRoom
 from sim.weapons import Torpedo
+from facitmatt import Facitmatt, report as facit_report
 from orakel import HavsOrakel, Orakel
 
 OUT = ROOT / "logs" / "skytt"
@@ -427,8 +428,8 @@ def _larm(items) -> list[dict]:
     return [{"typ": k, "klocka": c, "text": t, "sammanhang": ctx} for k, c, t, ctx in items]
 
 
-def _play(g: Game, cap, oracle, seconds: int, write=None, keep=None) -> None:
-    """Spela `seconds` med kaptenen och oraklet; ett undantag blir ett larm. `keep()` körs varje sekund."""
+def _play(g: Game, cap, oracle, seconds: int, write=None, keep=None, meter=None) -> None:
+    """Spela `seconds` med kaptenen, oraklet och facitmätaren; ett undantag blir ett larm. `keep()` körs varje sekund."""
     def heard(e):
         cap.feed(g, e)
         if write is not None:
@@ -451,6 +452,8 @@ def _play(g: Game, cap, oracle, seconds: int, write=None, keep=None) -> None:
                 keep()
             if oracle is not None:
                 oracle.tick()
+            if meter is not None:
+                meter.tick()
             cap.step(g)
     except Exception:
         lines = traceback.format_exc().splitlines()
@@ -475,13 +478,15 @@ def run_sea(job) -> dict:
             print(json.dumps(rec, ensure_ascii=False, default=str), file=f)
         g = sea_game(area, seed, phase)
         oracle, cap = HavsOrakel(g, says_yes=bot == "ja"), sea_bot(bot, seed)
+        meter = Facitmatt(g)
         cap.begin(g)
         t0 = g.now
-        _play(g, cap, oracle, int(hours * 3600), write, called_home(g) if phase == HOME else None)
+        _play(g, cap, oracle, int(hours * 3600), write, called_home(g) if phase == HOME else None, meter)
         out = (g.world.boat_outcome(g.boat.id) or g.world.outcome or {}).get("outcome") or "pågår"
         larm = _larm(oracle.larm)
-        write({"utfall": out, "minuter": (g.now - t0) // 60, "larm": larm})
-    return {**base, "out": out, "mins": (g.now - t0) // 60, "larm": larm, "mått": oracle.measure}
+        facit = meter.facit()
+        write({"utfall": out, "minuter": (g.now - t0) // 60, "larm": larm, "facit": facit, "exempel": meter.exempel})
+    return {**base, "out": out, "mins": (g.now - t0) // 60, "larm": larm, "mått": oracle.measure, "facit": facit}
 
 
 def offer(g: Game, kind: str):
@@ -536,11 +541,13 @@ def run_pair(job) -> dict:
         oracle.entered_t = -10**9
         cap.begin(x)
         t0 = x.now
-        _play(x, cap, oracle, int(hours * 3600), keep=keep)
+        meter = Facitmatt(x) if name == "med" else None
+        _play(x, cap, oracle, int(hours * 3600), keep=keep, meter=meter)
         row[name] = bool(x.boat.sunk)
         row["mins"] += (x.now - t0) // 60
         if name == "med":
             row["larm"], row["mått"] = _larm(oracle.larm), oracle.measure
+            row["facit"] = meter.facit()
             row["mins_med"] = (x.now - t0) // 60
     row["out"] = f"med {'sänkt' if row['med'] else 'kvar'}, utan {'sänkt' if row['utan'] else 'kvar'}"
     return row
@@ -660,6 +667,7 @@ def sea_report(rows: list[dict]) -> int:
         for pair, n in crossed.most_common(15):
             print(f"   {n:4} {pair}")
     measures(rows)
+    facit_report(rows)
     if old:
         print("\n## kända fynd (`KNOWN`)")
         for why, n in old.most_common():
@@ -696,7 +704,7 @@ def against(commit: str, argv: list[str], a: dict) -> int:
     tree, out = tmp / "spel", _Path(a["ut"]).resolve() if a["ut"] else tmp / "rader.json"
     subprocess.run(["git", "worktree", "add", "--detach", "-q", str(tree), commit], cwd=ROOT, check=True)
     try:
-        for name in ("orakel.py", "skytt.py", "varldsorakel.py", "varld.py", "passet.py", "overgangar.py", "databas.py"):
+        for name in ("orakel.py", "facitmatt.py", "skytt.py", "varldsorakel.py", "varld.py", "passet.py", "overgangar.py", "databas.py"):
             shutil.copyfile(ROOT / "kalibrering" / name, tree / "kalibrering" / name)
         code = subprocess.run([sys.executable, str(tree / "kalibrering" / "skytt.py"), "haven", *argv, f"ut={out}"], cwd=tree,
                               env={**os.environ, databas.ENV: "av"}).returncode         # raderna läggs in här, med rätt version

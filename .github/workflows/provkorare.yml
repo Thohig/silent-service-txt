@@ -12,6 +12,8 @@ on:
       - "sim/**"
       - "kalibrering/orakel.py"
       - "kalibrering/skytt.py"
+      - "kalibrering/facitmatt.py"
+      - "kalibrering/databas.py"
       - "kalibrering/varldsorakel.py"
       - "kalibrering/overgangar.py"
       - ".github/workflows/provkorare.yml"
@@ -56,7 +58,7 @@ jobs:
         with:
           name: del-${{ matrix.del }}
           path: ut/
-          retention-days: 3
+          retention-days: 14
 
   larm:
     needs: spel

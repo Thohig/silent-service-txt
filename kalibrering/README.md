@@ -230,6 +230,7 @@ körningen i Actions och tar bort grenen.
 | `arktis.py` | arktis | ja |
 | `arktis_kort.py` | arktis-kort | passiv, ja |
 | `tma_kvalitet.py` | flera | ja; plottets lösningar mot sanningen per kvalitet |
+| `facitmatt.py` | sparade rader ur `skytt.py haven` | ingen bot: det besättningen sade mot facit, per hav och läge (Det besättningen sade mot facit) |
 | `rad.py` | kuba, kuba-kort, jagad, jagad-kort (kommaseparerade) | hök-boten: ja-boten som laddar T-5, håller kärnvapenrådet vid varje bomb nära, går upp till skjutdjup och skjuter med nycklarna |
 | `starpom.py` | kuba, konvoj (kommaseparerade), frön, ev. `salva` | kaptenen lämnar över och sover, går till centralen för sina beslut; med `salva` skjuter han där (som `konvoj_salva.py`); mot samma kapten utan starpom |
 | `langvag.py` | scenarier (kommaseparerade), frön | ja-boten; radiogram med masten och på långvåg, stympade och missade sambandstillfällen |
@@ -282,7 +283,7 @@ python3 kalibrering/databas.py larm säker_men_fel hav=karibien   # när larmet 
 python3 kalibrering/databas.py förluster hav=clyde skede=krig    # per version, med 95 % intervall
 python3 kalibrering/databas.py jämför 30173ae6 e497ff62          # samma spel i två versioner: vad skiljer
 python3 kalibrering/databas.py skriv 30173ae6 ut/ute.json som=ut/ny.json     # för "haven ihop ut/ny.json ute=ut/ute.json", utan att mäta om
-python3 kalibrering/databas.py natt                              # nattens spel från GitHub, inom tre dygn
+python3 kalibrering/databas.py natt                              # nattens spel från GitHub, inom fjorton dygn
 python3 kalibrering/databas.py läs alla.json commit=<sha> plats=linux        # en fil för hand
 ```
 
@@ -1559,6 +1560,44 @@ Frön där uppdraget inte gick att ge är borträknade.
 - *Farten när fraktfartyget är utom räckhåll* (fred 148–172, 25 spel): "fart 13 igen" och fem minuter senare "fart 5" 1 ⇒ 0, klara 18 ⇒ 18, tid som jagad 103 399 ⇒ 102 203 s.
 - *Svansen* (frön 25–44): 10 av 68 girar kom inom tio minuter från att ubåten hördes och 17 gick mot det håll den senast hördes; efter 0 och 0 av 67. Fria lika ofta (19 ⇒ 19).
 - *Plottets ben och fraktfartyget:* tio minuter i stället för fem (`LEG_S`) tog bort det sista larmet men gav 13 procent mer tid som jagad (frön 17–40, 98 880 ⇒ 111 762 s). Inte infört.
+
+## Det besättningen sade mot facit
+
+`facitmatt.py` (MD2, 2026-12-27) följer botarnas spel bredvid oraklet och räknar det besättningen säger mot sanningen. `skytt.py haven` lägger talen i raden som `facit` (platta,
+bara antal, sekunder och summor, så att spel går att lägga ihop; nycklarna står överst i filen) och skriver ett stycke i rapporten. De grova felen skrivs med klockslag sist i spelets
+logg (`exempel`). Boten `borta` och övergångarna mäts inte. Grovt fel är som i `tma_kvalitet.py` (avståndet > 50 % eller kursen > 90° fel), men kursen räknas bara för mål över 3 knop, som i
+oraklet. En lösning räknas när kvaliteten ändras; `grovt/minut` räknar varje minut, som `tma_kvalitet.py`. Att besättningen har fel är inget larm: rapporten säger till bara när en högre
+kvalitet inte är bättre än den närmast lägre, med minst 30 lösningar i minst 5 farvatten på båda, och det blir aldrig rött. Farvattnen (hav och frö, som i `jamforelse.py`) är de oberoende bitarna, för samma frö är samma hav i fred,
+kris och krig och för alla botar: medelfelet räknas mellan dem. Nattens fulla läge har två frön per hav och kan alltså bara jämföra över haven, inte i ett hav. Uppdragsspelen står för sig.
+Lägg bara ihop frön från samma version och dator: raderna säger inte vilken, bara dubbletter märks och räknas en gång. Faller mätaren slutar den mäta och raden får `mätaren_föll`.
+
+```bash
+uv run python kalibrering/facitmatt.py alla.json         # tabellerna per hav och läge ur sparade rader (skytt.py haven … ut=alla.json)
+```
+
+Första mätningen, på en Mac: sex hav × fred, kris och krig × ja och passiv × frön 1–8, 4 h, 288 spel i 48 farvatten:
+
+| | n | inom 25 % | grovt fel | > 3σ | grovt fel per minut |
+|---|---|---|---|---|---|
+| dålig | 2691 | 27 % | 63 ± 2 % | 3 % | 61 % |
+| osäker | 803 | 50 % | 32 ± 3 % | 17 % | 29 % |
+| god | 394 | 79 % | 13 ± 3 % | 11 % | 5,2 % (scenarierna: 4,7 %) |
+| säker | 117 | 97 % | 0 % | 3 % | 0 % (0,7 %) |
+
+- **Orden stämmer i ordning** överallt där underlaget räcker. God är belagt bättre än osäker (mer än två medelfel) i Clyde (7 ± 4 mot 24 ± 5 %), Karibien (16 ± 5 mot 41 ± 5 %), i alla tre lägena och
+  över alla hav. I Norska havet (också osäker mot dålig) och Björnö kan skillnaden vara slump. GIUK (30 goda lösningar i för få farvatten) och Nord-3 (10) går inte att pröva. Säker mot god gick att pröva i Clyde (kan vara slump), i lägena och
+  över alla hav.
+- **Norska havet är svagast:** god är grovt fel i 18 av 54 (33 ± 10 %) mot osäkers 47 ± 6 %. De arton kommer ur tolv spel i sex farvatten. När en god lösning är grovt fel är den oftast för nära, 36 av 50 i alla
+  hav (norska krig ja frö 3, 19.16: jagaren 0,6 nm i plottet, 4,2 sant).
+- **Slaget är rätt i alla 2063 klassningar som säger ett.** Det är väntat: sonarens steg tas ur fartygets sanna slag, så bara ögat och radarn kan ta fel.
+- **Inget hot nära missades fast det gick att höra** (859 möten inom 5 nm, ubåtar 3). Av 737 fientliga fartyg som nämndes gick 260 att höra innan: första rapporten kom i snitt efter 25 s, 236 inom en minut och alla inom
+  tre. De andra 477 hade inte gått att höra enligt mätarens gräns (sonarens variation lyfte dem, de pingade, eller var bortom 15 nm) och har inget dröjsmål att mäta. Det är delvis samma sak två gånger: mätaren
+  frågar spelets egen akustik. Men 205 möten gick aldrig att höra, och 57 % av tiden nära var fartyget ohörbart. Vanligast är patrullbåtar (73) och jagare (61); över 13 knop på flykt är vårt eget brus 83 dB, och en
+  jagare på 0,8 nm hörs då inte ens tvärs.
+- Ingen rapport om sänkta fartyg eller kontakter som aldrig fanns; tre om jagare som lämnat havet, varav en säger att den är tappad. De två andra är **ett fel i spelet**: en ny pingare får den gamlas beteckning
+  (karibien fred ja frö 3, 18.09.26: S-4 lämnade havet 17.44, och pingen i bäring 004 kom från en jagare som sonaren aldrig gett någon beteckning). En ping utan beteckning räknas till en känd pingare som tappats om
+  bäringen stämmer, i `PING_KNOWN_S` (15 min) sedan dess senaste ping, och varje främmande ping förlänger tiden. Karibien krig ja frö 6, 17.11.18 (S-3) ser likadan ut, men är inte följd. Inte rättat.
+- Spelet är detsamma med mätaren (rapporterna och det sparade läget, sju spel), och tiden per spel ändras mellan −4 och +2,5 %.
 
 ## Larmen i utläggning 18
 
