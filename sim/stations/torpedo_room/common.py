@@ -32,6 +32,7 @@ RELOAD_QUIET_S = 480    # jagade eller på smygmotorn: minören laddar försikti
 RELOAD_SUGGEST_S = 60   # så länge efter skottet föreslår minören att ladda om tuben (inte under jakt)
 RELOAD_COOLDOWN_S = 600   # ... och föreslår det igen efter ett nej
 UNSURE_NEAR_NM = 3.0   # så nära säger torpedrummet till också om en osäker lösning (samma gräns som FAIR_NM i kalibrering/anfallsrad.py)
+UNSURE_LANE_S = 3600     # ... men inte med ett neutralt fartyg åt samma håll, hört så nyss (`_neutral_at_risk`)
 RELOAD_URGENT_COOLDOWN_S = 120   # kaptenen ville skjuta men ingen tub kunde: genast, högst så ofta
 RELOAD_CLANK_S = 30     # torpeden körs in i tuben så här länge efter ordern; sedan stängs bakluckan
 MAX_LAUNCH_DEPTH = 100         # 627A: tuberna sköt från ungefär 100 m

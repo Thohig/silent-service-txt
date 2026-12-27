@@ -165,7 +165,7 @@ def test_every_reader_looks_back_at_most_the_kept_hour():
     from sim.scenario import konvoj
     from sim.stations import recording
     for w in (sonar_view.KEEP_S, tma.MAX_SPAN_S, plot.FORGET_S, plot.SONAR_KEEP_S, baffles.ASTERN_LOST_S,
-              torp.LOST_LANE_S, plot.HUNTER_PING_WINDOW_S, sonar_view.DRIFT_SPAN_S, plot.NEXT_LEG_WINDOW_S,
+              torp.LOST_LANE_S, torp.UNSURE_LANE_S, plot.HUNTER_PING_WINDOW_S, sonar_view.DRIFT_SPAN_S, plot.NEXT_LEG_WINDOW_S,
               plot.SUGGEST_MIN_LEG_S, K.HUNTER_PING_S, K.GROUP_RECENT_S, K.GAP_S, konvoj.COUNTER_LOOK_FRESH_S,
               recording.RECORD_FRESH_S):
         assert w <= K.OBS_KEEP_S

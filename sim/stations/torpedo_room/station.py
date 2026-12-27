@@ -275,6 +275,9 @@ class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
                 continue            # våra torpeder är på väg dit: inget nytt skott förrän de är framme
             if self._ready_said.get(tr.designation, Quality.DALIG) >= sol.quality:
                 continue
+            if unsure:
+                self._say_unsure(tr, sol)
+                continue
             for tube in self.tubes:
                 # mot vårt eget fartyg bara med övningstorped
                 if (tr.friendly or rival) and not (tube.load and TORPEDO_TYPES[tube.load].exercise):
@@ -283,14 +286,27 @@ class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
                     continue
                 if tube.load and not self._blocked(tube.load) and \
                         (aim := self._aim(sol, tube.load)) is not None:
-                    if unsure and self._neutrals_in_lane(tr.designation, [aim[0]], tube.load):
-                        continue        # osäkert avstånd och ett handelsfartyg i vägen: inget att säga till om
                     self._ready_said[tr.designation] = sol.quality
-                    self.suggest(f"ready{tr.designation}", "torp.ready_unsure" if unsure else "torp.ready",
+                    self.suggest(f"ready{tr.designation}", "torp.ready",
                                  {"designation": tr.designation, "tube": tube.n,
                                   "type": tube.load, "run_s": aim[1]},
                                  quality=sol.quality, cooldown=0, level=Level.LESSON)
                     break
+
+    def _say_unsure(self, tr, sol) -> None:
+        """Den osäkra lösningen på nära håll, en gång per kontakt. Beskedet väntar medan en fara pågår, och medan ett
+        känt neutralt fartyg kan ta torpeden som `eld S-x` skjuter. Egen nyckel: det får aldrig tysta `torp.ready`."""
+        if any(c.level <= Level.ESCAPE for c in self.game.concerns()):
+            return
+        n = self._pick_tube(tr.designation)
+        load = self._tube(n).load if n else None
+        aim = self._aim(sol, load) if load else None
+        if aim is None or self._neutral_at_risk(tr.designation, aim[0], load):
+            return
+        if self.suggest(f"unsure{tr.designation}", "torp.ready_unsure",
+                        {"designation": tr.designation, "tube": n, "type": load, "range": sol.range_nm},
+                        quality=sol.quality, cooldown=0, level=Level.LESSON):
+            self._ready_said[tr.designation] = sol.quality
 
     # --- omladdning ------------------------------------------------------------------
     def _reload_offer(self, tubes=None, straight: bool = False) -> tuple[int, str] | None:
