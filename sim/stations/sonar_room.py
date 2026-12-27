@@ -1629,10 +1629,11 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
         heard = [p for p in self._pings.values() if p["last"] is not None and self.now - p["last"] <= PINGER_FRESH_S and "bearing" in p]
         return max(heard, key=lambda p: p.get("rl", 0.0))["bearing"] if heard else None
 
-    def hunting_pingers(self) -> list[str]:
-        """Kontakterna som pingar mot oss nu, så långt sonar vet vilka de är. En pingare som sonar släppt beteckningen på räknas som den den
+    def hunting_pingers(self, since: int | None = None) -> list[str]:
+        """Kontakterna som pingar mot oss nu (med `since` också de som gjort det sedan dess, fast takten gått ned), så långt sonar vet vilka de är. En pingare som sonar släppt beteckningen på räknas som den den
         senast var: för den som frågar om jägaren är ny, aldrig för en rapport som säger vem det är."""
-        names = (p.get("was") if d.startswith("okänd") else d for d, p in self._pings.items() if p["hunting"])
+        names = (p.get("was") if d.startswith("okänd") else d for d, p in self._pings.items()
+                 if p["hunting"] or since is not None and p.get("hunt_t", -10**9) >= since)
         return [d for d in names if d is not None]
 
     def _call_evade(self, cause: str) -> None:

@@ -885,7 +885,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
 - **Beteckningen på en pingare vars maskiner inte hörs** (utläggning 20, `SonarRoom._forget_names`): en ping utan beteckning räknas till en känd, nyss tappad pingare i samma
   bäring, så att den inte blir "Någon söker" igen vid varje kort tystnad, men bara i `PING_KNOWN_S` (15 min) efter den senaste pingen då också maskinerna hördes (`known`). Sedan
   säger bäringen ensam inte vem det är, och sonar släpper beteckningen ("Aktiv sonar i bäring 004. Någon söker."). Pingaren är annars densamma: takten, styrkan, jakten och
-  jakttecknen går vidare och inget sägs på nytt. Sonar minns vem den var (`was`) men säger det aldrig: bara radion frågar (`hunting_pingers`), så att en jägare som var
+  jakttecknen går vidare och inget sägs på nytt. Sonar minns vem den var (`was`) men säger det aldrig: bara radion frågar (`hunting_pingers`, för hela jakten, också när takten gått ned), så att en jägare som var
   känd före vår sändning inte blir en ny (`radio.spot_came`). Minnet släpps när kontakten hörs igen eller pingaren tystnat i 15 min. Hörs maskinerna igen får den tillbaka beteckningen. Hörs maskinerna på den kända kontakten just nu
   (`SonarStation.holds`) är en ping utan beteckning någon annans. Förut förnyade varje ping i bäringen tiden: Karibien i fred frö 3 kallade en annan pingare S-4 25 minuter
   efter att S-4 lämnat havet. Siffrorna: `kalibrering/README.md`, Pingarens beteckning.
