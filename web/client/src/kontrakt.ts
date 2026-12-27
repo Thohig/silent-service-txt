@@ -437,6 +437,7 @@ export interface SonarView {
   start_clock: number;
   course: number;
   items: (BearingTrace | TorpedoTrace | HeardMark | LostMark | SolutionTrace | TargetTurn | OwnHeading | OwnTurn | OwnMark | ContactLine)[];
+  noise: [number, number, number][];
 }
 
 /** sim.events:SoundHeard */

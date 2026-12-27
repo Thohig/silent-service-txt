@@ -154,6 +154,7 @@ Firefox) or on a phone. The menu page is about 1 MB; the world runs on the game'
 downloads about 9 MB more (Python and numpy, which it runs in the browser), and after that it is cached.
 
 - `Tab` enlarges the next panel, `Esc` goes back to the control room, `PageUp` scrolls the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.
+- The sonar waterfall shows the noise behind the traces: the sea, or the ice, and ourselves. Slow down and it darkens, and faint contacts stand out better.
 - On a phone the same game has its own view with tabs along the bottom: the log and written orders, the control room (sonar, periscope, the boat,
   her compartments, the world map), steering, the chart, contacts and your cabin. Course, speed, depth and who has command are always at the top, and the crew's questions with
   yes and no show under every tab. Drag a needle and press "Give order" to give the order. If the screen goes dark, the first

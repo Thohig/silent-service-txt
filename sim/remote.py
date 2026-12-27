@@ -461,7 +461,11 @@ class SonarItems:
     `pruned` i paketet säger att bara paketets delar finns kvar, och klienten glömmer då resten. En klient som inte
     läser `pruned` behåller allt och packar ändå upp rätt (numren återanvänds aldrig). `reset` slår till när numren
     nått `LIMIT` (räknaren, inte tabellen, som gallringen håller liten): då tömmer också en sådan klient sitt, och
-    numren börjar om från 0."""
+    numren börjar om från 0.
+
+    Bruset i vattenfallet (`SonarView.noise`, SB1) går i ett eget fält `noise`: [bort, kapa, nya], som en serie. Inte som en ny
+    klass bland delarna: en sida som är öppen när servern byts känner den inte och stannar (`wire.ts`), men ett okänt fält låter
+    den vara."""
     LIMIT = 50_000
     PRUNE_SLACK = 256
 
@@ -471,11 +475,12 @@ class SonarItems:
         self.series: dict[tuple, tuple[Any, tuple]] = {}      # nyckel → (fälten utan punkter, punkterna)
         self.keys: dict[tuple, int] = {}
         self.by_id = _ById()
+        self.noise: tuple = ()                                 # brusets punkter som skickats (sonarvyn)
 
     def pack(self, view) -> dict:
         reset = self.next + len(view.items) > self.LIMIT
         if reset:
-            self.ids, self.series, self.keys, self.next = {}, {}, {}, 0
+            self.ids, self.series, self.keys, self.next, self.noise = {}, {}, {}, 0, ()
             self.by_id.clear()
         out, new, seen, used = [], [], set(), {}
         by_id = self.by_id
@@ -520,8 +525,13 @@ class SonarItems:
         if pruned:
             self.ids = {item: i for i, item in used.items()}
             by_id.clear()
-        return {"view": dataclasses.replace(view, items=[]), "items": out, "new": new, "reset": reset,
-                "pruned": pruned}
+        packed = {"view": dataclasses.replace(view, items=[]), "items": out, "new": new, "reset": reset, "pruned": pruned}
+        if hasattr(view, "noise"):              # sonarvyn (djupprofilen packas också här)
+            packed["view"].noise = ()
+            drop, cut, add = _tail(self.noise, view.noise)
+            packed["noise"] = [drop, cut, [list(p) for p in add]]
+            self.noise = view.noise
+        return packed
 
 
 def _tail(sent: tuple, points: tuple) -> tuple[int, int, tuple]:
@@ -548,10 +558,11 @@ class SonarTable:
     def __init__(self) -> None:
         self.items: dict[int, Any] = {}
         self.series: dict[int, tuple[Any, tuple]] = {}
+        self.noise: tuple = ()
 
     def unpack(self, packed: dict):
         if packed["reset"]:
-            self.items, self.series = {}, {}
+            self.items, self.series, self.noise = {}, {}, ()
         for i, item in packed["new"]:
             self.items[i] = item
         items, live, used = [], {}, {}
@@ -571,7 +582,11 @@ class SonarTable:
         self.series = live
         if packed.get("pruned"):                   # servern har glömt allt utom paketets delar
             self.items = used
-        return dataclasses.replace(packed["view"], items=items)
+        view = dataclasses.replace(packed["view"], items=items)
+        if "noise" in packed:
+            drop, cut, add = packed["noise"]
+            view.noise = self.noise = self.noise[drop:len(self.noise) - cut] + tuple(tuple(p) for p in add)
+        return view
 
 
 # Djupprofilen är byggd likadant: vårt djup och sjökortets djup är serier (`points`), nivåerna, lodningarna, isen och

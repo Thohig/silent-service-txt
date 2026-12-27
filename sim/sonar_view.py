@@ -136,6 +136,9 @@ class SonarView:
     start_clock: int                # klockan vid simtid 0, sekunder efter midnatt
     course: float                   # vår kurs nu (gyrot)
     items: list[SonarItem] = field(default_factory=list)
+    # bruset i lurarna: (t, havet eller isen dB, vi själva dB), en punkt per ändring. Bara det: aldrig något om ett fartyg.
+    # Utan repr, så att fingeravtrycket (repr av vyn) gäller spelet; bruset vaktas av tests/test_sonarbrus.py.
+    noise: tuple[tuple[int, int, int], ...] = field(default=(), repr=False)
 
     def of(self, cls: type) -> list:
         return [i for i in self.items if isinstance(i, cls)]

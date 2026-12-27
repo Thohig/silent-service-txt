@@ -8,9 +8,10 @@ import { driftOrd, kurs, KVALITET } from "../format";
 import type { Spel } from "../spel";
 import { farg } from "../tema";
 import {
-  baringsord, baringssteg, Fall, klockslag, Kurslogg, linjalmarke, mala, placeraEtiketter, radurval, ritlista, S,
+  baringsord, baringssteg, Fall, klockslag, Kurslogg, linjalmarke, mala, malaKant, placeraEtiketter, radurval, ritlista, S,
   tidssteg, vinkel,
 } from "./sonarritning";
+import { Brusmalare } from "./brus";
 import type { Vy } from "./vy";
 
 export const FONSTER_S: number[] = S.fonster_s;
@@ -46,6 +47,7 @@ export class Sonar implements Vy {
   private losning = true;                        // plottets lösning syns från början; ↑ döljer den
   private vy: SonarView | null = null;
   private kurs: Kurslogg | null = null;
+  private brus = new Brusmalare();
   private observator: ResizeObserver | null = null;
   /** Kontakternas namn i en rad ovanför bäringsskalan (översiktens vattenfall). */
   namnrad = false;
@@ -152,6 +154,14 @@ export class Sonar implements Vy {
     ctx.fillStyle = farg("--s-skarm", this.el);
     ctx.fillRect(0, 0, f.w, f.h);
     const typsnitt = `13px ${getComputedStyle(this.el).getPropertyValue("--mono").trim() || "monospace"}`;
+    const logg = f.vy.noise ?? [];               // en server från före bruset skickar inget
+    if (logg.length) {
+      this.brus.mala(ctx, {
+        w: f.w, h: f.h, now: f.vy.now, fonsterS: f.fonsterS, mitt: f.mitt, relativ: f.relativ,
+        kurs: (t) => f.kurs.vid(t), doda: this.dodaSektorn ? DODA_SEKTORN_GRADER : 0,
+      }, logg, farg("--s-brus", this.el));
+      malaKant(ctx, prim, farg("--s-skarm", this.el));
+    }
     mala(ctx, prim, (n) => farg(n, this.el), typsnitt);
   }
 
@@ -287,6 +297,7 @@ export function sonarforklaring(): HTMLElement {
     if (i === S.forklaring_delning) f.append(el("span", "post styrka", "bredare spår = starkare ljud"), el("span", "brytning"));
     f.append(el("span", "post", el("b", `s-${stil}`, tecken), ` ${ord}`));
   });
+  f.append(el("span", "post", el("b", "brusprov", "░"), " bruset: havet och vi själva"));
   f.append(el("span", "post", el("b", "skuggprov", "▒"), " döda sektorn akterut"));
   return f;
 }

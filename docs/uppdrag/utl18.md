@@ -23,3 +23,16 @@ Ett bredbandsbrus i vattenfallet (`docs/historik/PLAN_VARLDEN_D3.md`, beslut 12)
 instrumenten som finns; ingen ny vy, ingen ny order. Bruset kommer ur det hydrofonerna hör och avslöjar aldrig mer än sonar vet: inga spår av fartyg som sonar inte
 kan höra. Spelets utfall ändras inte: samma fingeravtryck. Mät storleken till klienten, serverns processortid och sparfilen. Först ett förslag med
 bilder, sedan bygget.
+
+## LB4. Patrullen dag för dag också för den som var utloggad (kaptenen: "Ja, i utläggning 18", 2026-12-26)
+Slutar båten medan kaptenen är utloggad får han i dag bara beskedet och facit i menyn. Berättelsen (`sim/berattelse.py`) ska gå att läsa där också. Båtens logg
+(~23 kB) följer beskedet till lobbyn och sparas där tills han läst den, med samma gallring och tidsgräns som beskedet i övrigt; inget en kapten skrivit följer med.
+`docs/SERVER.md` § 3 och sidan om det servern sparar uppdateras. På spelarens språk, dator och telefon. Äldre besked utan logg visas som i dag. Mät lobbyns fil och minne.
+Byggs på det hopslagna 17 (loggboken). Förs in i `docs/uppdrag/utl18.md`.
+
+## FT5. Fyra småfel i det första uppdraget (omgranskningen av utläggning 17)
+- Den som svarar nej på starpoms påminnelse om uppdraget får rundturen först efter omkring 22 minuter. Ett nej där är ett nej till uppdraget: rundturen ska komma strax.
+- När genomgången gett upp är starpom tyst i upp till 13 minuter. Rundturen eller ett besked ska komma inom någon minut.
+- I Clyde håller regeln om jagaren också inne manöverprovet. Rundturen väntar medan sonar hör en jagare (kaptenens ja, 2026-12-27); manöverprovet ska inte försvinna med den.
+- I `tid 5` kan ett annat råd tränga undan frågan, så att den tysta kaptenen får vänta 20 minuter på en order.
+- Slutordets råd om en bättre bild sägs inte när staben godtagit rapporten och det var det korta uppdraget som gav färre bilder.

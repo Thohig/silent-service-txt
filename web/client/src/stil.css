@@ -41,7 +41,7 @@
   --k-torped: #b0561f; --k-is: #5f8596; --k-vrak: #6f6a5c; --k-fyr: #b08a2e; --k-blek: #a8a294;
   --k-hot: #c0392b; --k-q1: #9a6a00; --k-q2: #2d6a3a; --k-q3: #1d4f2a;   /* kontakterna och kvaliteten på kortet */
   /* sonaren: grön fosfor på mörk skärm */
-  --s-skarm: #06130a; --s-rutnat: #12301c; --s-linjal: #2a5434; --s-axel: #6fb284; --s-text: #a8ecc0; --s-fora: #f2f6ea;
+  --s-skarm: #06130a; --s-brus: #3f8f58; --s-brus-rutnat: #2f6340; --s-brus-gir: #4f8a62; --s-rutnat: #12301c; --s-linjal: #2a5434; --s-axel: #6fb284; --s-text: #a8ecc0; --s-fora: #f2f6ea;
   --s-tid: #6fb284; --s-hot: #ff7f5f; --s-kontakt: #e8c860; --s-civil: #a8b890; --s-ofarlig: #5f7a68; --s-van: #5fd7ff;
   --s-torped: #ff3f5f; --s-egen-torped: #d0c8ff; --s-ping: #4fc8c8; --s-plask: #f0d040; --s-detonation: #ff4a3a;
   --s-ovning: #d8c040; --s-boj: #c6a0ff; --s-ovrigt: #4fc8c8; --s-eget-ljud: #f2f6ea; --s-tappad: #b8b4a4;
@@ -121,7 +121,7 @@ body[data-farger=morka] {
   --k-torped: #e0915a; --k-is: #8fb4c0; --k-vrak: #8f8a7c; --k-fyr: #d9b85a; --k-blek: #5a5f5c;
   --k-hot: #e8705f; --k-q1: #d9a54a; --k-q2: #7cc48a; --k-q3: #a8e0b4;
   /* sonaren: samma fosfor, skärmen släckt ett steg till */
-  --s-skarm: #020904; --s-rutnat: #0e2616; --s-linjal: #22462b; --s-axel: #5e9c71; --s-text: #92d4aa; --s-fora: #e0e6d6;
+  --s-skarm: #020904; --s-brus: #347a4a; --s-brus-rutnat: #285637; --s-brus-gir: #447a56; --s-rutnat: #0e2616; --s-linjal: #22462b; --s-axel: #5e9c71; --s-text: #92d4aa; --s-fora: #e0e6d6;
   --s-tid: #5e9c71; --s-hot: #f07458; --s-kontakt: #d8b856; --s-civil: #96a680; --s-ofarlig: #52695a; --s-van: #56c4ea;
   --s-torped: #f03a56; --s-egen-torped: #bcb4ea; --s-ping: #46b4b4; --s-plask: #e0c23a; --s-detonation: #f04434;
   --s-ovning: #c6b03a; --s-boj: #b490ea; --s-ovrigt: #46b4b4; --s-eget-ljud: #e0e6d6; --s-tappad: #a29e90;
@@ -187,10 +187,10 @@ body.rott {
   --k-baring: #b8574c; --k-solfjader: #b8574c; --k-blyerts: #8a4a42; --k-blyerts-ny: #ffb0a0;
   --k-torped: #ff5a4c; --k-is: #8a4a42; --k-vrak: #8a4a42; --k-fyr: #e8a090; --k-blek: #4a1d18;
   --k-hot: #ff5a4c; --k-q1: #ff8a7a; --k-q2: #e8a090; --k-q3: #ffc8b8;
-  --s-skarm: #140807; --s-rutnat: #2a100d; --s-linjal: #5a2a24; --s-axel: #8a4a42; --s-text: #ff8a7a; --s-fora: #ffc8b8;
+  --s-skarm: #140807; --s-brus: #7a2c22; --s-brus-rutnat: #652c24; --s-brus-gir: #8a4238; --s-rutnat: #2a100d; --s-linjal: #5a2a24; --s-axel: #8a4a42; --s-text: #ff8a7a; --s-fora: #ffc8b8;
   --s-tid: #8a4a42; --s-hot: #ff5a4c; --s-kontakt: #e8a090; --s-civil: #8a4a42; --s-ofarlig: #5a2a24; --s-van: #b8574c;
   --s-torped: #ff3020; --s-egen-torped: #e8a090; --s-ping: #b8574c; --s-plask: #ff8a7a; --s-detonation: #ff5a4c;
-  --s-ovning: #e8a090; --s-boj: #b8574c; --s-ovrigt: #b8574c; --s-eget-ljud: #ffc8b8; --s-tappad: #8a4a42;
+  --s-ovning: #e8a090; --s-boj: #b8574c; --s-ovrigt: #b8574c; --s-eget-ljud: #ffc8b8; --s-tappad: #925047;
   --s-malgir: #ffb0a0; --s-egen-gir: #ff8a7a; --s-egen-gir-linje: #3a1410;
   --s-q0: #c8382a; --s-q1: #ff9060; --s-q2: #ffd0b0; --s-q3: #fff0e4;   /* lösningen skiljer sig från spåren */
   --r-papper: #0b0605; --r-linje: #b8574c; --r-text: #ff8a7a; --r-dim: #8a4a42; --r-rand: #2a100d; --r-falt: #140807;

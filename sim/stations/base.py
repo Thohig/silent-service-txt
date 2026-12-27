@@ -287,6 +287,10 @@ class Station:
         """Sonarvyns element (sim.sonar_view) ur stationens kunskap. Aldrig ur World."""
         return []
 
+    def sonar_noise(self) -> tuple:
+        """Bruset i vattenfallet (`SonarView.noise`), ur sonarrummets egen logg."""
+        return ()
+
     def system_items(self) -> list:
         """Systemtavlans element (sim.systems) ur stationens egna instrument."""
         return []

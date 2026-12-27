@@ -6,6 +6,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ## Köra om
 
+- **Referensbilderna med ett vattenfall** (SB1, 2026-12-27): bruset ändrar sonar-, instrument-, översikts- och kontaktbilderna och telefonens. Före utläggning 18: `tests/ci.py bilder=1`,
+  se igenom `web/client/bilder-ci/nya/` och lägg dem i `bilder/referens/linux/`. Klientens Playwright-prov är inte heller körda med bruset.
 - **Passens siffror ur Actions** (2026-12-23): `passet.py` spelade fröna 1–N i jobbet för frö N, så sammanslagningen räknade låga frön flera
   gånger. Rättat; andelarna i `kalibrering/README.md` ("De spelade passen") som mätts i Actions är vägda mot de låga fröna och ska
   mätas om efter rådens ordning. De som mätts lokalt berörs inte.
