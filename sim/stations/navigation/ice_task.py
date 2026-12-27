@@ -173,6 +173,8 @@ class LeadMixin:
             return
         if not new and self.course_set_t and self.now - self.course_set_t < LEAD_OWN_COURSE_S:
             return                          # kaptenen styr själv just nu
+        if self._radio_listens():
+            return                          # "djup 60, sök råk" medan radion lyssnade på sitt eget råd: hans besked först
         if up and not new and not idle:
             # uppe: vänta på rapporten, eller på fixen som visar var vi är; duger inte läget går vi ned och letar närmare
             if not self.own.surfaced or self._near_lead():

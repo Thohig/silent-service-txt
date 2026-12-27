@@ -425,11 +425,15 @@ class Watch:
         if self.back_t is not None and now - self.back_t <= BACK_S and r.type.startswith(WINDOW_WORDS) and not self._window_near(now):
             self.flag("gammalt_samband", f"{r.type} {now - self.back_t} s efter återkomsten: {(r.text or '')[:140]}", key=r.type)
         if r.kind == "suggest" and r.data.get("order") and ORD.get(self.task["kind"], self.task["kind"]) not in k.order_tasks:
-            if about(self.task["kind"], self.task["name"], r) and r.type not in ALLA_FARTYG:
+            if about(self.task["kind"], self.task["name"], r) and r.type not in ALLA_FARTYG and not self._any_ship(r):
                 same = f" ({SAMMA_SEKUND})" if self.done_t == now else ""
                 self.flag("råd_om_slut", f"{r.type} '{r.data['order']}' om {self.task['name']}, ordern ombord är {', '.join(sorted(k.order_tasks))}{same}", key=r.type)
         for text in self._twice() - self.twice:
             self.flag("samma_telegram", text[:140])
+
+    def _any_ship(self, r) -> bool:
+        """I krig föreslår navigatören anfall på varje stort fartyg vi ligger framför (`_convoy_watch`): det gäller inte uppdraget som drogs in."""
+        return r.type == "nav.suggest.attack" and self.play.game().knowledge.at_war()[0]
 
     def _twice(self) -> set[str]:
         """Stabens order som finns två gånger bland radiogrammen ombord."""
@@ -447,7 +451,8 @@ class Watch:
         xo = g.station(FirstOfficer)
         if g.over:
             return
-        if away and not xo.in_command and not self.called:
+        coming = any(q.type == "xo.handback" for *_, q in g.queue._heap)        # kallad nyss: han är i centralen, lägesrapporten är på väg
+        if away and not xo.in_command and not self.called and not coming:
             self.flag("fel_befäl", "kaptenen är borta och starpom har inte befälet")
         if not away and (xo.in_command or xo.captain_at != "central" or seat.who != "kapten" or g.boat not in play.world.boats):
             self.flag("fel_befäl", f"kaptenen är tillbaka: starpom i befäl {xo.in_command}, kaptenen i {xo.captain_at}, platsen {seat.who}")

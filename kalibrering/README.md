@@ -1534,6 +1534,20 @@ Frön där uppdraget inte gick att ge är borträknade.
 - *Svansen* (frön 25–44): 10 av 68 girar kom inom tio minuter från att ubåten hördes och 17 gick mot det håll den senast hördes; efter 0 och 0 av 67. Fria lika ofta (19 ⇒ 19).
 - *Plottets ben och fraktfartyget:* tio minuter i stället för fem (`LEG_S`) tog bort det sista larmet men gav 13 procent mer tid som jagad (frön 17–40, 98 880 ⇒ 111 762 s). Inte infört.
 
+## Larmen i utläggning 18
+
+2026-12-27, på en Mac: provkörarens 16 larm på utläggning 17 (i Actions) spelade om på samma frön med utläggning 18 (`03ca4a55`). Femton kom igen (det sextonde, råken order vila, inte heller på frön 362–364). Före ⇒ efter:
+
+| | spel | förlorade | utfall | larm |
+|---|---|---|---|---|
+| Det första uppdraget, övergången `ut`, frön 361–368 | 40 | 0 ⇒ 0 | genomgången klar 31 ⇒ 33, bilden tagen 20 ⇒ 24 | 19 ⇒ 1 |
+| Råken given av staben, Nord-3 kris 101–124, ja-boten, 5 h | 24 | 0 ⇒ 0 | lika i alla | (lyssnar aldrig) |
+| Samma utan svar på "ytläge", 1–20, och haven som de är, 301–316, 5 h | 36 | 0 ⇒ 0 | lösta 32 ⇒ 32 | avbruten lyssning 1 ⇒ 0 |
+
+- *Det första uppdraget:* starpom hade själv tagit båten till 36 m, över skiktet, och bad sedan om 60 m för att 36 är grundare än `SHALLOW_M`. Nu går han aldrig ned genom skiktet (`_listen_deeper`).
+- *Isen:* navigatören väntade på radion bara på periskopdjup, och antenndjup är 28 m. Lyssningen tog i frö 20 två försök, nu ett. Flytkabelns "djup 40" är ett annat fall (prövat, inte infört).
+- Fingeravtrycket är lika i alla scenarier.
+
 ## Sändningarna och jagarna
 
 `sandningar.py` (RA5, 2026-12-24, i Actions): 24 frön × fyra hav × kris och krig × tre kaptener, 8 h, 1 152 spel. Före ⇒ efter är samma kod och

@@ -12,6 +12,7 @@ import skytt  # noqa: E402
 from sim.area import AREAS  # noqa: E402
 from sim.campaign import NAME  # noqa: E402
 from sim.reports import Report  # noqa: E402
+from sim.stations.starpom import FirstOfficer  # noqa: E402
 
 
 # ---------------------------------------------------------------------- listan
@@ -116,6 +117,22 @@ def test_advice_about_a_task_the_crew_no_longer_has_is_flagged(saved):
 
 
 @pytest.mark.slow
+@pytest.mark.parametrize("war, flagged", [(True, False), (False, True)])
+def test_an_attack_on_another_ship_in_the_war_is_not_about_the_task_that_ended(saved, monkeypatch, war, flagged):
+    """Anfallet drogs in medan båten vilade, och navigatören föreslog S-9 ur styrkan i den nya ordern (anfall råd vila 361)."""
+    w = _watch(saved)
+    w.task = {**w.task, "kind": "anfall", "name": "konvoj 1"}
+    k = w.play.game().knowledge
+    k.order_tasks = frozenset({"rapport"})
+    monkeypatch.setattr(k, "at_war", lambda: (war, 0))
+    _say(w, "nav.suggest.attack", kind="suggest", order="anfall S-9", made_t=w.play.world.time)
+    assert (_kinds(w) == ["råd_om_slut"]) is flagged
+    if war:                                 # kursen mot just den konvojen är ännu ett fel
+        _say(w, "nav.suggest.course", kind="suggest", order="kurs mot konvoj 1", made_t=w.play.world.time)
+        assert _kinds(w) == ["råd_om_slut"]
+
+
+@pytest.mark.slow
 def test_advice_the_same_second_as_the_task_ended_is_a_known_find(saved):
     w = _watch(saved)
     w.play.game().knowledge.order_tasks = frozenset({"patrull"})
@@ -165,6 +182,12 @@ def test_the_wrong_man_in_command_is_flagged(saved):
     assert _kinds(w) == ["fel_befäl"]
     w = _watch(saved)
     _say(w, "xo.handback")                  # kallad i högtalaren direkt: han är där igen
+    w.command(away=True)
+    assert not w.larm
+    w = _watch(saved)                       # … och två sekunder tidigare, med lägesrapporten på väg (fyrar svar hytten 361)
+    xo = w.play.game().station(FirstOfficer)
+    xo._take_command()
+    xo._arrive()
     w.command(away=True)
     assert not w.larm
 

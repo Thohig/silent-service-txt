@@ -911,7 +911,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     den och sedan i en spiral som når 1,2 nm efter 45 min; då börjar han om från mitten, för isen har drivit. Han
     föreslår att stoppa (`vak`) under öppningar på minst 150 m, eller att gå till en han redan loggat, och ytläge när hela skrovet ryms, som vid
     drivstationen. Håller råken inte går han vidare själv (`nav.lead.resume`); går båten ner ur den eller ligger tio minuter på
-    periskopdjup utan att vara klar föreslår han `sök råk` igen. Medan han letar föreslår ingen `vak` under en råk under 150 m, och ligger
+    periskopdjup utan att vara klar föreslår han `sök råk` igen. Medan radion lyssnar på antenndjup på sitt eget råd väntar han tills radion sagt vad den hörde (`_radio_listens`). Medan han letar föreslår ingen `vak` under en råk under 150 m, och ligger
     vi i råken föreslår ingen en kurs därifrån (`_lead_vetoes`), utom när fienden har oss: då slutar också sökandet. Säger kaptenen
     nej till ytläge ligger båten kvar, och frågan kommer igen var tionde minut. Larmet om att isen driver in kräver här en tydligt för tjock
     lodning (0,3 m över det vi kan bryta) eller tre i rad: nyisen i råken kan vara 0,8 m, och isekolodet visar fel på ett par decimeter.

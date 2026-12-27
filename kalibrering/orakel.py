@@ -58,9 +58,11 @@ NAV_WARN = ("nav.suggest.land", "nav.suggest.shoal", "nav.suggest.shoal_turn", "
             "nav.shoal", "nav.echo")
 WARN_S = 600
 NAG_N, NAG_S = 4, 1200
+LOOK_GAVE_S = 600               # en titt mot fraktfartyget var fjärde minut: så nyss ska någon av dem ha sett det
 NAG_ANY_N = 6                   # samma order ur flera råd
-# förslag som ska upprepas: korta periskoptittar mot konvojen (så länge de ger något, `_vain_look`), upp för en titt
-NAG_OK = ("off.suggest.convoy_look", "off.suggest.convoy_up", "torp.ready")
+# förslag som ska upprepas: korta periskoptittar mot konvojen och fraktfartyget (så länge de ger något, `_vain_look`), upp för en titt
+LOOKS = ("off.suggest.convoy_look", "off.suggest.freight_look")
+NAG_OK = (*LOOKS, "off.suggest.convoy_up", "torp.ready")
 REPEAT_N, REPEAT_S = 4, 60
 # rapporter som följer händelser en och en och får komma tätt (torpedens bäring var 20:e s, en serie sjunkbomber)
 REPEAT_OK = ("sonar.torpedo.bearing", "sonar.explosion", "shock", "off.esm", "order.executing", "leak_stopped",
@@ -179,10 +181,14 @@ class Orakel:
                 self.flag("text", f"kurs utan tre siffror i {r.type}: {txt[:160]}", once_key=r.type + "k")
 
     def _vain_look(self, r) -> bool:
-        """En titt mot konvojen när ingen har märkt fartyget på `NAG_S`: titterna innan gav inget."""
-        if r.type != "off.suggest.convoy_look" or (tr := self.g.knowledge.track(r.data["designation"])) is None:
+        """En titt mot konvojen när ingen har märkt fartyget på `NAG_S`: titterna innan gav inget. Fraktfartyget hörs hela tiden, så där är det
+        periskopet som ska ha sett det sedan förra titten men en; och en titt utan beteckning letar bara."""
+        if r.type not in LOOKS:
             return False
-        return bool(tr.observations) and self.g.now - tr.observations[-1].t > NAG_S
+        tr = self.g.knowledge.track(r.data.get("designation") or "")
+        if r.type == "off.suggest.freight_look":
+            return tr is None or not any(o.source == "periskop" and self.g.now - o.t <= LOOK_GAVE_S for o in tr.observations)
+        return tr is not None and bool(tr.observations) and self.g.now - tr.observations[-1].t > NAG_S
 
     def _may_nag(self, type_: str, order: str) -> bool:
         """Får förslaget upprepas ändå?"""
@@ -304,6 +310,7 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("djup", "off.suggest.attack", "off.suggest.shake"), ("fart", "off.suggest.attack", "off.suggest.shake"),      # skjut först, vik undan sedan
     ("kurs", "off.suggest.attack", "off.suggest.shake"), ("djup", "nav.suggest.attack", "off.suggest.shake"), ("fart", "nav.suggest.attack", "off.suggest.shake"),
     ("djup", "off.suggest.shake", "off.suggest.shake"),                         # de fick oss igen på det nya djupet: undan i steg
+    ("kurs", "off.suggest.tail_turn", "off.suggest.tail_away"),                 # giren hämtade fram skuggaren, och nu gäller kursen undan den
     ("fart", "nav.suggest.land_astern", "nav.suggest.way"),                     # stopp i backen, sedan framåt igen
     ("fart", "nav.suggest.ice_closing", "nav.suggest.resume"), ("djup", "nav.suggest.bumped", "nav.suggest.up"),    # isen: vidare, och nästa öppning
     ("djup", "passage.suggest.ridge", "passage.suggest.deep"),                  # förbi ryggen (navigatören väntar i `HOLD_S`)
@@ -327,6 +334,7 @@ CAPTAINS_S = 1200               # ett råd utanför starpoms mandat: så länge 
 ANSWERS = ("sonar.suggest.depth_change", "sonar.suggest.evade", "sonar.suggest.spoil", "sonar.suggest.layer", "off.suggest.evade",
            "off.suggest.down", "off.suggest.shake", "eng.suggest.lift", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
 BOMBED_KN = 6                   # bombade i den farten eller lägre har besättningen ett råd (`evasion.SLOW_KN`)
+CAV_OVER_KN = 0.5               # … och så lite över kavitationsfarten är samma sak (`_as_fast_as_it_goes`)
 STAYS = ("off.attack.hold", "off.suggest.attack", "off.tail_destroyer")       # början på typen: vakthavande säger att vi ligger kvar, och varför: också ett svar
 NO_LEVEL = 9
 WAIT_S = 1200                   # ett följt råd om sambandet: så länge får båten ligga still och vänta på det
@@ -789,9 +797,10 @@ class HavsOrakel(Orakel):
                                     self.escape is not None and CRAWL_KN < self.escape[1] <= self.g.boat.state.ordered_speed)
 
     def _as_fast_as_it_goes(self) -> bool:
-        """Går båten (inte bara beordrad: den kan ligga på botten) i den högsta farten utan kavitation?"""
+        """Går båten (inte bara beordrad: den kan ligga på botten) i den högsta farten utan kavitation? Farten beordras i hela knop, ibland på
+        ett djup som grundet sedan minskat: en halv knop över gränsen (9 mot 8,8) finns ändå ingen mer fart att föreslå."""
         o, cav = self.g.boat.state, cavitation_speed(self.g.boat.state.ordered_depth)
-        return int(cav) - 1 <= o.ordered_speed <= cav and o.ordered_speed > BOMBED_KN and o.speed > CRAWL_KN and not self.g.boat.sys.on_bottom
+        return int(cav) - 1 <= o.ordered_speed <= cav + CAV_OVER_KN and o.ordered_speed > BOMBED_KN and o.speed > CRAWL_KN and not self.g.boat.sys.on_bottom
 
     def _deepest(self) -> bool:
         """Ligger vi så djupt som botten tillåter här?"""

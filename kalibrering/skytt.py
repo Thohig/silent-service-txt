@@ -244,6 +244,7 @@ KNOWN = (
     ("råd_", r"plot\.suggest .*off\.suggest\.freight_course", "kursen till fraktfartyget när plottets ben fått sina fem minuter (`freighter.LEG_S`; tio gav mer tid som jagad)"),
     ("råd_", r"radio\.suggest\.leave .*nav\.suggest\.lights", "ned från sändningsplatsen och upp för nästa fyr strax efter (fyrarna frö 22, `docs/TODO.md`)"),
     ("råd_om_slut", r"samma sekund som det blev klart", "rådet om uppdraget i samma sekund som det blev klart (ST7: bevakningens post)"),
+    ("samma_råd", r"trim\.heave 'djup 25'", "i grov sjö medan radion behöver masterna (linjen krig frö 5): en längre titt är mätt utan vinst (`docs/TODO.md`)"),
 )
 _TYPE = re.compile(r"\b(?:first|nav|sonar|plot|off|radio|eng|torp|dc|trim|passage)\.[a-z_.]+")
 LOSS_P = 0.01                               # så osannolik ska förlustskillnaden vara av slump för ett larm

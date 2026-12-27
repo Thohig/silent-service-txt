@@ -94,10 +94,17 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Fynden ur provet av övergångarna** (`skytt.py haven övergång=alla`), körda om 2026-12-27. Kvar, alla på ett enda frö och därför inte rättade:
   - Samma titt före skottet fyra gånger på fyra minuter i mörkret (`off.suggest.fire_look`, spaning råd vila 4 kl. 19.21.02, karibien kris): kom inte igen på 21 andra frön av spaningen och anfallet (110 övergångar) och 24
     anfall i krig. En spärr (inte samma titt inom 10 min när den förra inget visade) är skriven och lagd åt sidan; ta upp den om det kommer på fler frön.
-  - Fara utan råd i en minut: inspelning order vila 6 kl. 20.55.11 (clyde krig) och anfall svar vila 3. En jagare kommer inom tre sjömil utan att jaga oss, och plottets lösning är dålig.
-  - Upp mot ned: fyrar framme vila 3 kl. 21.06.02 (`radio.suggest.leave` > `record_wait`; grundets djup 70 däremellan), anfall svar ut 2 (`sonar.suggest.layer` > `attack_hold`).
-  - Svansen: giren efter tio minuter, och strax efter "bort från den" när ubåten hörs igen (par frö 4 och 16, norska krig): giren är det som gör att den hörs, så troligen inget fel.
-  - Det första uppdragets råd mot sig självt, `first.step` djup 60 och åtta minuter senare periskopdjup, första råd ut 1 kl. 14.42.39 (karibien fred).
+  - Fara utan råd i en minut: inspelning order vila 6 kl. 20.55.11 (clyde krig), anfall svar vila 3 och karibien krig borta 2 (OWN2 kl. 18.37.31; 1 av 6 spel, frö 2–7 à 6 h). En jagare kommer
+    inom tre sjömil utan att jaga oss, och plottets lösning är dålig (i det sista började plottet om fyra minuter tidigare; båten gick på 100 m i 8 knop på radions råd, och rådet om jakten kom två minuter senare).
+  - Upp mot ned: fyrar framme vila 3 kl. 21.06.02 (`radio.suggest.leave` > `record_wait`; grundets djup 70 däremellan; också bevakning order vila 361 kl. 21.11.04, medbåten OWN14, se Prövat), anfall svar ut 2 (`sonar.suggest.layer` > `attack_hold`).
+  - Radarn och bandet: vakthavandes "djup 70" för en mycket stark radar, och 21 s senare navigatörens "djup 50, så hör sonar den bäst" (`off.suggest.down` > `nav.suggest.record_ready`, clyde fred och
+    kris ja frö 6 kl. 21.05.02, 1 av 12 frön). Inte utrett.
+  - Medbåtens inspelning kort efter vilan: 29 minuter dit i 12 knop, 25 kvar (`uppdrag_för_kort`, bevakning framme vila 363 kl. 22.29.40, 1 av 25 övergångar).
+  - Följ råd hytten 361 kl. 20.56.40 (karibien kris, OWN2): `nav.suggest.shoal` djup 260, och sju minuter senare vakthavandes djup 280 undan pingarna. Ett frö.
+  - Pingarnas styrka fram och tillbaka: "starka nu", "svagare men fortfarande svaga" och "starka nu" på 47 s från flera pingare i närliggande bäring (`sonar.ping.stronger`, första råd ut 364 kl. 15.07.50,
+    1 av 40 övergångar). Hör troligen ihop med att två pingare byter plats i sonars minne (`_on_sound`, längre ned).
+  - Isen: svarar kaptenen aldrig på "ytläge" men ja till radions "antenndjup" ligger båten kvar på 28 m under råken i ordern, högst 67 minuter (20 spel, nord3 kris 1–20, 5 h). Navigatören säger "ytläge"
+    igen var elfte minut och glesare, och driver isen in kommer larmet med djup 60. Ingen båt förlorades. Inte ändrat: "djup 60" där vänder navigatörens eget råd, som är det uppdraget väntar på.
   - Bevakningens post klar och navigatören föreslår kurs dit i samma sekund (framme vila 1 kl. 23.38.05, bara i `läge=fullt`; `skytt.KNOWN`): inte körd om.
 - **Linjeuppdraget löst ombord men inte hos staben** (karibien krig ja frö 102, 1 av 6 spel, 2026-12-25): rapporten räknas av staben inom 15 sjömil från platsen
   (`LINE_NEAR_NM` i `sim/uppdrag.py`) i det sanna läget, 18,4, medan plottets lösning låg 10,6 fel och radion sade "Uppgiften är löst". Uppdraget kan då stå kvar i fyra timmar
@@ -134,6 +141,9 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ### Prövat: ta inte upp igen utan en ny idé
 
+- **Väntläget genast efter "vi lämnar platsen"** (2026-12-27, ingen ändring): kommer ordern om bandet när en rapport just sänts tar radions råd (djup 100, fart 8) kaptenens ja, och navigatören säger
+  väntläget igen först efter 10–13 minuter, ibland två minuter efter maskins "smygmotor" (OWN14, bevakning vila frö 361–363). Fick rådet komma efter 5 minuter (`follows="radio.suggest.leave"`)
+  blev det första bandet löst i 19 av 24 spel som förut (clyde fred 1–24, `sänd kort rapport` efter 10 minuter), båten framme i väntläget i 18 mot 16 och ingen förlorad i någondera, och larmet kom i stället för djup 100 mot 50.
 - **Större marginal under språngskiktet i djupråden** (AN3, 2026-12-26, ingen ändring): 15 och 20 meter i stället för 3 gav ingen vinst i Norska havet och Karibien, och ingen säker
   vinst i Clyde i krig på nya frön (55 mot 41 förlorade på 224 par, p 0,07) ("Marginalen under skiktet i djupråden" i `kalibrering/README.md`). Skiktet hinner ibland förbi på kvällen, och då säger sonar till.
 - **Uppdragsråd mellan två jaktlarm** (prövat 2026-12-25, ingen ändring): 13 av 3 382 uppdragsråd drogs undan av jakten på 552 timmar. Lät vi faran "hunted" hålla nivå 3–5 i

@@ -966,8 +966,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   en ny fråga, och under isen, med starpom i befälet och för den som seglar ihop med någon gäller det aldrig. Ett `ja` eller `nej` som kommer just när frågan tagits bort
   räknas ändå (`_late_answer`; `first.declined`); har ordern redan kommit gäller uppgiften, och ett nej avstår bara genomgången. Detsamma gäller mellan
   starpoms första mening och det första rådet, vem som än bad om uppdraget (`opening`, `first.go`). Fältet är `FirstMissionOfficer.unasked`.
-  *Stegen* (`STEPS`): lyssna (sakta, och upp över språngskiktet: under det hörs ett handelsfartyg först på ~2 nm), kontakten (den
-  som ligger åt stabens håll; "bäringen säger riktningen, inte avståndet", och frågan `S-1`, när plottet har en lösning), benet (fartyget 55° från fören på
+  *Stegen* (`STEPS`): lyssna (sakta, och upp över språngskiktet: under det hörs ett handelsfartyg först på ~2 nm; ligger vi grunt ned till 60 m, men aldrig genom skiktet, `_listen_deeper`), kontakten (den
+  som ligger åt stabens håll och aldrig har pingat; "bäringen säger riktningen, inte avståndet", och frågan `S-1`, när plottet har en lösning), benet (fartyget 55° från fören på
   andra bogen; klart när lösningen är god, eller osäker efter drygt två minuter, högst två och en halv: `LEG_S`, `LEG_MOST_S`), närma (möta det till 2,9 nm, aldrig
   över kavitationsfarten; "nära nog" säger starpom bara när lösningen är minst osäker och avståndet högst 3,3 nm, annars att plottet inte vet, `_unsure`), bilden (upp, titt, foto; i mörker räcker titten; såg periskopet inget men plottet har en lösning att rapportera går vi vidare 45 s efter den
   första titten, `UNSEEN_S`, annars tre tittar) och rapporten. Uppdraget tar omkring tio minuter (FT2; tiderna gäller fartyget, inte råken). Under isen (`ICE_STEPS`) föreslår navigatören
