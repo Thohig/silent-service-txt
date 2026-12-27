@@ -1619,7 +1619,11 @@ Ja-boten, sex hav, kris och krig, 4 h, frön 21–30 (inte de frön felet hittad
 - Kontakter som fick god båda gångerna fick den i median lika tidigt, i snitt 0,6 min senare. 42 kontakter av 89 fick den aldrig (hos 32 av dem hade god varit grovt fel någon gång), 3 fick den bara efter.
 - Skotten: `anfallsrad.py` (Karibien och Norska havet, krig, frön 301–520, 440 anfall): genomförda 48 ⇒ 46 (bara före 11, bara efter 9), anfall med skott 144 ⇒ 140, första skottet i median lika
   tidigt, i snitt 0,2 min senare, förlorade båtar 3 ⇒ 2.
-  Boten som skjuter på "vi har skjutlösning" i krig (72 spel): goda 16 % ⇒ 6 % grovt fel, rätta 117 ⇒ 117, sänkta 21 ⇒ 17, förlorade 2 ⇒ 1. Skillnaden i sänkta kan vara slump.
+  Boten som skjuter på "vi har skjutlösning" i krig (72 spel): goda 16 % ⇒ 6 % grovt fel, rätta 117 ⇒ 117, sänkta 21 ⇒ 17, förlorade 2 ⇒ 1.
+- **Priset för den som väntar på beskedet:** granskaren körde samma bot på nya frön (50 par): sänkta 24 ⇒ 16, förlorade 3 ⇒ 6. Tillsammans 122 par i krig: sänkta 45 ⇒ 33, förlorade 5 ⇒ 7. Boten sänkte alltså omkring en
+  fjärdedel färre fartyg. Förlusterna är för få för en slutsats. I granskarens par försvann beskedet helt för 21 kontakter, och för 12 av dem var lösningen rätt (inte grovt fel) när det kom: ungefär hälften av de
+  försvunna beskeden var alltså rätta. Också skott på fel avstånd träffade ofta. För de 24 kontakter som fick beskedet båda gångerna kom det i snitt 6 min senare.
+- **Inte prövat:** ett besked också på en osäker lösning nära målet (kaptenens "mildare variant"). Det är varken byggt eller mätt.
 - `tma_kvalitet.py` (sju scenarier, frön 1–8, 120 min): goda grovt fel 4,0 % ⇒ 3,2 % (797 ⇒ 772), säkra 0 av 232 ⇒ 0 av 231, samma utfall i alla spel. Skytten (`lyssna`, fyra scenarier): samma skott och träffar. `kontroll.py` på övning, kuba, konvoj-kort, krig-kort, duell-kort och sundet: som baslinjen.
 - *Kvar:* mål som girar i ett långt fönster, och Clyde när vi ligger nästan stilla (för långt eller fel kurs). Navigatörens fix rättar inte de gamla bäringarnas lägen, så ett hopp på över ~0,4 nm ger fel
   lösningar en stund (åtta goda och två säkra i utredningen): eget fel, inte rört.

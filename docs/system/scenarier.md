@@ -61,6 +61,9 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   Konvojfartyg och mål med två märkta girar (`Knowledge.zigzags`) räknas med processbrus q = 30
   (`tma.ZIGZAG_MANEUVER_Q`) i stället för 1: annars blev lösningen god/säker med för litet σ och 1–3 nm
   fel när målet girat inom fönstret.
+  *God kräver tio minuter* (2026-12-27, `knowledge.GOOD_MIN_SPAN_S`): bäringarna i fönstret ska spänna över minst 10 min, annars är lösningen högst
+  osäker; på kortare tid kan plottet inte pröva om målet girat. Säker kräver 20 min (`SURE_MIN_SPAN_S`). Ett mätt avstånd i fönstret (periskop,
+  radar, aktiv sonar) häver båda. Torpedrummets "vi har skjutlösning" (`torp.ready`) kräver god och kommer därför mer sällan och ofta senare.
   Med periskoptitt var 4:e min: baskurs inom 5° och säker efter ~10 ben; bara sonar: grov fart
   (TMA drar avståndet mot 6 nm), kvaliteten dålig/osäker.
 - **Anfall** (`anfall S-x`, navigatören, `firecontrol.approach`): kurs till en punkt 1,2 nm vid sidan

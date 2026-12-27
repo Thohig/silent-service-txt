@@ -969,7 +969,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   starpoms första mening och det första rådet, vem som än bad om uppdraget (`opening`, `first.go`). Fältet är `FirstMissionOfficer.unasked`.
   *Stegen* (`STEPS`): lyssna (sakta, och upp över språngskiktet: under det hörs ett handelsfartyg först på ~2 nm; ligger vi grunt ned till 60 m, men aldrig genom skiktet, `_listen_deeper`), kontakten (den
   som ligger åt stabens håll och aldrig har pingat: pingar den senare börjar han om vid kontakten, `_drop_pinger`; "bäringen säger riktningen, inte avståndet", och frågan `S-1`, när plottet har en lösning), benet (fartyget 55° från fören på
-  andra bogen; klart när lösningen är god, eller osäker efter drygt två minuter, högst två och en halv: `LEG_S`, `LEG_MOST_S`), närma (möta det till 2,9 nm, aldrig
+  andra bogen; klart när lösningen är osäker efter drygt två minuter, eller genast god, högst två och en halv: `LEG_S`, `LEG_MOST_S`; god är ovanligt här, för den kräver tio minuters bäringar eller ett mätt avstånd, `GOOD_MIN_SPAN_S`), närma (möta det till 2,9 nm, aldrig
   över kavitationsfarten; "nära nog" säger starpom bara när lösningen är minst osäker och avståndet högst 3,3 nm, annars att plottet inte vet, `_unsure`), bilden (upp, titt, foto; i mörker räcker titten; såg periskopet inget men plottet har en lösning att rapportera går vi vidare 45 s efter den
   första titten, `UNSEEN_S`, annars tre tittar) och rapporten. Uppdraget tar omkring tio minuter (FT2; tiderna gäller fartyget, inte råken). Under isen (`ICE_STEPS`) föreslår navigatören
   och radion orderna som alltid, och starpom säger varför. Varje steg är en mening och ett förslag (`Level.LEARN`, `follows=ANY`), bockas av
@@ -982,7 +982,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   slutet väntar tills det varit lugnt i 5 min, men att uppdraget är löst sägs så snart staben svarat, också under jakten (`first.solved`).
   Går *fartyget självt* rakt över oss (`sonar.collision_course`) är det ingen fara i den meningen: ned under det, 4 min, och vidare.
   Tar *starpom befälet* (hytten, utloggad) stannar genomgången tyst, och när kaptenen är tillbaka frågar starpom en gång om vi ska fortsätta (`first.still`).
-  *Slutet* (`first.done`): stabens svar, och en sak som gick bra och en att göra bättre ur det som hände (`_good`, `_better`).
+  *Slutet* (`first.done`): stabens svar, och en sak som gick bra och en att göra bättre ur det som hände (`_good`, `_better`). Benet får beröm när lösningen blev god, och också när den blev
+  bättre än före giren (`ben_mer`, `leg_before`): då säger han bara att plottet visste mer om avståndet än förut.
   Rådet om en bättre bild sägs bara när staben inte godtagit rapporten: avståndet till bilden valde starpom.
 - **Starpom vid kajen** (7.6, verkstad sedan H2): stationen gör det här när båten är förtöjd
   (`OwnSystems.moored`), och genomgången också när en ny patrull börjar i världen (`Boarded`). **Rundturen** (`STOPS`: vyn, vilka som

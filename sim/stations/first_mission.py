@@ -104,6 +104,7 @@ _WORD = r"(?:det )?(?:första|forsta) (?:uppdraget|uppdrag)"
 class FirstMissionOfficer(Station):
     role = Role.XO
     unasked = False             # staben ger uppdraget fast kaptenen inte svarat (FT3; på klassen: hav sparade före fältet)
+    leg_before: Quality | None = None       # lösningen när vi girade in på benet, dålig också utan lösning (på klassen, som ovan)
     declined = False            # genomgången kommer inte igen av sig själv: kaptenen har sagt nej till den, inte bara till ett steg, eller den gav upp (på klassen, som ovan)
     COMMANDS = [
         CommandSpec(rf"{_WORD}", lambda m: FirstMission(), "första uppdraget (ett lugnt uppdrag, ett steg i taget)"),
@@ -354,7 +355,7 @@ class FirstMissionOfficer(Station):
         self.step, self.step_t, self.begun_t = 0, self.now, self.now
         self.order, self.part, self.skipped, self.asked_t = None, "", (), -10**9
         self.target, self.wrong, self.leg_t, self.looks = None, (), None, 0
-        self.sent_t = self.reply_t = self.photo = self.leg_quality = None
+        self.sent_t = self.reply_t = self.photo = self.leg_quality = self.leg_before = None
         self.fast = self.loud = self.found = self.solved = self.away = False
         self.clear_t = self.back_t = None
         self.masts_s, self.idle_t = 0, self.now
@@ -503,6 +504,8 @@ class FirstMissionOfficer(Station):
             return "bild"
         if self.leg_t is not None and self.leg_quality is not None and self.leg_quality >= Quality.GOD:
             return "ben"
+        if self.leg_t is not None and None not in (self.leg_quality, self.leg_before) and self.leg_quality > self.leg_before:
+            return "ben_mer"             # god kräver tio minuters bäringar, och benet är högst två och en halv
         return "tyst" if not (self.fast or self.loud or self.found) else "rapport" if replied else "sänt"
 
     def _better(self, minutes: int, accepted: bool = False) -> str:
@@ -609,7 +612,7 @@ class FirstMissionOfficer(Station):
             if self.leg_t is None:
                 if self.part == "ben" and self.order is not None and \
                         abs(angle_diff(s.ordered_course, float(self.order.split()[1]))) < 10:
-                    self.leg_t = self.now
+                    self.leg_t, self.leg_before = self.now, self._quality() or Quality.DALIG
                 return "ben" in self.skipped or t >= LEG_MOST_S or self._range() is not None and self._range() <= NEAR_NM \
                     and self._quality() >= Quality.GOD
             leg, q = self.now - self.leg_t, self._quality()
@@ -827,6 +830,7 @@ PART_PHRASES = {
 GOOD_PHRASES = {
     "bild": "Det gick bra: bilden är tydlig, och staben kan se vad det var.",
     "ben": "Det gick bra: ni tog ett ben till, och därför visste vi var fartyget var innan vi gick upp.",
+    "ben_mer": "Det gick bra: ni tog ett ben till, och sedan visste plottet mer om avståndet än förut.",
     "tyst": "Det gick bra: vi gick sakta hela vägen, och ingen verkar ha hört oss.",
     "rapport": "Det gick bra: staben fick svaret den ville ha.",
     "sänt": "Det gick bra: ni fann fartyget, och rapporten är på väg till staben.",
