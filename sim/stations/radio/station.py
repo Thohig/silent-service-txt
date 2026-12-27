@@ -410,9 +410,10 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
 
     def _measuring_lead(self, end: int) -> bool:
         """Mäter navigatören en öppning just nu? Han säger om masterna får plats: radions "periskopdjup" kom, och 38 sekunder senare hans
-        "för smal, djup 60". Hinner det inte längre vänta (tiden stänger) säger radion till ändå."""
+        "för smal, djup 60". Eller har han just bett om vägen upp? Radions "djup 40" för kabeln kom i samma sekund, och tog hans råd från
+        kaptenen. Hinner det inte längre vänta (tiden stänger) säger radion till ändå."""
         nav = self._nav()
-        return nav is not None and nav.vak is not None and end - self.now > CLOSING_WARN_S
+        return nav is not None and (nav.vak is not None or nav.up_asked()) and end - self.now > CLOSING_WARN_S
 
     def _ice_above(self) -> bool:
         """Visar navigatörens isekolod is rakt ovanför, också nyis? Skrovet bryter igenom nyisen i ytläge, men masterna gör det inte."""
@@ -427,7 +428,7 @@ class RadioStation(SpotMixin, ListenMixin, ReceptionMixin, SendingMixin, MovesMi
     def _ice_route(self) -> tuple[bool, dict]:
         """Är det is ovanför (enligt navigatörens isekolod), och finns en öppning att gå till?"""
         nav = self._nav()
-        if nav is None or not nav.under_ice():
+        if nav is None or not (nav.under_ice() or nav.ice_passing()):
             return False, {}
         o = nav.best_opening()
         d = nav.opening_data(o) if o is not None else {}
