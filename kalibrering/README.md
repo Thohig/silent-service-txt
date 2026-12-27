@@ -1723,6 +1723,9 @@ beteckning (`SonarRoom._forget_names`). Mätt mot sanningen på samma frön för
   `hunting_pingers`). Samma läge frågat med och utan minnet, 241 spel (169 med ja-boten, 72 med sändaren): svaret skilde i 10 spel. I 9 tiger radion nu, och jägaren var enligt sanningen hörd före
   sändningen eller inom 10 minuter efter den; i det tionde säger den "troligen" om en jagare som då var 23 nm bort och hördes först senare. Av 217 spel jämförda rapport för rapport med och utan minnet är 209 lika. Raden Sändaren ovan är mätt
   före det; med det blev 6 av de 48 spelen andra, och de förlorade 14 ⇒ 12. Det tolfte (norska frö 34) är slump: grenat 16 gånger före första skillnaden 1 förlust förut, 0 utan minnet och 0 med.
+  Det räckte inte: när takten gick ned stod ingen längre som jagande, och då sade radion ofta samma sak ändå, några minuter senare. Nu gäller minnet hela jakten (`hunting_pingers(hunt.t0)`), och en ny kontakt
+  räknas bara om den hördes senast 5 minuter efter att jakten börjat (`NEW_JOIN_S`). 82 spel (sändaren och ja-boten, frön 301–312 och de kända fallen) med och utan: 69 är lika rapport för rapport, och i de 13
+  andra är en sådan mening borta. På de 76 nya spelen säger radion det 22 gånger, mot 29 både utan minnet för hela jakten och före ändringen.
 - **Farorna, samma pingar i samma spel** (den gamla och den nya grinden bredvid varandra, 72 spel, tre hav, kris och krig, frön 1–12): alla 189 anfall (`pingtakt.py`) hördes på samma sekund. Av 923 pinglarm
   saknade 6 motsvarighet: varken larm inom 5 min eller jakttecken. Åt andra hållet 4 av 918. De 6 räknas nu till en pingare i samma bäring
   som redan följdes och som larmat 8–23 minuter tidigare (högst ett sådant larm per halvtimme och pingare, `FAR_TOLD_S`).
