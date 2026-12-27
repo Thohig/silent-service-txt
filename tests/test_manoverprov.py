@@ -238,3 +238,13 @@ def test_every_phrase_is_spoken_in_russian_without_latin():
             for key in PHRASES:
                 d = {"step": step, "why": why, "n": 1, "of": 9, "ice": True, "minutes": 8}
                 assert PHRASES[key](d) and not re.search(r"[A-Za-z]", RU_PHRASES[key](d)), key
+
+
+def test_no_periscope_depth_in_the_trial_while_a_warship_is_heard(monkeypatch):
+    """"Bara när sonar är lugn: däruppe syns masterna." Clyde i fred, frö 7202: provet tog båten upp med en jagare i hydrofonerna."""
+    _, g, _ = _aboard("clyde")
+    trial = _trial(g)
+    trial._start()
+    assert trial._order_for("periskop") == "periskopdjup"
+    monkeypatch.setattr(ManeuverTrialOfficer, "warship_heard", lambda self: True, raising=False)
+    assert trial._order_for("periskop") is None and trial._order_for("fix") is None       # momenten hoppas över

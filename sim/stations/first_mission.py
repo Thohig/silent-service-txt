@@ -301,15 +301,15 @@ class FirstMissionOfficer(Station):
             return True
         if self._ours() is None:
             return False
-        if self._reported_s() < REPLY_S:
+        if self._reported_s() < REPLY_S:            # också medan den sänds
             return True
         return not self.declined and (self.away or self.now - self.game.knowledge.order_tasks_t < RESUME_S)
 
     def _reported_s(self) -> int:
-        """Så länge sedan vi började sända den senaste rapporten sedan ordern."""
+        """Så länge sedan vi började sända den senaste rapporten sedan ordern (0: vi sänder ännu)."""
         from .radio import RadioStation
-        since = self.game.knowledge.order_tasks_t
-        return self.now - max((r.t for r in self.game.station(RadioStation).sent if r.t >= since), default=-10**9)
+        since, radio = self.game.knowledge.order_tasks_t, self.game.station(RadioStation)
+        return 0 if radio.sending() else self.now - max((r.t for r in radio.sent if r.t >= since), default=-10**9)
 
     def _refusal(self) -> str | None:
         """Varför det inte går nu (nyckel i `WHY_PHRASES`)."""

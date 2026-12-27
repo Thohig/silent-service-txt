@@ -19,7 +19,7 @@ from sim.scenario.varld import world_patrol_room
 from sim.sea import Sea
 from sim.stations import first_mission as F
 from sim.stations.first_mission import FirstMission, FirstMissionOfficer
-from sim.stations.harbor_officer import OFFERS, OFFERS_ICE, TOUR, TRIAL, UNANSWERED_S, HarborOfficer
+from sim.stations.harbor_officer import OFFERS, OFFERS_ICE, TOUR, TOUR_WAITS_S, TRIAL, UNANSWERED_S, HarborOfficer
 from sim.stations.passage import PassageStation
 from sim.stations.radio import RadioStation
 
@@ -1000,7 +1000,9 @@ def test_the_trial_does_not_wait_with_the_tour_for_the_warship(monkeypatch):
     """Clyde: medan sonar hörde en jagare kom varken rundturen eller manöverprovet på 75 minuter i 8 av 24 spel."""
     heard = [1]
     g, out, ho = _warship_near(monkeypatch, heard)
-    _run(g, 60, until=lambda: "trial.offer" in _types(out))
+    _run(g, TOUR_WAITS_S)
+    assert not {"tour.offer", "trial.offer"} & set(_types(out)) and ho.offers == (TOUR, TRIAL)      # rundturen får sin chans först
+    _run(g, 90, until=lambda: "trial.offer" in _types(out))
     assert "trial.offer" in _types(out) and "tour.offer" not in _types(out) and ho.offers == (TOUR,)
     g.command("nej")
     _run(g, 200)
@@ -1013,7 +1015,7 @@ def test_the_trial_does_not_wait_with_the_tour_for_the_warship(monkeypatch):
 def test_a_trial_asked_again_never_holds_the_tour(monkeypatch):
     heard = [1]
     g, out, ho = _warship_near(monkeypatch, heard)
-    _run(g, 60, until=lambda: ho.offered is not None)
+    _run(g, TOUR_WAITS_S + 90, until=lambda: ho.offered is not None)
     ho.put_back({"key": "offer0", "before": (None, None)})
     assert ho.offers == (TOUR, TRIAL)
 
@@ -1055,3 +1057,33 @@ def test_a_picture_the_staff_accepted_is_not_blamed():
     assert xo._better(20, accepted=True) == "själv" and xo._better(20) == "bild"
     xo.game.knowledge.periscope = _picture(0)
     assert xo._better(20, accepted=True) == "natt"
+
+
+def test_the_tour_goes_first_when_the_warship_is_soon_gone(monkeypatch):
+    """Karibien i krig, frö 7201: provet frågades 223 s före rundturen, blev aldrig klart, och rundturen kom inte alls."""
+    heard = [1]
+    g, out, ho = _warship_near(monkeypatch, heard)
+    _run(g, 400)
+    heard.clear()
+    _run(g, 60, until=lambda: ho.offered is not None)
+    assert ho.offered[0] == TOUR and ho.offers == (TRIAL,)
+
+
+@pytest.mark.parametrize("seed", (3, 4, 5))
+def test_no_tour_while_the_report_is_being_sent(seed, monkeypatch):
+    """Clyde i krig, frö 7204: rapporten sändes 615-650 s, rundturen frågades 617 och avbröts 668. Den sända rapporten syns i `sent` först efteråt."""
+    g, out = _sea(seed=seed)
+    ho, xo, radio = g.station(HarborOfficer), _xo(g), g.station(RadioStation)
+    ho.welcome(list(OFFERS))
+    _run(g, 200, _yes(g), until=lambda: xo.active)
+    monkeypatch.setattr(type(ho._trials()), "trouble", lambda *a, **kw: False)
+    monkeypatch.setattr(HarborOfficer, "_warship_heard", lambda self: False)
+    xo._stop("first.ended")
+    xo.declined = True
+    assert not xo.under_way()
+    g.suggestion, ho.offer_t = None, g.now
+    g.boat.state.depth = g.boat.state.ordered_depth = 17
+    g.command("sänd rapport")
+    assert radio.sending() and not radio.sent and xo.under_way()
+    _run(g, 200, until=lambda: not radio.sending())
+    assert "tour.offer" not in _types(out) and radio.sent and xo.under_way()
