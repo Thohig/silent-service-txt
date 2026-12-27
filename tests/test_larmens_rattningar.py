@@ -1,4 +1,4 @@
-"""Felen bakom nattens larm 2026-12-26 (LA1, `docs/uppdrag/utl15-larm.md`): radion medan navigatören mäter öppningen i isen, fristen för en order
+"""Felen bakom nattens larm 2026-12-26 (LA1, `docs/historik/uppdrag/utl15-larm.md`): radion medan navigatören mäter öppningen i isen, fristen för en order
 som hörs sent, det första uppdragets påminnelse, kvittona från före vilan, och kaptenens djup medan djuproden sitter fast."""
 
 import pytest

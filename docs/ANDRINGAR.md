@@ -108,6 +108,37 @@ finns på ett frö står kvar orörda.
 - **Var:** `SonarStation._log_noise` i `sim/sonar.py`, `SonarView.noise`, `SonarItems` i `sim/remote.py`, `web/client/src/vyer/brus.ts` och `malaKant` i `sonarritning.ts`; `docs/system/vyer.md`
   (Sonarvyn). **Tester:** `tests/test_sonarbrus.py`, `web/client/test/brus.test.ts`.
 
+<!-- 2026-12-27-takten-ar-inget-svar.md -->
+## 2026-12-27 – Första uppdraget: en ändrad takt är inget svar (TK1)
+
+- **I spel:** en ny kapten som inte svarar på frågan om det första uppdraget får det av staben efter en minut, också när han ändrat klockans takt (`tid 5`). Förut räknades det som ett ord:
+  då kom inget, och en vanlig uppgift först efter en kvart eller mer. Alla andra ord stoppar det som förut.
+- **Minuten** är en verklig minut också när takten ändras medan frågan står, upp och ned och flera gånger. I `tid 10` står frågan kvar hela minuten (andra förslag går ut efter en halv), så att ett `ja` eller `nej` alltid gäller den.
+- **En omladdad sida** är inget svar: minuten går vidare, också för den som är ensam i havet. Förut räknades rummets eget `jag har befälet` som kaptenens ord, och det blev en vanlig uppgift efter en kvart.
+  Drogs frågan tillbaka medan starpom hade båten kommer den en gång till.
+- **Oförändrat:** under isen, med starpom i befälet och för den som seglar ihop med någon. Ingen rundtur mitt i uppdraget, och den väntar medan sonar hör en jagare.
+- **Var:** `Game.last_word_t` (senaste inmatning som inte bara ändrar takten), `HarborOfficer._silence`, `_no_answer`, `_answered` och `welcome`, `Seat.connect`. Två nya fält med standardvärde på klassen; en äldre sparfil räknar den senaste inmatningen som ett ord.
+- **Mätt** (`kalibrering/tyst_kapten.py`, serverns väg in, Karibien, 24 spel per rad): `tid 5` strax efter eller sent efter frågan gav uppdraget i 0 av 24, nu i 24 av 24, efter 60 verkliga sekunder i median. Clyde och
+  Norska havet 0 ⇒ 6 av 6 per hav och rad, Barents 0 före och efter. Den som tiger helt, svarar ja eller nej eller ger en annan order får samma rapporter i samma sekund (132 spel).
+- **Känt:** håller en annan kapten eller världens tak havet långsammare än takten han valt tar det längre än en minut (`tid 5` i ett hav som går i tid 1: 277 s).
+  Den som tigit i `tid 1` i över fem minuter innan frågan kommer, medan en annan kör `tid 10`, får uppdraget efter omkring 6 s: han räknas inte när havets takt bestäms.
+
+<!-- 2026-12-27-varldens-slut-borta.md -->
+## 2026-12-27 – Facit och dagarna också när hela världen slutar (VS1)
+
+- **I spelet:** var du utloggad när hela världen slutade (kriget, avtalet) säger menyn nästa gång varför, och visar facit för din egen patrull och patrullen dag för dag, som när bara din båt slutar. En gång,
+  på svenska eller engelska. "B-59 kallades hem från Norska havet medan ni var borta: krisen löstes, och världen har börjat om." Förut stod bara varför, i den nya båtens logg.
+- **Gäller alla hav**, också båtar som vilade och dem i ett pass. Spelar andra klart i havet lever din båt tills de är färdiga, och du kan gå ombord. En båt på väg mellan haven följer med till den nya världen, som förut.
+- **Oförändrat:** den som är inne ser slutet som förut. En ändring som gör att det gamla havet inte går att läsa ger bara varför.
+- **Rättat på vägen:** i det hav som självt nådde världens slut fick den som var utloggad inte ens veta varför. Lobbyn läste havets ägare när de redan var strukna (`slut_med_varlden`).
+- **Också när något går sönder:** dör servern medan du läser slutet ombord väntar beskedet i menyn; förut fick en ensam kapten en ny båt utan ett ord. Ett gammalt hav som hänger eller fäller processen
+  när det läses in hindrar inte den nya världen: det prövas en gång (två om processen dog), och sedan börjar havet om. Går en båts slutrapport inte att bygga får de andra sina ändå.
+- **Var:** `Area._world_ends`, `_lost_away`, `_restart` och `Areas.unread` (`server/omrade.py`), `Game.end_with_world`, `Server._taken` och `LostPlace` (`server/app.py`), `varld` i `overgivna.json`. LB4:s väg i övrigt.
+  Beskeden för ett stängt hav görs när det öppnas första gången i den nya världen, så slutet kostar inget. `EPOCH` är oförändrad, och ingen migrering behövs.
+- **Mätt:** fyra fulla hav, 32 båtar, fulla loggar, öppnade samtidigt: 1,1–2,1 s mot 0,3–1,0 förut, högst 8 MB mer minne som mest, 24 kB per besked. I ett öppet hav 0,8–1,0 s. Lobbyn svarade inom 43 ms.
+  Med åtta ombord i ett fullt hav står det still 0,14 s när världen slutar, och 0,1 s per kapten som läst klart (Mac).
+- **Prov:** `tests/test_varldens_slut.py`, och en riktig server med 32 båtar som dödades mellan slutet och inloggningen, i två flikar.
+
 <!-- 2026-12-26-anfall-som-gar-att-na.md -->
 ## 2026-12-26 – Inga anfall på en konvoj som redan är borta (UT6)
 

@@ -23,17 +23,9 @@ området och fienden, och hörs som besättningens rapporter och förslag.
 - **Väderomslaget och sonarbojarna**: byggda i D1 (2026-12-22; `docs/system/hav.md`, Barometern, och
   `docs/system/scenarier.md`, Bojfältet).
 - **Skiktet över dygnet**: byggt i UT4 (2026-12-25; `docs/system/hav.md`, Språngskiktet över dygnet).
-- **Torpedernas laddning:** de elektriska torpederna laddas och kontrolleras med jämna mellanrum; torpedrummet
-  säger till, tuben är borta några timmar och arbetet slamrar. Något att planera mot sambandstiderna.
-- **Under ett handelsfartyg:** när en patrull står i vägen och ett fraktfartyg går åt samma håll föreslår sonar
-  att lägga oss i dess ljud.
-- **Ett nytt skrammel efter fart:** slitaget (`damage.py`) märks innan det blir ett haveri ("nytt skrammel
-  akterut över 12 knop"); undvik farten eller `reparera`.
-- **Soporna:** tyngda säckar på natten, en transient och ett spår som fienden kan hitta på dagen.
 
 ## Skjutet på framtiden i planerna
 
-- **Danmarkssundet** som eget hav (samma plan, beslut 13: inte före de fyra hav som finns).
 - **Grafik som en terminal**, reserven om instrumenten inte håller: `docs/GRAFIK_GAMLA.md`.
 
 ## Avböjt
@@ -46,3 +38,5 @@ Kaptenen har sagt nej; föreslå det inte igen.
 ## Scenarier
 
 Inga just nu (Clyde byggt 2026-11-19, se `docs/system/scenarier.md`).
+- **Torpedernas laddning, under ett handelsfartyg, ett nytt skrammel efter fart, soporna och Danmarkssundet** (2026-12-27): strukna. Kaptenen har inga
+  fler funktioner på listan.
