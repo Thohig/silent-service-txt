@@ -1493,6 +1493,23 @@ Frön där uppdraget inte gick att ge är borträknade.
 - **`skytt.py haven uppdrag=frakt`** går inte att ge i kris eller krig: havet börjar 18.16, i mörker, och uppdraget kräver dagsljus. Mätningen ovan började havet tolv timmar senare,
   som `overgangar.DAY_W`.
 
+## Råd som säger emot varandra (RK1)
+
+2026-12-27, ja-boten, samma frön före (`aa6dbaee`) och efter, på en Mac. Inget ändrades i scenarierna (fingeravtrycket lika på alla).
+
+| | spel | förlorade | klara | jagad | råd | larm |
+|---|---|---|---|---|---|---|
+| Nord-3 krig 1–40 och kris 41–80, 6 h | 80 | 0 ⇒ 0 | 179 ⇒ 185 | 0 | 3 479 ⇒ 3 260 | 16 ⇒ 9 |
+| fraktfartyget, fred, 1–40, 3,5–4 h | 40 | 0 ⇒ 0 | 29 ⇒ 29 | 53,9 ⇒ 53,2 h | 1 598 ⇒ 1 622 | 6 ⇒ 7 |
+| Svansen, krig, 1–44, 2–3 h | 44 | 2 ⇒ 2 | 0 ⇒ 0 | 16,8 ⇒ 15,0 h | 1 109 ⇒ 1 081 | 0 ⇒ 2 |
+| Karibien (krig, kris, fred) och Norska havet (krig, kris), 3–4 h | 66 | 0 ⇒ 0 | 10 ⇒ 10 | lika | lika | 4 ⇒ 4 |
+
+- *Isen:* radions "periskopdjup" under en öppning vi bara gick förbi slutade inom tre minuter med att masterna inte kom upp: 29 gånger av 57 råd före, en av 9 efter. Flytkabelns "djup 40"
+  strax efter navigatörens "ytläge": 14 ⇒ 0. Missade sambandstillfällen 70 ⇒ 56, sända rapporter 113 ⇒ 113. Båten tog i isen oftare, 36 ⇒ 45 gånger, oftast på väg upp i ytläge.
+  Larmen är räknade med de gamla reglerna i `orakel.py`; sex av de nio som är kvar är en ny öppning och larmar inte längre.
+- *Svansen* (frön 25–44): 10 av 68 girar kom inom tio minuter från att ubåten hördes och 17 gick mot det håll den senast hördes; efter 0 och 0 av 67. Fria lika ofta (19 ⇒ 19).
+- *Plottets ben och fraktfartyget:* tio minuter i stället för fem (`LEG_S`) tog bort det sista larmet men gav 13 procent mer tid som jagad (frön 17–40, 98 880 ⇒ 111 762 s). Inte infört.
+
 ## Sändningarna och jagarna
 
 `sandningar.py` (RA5, 2026-12-24, i Actions): 24 frön × fyra hav × kris och krig × tre kaptener, 8 h, 1 152 spel. Före ⇒ efter är samma kod och

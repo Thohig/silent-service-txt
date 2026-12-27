@@ -345,7 +345,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   SE −6 dB; vi i 4 kn och den i 10 kn +4 dB. **Lyssna akterut** (`sim/stations/baffles.py`, `BafflesMixin`
   i sonarrummet): har vi gått rakt (±20°) i 10 min i ≥ 6 kn föreslår sonar `kurs ±60°,
   fart 4` (inte medan de har oss, när navigatören styr, `steer`/`vak`, eller mot kortets land, `course_safe`); ligger vi 2 min på den kursen utan ny kontakt säger sonar att det är tomt och föreslår kursen och
-  farten tillbaka (`sonar.baffles.clear`), aldrig så fort att propellern kaviterar, och inte farten om ett annat råd om den följts under
+  farten tillbaka (`sonar.baffles.clear`; står kursen mot fraktfartyget på tur bara att det är tomt), aldrig så fort att propellern kaviterar, och inte farten om ett annat råd om den följts under
   tiden (`_back_speed`). Går kaptenen annanstans glöms giren. Svarar han inte och ligger kvar i
   lyssningsfarten påminner sonar en gång om farten efter 10 min (`_back_again`), inte efter ett nej. Sonar ber om en gir i taget (`ONE_TURN_S`, 2 min).
   Sonar ber inte om giren medan ett annat råd om kursen står eller är på väg (`_course_asked`).
@@ -941,7 +941,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   egna slag. Rätt ubåt avgörs av samma funktion ombord och hos staben (`sim/duellen.is_quarry`), på det som står i rapporten.
   - *Svansen* (`svansen`; fred, kris och krig, aldrig som första order eller på begäran, högst en per 3 h): en amerikansk atomubåt läggs i
     vår döda sektor, om vi går minst 3,5 knop. Vakthavande föreslår en gir på 100° och smygmotorn (djup 50, fart 3), en ny gir efter 10 min, och
-    bort från en ubåt vi hör. Klart (`undkom`) när vakthavande säger att vi är fria: tysta i 20 min (35 i krig) utan att höra den eller vara
+    bort från en ubåt vi hör. De 10 minuterna räknas från när ubåten senast hördes, och nästa gir går helst inte åt det håll den hördes den senaste timmen
+    (`_tail_heard`, `AWAY_DEG`). Klart (`undkom`) när vakthavande säger att vi är fria: tysta i 20 min (35 i krig) utan att höra den eller vara
     jagade, och girat minst 45° sedan ordern. Staben går efter det beskedet (`mission["shaken"]`) och räknar inget själv; missat efter 3 h.
     I krig anfaller den om den har oss 40–50 min efter att ordern nått båten (eller efter krigsutbrottet), i fred och kris aldrig.
     Medan ordern gäller väntar ingen en lägesrapport.
