@@ -121,6 +121,10 @@ class ListenMixin:
                 if self._listened(back):
                     self._listen_back = None        # annars får rådet ned vänta (rådens ordning): vi prövar igen, och säger beskedet med det
 
+    def listening(self) -> bool:
+        """Lyssnar vi på antenndjup, på hans råd, och har han inte sagt vad vi hörde än? Då är vägen ned hans att föreslå."""
+        return self._listen_back is not None and self._listen_up and self.own.state.ordered_depth <= ANTENNA_DEPTH
+
     def _listened(self, back: float, last: bool = False) -> bool:
         """Vi gick upp på hans förslag och har lyssnat: han säger att staben inte sagt något nytt (annars säger telegrammet det), och föreslår
         djupet vi hade, eller att vi ligger kvar till sambandstiden när den är nära. Behöver något annat antennen säger han bara det; har

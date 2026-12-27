@@ -37,7 +37,7 @@ from .base import Station
 from .maneuver_trial import CALM_S, TURNED, ManeuverTrial, ManeuverTrialOfficer
 from .navigation import NavigationStation
 from .navigation.tasks import Lead
-from .sonar_room import SonarRoom
+from .sonar_room import LISTEN_ABOVE_M, SonarRoom
 from .starpom import FirstOfficer
 
 ORDER = "första uppdraget"
@@ -546,7 +546,7 @@ class FirstMissionOfficer(Station):
         best = None
         for tr in k.tracks.values():
             if b is None or not tr.held or tr.sunk or tr.warship or tr.designation in self.wrong or tr.last_bearing is None \
-                    or tr.benign and "handelsfartyg" not in tr.classification or tr.friendly:
+                    or tr.last_ping_t() is not None or tr.benign and "handelsfartyg" not in tr.classification or tr.friendly:
                 continue
             off = abs(angle_diff(tr.last_bearing, b)) + (OLD_DEG if tr.first_t < k.order_tasks_t else 0.0)
             if off <= SECTOR_DEG and (best is None or off < best[0]):
@@ -651,7 +651,7 @@ class FirstMissionOfficer(Station):
         d = {"designation": self.target} if self.target is not None else {}
         if name == "lyssna":
             up = self.game.station(SonarRoom).listening_depth()
-            deep = up or (self.dive_depth(LISTEN_M) if s.ordered_depth < SHALLOW_M else None)
+            deep = up or (self._listen_deeper() if s.ordered_depth < SHALLOW_M else None)
             slow = f"fart {QUIET_KN}" if s.ordered_speed > QUIET_OK_KN or s.ordered_speed < 1 else ""
             order = ", ".join(x for x in (slow, f"djup {deep}" if deep else "") if x)
             return "fart", order or None, {"layer": True} if up else {}
@@ -668,6 +668,12 @@ class FirstMissionOfficer(Station):
         if name == "närma":
             return self._closing(d)
         return self._masts(name, d)
+
+    def _listen_deeper(self) -> int | None:
+        """Djupet att lyssna på när vi ligger grunt, men aldrig ned under skiktet som vi nyss gick upp över."""
+        layer = self.game.station(SonarRoom).layer_depth()
+        deep = self.dive_depth(LISTEN_M if layer is None else min(LISTEN_M, round(layer - LISTEN_ABOVE_M)))
+        return deep if deep is not None and deep >= SHALLOW_M else None
 
     def _contact(self, t: int, d: dict) -> tuple[str, str | None, dict] | None:
         k, b = self.game.knowledge, self._place_bearing()

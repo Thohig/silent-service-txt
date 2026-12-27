@@ -94,10 +94,14 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Fynden ur provet av övergångarna** (`skytt.py haven övergång=alla`), körda om 2026-12-27. Kvar, alla på ett enda frö och därför inte rättade:
   - Samma titt före skottet fyra gånger på fyra minuter i mörkret (`off.suggest.fire_look`, spaning råd vila 4 kl. 19.21.02, karibien kris): kom inte igen på 21 andra frön av spaningen och anfallet (110 övergångar) och 24
     anfall i krig. En spärr (inte samma titt inom 10 min när den förra inget visade) är skriven och lagd åt sidan; ta upp den om det kommer på fler frön.
-  - Fara utan råd i en minut: inspelning order vila 6 kl. 20.55.11 (clyde krig) och anfall svar vila 3. En jagare kommer inom tre sjömil utan att jaga oss, och plottets lösning är dålig.
-  - Upp mot ned: fyrar framme vila 3 kl. 21.06.02 (`radio.suggest.leave` > `record_wait`; grundets djup 70 däremellan), anfall svar ut 2 (`sonar.suggest.layer` > `attack_hold`).
-  - Svansen: giren efter tio minuter, och strax efter "bort från den" när ubåten hörs igen (par frö 4 och 16, norska krig): giren är det som gör att den hörs, så troligen inget fel.
-  - Det första uppdragets råd mot sig självt, `first.step` djup 60 och åtta minuter senare periskopdjup, första råd ut 1 kl. 14.42.39 (karibien fred).
+  - Fara utan råd i en minut: inspelning order vila 6 kl. 20.55.11 (clyde krig), anfall svar vila 3 och karibien krig borta 2 (OWN2 kl. 18.37.31; 1 av 6 spel, frö 2–7 à 6 h). En jagare kommer
+    inom tre sjömil utan att jaga oss, och plottets lösning är dålig (i det sista började plottet om fyra minuter tidigare; båten gick på 100 m i 8 knop på radions råd, och rådet om jakten kom två minuter senare).
+  - Upp mot ned: fyrar framme vila 3 kl. 21.06.02 (`radio.suggest.leave` > `record_wait`; grundets djup 70 däremellan; också bevakning order vila 361 kl. 21.11.04, medbåten OWN14), anfall svar ut 2 (`sonar.suggest.layer` > `attack_hold`).
+  - Följ råd hytten 361 kl. 20.56.40 (karibien kris, OWN2): `nav.suggest.shoal` djup 260, och sju minuter senare vakthavandes djup 280 undan pingarna. Ett frö.
+  - Pingarnas styrka fram och tillbaka: "starka nu", "svagare men fortfarande svaga" och "starka nu" på 47 s från flera pingare i närliggande bäring (`sonar.ping.stronger`, första råd ut 364 kl. 15.07.50,
+    1 av 40 övergångar). Hör troligen ihop med att två pingare byter plats i sonars minne (`_on_sound`, längre ned).
+  - Isen: svarar kaptenen aldrig på "ytläge" men ja till radions "antenndjup" ligger båten kvar på 28 m under råken i ordern, högst 67 minuter (20 spel, nord3 kris 1–20, 5 h). Navigatören säger "ytläge"
+    igen var elfte minut och glesare, och driver isen in kommer larmet med djup 60. Ingen båt förlorades. Inte ändrat: "djup 60" där vänder navigatörens eget råd, som är det uppdraget väntar på.
   - Bevakningens post klar och navigatören föreslår kurs dit i samma sekund (framme vila 1 kl. 23.38.05, bara i `läge=fullt`; `skytt.KNOWN`): inte körd om.
 - **Linjeuppdraget löst ombord men inte hos staben** (karibien krig ja frö 102, 1 av 6 spel, 2026-12-25): rapporten räknas av staben inom 15 sjömil från platsen
   (`LINE_NEAR_NM` i `sim/uppdrag.py`) i det sanna läget, 18,4, medan plottets lösning låg 10,6 fel och radion sade "Uppgiften är löst". Uppdraget kan då stå kvar i fyra timmar
