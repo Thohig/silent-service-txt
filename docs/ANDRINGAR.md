@@ -5,6 +5,23 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 <!-- posterna ur docs/andringar/, byggda av docs/andringar/bygg.py: ändra i filerna, inte här -->
 
+<!-- 2026-12-27-forsta-tio-granskningen.md -->
+## 2026-12-27 – Första uppdraget efter granskningen: inget lovas som plottet inte vet, och ingen rundtur mitt i
+
+- **I spelet:** starpom säger "nära nog" bara när plottet vet det. Är lösningen dålig säger han att plottet inte vet avståndet säkert, och att vi går upp och tittar i stället; är
+  fartyget en bit bort säger han det. Går vi mot det på en dålig lösning kallar han avståndet en gissning.
+- **Rundturen** frågas inte medan uppdraget är ogjort, inte heller när kaptenen varit i hytten eller utloggad, sagt nej till ett steg, eller väntar på svar från staben (högst 20 minuter från
+  ordern om ingen rapport är sänd). Den som skrivit `första uppdraget slut` får den ändå. Den väntar också medan sonar hör ett klassat örlogsfartyg: den erbjuds bara en gång, och ett larm avbryter den.
+- **Kameran** tar fartyget starpom talar om, om den når det, inte det närmaste. Ber han om en bild till upprepar han inte avståndet från första titten.
+- **Ett `ja` eller `nej`** mellan starpoms första mening och det första rådet räknas. Minuten innan staben ger uppdraget oombett går på kaptenens klocka, också i `tid 5`;
+  i `tid 10` och fortare blir det en vanlig uppgift.
+- **Var:** `FirstMissionOfficer.under_way`, `_unsure`, `opening` och `declined` (på klassen: äldre hav läses som förut), `HarborOfficer._warship_heard`, `_late_answer` och `_no_answer`,
+  `FreighterMixin._first_photo`, frasen `first.go`.
+- **Mätt** (serverns egen väg in, ja efter 8 s, frön 5001–5008, tre skeden, 24 spel per hav, före och efter rättningen): "nära nog" med dålig lösning eller över 3,3 sjömil i 42 av 72 spel, nu
+  i inget. Alla 72 lösta, ingen förlorad. Rapporten inom 800 s i 24 av 24 i Karibien (förut 23, ett tog 920 s). I Clyde blev rundturen klar i 10 av 24 (förut 7) och avbruten i 7 (förut 15);
+  i 7 frågades den aldrig på 75 minuter, och då kommer den nästa gång kaptenen loggar in. Borta i fem minuter mitt i uppdraget: 12 av 12 klarar det (förut 8).
+- **Känt:** med svar efter 20 s är mediantiden till rapporten 611–691 s i Karibien på frön 5001–5008 (målet var högst 680), och i `tid 5` hinner ingen inom tio minuter speltid.
+
 <!-- 2026-12-26-anfall-som-gar-att-na.md -->
 ## 2026-12-26 – Inga anfall på en konvoj som redan är borta (UT6)
 
@@ -89,7 +106,7 @@ Kaptenen följde rekommendationen i alla elva. Inget ändras i spelet, och fråg
 <!-- 2026-12-26-forsta-tio-tystnad.md -->
 ## 2026-12-26 – Den som inte svarar får det lugna uppdraget ändå (FT3)
 
-- **I spelet:** har starpoms fråga om det första uppdraget stått i en minut och kaptenen inte skrivit något alls, ger staben det lugna uppdraget i stället för den vanliga första uppgiften.
+- **I spelet:** har starpoms fråga om det första uppdraget stått i en minut (på kaptenens klocka, också i `tid 5`) och kaptenen inte skrivit något alls, ger staben det lugna uppdraget i stället för den vanliga första uppgiften.
   Frågan försvinner utan ett ord, telegrammet kommer, och starpom säger att staben gett oss det, att vi håller kurs och fart tills kaptenen svarar, och att `första uppdraget slut`
   ger lugn och ro. Kurs, fart och djup ändras aldrig utan ett ja.
 - **När det inte gäller:** under isen, när kaptenen skrivit något efter frågan (då väntar vi på honom som förut, högst fem minuter), med starpom i befälet, och för den som seglar ihop med
@@ -104,7 +121,7 @@ Kaptenen följde rekommendationen i alla elva. Inget ändras i spelet, och fråg
 ## 2026-12-26 – De första tio minuterna: det första uppdraget kommer först och tar tio minuter (FT1–FT2)
 
 - **I spelet:** starpom frågar om det lugna första uppdraget ungefär 25 sekunder efter inträdet, före rundturen och manöverprovet. Säger kaptenen ja kommer
-  stabens order inom tio sekunder, och uppgiften är det första telegrammet; det om egna ubåtar följer efter. Båten visas efteråt, aldrig mitt i uppdraget.
+  stabens order inom tio sekunder, och uppgiften är det första telegrammet. Det om stabens egna ubåtar kommer i ett nyöppnat hav först med svaret på rapporten: de går in en minut efter kaptenen. Båten visas efteråt, aldrig mitt i uppdraget.
   Ett nej ger rundturen strax, och nej till allt ett vanligt uppdrag, som förut. Under isen är ordningen som den var, för där tar uppdraget en timme eller mer.
 - **Kortare:** fartyget börjar 4–5 sjömil bort i stället för 6–8, och benen är kortare. Såg periskopet inget, oftast i mörker, men plottet har en lösning går vi till
   rapporten efter en titt i stället för tre. Kvaliteten kommer ur datan som förut. Starpom säger "tio till femton minuter".
@@ -114,7 +131,7 @@ Kaptenen följde rekommendationen i alla elva. Inget ändras i spelet, och fråg
 - **Mätt** (Karibien genom serverns egen väg in, `tid 1`, ja efter 8 s, 16 frön i fred, kris och krig): första kontakten inom 127 s i alla 48 och rapporten sänd efter 529 s
   i median, inom tio minuter i 42 och senast efter 707 s; förut sändes ingen inom tio minuter och 9 av 48 inom en halvtimme. Alla 48 löstes med slutord och ingen båt gick förlorad.
   Svarar kaptenen först efter 20 s är medianen 625 s. Clyde och Norska havet löstes i 48 av 48 (förut 47), tiden till rapporten gick från 17–21 till 8–9 minuter, och i Clyde i krig
-  gick tre av åtta båtar förlorade förut och ingen nu (för få spel för en slutsats). Barents hav är oförändrat, spel för spel.
+  gick tre av åtta båtar förlorade förut och ingen nu. På sexton nya frön var det ingen förut och en nu: förlusterna är alltså inte visat färre, och jakten är i stort sett lika lång. Barents hav är oförändrat, spel för spel.
 - **Känt:** tippar världen till krig under den första minuten avbryter telegrammet genomgången efter ungefär två minuter; uppdraget gäller, och `första uppdraget` tar upp den igen.
   Hör sonar en ny kontakt just före ett nej kommer rundturen först när det varit lugnt i fem minuter, som förut. Den som svarar långsamt hinner oftast inte rapportera på tio minuter.
 
