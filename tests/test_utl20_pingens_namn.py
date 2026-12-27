@@ -92,3 +92,48 @@ def test_an_old_save_without_the_time_counts_from_the_last_ping(room):
     for t in range(140, 100 + PING_KNOWN_S + 41, 20):
         _ping(g, sonar, t, 10.0)
     assert not _names(sonar)
+
+
+def _dropped(g, sonar):
+    """S-4 jagar oss, och dess maskiner har inte hörts på så länge att sonar släppt beteckningen. Ger tiden för den senaste pingen."""
+    _ping(g, sonar, 100, 10.0, "S-4", 150.0)
+    last = 100 + PING_KNOWN_S + 20
+    for t in range(110, last + 1, 10):
+        _ping(g, sonar, t, 10.0, None, 150.0)
+    assert not _names(sonar)
+    return last
+
+
+def test_the_hunter_is_still_the_one_it_was_for_the_radio_but_never_in_a_report(room):
+    g, sonar, said = room
+    last = _dropped(g, sonar)
+    assert sonar.hunting_pingers() == ["S-4"] and sonar.pingers_within(5, 60) == []
+    for _ in range(5):
+        g.tick()
+    before = len(said)
+    for t in range(last + 60, last + 400, 60):          # takten går ned: "pingarna har minskat takten", utan namn
+        _ping(g, sonar, t, 10.0, None, 150.0)
+    for _ in range(5):
+        g.tick()
+    pings = [r for r in said[before:] if r.type.startswith("sonar.ping")]
+    assert pings and all(r.data["designation"] is None and "S-4" not in r.text for r in pings)
+
+
+def test_the_old_name_is_forgotten_when_it_can_no_longer_be_the_pinger(room):
+    g, sonar, _ = room
+    last = _dropped(g, sonar)
+    sonar.sensor._tracks["x"] = _Tracking(designation="S-4", held=True)     # S-4 hörs igen, och pingen är inte dess
+    _ping(g, sonar, last + 10, 10.0, None, 150.0)
+    (p,) = sonar._pings.values()
+    assert p["hunting"] and sonar.hunting_pingers() == []
+
+
+def test_the_old_name_is_forgotten_after_a_long_silence_and_when_heard_again(room):
+    g, sonar, _ = room
+    last = _dropped(g, sonar)
+    _ping(g, sonar, last + 1000, 10.0, None, 150.0)
+    assert not any("was" in p for p in sonar._pings.values())
+    sonar._pings.clear()
+    last = _dropped(g, sonar)
+    _ping(g, sonar, last + 10, 10.0, "S-4", 150.0)
+    assert sonar.hunting_pingers() == ["S-4"] and not any("was" in p for p in sonar._pings.values())
