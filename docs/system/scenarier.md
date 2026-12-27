@@ -1022,6 +1022,10 @@ Var resten av världen bor, och reglerna: `varlden.md`.
     säga ja, och detsamma gäller den som skadats illa eller skjutit sin sista torped tills den själv hört hemkallelsen (`_coop_secret`). När anfallet på konvojen är avgjort ställs spanarens
     del in, men först när anfallaren rapporterat efter det (`paret._coop_known`), eller efter 20 min utan ett ord om hur det gick (`REPORT_WAIT_S`).
     Anfallaren själv väntar inte på det: hans del är klar, och han får en ny order vid nästa sambandstillfälle (`Pair.let_go`).
+  - **Den andra dröjer** (GU3, 2026-12-27; samma gräns och samma ord som för två som valt att segla ihop): den som är klar med sin del får veta på långvåg att den andra har
+    sin kvar, aldrig vad den gör, och efter 40 min (`paret.WAIT_S`, `_coop_waited`) ett eget, lugnt uppdrag genast. Den andra behåller sin del, också i vakten (här kommer
+    ingen fråga efteråt som avslutar den), får inget veta och får den räknad när den är löst. Det han nu rapporterar från sitt nya uppdrag flyttar inte
+    konvojen i anfallarens order (`_friend_report_message`).
   - Undantaget från "aldrig samma mål åt två" gäller bara de två (`mates`). Utfallet står i `World.mission["coop"]`; mät med
     `kalibrering/samarbete.py`.
 

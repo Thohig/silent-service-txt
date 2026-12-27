@@ -16,6 +16,8 @@ ena inte är med. Sanning: `uppdrag.TaskingMixin` ärver delen här. Bara i have
 - **Anfallet är avgjort**: då behövs inte spanarens rapport, och hans del ställs in. Staben vet det när anfallaren rapporterat efter det
   (`paret._coop_known`); efter `REPORT_WAIT_S` utan rapport sägs inget om hur det gick. Anfallaren väntar inte på det: hans del är klar, och
   han får en ny order vid nästa sambandstillfälle (`Pair.let_go`).
+- **Den andra dröjer** (GU3, `paret._coop_waited`): den som är klar med sin del får veta att den andra har sin kvar, och efter `paret.WAIT_S` ett
+  eget, lugnt uppdrag. Den andra behåller sin del, får inget veta om det, och får den räknad när han löser den.
 
 Undantaget från "aldrig samma mål åt två" gäller bara här: spanarens uppgift är dess egen (`Task`) med konvojens fartyg som mål. Var och
 en avgörs för sig, så att den som är ensam kvar kan lösa sin del. `mission["coop"]` har utfallet till slutrapporten och mätningen."""
@@ -60,6 +62,7 @@ POST_AGAIN_NM = 4.5             # … och minst så långt från den post samma 
 GUARD_NM = (0.4, 0.65)          # avståndet mellan posterna, i delar av områdets `apart_nm`
 TRIES = 80
 REPORT_WAIT_S = 20 * 60         # så länge väntar staben på anfallarens rapport innan spanaren får veta att hans inte behövs
+PART_OVER = "FRÅN HUVUDSTABEN. ER DEL AV DET GEMENSAMMA UPPDRAGET ÄR AVSLUTAD. {bat} HAR SIN DEL KVAR. FORTSÄTT PATRULLERA."
 GOON = "fortsättningen"         # slaget i stabens fråga till ett par om de fortsätter tillsammans (`paret.py`)
 WAR_ASK = {
     CONVOY: "KONVOJEN: EN BÅT SPANAR OCH RAPPORTERAR DEN, DEN ANDRA LIGGER I DESS VÄG OCH ANFALLER",
@@ -85,6 +88,7 @@ class Pair:
     reach: tuple[float, float] = GUARD_REACH_NM     # posten så långt från båten (`paret.GUARD_REACHES`)
     done_t: int | None = None                       # när huvudrollens del avgjordes (staben vet det först när han rapporterat)
     let_go: list[str] = field(default_factory=list)         # klara med sin del och fria för nya order, fast uppdraget pågår för den andra
+    part_t: dict[str, int] = field(default_factory=dict)    # båten → när dess del var klar medan den andra hade sin kvar
 
     def mate(self, boat_id: str) -> str:
         return self.boats[1 - self.boats.index(boat_id)]
@@ -436,12 +440,14 @@ class CoopMixin:
                 a.queue.append(TaskReply(f"FRÅN HUVUDSTABEN. {self._coop_name(world, other)} ÄR INTE LÄNGRE MED I DET GEMENSAMMA UPPDRAGET. "
                                          f"UPPGIFT {a.n} GÄLLER, NI HAR DEN ENSAM.", urgent=True))
         if any(self._coop_task(p, b) is not None and not self._coop_gone(world, p, b) for b in p.boats) or self._company_waits_for_report(world, p):
+            self._coop_waited(world, p)
             return
         self._coop_close(world, p)
 
     def _coop_close(self, world: World, p: Pair) -> None:
         from .kamrater import SOLVED
         p.state = "slut"
+        self._part_word_back(world, p)
         got = [self._coop_result(p, b) for b in p.boats]
         solved = got[0] in SOLVED if p.kind != GUARD else any(r in SOLVED for r in got)
         self._coop_note(world, p, "löst" if solved else "missat")

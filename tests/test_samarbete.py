@@ -10,6 +10,7 @@ from sim.events import ReportDelivered
 from sim.game import Game
 from sim.geo import distance
 from sim.ownship import boat_name
+from sim.paret import WAIT_S, sail_together
 from sim.scenario.varldsupplagg import lay_out
 from sim.samarbete import ANSWER_S, APART_NM, AWAY_S, CONVOY, DECOY, DIVERT, EVERY_S, GUARD, REPORT_WAIT_S, SPOT, CoopAsk
 from sim.stations.passage import PassageStation
@@ -391,6 +392,157 @@ def test_saved_while_the_mate_is_away_the_quarter_goes_on(old):
     assert th2.pairs[0].state == "pågår"
     _run([g], AWAY_S - 200 if old else 100)
     assert th2.pairs[0].state == "slut"
+
+
+def _slow_mate(seed, kind, staff=False):
+    """Den enas del är löst, och kamraten är kvar i spelet med sin."""
+    if not staff:
+        return _done_first(seed, kind)
+    sea, live, th, p = _on(kind, first=seed, staff=True)        # vakten: spelaren är klar, och medbåten dröjer
+    done, other = live
+    sea.world.mission.setdefault("posts_done", []).append({"boat": done.boat.id, "t": sea.world.time, "task": POST, "sent": True})
+    _run(live, 25)
+    return sea, th, p, done, other
+
+
+@pytest.mark.parametrize("seed", [1, 4, 7])
+@pytest.mark.parametrize("kind,staff", [(GUARD, False), (GUARD, True), (CONVOY, False)])
+def test_the_one_who_is_done_waits_forty_minutes_at_most_for_a_slow_mate(kind, staff, seed):
+    """GU3: kamraten är kvar i spelet och dröjer med sin del; staben gav den som var klar inget så länge den pågick."""
+    sea, th, p, done, other = _slow_mate(seed, kind, staff)
+    w, a, o = sea.world, th.assignment(done.boat), th.assignment(other.boat)
+    _run([done, other], 25)
+    words = [t.text for t in done.knowledge.telegrams if "ER DEL AV DET GEMENSAMMA" in t.text]
+    assert len(words) == 1 and "HAR SIN DEL KVAR. FORTSÄTT PATRULLERA" in words[0] and done.knowledge.order_tasks == {"patrull"}
+    theirs, n = o.task, len(other.knowledge.telegrams)
+    p.part_t[done.boat.id] = w.time - WAIT_S + 120
+    a.next_at = w.time + 30                                     # ett sambandstillfälle innan tiden är ute
+    _run([done, other], 90)
+    assert a.task is None and p.let_go == []
+    a.next_at = 10**9                                           # ordern väntar inte på nästa tillfälle
+    _run([done, other], 70)
+    assert a.told_t is not None and a.task.kind != "anfall" and p.let_go == [done.boat.id]
+    assert sum("ER DEL AV DET GEMENSAMMA" in t.text for t in done.knowledge.telegrams) == 1
+    # kamraten behåller sin del, och får inget veta
+    assert p.state == "pågår" and o.task is theirs and o.told_t is not None and not p.told_alone
+    assert not any(boat_name(done.boat.id) in t.text or "UPPGIFT" in t.text for t in other.knowledge.telegrams[n:])
+    # … och får den räknad när han löser den, utan att den nya uppgiften rörs
+    mine = a.task
+    th._resolve_for(w, o, "sänkt" if kind == CONVOY else "genomförd")
+    if kind == CONVOY:
+        o.done[-1]["result"] = "sänkt"
+    _run([done, other], 25)
+    assert p.state == "slut" and w.mission["coop"][-1]["result"] == "löst" and th._coop_result(p, other.boat.id) in ("sänkt", "genomförd")
+    assert a.task is mine
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("seed", [1, 4, 7])
+@pytest.mark.parametrize("kind", [GUARD, CONVOY])
+def test_the_new_order_comes_forty_minutes_after_the_own_part(kind, seed):
+    """Hela väntan på riktigt, med sambandstillfällen under tiden: inget före de 40 minuterna, en order strax efter."""
+    sea, th, p, done, other = _done_first(seed, kind)
+    w, a, t0 = sea.world, th.assignment(done.boat), sea.world.time
+    for at in range(300, WAIT_S - 60, 300):
+        a.next_at = t0 + at
+        _run([done, other], t0 + at + 30 - w.time)
+        assert a.task is None and p.state == "pågår"
+    a.next_at = 10**9
+    _run([done, other], t0 + WAIT_S + 60 - w.time)
+    assert a.told_t is not None and WAIT_S - 60 <= a.told_t - t0 <= WAIT_S + 60
+    assert p.state == "pågår" and th._coop_task(p, other.boat.id) is not None
+
+
+def test_a_staff_boat_keeps_her_part_when_the_player_gets_his_next_order():
+    sea, live, th, p = _on(CONVOY, phase=WAR, staff=True)
+    lead, spot = (next(g for g in live if g.boat.id == b) for b in p.boats)
+    task = th.assignment(spot.boat).task
+    p.let_go.append(lead.boat.id)
+    medbatar.give_way(th, sea.world, th.assignment(lead.boat))      # samma konvoj: annars lämnar medbåten sin
+    assert th.assignment(spot.boat).task is task
+
+
+@pytest.mark.parametrize("seed", [1, 4])
+def test_the_decoy_waits_the_forty_minutes_and_the_other_keeps_the_target(seed):
+    sea, live, th, p = _on(DIVERT, phase=WAR, first=seed)
+    lead, decoy = (next(g for g in live if g.boat.id == b) for b in p.boats)
+    a, o = th.assignment(decoy.boat), th.assignment(lead.boat)
+    th._resolve_for(sea.world, a, "genomförd")
+    target = o.task
+    _run(live, 300)
+    assert a.task is None and p.state == "pågår" and o.task is target           # inte i förtid
+    p.part_t[decoy.boat.id] -= WAIT_S
+    _run(live, 25)
+    assert a.task is not None and a.task.kind not in (DECOY, "anfall") and o.task is target and p.state == "pågår"
+
+
+@pytest.mark.parametrize("seed", [1, 4])
+def test_saved_while_one_of_them_waits_for_the_other(seed):
+    sea, th, p, done, other = _done_first(seed)
+    _run([done, other], 25)
+    p.part_t[done.boat.id] = sea.world.time - WAIT_S + 60
+    again = Game.from_state(json.loads(json.dumps(done.to_state())))
+    th2 = again.station(RadioStation).theatre
+    assert th2.pairs[0] == p
+    got = []
+    for t, games in ((th, sea.games), (th2, again.sea.games)):
+        run = [g for g in games if g.boat.id in p.boats]
+        me = next(g for g in run if g.boat.id == done.boat.id)
+        _run(run, 90)
+        got.append((t.assignment(me.boat).task.kind, [x.text for x in me.knowledge.telegrams], t.pairs[0].let_go))
+    assert got[0] == got[1] and got[0][2] == [done.boat.id]
+
+
+def test_a_save_from_before_the_limit_counts_from_when_it_is_loaded():
+    sea, th, p, done, other = _done_first(1)
+    data = json.dumps(done.to_state())
+    assert '"part_t"' in data
+    again = Game.from_state(json.loads(data.replace('"part_t"', '"okant_t"')))
+    p2 = again.station(RadioStation).theatre.pairs[0]
+    assert p2.part_t == {}
+    run = [g for g in again.sea.games if g.boat.id in p.boats]
+    _run(run, 25)
+    assert again.world.time - p2.part_t[done.boat.id] <= 25 and p2.let_go == [] and p2.state == "pågår"
+
+
+def test_the_word_about_the_mate_is_taken_back_when_he_is_done_before_it_is_heard(monkeypatch):
+    """En djup båt hör det först senare: då har den andra inte sin del kvar."""
+    sea, live, th, p = _on(GUARD)
+    done, other = live
+    a = th.assignment(done.boat)
+    monkeypatch.setattr(PassageStation, "_urgent", lambda self: None)
+    th._resolve_for(sea.world, a, "genomförd")
+    _run(live, 25)
+    assert any("HAR SIN DEL KVAR" in getattr(i, "text", "") for i in a.queue)
+    th._resolve_for(sea.world, th.assignment(other.boat), "genomförd")
+    _run(live, 25)
+    assert p.state == "slut" and a.free and not any("HAR SIN DEL KVAR" in getattr(i, "text", "") for i in a.queue)
+
+
+def test_what_the_scout_sees_on_his_next_mission_is_not_the_convoy():
+    """Spanaren har fått en ny uppgift: jagaren han rapporterar då flyttade läget i anfallarens order."""
+    from sim.campaign import FriendReport
+    sea, th, p, spot, lead = _done_first(1, CONVOY)
+    w, a = sea.world, th.assignment(lead.boat)
+    item = FriendReport(spot.boat.id, w.time, "JAGARE", 5.0, 5.0, 90.0, 12.0)
+    assert a.task.name in repr(th._friend_report_message(w, lead.boat, a, item))
+    p.part_t[spot.boat.id] = w.time - WAIT_S
+    _run([spot, lead], 25)
+    assert th.assignment(spot.boat).task is not None
+    assert a.task.name not in repr(th._friend_report_message(w, lead.boat, a, item))
+
+
+def test_two_who_sail_together_after_one_of_them_was_let_go():
+    """Den som fått en ny order har den: det gamla uppdraget blir inte deras."""
+    sea, th, p, done, other = _done_first(1)
+    p.part_t = {done.boat.id: sea.world.time - WAIT_S}
+    _run([done, other], 25)
+    task = th.assignment(done.boat).task
+    assert task is not None and sail_together(th, sea.world, done.boat.id, other.boat.id) is None
+    n = len(done.knowledge.telegrams)
+    _run([done, other], 60)
+    assert th.companies[-1].missions == [] and th.assignment(done.boat).task is task
+    assert not any("ER DEL AV DET GEMENSAMMA" in t.text for t in done.knowledge.telegrams[n:])
 
 
 def _lose(sea, g):

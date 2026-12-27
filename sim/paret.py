@@ -43,7 +43,7 @@ from .medbatar import give_way, is_staff
 from .overfart import AREA_NAMES
 from .ownship import boat_name
 from .radiogram import RadioMessage
-from .samarbete import ANSWER_S, AWAY_S, CONVOY, DIVERT, GOON, GUARD, GUARD_REACH_NM, REPORT_WAIT_S, UNHEARD_S, Pair
+from .samarbete import ANSWER_S, AWAY_S, CONVOY, DIVERT, GOON, GUARD, GUARD_REACH_NM, PART_OVER, REPORT_WAIT_S, UNHEARD_S, Pair
 from .theatre import STEP_S, Task, _compass
 
 if TYPE_CHECKING:
@@ -75,7 +75,7 @@ READY_S = 27 * 60               # så länge väntar den andra utan uppdrag på 
 GUARD_REACHES = ((4.5, 10.0), GUARD_REACH_NM, (2.0, 18.0))
 # … och nästa post, räknad från den båten just höll: helst så långt att den som ligger vid den förra inte är framme (3,5 sjömil) genast
 NEXT_REACHES = ((6.0, 11.0), *GUARD_REACHES)
-WAIT_S = 40 * 60                # den vars del är klar väntar högst så länge på den andra (med frågan efteråt ungefär 45 min)
+WAIT_S = 40 * 60                # den vars del är klar väntar högst så länge på den andra (med frågan efteråt ungefär 45 min), också i stabens egna par (GU3)
 WAIT_AGAIN_S = 15 * 60          # … och så länge på den som förra gången varken blev klar eller svarade
 POST_KNOWN_NM = 2.0             # stabens osäkerhet om båten som just hållit sin post …
 POST_NEWS_S = 10 * 60           # … när den inte sänt sitt läge så nyss
@@ -180,7 +180,7 @@ class CompanyMixin:
             p = self._pair_of(b)
             if p is not None and p.state == "frågar":
                 p.said[b] = False                   # stabens fråga med en annan faller, som vid ett nej
-            elif p is not None and guest in p.boats and host in p.boats:
+            elif p is not None and guest in p.boats and host in p.boats and not p.let_go:
                 c.state, c.missions = TASKED, [p.n]     # de har redan ett ihop
             a, mate = self.assignment(here[b]), c.mate(b)
             a.queue = [i for i in a.queue if not (isinstance(i, FriendlyBoat) and i.boat_id == mate)]
@@ -397,6 +397,34 @@ class CompanyMixin:
         """Väntar paret med frågan om att fortsätta, för att den säger att uppdraget är slut? Inte när spanarens tid också är ute: det vet staben."""
         return self._coop_quiet(world, p) and self._coop_result(p, p.boats[1]) != "missad" and any(c.state == TASKED and c.missions[-1] == p.n for c in self.companies)
 
+    def _coop_waited(self, world: World, p: Pair) -> None:
+        """Stabens egna par (GU3), medan uppdraget pågår: den vars del är klar får veta att den andra har sin kvar, och efter `WAIT_S` ett eget, lugnt
+        uppdrag genast. Den andra behåller sin del, i vakten också (här kommer ingen fråga efteråt), och får inget veta. Går inget att ge honom
+        väljer staben åt honom vid sambandstillfällena som annars. Två som seglar ihop: `_company_parts` och `_company_waited`."""
+        from .uppdrag import TaskReply
+        for b in [b for b in p.boats if b not in p.let_go and self._coop_task(p, b) is None]:
+            first, a = b not in p.part_t, self.assignments[b]
+            since = p.part_t.setdefault(b, world.time)
+            if self._company(b) is not None or self._leaves(a):
+                continue
+            if first and a.task is None and self._coop_result(p, b) not in (None, "inställd"):
+                a.free = False                              # telegrammet säger redan att han ska patrullera
+                a.queue.append(TaskReply(PART_OVER.format(bat=self._coop_name(world, p.mate(b))), ("patrull",), urgent=True))
+            boat = next((x for x in world.boats if x.id == b), None)
+            if boat is None or world.time - since < WAIT_S or self._war_unheard(a):
+                continue                                    # vilar han får han ordern när han är tillbaka
+            p.let_go.append(b)
+            if a.task is None and (t := self._pick(world, boat, a, attack=False)) is not None:
+                self._order_now(world, a, t)
+
+    def _part_word_back(self, world: World, p: Pair) -> None:
+        """Uppdraget är slut: den som inte hört att den andra har sin del kvar får inte höra det nu, bara att han ska patrullera (`Assignment.free`)."""
+        for b in p.boats:
+            a, word = self.assignments[b], PART_OVER.format(bat=self._coop_name(world, p.mate(b)))
+            left = [i for i in a.queue if getattr(i, "text", None) != word]
+            if len(left) < len(a.queue):
+                a.queue, a.free = left, a.task is None
+
     def _company_gone(self, world: World, c: Company) -> str | None:
         """Är någon av dem borta för gott? En hemkallelse eller en order till ett annat hav räknas när båten hört den (`_sent_off`).
         Är en förlorad ser det ut som när en kapten loggat ut: staben säger inget förrän efter `AWAY_S`, om inte uppdragets telegram redan sagt det."""
@@ -461,9 +489,13 @@ class CompanyMixin:
         """Ett eget, lugnt uppdrag genast på långvåg, om båten inget har."""
         a, boat = self.assignments[boat_id], next((b for b in world.boats if b.id == boat_id), None)
         if boat is not None and a.task is None and not self._leaves(a) and (t := self._company_pick(world, boat, a, c)) is not None:
-            self._give(a, t)
-            give_way(self, world, a)
-            self._order_first(a)
+            self._order_now(world, a, t)
+
+    def _order_now(self, world: World, a: Assignment, t: Task) -> None:
+        """Ordern genast på långvåg."""
+        self._give(a, t)
+        give_way(self, world, a)
+        self._order_first(a)
 
     def _company_try(self, world: World, c: Company) -> bool:
         """Lägg ut ett gemensamt uppdrag nu, om båda är klara och det är dags."""
@@ -580,9 +612,7 @@ class CompanyMixin:
                 a.queue.append(CompanyWord(c.n, "slut ensam" if alone else "slut"))
             if a.task is None and not a.entry and boat in world.boats and self._pair_of(boat.id) is None \
                     and (t := self._pick(world, boat, a, attack=self.at_war)) is not None:
-                self._give(a, t)
-                give_way(self, world, a)
-                self._order_first(a)
+                self._order_now(world, a, t)
 
     # ------------------------------------------------------------------ telegrammen
     def _company_message(self, world: World, boat: OwnShip, a: Assignment, item: CompanyWord) -> RadioMessage | None:
@@ -607,8 +637,7 @@ class CompanyMixin:
         if item.what == "byte":
             return RadioMessage(head + f"UPPGIFT {item.task} INSTÄLLD. NI OCH {mate} FÅR ETT GEMENSAMT UPPDRAG.")
         if item.what == "del":
-            return RadioMessage(head + f"ER DEL AV DET GEMENSAMMA UPPDRAGET ÄR AVSLUTAD. {mate} HAR SIN DEL KVAR. FORTSÄTT PATRULLERA.",
-                                {"tasks": ("patrull",)}) if c.state == TASKED and self._mission(c).state != "slut" else None
+            return RadioMessage(PART_OVER.format(bat=mate), {"tasks": ("patrull",)}) if c.state == TASKED and self._mission(c).state != "slut" else None
         if item.what == "inget":
             off = self._company_off(c, a, boat.id)
             return RadioMessage(head + f"DET FINNS INGET GEMENSAMT UPPDRAG FÖR ER OCH {mate} NU." + off + " STABEN FÖRSÖKER IGEN VID NÄSTA SAMBANDSTILLFÄLLE.",
