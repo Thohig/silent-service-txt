@@ -68,7 +68,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   först, eller sänd kort; `ja` sänder ändå; inte medan de har oss). Kommer de sedan, 10 min–2 h efter, säger han varför
   (`radio.spot_came`, högst en gång på 2 h): "troligen" när de har oss, "kanske" när en ny jagare hörs inom 10 nm från platsen, eller när de har oss men ett
   örlogsfartyg vi redan hade kan ha hittat oss. Har vi själva skjutit, pingat eller setts i ytläge timmen före, eller är det en kontakt från före
-  sändningen som pingar, säger han inget. "Nästa gång kort" lovar han bara när kaptenen själv beordrade en lång sändning, och rådet att gå
+  sändningen som pingar (också om sonar hunnit släppa beteckningen på den), säger han inget. "Nästa gång kort" lovar han bara när kaptenen själv beordrade en lång sändning, och rådet att gå
   8 sjömil ges inte när ordern säger var vi ska vara (posten, fyrarna, råken, inspelningen). Blir hela rapporten till en uppgift 60 s eller mer
   föreslår han bara kontakten uppgiften gäller (`sänd rapport om S-x`, 34 s): staben räknar en kontakt. Spaningens rapport
   om styrkan får i stället de kontakter som ryms under 60 s (tre, 58 s; `_under_long`): plottet vet inte säkert vilken som är styrkan. I passen gäller inget av detta. Om
@@ -885,7 +885,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
 - **Beteckningen på en pingare vars maskiner inte hörs** (utläggning 20, `SonarRoom._forget_names`): en ping utan beteckning räknas till en känd, nyss tappad pingare i samma
   bäring, så att den inte blir "Någon söker" igen vid varje kort tystnad, men bara i `PING_KNOWN_S` (15 min) efter den senaste pingen då också maskinerna hördes (`known`). Sedan
   säger bäringen ensam inte vem det är, och sonar släpper beteckningen ("Aktiv sonar i bäring 004. Någon söker."). Pingaren är annars densamma: takten, styrkan, jakten och
-  jakttecknen går vidare och inget sägs på nytt. Hörs maskinerna igen får den tillbaka beteckningen. Hörs maskinerna på den kända kontakten just nu
+  jakttecknen går vidare och inget sägs på nytt. Sonar minns vem den var (`was`) men säger det aldrig: bara radion frågar (`hunting_pingers`), så att en jägare som var
+  känd före vår sändning inte blir en ny (`radio.spot_came`). Minnet släpps när kontakten hörs igen eller pingaren tystnat i 15 min. Hörs maskinerna igen får den tillbaka beteckningen. Hörs maskinerna på den kända kontakten just nu
   (`SonarStation.holds`) är en ping utan beteckning någon annans. Förut förnyade varje ping i bäringen tiden: Karibien i fred frö 3 kallade en annan pingare S-4 25 minuter
   efter att S-4 lämnat havet. Siffrorna: `kalibrering/README.md`, Pingarens beteckning.
 - **Avlägsna pingar i världen** (P1, 2026-12-21, `SonarRoom._entry_check`, `_entry_summary`, `_far_ping`): bara för en

@@ -1717,6 +1717,12 @@ beteckning (`SonarRoom._forget_names`). Mätt mot sanningen på samma frön för
 | Sändaren, Karibien, Norska havet och Clyde, krig, frön 21–36 | 48 | 22 220 ⇒ 2 316 | 339 ⇒ 59 | 507 ⇒ 492 | 1 350 ⇒ 1 292 | 26 664 ⇒ 26 412 | 2 ⇒ 3 | 14 ⇒ 13 |
 
 - **Priset:** sonar säger oftare ingen beteckning alls. Rätt beteckning på pingar utan maskiner 61 664 ⇒ 22 493 (ja-boten); av dem som fick en beteckning var 79 % rätt förut och 96 % nu.
+- **Nya frön** (karibien, norska och clyde, kris och krig, frön 101–108, och karibien krig frö 6, 49 spel): rätt beteckning utan maskiner 37 993 ⇒ 13 216, fel 13 304 ⇒ 968; pingrapporter med
+  beteckning 882 ⇒ 584, med fel 99 ⇒ 11.
+- **Radions "de kom efter sändningen"** (`radio.spot_came`): när beteckningen släpptes blev en jagare som var känd före sändningen en ny. Pingaren minns nu vem den var (`was`, bara för
+  `hunting_pingers`). Samma läge frågat med och utan minnet, 241 spel (169 med ja-boten, 72 med sändaren): svaret skilde i 10 spel. I 9 tiger radion nu, och jägaren var enligt sanningen hörd före
+  sändningen eller inom 10 minuter efter den; i det tionde säger den "troligen" om en jagare som då var 23 nm bort och hördes först senare. Av 217 spel jämförda rapport för rapport med och utan minnet är 209 lika. Raden Sändaren ovan är mätt
+  före det; med det blev 6 av de 48 spelen andra, och de förlorade 14 ⇒ 12. Det tolfte (norska frö 34) är slump: grenat 16 gånger före första skillnaden 1 förlust förut, 0 utan minnet och 0 med.
 - **Farorna, samma pingar i samma spel** (den gamla och den nya grinden bredvid varandra, 72 spel, tre hav, kris och krig, frön 1–12): alla 189 anfall (`pingtakt.py`) hördes på samma sekund. Av 923 pinglarm
   saknade 6 motsvarighet: varken larm inom 5 min eller jakttecken. Åt andra hållet 4 av 918. De 6 räknas nu till en pingare i samma bäring
   som redan följdes och som larmat 8–23 minuter tidigare (högst ett sådant larm per halvtimme och pingare, `FAR_TOLD_S`).
