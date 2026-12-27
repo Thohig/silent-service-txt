@@ -1006,6 +1006,11 @@ class Game:
                              area=self.area_name, now=self.now, outcome=key, depth=self.boat.state.depth,
                              day=lambda t: day_now(start, self.start_clock, t))
 
+    def end_with_world(self) -> None:
+        """Havet är slut för alla: också en båt som vilar, eller vars hav inte går mer, får sitt slut (`_after_world` når henne inte)."""
+        if not self.over and self.world.outcome is not None:
+            self._end()
+
     def _end(self) -> None:
         self.over = True
         o = self.world.boat_outcome(self.boat.id) or {}

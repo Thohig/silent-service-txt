@@ -126,6 +126,11 @@ class HasBoat(LobbyError):
         self.has = {"omrade": area, "bat": name, "pavag": crossing, **({"epok": epoch} if epoch is not None else {})}
 
 
+# varför världen slutade (`WorldState.why`), som menyn säger det (`SLUTADE` i `web/client/src/meny.ts`)
+WORLD_ENDED = {"krigsslut": "kriget hade pågått i en vecka", "avtal": "krisen löstes", "havet": "havets tid var slut",
+               "driftsattning": "spelet hade ändrats"}
+
+
 class LostPlace(LobbyError):
     """Spelarens plats har gått till en annan kapten medan han var borta (7.10). Han får veta det en gång, i menyn, och
     staben ger honom en ny."""
@@ -137,12 +142,15 @@ class LostPlace(LobbyError):
         where = AREA_NAMES.get(area, area)
         self.lost = {"omrade": area, "bat": name, **({"stangt": closed} if closed else {})}
         if end is not None:
-            how = "gick förlorad" if end == "forlorad" else "är hemkallad"
             away = "" if post.get("ombord") else " medan ni var borta"      # han var ombord, men läste inte klart
-            self.lost["slut"] = f"{how} i {where}{away}." + (" Starpom hade befälet." if away else "")
+            if (world := post.get("varld")) is not None:        # hela världen slutade (VS1)
+                what = f"kallades hem från {where}{away}: {WORLD_ENDED.get(world, WORLD_ENDED['havet'])}, och världen har börjat om"
+            else:
+                what = f"{'gick förlorad' if end == 'forlorad' else 'är hemkallad'} i {where}{away}"
+            self.lost["slut"] = f"{what}." + (" Starpom hade befälet." if away else "")
             if post.get("facit"):
                 self.lost["facit"] = post["facit"]
-            super().__init__(f"{name} {how} i {where}{away}")
+            super().__init__(f"{name} {what}")
             return
         super().__init__(f"er plats i {where} har gått till en annan kapten: ni var borta i mer än ett "
                          f"dygn och havet var fullt. {name} är hemkallad")
@@ -1214,18 +1222,25 @@ class Server(Inviting):
         return next((k for k in near if self._takes(k, h)), near[0]), until
 
     def _taken(self, area: str, post: dict) -> bool:
-        """Områdets process: en övergiven plats har gått till en annan (7.10), eller slutet är inte läst (SF1)."""
+        """Områdets process: en övergiven plats har gått till en annan (7.10), eller slutet är inte läst (SF1). Slutade båten med världen (VS1)
+        vet lobbyn varför; den som redan fått veta det (havet öppnades först långt senare) får inget besked."""
         if post.get("slut"):
             self._reading.pop(str(post["spelare"]), None)
+        world = None
+        if post.get("varld") and (world := self.world.why(post["spelare"])) is None:
+            if not post.get("ombord"):
+                return True
+            world = (self.world.last or {}).get("skal", "havet")        # ombord när den slutade: då står han inte där
         return self.abandoned.add(post["id"], post["spelare"], area, post["bat"], post.get("slut"), post.get("facit"), post.get("ombord") is True,
-                                  post.get("dagar"))
+                                  post.get("dagar"), world)
 
     def _finished(self, area: str, post: dict) -> None:
         """Områdets process: en båts patrull är slut (SF1). Var och när, för nästa båt (`server/nybat.py`)."""
         for w in self.who.values():
             if w.get("spelare") == post["spelare"] and w.get("omrade") == area and w.get("kvitterar") and "c" in w:
                 self._reading[str(post["spelare"])] = (area, w["c"], str(post["id"]))
-        self.ends.add(str(post["spelare"]), area, float(post["x"]), float(post["y"]), str(post["id"]), int(post["epok"]))
+        if not post.get("varld"):                   # en ny värld: den nya båten får ligga var som helst
+            self.ends.add(str(post["spelare"]), area, float(post["x"]), float(post["y"]), str(post["id"]), int(post["epok"]))
 
     def _refused(self, slag: str, h: str, addr: str, player: str | None = None, area: str | None = None) -> None:
         """En rad `nekad` i händelseloggen: högst en per spärr (eller hemkallelse) och `NOTED_EVERY_S`."""
