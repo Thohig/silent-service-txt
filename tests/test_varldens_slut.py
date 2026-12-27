@@ -217,6 +217,145 @@ def test_an_older_file_and_one_that_cannot_be_read_say_only_why(tmp_path, capsys
     assert not w.open("clyde").taken
 
 
+# ---------------------------------------------------------------------- havets process dör, eller filen går inte att läsa in
+class _Dead(BaseException):
+    """Processen dog: inget `except Exception` hinner göra något."""
+
+
+def _closed_and_over(tmp_path, n=1):
+    w = World(tmp_path, "clyde", "norska")
+    mine = [_away(w, "clyde", c) for c in range(1, n + 1)]
+    w.close("clyde")
+    _end(w, "norska")
+    return w, mine
+
+
+def _dies(*_, **__):
+    raise _Dead
+
+
+def test_a_sea_that_hangs_or_kills_the_process_starts_over_without_the_notices(tmp_path, monkeypatch):
+    from server.omrade import AreaProcess, Sea
+    w, (me,) = _closed_and_over(tmp_path)
+    path, reads = area_path(tmp_path, "clyde"), []
+    keep = path.read_bytes()
+
+    def dies(state):
+        reads.append(1)
+        raise _Dead
+    monkeypatch.setattr(Sea, "from_state", dies)
+    for _ in range(2):                                              # dog den kan det ha varit en omstart: ett försök till
+        with pytest.raises(_Dead):
+            w.open("clyde")
+    a = w.open("clyde")
+    assert a.epoch == w.ws.number and not a.taken and len(reads) == 2 and a.store.read_fall() is None
+    assert w.ws.why(owner(me)) == "avtal"                           # varför får han veta som förut
+    path.write_bytes(keep)
+    with pytest.raises(_Dead):                                      # hängde den räknar lobbyn också, när den dödat processen: aldrig en gång till
+        w.open("clyde")
+    AreaProcess("clyde", path, 1, None)._note_hang()
+    assert w.open("clyde").epoch == w.ws.number and len(reads) == 3
+
+
+def test_a_process_that_died_once_while_reading_still_gives_the_notices(tmp_path, monkeypatch):
+    from server.omrade import Sea
+    w, (me,) = _closed_and_over(tmp_path)
+    with monkeypatch.context() as m, pytest.raises(_Dead):
+        m.setattr(Sea, "from_state", _dies)
+        w.open("clyde")
+    a = w.open("clyde")
+    assert [p["spelare"] for p in a.taken.values()] == [owner(me)] and a.store.read_fall() is None
+
+
+def test_a_file_that_made_the_clock_fall_is_not_read_twice_when_its_world_is_over(tmp_path, monkeypatch):
+    from server.omrade import Sea
+    w, _ = _closed_and_over(tmp_path)
+    store = w.seas["norska"].store.__class__(area_path(tmp_path, "clyde"), "clyde")
+    store.write_fall({"hav": 20, "i_rad": 2, "fore": time.time()})
+    reads, real = [], Sea.from_state
+    monkeypatch.setattr(Sea, "from_state", lambda state: reads.append(1) or real(state))
+    assert len(w.open("clyde").taken) == 1 and len(reads) == 1
+
+
+@pytest.mark.parametrize("still_open", [False, True])
+def test_the_process_dies_between_the_archive_and_the_new_file(tmp_path, monkeypatch, still_open):
+    from server.sparande import Store
+    if still_open:                                                  # havet är öppet när världen slutar: `Area._restart`
+        w = World(tmp_path, "clyde", "norska")
+        me = _away(w, "clyde", 1)
+    else:
+        w, (me,) = _closed_and_over(tmp_path)
+    real = Store.end_epoch
+
+    def dies(self, *a, **k):
+        real(self, *a, **k)
+        raise _Dead
+    with monkeypatch.context() as m, pytest.raises(_Dead):
+        m.setattr(Store, "end_epoch", dies)
+        _end(w, "norska") if still_open else w.open("clyde")
+    a = w.open("clyde")
+    (p,) = a.taken.values()
+    assert p["spelare"] == owner(me) and p["facit"] and p["dagar"] and a.epoch == w.ws.number
+    again = w.open("clyde")                                         # nu är de sparade
+    assert again.epoch == a.epoch and list(again.taken) == [p["id"]] and again.store.epochs() and not again.owners_live()
+
+
+def test_one_boat_whose_report_cannot_be_built_costs_nobody_else_theirs(tmp_path, monkeypatch, capsys):
+    from sim import facit
+    w, mine = _closed_and_over(tmp_path, 3)
+    real, bad = facit.build, []
+
+    def build(world, boat, *a, **k):
+        bad.append(boat.id)
+        if boat.id == bad[0]:
+            raise ValueError("trasig")
+        return real(world, boat, *a, **k)
+    monkeypatch.setattr(facit, "build", build)
+    a = w.open("clyde")
+    posts = {p["spelare"]: p for p in a.taken.values()}
+    assert set(posts) == {owner(k) for k in mine} and sum("facit" in p for p in posts.values()) == 2
+    assert "slutrapporten för" in capsys.readouterr().err
+    srv = _lobby(tmp_path)
+    _give(srv, "clyde", a.unread())
+    poor = next(h for h, p in posts.items() if "facit" not in p)
+    assert "krisen löstes" in str(LostPlace(srv.abandoned.of(poor)))
+
+
+@pytest.mark.parametrize("read", [False, True])
+def test_the_only_captain_reads_the_end_when_everything_dies(tmp_path, read):
+    """Ingen annan är borta: förut sparades havet inte, och han fick en ny båt utan ett ord."""
+    from server import sparande
+    w = World(tmp_path, "norska")
+    _, me = w.enter("norska", 1)
+    a = w.seas["norska"]
+    a.acks.add(1)
+    _order(a, 1, "kurs 090")
+    for _ in range(20):
+        a.room.step(1.0)
+    a.save()
+    w.sea("norska").time = OVER_W - 1
+    w.step("norska"), w.sync("norska")
+    w.sea("norska").time = OVER_W
+    w.sea("norska")._check_outcome()
+    frames = a.frame(1.0)
+    assert not _posts(frames, "t") and w.ws.number == 1             # sparat innan lobbyn får veta att världen är slut
+    assert sparande.read(area_path(tmp_path, "norska"))["slut_ombord"] == [a.room.games[a.conns[1].n].boat.id]
+    for f in _posts(frames, "v"):
+        w.ws.heard("norska", f)
+    a.world_state(w.ws.message())
+    if read:
+        a.end_seen(1)
+    b = w.open("norska")                                            # kill -9 på lobbyn och havet
+    srv = _lobby(tmp_path)
+    assert b.epoch == w.ws.number == 2 and w.ws.why(owner(me)) is None
+    if read:
+        assert not b.taken                                          # läst: inte en gång till
+        return
+    (p,) = _give(srv, "norska", b.unread())
+    e = LostPlace(srv.abandoned.of(owner(me)))
+    assert p["ombord"] and p["facit"] and p["dagar"] and "krisen löstes" in str(e) and "medan ni var borta" not in str(e)
+
+
 # ---------------------------------------------------------------------- lobbyn
 def test_who_has_been_told_why_gets_no_late_notice(tmp_path):
     """Clyde öppnas först långt efter att han fått en ny båt: beskedet om den gamla är gammalt, och tränger aldrig undan ett nyare."""

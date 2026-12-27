@@ -488,10 +488,11 @@ class Store:
         return sorted(int(m["n"]) for p in self.archive.iterdir()
                       if p.is_dir() and (m := _EPOCH.fullmatch(p.name)) and m["key"] == self.key)
 
-    def end_epoch(self, epoch: int) -> Path | None:
+    def end_epoch(self, epoch: int, keep: bool = False) -> Path | None:
         """Epoken `epoch` är slut: filen och kopiorna till arkivet (`<nyckel>-epok<n>-<tid>/`), utan kaptenernas text; de
         `ARCHIVED_EPOCHS` senaste epokerna står kvar. Var de står, eller None om det inte fanns något. Arkivet är helt innan
-        något tas bort, och huvudfilen går sist: dör processen mitt i slutar samma epok igen nästa gång området öppnas."""
+        något tas bort, och huvudfilen går sist: dör processen mitt i slutar samma epok igen nästa gång området öppnas.
+        keep: huvudfilen står kvar tills det nya havet sparas över den."""
         moving, marked = self.files() + self.backups(), self.marked()       # markeringarnas kopior hör till epoken
         if not moving:
             return None
@@ -506,7 +507,8 @@ class Store:
             archive_file(p, (tmp / "fel" if p in marked else tmp) / p.name)
         os.replace(tmp, dst)
         for p in reversed(moving + marked):
-            p.unlink()
+            if not keep or p not in (self.path, self.legacy):
+                p.unlink()
         for d in (self.copies, self.marked_dir):
             if d.is_dir() and not any(d.iterdir()):
                 d.rmdir()

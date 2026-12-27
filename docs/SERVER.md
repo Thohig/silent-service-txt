@@ -359,8 +359,11 @@ sparad, prövas nästa hav. En spärr från ett hav (omplaceringen) gäller ocks
 - **Slutar hela världen** (VS1: krigsslut, avtal) får alla som var borta samma besked, med `varld` = skälet ur lobbyns lista (`WorldState.why`; `app.WORLD_ENDED` har orden). Båten slutade med världen,
   där den låg (`Game.end_with_world`), också en som vilade.
   - *Stängt hav:* inget görs när världen slutar. Första gången havet öppnas i den nya världen, av vem som helst eller av ägaren (`Areas.unread` öppnar det åt honom innan staben ger en ny båt),
-    läses det gamla havet, beskeden byggs (`Area._world_ends`) och sparas i det nya havets fil, och går till lobbyn därifrån. Dör processen dessförinnan görs det om.
+    läses det gamla havet, beskeden byggs (`Area._world_ends`) och sparas i det nya havets fil, och går till lobbyn därifrån. Dör processen dessförinnan görs det om: den gamla huvudfilen står kvar tills den nya är skriven
+    (`Store.end_epoch`, keep). Men en fil som inte går att läsa in får aldrig hålla havet stängt: försöket räknas i `<hav>.fall.json` innan filen läses, och lobbyn räknar en till om den dödat processen för att den
+    hängde. Efter en hängning, eller två döda processer, börjar havet om utan att filen läses, och kaptenerna får bara veta varför. Går en enda båts slutrapport inte att bygga blir bara den utan facit.
   - *Öppet hav:* beskeden går när havet slutat och lobbyn sagt att världen är slut (`Area._lost_away`), eller när det börjar om. Så länge andra spelar klart lever den utloggades båt, och han kan gå ombord.
+  - *Ombord när världen slutar:* havet sparas med vilka som läser (`slut_ombord`) innan lobbyn får veta att världen är slut, och när någon läst klart. Dör processerna medan de läser får de beskedet.
   - Den som läst slutet klart ombord får inget besked. Den som var ombord men inte läst klart får det, utan "medan ni var borta". Den som redan fått veta varför (`WorldState.told`) får inget gammalt besked
     när ett hav öppnas långt senare: lobbyn kvitterar det bara.
   - Hälsningen från den nya världen har `epoch_end` som förut. Går den gamla filen inte att läsa, eller börjar världen om för en ändring som inte går att migrera, är det allt han får.
