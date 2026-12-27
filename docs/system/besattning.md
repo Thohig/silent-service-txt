@@ -954,9 +954,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   nej (`vetoes`, till exempel ett larm) och ställs igen när det är lugnt (`put_back`). `ja`, eller `första uppdraget` när som helst, sätter `wanted`, och `PassageStation._first_mission` hämtar ordern:
   åtta sekunder senare (`FIRST_ORDERS_S`; under isen som förut), också medan rundturen är kvar att erbjuda, och uppgiften är det första telegrammet (efter ett om kriget).
   Genomgången börjar 10 s efter telegrammet.
-  *Den som inte svarar* (FT3, 2026-12-26; `HarborOfficer._no_answer`): har frågan stått i 60 s på kaptenens klocka (`UNANSWERED_S` gånger takten; från `tid 10` hinner frågan gå ut först, och det blir en vanlig uppgift) utan att kaptenen skrivit något alls, och kan staben
+  *Den som inte svarar* (FT3, 2026-12-26; `HarborOfficer._no_answer`): har frågan stått i 60 s på kaptenens klocka (`UNANSWERED_S`; varje sekund räknas i den takt den gick, `_silence`, så minuten är densamma om takten ändras medan frågan står) utan att kaptenen sagt ett ord, och kan staben
   (`offer`), ger den det lugna uppdraget i stället för den vanliga första uppgiften. Frågan tas bort utan ett ord, och `first.start` säger att staben gett det, att vi håller kurs och
-  fart, och hur man slipper (`första uppdraget slut`). Bara ordern: inget råd följs utan kaptenens ja. Varje egen inmatning efter frågan stoppar det, ett larm börjar om minuten med
+  fart, och hur man slipper (`första uppdraget slut`). Bara ordern: inget råd följs utan kaptenens ja. Varje egen inmatning efter frågan stoppar det, utom en order som bara ändrar klockans takt (TK1, 2026-12-27; `Game.last_word_t`:
+  också `tid 30` som får nej, men inte `tid 3`, som ingen förstår, eller `tid 5, kurs 090`). I `tid 10` går ett förslag ut efter 30 verkliga sekunder (`SUGGESTION_TTL`): den här frågan
+  står kvar minuten ut (`_silence`), så att ett svar alltid gäller den. Tränger ett annat råd undan frågan börjar minuten om med den nya. Takten är den kaptenen valt, inte havets: håller en annan
+  kapten eller ett tak havet långsammare än så tar det längre än en minut. Kortare blir det för den som tigit i `tid 1` i över fem minuter innan frågan kommer (den har väntat på ett larm) medan
+  en annan kör `tid 10`: han räknas inte när havets takt bestäms (`IDLE_SCALE_S`), och uppdraget kommer efter omkring 6 verkliga sekunder.
+  En omladdad sida är inget svar: rummets `jag har befälet` (`Seat.connect`) räknas inte som kaptenens ord, och minuten går vidare. Drogs frågan tillbaka medan starpom hade båten kommer den en
+  gång till (`welcome`; inte under isen). Ett larm börjar om minuten med
   en ny fråga, och under isen, med starpom i befälet och för den som seglar ihop med någon gäller det aldrig. Ett `ja` eller `nej` som kommer just när frågan tagits bort
   räknas ändå (`_late_answer`; `first.declined`); har ordern redan kommit gäller uppgiften, och ett nej avstår bara genomgången. Detsamma gäller mellan
   starpoms första mening och det första rådet, vem som än bad om uppdraget (`opening`, `first.go`). Fältet är `FirstMissionOfficer.unasked`.

@@ -203,6 +203,7 @@ körningen i Actions och tar bort grenen.
 | `clydes_uppdrag.py` | världens Clyde (9.4) | ja; ett bestämt uppdrag av staben: inspelningen, fyrarna |
 | `barents_uppdrag.py` | världens Barents (9.5) | ja (`bot=botkapten`: medbåtarnas kapten); upp genom isen vid platsen i ordern och rapporten därifrån |
 | `forsta_uppdraget.py` | världens fyra hav (FU1) | ja, själv, tyst, stum, nej; det första uppdraget: hur ofta det ges, klaras, och tiden |
+| `tyst_kapten.py` | världens fyra hav, genom `Area.enter` (TK1) | tyst, med `tid` före, strax efter eller sent efter frågan, ja, nej, en annan order; får han det första uppdraget av staben, och när |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
 | `anfall_i_krig.py` | Karibien och Norska havet i krig, hela pass (UT6) | ja, verktyg och starpom i befälet: hur stor del av stabens uppdrag som är anfall, varje anfall för sig (varifrån, avståndet, strukna inom 10 min), förluster, jakt och luckor |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
@@ -673,6 +674,25 @@ sekunder från inträdet, median (minst–mest):
 - Den som svarar efter 8 s påverkas inte: samma rapporter i samma sekund i alla 48 spel, före och efter.
 - `forsta_uppdraget.py` bot `stum` (8 frön per skede): gavs i 24 av 24 i Karibien och Norska havet, 22 av 24 i Clyde och aldrig under isen. I Clyde står navigatörens grundråd (`djup 70`)
   obesvarat och går före frågan, i två krigsspel (frön 5 och 6) så länge att det blev en vanlig uppgift. Starpom ger upp efter 7–8 rader.
+
+*En ändrad takt är inget svar* (TK1, 2026-12-27; `tyst_kapten.py`, i molnets container), Karibien, frön 1–8 i tre skeden, 24 spel per rad. Frågan kommer 24 s efter inträdet; verkliga sekunder från den till ordern,
+median (minst–mest):
+
+| kaptenen skriver bara | före | efter |
+|---|---|---|
+| `tid 5` vid inträdet | 24 av 24, 60 (60–550) | 24 av 24, 60 (60–550) |
+| `tid 5` 5 s efter frågan | 0 av 24; vanlig uppgift efter 15,5–23 min speltid | 24 av 24, 60 (60–554) |
+| `tid 5` 45 s efter frågan | 0 av 24; samma | 24 av 24, 60 (60–60) |
+
+- De långa (omkring 550 s) är spel där ett larm eller ett annat råd gick före och frågan kom en gång till.
+- Clyde och Norska havet (frön 1–2, 6 spel per hav och rad): efter frågan 0 ⇒ 6 av 6. Barents: 0 av 6 före och efter, med ordern på samma sekund (under isen gäller det inte).
+- Nya frön i Karibien (201–208, 24 spel per rad): 24 av 24 efter 60–62 s för `tid 5` strax och sent, för fem byten av takten och för `tid 10`, där frågan står kvar hela minuten och ställs en gång.
+- Den som tiger helt, svarar ja eller nej, eller ger en annan order: samma rapporter i samma sekund i alla 108 spel (tre hav), och i 24 där `tid 5` kom före svaret.
+- Håller en annan kapten havet i tid 1 fick den som valt `tid 5` uppdraget efter 277–278 s, och med världens tak på 2 efter 143 s (3 spel vardera): takten som räknas är den han valt, inte havets.
+- Åt andra hållet: den som tigit i tid 1 i över 300 s innan frågan kommer räknas inte när havets takt bestäms. Kör en annan `tid 10` får han uppdraget efter 6 verkliga sekunder (4 av 32 spel i kris och krig, Clyde
+  och Karibien; samma före ändringen).
+- Omladdad sida 20 s efter frågan, ensam i havet (Karibien, Clyde och Norska havet, ett frö per skede, med och utan `tid 5`; 36 spel): vanlig uppgift efter en kvart eller ingen inom 17 minuter ⇒ uppdraget
+  efter 62–70 s i alla 36.
 
 **Norska havets uppdrag** (9.6, 2026-12-23; lokalt i molnets container, Linux). Takten i Norska havet (12 h; median, p95, längsta i minuter
 väggtid i tid 10; målet är median ≤ 5 och p95 ≤ 15):
