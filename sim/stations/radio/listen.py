@@ -127,7 +127,10 @@ class ListenMixin:
         kaptenen själv valt ett djup sedan dess, ingenting. Falskt: rådet ned får inte ges än, och inget är sagt (`last`: säg det ändå)."""
         if self.own.state.ordered_depth > ANTENNA_DEPTH or self._listen_stays(back):
             return True
-        depth = None if self.needs_mast() or self.awaits_reply() or self.tx_done_t is not None else self.dive_depth(round(back))
+        nav = self._nav()
+        # under råken i ordern väntar ytläget: "djup 60 igen", och en minut senare navigatörens "ytläge" (nord3 kris slump frö 105)
+        lead = nav is not None and nav._under_lead()
+        depth = None if lead or self.needs_mast() or self.awaits_reply() or self.tx_done_t is not None else self.dive_depth(round(back))
         data = {"depth": depth, "clock": self._next_window_clock()}
         if depth is not None:
             if self.suggest("listened", "radio.listened", data, order=f"djup {depth}", cooldown=0, level=Level.LEARN, follows="radio."):
@@ -171,11 +174,12 @@ class ListenMixin:
         return seen[0].t <= self.now - OPEN_S and all(o.open for o in seen if o.t >= self.now - OPEN_S)
 
     def _listen_calm(self) -> bool:
-        """Är faran över, går det att komma upp, och är det långt till nästa sambandstid?"""
+        """Är faran över, går det att komma upp, och är det långt till nästa sambandstid? Har navigatören nyss bett om ytläge ur råken väntar
+        han på svaret: hans "antenndjup" tog rådet från kaptenen, och efter lyssningen låg båten på 60 m igen med råken förlorad."""
         k, now, nav = self.game.knowledge, self.now, self._nav()
         if self.own.state.ordered_depth <= ANTENNA_DEPTH or self.own.sys.health["radio"] < 0.3 or \
                 self.theatre is None or self.theatre.adef.key in PASS_AREAS or \
-                nav is not None and nav.vak is not None or not self._open_above() or not self.masts_free:
+                nav is not None and (nav.vak is not None or nav.up_asked()) or not self._open_above() or not self.masts_free:
             return False
         if any(w0 - SOON_S <= now < w0 + self.window_len for w0 in self.windows):
             return False

@@ -50,6 +50,7 @@ from collections import deque
 from sim.acoustics import cavitation_speed
 from sim.events import ChargeHeard, OrderIssued, ReportDelivered
 from sim.geo import angle_diff, distance
+from sim.icemap import HULL_HALF_M
 from sim.orders import split_orders
 from sim.reports import Quality
 
@@ -308,13 +309,15 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("djup", "passage.suggest.ridge", "passage.suggest.deep"),                  # förbi ryggen (navigatören väntar i `HOLD_S`)
     # under isen: ned och vidare, och upp i nästa öppning; upp föreslås bara när båten ligger stilla under en
     ("djup", "nav.suggest.resume", "nav.suggest.up"), ("djup", "nav.suggest.ice_stop", "nav.suggest.up"), ("djup", "nav.suggest.task_dive", "nav.suggest.up"),
-    ("djup", "nav.suggest.lead", "nav.suggest.up"), ("djup", "radio.listened", "nav.suggest.up"),       # också vägen till råken i ordern
+    ("djup", "nav.suggest.lead", "nav.suggest.up"),       # också vägen till råken i ordern
     ("djup", "nav.suggest.up", "nav.suggest.resume"),                           # öppningen var borta när vi kom upp
     ("djup", "nav.suggest.up", "nav.suggest.task_dive"),                        # klara uppe (spelet väntar med rådet medan fixen tas)
 )
 # … och de som bara hör ihop när läget är ett annat (`HavsOrakel._elsewhere`): råken var för trång, och nästa duger; grundet är rundat, och sonar
 # vill mot fartyget igen (`recording.NEXT`)
 NARROW = ("djup", "nav.vak.too_narrow", "nav.suggest.up")
+LISTENED = ("djup", "radio.listened", "nav.suggest.up")         # ned efter lyssningen, och upp i en råk: en annan än den vi låg i
+MOVED_NM = 2 * HULL_HALF_M / 1852       # … när båten flyttat sig sin egen längd
 UP_AND_ON = ("djup", "nav.suggest.up", "nav.suggest.lead")
 ROUNDED = ("kurs", ("nav.suggest.shoal_turn", "nav.suggest.land"), "sonar.suggest.record_close")
 ROUNDED_CLEAR_M, ROUNDED_AGAIN_S = 21, 3600     # med navigatörens marginal (`LAND_CLEAR_M`), och en gång i timmen: tillbaka igen är pendling
@@ -373,6 +376,7 @@ class HavsOrakel(Orakel):
         self.staff_done: tuple[int, int, frozenset] | None = None
         self.told_n: int | None = None
         self.rounded_t = -10**9         # så sent godtogs kursen tillbaka efter grundet
+        self.followed_at: dict[str, tuple[float, float]] = {}       # … och var båten var då
         self.narrow: tuple[float, float, float] | None = None       # den trånga råken: var båten låg, och hur lång den var (sjömil)
         self.captains_t = -10**9                # rådet om att flytta båten som bara kaptenen kan svara ja på, och som ingen svarat på
         self.danger: dict[str, int] = {}        # faran → när den började och väntar på ett råd
@@ -546,11 +550,13 @@ class HavsOrakel(Orakel):
 
     def _elsewhere(self, axis: str, first: str, then: str, new) -> bool:
         """Är läget ett annat än när det första rådet kom? Efter en för trång råk: båten har flyttat sig längre än råken var lång, så det är en
-        annan. Efter en gir från grundet: bottnen bär på den nya kursen. Annars är det samma råk som först dömts ut, eller tillbaka mot grundet,
-        och kommer kursen tillbaka en gång till inom timmen är det pendling. Ned mot råken i ordern efter vägen upp: bara om masterna var uppe däremellan."""
+        annan; efter "djup 60 igen" när radion lyssnat: minst en båtlängd bort. Efter en gir från grundet: bottnen bär på den nya kursen. Annars
+        är det samma råk som först dömts ut, eller tillbaka mot grundet, och kommer kursen tillbaka en gång till inom timmen är det pendling. Ned mot råken i ordern efter vägen upp: bara om masterna var uppe däremellan."""
         o = self.g.boat.state
         if (axis, first, then) == UP_AND_ON:
             return self.up_t >= self.followed["djup"][0]        # masterna var uppe: ärendet är gjort, och nu gäller platsen i ordern
+        if (axis, first, then) == LISTENED:
+            return distance(o.x, o.y, *self.followed_at["djup"]) > MOVED_NM
         if axis == NARROW[0] and first == NARROW[1] and then == NARROW[2]:
             return self.narrow is not None and distance(o.x, o.y, *self.narrow[:2]) > self.narrow[2]
         if axis != ROUNDED[0] or first not in ROUNDED[1] or then != ROUNDED[2]:
@@ -624,6 +630,7 @@ class HavsOrakel(Orakel):
             new = -new if getattr(e.order, "astern", False) else new
         if followed and self.pending is not None:
             if self._way(name, self.prev.get(name), new):
+                self.followed_at[name] = (g.boat.state.x, g.boat.state.y)
                 self.followed[name] = (g.now, self.prev.get(name), new, self.pending[0], self.pending_level, self.pending_t)
         else:
             if name == "djup" and self.prev.get(name) is not None and new < self.prev[name]:

@@ -27,10 +27,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   mottagningen står still (`radio.cable.fast`, förslag `fart 3`), men passerar vi bara djupet på väg till masten eller ned
   under 50 m sägs inget och kabeln går inte ut (det beordrade djupet avgör); under is flyter den inte (`radio.ice`).
   I världen räknas en öppning vi bara går förbi som is (`ice_passing`: i fart, med tjock is lodad de senaste 5 minuterna, `PASSING_S`, eller på väg till en råk):
-  radion ber då om råken eller tiger, aldrig om periskopdjup (`_masts_shut`, `_ice_route`). Förr var öppningen förbi innan masterna var uppe.
+  radion ber då om råken eller tiger, aldrig om periskopdjup (`_masts_shut`, `_ice_route`). Förr var öppningen förbi innan masterna var uppe. Går vi just då under
+  en öppning säger radion "stoppa här" (`radio.opening_now`, `_over_opening`), och med masterna redan uppe räknas ingen is.
   Förvarningen `radio.prewarn_vlf` föreslår `djup 40` och/eller `fart 3` (det som behövs, `_up_order`) i
   stället för antenndjup (i världen väntar den, som under en mätning av råken, i två minuter medan navigatörens "ytläge" ur öppningen står: `UP_ASKED_S`,
-  `_measuring_lead`; där uppe hör radion staben också); går vi beordrat fortare än 5 kn (följer, anfaller) föreslås antenndjup, eftersom
+  `_measuring_lead`; där uppe hör radion staben också; rådet om att lyssna efter en missad sambandstid väntar likadant, `_listen_calm`, och efter lyssningen under
+  råken i ordern föreslås inget djup); går vi beordrat fortare än 5 kn (följer, anfaller) föreslås antenndjup, eftersom
   masten tar emot i vilken fart som helst; kräver ordern en rapport (`report_required`) föreslås
   periskopdjup, eftersom rapporten ska sändas (`radio.prewarn` med `send`; antenndjup gav bara mottagningen, 2026-11-25).
   Sambandstiderna (`Scenario.report_windows`, världspatrullen, M3b 3.10): bara de tillfällena väntar en lägesrapport,
@@ -672,7 +674,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     steget periskopet och är ingen fara nära väntar trimmarens "djup 25" fyra minuter (`ROUGH_LOOK_S`, `trim.rough`).
     *Fraktfartyget som går ifrån oss* (`freighter.py`): kurs ikapp på turbinen, högst 14 kn och utan att kavitera, om vi är framme inom en timme och
     ingen fara pågår. Kursen dit väntar fem minuter på plottets ben när kaptenen sagt ja till det (`LEG_S`), och när lyssningen akterut är klar och rådet är på tur säger
-    sonar bara att det är tomt (`_freight_next`): farten och kursen är vakthavandes. Uteblir hans råd påminner sonar om farten efter 10 minuter. Annars `off.freight.gone` efter 5 minuter och råd om lägre fart; är stabens läge för gammalt `off.freight.lost`.
+    sonar bara att det är tomt (`_freight_next`): farten och kursen är vakthavandes. Uteblir hans råd påminner sonar om farten efter 10 minuter. Är fartyget utom räckhåll (`freight_out`) ber sonar om fart 5, inte den gamla. Annars `off.freight.gone` efter 5 minuter och råd om lägre fart; är stabens läge för gammalt `off.freight.lost`.
     Gäller lika för en kapten med befälet: felet låg i rådet.
   - *Spaningen* (`RadioStation.scouting`: `rapport` i ordern och inget sänt): eskorten pingar hela tiden, så titten mot styrkan (`convoy_up`)
     väntar som rapporten om den, inte på pingarna i sig, men bara när vi inte har ett örlogsfartyg inom 5 nm (`warship_near`; inte heller

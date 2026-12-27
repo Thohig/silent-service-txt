@@ -48,7 +48,9 @@ PHRASES = {
     + "Föreslår att vi girar ut ur vårt eget kölvatten och smyger: "
     + (f"kurs {fmt_course(d['course'])}, " if d.get("course") is not None else "") + "smygmotor, "
     + (f"djup {d['depth']}, " if d.get("depth") else "") + f"fart {d['speed']}. Då hör sonar vad som kommer efter oss.",
-    "off.suggest.tail_turn": lambda d: f"Kapten, vakthavande. {d['minutes']} minuter på den här kursen, och ingen ubåt hörd. Den kan "
+    "off.suggest.tail_turn": lambda d: "Kapten, vakthavande. " + (
+        f"Det är {d['minutes']} minuter sedan vi hörde ubåten, och vi går samma kurs." if d.get("heard") else
+        f"{d['minutes']} minuter på den här kursen, och ingen ubåt hörd.") + " Den kan "
     f"ligga akterut igen. Föreslår kurs {fmt_course(d['course'])}, så lyssnar vi där också.",
     "off.suggest.tail_away": lambda d: f"Kapten, vakthavande. {d['designation']} i bäring {fmt_course(d['bearing'])} kan vara skuggaren. "
     f"Föreslår kurs {fmt_course(d['course'])}, bort från den, och tyst.",
@@ -158,7 +160,7 @@ class TailMixin:
         elif now - (alone_t := max(self._tail_leg[0], heard_t)) >= SECOND_S and \
                 (course := self._tail_course(s.course, TURN_DEG, self._tail_heard(subs))) is not None:
             # hörde vi den nyss gäller kursen undan den: "35 minuter, och ingen ubåt hörd" kom fem minuter efter den, med en gir tillbaka mot den
-            self._suggest_task("tail_turn", "off.suggest.tail_turn", {"minutes": (now - alone_t) // 60, "course": course},
+            self._suggest_task("tail_turn", "off.suggest.tail_turn", {"minutes": (now - alone_t) // 60, "course": course, **({"heard": True} if heard_t > self._tail_leg[0] else {})},
                          order=f"kurs {course:03d}", cooldown=SECOND_S, level=self._tail_level(), follows=PLAN)
 
     def _tail_destroyer(self, quiet: bool) -> None:

@@ -1506,7 +1506,11 @@ Frön där uppdraget inte gick att ge är borträknade.
 
 - *Isen:* radions "periskopdjup" under en öppning vi bara gick förbi slutade inom tre minuter med att masterna inte kom upp: 29 gånger av 57 råd före, en av 9 efter. Flytkabelns "djup 40"
   strax efter navigatörens "ytläge": 14 ⇒ 0. Missade sambandstillfällen 70 ⇒ 56, sända rapporter 113 ⇒ 113. Båten tog i isen oftare, 36 ⇒ 45 gånger, oftast på väg upp i ytläge.
-  Larmen är räknade med de gamla reglerna i `orakel.py`; sex av de nio som är kvar är en ny öppning och larmar inte längre.
+  Larmen är räknade med de gamla reglerna i `orakel.py`. De sex fler lösta uppdragen är slump: på 50 nya frön (krig 101–125, kris 131–155) 115 ⇒ 117, nio frön bättre och åtta sämre.
+- *Lyssningen i råken* (efter granskningen, samma dag; Nord-3 krig 101–125, kris 131–155 och 301–320, ja, och 22 spel med stavfel, sänder och slump, 92 spel): radions "antenndjup"
+  efter en missad sambandstid trängde undan navigatörens väg upp ur råken 12 gånger, och nu 0. Larm 15 ⇒ 4 med de nya reglerna ("djup 60 igen" och sedan upp larmar när båten inte flyttat
+  sig en båtlängd). Klara 184 ⇒ 183 (två frön bättre, fyra sämre: slump), förlorade 0 ⇒ 0, sända rapporter 141 ⇒ 140.
+- *Farten när fraktfartyget är utom räckhåll* (fred 148–172, 25 spel): "fart 13 igen" och fem minuter senare "fart 5" 1 ⇒ 0, klara 18 ⇒ 18, tid som jagad 103 399 ⇒ 102 203 s.
 - *Svansen* (frön 25–44): 10 av 68 girar kom inom tio minuter från att ubåten hördes och 17 gick mot det håll den senast hördes; efter 0 och 0 av 67. Fria lika ofta (19 ⇒ 19).
 - *Plottets ben och fraktfartyget:* tio minuter i stället för fem (`LEG_S`) tog bort det sista larmet men gav 13 procent mer tid som jagad (frön 17–40, 98 880 ⇒ 111 762 s). Inte infört.
 

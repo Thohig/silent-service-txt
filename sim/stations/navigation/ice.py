@@ -93,8 +93,8 @@ class IceMixin:
 
     def ice_passing(self) -> bool:
         """I världen: går vi fram under ett isfält, eller letar vi en råk i det? Då är öppningen ovanför oss förbi innan masterna är uppe: vägen
-        är `vak`, inte periskopdjup."""
-        if not self.in_world:
+        är `vak`, inte periskopdjup. Är de redan uppe är det ingen fråga."""
+        if not self.in_world or self.ship.depth <= ANTENNA_DEPTH + 0.5 and self.masts_free:
             return False
         return self.goal == "lead" or self.ship.speed >= 0.5 and any(
             not o.usable for o in reversed(self.icemap.soundings) if self.now - o.t <= PASSING_S)

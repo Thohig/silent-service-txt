@@ -765,8 +765,28 @@ def test_down_towards_the_lead_in_the_order_only_when_the_masts_have_been_up(up,
 
 def test_down_to_look_for_the_lead_and_up_in_it_is_planned():
     _, o = _sea()
-    assert o._planned("djup", "nav.suggest.lead", "nav.suggest.up") and o._planned("djup", "radio.listened", "nav.suggest.up")
+    assert o._planned("djup", "nav.suggest.lead", "nav.suggest.up")
     assert not o._planned("djup", "nav.suggest.lead", "radio.suggest.report")
+
+
+@pytest.mark.parametrize("moved_nm, flagged", [(0.0, True), (0.03, True), (0.3, False)])
+def test_down_after_the_listening_and_up_again_only_in_another_lead(moved_nm, flagged):
+    """"Djup 60 igen" efter lyssningen, och fem minuter senare "ytläge" i samma råk (nord3 kris frö 144): båten låg kvar, och det är en krock."""
+    g, o = _sea()
+    g.command("djup 28")
+    g.world.time += 700
+    o.tick()
+    _deliver(g, "radio.listened", {"order": "djup 60", "made_t": g.now, "depth": 60, "clock": "03:40"}, kind="suggest")
+    g.world.time += 20
+    o.tick()
+    g.suggestion = ("djup 60", "", g.now)
+    g.command("ja")
+    o.tick()
+    g.world.time += 300
+    g.boat.state.y += moved_nm
+    o.tick()
+    _deliver(g, "nav.suggest.up", {"order": "periskopdjup", "made_t": g.now, "kind": "råk", "open": True}, kind="suggest")
+    assert ("råd_vänds" in _kinds(o)) is flagged
 
 
 @pytest.mark.parametrize("bottom, flagged", [(200.0, False), (30.0, True)])

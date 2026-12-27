@@ -87,6 +87,9 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
     (linjen krig frö 5, frakt fred frö 2 och 6; en längre titt är mätt 2026-12-26 och inte införd, `kalibrering/README.md`, Larmens rättningar).
   - Isen (nord3), fyra larm på 88 spel: `nav.vak.too_narrow` 'fart 5, djup 60' fyra gånger på 39 minuter (kris ja 69), still tio minuter på 60 m medan rapporten väntar (kris ja 73),
     och ned från en för trång råk och tre till nio minuter senare upp i nästa (kris ja 53, kris sänder 25).
+  - Isen: flytkabelns "djup 40", och en halv till tre minuter senare ned till 60 m: `nav.suggest.lead` efter 59 s (nord3 krig stavfel frö 106), `resume` ("stilla under tjock is") efter
+    102 och 103 s (krig ja 113, kris ja 134), `keel` efter 25 s (krig ja 115, kris ja 307), ett på omkring 15 spel. Att låta `lead` och `task_dive` vänta på radion är prövat
+    2026-12-27 (92 spel) och inte infört: i frö 106 kom "djup 60" i stället 100 s senare, ur `resume`, och antalet blev detsamma.
   - Clyde: `radio.prewarn_vlf` och fyra minuter senare tillbaka till väntläget (stavfel 28, boten girade själv bort, ett frö).
 - **Fynden ur provet av övergångarna** (`skytt.py haven övergång=alla`), körda om 2026-12-27. Kvar, alla på ett enda frö och därför inte rättade:
   - Samma titt före skottet fyra gånger på fyra minuter i mörkret (`off.suggest.fire_look`, spaning råd vila 4 kl. 19.21.02, karibien kris): kom inte igen på 21 andra frön av spaningen och anfallet (110 övergångar) och 24

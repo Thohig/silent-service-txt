@@ -10,8 +10,9 @@ from sim.advice import Followed, Level
 from sim.geo import angle_diff
 from sim.icemap import IceSoundingObs
 from sim.knowledge import ContactTrack
+from sim.stations.baffles import APPROACH_KN as CALM_KN
 from sim.stations.baffles import CLEAR_COOLDOWN_S, CLEAR_KN
-from sim.stations.freighter import LEG_S
+from sim.stations.freighter import APPROACH_KN, LEG_S, SLOW_S
 from sim.stations.navigation import NavigationStation
 from sim.stations.navigation.ice import PASSING_S, UP_ASKED_S
 from sim.stations.officer import OfficerStation
@@ -38,6 +39,41 @@ def test_sonar_leaves_the_course_and_speed_to_the_way_to_the_freighter(monkeypat
         g.boat.sys.propulsion = "turbine"
         g.world.time += CLEAR_COOLDOWN_S
         assert st.ordered_speed == CLEAR_KN and sonar._back_again(st) and asked == ["fart 9"]
+
+
+@pytest.mark.parametrize("out", [True, False])
+def test_sonar_never_asks_for_the_old_speed_when_the_freighter_is_out_of_reach(monkeypatch, out):
+    """"Föreslår fart 13 igen", och fem minuter senare vakthavandes "fart 5" (frakt fred frö 160)."""
+    assert CALM_KN == APPROACH_KN[0]
+    g = _sea_game()
+    sonar, st, asked = _listened(monkeypatch, g)
+    monkeypatch.setattr(g.station(OfficerStation), "freight_out", lambda: out)
+    sonar._clear_listen(st)
+    assert len(asked) == 1 and asked[0].endswith(f"fart {CALM_KN if out else 9}")
+
+
+def test_the_freighter_is_out_of_reach_until_the_slow_speed_has_been_said(monkeypatch):
+    _, games, th = _two()
+    g = games[0]
+    off = g.station(OfficerStation)
+    assert not off.freight_out()                                # inget sådant uppdrag
+    _tell(th, g.world, g, th._freight_task(g.world, g.boat, th.assignment(g.boat)))
+    monkeypatch.setattr(off, "freight_open", lambda: False)
+    assert off.freight_out()
+    off._freight_told = g.now
+    assert off.freight_out()
+    g.world.time += SLOW_S + 1
+    assert not off.freight_out()                                # rådet kommer inte längre
+    off._freight_told = -1
+    monkeypatch.setattr(off, "freight_open", lambda: True)
+    assert not off.freight_out()
+
+
+def test_a_lower_speed_is_never_called_the_old_one():
+    for type_ in ("sonar.baffles.clear", "sonar.baffles.speed"):
+        for d in ({"speed": 5}, *([{"course": 90.0, "speed": 5}] if type_.endswith("clear") else [])):
+            for table, again in ((phrases.PHRASES, "fart 5 igen"), (en.fraser(), "speed 5 again")):
+                assert again in table[type_](d) and again not in table[type_]({**d, "calm": True})
 
 
 def test_empty_astern_without_an_advice_has_its_own_words():
@@ -105,6 +141,86 @@ def test_the_radio_waits_while_the_navigators_way_up_is_unanswered():
     assert not radio._measuring_lead(end)                   # han svarade inte, eller nej: då säger radion sitt
 
 
+def test_the_listening_waits_for_the_navigators_way_up_too(monkeypatch):
+    """"Föreslår ytläge", och i nästa sekund radions "antenndjup" efter den missade sambandstiden: båten lyssnade, gick ned till 60 m och tappade
+    råken (nord3 kris frö 132, 136, 137, 144 och 152)."""
+    g = _sea_game(depth=60.0, speed=0.0)
+    nav, radio = g.station(NavigationStation), g.station(RadioStation)
+    _field(g)
+    radio.windows = []
+    monkeypatch.setattr(type(radio), "masts_free", property(lambda self: True))
+    radio._need_to_listen("missed", g.now)
+    assert radio._listen_calm()
+    nav._suggested["vak_up"] = g.now
+    assert not _types(radio, radio._listen_advice)
+    g.world.time += UP_ASKED_S
+    _field(g)
+    assert _types(radio, radio._listen_advice) == ["radio.suggest.listen"]        # inget svar: skälet står kvar
+
+
+def _window_soon(g, monkeypatch):
+    """En sambandstid om nio minuter, i fart under en öppning i isfältet. Ger radion och det den säger."""
+    nav, st = _field(g)
+    radio = g.station(RadioStation)
+    radio.windows = [g.now + 540]
+    for name in ("_prewarned", "_handled", "_opened", "_closed"):
+        getattr(radio, name).clear()
+    monkeypatch.setattr(nav, "opening_now", lambda: nav.icemap.current)
+    seen = []
+    monkeypatch.setattr(radio, "say", lambda type, data=None, **kw: seen.append((type, data or {})))
+    return radio, seen
+
+
+def test_under_an_opening_the_radio_says_stop_here_and_not_go_there(monkeypatch):
+    """"Det är is ovanför oss. Navigatören har öppning 6 i bäring 099, cirka 0 meter. Föreslår att vi går dit" (nord3 krig sänder 204)."""
+    g = _sea_game(depth=55.0, speed=5.0)
+    radio, seen = _window_soon(g, monkeypatch)
+    assert g.station(NavigationStation).icemap.current is not None
+    for _ in range(3):
+        radio.update()
+        g.world.time += 1
+    assert [t for t, _ in seen if "ice" in t or "opening" in t] == ["radio.opening_now"] and radio._prewarned == {0}
+
+
+def test_the_opening_at_zero_metres_is_the_one_we_are_under(monkeypatch):
+    """Nyis för kort för navigatören (`opening_now` tom), men öppningen han har loggad är just den: då också "stoppa här"."""
+    g = _sea_game(depth=55.0, speed=1.0)
+    radio, seen = _window_soon(g, monkeypatch)
+    nav = g.station(NavigationStation)
+    monkeypatch.setattr(nav, "opening_now", lambda: None)
+    monkeypatch.setattr(nav, "best_opening", lambda: nav.icemap.current)
+    for near, type_ in ((0, "radio.opening_now"), (400, "radio.prewarn_ice")):
+        monkeypatch.setattr(nav, "opening_data", lambda o, near=near: {"no": 6, "bearing": 99.0, "range": near})
+        radio._prewarned.clear()
+        radio._suggested.clear()
+        seen.clear()
+        radio.update()
+        assert [t for t, _ in seen if "ice" in t or "opening" in t] == [type_]
+
+
+@pytest.mark.parametrize("under", [True, False])
+def test_no_way_down_after_the_listening_when_we_lie_under_the_lead_in_the_order(monkeypatch, under):
+    """"Djup 60 igen", och en minut senare navigatörens "ytläge" i råken vid platsen (nord3 kris slump frö 105)."""
+    g = _sea_game(depth=28.0, speed=0.0)
+    radio, seen = g.station(RadioStation), []
+    radio.windows = []
+    monkeypatch.setattr(g.station(NavigationStation), "_under_lead", lambda: under)
+    monkeypatch.setattr(radio, "say", lambda type, data=None, **kw: seen.append((type, data or {})))
+    assert radio._listened(60.0)
+    assert seen[0][0] == "radio.listened" and (seen[0][1].get("depth") is None) is under
+
+
+def test_up_with_the_masts_free_the_ice_nearby_is_no_question(monkeypatch):
+    """På periskopdjup i tre knop i öppet vatten sade radion "is ovanför oss", om tjock is lodats de senaste fem minuterna."""
+    g = _sea_game(depth=16.0, speed=3.0)
+    nav, st = _field(g)
+    radio = g.station(RadioStation)
+    monkeypatch.setattr(type(nav), "masts_free", property(lambda self: True))
+    assert not nav.ice_passing() and not radio._ice_route()[0]
+    st.depth = 60.0
+    assert nav.ice_passing()
+
+
 # --- Svansen ------------------------------------------------------------------------------------
 def _shadowed(ago, bearing=0.0, course=270.0):
     """På smygmotorn sedan en halvtimme, med skuggaren hörd för `ago` sekunder sedan (None: aldrig)."""
@@ -134,7 +250,19 @@ def test_no_turn_back_when_the_shadower_was_just_heard():
     """"35 minuter på den här kursen, och ingen ubåt hörd" fem minuter efter kursen undan den (norska krig frö 4)."""
     assert _shadowed(None)[0]["minutes"] == 30
     assert not _shadowed(SECOND_S - 60)
-    assert _shadowed(SECOND_S + 60)[0]["minutes"] == (SECOND_S + 60) // 60
+    d = _shadowed(SECOND_S + 60)[0]
+    assert d["minutes"] == (SECOND_S + 60) // 60 and d["heard"]
+
+
+def test_the_minutes_are_since_we_heard_it_and_not_on_the_course():
+    """"10 minuter på den här kursen" sades när båten gått den i 22 (norska krig frö 107)."""
+    d = {"minutes": 11, "course": 90.0}
+    for table, on_course, since in ((phrases.PHRASES, "11 minuter på den här kursen", "11 minuter sedan vi hörde"),
+                                    (en.fraser(), "11 minutes on this course", "11 minutes since we heard")):
+        text = table["off.suggest.tail_turn"]
+        assert on_course in text(d) and since not in text(d)
+        assert since in text({**d, "heard": True}) and on_course not in text({**d, "heard": True})
+    assert "heard" not in _shadowed(None)[0]
 
 
 @pytest.mark.parametrize("bearing", [10.0, 170.0])

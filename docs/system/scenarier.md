@@ -941,7 +941,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   egna slag. Rätt ubåt avgörs av samma funktion ombord och hos staben (`sim/duellen.is_quarry`), på det som står i rapporten.
   - *Svansen* (`svansen`; fred, kris och krig, aldrig som första order eller på begäran, högst en per 3 h): en amerikansk atomubåt läggs i
     vår döda sektor, om vi går minst 3,5 knop. Vakthavande föreslår en gir på 100° och smygmotorn (djup 50, fart 3), en ny gir efter 10 min, och
-    bort från en ubåt vi hör. De 10 minuterna räknas från när ubåten senast hördes, och nästa gir går helst inte åt det håll den hördes den senaste timmen
+    bort från en ubåt vi hör. De 10 minuterna räknas från när ubåten senast hördes (hördes den på den här kursen säger rådet det, inte tiden på kursen), och nästa gir går helst inte åt det håll den hördes den senaste timmen
     (`_tail_heard`, `AWAY_DEG`). Klart (`undkom`) när vakthavande säger att vi är fria: tysta i 20 min (35 i krig) utan att höra den eller vara
     jagade, och girat minst 45° sedan ordern. Staben går efter det beskedet (`mission["shaken"]`) och räknar inget själv; missat efter 3 h.
     I krig anfaller den om den har oss 40–50 min efter att ordern nått båten (eller efter krigsutbrottet), i fred och kris aldrig.

@@ -282,6 +282,13 @@ class FreighterMixin:
         self._freight_told = self.now
         self._freight_slow()
 
+    def freight_out(self) -> bool:
+        """Är fraktfartyget ogjort och utom räckhåll, och rådet om lägre fart på väg? Då ber sonar inte om den gamla farten: "fart 13 igen", och
+        fem minuter senare "fart 5"."""
+        k = self.game.knowledge
+        return "frakt" in k.order_tasks and not k.hunted(self.now) and not self._photographed() and self._freighter_place() is not None \
+            and not self.freight_open() and (self._freight_told < k.order_tasks_t or self.now - self._freight_told <= SLOW_S)
+
     def _freight_slow(self) -> None:
         if self.own.state.ordered_speed > APPROACH_KN[0] + 1 and self.game.danger_now() is None:
             self.suggest("freight_slow", "off.suggest.freight_slow", {"speed": APPROACH_KN[0]}, order=f"fart {APPROACH_KN[0]}",
