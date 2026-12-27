@@ -22,6 +22,72 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   i 7 frågades den aldrig på 75 minuter, och då kommer den nästa gång kaptenen loggar in. Borta i fem minuter mitt i uppdraget: 12 av 12 klarar det (förut 8).
 - **Känt:** med svar efter 20 s är mediantiden till rapporten 611–691 s i Karibien på frön 5001–5008 (målet var högst 680), och i `tid 5` hinner ingen inom tio minuter speltid.
 
+<!-- 2026-12-27-forsta-uppdragets-smafel.md -->
+## 2026-12-27 – Första uppdraget: starpom tiger inte efteråt, och frågan kommer igen (FT5)
+
+- **Nej på påminnelsen** ("Det första uppdraget gäller ännu") är nu ett nej till uppdraget: rundturen frågas några minuter senare, förut först när ordern var 20 minuter gammal.
+- **När genomgången gett upp** ("Den här gången kom vi inte ända fram") frågar starpom om rundturen efter omkring en minut. Förut teg han i upp till 13.
+- **Manöverprovet** försvinner inte längre med rundturen medan sonar hör ett örlogsfartyg: har rundturen väntat i en kvart frågas provet först, och rundturen när jagaren inte hörs.
+  Medan ett örlogsfartyg hörs hoppar provet över periskopdjupet och fixen: däruppe syns masterna.
+- **Rundturen** frågas aldrig medan rapporten sänds, inte heller efter ett nej till genomgången.
+- **Den som tiger i `tid 5`** får frågan om det första uppdraget en gång till om ett annat råd tog dess plats.
+- **Slutordet** säger inte att två sjömil eller närmare ger en bättre bild när staben godtagit rapporten: avståndet valde starpom, inte kaptenen. Rådet om mörkret är kvar.
+- **Var:** `FirstMissionOfficer.intercept`, `_stop` och `_better`, `_reported_s`, `HarborOfficer._at_sea` (`TOUR_WAITS_S`), `_answered` och `_again`, `ManeuverTrialOfficer.warship_heard`, `RadioStation.sending`. Nytt fält: `tour_waits_t`, med standardvärde på klassen.
+- **Mätt** (serverns egen väg in, ja efter 8 s, frön 5101–5108, tre skeden, 24 spel per hav, före och efter): lösta 23, 24 och 22 i Karibien, Norska havet och Clyde, i båda fallen, och
+  rapporten i samma sekund i alla 72. Mediantid 537, 559 och 536 s. Bildrådet sades i 14 av 72, nu i inget. Efter nej på påminnelsen (Karibien i fred, frön 5122 och 5123) kom rundturen efter
+  413 och 407 s, förut 1301 och 1536. Efter att genomgången gett upp (Norska havet i kris, frön 5104–5107) dröjde den 57–60 s, förut 315–761. `tid 5` i krig, frö 5125: ordern efter 769 s, förut 1314.
+- **Clyde på 75 minuter** (24 spel): varken rundturen eller provet i 5 (förut 8), där larmen aldrig höll upp i fem minuter; provet frågat i 14 (förut 11), rundturen i 15 (förut 16) och klar i 9 (förut 11).
+- **Granskningen** (149 spel i Clyde, Karibien och Norska havet, sju slags kaptener): frågades provet genast före rundturen blev det aldrig klart, och i de 30 spel där det hände blev rundturen klar i 4
+  mot 10 före ändringen. Med kvarten: 9 av 30, och över alla spel 74 mot 77. Rundturen frågades mitt i sändningen i 1 spel före, 3 utan rättningen och 0 nu. Medan en jagare hörs blir provet nästan
+  aldrig klart (1 av 26): larm, eller ett annat råd som kaptenen följer, avbryter det.
+- **Känt:** efter ett nej på påminnelsen frågas rundturen strax, medan radion ännu vill ha rapporten om fartyget. Då avbryts den oftare (13 av 30 mot 9 av 29 när den kom efter 20 minuter).
+
+<!-- 2026-12-27-hogst-40-minuter.md -->
+## 2026-12-27 – Högst 40 minuter på en kamrat som dröjer
+
+Var man klar med sin del av ett av stabens gemensamma uppdrag och den andra kaptenen dröjde med sin gav staben ingen ny order så länge uppdraget pågick, i vakten upp till fyra timmar.
+Nu säger staben genast att er del är avslutad och att den andra har sin kvar, och efter 40 minuter kommer ett eget, lugnt uppdrag på långvåg. Den andra behåller
+sin del, märker inget av det och får den räknad när den är löst, också i konvojen och avledningen. Gränsen och orden är desamma som för två som valt att segla ihop.
+
+De 40 minuterna gäller också när den andra blir klar eller försvinner medan man väntar: förr kom ordern då först vid nästa sambandstillfälle, ibland över en timme senare.
+Seglar man under tiden ihop med en tredje kapten håller det gamla uppdraget en i högst 40 minuter, sedan kan staben ge de två ett gemensamt. Seglar man ihop med den man väntar på
+börjar tiden inte om, och beskedet kommer inte två gånger. Har man bekräftat ett mål på stabens fråga är det målet som blir den nya ordern, i krig också ett anfall.
+
+Får spanaren ett nytt uppdrag medan anfallaren är kvar på konvojen flyttar det han sedan rapporterar inte längre konvojens läge i anfallarens order. Det gäller också två som valt att segla ihop.
+Sparade hav följer med: är man redan klar räknas de 40 minuterna från inläsningen.
+`sim/paret.py` (`_coop_waited`), `sim/samarbete.py` (`Pair.part_t`), `sim/campaign.py`, `sim/medbatar.py`, `tests/test_samarbete.py`. Inte mätt med botarna.
+
+<!-- 2026-12-27-patrullen-dag-for-dag-borta.md -->
+## 2026-12-27 – Patrullen dag för dag också för den som var borta (LB4)
+
+- **I spelet:** slutade båten medan du var utloggad, eller laddade du om sidan innan du läst klart slutet, visar menyn nu patrullen dag för dag efter beskedet och facit: samma dagar, samma
+  framlyfta rapporter och samma "Ur dagens logg" som i slutrapporten. På svenska eller engelska efter vad du valt när du kommer tillbaka, på dator och telefon. Den ligger kvar tills du stängt den.
+- **Slutar hela havet eller världen på en gång** (kriget är slut, avtalet) kommer inget besked om båten, som förut: menyn och den nya båtens logg säger varför världen började om.
+- **Två flikar:** stänger du ett gammalt slut i en annan flik ligger ett nytt besked som väntar kvar. Förut ströks det oläst, med facit. Klienten säger nu vilket slut du läst
+  (`sett` med beskedets nummer, `Area._end_nr`, `app.read_end`), och en sida från före utläggningen fungerar som förut.
+- **Ett besked från före utläggningen** har ingen berättelse och slutar med facit, som förut.
+- **Var:** `server/berattelser.py` (ny), `Area._end_post`, `overgivna.py`, `Server._told_days`, `net.days_of`, klientens `vyer/slutet.ts` (steget `dagarna`). Havets process bygger den på båda
+  språken ur båtens logg, och den ligger i en egen fil per besked hos lobbyn, lika länge som beskedet. Inget kaptenen skrivit följer med (`docs/SERVER.md` § 3, menyns sida Det servern sparar).
+  `EPOCH` är oförändrad, och ingen migrering behövs.
+- **Mätt:** 14–16 kB per besked på disken med full logg. Med 500 väntande besked 7–8 MB på disken, inget i lobbyns minne, och `overgivna.json` är 0,48 MB som förut.
+- **Prov:** `tests/test_berattelser.py`, `web/client/test/slutet.test.ts`, `e2e/slutet*.spec.ts` (båda språken, och det riktiga slutet över servern).
+
+<!-- 2026-12-27-sonarens-brus.md -->
+## 2026-12-27 – Sonarens brus syns i vattenfallet
+
+- **I spel:** bakom spåren i vattenfallet ligger nu bruset i lurarna: havets, eller isens, och vårt eget (SB1). I 5 knop är det mörkt, i 13 knop ljusnar hela fallet, och när vi saktar in
+  mörknar det igen. Det gäller sonarvyn, instrumentens vattenfall och telefonen, i ljust, mörkt och rött. Ingen ny vy, order eller knapp.
+- **Bruset avslöjar inget:** det kommer ur två tal som sonar redan räknar med, och aldrig ur fartygen. En kontakt som sonar inte hör syns inte, inte ens som en aning.
+- **Svaga och tappade spår, pingarna och plottets lösning** är starkare än förut och har en mörk kant, annars drunknade de. Det som redan hade full styrka (starka spår, ∅, plask) har
+  något lägre kontrast än utan brus, men minst 3:1 mot brusets medelstyrka. Isljud och drivstationen är fortfarande svagast, särskilt i rött ljus.
+- **Rutnätet och strecken för våra girar** är ljusare när det brusar. **Döda sektorn** har svagare brus än runt om: där lyssnar vi inte, och en ljusare yta lästes som ett ljud.
+- **Spelet är detsamma:** samma fingeravtryck i alla 24 scenarier på 3 frön. Sparfiler läses som förut; i en äldre fil är fallet svart bakåt tills timmen fyllts.
+- **Kostar:** omkring 19 byte per sändning av 11–21 kB, 0,2–1,7 kB i sparfilen (högst cirka 9), 1,4 µs var femte spelsekund på servern. Sonarvyn ritas på 1,4 ms mot 1,2 (2,1 när en ny
+  rad börjar), på en Mac. I en webbläsare utan fönster, strypt 4 gånger, tar konvojens vattenfall på telefonytan omkring 26 ms med rastreringen, mot 19 utan brus; kanten kostade
+  först 18 av dem och kostar nu 2, sedan den blev rektanglar. Ingen riktig telefon är mätt.
+- **Var:** `SonarStation._log_noise` i `sim/sonar.py`, `SonarView.noise`, `SonarItems` i `sim/remote.py`, `web/client/src/vyer/brus.ts` och `malaKant` i `sonarritning.ts`; `docs/system/vyer.md`
+  (Sonarvyn). **Tester:** `tests/test_sonarbrus.py`, `web/client/test/brus.test.ts`.
+
 <!-- 2026-12-26-anfall-som-gar-att-na.md -->
 ## 2026-12-26 – Inga anfall på en konvoj som redan är borta (UT6)
 
@@ -71,6 +137,18 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `server/inbjudan.py`, `server/omrade.py` (`hold`, `_all_held`, `pair`), `sim/entry.py` (`place_beside`), `sim/net.py` (`beside`, `pair`, `ask_area`),
   `web/client/src/kamrat.ts`. **Tester:** `tests/test_inbjudan.py`, `web/client/test/kamrat.test.ts`, `e2e/inbjudan.spec.ts` (två webbläsare mot en riktig server,
   från koden till den gemensamma ordern) och `e2e/inbjudan.mobil.spec.ts`.
+
+<!-- 2026-12-26-det-staben-inte-vet.md -->
+## 2026-12-26 – Staben vet inte genast att en kamrat gått förlorad
+
+Sänktes den andra båten i ett av stabens gemensamma uppdrag sade staben i samma sekund att den inte var med längre. Nu har den för staben bara tystnat: efter en kvart kommer
+samma ord som när en kapten loggat ut. Förloras den medan staben väntar på svaren om uppdraget kommer beskedet som när någon inte svarar,
+också om den hunnit säga ja. Skadas den illa under väntan gäller samma sak tills den själv hört att den ska hem; förut fick den andra veta det inom en halv minut.
+
+Spanaren i konvojuppdraget letar inte längre vidare i upp till fyra timmar när anfallet är avgjort. Staben ställer in hans del när anfallaren rapporterat efter det och säger hur det
+gick. Hörs anfallaren inte av på 20 minuter säger den bara att rapporten inte behövs. Så var det redan för två som valt att segla ihop.
+Anfallaren i ett av stabens par väntar inte på det: han får en ny order vid nästa sambandstillfälle, vare sig han rapporterat eller inte.
+`sim/samarbete.py` (`_coop_gone`, `_coop_answered`, `_coop_secret`, `_coop_watch`), `tests/test_samarbete.py`. Andelarna i `kalibrering/README.md`, *Gemensamma uppdrag*, är mätta före ändringen.
 
 <!-- 2026-12-26-dokumentationen-stadad.md -->
 ## 2026-12-26 – Avslutade planer och uppdrag ligger i docs/historik (DO1)
@@ -186,6 +264,14 @@ Provet med två riktiga klienter, 136 spel med botar och en granskning av koden 
 - **Python 3.15.3 till 3.12:** sparfilerna går att läsa och spela vidare åt båda hållen (tre frön, alla hav och pass, och lobbyn), och hela kedjan från de gamla skripten till de nya och tillbaka är provad med riktig server på en Mac.
   `kalibrering/sparprov.py --python-gammal` bygger de gamla filerna med den Python servern går på.
 - **Tester:** `tests/test_deploy.py` (installationen mot en låtsad server som går, och checklistans egna kommandon, körda två gånger, avbrutna och tillbaka), `tests/test_sparprov.py`.
+
+<!-- 2026-12-26-klar-med-sin-del.md -->
+## 2026-12-26 – Klar med sin del av ett gemensamt uppdrag: en ny order också när kamraten loggat ut
+
+Hade man gjort sin del av ett av stabens gemensamma uppdrag, och den andra kaptenen loggade ut med sin kvar, stod uppdraget som pågående och staben gav ingen ny order så
+länge han vilade. Nu avslutas det när han varit borta i en kvart, och nästa order kommer vid nästa sambandstillfälle, som efter vilket uppdrag som helst. Kommer han tillbaka
+inom kvarten fortsätter uppdraget. Så var det redan för två som valt att segla ihop. Sparade hav följer med: kvarten räknas från inläsningen om den inte räknats förut.
+`sim/samarbete.py` (`_coop_watch`), `tests/test_samarbete.py`.
 
 <!-- 2026-12-26-knapparna-i-litet-fonster.md -->
 ## 2026-12-26 – Knapparna i instrumentvyn viker också när innehållet växer, och två prov som berodde på annat
