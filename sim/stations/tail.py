@@ -31,6 +31,7 @@ DEPTH_OFF_M = 15.0
 TURN_DEG = 100.0                # girens storlek: kölvattnet ut ur döda sektorn, och bort från vår gamla väg
 TURNED_DEG = 45.0               # så långt måste vi ha girat för att ha lyssnat i vårt eget kölvatten
 SECOND_S = 10 * 60
+HEARD_S = 60 * 60               # så länge minns vi åt vilket håll vi hörde den: nästa gir går inte dit
 AWAY_DEG = 60.0                 # hörs den: närmare dess bäring än så är vår kurs inte undan
 FREE_S = 20 * 60
 FREE_WAR_S = 35 * 60
@@ -154,8 +155,10 @@ class TailMixin:
                 self._suggest_task("tail_away", "off.suggest.tail_away", {"designation": near.designation, "bearing": near.last_bearing,
                                                                      "course": course}, order=f"kurs {course:03d}", cooldown=AWAY_EVERY_S,
                              level=Level.ESCAPE, follows=PLAN)
-        elif now - self._tail_leg[0] >= SECOND_S and (course := self._tail_course(s.course, TURN_DEG)) is not None:
-            self._suggest_task("tail_turn", "off.suggest.tail_turn", {"minutes": (now - self._tail_leg[0]) // 60, "course": course},
+        elif now - (alone_t := max(self._tail_leg[0], heard_t)) >= SECOND_S and \
+                (course := self._tail_course(s.course, TURN_DEG, self._tail_heard(subs))) is not None:
+            # hörde vi den nyss gäller kursen undan den: "35 minuter, och ingen ubåt hörd" kom fem minuter efter den, med en gir tillbaka mot den
+            self._suggest_task("tail_turn", "off.suggest.tail_turn", {"minutes": (now - alone_t) // 60, "course": course},
                          order=f"kurs {course:03d}", cooldown=SECOND_S, level=self._tail_level(), follows=PLAN)
 
     def _tail_destroyer(self, quiet: bool) -> None:
@@ -232,9 +235,15 @@ class TailMixin:
                      {"turbine": turbine, "course": course, "depth": depth, "speed": SNEAK_KN}, order=order, cooldown=SUGGEST_S,
                      level=self._tail_level(), follows=PLAN)
 
-    def _tail_course(self, from_deg: float, off: float) -> int | None:
-        """`off` grader från en riktning, åt det håll som är närmast vår kurs och fritt på kortet."""
+    def _tail_heard(self, subs: list) -> float | None:
+        """Bäringen till ubåten vi hörde senast, om det var inom `HEARD_S`."""
+        t, b = max(((t.observations[-1].t, t.last_bearing) for t in subs), default=(-HEARD_S, None))
+        return b if self.now - t < HEARD_S else None
+
+    def _tail_course(self, from_deg: float, off: float, heard: float | None = None) -> int | None:
+        """`off` grader från en riktning, åt det håll som är närmast vår kurs och fritt på kortet; heard: helst inte mot den bäringen."""
         from .navigation import NavigationStation
         nav, cur = self.game.station(NavigationStation), self.own.state.course
-        ways = sorted((round(norm360(from_deg + o)) % 360 for o in (off, -off)), key=lambda c: abs(angle_diff(c, cur)))
+        ways = sorted((round(norm360(from_deg + o)) % 360 for o in (off, -off)),
+                      key=lambda c: (heard is not None and abs(angle_diff(c, heard)) < AWAY_DEG, abs(angle_diff(c, cur))))
         return next((c for c in ways if nav.course_safe(c)), None)
