@@ -269,8 +269,8 @@ class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
                 continue
             unsure = sol.quality < Quality.GOD
             if unsure and not (tr.threat and self.game.knowledge.at_war()[0]
-                               and tr.class_quality >= Quality.OSAKER and sol.range_nm <= UNSURE_NEAR_NM):
-                continue            # osäkert sägs bara i krig, nära, om ett mål vi vet något om
+                               and tr.warship and sol.range_nm <= UNSURE_NEAR_NM):
+                continue            # osäkert sägs bara i krig, nära, om ett klassat örlogsfartyg
             if any(r.designation == tr.designation for r in self.in_water):
                 continue            # våra torpeder är på väg dit: inget nytt skott förrän de är framme
             if self._ready_said.get(tr.designation, Quality.DALIG) >= sol.quality:
@@ -283,6 +283,8 @@ class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
                     continue
                 if tube.load and not self._blocked(tube.load) and \
                         (aim := self._aim(sol, tube.load)) is not None:
+                    if unsure and self._neutrals_in_lane(tr.designation, [aim[0]], tube.load):
+                        continue        # osäkert avstånd och ett handelsfartyg i vägen: inget att säga till om
                     self._ready_said[tr.designation] = sol.quality
                     self.suggest(f"ready{tr.designation}", "torp.ready_unsure" if unsure else "torp.ready",
                                  {"designation": tr.designation, "tube": tube.n,
