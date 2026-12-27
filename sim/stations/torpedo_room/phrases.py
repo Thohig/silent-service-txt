@@ -198,7 +198,8 @@ PHRASES = {
     f"tub {d['tube']} med {d['type']}, gångtid {_mmss(d['run_s'])}. Inväntar order.",
     "torp.ready_unsure": lambda d: f"Kapten, torped. Plottet tror att {d['designation']} är "
     f"{'mindre än en' if d['range'] < 1 else 'ungefär ' + str(round(d['range']))} sjömil bort, men lösningen är osäker och avståndet kan vara "
-    f"helt fel. Skjuter vi nu blir det tub {d['tube']} med {d['type']}. Ett mätt avstånd eller ett ben till kan göra lösningen säkrare.",
+    f"helt fel. " + (f"Vi ligger för djupt för att skjuta, högst {d['deep']} meter går. Där uppe blir det" if d.get("deep") else "Skjuter vi nu blir det")
+    + f" tub {d['tube']} med {d['type']}. Ett mätt avstånd eller ett ben till kan göra lösningen säkrare.",
     "torp.suggest.reload": lambda d: f"Kapten, torped. Tub {d['tube']} är tom. "
     f"Föreslår att vi laddar {d['type']}"
     + (", den trådstyrda: sju sjömil, och vi styr den mot plottets lösning tills målsökaren tar över."

@@ -1644,7 +1644,7 @@ Ja-boten, sex hav, kris och krig, 4 h, frön 21–30 (inte de frön felet hittad
   - *Priset i neutrala fartyg:* den första versionen av C (utan villkoren om fara, rätt torped och 45°) sänkte 96 på de 180 spelen men slutade fem gånger med ett sänkt neutralt fartyg, fyra fler än A och B. Villkoren är
     hittade på de fyra spelen, så att de försvann där säger lite; på de nya fröna är det 2 / 2 / 1, och C:s kom efter det vanliga "vi har skjutlösning". Villkoren kostade 7 sänkta av 96.
     De hjälper bara mot det besättningen känner till: ett fartyg den aldrig klassat kan fortfarande tas.
-  - *En varsammare bot* (nya frön, 60 spel, A och C; skjuter inte på en dålig lösning och inte efter en varning för neutrala): sänkta 21 / 22, förlorade 4 / 3, neutrala 2 / 2. Ett av C:s två gick efter ett osäkert
+  - *En varsammare bot* (nya frön, 60 spel, A och C; skjuter inte på en dålig lösning och inte efter en varning för neutrala): sänkta 21 / 22, förlorade 3 / 3, neutrala 2 / 2. Ett av C:s två gick efter ett osäkert
     besked (Norska havet frö 818; besättningen hade inte klassat något handelsfartyg). För den kaptenen är vinsten mot A alltså inte visad.
   - Hälften av de osäkra beskeden är grovt fel (avstånd eller kurs), och därför säger orden att avståndet kan vara helt fel. 108 skott följde på dem, 76 träffade, så målsökaren hittar ofta ändå.
     Förlorade båtar 9 / 7 / 12: för få för en slutsats, men det är inte uteslutet att den som skjuter oftare också förlorar fler.

@@ -18,7 +18,7 @@ from ..base import Proposal, Station
 from . import compartment
 from .common import (
     DECOY_ASK_S, DECOY_SUGGEST_S, EARLY_FRACTION, EARLY_MIN_S, END_GRACE_S, CutWire, FireAt, FireSalvo, FireTube, FiringSolution, LaunchDecoy, LoadTube, N_TUBES,
-    LEVEL_WAIT_S, MAX_LAUNCH_PITCH, RELOAD_CLANK_S, RELOAD_COOLDOWN_S, RELOAD_QUIET_S, RELOAD_S, RELOAD_SUGGEST_S,
+    LEVEL_WAIT_S, MAX_LAUNCH_DEPTH, MAX_LAUNCH_PITCH, RELOAD_CLANK_S, RELOAD_COOLDOWN_S, RELOAD_QUIET_S, RELOAD_S, RELOAD_SUGGEST_S,
     RELOAD_URGENT_COOLDOWN_S, RUN_REPORT_AFTER, Running, TRACK_FADE_S,
     TRACK_KEEP_S, TorpedoReport, TorpedoStatus, Tube, TubeStatus, load_order, UNSURE_NEAR_NM,
 )
@@ -304,7 +304,8 @@ class TorpedoRoom(DrillMixin, FiringMixin, WireMixin, Station):
         if aim is None or self._neutral_at_risk(tr.designation, aim[0], load):
             return
         if self.suggest(f"unsure{tr.designation}", "torp.ready_unsure",
-                        {"designation": tr.designation, "tube": n, "type": load, "range": sol.range_nm},
+                        {"designation": tr.designation, "tube": n, "type": load, "range": sol.range_nm,
+                         **({"deep": MAX_LAUNCH_DEPTH} if self.own.state.depth > MAX_LAUNCH_DEPTH else {})},
                         quality=sol.quality, cooldown=0, level=Level.LESSON):
             self._ready_said[tr.designation] = sol.quality
 

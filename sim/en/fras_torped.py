@@ -236,7 +236,8 @@ TORPEDO_ROOM = {
     f"with {_type(d['type'], art=True)}, run time {_mmss(d['run_s'])}. Awaiting orders.",
     "torp.ready_unsure": lambda d: f"Captain, torpedo room. The plot puts {d['designation']} "
     f"{'less than a mile' if d['range'] < 1 else 'about ' + plural(round(d['range']), 'mile')} away, but the solution is uncertain and the "
-    f"range may be far off. If we fire now it will be tube {d['tube']} with {_type(d['type'], art=True)}. A measured range or one more "
+    "range may be far off. " + (f"We are too deep to fire, {d['deep']} meters at most. Up there it will be" if d.get("deep") else "If we fire now it will be")
+    + f" tube {d['tube']} with {_type(d['type'], art=True)}. A measured range or one more "
     "leg could make the solution surer.",
     "torp.suggest.reload": lambda d: f"Captain, torpedo room. Tube {d['tube']} is empty. Recommend we load "
     f"{_type(d['type'], art=True)}" + (", the wire-guided one: seven miles, and we steer it by the plot's solution "

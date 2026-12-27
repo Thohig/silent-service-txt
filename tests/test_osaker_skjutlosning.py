@@ -103,3 +103,11 @@ def test_silent_only_with_a_known_neutral_the_same_way(klass, bearing, ago, sile
 def test_the_words_say_unsure_and_promise_no_firing_solution(rng, words):
     text = phrases.PHRASES["torp.ready_unsure"]({"designation": "S-1", "tube": 7, "type": "53-62T", "range": rng})
     assert words in text and "osäker" in text and "skjutlösning" not in text and "nära" not in text
+
+
+def test_too_deep_to_fire_is_said_instead_of_promising_a_shot_now():
+    room, _, said = _room()
+    room.own.state.depth = 160.0
+    room._readiness()
+    text = phrases.PHRASES["torp.ready_unsure"](said[0][1])
+    assert "för djupt" in text and "nu blir" not in text
