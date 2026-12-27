@@ -1904,8 +1904,9 @@ class WorldTheatre(TaskingMixin, ComradesMixin, PictureMixin, EvidenceMixin, The
         moving = item.course is not None and round(item.speed or 0) >= 1
         c10 = int(round((item.course or 0.0) / 10.0) * 10) % 360
         motion = f", KURS CIRKA {c10:03d}, FART {round(item.speed or 0)} KNOP" if moving else ""
-        # spanarens konvoj (KM2) är vår: läget i vår order blir det nya
-        ours = self.mates(boat.id, item.boat_id) and a.task is not None and a.task.kind == "anfall" and item.what in CONVOY_WORDS
+        # spanarens konvoj (KM2) är vår: läget i vår order blir det nya. Har han fått en ny uppgift (GU3) är det något annat han ser
+        ours = self.mates(boat.id, item.boat_id) and (self.assignments[item.boat_id].task is None or self._coop_task(self._pair_of(boat.id), item.boat_id) is not None) \
+            and a.task is not None and a.task.kind == "anfall" and item.what in CONVOY_WORDS
         place = a.task.name if ours else f"{item.what.lower()} ({boat_name(item.boat_id)})"
         return RadioMessage(FRIEND_REPORT_TEXT.format(name=name, clock=self._clock(item.t), what=item.what, at=at,
                                                       motion=motion), {},

@@ -10,13 +10,6 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   gånger. Rättat; andelarna i `kalibrering/README.md` ("De spelade passen") som mätts i Actions är vägda mot de låga fröna och ska
   mätas om efter rådens ordning. De som mätts lokalt berörs inte.
 
-- **Den som är klar med sin del av ett gemensamt uppdrag när kamraten loggar ut får ingen order** (KM2, funnet 2026-12-25 i granskningen av BK2): `_coop_watch` räknar bara
-  tiden borta för kamraten till den som har sin del kvar. Är din del klar och kamraten vilar med sin kvar står uppdraget som pågående, och staben ger dig inget nytt
-  så länge han vilar. Rättat för dem som valt att segla ihop (`paret._company_in`), men inte för stabens egna par: det ändrar spelet för dem som spelar i dag. Rättningen är att
-  alltid räkna båda (stryk villkoret `both`).
-- **Stabens egna par får veta om en förlust i samma sekund** (KM2, funnet 2026-12-25 i rättningen av BK2): sänks den ena säger staben genast att den inte är med längre, och
-  efter ett missat anfall letar spanaren vidare i upp till fyra timmar. För dem som valt att segla ihop väntar ordet i 15 min (`samarbete._coop_gone`), och spanaren ställs in. Gör
-  samma sak för alla när KM2 rörs nästa gång.
 - **Konvojen för två** (BK2, 2026-12-25): botarna löser den aldrig (`kalibrering/README.md`), så den ges bara åt två vana kaptener. Mät med en skjutande bot, som för de ensamma
   anfallen (UT6), innan den ges åt fler. (Avledningen går att lösa: verktygsboten 8 av 16.)
 - **Färre rapporterade ubåtar i duellen efter rådens ändringar till utläggning 12?** (2026-12-25, 2e4b790 ⇒ 8e3905a7, Norska havet i krig): 71 ⇒ 63 av 128 (p 0,08), på 128 nya
