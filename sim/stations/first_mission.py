@@ -415,6 +415,7 @@ class FirstMissionOfficer(Station):
         if self.sent_t is not None:
             self._answered()
             return
+        self._drop_pinger()
         if self._sent():
             self.sent_t = self.now
             if self.step < len(self.steps) - 1:
@@ -541,7 +542,7 @@ class FirstMissionOfficer(Station):
         som är borta sedan länge: ett annat spår åt samma håll kan vara den."""
         k, b = self.game.knowledge, self._place_bearing()
         tr = k.tracks.get(self.target) if self.target is not None else None
-        if tr is not None and tr.sunk_t is None and not tr.warship and (self.step is not None or not self._gone(tr)):
+        if tr is not None and tr.sunk_t is None and not tr.warship and tr.last_ping_t() is None and (self.step is not None or not self._gone(tr)):
             return self.target
         best = None
         for tr in k.tracks.values():
@@ -552,6 +553,16 @@ class FirstMissionOfficer(Station):
             if off <= SECTOR_DEG and (best is None or off < best[0]):
                 best = (off, tr.designation)
         return best[1] if best is not None else None
+
+    def _drop_pinger(self) -> None:
+        """Pingar fartyget vi valt är det inget handelsfartyg: då börjar vi om vid kontakten, och jagaren är en fara som alla andra (`_trouble`)."""
+        tr = self.game.knowledge.tracks.get(self.target)
+        if tr is None or tr.last_ping_t() is None or self._sent():
+            return
+        self.wrong = (*self.wrong, self.target)
+        self.target = self.leg_t = self.photo = None
+        self.looks = 0
+        self._go(STEPS.index("kontakt"))
 
     def _ship(self) -> tuple[str, float, float, float, float] | None:
         """Fartyget nu, ur plottets lösning: (beteckning, x, y, kurs, fart)."""

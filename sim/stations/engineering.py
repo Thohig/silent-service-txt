@@ -472,6 +472,8 @@ SPRINT_RUNNING_KN = 10      # så fort på turbinen: vi springer redan
 SPRINT_DEEPEST = 290        # ett beordrat djup ned hit duger lika bra (sonars undanmanöver går ofta djupare)
 STUCK_KN = 4                # långsammare än så i en fart skadorna satt: maskin föreslår den gamla när det går igen (`_speed_back`)
 CREEP_AFTER_HUNT_S = 600    # smygmotor föreslås inte förrän jakten varit tyst så här länge
+CAVITATION_SLACK_KN = 0.2   # så lite över kavitationsfarten säger maskin inget om på väg någonstans: det går över
+STEADY_M = 2.0              # … men ligger vi på det beordrade djupet gör det inte det
 CAVITATING_SAY_S = 600      # kaviteringen på väg ned, när rådet om farten väntar: högst så här ofta
 SMOKE_SEARCH_AFTER_VAK_S = 300   # röken: "ingen öppning" sägs inte så nyss efter förslaget om en
 
@@ -787,7 +789,8 @@ class EngineeringStation(Station):
         st = self.own.state
         if self.own.surfaced or st.reversing:
             return None
-        if st.speed <= acoustics.cavitation_speed(st.depth, st.astern) + 0.2:
+        limit = acoustics.cavitation_speed(st.depth, st.astern)
+        if st.speed <= limit or st.speed <= limit + CAVITATION_SLACK_KN and not self._cavitates_steadily():
             return None
         if st.astern:
             safe = max(1, int(acoustics.cavitation_speed(st.depth, True)))
@@ -796,6 +799,12 @@ class EngineeringStation(Station):
         # där gränsen är 9,6)
         safe = max(3.0, int(acoustics.cavitation_speed(min(st.depth, st.ordered_depth))))
         return f"fart {safe}", {"speed": safe}
+
+    def _cavitates_steadily(self) -> bool:
+        """Kaviterar vi på djupet och i farten vi beordrat? Då går det inte över av sig självt, hur lite det än är: 9 knop på 70 m, där gränsen
+        är 8,8, smattrade i tolv minuter under bomberna utan ett ord (clyde krig frö 1)."""
+        st = self.own.state
+        return not st.astern and abs(st.depth - st.ordered_depth) <= STEADY_M and st.ordered_speed > acoustics.cavitation_speed(st.ordered_depth)
 
     def _cavitation_follows(self) -> str:
         """Farten vi följde räknades för ett annat djup: på det beordrade djupet kaviterar den, så den står inte fast

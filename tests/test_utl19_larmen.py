@@ -1,13 +1,19 @@
 """Provkörarens larm på utläggning 17 som fanns kvar i 18 (utläggning 19): det första uppdragets djup och kontakt, och råken medan radion lyssnar."""
 import pytest
 from test_forsta_uppdraget import _sea, _xo
+from test_karibiens_uppdrag import _tell
+from test_norska_uppdrag import _tail
 from test_utl12_raden import _sea_game
 
+from sim.geo import angle_diff
 from sim.knowledge import ContactTrack
 from sim.stations import first_mission as F
+from sim.stations.engineering import EngineeringStation
 from sim.stations.navigation import NavigationStation
+from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
 from sim.stations.sonar_room import SonarRoom
+from sim.stations.tail import AWAY_DEG, TURN_DEG
 from sim.tma import BearingObs
 
 
@@ -39,6 +45,57 @@ def test_the_ship_in_the_order_never_pings(monkeypatch, source, found):
     tr.held = True
     monkeypatch.setattr(xo, "_place_bearing", lambda: 10.0)
     assert xo._find() == found
+
+
+@pytest.mark.parametrize("step", ["kontakt", "ben", "närma", "bild"])
+def test_a_target_that_pings_later_is_dropped(monkeypatch, step):
+    """Valet prövades mot pingen, men inte efteråt: starpom höll fast vid den tills sonar klassat den som örlogsfartyg."""
+    g, _ = _sea()
+    xo = _xo(g)
+    monkeypatch.setattr(xo, "_ours", lambda: F.FIRST)
+    monkeypatch.setattr(xo, "_place_bearing", lambda: 10.0)
+    xo._begin()
+    xo.step, xo.target = F.STEPS.index(step), "S-2"
+    g.knowledge.tracks.clear()
+    tr = g.knowledge.tracks["S-2"] = ContactTrack("S-2", g.now)
+    tr.held = True
+    for source, left in (("sonar", ("S-2", step)), ("ping", (None, "kontakt"))):
+        tr.observations.append(BearingObs(g.now, 10.0, 1.0, 0.0, 0.0, 0.0, designation="S-2", source=source))
+        xo._drop_pinger()
+        assert (xo.target, F.STEPS[xo.step]) == left
+    assert xo._find() is None and "S-2" in xo.wrong
+    xo.target, xo.step, xo.wrong = "S-2", None, ()
+    assert xo._find() is None               # också utan genomgången
+
+
+# --- kavitationen strax över gränsen, och svansens gir -------------------------------------------
+@pytest.mark.parametrize("ordered, depth, kn, said", [
+    (70.0, 70.0, 9.0, "fart 8"), (70.0, 70.0, 8.0, None), (75.0, 75.0, 9.0, None),
+    (100.0, 70.0, 9.0, None)])              # på väg ned: det går över
+def test_the_engineer_says_so_when_we_cavitate_steadily_however_little(ordered, depth, kn, said):
+    """Nio knop på 70 m, där gränsen är 8,8: tolv minuter under bomberna utan ett ord (clyde krig sänder frö 1)."""
+    g, _ = _sea()
+    st = g.boat.state
+    st.depth, st.ordered_depth, st.speed, st.ordered_speed = depth, ordered, kn, kn
+    cav = g.station(EngineeringStation)._cavitation_advice()
+    assert (cav and cav[0]) == said
+
+
+def test_the_turn_never_goes_towards_a_contact_that_sonar_cannot_name():
+    """"Ingen ubåt hörd", kurs 124, med S-7 okänd i bäring 122 (norska krig frö 501)."""
+    sea, games, th, t = _tail()
+    g = games[0]
+    _tell(th, sea.world, g, t)
+    off = g.station(OfficerStation)
+    g.knowledge.tracks.clear()
+    assert off._tail_heard([]) is None
+    tr = g.knowledge.tracks["S-7"] = ContactTrack("S-7", g.now)
+    tr.observations.append(BearingObs(g.now, 122.0, 1.0, 0.0, 0.0, 0.0, designation="S-7"))
+    tr.held = True
+    assert off._tail_heard([]) == 122.0
+    assert abs(angle_diff(off._tail_course(24.0, TURN_DEG, 122.0), 122.0)) >= AWAY_DEG
+    tr.classification = "handelsfartyg"
+    assert off._tail_heard([]) is None
 
 
 # --- råken medan radion lyssnar -----------------------------------------------------------------
