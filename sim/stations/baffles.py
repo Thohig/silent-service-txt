@@ -39,9 +39,9 @@ PHRASES = {
     "sonar.suggest.clear_baffles": lambda d: f"Kapten, sonar. Vi har gått rakt i {d['minutes']} "
     "minuter och hör ingenting akterut, där skymmer skrovet och skruven. Föreslår kurs "
     f"{fmt_course(d['course'])} och fart {d['speed']} en stund, så lyssnar vi i kölvattnet.",
-    "sonar.baffles.clear": lambda d: "Kapten, sonar. Akterut är tomt, ingenting i kölvattnet. "
-    + (f"Föreslår kurs {fmt_course(d['course'])} och fart {d['speed']} igen." if d.get("course") is not None
-       else f"Föreslår fart {d['speed']} igen."),
+    "sonar.baffles.clear": lambda d: "Kapten, sonar. Akterut är tomt, ingenting i kölvattnet."
+    + (f" Föreslår kurs {fmt_course(d['course'])} och fart {d['speed']} igen." if d.get("course") is not None
+       else f" Föreslår fart {d['speed']} igen." if d.get("speed") is not None else ""),
     "sonar.baffles.speed": lambda d: f"Kapten, sonar. Vi lyssnar inte akterut längre. Föreslår "
     f"fart {d['speed']} igen.",
     "sonar.suggest.astern_lost": lambda d: f"Kapten, sonar. {d['designation']} ligger akterut nu, "
@@ -55,9 +55,9 @@ RU_PHRASES = {
     f"{R.count(d['minutes'], ('минуту', 'минуты', 'минут'))}, за кормой ничего не слышим. "
     f"Предлагаю курс {R.course(d['course'])} и ход {R.count(d['speed'], R.KNOT)} на время, "
     "прослушаем кильватер.",
-    "sonar.baffles.clear": lambda d: f"{R.CAPTAIN}, акустик. За кормой чисто. Предлагаю "
-    + (f"курс {R.course(d['course'])} и " if d.get("course") is not None else "")
-    + f"ход {R.count(d['speed'], R.KNOT)} снова.",
+    "sonar.baffles.clear": lambda d: f"{R.CAPTAIN}, акустик. За кормой чисто."
+    + (" Предлагаю " + (f"курс {R.course(d['course'])} и " if d.get("course") is not None else "")
+       + f"ход {R.count(d['speed'], R.KNOT)} снова." if d.get("speed") is not None else ""),
     "sonar.baffles.speed": lambda d: f"{R.CAPTAIN}, акустик. Предлагаю ход "
     f"{R.count(d['speed'], R.KNOT)} снова.",
     "sonar.suggest.astern_lost": lambda d: f"{R.CAPTAIN}, акустик. "
@@ -301,6 +301,11 @@ class BafflesMixin:
             return                                      # sonar har redan sagt vad den hört
         self._clear_empty += 1
         self._clear_tracks = len(k.tracks)
+        if self._freight_next():
+            # farten och kursen är vakthavandes nu: "fart 13 igen", och två minuter senare "kurs 118, fart 5" mot fraktfartyget
+            self.say("sonar.baffles.clear")
+            self._back_asked = (self.now, old_kn) if old_kn > CLEAR_KN else None       # … och uteblir hans råd påminner sonar om farten
+            return
         nav = self._navigator()
         back = None
         for off in (0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90):
@@ -328,6 +333,11 @@ class BafflesMixin:
                      order=f"kurs {back:03d}, fart {kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
             self._back_t = self.now
             self._back_asked = (self.now, old_kn if cable else kn) if cable and old_kn > CLEAR_KN or kn > CLEAR_KN else None
+
+    def _freight_next(self) -> bool:
+        """I världen: ger vakthavande kursen mot fraktfartyget så fort sonar lyssnat klart?"""
+        from .officer import OfficerStation
+        return self.in_world and self.game.station(OfficerStation).freight_course_due()
 
     def _cable_out(self) -> bool:
         """I världen: ligger vi på flytkabelns djup för ett sambandstillfälle? Kabeln tål inte farten: sonar bad om 7 knop, och radion om 3
