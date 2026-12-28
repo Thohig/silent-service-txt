@@ -142,6 +142,49 @@ def test_garbled_is_said_without_advice_while_a_danger_is_on(why):
     assert "omsändningen" in gb[0].text and radio.cable                 # lyssnar vidare som förut
 
 
+def _garbled_after(followed=(), lately=()):
+    """Stympat på 45 m i 4,5 knop i dagsljus, utan någon fara, med råden som nyss följts (`followed`) eller getts (`lately`)."""
+    g, reports = _game(seed=1)
+    g.world.env.is_day = lambda t: True
+    _at(g, 45, 4.5)
+    radio = _window_in(g)
+    _run(g, 30 + VLF_RECEIVE_S - 12)
+    assert g.danger_now() is None
+    g.followed = tuple(Followed(axis, new, g.now - ago, level, mark) for axis, new, ago, level, mark in followed)
+    g.lately = tuple(Followed(axis, new, g.now - ago, level, mark) for axis, new, ago, level, mark in lately)
+    _run(g, 30)
+    gb = [r for r in reports if r.type == "radio.garbled"]
+    assert len(gb) == 1 and "░" in gb[0].data["text"] and "omsändningen" in gb[0].text and radio.cable
+    return gb[0]
+
+
+@pytest.mark.parametrize("mark, level", [("off.suggest.shake", Level.ESCAPE), ("radio.suggest.leave", Level.ESCAPE),
+                                         ("nav.suggest.shoal", Level.SAVE), ("radio.clear", Level.MISSION)])
+def test_garbled_is_said_without_advice_after_a_followed_advice_with_no_danger_on(mark, level):
+    """Granskningen 2026-12-28 (Karibien, kris, frö 108 och 112): tolv sekunder efter ett följt "djup 200" mot jagarna var ingen fara
+    registrerad just då (`danger_now` None), och radion föreslog djup 40 och fart 3. Det följda rådet står fast ändå (c)."""
+    r = _garbled_after(followed=[("depth", 200.0, 12, level, mark)])
+    assert "order" not in r.data and r.kind != "suggest" and "Föreslår" not in r.text
+
+
+def test_garbled_is_said_without_advice_right_after_another_way():
+    """… och i världen inte heller minuten efter ett råd åt ett annat håll (g), vad det än gällde: "vi har lyssnat, djup 280"
+    och elva sekunder senare "djup 40 och fart 3" (frö 105). Regel (c) gäller inte där: rådet är på en lägre nivå än radions."""
+    low = [("depth", 280.0, 12, Level.LEARN, "radio.listened")]
+    assert _garbled_after(followed=low).data.get("order") == f"djup {VLF_UP_DEPTH} och fart {VLF_SLOW_KN}"     # utan (g): som förut
+    r = _garbled_after(followed=low, lately=low)
+    assert "order" not in r.data and r.kind != "suggest"
+
+
+def test_garbled_still_advises_when_the_followed_advice_is_old_or_the_same():
+    """Utan fara och utan ett råd som står fast kommer rådet som förut: också efter radions eget "djup 50, fart 3"."""
+    order = f"djup {VLF_UP_DEPTH} och fart {VLF_SLOW_KN}"
+    for followed in ([], [("depth", 200.0, 700, Level.ESCAPE, "off.suggest.shake")],
+                     [("depth", 50.0, 12, Level.MISSION, "radio.prewarn_vlf")]):
+        r = _garbled_after(followed=followed)
+        assert r.kind == "suggest" and r.data["order"] == order, followed
+
+
 def test_night_makes_up_for_depth():
     for day, whole in ((True, False), (False, True)):
         g, reports = _game()

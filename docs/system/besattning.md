@@ -46,8 +46,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   regler): mörker, fart ≤ 3 kn och djup ≤ 40 m ger var sitt plus, två ⇒ hel; annars stympad: remsan
   med nummer "?" och oläsbara grupper (`garble`, 45 % ░, `rng_for("radio")`), `radio.garbled` en gång per
   fönster med skälen och förslag om djup och fart; radion lyssnar vidare och tar emot hela vid nästa
-  försök (masten på antenndjup alltid hel). Medan en fara pågår (`Game.danger_now`) och rådet skulle få vänta enligt
-  rådens ordning (a, c, g; annars går det alltid fram, `ANY`) sägs bara beskedet, utan förslag (`_garbled_yields`): det sägs en gång per fönster och kan inte vänta. Stympat verkställs inte (flaggor, positioner). Vyerna:
+  försök (masten på antenndjup alltid hel). Rådet prövas först som andra råd (`Game.advice_wait` utan `ANY`,
+  reglerna a, c och g): skulle det få vänta, på jakten, på ett råd kaptenen nyss följt (också när ingen fara är registrerad just den sekunden) eller på ett råd åt ett annat håll
+  minuten innan, sägs bara beskedet, utan förslag (`_garbled_yields`): det sägs en gång per fönster och kan inte vänta. Annars går det alltid fram (`ANY`), också med en fara som
+  inget spärrar (ekot, radarn, ett nära fartyg) när inget råd står fast. Stympat verkställs inte (flaggor, positioner). Vyerna:
   djupprofilen visar flytkabelns djup (nivån `┄ flytkabel`) medan ett tillfälle väntar och kabeln (`╎`,
   `profile.Cable`) när den är ute; systemtavlan "kabeln ute, n min kvar"; loggen "på långvåg".
 - **Rapporten till staben** (`sim/dispatch.py`, kunskap; R1–R2 2026-11-19): `sänd rapport` (allt),

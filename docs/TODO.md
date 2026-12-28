@@ -75,6 +75,14 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ## Utreda
 
+- **Stympat telegram med en fara som inget spärrar** (granskningen av larm-362, 2026-12-28): med ekot, radarn eller ett nära fartyg (`Game.danger_now` "echo", "radar", "ship"), utan jakt
+  och utan ett följt råd inom tio minuter, föreslår radion fortfarande djup 40 och fart 3 (Karibien kris frö 106: två jagare "mycket starka, genom skrovet" och sonobojar; krig frö 102: radar;
+  kris 101, 103: nära fartyg). Det följer Rådens ordning (faran har inga `blocks`), och i frö 106 drogs förslaget tillbaka tre minuter senare när jakten började. Ska beskedet sägas utan råd då också?
+  Det vore en ny regel för just det här rådet (`_garbled_yields`), inte rådens ordning: pröva i spel vad ja-boten förlorar på att gå upp till 40 m under pingarna innan något ändras.
+- **Det stympade telegrammets test under verklig jakt** (samma granskning): `tests/test_radio_vlf.py` bygger faran med en påhittad `Concern` på radions egen `concerns` och de följda råden
+  direkt i `Game.followed`/`lately`. Den verkliga jakten (med vakthavandes veto, `HUNTED_UP_DEPTH`) och ett följt jaktråd i ett spelat världshav täcks inte av något test, bara av de riktade
+  spelen i `docs/andringar/2026-12-28-stympat-under-fara.md`. Ett långsamt test i ett världshav (Karibien kris, ett frö med jakt vid en sambandstid) vore det rätta.
+
 - **En gammal order i ett gemensamt uppdrag prövas inte** (`WorldTheatre._stale`, UT6, 2026-12-26): den byts aldrig för den ena, så hörs den timmar sent kan konvojen vara borta. När
   den ges vet staben var anfallaren är, och den sänds genast på långvåg. Hur ofta den hörs sent är inte mätt.
 - **Anfall på en annan båts rapport** räknar med hörhåll (`_meet`, 4 nm; medbåten 2 nm), också på ett mål som går ifrån båten. Bara lägets ålder prövas. Hur ofta det ger ett omöjligt
