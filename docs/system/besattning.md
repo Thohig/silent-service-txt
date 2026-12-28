@@ -537,11 +537,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     gå-ned-förslag håller sig 20 m ovanför (`Station.hull_depth`, `dive_depth`, maskins sprint). Skrovet nöts bara
     under det konstruerade provdjupet (300 m, `TEST_DEPTH`), inte det sänkta: det gav en ond cirkel (jagad frö 63, en
     träff sänkte provdjupet under oss, skrovet nöttes, provdjupet sjönk och skrovet brast).
-  - *Skadorna ur ett mönster sjunkbomber* (`EngineeringStation`, 2026-12-21): den första sägs genast (`damage`), de som
-    kommer inom 10 s efter den (`DAMAGE_MERGE_S`) samlas och sägs på en rad efteråt (`damage.more`, "Fler skador!":
-    den svåraste graden, avdelningarna, komponenterna, läckan). Handprovet 2026-12-20 (jagad): 2–7 skadelarm ur samma
-    mönster, 12 larm på en minut i jagad frö 3. Slutrapportens rad Skador räknar skadorna, också de på raden
-    (`Logbook`, `data["count"]`).
+  - *Skadorna ur ett anfall med sjunkbomber* (`EngineeringStation`, 2026-12-21, serien 2026-12-28): den första sägs genast
+    (`damage`, haverilarmet), de som kommer efter den samlas och sägs på en rad (`damage.more`, "Fler skador!": den
+    svåraste graden, avdelningarna, komponenterna, läckan), första gången 10 s efter haverilarmet (`DAMAGE_MERGE_S`) och
+    sedan högst var 30:e s (`DAMAGE_MORE_S`; en svår skada 10 s efter raden före): ingen skada väntar längre än så. Serien varar tills 60 s gått utan en ny
+    skada (`DAMAGE_SERIES_S`, räknat från den senaste skadan, inte den första): först då är nästa skada ett nytt
+    haverilarm. Handprovet 2026-12-20 (jagad): 2–7 skadelarm ur samma mönster, 12 larm på en minut i jagad frö 3;
+    provköraren 2026-12-28 (Clyde krig frö 1): fyra haverilarm på 60 s medan fönstret satt fast i den första skadan.
+    Slutrapportens rad Skador räknar skadorna, också de på raden (`Logbook`, `data["count"]`).
   - *Fastnat djuproder* (`maybe_jam`, `jam_step`): en skada som tar rodren under 0,35 medan de står ute låser dem
     (dykläge om vi var på väg ned); båten går 0,05 m/s per knop ned (upp), back vänder det, i 90 s tills de kopplats
     om till handstyrning (`dc.planes_manual`). Maskin föreslår `back 5` (dykläge) eller `stopp` (larmförslag; stigläge,
