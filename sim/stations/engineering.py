@@ -114,7 +114,8 @@ DAMAGE_SERIES_S = 60    # serien (samma anfall) varar tills så här länge gåt
                         # (provköraren 2026-12-28, Clyde krig frö 1: fönstret satt fast i seriens första skada, och fyra
                         # haverilarm på 60 s ur ett anfall)
 DAMAGE_MORE_S = 30      # … och "Fler skador" sägs högst så här ofta i serien (en lätt skada väntar alltså högst så här länge;
-                        # en svår väntar bara DAMAGE_MERGE_S)
+                        # en svår skada och en läcka väntar bara DAMAGE_MERGE_S: varannan lätt skada har en läcka, och
+                        # granskningen 2026-12-28 såg vattnet i sjunde sagt 32 s efter skadan, Clyde krig frö 25)
 
 
 def _ordinals(nos: list[int]) -> str:
@@ -1034,7 +1035,7 @@ class EngineeringStation(Station):
                 self.game.bus.publish(OwnSoundMade(self.now, "collision"))
             self._after_alert(type, data)
         if self._damage_batch and self.now - self.damage_series_t >= DAMAGE_MERGE_S and self.now - self.damage_more_t >= \
-                (DAMAGE_MERGE_S if any(d["severity"] == "svåra" for d in self._damage_batch) else DAMAGE_MORE_S):
+                (DAMAGE_MERGE_S if any(d["severity"] == "svåra" or d.get("leak") for d in self._damage_batch) else DAMAGE_MORE_S):
             self._say_damage_batch()
         if self._inspect_t is not None and self.now >= self._inspect_t:
             self._inspect_t = None

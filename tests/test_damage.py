@@ -560,6 +560,28 @@ def test_a_severe_damage_in_the_same_attack_does_not_wait_for_the_slow_line():
     assert more[1].data["leak"] and more[1].t_due - more[0].t_due <= DAMAGE_MERGE_S + 2
 
 
+def test_a_light_damage_with_a_leak_in_the_same_attack_does_not_wait_for_the_slow_line():
+    """Granskningen 2026-12-28 (Clyde krig frö 25: läckan i sjunde sagd 32 s efter skadan): varannan lätt skada har en läcka
+    (`OwnShip.apply_explosion`), och vattnet väntar inte de 30 sekunderna mer än en svår skada gör. Den lätta skadan utan läcka
+    efter den väntar som förut."""
+    from sim.stations.engineering import DAMAGE_MERGE_S, DAMAGE_MORE_S
+    g, reports = _game()
+    own = g.world.own
+    hits = {0: (3, False), 5: (8, False), 14: (7, True), 27: (6, False)}
+    for i in range(27 + DAMAGE_MORE_S + 5):
+        if i in hits:
+            no, leak = hits[i]
+            own.alert("damage", severity="lätta", components=["radio"], leak=leak, cause="charge", compartment=no)
+        g.tick()
+    assert sum(r.type == "damage" for r in reports) == 1
+    more = [r for r in reports if r.type == "damage.more"]
+    assert [(r.data["severity"], r.data["compartments"], r.data["leak"]) for r in more] == \
+        [("lätta", [8], False), ("lätta", [7], True), ("lätta", [6], False)]
+    assert more[1].t_due - more[0].t_due <= DAMAGE_MERGE_S + 2
+    assert "Vatteninträngning" in more[1].text
+    assert more[2].t_due - more[1].t_due >= DAMAGE_MORE_S - 1
+
+
 def test_the_final_report_counts_the_damages_folded_into_one_line():
     """Granskningen av H1 (5): fyra skador ur ett mönster blev en skaderapport och en "Fler skador!", och
     slutrapportens rad Skador räknade bara den första. Den räknar skadorna."""

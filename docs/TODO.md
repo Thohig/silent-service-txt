@@ -14,6 +14,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 - **Navigatörens fix flyttar inte de gamla bäringarna** (2026-12-27): `BearingObs.own_x/own_y` behåller läget från före fixen, så ett hopp (norska krig frö 9: 0,61 nm) läses som att vi flyttat oss,
   och plottet får goda och säkra lösningar som är fel, oftast för långt bort. Flytta lägena med rättelsen eller börja om från fixen; pröva hur rättelsen ska fördelas bakåt.
+- **"Fler skador" säger inte var läckan är** (granskningen 2026-12-28): haverilarmet säger "Vatteninträngning i sjunde", raden bara "Vatteninträngning, skotten stängda", och
+  när den samlar två avdelningar (Clyde krig frö 30: "vid sjätte och nionde") vet kaptenen inte var vattnet kommer in förrän inspektionen, upp till en minut senare. Sedan haverilarmet
+  ropas en gång per anfall bär raden fler läckor. Lägg läckornas avdelningar i `damage.more` (`EngineeringStation._say_damage_batch`) och säg dem; frasen finns på svenska, engelska och ryska.
+- **Skadorna som samlats när båten sänks sägs aldrig** (granskningen 2026-12-28): jagad med nej-boten frö 40–63: 231 sagda av 270 sanna, alla 24 båtarna förlorade; Clyde krig frö 20, 29
+  och 30: 5 osagda i tre förlorade båtar. Lika före och efter haverilarmets rättning. Pröva om slutrapportens rad Skador ska räkna dem (`Logbook`), eller om raden ska sägas före slutet.
 - **Konvojen för två** (BK2, 2026-12-25): botarna löser den aldrig (`kalibrering/README.md`), så den ges bara åt två vana kaptener. Mät med en skjutande bot, som för de ensamma
   anfallen (UT6), innan den ges åt fler. (Avledningen går att lösa: verktygsboten 8 av 16.)
 - **Färre rapporterade ubåtar i duellen efter rådens ändringar till utläggning 12?** (2026-12-25, 2e4b790 ⇒ 8e3905a7, Norska havet i krig): 71 ⇒ 63 av 128 (p 0,08), på 128 nya
