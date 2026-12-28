@@ -1,6 +1,9 @@
 """Långvågen: flytkabeln tar emot på djupet (L2)."""
 import random
 
+import pytest
+
+from sim.advice import EVASIONS, EVERYTHING, Concern, Followed, Level
 from sim.events import ReportDelivered
 from sim.game import Game
 from sim.scenario import build_scenario, default_scenario
@@ -118,6 +121,25 @@ def test_garbled_by_day_too_fast_and_too_deep_then_whole_after_the_fix():
     msgs = [r for r in reports if r.type == "radio.message"]
     assert msgs and "░" not in msgs[0].data["text"]
     assert len([r for r in reports if r.type == "radio.garbled"]) == 1   # sagt en gång per fönster
+
+
+@pytest.mark.parametrize("why", ["hunted", "echo"])
+def test_garbled_is_said_without_advice_while_a_danger_is_on(why):
+    """Karibien, kris, frö 1 (provköraren 2026-12-28): vakthavandes djup 130 mot pingarna följdes, och 12 s senare föreslog radion
+    djup 40 och fart 3. Under jakt spärrar faran rådet (a); med bara ekot står det följda rådet fast (c). Beskedet sägs ändå."""
+    g, reports = _game(seed=1)
+    g.world.env.is_day = lambda t: True
+    _at(g, 45, 4.5)
+    radio = _window_in(g)
+    _run(g, 30)
+    danger = Concern(Level.ESCAPE, why, g.now, EVERYTHING if why == "hunted" else (), last=g.now, answers=EVASIONS)
+    radio.concerns = lambda: [danger]
+    g.followed = (Followed("depth", 130.0, g.now, Level.ESCAPE, "off.suggest.shake"),)
+    _run(g, VLF_RECEIVE_S + 5)
+    gb = [r for r in reports if r.type == "radio.garbled"]
+    assert len(gb) == 1 and "░" in gb[0].data["text"]
+    assert "order" not in gb[0].data and gb[0].kind != "suggest" and "Föreslår" not in gb[0].text
+    assert "omsändningen" in gb[0].text and radio.cable                 # lyssnar vidare som förut
 
 
 def test_night_makes_up_for_depth():
