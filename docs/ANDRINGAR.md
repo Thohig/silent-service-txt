@@ -5,6 +5,454 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 <!-- posterna ur docs/andringar/, byggda av docs/andringar/bygg.py: ändra i filerna, inte här -->
 
+<!-- 2026-12-29-anfallet-nar-malet-ar-tvars.md -->
+## 2026-12-29 – En anfallsorder när målet just är tvärs är skjutläget, inte en jakt ikapp
+
+- **I spelet:** ligger vi i skjutläget med konvojen tvärs och kaptenen beordrar `anfall S-x` igen, svarar navigatören "Kapten, vi är i skjutläge.
+  Konvojen är tvärs nu, vi ligger 1,8 sjömil om babord om …". Förut räknade han fram ett nytt skjutläge framför konvojen: "I 3 knop hinner vi inte.
+  I 14 knop är vi i skjutläge om 57 minuter, kurs 062" och "Föreslår fart 14 för att hinna till skjutläget", en minut efter att kaptenen följt
+  hans "fart 3, tyst medan de kommer", och en och en halv minut senare "konvojen har redan passerat oss".
+- **Orsaken:** `_attack_step` (`sim/stations/navigation/steering.py`) hade en lucka mellan "i skjutläge" (målet tvärs om 0–8 min) och "passerat"
+  (vi mer än 0,3 sjömil bakom, `ATTACK_PASSED_NM`). I luckan, en dryg minut för en konvoj i 16 knop, gick en ny order vidare till `approach`, som
+  la skjutläget framför ett mål som redan var förbi tvärs. Rådet om farten är ett följdråd på kaptenens egen order (`Level.ORDER`), så regeln om
+  att stå fast (`sim/advice.py`, c) prövade det inte.
+- **Regeln:** vid ordern (också ett ja till navigatörens `anfall S-x`) räknas målet som tvärs nu när det är förbi tvärs med mindre än
+  `ATTACK_PASSED_NM` och vi ligger inom 2,5 sjömil från dess väg: `nav.attack.arrived` med `abeam`, styruppdraget slutar och anfallet räknas som
+  pågående (`attack_pending`), men kortare än de fem minuter som följer på ett vanligt skjutläge: tiden räknas från när målet var tvärs, så i
+  16 knop är det upp till 67 s kortare, och mot ett mål under cirka 3,6 knop kan det vara över redan när rapporten sägs (motgranskningen). Då föreslås inte fart 3 ("tyst medan de kommer"), men skjutdjupet om vi
+  ligger djupare än torpederna går ut. Stegen var 30:e sekund på väg mot skjutläget är orörda. Ingen ny fras: "tvärs nu" i den som fanns (svenska,
+  engelska "abeam now", ryska).
+- **Var:** `sim/stations/navigation/steering.py` (`_attack_step`), `sim/stations/navigation/phrases.py`, `sim/en/fras_navigation.py`,
+  `tests/test_zigzag.py` (två nya test, fyra fall, alla faller utan rättningen), `docs/system/scenarier.md` (Anfall).
+- **Fyndet:** provköraren på grenen `larm-362` (frö 363 i övergångarna), larmet `råd_vänds` i "anfall norska krig framme ut 363", OWN37 20:20:03:
+  `nav.suggest.attack_slow` (fart 13 ⇒ 3) och en minut senare `nav.suggest.attack_speed` "fart 14". Verktygsboten beordrar anfallet igen varannan
+  minut när navigatören inte styr mot skjutläget, och 20:20:00 föll ordern i luckan.
+- **Felet är äldre än grenen:** spelat om i en molnsession (Linux) gav spelet samma rapporter rad för rad och samma larm tre gånger på
+  `origin/larm-362` och tre gånger på den utlagda `e2f73192`; ingen av grenens commits rör det. Att den utlagda versionen inte larmade i nattens
+  körning (på en Mac) säger alltså inget om grenen. Varför den inte larmade är inte belagt: förklaringen som stod här, att spelet går en annan väg
+  på en Mac, stämde inte i motgranskningen, där samma spel på den här Macen gav samma larm på samma sekund som i molnsessionen (övergångarna ut och
+  vila går annars inte alltid att spela om lika, `docs/TODO.md`).
+- **Mätt** (molnsession, Linux, före är `origin/larm-362`, efter med rättningen, samma frön): spelet där felet hittades ger samma rapporter fram
+  till ordern 20:20:00 och sedan "vi är i skjutläge. Konvojen är tvärs nu", inget råd om farten, och larmet är borta (inget nytt). Verktygsboten i
+  krig, 9 h, Karibien och Norska havet frö 1–8 (16 spel, 144 h, med `HavsOrakel`): sänkta 0 ⇒ 0, avgjorda anfall 4 missade ⇒ 4 missade, förlorade
+  båtar 0 ⇒ 0, jagad 3 544 ⇒ 3 544 min, larm 4 ⇒ samma 4 (`säker_men_fel`); raderna är lika, för ordern föll aldrig i luckan där (ett spel av 16
+  nådde ett skjutläge). Anfallets övergångar i Norska havet i krig, frö 1–4 (framme och svar med hytten och ut: 4 stammar, 16 övergångar, 3 skott):
+  samma rapporter rad för rad och samma två larm (båda kända). Fingeravtrycket är oförändrat. Rättningen bärs av proven, inte av mätningen:
+  läget är sällsynt, och inget av de 36 jämförda spelen utom det hittade kom dit.
+- **Kvar:** en order i samma lucka när vi ligger mer än 2,5 sjömil från målets väg räknar fortfarande fram ett skjutläge framför målet (inte sett
+  i något spel). Träffar gick inte att mäta: ingen bot sänkte något på någon sida.
+- **Motgranskat (samma dag, på Mac; rättningen höll, inget rättat):** fyndets spel spelat om före (41ded1c7) och efter: larmet `råd_vänds`
+  20:20:03 finns före och är borta efter, inga nya. Åtta nya frön (364–371, framme och svar med ut och hytten, 32 övergångar per sida): sju lika i
+  navigatörens anfallsrapporter, utfall och larm; frö 370 föll i luckan en gång till (före "I 9 knop är vi i skjutläge om 46 minuter, kurs 054.
+  Det kräver turbinen" två minuter efter "tvärs om ungefär 2 minuter" och sedan 25 minuter tyst efter konvojen; efter "Konvojen är tvärs nu, vi
+  ligger 2,1 sjömil om styrbord"). Tvingad order i 51 lägen: före och efter skiljer bara i luckan. De fyra nya testfallen faller utan rättningen.
+  Inte prövat: konvojscenariot, Karibien, skjutboten, ett ensamt mål på TMA-lösning, och om ett skott från "tvärs nu" träffar. Fyra anteckningar
+  står i `docs/TODO.md` (Utreda): anfallet pågår kortare i luckan, "tvärs nu" nästan i kölvattnet, den korta framryckningen som föll bort när vi
+  är snabbare än målet, och jakten ikapp långt efter passagen när baskursen inte är känd.
+
+<!-- 2026-12-29-fler-skador-hogst-tre-ganger-i-minuten.md -->
+## 2026-12-29 – "Fler skador" ropas högst tre gånger i minuten
+
+- **I spelet:** under ett sjunkbombsanfall säger maskin skadorna efter haverilarmet som "Fler skador!", en läcka eller en svår skada redan 10 sekunder
+  efter raden före. Efter tre sådana rader väntar den fjärde tills en dryg minut gått sedan den första av dem (65 s), också när den bär en läcka, och
+  säger då allt som kommit under tiden på en rad. Ingen skada blir osagd, de två första läckorna i ett anfall sägs lika fort som förut, och ingen ny
+  fras.
+- **Felet:** sedan haverilarmet ropas en gång per anfall och läckan fick den korta väntan (2026-12-28) kunde raden komma var 10:e sekund så länge
+  bomberna föll. I Clyde i krig (två båtar, frö 1) ropades "Fler skador!" 21:49:08, 21:49:17, 21:49:49 och 21:49:59: fyra larm på 51 sekunder, det
+  sista 10 sekunder efter det tredje. Varje rad bar nya skador, men det fjärde ropet på en minut är tjat medan kaptenen undviker, och det han behöver
+  av det (vatten kommer in, skotten är stängda) har han då redan hört två gånger.
+- **Valet:** raderna glesas i stället för att oraklets `upprepar` lärs att rader med olika innehåll inte är upprepning. Larmet mäter rop per minut,
+  och raden är ett larm med ljud (`alarm=True`): ett undantag hade gömt just det handprovet 2026-12-20 klagade på (12 skadelarm på en minut). Kostnaden
+  är att en läcka efter den tredje raden kan vänta längre än de ~12 s granskningen krävde (se Mätt).
+- **Var:** `EngineeringStation.update` och `_say_damage_batch` (`sim/stations/engineering.py`): `damage_more_ts` minns de tre senaste raderna,
+  `DAMAGE_MORE_N` 3 och `DAMAGE_MORE_PER_S` 65 (65 och inte 60 för att raderna sägs 0–2 s olika fort, `CrewMember.report_delay`). Klassvärde, så
+  äldre sparfiler läses utan migrering. `tests/test_damage.py` (ett nytt test, som faller utan rättningen). Regeln står i `docs/system/besattning.md`
+  och siffrorna i `kalibrering/README.md`. `Game`, `World` och oraklet är orörda.
+- **Fyndet:** provköraren 2026-12-28 på grenen (`skytt.py haven läge=fullt`, "clyde krig borta 1"): `upprepar` (damage.more 4 gånger på 51 s).
+- **Mätt** (molnsession, Linux, samma frön före och efter, sanningens skador antecknade ur `OwnShip.alert`): fyndets spel (6 h): larmet borta och
+  inget nytt, 3 haverilarm och 5 "Fler skador" före och efter, 10 av 10 skador sagda, den fjärde raden sagd 21:50:10 i stället för 21:49:55 (läckan på den
+  väntade 15 s mot 0, en lätt skada 21 s mot 6), ingen båt förlorad. Clyde krig frö 18–31 (två båtar, ja-boten, 3 h): alla 14 spelen lika i allt
+  (utfall, oraklets tre larm, och alla 54 skaderaderna på samma sekund): haverilarm 29, "Fler skador" 25, 57 sagda av 62 sanna, tre båtar förlorade,
+  längsta väntan för en läcka 10 s, tätast 3 rader på 60 s. Jagad med nej-boten frö 40–55 (`skytt.run_pair`, 4 h, 16 spel): också lika i allt, alla 154 skaderaderna på samma sekund: haverilarm 105, "Fler skador" 49, 175 sagda av 176 sanna, sex båtar förlorade, längsta väntan för en läcka 10 s, tätast 2 rader på 60 s, ett larm av oraklet (samma).
+- **Inte mätt:** inget av de 30 andra spelen hade ett anfall med fyra rader inom 65 s, så väntan för en läcka efter den tredje raden är bara sedd i
+  fyndets spel (15 s); i värsta fall är den 47 s till dess raden sägs (tre rader på 20 s och en läcka strax efter den tredje: regeln räknar från
+  när raderna sägs, 45 s, och besättningens 0–2 s kommer ovanpå).
+- **Motgranskat (samma dag, på Mac; rättningen höll, inget rättat):** i konstruerade mönster på den riktiga stationen sägs aldrig fler än tre rader
+  på 60 s (150 slumpade mönster, 1 214 läckor och svåra skador: tätast 3, förut 6), ingen skada blir osagd medan båten lever, och sparning mitt i en
+  serie ger samma rader på samma sekund. Värsta väntan för en läcka eller svår skada är 47 s (förut 13–14 s; 995 av de 1 214 väntade under 10 s, 7 mer
+  än 40 s). I 88 nya spel (Clyde krig frö 100–131 och 200–213, Karibien krig frö 200–205, jagad med nej-boten frö 100–135) höll regeln aldrig en
+  rad: längsta väntan för en läcka 10 s, tätast 3 rader på 60 s, så hur ofta en läcka får vänta i ett verkligt spel är fortfarande inte mätt.
+  Priset som inte stod här förut: sänks båten medan raden väntar sägs den aldrig, och det fönstret är nu upp till 47 s mot cirka 13 (läcka 31 s
+  efter haverilarmet, sänkt 39 s senare: osagd nu, sagd förut). Under ihållande beskjutning blir rytmen tre rader med 10 s mellan och sedan cirka
+  44 s tystnad, om och om. Båda står i `docs/TODO.md`.
+
+<!-- 2026-12-29-sonar-soker-inte-upp-en-som-haft-oss.md -->
+## 2026-12-29 – Sonar söker inte upp en kontakt som haft oss
+
+- **I spelet:** har sonar sagt "Pingtakten från S-5 har ökat kraftigt. De har troligen kontakt med oss!" ber den inte senare om en gir för att höra
+  S-5 igen ("S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen"), vad S-5 än hunnit klassas som. Förut gick det bara på klassningen
+  (jagare, eskort, patrullbåt, ubåt), och en pingande jagare som bara hunnit bli "ytfartyg" söktes upp fem minuter efter att vi skakat av oss den.
+  Kaptenens beslut 2026-12-29: rätta smalt, på det besättningen redan sagt. Ingen ny rapport, order eller fras.
+- **Regeln:** en rad i slingan i `baffles._astern_lost_watch`, efter `_dangerous`: `if tr.designation in self.hunting_pingers(since=0): continue`.
+  `SonarRoom.hunting_pingers` är sonarrummets eget minne av vilka den sagt har oss (`_pings[…]["hunt_t"]`, satt raden före rapporten), byggt bara av
+  det sonar hört; förut frågade bara radion. Den räknar också en pingare som sonar släppt beteckningen på (`was`). Utan tidsfönster: `hunt_t` är
+  jaktens början och flyttas inte per ping, så ett fönster hade missat den längsta jakten, och "nyss" ges redan av rådets egna 30 minuter
+  (`ASTERN_LOST_S`). Klassningen, `_dangerous`, `Knowledge`, `Game` och `World` är orörda; inget nytt sparat fält, ingen migrering.
+- **Motgranskat (samma dag):** först frågades minnet bara från det att vi fick kontakten (`since=tr.first_t`). Det släppte igenom pingaren som hade oss
+  *innan* vi hörde maskinerna: sonar säger "Pingtakten har ökat kraftigt. De har troligen kontakt med oss!" utan namn, och när maskinerna hörs byter
+  `_on_sound` nyckel på samma post ("samma pingare, nu identifierad"), så att `hunt_t` ligger före spårets `first_t`. När takten gått ned sade sonar
+  "Pingtakten från S-9 har minskat igen" och bad sedan om giren mot S-9. Det är enda sättet att få den ordningen (en ping bär beteckning bara medan
+  spåret hålls, och beteckningar återanvänds inte), så minnet frågas nu utan nedre gräns (`since=0`). Granskaren visade det i kod genom den riktiga
+  `_on_sound`; i spel är det inte sett (0 av 96 råd i granskarens 121 spel gällde en sådan post). Testet som låste det gamla beteendet är vänt
+  (`test_a_hunt_before_we_got_the_contact_was_the_same_pinger`), kedjan genom `_on_sound` har fått ordningen ping före maskiner, och oraklet räknar
+  också `sonar.ping.slow` med beteckning som "sagt har oss" (den sägs bara om en jakt på oss).
+  Granskarens spel spelade om före och efter (Mac, två åt gången): övergången frakt karibien kris råd vila frö 363–365 ger samma utfall, minuter
+  och larm (363: fortfarande ingen gir mot S-5), och frakt karibien kris med två ja-botar frö 500–503 (fyra timmar) samma rapporter sekund för
+  sekund (samma kontrollsumma, 11 girar, ingen mot en som haft oss). Ändringen syns alltså bara i testerna; vad den är värd i spel är inte mätt.
+- **Motgranskat en gång till (samma dag, på Mac; inget rättat, förs in som luckor):** "utan tidsfönster" gäller bara så länge sonar minns vem
+  pingaren var. Har sonar släppt beteckningen (`_forget_names`, 900 s utan maskiner) och pingarna sedan tiger i över 900 s stryker `_on_sound`
+  `was` vid nästa ping (grenen `fresh`), och detsamma händer om en namnlös ping knyts till posten medan den gamla kontakten hålls: då ges giren
+  igen. Visat i kod genom den riktiga `_on_sound` (S-9 med `hunt_t` blir `okänd1` med `was`, tusen sekunders paus, ny ping, och 30 s senare "S-9
+  ligger akterut nu … Föreslår kurs 270"), inte sett i spel: kontakten måste höras igen och tappas akterut utan att pinga med namn däremellan.
+  Docstringen i `sim/stations/baffles.py` säger fortfarande "hur länge sedan det än var". Oraklets `söker_upp_jägaren` ser inte den luckan (där
+  sägs "har oss" utan namn). Det som höll: 96 scenariospel och 16 Karibien-spel i trädet före och 9 övergångar på HEAD (frö 364–372) utan ett
+  spel där giren uteblir för en kontakt boten behövde eller där ett annat råd vänder ett följt, och utan larm; övningens bevakningsfartyg och
+  uppdragens stora fartyg pingar aldrig (bara `sim/enemy.py` sänder "ping") och kan inte tystas; en ping som gällde kamraten tystar bara giren mot
+  pingaren själv; sparning och laddning håller (0 råd efter laddning); en sjunken kontakt stoppas redan av `tr.sunk`.
+- **Oraklet:** nytt larm `söker_upp_jägaren` i `Orakel` (alla scenarier och haven): `sonar.suggest.astern_lost` om en kontakt som tidigare fått
+  `sonar.ping.fast` med samma beteckning. Fyndet lästes i ett spel utan larm; nu larmar det. Bara på rapporterna, så det ser samma lucka som sonar.
+- **Var:** `sim/stations/baffles.py` (villkoret, docstringen), `sim/stations/sonar_room.py` (bara docstringen), `kalibrering/orakel.py`.
+  `tests/test_baffles_everywhere.py` (åtta nya test; fem faller utan rättningen, bland dem hela kedjan genom `_on_sound` med namn, utan namn och med
+  namnet först efter larmet, och tre vaktar att rådet står kvar: "ytfartyg" utan ping, en pingare som aldrig haft oss, en annan kontakt och en
+  namnlös pingare som haft oss), `tests/test_orakel.py` (tre nya, fem fall). `docs/system/scenarier.md` (Tappad akterut), `docs/system/besattning.md`, `kalibrering/README.md`,
+  `docs/TODO.md` (fyndets rad struken, luckorna inskrivna).
+- **Fyndet:** övergången frakt karibien kris råd vila 363, båt 2 (`docs/TODO.md`, "pingar starkt"). Spelat om först: rapporten 07:35:39 lyder
+  "Pingtakten från S-5 har ökat kraftigt. De har troligen kontakt med oss! Maskinerna på S-5 hör vi inte, bara pingarna.", pingaren står i sonars
+  minne under nyckeln "S-5" med `hunt_t` 4775 (kontakten från 4429), och `hunting_pingers` ger S-5 och S-6 när rådet ges 07:42:04. Det smala
+  villkoret räcker alltså för fyndet.
+- **Mätt** (Mac, högst två spel åt gången, samma frön före och efter; före = 34284d8f):
+  - *Fyndets spel, båt 2.* Före: giren mot S-5 07:42:04 (kurs 056), "S-5 hörs igen" 07:50:25, kursen mot fraktfartyget 07:50:34 (3,9 sjömil bort),
+    de har oss igen 07:55:32. Efter: ingen gir mot S-5 i hela spelet (1 ⇒ 0), men 07:46:03 kommer sonars vanliga lyssning akterut ("Vi har gått
+    rakt i 12 minuter … Föreslår kurs 296 och fart 4"), "S-6 (156) och S-5 (157) hörs igen" 07:48:08, kursen mot fraktfartyget 07:49:34
+    (4,5 sjömil bort), de har oss igen 07:59:37, fyra minuter senare än förut. Samma utfall (pågår, 175 min), inget larm, ingen båt förlorad på
+    någon sida. Resten av spelet går olika: "De har troligen kontakt med oss" 5 gånger på båda sidor för båt 2, vakthavandes råd undan 2 ⇒ 6
+    (efter rättningen doppar en helikopter 08:19–08:52). Ett spel: det säger inte om båten klarar sig bättre eller sämre.
+  - *Övningen, ja-boten, frö 0–7.* ovning 8 av 8 klara ⇒ 8 av 8, ovning-kort 7 av 8 ⇒ 7 av 8 (frö 6 `patrol_end` på båda sidor), samma minuter, och
+    giren mot bevakningsfartyget ges lika ofta (13 ⇒ 13 i vardera). Övningens fartyg får aldrig "De har troligen kontakt med oss" (0 i 16 spel),
+    så rådet som giren kom till för rörs inte.
+  - *Spel med pingare, ja-boten, frö 0–7:* jagad, konvoj, krig-kort och kuba (32 spel), med övningen 48 spel: alla lika rapport för rapport före och
+    efter (samma rapporttyper i samma sekund, samma utfall och minuter). Giren 43 ⇒ 43, "De har troligen kontakt med oss" 51 ⇒ 51.
+  - *Hur ofta villkoret slår till,* räknat i trädet före (rådet givet om en kontakt som sonar då sagt haft oss): 0 av 73 råd i 116 spel med ja-boten
+    (de 48 ovan och konvoj och kuba frö 8–15, konvoj-kort, konvoj-mot, kuba-kort, jagad-kort och sundet-in frö 0–7, clyde, sundet och krig frö 0–3;
+    143 "De har troligen kontakt med oss", 119 med beteckning), och 0 av 15 råd i 8 spel frakt karibien kris med två ja-botar (frö 440–447, fyra
+    timmar; 54 sådana rapporter, 22 med beteckning). I två konvojspel (frö 4 och 10) gavs giren om en kontakt som *senare* fick oss: den giren
+    står kvar. Där villkoret aldrig slår till är spelet oförändrat (det drar ingen slump och sätter inget).
+  - `kontroll.py` (hela, passiva boten och ja-boten, 22 scenarier, två processer, 76 min på Mac): "som baslinjen", inget flyttat. Baslinjen är
+    inte sparad om. (ovning ja 8 av 8 klara, ovning-kort ja 7 av 8: inom gränsen mot baslinjens 8, och lika före och efter den här ändringen.)
+  - *Oraklets larm på fyndet:* det nya oraklet på koden före rättningen ger i fyndets spel "söker_upp_jägaren 07:42:04 OWN2: sonar ber om
+    'kurs 056' för att höra S-5 igen, som den 07:35:39 sade har oss". Efter rättningen ges ingen sådan gir i spelet, så det har inget att larma på.
+- **Inte visat:** rättningen är sällsynt. Av 125 spel nådde bara fyndets eget villkoret, så mätningen visar att inget annat flyttade, inte vad den
+  uteblivna giren är värd. Mätt på Mac; siffrorna jämförs inte med Actions. Provköraren (`matning_ci.py haven`) är inte körd (lastgränsen på
+  datorn): kör den i Actions. Fingeravtrycket flyttade inte, vilket är väntat och bara visar att inget annat rördes.
+- **Luckor som står kvar** (`docs/TODO.md`): en pingare som aldrig fick namn (i Karibien bar 22 av 54 sådana rapporter beteckningen), doppsonar
+  och bojar, "nyss gått undan för" utan ping, ingen tidsgräns (en som en gång haft oss söks aldrig upp av det rådet, också om pingen gällde
+  kamraten eller om den är uppdragets mål), och sonars vanliga lyssning akterut, som i fyndets spel lade samma jagare ur sektorn fyra minuter
+  senare.
+
+<!-- 2026-12-29-still-under-isen-efter-lost-uppgift.md -->
+## 2026-12-29 – Still under isen efter löst uppgift: navigatören föreslår farten utan den lösta platsen
+
+- **I spelet:** ligger båten still under isen efter att uppgiften är löst säger navigatören "Vi ligger still under isen. Föreslår fart 5" (fart 3
+  grundare än 45 m). På grenen sa han ingenting: båten blev liggande på 60 m i över en timme fast kaptenen sa ja till allt. På den utlagda versionen
+  kom rådet, men med vägen till den lösta platsen ("kurs mot råkplatsen 1, 4,5 sjömil i 222, fart 5"), som var larmet `råd_om_slut`.
+- **Orsaken, bekräftad i omspelningen:** `_still_watch` (`sim/stations/navigation/ice.py`) byggde ordern "kurs mot råkplatsen 1, fart 5" så länge
+  `Knowledge.task_place` stod kvar, och den står kvar på kortet efter "Uppgiften är löst". Sedan 2026-12-28 får varje råd som börjar med kursen mot
+  en löst uppgifts plats navigatörens eget veto (`_task_course_vetoed`). Rådet gjordes om i varje tick och fick vetot varje gång (nord3 fred ja 2:
+  från 22.45.28 och så länge omspelningen följdes, till 23.54; `_task_order` ("råkplatsen 1", 90), `order_tasks_t` 3920). Samma sekund i samma spel på den utlagda koden: rådet
+  sades 22.45.31 med platsen.
+- **Rättningen:** `_still_watch` frågar `_task_over` innan platsen tas med. Är uppgiften löst, bruten eller ersatt av en utan plats ges rådet som när
+  ingen uppgift finns: bara farten. Vetot är orört, så vägen mot en löst plats kommer inte tillbaka. Ingen ny fras (`nav.suggest.still` hade redan
+  formen utan plats), `Game` och `World` orörda.
+- **En följd att känna till:** nära en plats (inom `STILL_NEAR_NM`) föreslogs förut "fart 3" utan kurs också efter att uppgiften var löst, eftersom
+  platsen räknades som uppgiftens. Nu räknas den inte, och rådet är "fart 5" på djupet som utan uppgift (nord3 kris ja 1, krig ja 1, råken krig ja 8).
+- **Var:** `sim/stations/navigation/ice.py` (`_still_watch`). `tests/test_barents_uppdrag.py`
+  (`test_a_boat_lying_still_under_the_ice_after_a_solved_task_is_offered_the_speed_alone`, faller utan rättningen: inget råd alls).
+  `docs/system/scenarier.md` (Vidare ur råken), `docs/system/besattning.md` (*Vägen hör till sin order*).
+- **Fyndet:** provköraren på grenen larm-362 (`.matning/larm-362-fullt/rapport.txt`), larmet `stilla` i "nord3 fred ja 2" och "råken krig ja 9":
+  "still på 60 m i 10 min, beordrad fart 0, uppdrag patrull".
+- **Mätt** (på en Mac, `skytt._job` med ja-boten, ett spel i taget per sida, samma frön före och efter; före är grenen utan rättningen):
+  - De två spelen: före larmet `stilla` i båda (22.51.50 och 22.00.30); efter inget larm, rådet "fart 5" 22.45.31 respektive 21.47.04, ja-boten
+    svarar och båten går vidare. Råken krig ja 9 på den utlagda koden: "kurs mot råkplatsen 1, fart 5" 21.47.04.
+  - 28 andra spel under isen, 4 timmar var: nord3 i fred, kris och krig frö 1 och 3–9 (fred), 1–3 och 6–9 (kris, krig), och uppdraget råken i krig
+    frö 1–4, 8 och 10 (med och utan uppdraget). 22 är lika rapport för rapport (kontrollsumma), 6 skiljer: i tre kommer rådet där inget sades förut ("fart 5" i
+    nord3 fred 4 och 5, "fart 3" i råken 10), i ett är "fart 3" nu "fart 5" (råken 8), och i två sägs still-rådet färre gånger (kris ja 1:
+    två blev ett, krig ja 1: tre blev två). Ingen båt förlorad och inget larm från oraklet på någon sida i de 28, och 28 klara uppgifter på båda.
+    Rapporterna är 6537 före och 6516 efter.
+
+<!-- 2026-12-29-tappad-akterut-och-fraktfartyget.md -->
+## 2026-12-29 – Kursen mot fraktfartyget väntar på giren mot en kontakt som tappats akterut
+
+- **I spelet:** har kaptenen sagt ja till sonars "S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen" ger vakthavande inte kursen mot
+  fraktfartyget förrän sonar hört kontakten igen, och högst tio minuter efter jaet. Förut kom "Vi avbryter lyssnandet akterut … Föreslår kurs 344,
+  fart 5" tre minuter och fyrtio sekunder efter jaet, två och en halv minut in på den nya kursen, innan giren gett något. När kontakten hörs igen
+  kommer kursen dit utan orden om att lyssnandet avbryts: det är gjort. Sonars råd, orderna och fraserna är desamma.
+- **Regeln:** `freighter._sonar_listens` gäller nu också giren mot en tappad kontakt (`ASTERN_LOST`): den pågår så länge rådet står bland de följda
+  (`Game.followed`, kursen), är yngre än `advice.HOLD_S` och kontakten inte är hållen eller har fått en bäring sedan jaet (`_heard_since`; en kontakt
+  plottet strukit väntar ingen på). Rådet om kursen anger giren som steget före (`follows`), så det bryter inget när det väl ges. `Game`, `World`,
+  `sim/advice.py` och `baffles.py` är orörda.
+- **Oraklet:** larmet `råd_vänds` var sant, en vändning mitt under lyssningen, och står kvar för den. Det som är nytt i spelet, kursen mot
+  fraktfartyget strax efter "S-5 hörs igen", är nästa steg: `HavsOrakel` minns sonars senaste gir mot en tappad kontakt (`lost_astern`) och när
+  varje kontakt senast sades höras igen (`heard_again`), och paret är planerat bara när just den kontakten hörts igen sedan just den giren följdes
+  (`HEARD_AGAIN`, prövat i `_elsewhere`; för två givna råd också att giren följdes, `given`). En annan kontakt, eller ett besked från före giren,
+  räknas inte.
+- **Var:** `sim/stations/freighter.py`, `kalibrering/orakel.py`. `tests/test_utl18_raden.py` (två nya test, som faller utan rättningen),
+  `tests/test_orakel.py` (två nya, fem fall). `docs/system/besattning.md` (Rådens ordning d), `docs/system/scenarier.md`, `kalibrering/README.md`.
+- **Fyndet:** den fulla provkörningen på grenen `larm-362` (frö 363 i övergångarna), larm `råd_vänds`: "OWN2: sonar.suggest.astern_lost (kurs 356 ⇒
+  56), 3 min senare off.suggest.freight_course 'kurs 344, fart 5'". Spelet är övergången frakt karibien kris råd vila 363, kamratens båt (båt 2,
+  ja-boten), kl. 07:42:04–07:46:04; inte "karibien fred borta 2", som spelat om här går utan larm. Sonar hade inte sagt något mellan giren och
+  kursen: S-5 hördes igen först 07:53:26.
+- **Mätt** (i en molnsession, Linux, två spel åt gången, samma frön före och efter): larmspelet 1 larm ⇒ 0: giren följs 07:42:24, "S-5 hörs igen,
+  bäring 172" 07:50:25, och 07:50:34 "Fraktfartyget bör vara cirka 3,9 sjömil bort i bäring 012. Föreslår kurs 299, fart 5", utan "Vi avbryter".
+  18 spel i Karibien på sex timmar (fred och kris, ja-boten, stavfel och två båtar, frö 1–3): alla lika spel för spel, 0 larm ⇒ 0, ingen båt
+  förlorad (0 ⇒ 0), 3 klara uppgifter ⇒ 3, 105 490 s som jagad och 811 råd på båda sidor (måtten finns för de 12 spelen med en båt). 65
+  övergångar med fraktuppdraget i kris (frö 361, 362, 364, 365, alla skeden och sätt): samma utfall, samma minuter och samma två äldre larm på
+  båda sidor (`samma_råd` på `trim.heave` frö 362, `råd_vänds` `off.suggest.down` och `radio.suggest.air_clear` frö 365; inte det här stegets).
+- **Inte visat:** följden är sällsynt. Bara larmspelet nådde den; i de 83 andra spelen ändrades ingenting, så de visar att inget annat flyttade,
+  inte vad väntan kostar uppdraget. I larmspelet gick fraktfartyget från 5,2 till 3,9 sjömil under väntan, och jagarna hade båten igen 07:55:33 i
+  båda fallen. Fraktuppdraget efter staben (`skytt.py haven uppdrag=frakt`, frö 1–8) gick inte att ge, som förut (`docs/TODO.md`). Fallet där
+  kontakten aldrig hörs igen (kursen efter tio minuter) är bara prövat i test.
+- **Sett på vägen:** kontakten sonar ville höra igen var en pingande jagare som bara var klassad "ytfartyg", fem minuter efter att vi skakat av
+  oss den. Det är `baffles._dangerous`, och står i `docs/TODO.md` (Utreda); inte rättat här.
+- **Motgranskat och rättat (samma dag, tre fynd, alla tre stämde):**
+  - *Väntan kostade uppdraget.* Frakt karibien kris frö 443 (två ja-botar, fem timmar): giren mot S-10 följs 08:22:55, fraktfartyget S-1 hörs igen
+    08:24:40, 2,3 sjömil bort och på väg ifrån oss, och kursen dit hölls i 545 s. Den kom aldrig, och fraktfartyget missades; före steget
+    fotograferades det 08:44:42. Nu väntar kursen inte när vägen dit är en upphinnare (fortare än tyst fart, `way[1] > APPROACH_KN[0]`): uppdraget
+    går före att veta mer. Giren är då inte steget före utan bryts, och rådet säger varför med sitt eget skäl (`data["news"]`, `freighter.AWAY`,
+    `phrases.WHY["away"]`): "Kapten, vakthavande. Fraktfartyget går ifrån oss. Fraktfartyget är S-1 cirka 2,3 sjömil bort i bäring 124. Föreslår
+    kurs 059, fart 12, så hinner vi ikapp det." Mötet i tyst fart väntar som i steget, och blir det under väntan en upphinnare kommer kursen då.
+    Oraklet larmar inte på ett råd som säger sitt skäl (`change.why`).
+  - *Kursen kom före "S-5 hörs igen".* `_heard_since` slog om vid detektionen, men sonar samlar raden i tjugo sekunder (`LOST_BATCH_S`). Nu väntar
+    kursen tills raden är sagd (`SonarRoom.regain_unsaid`, en ny liten metod som läser `_regained_batch`).
+  - *Oraklets undantag var för snävt.* `HEARD_AGAIN` räknar nu också den samlade raden (`sonar.regained.many`, `data["contacts"]`) och "Konvojen
+    hörs igen" (`sonar.convoy.regained`: dem av konvojens fartyg som hörs just då, ur plottets konvoj; `HavsOrakel._heard`).
+  - **Var:** `sim/stations/freighter.py`, `sim/stations/sonar_room.py` (metoden), `sim/phrases.py` och `sim/en/fras_allmant.py` (skälet, på
+    svenska, ryska och engelska), `kalibrering/orakel.py`. `tests/test_utl18_raden.py` (två nya test), `tests/test_orakel.py` (fyra nya fall);
+    alla faller utan rättningen. `Game`, `World` och `sim/advice.py` är orörda.
+  - **Spelat om** (Mac, ett spel i taget): frö 443 är nu lika med spelet före steget rad för rad, utom orden i rådet 08:26:32 ("Fraktfartyget
+    går ifrån oss" i stället för "Vi avbryter lyssnandet akterut"), och fraktfartyget fotograferas 08:44:42. Larmspelet (övergången frakt
+    karibien kris råd vila 363) som i steget: "S-5 hörs igen" 07:50:25, kursen 07:50:34, inget larm. Tvingat genom spelet med oraklet
+    (granskarens `tvinga.py`): kontakten hörd 14, 20 och 26 s in i vakthavandes halvminut ger "hörs igen" först och kursen sedan, 0 larm (förut
+    kursen nio sekunder före och larm `råd_vänds`); den samlade raden 0 larm (förut 1); en upphinnare under giren ger kursen efter två minuter
+    (`advice.APART_S`) med skälet, 0 larm.
+  - **Inte visat:** hur ofta en upphinnare möter giren är inte mätt (ett spel av 47 hos granskaren). Konvojens rad är bara prövad i test, inte
+    spelad. Två kanter står i `docs/TODO.md`: en kontakt som hörs och tappas igen innan sonar hunnit säga det, och "Vi hör N av M" om konvojen.
+
+<!-- 2026-12-28-efter-lyssningen-akterut.md -->
+## 2026-12-28 – Efter lyssningen akterut är kursen mot fraktfartyget nästa steg
+
+- **I spelet:** när sonar lyssnat klart akterut och sagt "Akterut är tomt, ingenting i kölvattnet" ger vakthavande kursen mot fraktfartyget utan
+  att säga "Vi avbryter lyssnandet akterut". Förut kom de orden nio sekunder efter sonars besked, fast lyssningen just var gjord. Bryter rådet
+  något annat som kaptenen följt (smygmotorn: "Vi avbryter smygandet") sägs det som förut. Inget annat ändras: samma råd, samma order, samma tid.
+- **Regeln:** giren står kvar bland de följda råden i tio minuter (`Game.followed`, `advice.HOLD_S`) också när lyssningen är klar. Vakthavandes
+  råd anger nu sonars gir som steget före (`follows`, `freighter.ASTERN`), och ett råd som är nästa steg bryter inget (rådens ordning d). Det är
+  rätt i alla lägen där rådet ges, för medan sonar lyssnar på kaptenens ja ges det inte alls (`_sonar_listens`). `Game`, `World` och
+  `sim/advice.py` är orörda, ingen ny fras.
+- **Oraklet:** provköraren larmade `råd_vänds` på följden sonars gir, "Akterut är tomt" och kursen mot fraktfartyget. Den är den avsedda sedan
+  2026-12-27 (`baffles._freight_next`: sonar ber inte om den gamla kursen och farten när vakthavandes råd står på tur). `HavsOrakel` minns nu när
+  sonar senast sade att det är tomt (`astern_clear_t`), och paret är planerat bara när det beskedet kommit efter att giren följdes
+  (`LISTENED_ASTERN`, prövat i `_elsewhere`, för kursen och farten). Kursen mot fraktfartyget mitt under lyssningen larmar som förut, och ett
+  "tomt" från en tidigare lyssning räknas inte.
+- **Var:** `kalibrering/orakel.py`, `sim/stations/freighter.py`. `tests/test_orakel.py` (två nya test, tre fall), `tests/test_utl18_raden.py`
+  (ett nytt, två fall). `docs/system/besattning.md` (Rådens ordning d), `docs/system/scenarier.md`, `kalibrering/README.md`.
+- **Fyndet:** provköraren natten till 2026-12-28, två larm `råd_vänds`: "karibien fred stavfel 2" (14:44:32, kurs 0 ⇒ 60 och tre minuter senare
+  "kurs 317, fart 5") och "karibien fred borta 2" (kurs 97 ⇒ 37 och "kurs 105, fart 8").
+- **Mätt** (på en Mac, två spel åt gången, sex timmar per spel): de två spelen igen, utan larm och med orden rätta, och 22 andra spel i Karibien
+  på samma frön före och efter: ja-boten och stavfel i fred och kris på frö 1–5 (frö 2 i fred med stavfel är larmspelet), och två båtar
+  (`borta`) i fred frö 1 och kris frö 1–2. Alla 24 har samma utfall före och efter, ingen båt förlorad (0 ⇒ 0), och de 20 spelen med en båt har samma
+  mått spel för spel: 185 430 s som jagad på båda sidor, 1 335 råd, 729 uppdragsråd, 4 klara uppgifter (spelen med två båtar ger bara utfall
+  och larm). Larm 2 ⇒ 0, inget nytt.
+- **Efter granskningen (2026-12-29):** undantaget i oraklet var för brett för `råd_mot_varandra`, där det första rådet i paret är det senast givna
+  och inte det följda: en gammal följd gir och dess "tomt" (de står kvar tills något annat följs på axeln) ursäktade en ny gir som ingen svarat på
+  och kursen mot fraktfartyget inom minuten, det som spelets spärrar (`_course_asked`, `freight_course_due`) ska hindra. Nu krävs att det följda
+  rådet är giren, och för två givna råd att just den giren följdes (`given` i `_elsewhere`). Sett bara i oraklet, inte i spel; ett nytt test, två
+  fall. Mätningen ovan visar mest att inget annat flyttade: följden själv är sällsynt (ett spel av granskarens 62 på nya frön nådde den, karibien
+  fred stavfel frö 21) och vilar på de två larmspelen, testen och det spelet; i kris är den inte prövad efter staben (`docs/TODO.md`, Utreda).
+  Spelat om med det snävare oraklet, två spel åt gången: karibien fred stavfel frö 2 (larmspelet) och frö 21 går följden utan larm och utan "Vi
+  avbryter lyssnandet akterut", frö 10 och 23 utan larm. Ett annat, äldre fel sågs: "Vi avbryter smygandet" utan skäl (frö 8, i `docs/TODO.md`).
+
+<!-- 2026-12-28-farten-efter-flytkabeln.md -->
+## 2026-12-28 – Farten efter lyssningen akterut kommer tillbaka också när flytkabeln var ute
+
+- **I spelet:** lyssnar sonar akterut i 4 knop medan båten går upp till flytkabelns djup för ett sambandstillfälle, ber sonar inte om den gamla
+  farten förrän radion är klar. Den påminnelsen kom aldrig i två lägen, och båten blev liggande i 3–4 knop utan att någon sade något. Nu säger
+  sonar "Vi lyssnar inte akterut längre. Föreslår fart 7 igen" några sekunder efter att radiogrammen tagits emot (den gamla farten, eller den
+  högsta utan kavitation på djupet). Ingen ny fras, ingen ny order, och bara i världen ändras något (se granskningens rättelse nedan: den första versionen ändrade också scenarierna).
+- **Felet, två vägar** (`sim/stations/baffles.py`):
+  1. *Svansen frö 6:* med kabeln ute säger sonar "Akterut är tomt. Föreslår kurs 306 och fart 4 igen" (kursen tillbaka, farten som den är).
+     Kaptenens ja till det rådet stod sedan bland de följda råden som ett råd om farten, och `_back_speed` tog det för "ett annat råd om farten
+     har följts" (maskins eller vakthavandes): när radion var klar ströks påminnelsen. Nu räknas sonars egna råd (`OWN_SPEED`: giren och vägen
+     tillbaka) inte som ett annat råd.
+  2. *Jagad frö 17:* långvågen kom in stympad och radion bad om "fart 3" för kabeln. Påminnelsen ströks för att den beordrade farten inte längre
+     var lyssningsfarten 4, och båten gick i 3 knop i en timme och tre kvart, till spelets slut. Nu är radions lägre fart för kabeln
+     (`CABLE_SPEED`: `radio.garbled`, `radio.cable.fast`), följd sedan sonar bad om giren, också lyssningsfarten (`_still_slow`), och sonar minns
+     det (`_back_low`) också när det följda rådet glömts efter tio minuter. Kaptenens egen lägre fart, en högre fart och andra råd om farten
+     (maskins för kavitationen) stryker påminnelsen som förut, och ett nej likaså.
+- **Granskningens tre vägar:** väg 2 (påminnelsen stryks i `_back_speed` och `_back_again`) gällde i båda spelen, efter väg 3 (kabeln ute: ingen
+  fart, bara påminnelsen). Väg 1 (något nytt hört under lyssningen) gällde inte här. Båda larmen var äkta, oraklet är orört.
+- **Var:** `sim/stations/baffles.py` (`_back_speed`, `_back_again`, `_still_slow`; `Game` och `World` orörda). `tests/test_farten_efter_lyssningen.py`
+  (tre test, sex fall; tre faller utan rättningen). `docs/system/scenarier.md` (Lyssna akterut).
+- **Fyndet:** provköraren natten till 2026-12-28, larmet `låg_fart_kvar` i "jagad krig ja 17" (fart 3) och "svansen krig ja 6" (fart 4).
+- **Mätt** (på en Mac, två spel åt gången, samma frön före och efter): de två larmspelen igen, utan larm. Jagad frö 17: "Föreslår fart 7 igen"
+  16:26:05, två sekunder efter radiogrammen (förut 3 knop till slutet 18:06); svansen frö 6: samma råd 22:43:05. Tiden i högst 4 knop utan jakt
+  och på turbin: 103 ⇒ 99 min och 44 ⇒ 32 min (sonar ber senare om fart 4 för att höra, "Vi hör dåligt i 7 knop", och den farten är menad att stå
+  kvar). Och 91 andra spel med ja-boten i krig: uppdragen jagad (frö 1–16, 18–36), svansen (frö 1–5, 7–36) och linjen (frö 1–12) från provkörarens
+  sparade läge, fyra timmar med uppdraget, och haven Karibien, Norska havet och nord3 (frö 1–3, tre timmar). Alla 91 har samma rapporter före och
+  efter, sekund för sekund. Med larmspelen, 93 spel: förlorade båtar 1 ⇒ 1, tid som jagad 292 260 s ⇒ 292 260 s, klara uppgifter 8 ⇒ 8, råd
+  3 482 ⇒ 3 487, larm 4 ⇒ 2 (kvar på båda sidor: `samma_råd` om `trim.heave` och `säker_men_fel`, båda kända i `skytt.KNOWN`).
+- **Vad mätningen inte visar:** läget är sällsynt (två av nattens 769 spel, inget av de 91 andra nådde det), så siffrorna säger mest att inget
+  annat flyttade. Att farten tillbaka är rätt i själva läget vilar på de två spelen och testen.
+- **Rättat efter granskningen (2026-12-29):** undantaget för radions fart i `_back_speed` gällde först överallt, men sonar väntar på radion bara i
+  världen (`_cable_out`). I ett scenario bad sonar därför om den gamla farten medan kabeln var ute och radions "fart 3" just följts: "kurs 270 och
+  fart 7 igen", kabeln drogs under, radion sade inget mer under fönstret och radiogrammen kom först på periskopdjup. Nu gäller undantaget bara i
+  världen; i scenarierna säger sonar "kurs 270 och fart 3 igen" som före steget. Spelat om: karibien frö 2 med riktiga stationer och ja efter 20 s
+  (kaptenen på djup 40 i 7 knop tio minuter före sambandstillfället, sonars gir ställd 30 s före fönstret): med felet "fart 7" 07:32:48 och
+  radiogram 1–2 först 07:44:43 på periskopdjup; nu "fart 3" 07:32:48 och radiogrammen på långvåg 07:35:31, som före steget. Ett spel, och läget
+  är framtvingat: testet (`test_in_a_scenario_the_radios_speed_stands_when_astern_is_clear`, två fall, faller utan rättningen) bär resten. I
+  världen är koden densamma som i den första versionen, så de 93 spelen ovan är inte spelade om.
+- **Kvar, antecknat i `docs/TODO.md`:** ett ja inom fem sekunder när radions "fart 3" följts före "Akterut är tomt" stryker påminnelsen, och den
+  övergivna giren (kaptenen tog en annan kurs) frågar fortfarande bara efter fart 4.
+
+<!-- 2026-12-28-haverilarmet-en-gang-per-anfall.md -->
+## 2026-12-28 – Haverilarmet ropas inte om för varje skada i samma anfall
+
+- **I spelet:** under ett sjunkbombsanfall ropar maskin "Avarijnaja trevoga!" en gång, vid den första skadan. Skadorna som följer medan anfallet
+  pågår sägs som "Fler skador!" (avdelningarna, komponenterna, läckan, den svåraste graden): första gången 10 sekunder efter haverilarmet, sedan högst
+  var 30:e sekund, en svår skada eller en läcka redan 10 sekunder efter raden före (sedan 2026-12-29 högst tre rader i minuten: den fjärde väntar). Först när en minut gått utan en ny skada är nästa skada ett nytt haverilarm.
+  Ingen skada blir osagd medan båten lever (sänks den hinner de sista inte sägas, som förut), och ingen ny fras: det är raden som redan fanns.
+- **Felet:** fönstret för "samma serie" (10 s) var förankrat i seriens första skada och gled inte. En skada 13 sekunder efter den första började
+  därför en ny serie med nytt haverilarm, och i ett anfall som varade en minut kom larmet fyra gånger (21:48:58, 21:49:11, 21:49:46, 21:49:58) med två
+  "Fler skador" emellan.
+- **Var:** `EngineeringStation.update` (`sim/stations/engineering.py`): serien räknas från den senaste skadan (`damage_last_t`, `DAMAGE_SERIES_S` 60),
+  raden sägs `DAMAGE_MERGE_S` (10) efter larmet och sedan var `DAMAGE_MORE_S` (30; svåra skador och läckor 10), `damage_more_t`. `tests/test_damage.py` (tre nya
+  tester). Regeln står i `docs/system/besattning.md`. `Game` och `World` är orörda; inspektionen av avdelningarna, provdjupet och det maskin känner av
+  laddningen följer varje skada som förut.
+- **Fyndet:** provköraren 2026-12-28, Clyde i krig, två båtar, frö 1: `upprepar` (damage 4 gånger på 60 s).
+- **Mätt** (`varldsorakel.run`, två båtar, ja-boten, 3 h, två spel åt gången, samma frön före och efter): samma spel utan larmet, inga nya; haverilarmen
+  5 ⇒ 2 och "Fler skador" 2 ⇒ 4 (21:49:08, 21:49:17 den svåra skadan i fjärde, 21:49:49, 21:50:17), alla åtta skadorna sagda. Tjugo andra spel
+  (Clyde krig frö 2–17, Karibien krig frö 1–4): utfallen, oraklets larm (fyra, samma som före), svaren på förslag (1 027) och antalet rapporter av
+  varje annan typ är lika i alla; tre båtar förlorade före och efter (Clyde frö 4, 5 och 14). I fem av dem (Clyde 3–7) blev ett haverilarm 12–43 s
+  efter det förra ett "Fler skador". Över alla 21 spelen: haverilarm 49 ⇒ 41, "Fler skador" 18 ⇒ 25, skador sagda 74 ⇒ 74, provdjupet 44 ⇒ 44,
+  inspektionerna 70 ⇒ 70. I Karibien kom ingen skada i de fyra spelen.
+- **Granskningen** (samma dag): en lätt skada med läcka ("Vatteninträngning, skotten stängda") väntade på den långsamma raden, upp till 32 s; före
+  rättningen sades den inom 12. Varannan lätt skada har en läcka (`OwnShip.apply_explosion`), så undantaget för svåra skador gäller nu också läckan.
+  Omspelat med sanningens skador antecknade (`OwnSystems.alerts`), samma frön före och efter, två spel åt gången: Clyde krig frö 18–31 (två båtar,
+  ja-boten, 3 h) längsta väntan för en läcka 26 ⇒ 12 s, haverilarm 29 ⇒ 29, "Fler skador" 25 ⇒ 25, sagda 57 ⇒ 57 av 62 sanna, utfall, svar, larm och
+  övriga rapporter lika i alla 14; jagad med nej-boten frö 40–63: 32 ⇒ 13 s, haverilarm 123 ⇒ 123, "Fler skador" 81 ⇒ 83, sagda 231 ⇒ 231 av 270 sanna,
+  alla 24 båtarna förlorade före och efter (frö 52: en stöt mer sagd, 20 ⇒ 21). Tätast tre "Fler skador" på 60 s (förut två). De osagda skadorna är
+  de som samlats när båten sänks: talen "74 ⇒ 74" ovan jämför sagda med sagda, inte med de sanna. Kvar i `docs/TODO.md`: raden säger inte i vilken
+  avdelning läckan är, och skadorna vid förlusten.
+
+<!-- 2026-12-28-kursradet-hor-till-sin-order.md -->
+## 2026-12-28 – Kursrådet mot uppgiftens plats släpps när uppgiften är löst
+
+- **I spelet:** när radion sagt "Uppgiften är löst" föreslår navigatören inte längre "Staben har gett en ny uppgift … kurs mot fyrplatsen 1". Förut
+  kunde rådet komma tjugo sekunder efter beskedet, med ordern ombord tillbaka på patrull. Ett kursråd som redan står obesvarat när uppgiften blir löst
+  dras tillbaka som andra råd som inte gäller längre ("Förslaget gäller inte längre"). Platsen står kvar på kortet, och kaptenen kan själv styra dit.
+- **Regeln:** vägen hör till sin order. Navigatören minns vilken order platsen kom med (`_task_order`: platsens namn och `Knowledge.order_tasks_t`
+  när staben gav den). Har ordern bytts sedan dess utan en ny plats är uppgiften löst, bruten eller ersatt (`_task_over`), och då
+  (1) släpps det uppskjutna kursrådet (`_task_course_again`, som förut bara frågade om platsen fanns kvar bland lägena), (2) görs inget nytt
+  (`_suggest_task_course`), och (3) får ett råd som redan gjorts navigatörens veto (`_task_course_vetoed` i `vetoes`): det sägs inte, och står det
+  redan dras det tillbaka. En ny uppgift med plats kommer med sin egen order och får sitt råd som förut. Bara kunskapen frågas (ordern ombord), inte sanningen.
+- **Orsaken var inte bara den uppskjutna prövningen:** i spelet från provköraren gjordes rådet fyra sekunder *före* beskedet, medan uppgiften ännu
+  stod (sekund 10520, ur `_task_course_again`), och väntade sedan bakom radions och navigatörens andra råd tills ja-boten svarat (10545). Därför
+  räckte det inte att pröva ordern när rådet görs: vetot tar det som redan ligger i kön.
+- **Var:** `sim/stations/navigation/station.py` (`_task_order`, `_task_over`, `_task_course_vetoed`). `tests/test_advice.py` (tre nya test).
+  `docs/system/besattning.md` (Rådens ordning, *Vägen hör till sin order*). `Game`, `World` och `sim/advice.py` är orörda, ingen ny fras.
+- **Fyndet:** provköraren natten till 2026-12-28, larmet `råd_om_slut` i övergången "fyrar clyde fred råd vila 362" (`kalibrering/overgangar.py`).
+- **Mätt** (på en Mac, `overgangar.run`, ja-boten, två spel åt gången): samma spel igen utan larmet, 88 rapporter blev 85, inget nytt larm. Sexton andra
+  uppdrag med en plats, före och efter på samma frön, skedena råd och svar med övergångarna vila och ut: fyrar i Clyde i fred frö 1–8, bevakning i Clyde
+  i fred frö 1–4, foto i Karibien i fred frö 1–4, 16 stammar och 63 övergångar (en nåddes inte, foto frö 1 svar). Alla 79 är lika rad för rad före och
+  efter: samma rapporter (kontrollsumma), samma utfall, samma fem larm (tre `råd_vänds`, ett `råd_mot_varandra`, ett `samma_råd`, som fanns förut),
+  58 klara uppgifter och ingen båt förlorad på någon sida. Regeln slår alltså bara till i det spel där felet fanns.
+- **Efter granskningen (2026-12-29):** vetot tog också frågan "Menade ni kurs mot fyrplatsen 1?" när kaptenen själv skrev fel ("kusr mot fyrplatsen 1")
+  efter att uppgiften var löst: han fick inget svar alls, varken frågan eller "okänd order", och `ja` gav "Det finns inget förslag att verkställa".
+  Nu minns navigatören när kaptenen senast gav en order ingen förstod (`_unknown_t`, ur `OrderIssued`; bara tiden, inga av kaptenens ord sparas), och
+  säger i 300 s efter den (`GUESS_ASKED_S`, så länge frågan kan stå) inte nej till kursen ensam, "kurs mot fyrplatsen 1", som är vad frågan gäller.
+  Hans eget äldre råd med fart ("…, turbin, fart 8") får vetot som förut; ett eget råd utan fart som ännu låg i kön just då skulle släppas.
+  Nytt test i `tests/test_advice.py`, och testet av äldre sparfiler tar nu också bort `_task_order` och `_unknown_t`. Botarna skriver aldrig fel, så inget spel ändras (fingeravtrycket oförändrat).
+  Två gränser för regeln är antecknade i `docs/TODO.md` och står i `docs/system/besattning.md`: den minns bara den senaste platsen, och den
+  räknar varje ny order utan plats som att uppgiften är över.
+- **Vetot tog också rådet att röra sig igen under isen (rättat 2026-12-29):** mätningen ovan hade inget spel under isen. Där bygger navigatörens
+  "Vi ligger still under isen. Föreslår kurs mot råkplatsen 1, fart 5" (`_still_watch`) sin order med platsen först, så efter löst uppgift fick det
+  vetot i varje tick och båten blev liggande utan råd (larmet `stilla` i nord3 fred ja 2 och råken krig ja 9). Nu ger det rådet bara farten när
+  uppgiften är löst: `docs/andringar/2026-12-29-still-under-isen-efter-lost-uppgift.md`.
+
+<!-- 2026-12-28-skiktet-vantar-pa-fotograferingen.md -->
+## 2026-12-28 – Skiktrådet för det som inte är ett hot väntar medan fotograferingen pågår
+
+- **I spelet:** uppe vid masterna för titten och bilderna föreslår sonar inte längre "S-1 är ny … Föreslår djup 110" om ett handelsfartyg, ett fartyg
+  under sovjetisk flagg eller någon som pingar långt bort. Rådet väntar tills steget är klart, som det gjorde förut, men nu också när periskopet ser
+  ett örlogsfartyg inom fem sjömil. Då är det vakthavande som säger varför vi går ned och hur djupt: "S-5 är nära. Föreslår djup 60". Den som jagar
+  oss, någon som pingar nära och en kontakt som är ett hot ger rådet om skiktet genast, som förut.
+- **Orsaken** (spelat om, Karibien i fred, frö 362, övergången "foto framme vila"): regel (f) höll rådet två gånger (17.07.01 och 17.07.10,
+  `Wait("step", "fotograferingen")`). Under svepet såg periskopet patrullbåten S-5 på 4,4 sjömil. Ett örlogsfartyg inom 5 nm tar masterna ur steget
+  (`StepMixin.step_now`: "rådet ned får komma"), och strax efter (17.07.24) kom sonars väntande råd på nivå 4, med skälet det hade när det gjordes: S-1,
+  som periskopet åtta sekunder tidigare sett föra sovjetisk flagg. Ja-boten gick till 110 meter. Åtta minuter senare, 3,5 sjömil från ankarplatsen där
+  gränsen för patrullbåten är 3 sjömil (`PHOTO_SAFE_NM`), bad vakthavande om periskopdjup igen: "Vi lämnar djupet vi höll". Granskningens gissning
+  (`follows=""` under ett mastärende) var inte orsaken: inget mastärende gällde (`mast_errand()` var tomt).
+- **Regeln:** `SonarRoom._layer_waits` (`sim/stations/sonar_room.py`): är det nya som rådet gäller inget hot (`_layer_threat`, samma prövning som
+  nivån redan gjorde), och behöver uppdraget masterna (`Game.mission_step().up`, steget som det är utan örlogsfartyget) medan vi är uppe, ges rådet
+  inte nu utan prövas igen (`later`). Inte när vi är jagade, har torpedlarm eller någon pingar nära. Ingen ny fras, `Game`, `World` och `sim/advice.py` orörda.
+- **Var:** `sim/stations/sonar_room.py` (`_layer_threat`, `_layer_waits`, `_suggest_layer`), `tests/test_uppdragssteg.py` (tre nya test, ett faller
+  utan rättningen), `docs/system/besattning.md` (Rådens ordning, *Skiktet för det som inte är ett hot väntar ändå*).
+- **Fyndet:** provköraren natten till 2026-12-28 (`e2f73192`), larmet `råd_vänds` i "foto karibien fred framme vila 362".
+- **Mätt** (på en Mac, `overgangar.run`, ja-boten, två spel åt gången, före och efter på samma frön): samma spel igen utan larmet. Nu säger vakthavande
+  "S-5 är nära. Föreslår djup 60" elva sekunder efter svepet, och vägen upp kommer tio minuter senare med navigatörens fix. Därtill foto i Karibien i
+  fred frö 1–16 (skedena framme och svar med hytten, ut och vila), fyrar i Clyde i fred frö 1–4 och frakt i Karibien i kris frö 1–4 (framme med ut och
+  vila): 25 stammar, 103 prövade övergångar, 5 som inte nåddes. 125 av 133 rader är lika rad för rad. Larmen 11 ⇒ 10 (bara det rättade borta, inget
+  nytt), klara uppgifter 10 ⇒ 10, bilder 7 ⇒ 7, ingen båt förlorad på någon sida, jagade sekunder 46 917 ⇒ 46 899, stridslarm 45 ⇒ 45, råd om skiktet
+  25 ⇒ 23, vakthavandes råd ned 84 ⇒ 85. Två av skillnaderna är samma fel utan larm, borta nu: foto frö 14 (stammen: "Någon pingar långt bort … djup
+  110" och 2,5 minuter senare "Vi lämnar djupet vi höll … periskopdjup") och frakt frö 3 (stammen: djup 130 för en avlägsen pingare med fraktfartyget
+  0,9 sjömil bort, och periskopdjup igen efter 2,5 minuter); övergångarna efter de två stammarna följer med. Foto frö 8 framme vila (ett stridslarm
+  till, 322 ⇒ 343 jagade sekunder) och fyrar frö 1 framme ut skiljer sig också, men de två spelen ger inte samma rapporter två gånger med samma kod
+  (båda spelade om en gång till efter rättningen, med en tredje följd av rapporter), så de skillnaderna säger inget om rättningen.
+- **Kvar** (i `docs/TODO.md`): vakthavandes egna gränser pendlar på samma sätt, 5 sjömil för patrullbåten utanför 3,5 sjömil från ankarplatsen och
+  3 innanför. I frö 362 kom vägen upp nu efter tio minuter i stället för åtta, så oraklet larmar inte, men båten går fortfarande ned och upp.
+  Och övergångarna vila och ut som inte går att spela om lika.
+
+<!-- 2026-12-28-stympat-under-fara.md -->
+## 2026-12-28 – Radions råd om det stympade telegrammet prövas som andra råd
+
+- **I spelet:** kommer långvågen in stympad och rådet om djup 40 och fart 3 skulle gå emot det som gäller då (jakten, ett råd kaptenen nyss följt,
+  ett råd åt ett annat håll minuten innan), säger radion bara beskedet: "Långvågen kom in stympad, farten över 3 knop och djupare än 40 meter. Vi lyssnar
+  vidare på omsändningen." Inget förslag och inget att svara ja på. Förut kom "Föreslår djup 40 och fart 3" tolv sekunder efter att kaptenen följt
+  vakthavandes "djup 130" mot pingarna.
+- **Också utan en fara just då** (granskningen): det första steget prövade rådet bara medan en fara var registrerad (`Game.danger_now`). I ungefär vart
+  tionde följt jaktråd är ingen det tolv sekunder senare (15 av 113 i Karibien, kris, frö 121–130), och då kom rådet som förut: "djup 40 och fart 3" elva
+  sekunder efter ett följt "djup 200" mot jagarna (frö 108), med ja-boten på väg upp bland signalsjunkbomberna. Nu avgör rådens vanliga prövning ensam.
+  Det gäller också radions eget "lämna platsen, djup 100" efter en sänd rapport, och i världen "vi har lyssnat, djup 280" och sonars skikt minuten innan (g).
+- **Oförändrat:** utan ett råd som står fast kommer rådet som förut, också efter radions egna steg mot kabeln (`ANY` när det väl getts) **och också medan en
+  fara pågår som inget spärrar** (ekot, radarn, ett nära fartyg): då föreslår radion fortfarande djup 40 och fart 3 mitt under pingarna (Karibien, kris,
+  frö 106; krig frö 102). Det följer Rådens ordning och är antecknat som en fråga i `docs/TODO.md`. Kaptenens egen order stryker det följda rådet på den
+  axeln, så efter hans eget "djup 45" kommer rådet. Remsan med de oläsbara grupperna, omsändningen och en gång per fönster är som förut. Ingen ny fras:
+  det är den som redan sades när djupet och farten var beordrade.
+- **Varför så:** rådet kan inte vänta som andra råd (det sägs en gång per fönster, och omsändningen kommer ändå), och bara råden väntar, aldrig rapporterna
+  (Rådens ordning). Under jakt sades förut ingenting alls när rådet gällde djupet: vakthavandes veto (`HUNTED_UP_DEPTH`) tog hela förslaget med beskedet. Nu sägs beskedet.
+- **Var:** `ReceptionMixin._garbled_yields` (`sim/stations/radio/reception.py`): rådets vanliga prövning utan `ANY` (`Game.advice_wait`, reglerna a, c
+  och g). `tests/test_radio_vlf.py`. `Game` och `sim/advice.py` är orörda.
+- **Fyndet:** provköraren 2026-12-28, Karibien i kris, två båtar, frö 1: `råd_vänds` och `råd_mot_varandra`. Faran var ekot (`echo`), som inget spärrar,
+  så det var de följda rådens regler (c, g) som `ANY` gick förbi, inte (a).
+- **Mätt, första steget** (`varldsorakel.run`, två båtar, ja-boten, 6 h, två spel åt gången): samma spel utan de två larmen, inga nya, båda båtarna kvar; 78 svar på
+  förslag blev 75 och vakthavandes jaktråd 20 blev 19. Tjugo andra spel (Karibien kris frö 2–13, Karibien krig frö 1–4, Norska havet kris frö 1–4) är
+  oförändrade: utfall, larm, antal rapporter och svar lika. Inga båtar förlorade före eller efter. Ett stympat telegram kom i ett av de tjugo (krig frö 3),
+  utan fara, med rådet som förut. Fingeravtrycket (scenarierna) är oförändrat.
+- **Mätt, rättningen efter granskningen** (en båt, ja-boten, `HavsOrakel`, två spel åt gången; granskarens riktade spel, där båten sätts på 42 m och
+  mottagningen blir klar 8–15 s efter ett följt djupråd utan registrerad fara): Karibien kris frö 101–120, stympat i 13 spel. Före (granskarens körning; frö 108 spelat om
+  med samma utfall): förslaget i 13 av 13 och larm (`råd_vänds`, `råd_mot_varandra`) i 8. Efter: beskedet utan förslag i 13 av 13 och inga larm. Kontrollerna är lika före och efter: i lugn utan
+  följt råd (kris frö 101, 103, 105, 106) kommer förslaget, och med ekot, radarn eller ett nära fartyg utan följt råd likaså (kris 101, 103, 106, krig 102).
+  Omanipulerat: tolv av första stegets spel spelade om (Karibien kris 1–6, krig 1–4, Norska havet kris 1–2) är lika rad för rad (utfall, larm, svar,
+  antal rapporter), och ingen båt förlorad. Luckan är alltså bara sedd stängas i de riktade spelen, inte i ett omanipulerat.
+
 <!-- 2026-12-27-facitmataren.md -->
 ## 2026-12-27 – Det besättningen sade mot facit, i botarnas spel
 
