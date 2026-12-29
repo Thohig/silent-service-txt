@@ -6,7 +6,7 @@ from test_rad_krockar import _types
 from test_utl12_raden import _listened, _sea_game
 
 from sim import en, phrases
-from sim.advice import Followed, Level
+from sim.advice import HOLD_S, Followed, Level
 from sim.geo import angle_diff
 from sim.icemap import IceSoundingObs
 from sim.knowledge import ContactTrack
@@ -116,6 +116,57 @@ def test_the_course_to_the_freighter_does_not_break_off_a_listening_that_sonar_h
     g._deliver(r)
     assert (r.data.get("change") or {}).get("what") == breaks
     assert ("avbryter" in r.text) is bool(breaks) and "lyssnandet" not in r.text
+
+
+def _lost_astern(g, heard_ago: int) -> ContactTrack:
+    """En kontakt sonar tappat akterut, senast hörd för `heard_ago` s sedan."""
+    tr = ContactTrack("S-5", g.now - heard_ago - 600, classification="ytfartyg", held=False)
+    tr.observations.append(BearingObs(g.now - heard_ago, 146.0, 2.0, 0.0, 0.0, 0.0))
+    g.knowledge.tracks["S-5"] = tr
+    return tr
+
+
+def test_the_course_to_the_freighter_waits_for_the_turn_towards_a_contact_lost_astern(monkeypatch):
+    """"S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen", och två och en halv minut in på den kursen "Vi avbryter lyssnandet
+    akterut … Föreslår kurs 344" (frakt karibien kris råd vila 363, båt 2). Kursen mot fraktfartyget väntar tills kontakten hörs igen, högst
+    så länge som ett följt råd står fast, och säger då inte att lyssnandet avbryts: det är gjort."""
+    _, games, th = _two()
+    g = games[0]
+    _tell(th, g.world, g, th._freight_task(g.world, g.boat, th.assignment(g.boat)))
+    off, st = g.station(OfficerStation), g.boat.state
+    monkeypatch.setattr(off, "_freight_way", lambda place, again=False: (344, 5))
+    st.depth = st.ordered_depth = 100.0
+    g.suggestion, g.lately = None, ()
+    tr = _lost_astern(g, 600)
+    g.followed = (Followed("course", 56.0, g.now - 220, Level.LEARN, "sonar.suggest.astern_lost:S-5"),)
+    assert "off.suggest.freight_course" not in _types(off, off._freighter_watch)       # sonar lyssnar ännu
+    tr.observations.append(BearingObs(g.now - 5, 150.0, 2.0, 0.0, 0.0, 0.0))
+    tr.held = True                                                                      # "S-5 hörs igen"
+    off._freighter_watch()
+    r = next(r for r in g.queue.queued() if r.type == "off.suggest.freight_course")
+    g._deliver(r)
+    assert r.data.get("change") is None and "avbryter" not in r.text
+
+
+def test_the_course_to_the_freighter_does_not_wait_longer_than_the_turn_stands(monkeypatch):
+    """Hörs den tappade kontakten aldrig igen kommer kursen när giren inte står fast längre (`advice.HOLD_S`)."""
+    _, games, th = _two()
+    g = games[0]
+    _tell(th, g.world, g, th._freight_task(g.world, g.boat, th.assignment(g.boat)))
+    off, st = g.station(OfficerStation), g.boat.state
+    monkeypatch.setattr(off, "_freight_way", lambda place, again=False: (344, 5))
+    st.depth = st.ordered_depth = 100.0
+    g.suggestion, g.lately = None, ()
+    _lost_astern(g, 1200)
+    g.followed = (Followed("course", 56.0, g.now - HOLD_S + 30, Level.LEARN, "sonar.suggest.astern_lost:S-5"),)
+    assert "off.suggest.freight_course" not in _types(off, off._freighter_watch)
+    g.followed = (Followed("course", 56.0, g.now - HOLD_S + 30, Level.LEARN, "sonar.suggest.astern_lost:S-4"),)
+    assert "off.suggest.freight_course" in _types(off, off._freighter_watch)           # en kontakt plottet strukit väntar ingen på
+    off._suggested.clear()
+    g.followed = (Followed("course", 56.0, g.now - HOLD_S + 30, Level.LEARN, "sonar.suggest.astern_lost:S-5"),)
+    assert "off.suggest.freight_course" not in _types(off, off._freighter_watch)
+    g.world.time += 30
+    assert "off.suggest.freight_course" in _types(off, off._freighter_watch)
 
 
 # --- isen ---------------------------------------------------------------------------------------

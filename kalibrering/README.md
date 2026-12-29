@@ -59,7 +59,7 @@ uv run python kalibrering/sok.py haven --larm                                   
 Ett råd som räddar båten eller låter oss undkomma får vända ett på lägre nivå (`Game.suggestion_advice`), och ett råd som själv säger varför det
 vänder (`data["change"]["why"]`) har ett skäl. Det som är rätt beteende står par för par i `orakel.PLANNED` (plottets ben, grundets gir,
 kanten av havet …); de par som bara hör ihop när något hänt däremellan prövas i `HavsOrakel._elsewhere`: kursen och farten mot fraktfartyget efter sonars gir
-för att lyssna akterut är nästa steg först när sonar sagt "Akterut är tomt" sedan giren följdes (`LISTENED_ASTERN`, 2026-12-28), och mitt under lyssningen larmar samma råd. En ny gir som ingen följt ursäktas inte av den förra lyssningen (`given`, 2026-12-29). De äkta krockarna står par för par och i sin ordning i `skytt.KNOWN`, så att nattens körning blir röd bara av nytt, och
+för att lyssna akterut är nästa steg först när sonar sagt "Akterut är tomt" sedan giren följdes (`LISTENED_ASTERN`, 2026-12-28), och mitt under lyssningen larmar samma råd. En ny gir som ingen följt ursäktas inte av den förra lyssningen (`given`, 2026-12-29). Efter sonars gir mot en kontakt som tappats akterut (`sonar.suggest.astern_lost`) är kursen dit nästa steg först när sonar sagt att just den kontakten hörs igen sedan giren följdes (`HEARD_AGAIN`, 2026-12-29). De äkta krockarna står par för par och i sin ordning i `skytt.KNOWN`, så att nattens körning blir röd bara av nytt, och
 i `docs/TODO.md` med hav, skede, bot, frö och tid.
 **`frakt`** prövas i kris (i krig har Moskva vänt fartygen): förlorade 0/24 med uppdraget, 0/24 utan. Går ett uppdrag inte att ge säger
 rapporten "n av m gick att ge".
