@@ -276,7 +276,27 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ## Beslut som väntar på kaptenen
 
-Inga just nu. De elva äldre frågorna avgjordes 2026-12-26: allt förblir som det är (`docs/andringar/2026-12-26-elva-beslut.md`).
+De elva äldre frågorna avgjordes 2026-12-26: allt förblir som det är (`docs/andringar/2026-12-26-elva-beslut.md`). Kvar efter arbetet med
+nattens larm på grenen `larm-362` (2026-12-29; underlaget står under *Utreda*):
+
+- **Grenen `larm-362` till main?** Sviten är grön i Actions (6 682 tester, körningen 52584938785) och provköraren ger 19 nya larm på 778 spel
+  mot 30 på den utlagda `e2f73192` (frö 363, samma ställe); alla 19 finns också på den utlagda. En push till main lägger ut spelet, och
+  ändringsloggen byggs då in (`docs/andringar/bygg.py`). `kontroll.py` sade "som baslinjen" vid `11a37450`; den är inte körd om efter `d3c50e87`.
+- **Radions råd vid eko, radar eller nära fartyg:** ska radion tiga med "djup 40, fart 3" för det stympade telegrammet också då, när inget annat
+  råd står fast? Förslag: nej tills det syns i ett spel till (posten *Stympat telegram med en fara som inget spärrar*).
+- **Lyssningen akterut frågar inte vem som ligger där:** i fyndets spel (frö 363) lade sonars vanliga lyssning (`clear_baffles`) samma jagare ur
+  sektorn fyra minuter efter den gir som nu uteblir. Ska den också låta bli när den som ligger akterut är en som haft oss? Den spärras i dag bara
+  300 s efter jakten, och finns i alla scenarier (posten om sonar och jägaren, punkt 5).
+- **Väntläget två minuter efter smygmotorn** (medbåten i Clyde, 13 av de 19 larmen varje natt): pröva duellens spärr mot turbin strax efter
+  smygmotor (`duel.py`), eller föra in följden i `skytt.KNOWN`?
+- **"Fler skador" högst tre gånger i minuten:** en läcka efter den tredje raden kan vänta 47 s (mot 13–14 förut), och under ihållande
+  beskjutning blir rytmen tre rader och sedan 44 s tystnad. Granskaren föreslog ett jämnare tak (20–25 s mellan raderna efter den andra). Behålla
+  eller byta?
+- **Grenarna på GitHub:** dagens tre molngrenar (`claude/beautiful-thompson-eh7wx6`, `claude/busy-brown-1ygf6i`, `claude/exciting-gauss-3qwidg`)
+  och deras tre testgrenar (`test/claude-…`) kan tas bort när `larm-362` är i main. Omkring 40 äldre `claude/…`-grenar och fem `test/utl…`-grenar
+  är inte genomgångna: ta bort dem också?
+- **Inte utrett av de 19 kvarvarande larmen:** sonars fart efter lyssningen akterut följd av duellens sökråd (`sonar.baffles.clear` ⇒
+  `off.suggest.duel_search`, OWN38, 1 larm) och medbåtens uppdrag som är för kort (29 minuter dit, 25 kvar, 3 larm). Utreda nu eller låta stå?
 
 ## Små brister i bilden
 
