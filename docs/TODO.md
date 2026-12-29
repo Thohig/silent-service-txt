@@ -17,10 +17,16 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **"Fler skador" säger inte var läckan är** (granskningen 2026-12-28): haverilarmet säger "Vatteninträngning i sjunde", raden bara "Vatteninträngning, skotten stängda", och
   när den samlar två avdelningar (Clyde krig frö 30: "vid sjätte och nionde") vet kaptenen inte var vattnet kommer in förrän inspektionen, upp till en minut senare. Sedan haverilarmet
   ropas en gång per anfall bär raden fler läckor. Lägg läckornas avdelningar i `damage.more` (`EngineeringStation._say_damage_batch`) och säg dem; frasen finns på svenska, engelska och ryska.
-- **En läcka efter den tredje "Fler skador" i minuten väntar** (2026-12-29): raden ropas högst tre gånger i minuten (`DAMAGE_MORE_PER_S`), så en läcka strax efter den tredje kan vänta upp till 45 s.
-  Sett en gång (Clyde krig frö 1: 15 s); inget av 30 andra spel hade fyra rader inom 65 s. Mät på fler frön med täta anfall hur ofta det sker, och pröva om läckans avdelning då ska sägas för sig.
+- **En läcka efter den tredje "Fler skador" i minuten väntar** (2026-12-29): raden ropas högst tre gånger i minuten (`DAMAGE_MORE_PER_S`), så en läcka strax efter den tredje kan vänta upp till 47 s tills den sägs (45 s av regeln och besättningens 0–2 s; förut 13–14 s).
+  Sett en gång (Clyde krig frö 1: 15 s); inget av 30 andra spel hade fyra rader inom 65 s, och i motgranskningens 88 nya spel (Clyde och Karibien i krig, jagad med nej-boten,
+  frö 100–135 och 200–213) höll regeln aldrig en rad. Vanliga botspel räcker alltså inte: mät med tätare anfall eller en konstruerad anfallsserie hur ofta det sker, och pröva om
+  läckans avdelning då ska sägas för sig. Rytmen under ihållande beskjutning är ojämn (en läcka var 5:e s i 5 min: rader 14, 24, 33, 78, 89, 99, 143 … s, alltså tre med 10 s
+  mellan och sedan cirka 44 s tystnad); ett jämnare tak, 20–25 s mellan raderna efter den andra, ger samma tre i minuten med en värsta väntan på 20–25 s. Ett val, inget fel.
 - **Skadorna som samlats när båten sänks sägs aldrig** (granskningen 2026-12-28): jagad med nej-boten frö 40–63: 231 sagda av 270 sanna, alla 24 båtarna förlorade; Clyde krig frö 20, 29
   och 30: 5 osagda i tre förlorade båtar. Lika före och efter haverilarmets rättning. Pröva om slutrapportens rad Skador ska räkna dem (`Logbook`), eller om raden ska sägas före slutet.
+  Sedan tre-i-minuten-regeln (2026-12-29) är fönstret längre för den fjärde raden: upp till 47 s mot cirka 13 (konstruerat: läcka 31 s efter haverilarmet och sänkt 39 s senare
+  är osagd nu, sagd förut). I motgranskningens 88 spel var 15 skador osagda, alla i förlorade båtar; de fyra som öppnades kom 1–8 s efter det sista haverilarmet och beror inte
+  på regeln, de åtta i jagad är inte öppnade.
 - **Konvojen för två** (BK2, 2026-12-25): botarna löser den aldrig (`kalibrering/README.md`), så den ges bara åt två vana kaptener. Mät med en skjutande bot, som för de ensamma
   anfallen (UT6), innan den ges åt fler. (Avledningen går att lösa: verktygsboten 8 av 16.)
 - **Färre rapporterade ubåtar i duellen efter rådens ändringar till utläggning 12?** (2026-12-25, 2e4b790 ⇒ 8e3905a7, Norska havet i krig): 71 ⇒ 63 av 128 (p 0,08), på 128 nya
@@ -128,16 +134,39 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   sedan tappad" kräver att sonar minns vad den sagt (ett nytt fält, och en migrering). (2) Hör kontakten till en känd konvoj och bara en del av konvojen hörs igen säger sonar
   "Vi hör N av M" (`sonar.convoy.count`), högst var `CONVOY_SAY_S`, eller ingenting: oraklets `HEARD_AGAIN` räknar bara "Konvojen hörs igen". Fraktuppdraget och en konvoj i
   samma hav är inte sett.
+- **Tre små saker till i samma väntan** (motgranskningen 2026-12-29, lästa i koden, inte spelade; de två första är falsklarm i oraklet, inga gömda fel): (1) oraklet minns
+  bara sonars senaste gir mot en tappad kontakt (`HavsOrakel.lost_astern`). Ber sonar om en gir mot en annan kontakt medan den första är följd (nyckeln är per kontakt, så det
+  går 30 s senare) pekar minnet på den nya, och den rätta följden mot fraktfartyget larmar `råd_vänds`. (2) Stryker plottet kontakten mitt i väntan släpps kursen genast
+  (avsett, `freighter._heard_since`; spelets halva tvingad), men oraklet får inget besked och larmar. (3) `freight_course_due()` svarar ja under hela väntan, så plottets nästa
+  ben, navigatörens sökben och sonars väg tillbaka hålls i upp till tio minuter för ett råd som inte kommer strax. Troligen ofarligt; räkna in `_sonar_listens` där om namnet ska stämma.
+- **Anfallsordern när målet är tvärs: fyra anteckningar** (motgranskningen 2026-12-29 av `docs/andringar/2026-12-29-anfallet-nar-malet-ar-tvars.md`; egna skript, inget sett som
+  fel i ett helt spel). (1) *Anfallet pågår kortare i luckan:* `_attack_pass_t` sätts med negativt `along`, så `attack_pending()` gäller 300 s minus tiden sedan målet var
+  tvärs: i 16 knop upp till 67 s kortare, och mot ett mål i 1 knop 0,29 nm förbi tvärs är det falskt redan när "tvärs nu" sägs. Följden är liten (radion, stridslarmets håll
+  och bottenrådet släpper tidigare). En rad rättar: `max(0, along)` till passeringstiden. Testet prövar bara 12 knop. (2) *"Tvärs nu" nästan i kölvattnet:* villkoret har ingen
+  nedre gräns åt sidan, så 0,3 nm från vägen och 0,15 nm bakom (målet cirka 27° akter om tvärs) ger "vi är i skjutläge … 0,3 sjömil om babord"; närmare vägen är det ett
+  akterskott. Samma brist finns sedan förut i det vanliga skjutläget (tvärs inom 8 min, valfritt litet avstånd från vägen). Vinkeln är räknad, inte prövad med skott; 1,2–2,5 nm
+  från vägen är målet högst 7–14° akter om tvärs. (3) *Den korta framryckningen föll bort när vi är snabbare än målet:* en order i luckan mot ett mål i 6 knop med oss i fart 14
+  gav förut "framme om 6 minuter i 14 knop", mot mål i 1–5 knop "framme om 16 minuter i 3 knop" eller "Föreslår fart 4/6"; nu "tvärs nu" och styruppdraget slutar. Beskedet är sant
+  och kaptenen kan skjuta, men navigatören styr inte närmare. (4) *Jakt ikapp långt efter passagen utan känd baskurs:* "passerat" kräver baskurs eller mindre än 3 nm, så en ny
+  order 18 minuter efter "tvärs nu" gav "I 4 knop hinner vi inte. I 14 knop är vi i skjutläge om 53 minuter, kurs 056. Det kräver turbinen." (anfall norska krig frö 370,
+  t=8643). Äldre än rättningen, och inte fallet i ändringsfilens Kvar (mer än 2,5 nm från vägen). Inget larm, för turbinfarten föreslås inte som ja-order.
 - **Luckor i "sonar söker inte upp en som haft oss"** (2026-12-29, `docs/andringar/2026-12-29-sonar-soker-inte-upp-en-som-haft-oss.md`; lästa i koden och i fyndets
   spel, ingen är mätt): giren mot en kontakt som tappats akterut (`baffles._astern_lost_watch`) ges inte för en kontakt sonar sagt har oss (`SonarRoom.hunting_pingers`).
   Det som står kvar: (1) *Pingaren utan namn.* Beteckningen följer med pingen bara medan maskinerna hörs (`sim/sonar.py`), eller i `PING_KNOWN_S` efteråt; en pingare
   som heter "okändN" utan `was` knyts aldrig till kontakten, och då ges giren som förut (vaktat i `tests/test_baffles_everywhere.py`). (2) *Doppsonar, bojar, plask och
   sjunkbomber* ger jakttecken utan kontakt (`HuntSigns` bär ingen beteckning): fartyget som ledde helikoptern dit söks upp. (3) *"Nyss gått undan för" utan ping*: inget knyter
-  vakthavandes undanmanöver till en kontakt. (4) *Ingen tidsgräns:* den som en gång haft oss söks aldrig upp av det rådet så länge spåret lever, också timmar senare, och
+  vakthavandes undanmanöver till en kontakt. (4) *Inget tidsfönster:* den som en gång haft oss söks inte upp av det rådet så länge sonar minns vem pingaren var, också timmar senare, och
   också om pingen gällde kamratens båt eller om den är uppdragets mål (plottets ben och anfallet finns kvar). (5) *Lyssningen akterut frågar inte vem som ligger där:* i
   fyndets spel (frakt karibien kris råd vila 363, båt 2) kom i stället sonars vanliga "Vi har gått rakt i 12 minuter … Föreslår kurs 296 och fart 4" 07:46:03, fyra minuter
   efter den uteblivna giren, och S-5 och S-6 hördes igen 07:48:08. Den spärras bara av `hunted` (300 s) och `threat_held`. Ska den vänta längre efter en jakt? Det är båtens
   läge och inte kontaktens, flyttar varje jakt i baslinjen och är kaptenens beslut.
+  (6) *Minnet av vem pingaren var stryks* (motgranskningen 2026-12-29, visat i kod genom den riktiga `_on_sound`, inte sett i spel): har sonar släppt beteckningen
+  (`_forget_names`, 900 s utan maskiner) och pingarna sedan tiger i över 900 s stryker `_on_sound` `was` vid nästa ping (grenen `fresh`); detsamma om en namnlös ping knyts
+  till posten medan den gamla kontakten hålls. Då är `hunting_pingers` tom och giren ges igen ("S-9 ligger akterut nu … Föreslår kurs 270"). Kedjan är lång: kontakten måste
+  höras igen och tappas akterut utan att pinga med namn däremellan. Låt `was` stå kvar, eller låt det vara en lucka; docstringen i `sim/stations/baffles.py` ("hur länge
+  sedan det än var") ska då rättas. (7) *Oraklets `söker_upp_jägaren` ser inte (6):* det knyter bara `sonar.ping.fast` med beteckning, och där sägs "har oss" utan namn.
+  Efter en rättning av (6) kan det vidgas med `sonar.ping.slow` med beteckning efter en namnlös `sonar.ping.fast`. För brett är det inte visat vara (0 larm i 9 övergångar,
+  frö 364–372, och i 96 scenariospel).
 
 - **En gammal order i ett gemensamt uppdrag prövas inte** (`WorldTheatre._stale`, UT6, 2026-12-26): den byts aldrig för den ena, så hörs den timmar sent kan konvojen vara borta. När
   den ges vet staben var anfallaren är, och den sänds genast på långvåg. Hur ofta den hörs sent är inte mätt.
@@ -238,6 +267,9 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   och "löst" samma sekund (samma `order_tasks_t`) sägs rådet ändå.
   Sedan 2026-12-29 frågar också rådet att röra sig igen under isen (`_still_watch`) `_task_over`: en sådan replik skulle där ge "fart 5" utan vägen
   till platsen fast uppgiften gäller.
+- **Klientens fixturer följer med i commits från en annan dator** (motgranskningen 2026-12-29): 87df746c ("Fler skador") tog med fem filer i `web/client/test/fixturer/` där
+  bara sista decimalen skiljer (Linux mot Mac, t.ex. `utsikt.json`: `110.9903708238554` mot `110.99037082385539`), utan samband med rättningen; fyra av dem har flyttat igen
+  på grenen. Ofarligt brus, men en molnsession bör inte committa omgjorda fixturer: pröva om `web/exportera.py` ska avrunda, eller om regeln ska stå i `docs/ARBETSSATT.md`.
 - **Kvar i mätverktygen** (2026-12-27, små): `facitmatt.py` lägger ihop medelfelen för två kvaliteter som om de vore oberoende, så "kan vara slump" sägs hellre för ofta (Norska havet:
   14,0 ± 5,4 procentenheter räknat per farvatten); raderna säger inte vilken version de kommer ur. `databas.py skriv … som=` klarar inte en liten körning med uppdrag där inget av havens
   spel pågick till slutet, och en ensam äldre uppdragsrad kan få fel längd.

@@ -20,6 +20,16 @@
   Granskarens spel spelade om före och efter (Mac, två åt gången): övergången frakt karibien kris råd vila frö 363–365 ger samma utfall, minuter
   och larm (363: fortfarande ingen gir mot S-5), och frakt karibien kris med två ja-botar frö 500–503 (fyra timmar) samma rapporter sekund för
   sekund (samma kontrollsumma, 11 girar, ingen mot en som haft oss). Ändringen syns alltså bara i testerna; vad den är värd i spel är inte mätt.
+- **Motgranskat en gång till (samma dag, på Mac; inget rättat, förs in som luckor):** "utan tidsfönster" gäller bara så länge sonar minns vem
+  pingaren var. Har sonar släppt beteckningen (`_forget_names`, 900 s utan maskiner) och pingarna sedan tiger i över 900 s stryker `_on_sound`
+  `was` vid nästa ping (grenen `fresh`), och detsamma händer om en namnlös ping knyts till posten medan den gamla kontakten hålls: då ges giren
+  igen. Visat i kod genom den riktiga `_on_sound` (S-9 med `hunt_t` blir `okänd1` med `was`, tusen sekunders paus, ny ping, och 30 s senare "S-9
+  ligger akterut nu … Föreslår kurs 270"), inte sett i spel: kontakten måste höras igen och tappas akterut utan att pinga med namn däremellan.
+  Docstringen i `sim/stations/baffles.py` säger fortfarande "hur länge sedan det än var". Oraklets `söker_upp_jägaren` ser inte den luckan (där
+  sägs "har oss" utan namn). Det som höll: 96 scenariospel och 16 Karibien-spel i trädet före och 9 övergångar på HEAD (frö 364–372) utan ett
+  spel där giren uteblir för en kontakt boten behövde eller där ett annat råd vänder ett följt, och utan larm; övningens bevakningsfartyg och
+  uppdragens stora fartyg pingar aldrig (bara `sim/enemy.py` sänder "ping") och kan inte tystas; en ping som gällde kamraten tystar bara giren mot
+  pingaren själv; sparning och laddning håller (0 råd efter laddning); en sjunken kontakt stoppas redan av `tr.sunk`.
 - **Oraklet:** nytt larm `söker_upp_jägaren` i `Orakel` (alla scenarier och haven): `sonar.suggest.astern_lost` om en kontakt som tidigare fått
   `sonar.ping.fast` med samma beteckning. Fyndet lästes i ett spel utan larm; nu larmar det. Bara på rapporterna, så det ser samma lucka som sonar.
 - **Var:** `sim/stations/baffles.py` (villkoret, docstringen), `sim/stations/sonar_room.py` (bara docstringen), `kalibrering/orakel.py`.

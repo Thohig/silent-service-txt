@@ -540,7 +540,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   - *Skadorna ur ett anfall med sjunkbomber* (`EngineeringStation`, 2026-12-21, serien 2026-12-28): den första sägs genast
     (`damage`, haverilarmet), de som kommer efter den samlas och sägs på en rad (`damage.more`, "Fler skador!": den
     svåraste graden, avdelningarna, komponenterna, läckan), första gången 10 s efter haverilarmet (`DAMAGE_MERGE_S`) och
-    sedan högst var 30:e s (`DAMAGE_MORE_S`; en svår skada eller en läcka 10 s efter raden före, också när graden är lätt): ingen skada väntar längre än så, utom när båten sänks innan raden hunnit sägas, och utom den fjärde raden i minuten: efter tre rader väntar nästa tills den tredje sista är 65 s gammal (`DAMAGE_MORE_N`, `DAMAGE_MORE_PER_S`, 2026-12-29), också med en läcka, och bär då allt som kommit. Serien varar tills 60 s gått utan en ny
+    sedan högst var 30:e s (`DAMAGE_MORE_S`; en svår skada eller en läcka 10 s efter raden före, också när graden är lätt): ingen skada väntar längre än så, utom när båten sänks innan raden hunnit sägas, och utom den fjärde raden i minuten: efter tre rader väntar nästa tills den tredje sista är 65 s gammal (`DAMAGE_MORE_N`, `DAMAGE_MORE_PER_S`, 2026-12-29), också med en läcka, och bär då allt som kommit (värst 47 s från skadan till raden). Fönstret där en skada blir osagd för att båten sänks är därmed också längre för den fjärde raden: upp till 47 s mot cirka 13 s förut (`docs/TODO.md`). Serien varar tills 60 s gått utan en ny
     skada (`DAMAGE_SERIES_S`, räknat från den senaste skadan, inte den första): först då är nästa skada ett nytt
     haverilarm. Handprovet 2026-12-20 (jagad): 2–7 skadelarm ur samma mönster, 12 larm på en minut i jagad frö 3;
     provköraren 2026-12-28 (Clyde krig frö 1): fyra haverilarm på 60 s medan fönstret satt fast i den första skadan.
@@ -915,8 +915,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
 - **Beteckningen på en pingare vars maskiner inte hörs** (utläggning 20, `SonarRoom._forget_names`): en ping utan beteckning räknas till en känd, nyss tappad pingare i samma
   bäring, så att den inte blir "Någon söker" igen vid varje kort tystnad, men bara i `PING_KNOWN_S` (15 min) efter den senaste pingen då också maskinerna hördes (`known`). Sedan
   säger bäringen ensam inte vem det är, och sonar släpper beteckningen ("Aktiv sonar i bäring 004. Någon söker."). Pingaren är annars densamma: takten, styrkan, jakten och
-  jakttecknen går vidare och inget sägs på nytt. Sonar minns vem den var (`was`) men säger det aldrig: bara radion frågar (`hunting_pingers`, för hela jakten, också när takten gått ned), så att en jägare som var
-  känd före vår sändning inte blir en ny (`radio.spot_came`). Minnet släpps när kontakten hörs igen eller pingaren tystnat i 15 min. Hörs maskinerna igen får den tillbaka beteckningen. Hörs maskinerna på den kända kontakten just nu
+  jakttecknen går vidare och inget sägs på nytt. Sonar minns vem den var (`was`) men säger det aldrig: radion frågar (`hunting_pingers`, för hela jakten, också när takten gått ned), så att en jägare som var
+  känd före vår sändning inte blir en ny (`radio.spot_came`), och sedan 2026-12-29 giren mot en kontakt som tappats akterut (`baffles._astern_lost_watch`). Minnet släpps när kontakten hörs igen eller pingaren tystnat i 15 min. Hörs maskinerna igen får den tillbaka beteckningen. Hörs maskinerna på den kända kontakten just nu
   (`SonarStation.holds`) är en ping utan beteckning någon annans. Förut förnyade varje ping i bäringen tiden: Karibien i fred frö 3 kallade en annan pingare S-4 25 minuter
   efter att S-4 lämnat havet. Siffrorna: `kalibrering/README.md`, Pingarens beteckning.
 - **Avlägsna pingar i världen** (P1, 2026-12-21, `SonarRoom._entry_check`, `_entry_summary`, `_far_ping`): bara för en

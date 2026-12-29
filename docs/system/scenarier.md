@@ -74,7 +74,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   fart 3. Passerat (bakom, två gånger i rad, säkert bara med baskurs eller < 3 nm) ⇒ slutar.
   Kommer ordern just när målet är tvärs (förbi tvärs men mindre än 0,3 nm, `ATTACK_PASSED_NM`, och vi ≤ 2,5 nm från vägen)
   är det skjutläget: "vi är i skjutläge, konvojen är tvärs nu" (`abeam`), utan fart 3 ("tyst medan de kommer") men med
-  skjutdjupet om vi ligger för djupt, och ingen jakt ikapp i en timme med "Föreslår fart 14" (2026-12-29).
+  skjutdjupet om vi ligger för djupt, och ingen jakt ikapp i en timme med "Föreslår fart 14" (2026-12-29). Anfallet räknas då som
+  pågående (`attack_pending`) i fem minuter från när målet var tvärs, alltså något kortare än efter ett vanligt skjutläge (`docs/TODO.md`).
   Torpedrummet (`_leg_warning`) varnar när gångtiden är längre än det som är kvar av benet. Samma varning
   gäller varje mål med två märkta girar (benet ur girarna, `_turn_rhythm`) och en jagare som jagar oss
   (`Knowledge.hunting`: girar hela tiden, varning vid gångtid över 2 min, `HUNTING_RUN_S`); med en rak torped
@@ -362,7 +363,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd. Inte för handel, is eller en
   jägare: en som är klassad jagare, eskort, patrullbåt eller ubåt i undervattensläge (`_dangerous`), eller en som sonar sagt har oss ("Pingtakten från S-5
   har ökat kraftigt. De har troligen kontakt med oss!", `SonarRoom.hunting_pingers` utan nedre gräns, 2026-12-29: också pingaren som hade oss innan maskinerna hördes och den fick namnet), vad den än hunnit klassas som
-  och hur länge sedan det än var. Det går på det sonar sagt om just den kontakten: en pingare som aldrig fick namn, doppsonar och bojar tystar ingenting,
+  och utan tidsfönster, så länge sonar minns vem pingaren var (har den släppt beteckningen och pingarna sedan tigit i över 15 minuter stryks minnet
+  vid nästa ping, och giren ges igen: `docs/TODO.md`). Det går på det sonar sagt om just den kontakten: en pingare som aldrig fick namn, doppsonar och bojar tystar ingenting,
   och sonars vanliga lyssning akterut (`clear_baffles`) frågar inte vem som ligger där (`docs/TODO.md`). Med
   fraktfartyget i ordern väntar vakthavandes kurs dit medan den giren pågår: tills sonar sagt att kontakten hörs igen, högst tio minuter (`freighter._sonar_listens`),
   men inte när fraktfartyget går ifrån oss ("så hinner vi ikapp det"): då kommer kursen genast, med "Fraktfartyget går ifrån oss."

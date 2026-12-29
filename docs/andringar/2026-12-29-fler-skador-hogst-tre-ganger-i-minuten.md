@@ -22,4 +22,13 @@
   (utfall, oraklets tre larm, och alla 54 skaderaderna på samma sekund): haverilarm 29, "Fler skador" 25, 57 sagda av 62 sanna, tre båtar förlorade,
   längsta väntan för en läcka 10 s, tätast 3 rader på 60 s. Jagad med nej-boten frö 40–55 (`skytt.run_pair`, 4 h, 16 spel): också lika i allt, alla 154 skaderaderna på samma sekund: haverilarm 105, "Fler skador" 49, 175 sagda av 176 sanna, sex båtar förlorade, längsta väntan för en läcka 10 s, tätast 2 rader på 60 s, ett larm av oraklet (samma).
 - **Inte mätt:** inget av de 30 andra spelen hade ett anfall med fyra rader inom 65 s, så väntan för en läcka efter den tredje raden är bara sedd i
-  fyndets spel (15 s); i värsta fall är den 45 s (tre rader på 20 s, och en läcka strax efter den tredje).
+  fyndets spel (15 s); i värsta fall är den 47 s till dess raden sägs (tre rader på 20 s och en läcka strax efter den tredje: regeln räknar från
+  när raderna sägs, 45 s, och besättningens 0–2 s kommer ovanpå).
+- **Motgranskat (samma dag, på Mac; rättningen höll, inget rättat):** i konstruerade mönster på den riktiga stationen sägs aldrig fler än tre rader
+  på 60 s (150 slumpade mönster, 1 214 läckor och svåra skador: tätast 3, förut 6), ingen skada blir osagd medan båten lever, och sparning mitt i en
+  serie ger samma rader på samma sekund. Värsta väntan för en läcka eller svår skada är 47 s (förut 13–14 s; 995 av de 1 214 väntade under 10 s, 7 mer
+  än 40 s). I 88 nya spel (Clyde krig frö 100–131 och 200–213, Karibien krig frö 200–205, jagad med nej-boten frö 100–135) höll regeln aldrig en
+  rad: längsta väntan för en läcka 10 s, tätast 3 rader på 60 s, så hur ofta en läcka får vänta i ett verkligt spel är fortfarande inte mätt.
+  Priset som inte stod här förut: sänks båten medan raden väntar sägs den aldrig, och det fönstret är nu upp till 47 s mot cirka 13 (läcka 31 s
+  efter haverilarmet, sänkt 39 s senare: osagd nu, sagd förut). Under ihållande beskjutning blir rytmen tre rader med 10 s mellan och sedan cirka
+  44 s tystnad, om och om. Båda står i `docs/TODO.md`.
