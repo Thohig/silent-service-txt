@@ -103,6 +103,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   är S-2 cirka 3,3 sjömil bort i bäring 045. Föreslår kurs 106, fart 6, så möter vi det." (smygmotorn följd 520 s tidigare). Samma ord utan larm i frö 2 (14:57:32, 118 s efter
   smygmotorn), och "Vi ändrar farten vi höll" efter kavitationsrådet i frö 8 (14:47:34). Felet fanns före 74e3cfa2 (ingen lyssningsgir var följd). Att utreda: är farten 6 med
   turbin värd att bryta smygandet 3 sjömil från fartyget, och ska rådet i så fall säga varför (`change.why`) eller hålla sig till elmotorns fart?
+- **Flyktfarten kommer tillbaka efter lyssningen akterut, och sonar ber om fart 4 tio minuter senare** (sett vid rättningen av `låg_fart_kvar`, 2026-12-29,
+  `docs/andringar/2026-12-28-farten-efter-flytkabeln.md`; gammalt beteende, inget larm): efter en jakt står vakthavandes 13–16 knop kvar, sonar lyssnar akterut och ber sedan om
+  "fart 13 igen" (`baffles._back_speed`: farten före giren), och tio minuter senare säger samma station "Vi hör dåligt i 13 knop. Föreslår fart 4" (`_suggest_slow`). Svansen krig ja
+  frö 6 (22:16:34 och 22:26:57), jagad krig ja frö 17 (fart 7 16:26:05 och 16:39:48, fart 4 16:50:12). Att utreda: ska farten tillbaka vara högst den sonar hör i när farten före
+  giren var en flyktfart?
 - **Följden lyssning akterut och sedan kursen mot fraktfartyget är tunt prövad** (samma granskning, `docs/andringar/2026-12-28-efter-lyssningen-akterut.md`): den är sällsynt, ett
   spel av 62 på nya frön nådde den (karibien fred stavfel frö 21, 15:05:02, rätt och utan larm), utöver de två larmspelen. I kris är den inte prövad alls efter staben: fraktuppdraget
   gick inte att ge med `skytt.offer` på tre timmar i 8 spel av 8 (frö 6–9, ja och slump). Varför det inte går att ge där är inte utrett.
