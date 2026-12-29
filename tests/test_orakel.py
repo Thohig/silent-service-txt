@@ -1055,3 +1055,31 @@ def test_an_earlier_listening_astern_does_not_excuse_a_new_turn_nobody_followed(
              kind="suggest", role="officer")
     assert _kinds(o).count("råd_mot_varandra") == alarms
     assert "råd_vänds" not in _kinds(o)
+
+
+@pytest.mark.parametrize("pinger, alarms", [("S-5", 1), ("S-6", 0), (None, 0)])
+def test_a_turn_to_find_a_contact_that_sonar_said_had_us_is_flagged(pinger, alarms):
+    """Frakt karibien kris råd vila 363, båt 2: "Pingtakten från S-5 har ökat kraftigt. De har troligen kontakt med oss!" 07:35:39, och 07:42:04
+    "S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen". En annan kontakt som haft oss, eller en pingare utan namn, säger
+    inget om S-5: det vet varken sonar eller oraklet."""
+    g, o = _game()
+    _deliver(g, "sonar.ping.fast", {"bearing": 146.0, **({"designation": pinger} if pinger else {})}, role="sonar")
+    g.world.time += 385
+    _deliver(g, "sonar.suggest.astern_lost", {"designation": "S-5", "bearing": 146.0, "course": 56, "solution": False, "order": "kurs 056"},
+             kind="suggest", role="sonar")
+    found = [a for a in o.larm if a[0] == "söker_upp_jägaren"]
+    assert len(found) == alarms
+    if alarms:
+        assert "S-5" in found[0][2] and "kurs 056" in found[0][2]
+
+
+def test_a_turn_to_find_a_contact_before_it_had_us_is_not_flagged_and_each_later_turn_is():
+    g, o = _game()
+    turn = {"designation": "S-5", "bearing": 146.0, "course": 56, "solution": False, "order": "kurs 056"}
+    _deliver(g, "sonar.suggest.astern_lost", turn, kind="suggest", role="sonar")
+    assert not [a for a in o.larm if a[0] == "söker_upp_jägaren"]
+    _deliver(g, "sonar.ping.fast", {"bearing": 146.0, "designation": "S-5"}, role="sonar")
+    for _ in range(2):
+        g.world.time += 900
+        _deliver(g, "sonar.suggest.astern_lost", turn, kind="suggest", role="sonar")
+    assert len([a for a in o.larm if a[0] == "söker_upp_jägaren"]) == 2

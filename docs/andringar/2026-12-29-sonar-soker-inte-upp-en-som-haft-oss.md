@@ -9,10 +9,12 @@
   det sonar hört; förut frågade bara radion. Den räknar också en pingare som sonar släppt beteckningen på (`was`). Utan tidsfönster: `hunt_t` är
   jaktens början och flyttas inte per ping, så ett fönster hade missat den längsta jakten, och "nyss" ges redan av rådets egna 30 minuter
   (`ASTERN_LOST_S`). Klassningen, `_dangerous`, `Knowledge`, `Game` och `World` är orörda; inget nytt sparat fält, ingen migrering.
-- **Var:** `sim/stations/baffles.py` (villkoret, docstringen), `sim/stations/sonar_room.py` (bara docstringen).
+- **Oraklet:** nytt larm `söker_upp_jägaren` i `Orakel` (alla scenarier och haven): `sonar.suggest.astern_lost` om en kontakt som tidigare fått
+  `sonar.ping.fast` med samma beteckning. Fyndet lästes i ett spel utan larm; nu larmar det. Bara på rapporterna, så det ser samma lucka som sonar.
+- **Var:** `sim/stations/baffles.py` (villkoret, docstringen), `sim/stations/sonar_room.py` (bara docstringen), `kalibrering/orakel.py`.
   `tests/test_baffles_everywhere.py` (sju nya test; tre faller utan rättningen, bland dem hela kedjan genom `_on_sound` med och utan namn, och fyra
   vaktar att rådet står kvar: "ytfartyg" utan ping, en pingare som aldrig haft oss, en annan kontakt och en namnlös pingare som haft oss, en jakt
-  från före kontakten). `docs/system/scenarier.md` (Tappad akterut), `docs/system/besattning.md`, `kalibrering/README.md`,
+  från före kontakten), `tests/test_orakel.py` (två nya, fyra fall). `docs/system/scenarier.md` (Tappad akterut), `docs/system/besattning.md`, `kalibrering/README.md`,
   `docs/TODO.md` (fyndets rad struken, luckorna inskrivna).
 - **Fyndet:** övergången frakt karibien kris råd vila 363, båt 2 (`docs/TODO.md`, "pingar starkt"). Spelat om först: rapporten 07:35:39 lyder
   "Pingtakten från S-5 har ökat kraftigt. De har troligen kontakt med oss! Maskinerna på S-5 hör vi inte, bara pingarna.", pingaren står i sonars

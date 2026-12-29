@@ -15,6 +15,9 @@ förut (2026-11-23), nu automatiskt:
 - säker_men_fel: plottet säger säker och avståndet är > 50 % fel eller kursen > 90° fel (mål > 3 kn).
 - neutral_utan_varning: ett neutralt fartyg sjunker utan torpedrummets varning (neutral, bekräftelse)
   de senaste 15 min.
+- söker_upp_jägaren: sonar ber om en gir för att höra en tappad kontakt igen (`sonar.suggest.astern_lost`) som den själv sagt har oss
+  ("Pingtakten från S-5 har ökat kraftigt. De har troligen kontakt med oss!", `sonar.ping.fast` med samma beteckning). Bara på rapporterna:
+  en pingare sonar aldrig gav namn kan oraklet inte heller knyta till kontakten (frakt karibien kris råd vila 363, 2026-12-29).
 - text: oifyllda fält, punkt som decimaltecken, kurs utan tre siffror, sanningens id:n.
 - undantag: ett undantag i spelet (fångas av boten).
 
@@ -81,6 +84,10 @@ SHORT_COURSE = re.compile(r"\bkurs (\d{1,2})\b")
 TEXT_SKIP = ("system.help", "order.unknown")
 
 
+# sonar söker inte upp en kontakt den sagt har oss (`baffles._astern_lost_watch`, `SonarRoom.hunting_pingers`): rapporten som säger det, och rådet
+HAD_US, SEEKS = "sonar.ping.fast", "sonar.suggest.astern_lost"
+
+
 class Orakel:
     warn_s = WARN_S                             # så gammal får varningen före en grundstötning vara
 
@@ -100,6 +107,7 @@ class Orakel:
         self.arrived_t: int | None = None
         self.fire_depth_suggested = False
         self._said: set[tuple[str, str]] = set()
+        self.had_us: dict[str, str] = {}                # kontakten → klockan när sonar sade att den har oss (`söker_upp_jägaren`)
         game.bus.subscribe(ReportDelivered, self._on)
 
     # --- hjälp ---------------------------------------------------------------------
@@ -133,6 +141,12 @@ class Orakel:
         self.recent.append(f"{g.clock_str()} {r.type}: {txt[:140]}")
         if r.type in NAV_WARN:
             self.last_nav_warn = g.now
+        who = r.data.get("designation")
+        if r.type == HAD_US and who:
+            self.had_us.setdefault(who, g.clock_str())
+        elif r.type == SEEKS and who in self.had_us:
+            self.flag("söker_upp_jägaren", f"sonar ber om '{r.data.get('order')}' för att höra {who} igen, som den {self.had_us[who]} sade "
+                      f"har oss: {txt[:120]}", once_key=f"{who}{g.now}")
         if r.role and r.kind != "system" and r.type not in REPEAT_OK:
             # om samma kontakt: beteckningen, telegrammets nummer, annars bäringen i 30°-steg (två okända pingare i olika
             # bäringar är två källor; i världen hörs flera på en gång), och det starpom svarar på (fyra "Verkställ" om fyra råd)
