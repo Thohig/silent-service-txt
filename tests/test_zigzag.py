@@ -150,6 +150,42 @@ def test_navigator_takes_us_to_a_firing_position_beside_the_convoy():
     assert sug and "fart 3" in sug[0].text
 
 
+@pytest.mark.parametrize("dy", [-0.05, -0.15, -0.25])
+def test_an_attack_ordered_with_the_convoy_abeam_is_the_firing_position_not_a_chase(dy):
+    """Anfall norska krig framme ut 363 (provköraren 2026-12-28): "fart 3" följd i skjutläget, konvojen tvärs, och en ny
+    anfallsorder en minut senare gav "I 14 knop är vi i skjutläge om 57 minuter" och "Föreslår fart 14"."""
+    o0 = default_scenario(random.Random(3)).world.own.state
+    g, reports = _game_with_convoy_estimate(o0.x - 1.9, o0.y + dy)       # sydgående: just förbi tvärs, inte 0,3 nm bakom oss
+    g.command("fart 3")
+    for _ in range(5):
+        g.tick()
+    del reports[:]
+    g.command("anfall S-1")
+    nav = g.station(NavigationStation)
+    for _ in range(40):
+        g.tick()
+    said = {r.type: r for r in reports}
+    assert not {"nav.attack.speed", "nav.suggest.attack_speed", "nav.suggest.attack_slow"} & set(said)
+    assert "tvärs nu" in said["nav.attack.arrived"].text and nav.goal is None and nav.attack_pending()
+    from sim.en import formulera
+    formulera(r := said["nav.attack.arrived"])
+    assert "abeam now" in r.text
+
+
+def test_the_convoy_abeam_at_the_order_still_gets_the_firing_depth():
+    """… men för djupt för torpederna säger navigatören fortfarande, utan "tyst medan de kommer"."""
+    o0 = default_scenario(random.Random(3)).world.own.state
+    g, reports = _game_with_convoy_estimate(o0.x - 1.9, o0.y - 0.15)
+    g.boat.state.ordered_depth = 150.0
+    assert g.boat.state.speed > 3.5
+    g.command("anfall S-1")
+    for _ in range(40):
+        g.tick()
+    sug = [r for r in reports if r.type == "nav.suggest.attack_slow"]
+    assert sug and "fart 3" not in sug[0].text and sug[0].data["order"].startswith("djup ")
+    assert "nav.suggest.attack_speed" not in [r.type for r in reports]
+
+
 def test_navigator_says_when_the_convoy_has_passed():
     o0 = default_scenario(random.Random(3)).world.own.state
     g, reports = _game_with_convoy_estimate(o0.x + 0.5, o0.y - 2.0)

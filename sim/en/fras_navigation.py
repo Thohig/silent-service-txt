@@ -285,8 +285,8 @@ PHRASES = {
         "poor": f"Captain, the solution on {d['designation']} has become too doubtful to steer by. ",
     }.get(d.get("why"), f"Captain, the solution on {d['designation']} is too old. ")
     + "No longer steering for the firing position.",
-    "nav.attack.arrived": lambda d: f"Captain, we're in firing position. {cap(_what(d))} is abeam in about "
-    f"{_minutes(d['passage_min'])}; we lie {nm(d['dist'])} miles to {_side(d)} of {_path(d)}." + _waits(d),
+    "nav.attack.arrived": lambda d: f"Captain, we're in firing position. {cap(_what(d))} is abeam "
+    f"{'now' if d.get('abeam') else 'in about ' + _minutes(d['passage_min'])}; we lie {nm(d['dist'])} miles to {_side(d)} of {_path(d)}." + _waits(d),
     "nav.attack.passed": lambda d: f"Captain, {_what(d)} has already passed us. No longer steering for the firing "
     "position.",
     "nav.suggest.attack_slow": _attack_slow,

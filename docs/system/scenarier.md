@@ -72,6 +72,9 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   är tvärs 4 min efter att vi är framme; omräkning var 30:e s. Hinns det inte i vår fart föreslås
   lägsta fart som räcker (inom 1,5 h). I skjutläge (tvärs inom 8 min, ≤ 2,5 nm från vägen) föreslås
   fart 3. Passerat (bakom, två gånger i rad, säkert bara med baskurs eller < 3 nm) ⇒ slutar.
+  Kommer ordern just när målet är tvärs (förbi tvärs men mindre än 0,3 nm, `ATTACK_PASSED_NM`, och vi ≤ 2,5 nm från vägen)
+  är det skjutläget: "vi är i skjutläge, konvojen är tvärs nu" (`abeam`), utan fart 3 ("tyst medan de kommer") men med
+  skjutdjupet om vi ligger för djupt, och ingen jakt ikapp i en timme med "Föreslår fart 14" (2026-12-29).
   Torpedrummet (`_leg_warning`) varnar när gångtiden är längre än det som är kvar av benet. Samma varning
   gäller varje mål med två märkta girar (benet ur girarna, `_turn_rhythm`) och en jagare som jagar oss
   (`Knowledge.hunting`: girar hela tiden, varning vid gångtid över 2 min, `HUNTING_RUN_S`); med en rak torped
