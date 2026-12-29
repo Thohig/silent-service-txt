@@ -540,7 +540,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   - *Skadorna ur ett anfall med sjunkbomber* (`EngineeringStation`, 2026-12-21, serien 2026-12-28): den första sägs genast
     (`damage`, haverilarmet), de som kommer efter den samlas och sägs på en rad (`damage.more`, "Fler skador!": den
     svåraste graden, avdelningarna, komponenterna, läckan), första gången 10 s efter haverilarmet (`DAMAGE_MERGE_S`) och
-    sedan högst var 30:e s (`DAMAGE_MORE_S`; en svår skada eller en läcka 10 s efter raden före, också när graden är lätt): ingen skada väntar längre än så, utom när båten sänks innan raden hunnit sägas. Serien varar tills 60 s gått utan en ny
+    sedan högst var 30:e s (`DAMAGE_MORE_S`; en svår skada eller en läcka 10 s efter raden före, också när graden är lätt): ingen skada väntar längre än så, utom när båten sänks innan raden hunnit sägas, och utom den fjärde raden i minuten: efter tre rader väntar nästa tills den tredje sista är 65 s gammal (`DAMAGE_MORE_N`, `DAMAGE_MORE_PER_S`, 2026-12-29), också med en läcka, och bär då allt som kommit. Serien varar tills 60 s gått utan en ny
     skada (`DAMAGE_SERIES_S`, räknat från den senaste skadan, inte den första): först då är nästa skada ett nytt
     haverilarm. Handprovet 2026-12-20 (jagad): 2–7 skadelarm ur samma mönster, 12 larm på en minut i jagad frö 3;
     provköraren 2026-12-28 (Clyde krig frö 1): fyra haverilarm på 60 s medan fönstret satt fast i den första skadan.

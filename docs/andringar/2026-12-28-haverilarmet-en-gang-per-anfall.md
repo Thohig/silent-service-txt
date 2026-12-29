@@ -2,7 +2,7 @@
 
 - **I spelet:** under ett sjunkbombsanfall ropar maskin "Avarijnaja trevoga!" en gång, vid den första skadan. Skadorna som följer medan anfallet
   pågår sägs som "Fler skador!" (avdelningarna, komponenterna, läckan, den svåraste graden): första gången 10 sekunder efter haverilarmet, sedan högst
-  var 30:e sekund, en svår skada eller en läcka redan 10 sekunder efter raden före. Först när en minut gått utan en ny skada är nästa skada ett nytt haverilarm.
+  var 30:e sekund, en svår skada eller en läcka redan 10 sekunder efter raden före (sedan 2026-12-29 högst tre rader i minuten: den fjärde väntar). Först när en minut gått utan en ny skada är nästa skada ett nytt haverilarm.
   Ingen skada blir osagd medan båten lever (sänks den hinner de sista inte sägas, som förut), och ingen ny fras: det är raden som redan fanns.
 - **Felet:** fönstret för "samma serie" (10 s) var förankrat i seriens första skada och gled inte. En skada 13 sekunder efter den första började
   därför en ny serie med nytt haverilarm, och i ett anfall som varade en minut kom larmet fyra gånger (21:48:58, 21:49:11, 21:49:46, 21:49:58) med två
