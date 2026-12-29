@@ -22,3 +22,12 @@
   `origin/larm-362` och tre gånger på den utlagda `e2f73192`; ingen av grenens commits rör det. Att den utlagda versionen inte larmade i nattens
   körning (på en Mac) säger alltså inget om grenen: spelet gick en annan väg där (övergångarna ut och vila går inte alltid att spela om lika,
   `docs/TODO.md`, och Linux och Mac skiljer sig i sista decimalen).
+- **Mätt** (molnsession, Linux, före är `origin/larm-362`, efter med rättningen, samma frön): spelet där felet hittades ger samma rapporter fram
+  till ordern 20:20:00 och sedan "vi är i skjutläge. Konvojen är tvärs nu", inget råd om farten, och larmet är borta (inget nytt). Verktygsboten i
+  krig, 9 h, Karibien och Norska havet frö 1–8 (16 spel, 144 h, med `HavsOrakel`): sänkta 0 ⇒ 0, avgjorda anfall 4 missade ⇒ 4 missade, förlorade
+  båtar 0 ⇒ 0, jagad 3 544 ⇒ 3 544 min, larm 4 ⇒ samma 4 (`säker_men_fel`); raderna är lika, för ordern föll aldrig i luckan där (ett spel av 16
+  nådde ett skjutläge). Anfallets övergångar i Norska havet i krig, frö 1–4 (framme och svar med hytten och ut: 4 stammar, 16 övergångar, 3 skott):
+  samma rapporter rad för rad och samma två larm (båda kända). Fingeravtrycket är oförändrat. Rättningen bärs av proven, inte av mätningen:
+  läget är sällsynt, och inget av de 36 jämförda spelen utom det hittade kom dit.
+- **Kvar:** en order i samma lucka när vi ligger mer än 2,5 sjömil från målets väg räknar fortfarande fram ett skjutläge framför målet (inte sett
+  i något spel). Träffar gick inte att mäta: ingen bot sänkte något på någon sida.

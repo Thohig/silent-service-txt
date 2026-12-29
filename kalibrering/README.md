@@ -614,6 +614,12 @@ inte mätningen. Boten löste inget anfall, så svårigheten och förlusterna ä
 order är liten och osäker. De långa avstånden försvann: hörda på över 20 nm sant avstånd 3 av 14 (25,1, 27,1 och 29,0) ⇒ 0 av 12, ur kalendern 8 ⇒ 1. Andelen anfall 14 av 58 (24 %) ⇒
 12 av 60 (20 %; Karibien 29 ⇒ 22, Norska havet 20 ⇒ 18), förlorade båtar 2 ⇒ 2, jagad 51 ⇒ 50 %. Ett anfall löstes före (Norska havet frö 36, kalenderns, hört på 8,5 nm) och inget efter: ett
 fall säger inget. Efter granskningens rättelser (gemensamma uppdrag, andras rapporter, radion) gav samma frön samma utfall.
+
+**Anfallsordern när målet just är tvärs** (2026-12-29, `docs/andringar/2026-12-29-anfallet-nar-malet-ar-tvars.md`; i en molnsession på Linux, före ⇒ efter på samma frön):
+verktygsboten i krig, 9 h, Karibien och Norska havet frö 1–8 (16 spel, 144 h), med `HavsOrakel`: sänkta 0 ⇒ 0, avgjorda anfall 4 missade ⇒ 4 missade, förlorade båtar 0 ⇒ 0,
+jagad 3 544 ⇒ 3 544 min (41 %), larm 4 `säker_men_fel` ⇒ samma 4, och raderna är lika: bara ett av spelen nådde ett skjutläge, och ordern föll aldrig i luckan. Anfallets
+övergångar (`overgangar.run`, Norska havet i krig, frö 1–4, framme och svar med hytten och ut: 4 stammar, 16 övergångar) gav samma rapporter rad för rad och samma två larm.
+Skillnaden syns bara i spelet där felet hittades (framme ut 363): larmet `råd_vänds` borta, samma rapporter fram till ordern. Rättningen bärs alltså av proven i `tests/test_zigzag.py`, inte av mätningen.
 *Andras rapporter* (`rapportens_vag.py karibien krig 1,2,3,4`): en medbåt skickades i 4 av 4 spel både före och efter att hennes läge krävs känt.
 
 Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`, ja-boten, frön 1–8, lokalt):
