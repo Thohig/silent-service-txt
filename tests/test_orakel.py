@@ -947,6 +947,70 @@ def test_sonar_saying_clear_before_the_turn_does_not_excuse_the_next_listening()
     assert _kinds(o).count("råd_vänds") == 1
 
 
+def _lost(g, o, designation: str, order: str, yes=True) -> None:
+    """Sonars gir mot en kontakt som tappats akterut, och kaptenens ja."""
+    _deliver(g, "sonar.suggest.astern_lost", {"designation": designation, "bearing": 146.0, "course": 56, "solution": False, "order": order,
+                                              "made_t": g.now}, kind="suggest", role="sonar")
+    if yes:
+        g.world.time += 20
+        o.tick()
+        g.suggestion = (order, "", g.now)
+        g.command("ja")
+        o.tick()
+
+
+@pytest.mark.parametrize("heard, alarms", [("S-5", 0), (None, 1), ("S-6", 1), ("förut", 1)])
+def test_the_course_to_the_freighter_after_the_turn_towards_a_lost_contact_is_planned_only_when_it_is_heard_again(heard, alarms):
+    """"S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen", och tre minuter senare kursen mot fraktfartyget åt andra hållet (frakt
+    karibien kris råd vila 363, båt 2): en vändning mitt under lyssningen. Har sonar sagt att just den kontakten hörs igen sedan giren följdes
+    är giren gjord, och kursen dit nästa steg (`freighter._sonar_listens`). En annan kontakt, eller ett besked från före giren, räknas inte."""
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 356.0
+    o.tick()
+    if heard == "förut":
+        _deliver(g, "sonar.regained", {"designation": "S-5", "bearing": 150.0}, role="sonar")
+        g.world.time += 60
+        o.tick()
+    _lost(g, o, "S-5", "kurs 056")
+    assert o.followed["kurs"][3] == "sonar.suggest.astern_lost"
+    g.world.time += 200
+    o.tick()
+    if heard in ("S-5", "S-6"):
+        _deliver(g, "sonar.regained", {"designation": heard, "bearing": 150.0}, role="sonar")
+        g.world.time += 9
+        o.tick()
+    o.reason_t = -10**9
+    _deliver(g, "off.suggest.freight_course", {"order": "kurs 344, fart 5", "course": 344, "speed": 5, "range": 5.2, "bearing": 22.0},
+             kind="suggest", role="officer")
+    assert _kinds(o).count("råd_vänds") == alarms
+    assert "råd_mot_varandra" not in _kinds(o)
+
+
+def test_a_contact_heard_again_does_not_excuse_a_new_turn_towards_another_that_nobody_followed():
+    """Giren mot S-5 följdes och S-5 hördes igen. Ber sonar senare om en gir mot S-7 som ingen svarar på, och vakthavande inom minuten om
+    kursen mot fraktfartyget åt andra hållet, är det två råd mot varandra."""
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 356.0
+    o.tick()
+    _lost(g, o, "S-5", "kurs 056")
+    g.world.time += 100
+    o.tick()
+    _deliver(g, "sonar.regained", {"designation": "S-5", "bearing": 150.0}, role="sonar")
+    g.world.time += 1500
+    o.tick()
+    st.course = st.ordered_course = 56.0
+    o.tick()
+    o.reason_t = -10**9
+    _lost(g, o, "S-7", "kurs 116", yes=False)
+    g.world.time += 30
+    o.tick()
+    _deliver(g, "off.suggest.freight_course", {"order": "kurs 344, fart 5", "course": 344, "speed": 5, "range": 5.2, "bearing": 22.0},
+             kind="suggest", role="officer")
+    assert _kinds(o).count("råd_mot_varandra") == 1
+
+
 @pytest.mark.parametrize("answered, alarms", [(False, 1), (True, 0)])
 def test_an_earlier_listening_astern_does_not_excuse_a_new_turn_nobody_followed(answered, alarms):
     """En följd lyssningsgir och sonars "tomt" står kvar i oraklet tills något annat följs på axeln. Ber sonar 25 min senare om en ny gir som

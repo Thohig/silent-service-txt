@@ -120,6 +120,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Följden lyssning akterut och sedan kursen mot fraktfartyget är tunt prövad** (samma granskning, `docs/andringar/2026-12-28-efter-lyssningen-akterut.md`): den är sällsynt, ett
   spel av 62 på nya frön nådde den (karibien fred stavfel frö 21, 15:05:02, rätt och utan larm), utöver de två larmspelen. I kris är den inte prövad alls efter staben: fraktuppdraget
   gick inte att ge med `skytt.offer` på tre timmar i 8 spel av 8 (frö 6–9, ja och slump). Varför det inte går att ge där är inte utrett.
+- **Sonar söker upp en pingare vi just skakat av oss** (2026-12-29, `docs/andringar/2026-12-29-tappad-akterut-och-fraktfartyget.md`; läst i ett spel, inget larm): frakt karibien
+  kris råd vila 363, båt 2. S-5 är klassad "ytfartyg", pingar starkt ("De har troligen kontakt med oss", 07:35:39), vi går undan med skenmål, och fem minuter efter att tystnaden
+  hävts föreslår sonar "S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen" (07:42:04). `baffles._dangerous` går på klassningen (jagare, eskort, patrullbåt, ubåt), och
+  en pingare som bara hunnit bli "ytfartyg" räknas inte. S-5 hörs igen 07:50:25, och 07:55:33 har de oss igen (det hade de vid samma klockslag också utan att giren gick klart).
+  Att utreda: ska en kontakt som pingat (`ContactTrack.last_ping_t`) räknas som en jägare där? Giren finns i alla scenarier, så det flyttar fingeravtrycket: mät med `kontroll.py`.
 
 - **En gammal order i ett gemensamt uppdrag prövas inte** (`WorldTheatre._stale`, UT6, 2026-12-26): den byts aldrig för den ena, så hörs den timmar sent kan konvojen vara borta. När
   den ges vet staben var anfallaren är, och den sänds genast på långvåg. Hur ofta den hörs sent är inte mätt.
