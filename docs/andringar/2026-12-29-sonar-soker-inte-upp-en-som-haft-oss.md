@@ -37,6 +37,10 @@
     143 "De har troligen kontakt med oss", 119 med beteckning), och 0 av 15 råd i 8 spel frakt karibien kris med två ja-botar (frö 440–447, fyra
     timmar; 54 sådana rapporter, 22 med beteckning). I två konvojspel (frö 4 och 10) gavs giren om en kontakt som *senare* fick oss: den giren
     står kvar. Där villkoret aldrig slår till är spelet oförändrat (det drar ingen slump och sätter inget).
+  - `kontroll.py` (hela, passiva boten och ja-boten, 22 scenarier, två processer, 76 min på Mac): "som baslinjen", inget flyttat. Baslinjen är
+    inte sparad om. (ovning ja 8 av 8 klara, ovning-kort ja 7 av 8: inom gränsen mot baslinjens 8, och lika före och efter den här ändringen.)
+  - *Oraklets larm på fyndet:* det nya oraklet på koden före rättningen ger i fyndets spel "söker_upp_jägaren 07:42:04 OWN2: sonar ber om
+    'kurs 056' för att höra S-5 igen, som den 07:35:39 sade har oss". Efter rättningen ges ingen sådan gir i spelet, så det har inget att larma på.
 - **Inte visat:** rättningen är sällsynt. Av 125 spel nådde bara fyndets eget villkoret, så mätningen visar att inget annat flyttade, inte vad den
   uteblivna giren är värd. Mätt på Mac; siffrorna jämförs inte med Actions. Provköraren (`matning_ci.py haven`) är inte körd (lastgränsen på
   datorn): kör den i Actions. Fingeravtrycket flyttade inte, vilket är väntat och bara visar att inget annat rördes.
