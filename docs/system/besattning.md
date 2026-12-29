@@ -718,6 +718,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     jagare att den är på väg, varför vi ligger kvar på 50 m (bara när vi smyger där) och vad det kostar att gå ned. En ny beteckning inom en kvart åt samma håll är
     samma jagare (`off.tail_destroyer`, `TailMixin._tail_destroyer`, `_renamed`, UT10; bara i världen, inget förslag; minnet av jagaren hålls också under en jakt, `_tail_held`).
   - *(d) Säg varför:* bryts ett följt råd bär rapporten `data["change"]`, och `phrases.render` lägger till vad som avbryts och skälet.
+    Ett råd som är steget efter det följda (`follows`) bryter inget och säger inget: vakthavandes kurs mot fraktfartyget följer också på sonars gir för
+    att lyssna akterut (`freighter.ASTERN`), för den ges aldrig medan sonar lyssnar (`_sonar_listens`), och giren står kvar bland de följda råden i tio
+    minuter efter "Akterut är tomt".
   - *Ett råd som väntar* förbrukar ingen cooldown (`Station.waits` säger varför), inte heller ett som släpps i kön för att ett annat
     gick före (`Station.put_back`). De flesta prövas ändå varje sekund; de som bara ges en gång prövas igen med `Station.later`.
     Ett obesvarat råd som dras tillbaka (`_drop_vetoed`) får också komma igen. Radion säger en gång att en sambandstid väntar och

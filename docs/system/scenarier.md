@@ -349,7 +349,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   SE −6 dB; vi i 4 kn och den i 10 kn +4 dB. **Lyssna akterut** (`sim/stations/baffles.py`, `BafflesMixin`
   i sonarrummet): har vi gått rakt (±20°) i 10 min i ≥ 6 kn föreslår sonar `kurs ±60°,
   fart 4` (inte medan de har oss, när navigatören styr, `steer`/`vak`, eller mot kortets land, `course_safe`); ligger vi 2 min på den kursen utan ny kontakt säger sonar att det är tomt och föreslår kursen och
-  farten tillbaka (`sonar.baffles.clear`; står kursen mot fraktfartyget på tur bara att det är tomt), aldrig så fort att propellern kaviterar, och inte farten om ett annat råd om den följts under
+  farten tillbaka (`sonar.baffles.clear`; står kursen mot fraktfartyget på tur bara att det är tomt, och vakthavandes råd om den kursen säger då inte att lyssnandet avbryts: det är gjort), aldrig så fort att propellern kaviterar, och inte farten om ett annat råd om den följts under
   tiden (`_back_speed`). Går kaptenen annanstans glöms giren. Svarar han inte och ligger kvar i
   lyssningsfarten påminner sonar en gång om farten efter 10 min (`_back_again`), inte efter ett nej. Sonar ber om en gir i taget (`ONE_TURN_S`, 2 min).
   Sonar ber inte om giren medan ett annat råd om kursen står eller är på väg (`_course_asked`).

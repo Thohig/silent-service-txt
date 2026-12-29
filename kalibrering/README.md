@@ -58,7 +58,8 @@ uv run python kalibrering/sok.py haven --larm                                   
 **Råden som krockar (version 6).** Frön 51–52 före rådens ordning: 123 råd åt var sitt håll. Frön 91–92 med den: 23 (11 nya larm, 12 kända).
 Ett råd som räddar båten eller låter oss undkomma får vända ett på lägre nivå (`Game.suggestion_advice`), och ett råd som själv säger varför det
 vänder (`data["change"]["why"]`) har ett skäl. Det som är rätt beteende står par för par i `orakel.PLANNED` (plottets ben, grundets gir,
-kanten av havet …). De äkta krockarna står par för par och i sin ordning i `skytt.KNOWN`, så att nattens körning blir röd bara av nytt, och
+kanten av havet …); de par som bara hör ihop när något hänt däremellan prövas i `HavsOrakel._elsewhere`: kursen och farten mot fraktfartyget efter sonars gir
+för att lyssna akterut är nästa steg först när sonar sagt "Akterut är tomt" sedan giren följdes (`LISTENED_ASTERN`, 2026-12-28), och mitt under lyssningen larmar samma råd. De äkta krockarna står par för par och i sin ordning i `skytt.KNOWN`, så att nattens körning blir röd bara av nytt, och
 i `docs/TODO.md` med hav, skede, bot, frö och tid.
 **`frakt`** prövas i kris (i krig har Moskva vänt fartygen): förlorade 0/24 med uppdraget, 0/24 utan. Går ett uppdrag inte att ge säger
 rapporten "n av m gick att ge".

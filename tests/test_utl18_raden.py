@@ -97,6 +97,27 @@ def test_the_course_to_the_freighter_lets_the_plots_leg_give_something(monkeypat
     assert "off.suggest.freight_course" in _types(off, off._freighter_watch)
 
 
+@pytest.mark.parametrize("then, breaks", [("sonar.suggest.clear_baffles", None), ("eng.suggest.creep", "eng.suggest.creep")])
+def test_the_course_to_the_freighter_does_not_break_off_a_listening_that_sonar_has_finished(monkeypatch, then, breaks):
+    """"Vi avbryter lyssnandet akterut", nio sekunder efter sonars "Akterut är tomt" (karibien fred stavfel frö 2): giren står kvar bland de
+    följda råden i tio minuter, men lyssningen är gjord och kursen dit är nästa steg. Ett annat följt råd som bryts sägs som förut."""
+    _, games, th = _two()
+    g = games[0]
+    _tell(th, g.world, g, th._freight_task(g.world, g.boat, th.assignment(g.boat)))
+    off, st = g.station(OfficerStation), g.boat.state
+    monkeypatch.setattr(off, "_freight_way", lambda place, again=False: (90, 8))
+    st.depth = st.ordered_depth = 100.0
+    g.suggestion, g.lately = None, ()
+    g.followed = (Followed("course", 180.0, g.now - 200, Level.LEARN, "sonar.suggest.clear_baffles"),
+                  Followed("speed", 4.0, g.now - 200, Level.LEARN, then))
+    assert not off._sonar().listening_astern()                 # "Akterut är tomt" är sagt
+    off._freighter_watch()
+    r = next(r for r in g.queue.queued() if r.type == "off.suggest.freight_course")
+    g._deliver(r)
+    assert (r.data.get("change") or {}).get("what") == breaks
+    assert ("avbryter" in r.text) is bool(breaks) and "lyssnandet" not in r.text
+
+
 # --- isen ---------------------------------------------------------------------------------------
 def _field(g, thick_ago=60):
     """Ett isfält med en öppning rakt ovanför: tjock is för en stund sedan, öppet vatten nu."""

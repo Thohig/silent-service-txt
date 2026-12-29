@@ -31,6 +31,9 @@ LOOK_EVERY_S = 240
 COURSE_EVERY_S = 480
 LEG_S = 300                 # plottets ben, på kaptenens ja: så länge väntar kursen dit, annars gav benet ingen lösning
 COURSE_SOON_S = 60          # så strax före det rådet ber ingen annan om en gir
+# sonars gir för att lyssna akterut: kursen dit är steget efter den, aldrig mitt i (`_sonar_listens`), så vakthavande säger inte
+# "Vi avbryter lyssnandet akterut" nio sekunder efter sonars "Akterut är tomt"
+ASTERN = "sonar.suggest.clear_baffles"
 FOG_MEMORY_S, FOG_MARGIN_NM = 1800, 0.3     # som konvojens titt (`officer.py`)
 COURSE_OFF_DEG = 15.0
 APPROACH_KN = (5, 9)        # tyst fart, annars högst så här fort under kavitationsfarten
@@ -312,7 +315,7 @@ class FreighterMixin:
             turbine = "" if way[1] <= APPROACH_KN[0] or self.own.sys.propulsion == "turbine" else "turbin, "
             if self.suggest("freight_course", "off.suggest.freight_course", {**data, "course": way[0], "speed": way[1]},
                             order=f"kurs {way[0]:03d}, {turbine}fart {way[1]}", cooldown=COURSE_EVERY_S,
-                            level=Level.MISSION, follows=("off.suggest.freight", "nav.suggest.task")):
+                            level=Level.MISSION, follows=("off.suggest.freight", "nav.suggest.task", ASTERN)):
                 return
         if r > LOOK_NM or self._too_thick(r):
             return
@@ -332,7 +335,7 @@ class FreighterMixin:
     def _sonar_listens(self) -> bool:
         """Lyssnar sonar akterut på kaptenens ja? Det tar ett par minuter, och sonar tar oss själv tillbaka till kursen: rådet om samma kurs
         kom en halv minut in i lyssningen."""
-        return self._sonar().listening_astern() and any(f.axis == "course" and f.mark.startswith("sonar.suggest.clear_baffles") for f in self.game.followed)
+        return self._sonar().listening_astern() and any(f.axis == "course" and f.mark.startswith(ASTERN) for f in self.game.followed)
 
     def _plot_leg(self) -> bool:
         """Går vi plottets ben på kaptenens ja? Kursen mot fraktfartyget avbröt det efter en och en halv minut, och då hade det inte gett något."""

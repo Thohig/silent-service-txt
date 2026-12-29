@@ -28,6 +28,7 @@ orakel går att köra på en gammal commit (`skytt.py haven mot=<commit>`):
   inte på botten, inte vid en vak eller råk, inte jagad, inte i ett styruppdrag som väntar.
 - råd_vänds: ett råd kaptenen följt tas tillbaka av ett nytt råd på samma axel (kurs, fart, djup, drivning) inom 10 min,
   utan att något hänt däremellan (`_reason`) och utan att det första rådet var gjort (`PLANNED`: upp för masterna och ned).
+  Kursen mot fraktfartyget efter sonars gir för att lyssna akterut är nästa steg först när sonar sagt "Akterut är tomt" (`LISTENED_ASTERN`).
 - samma_råd: samma råd (typ och order) > 3 gånger på en timme fast kaptenen svarat ja och inte gett någon egen order emellan.
 - råd_mot_varandra: två råd på samma axel åt var sitt håll inom 1 min, det andra utan nytt skäl.
 - råd_omöjligt: djup under den sanna botten eller provdjupet, master medan det beordrade djupet är för djupt.
@@ -326,6 +327,9 @@ LISTENED = ("djup", "radio.listened", "nav.suggest.up")         # ned efter lyss
 MOVED_NM = 2 * HULL_HALF_M / 1852       # … när båten flyttat sig sin egen längd
 TAIL_FOUND = ("kurs", "off.suggest.tail_turn", "off.suggest.tail_away")         # giren hämtade fram skuggaren, och nu gäller kursen undan den
 UP_AND_ON = ("djup", "nav.suggest.up", "nav.suggest.lead")
+# lyssningen akterut är klar ("Akterut är tomt", utan väg tillbaka: `baffles._freight_next`), och kursen och farten mot fraktfartyget är nästa steg.
+# Mitt under lyssningen är samma råd en vändning
+LISTENED_ASTERN = (("kurs", "fart"), "sonar.suggest.clear_baffles", "off.suggest.freight_course", "sonar.baffles.clear")
 ROUNDED = ("kurs", ("nav.suggest.shoal_turn", "nav.suggest.land"), "sonar.suggest.record_close")
 ROUNDED_CLEAR_M, ROUNDED_AGAIN_S = 21, 3600     # med navigatörens marginal (`LAND_CLEAR_M`), och en gång i timmen: tillbaka igen är pendling
 ROUNDED_NM = 1.0                # så långt fram på den nya kursen ska bottnen bära
@@ -393,6 +397,7 @@ class HavsOrakel(Orakel):
         self.danger_by: dict[str, int] = {}     # jagarna som är faran, och när de kom
         self.near: dict[str, tuple[float, int]] = {}        # jagarna inom räckhåll → (avståndet, tiden)
         self.up_t = -10**9                      # när båten senast låg på periskopdjup eller grundare
+        self.astern_clear_t = -10**9            # när sonar senast sade att det är tomt akterut (`LISTENED_ASTERN`)
         self.prev: dict = {}
         self.state = self._state()
         self.charge_t = -10**9
@@ -463,6 +468,8 @@ class HavsOrakel(Orakel):
                 self.flag("sanningsid", f"{', '.join(sorted(bad))} i {r.type}: {(r.text or '')[:140]}", once_key=r.type)
         if r.type in REASONS or r.alarm and r.kind != "suggest":
             self.reason_t = g.now
+        if r.type == LISTENED_ASTERN[3]:
+            self.astern_clear_t = g.now
         if r.type == "order.declined":
             self.captains_t = -10**9
         if r.type in ("radio.task_done", "radio.post_done"):
@@ -563,10 +570,14 @@ class HavsOrakel(Orakel):
     def _elsewhere(self, axis: str, first: str, then: str, new) -> bool:
         """Är läget ett annat än när det första rådet kom? Efter en för trång råk: båten har flyttat sig längre än råken var lång, så det är en
         annan; efter "djup 60 igen" när radion lyssnat: minst en båtlängd bort. Efter en gir från grundet: bottnen bär på den nya kursen. Annars
-        är det samma råk som först dömts ut, eller tillbaka mot grundet, och kommer kursen tillbaka en gång till inom timmen är det pendling. Ned mot råken i ordern efter vägen upp: bara om masterna var uppe däremellan."""
+        är det samma råk som först dömts ut, eller tillbaka mot grundet, och kommer kursen tillbaka en gång till inom timmen är det pendling. Ned mot råken i ordern efter vägen upp: bara om masterna var uppe däremellan.
+        Mot fraktfartyget efter lyssningen akterut: bara när sonar sagt att det är tomt."""
         o = self.g.boat.state
         if (axis, first, then) == TAIL_FOUND:
             return self.shadower not in self.heard_at_turn      # hördes den redan gick giren mot den, och det är ett fel
+        if axis in LISTENED_ASTERN[0] and first.startswith(LISTENED_ASTERN[1]) and then == LISTENED_ASTERN[2]:
+            f = self.followed.get(axis)         # sonar har sagt att det är tomt sedan giren följdes: lyssningen är gjord
+            return f is not None and self.astern_clear_t >= f[0]
         if (axis, first, then) == UP_AND_ON:
             return self.up_t >= self.followed["djup"][0]        # masterna var uppe: ärendet är gjort, och nu gäller platsen i ordern
         if (axis, first, then) == LISTENED:

@@ -904,3 +904,44 @@ def test_under_the_lead_at_the_place_the_mate_waits_for_the_captain(monkeypatch)
     assert not o.waits_for_captain()
     monkeypatch.setattr(o._nav(), "_under_lead", lambda: True)
     assert o.waits_for_captain()
+
+
+@pytest.mark.parametrize("cleared, alarms", [(True, 0), (False, 1)])
+def test_the_course_to_the_freighter_after_the_listening_astern_is_planned_only_when_sonar_has_said_clear(cleared, alarms):
+    """Sonar lyssnar akterut på kaptenens ja, säger "Akterut är tomt" utan väg tillbaka, och vakthavande ger kursen och farten mot fraktfartyget
+    (karibien fred stavfel och borta frö 2, `baffles._freight_next`). Samma råd mitt under lyssningen är en vändning."""
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 97.0
+    st.speed = st.ordered_speed = 13.0
+    o.tick()
+    _advise(g, o, "sonar.suggest.clear_baffles", "kurs 037, fart 4")
+    assert o.followed["kurs"][3] == o.followed["fart"][3] == "sonar.suggest.clear_baffles"
+    g.world.time += 180
+    o.tick()
+    o.reason_t = -10**9
+    if cleared:
+        _deliver(g, "sonar.baffles.clear", role="sonar")
+        g.world.time += 9
+        o.tick()
+    _deliver(g, "off.suggest.freight_course", {"order": "kurs 105, fart 8", "course": 105, "speed": 8, "range": 5.4, "bearing": 10.0},
+             kind="suggest", role="officer")
+    assert _kinds(o).count("råd_vänds") == alarms
+    assert "råd_mot_varandra" not in _kinds(o)
+
+
+def test_sonar_saying_clear_before_the_turn_does_not_excuse_the_next_listening():
+    """Ett "Akterut är tomt" från förra lyssningen gäller inte den som pågår."""
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 97.0
+    _deliver(g, "sonar.baffles.clear", role="sonar")
+    g.world.time += 900
+    o.tick()
+    _advise(g, o, "sonar.suggest.clear_baffles", "kurs 037")
+    g.world.time += 60
+    o.tick()
+    o.reason_t = -10**9
+    _deliver(g, "off.suggest.freight_course", {"order": "kurs 105", "course": 105, "speed": 5, "range": 5.4, "bearing": 10.0},
+             kind="suggest", role="officer")
+    assert _kinds(o).count("råd_vänds") == 1
