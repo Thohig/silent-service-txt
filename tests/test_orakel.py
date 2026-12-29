@@ -945,3 +945,36 @@ def test_sonar_saying_clear_before_the_turn_does_not_excuse_the_next_listening()
     _deliver(g, "off.suggest.freight_course", {"order": "kurs 105", "course": 105, "speed": 5, "range": 5.4, "bearing": 10.0},
              kind="suggest", role="officer")
     assert _kinds(o).count("råd_vänds") == 1
+
+
+@pytest.mark.parametrize("answered, alarms", [(False, 1), (True, 0)])
+def test_an_earlier_listening_astern_does_not_excuse_a_new_turn_nobody_followed(answered, alarms):
+    """En följd lyssningsgir och sonars "tomt" står kvar i oraklet tills något annat följs på axeln. Ber sonar 25 min senare om en ny gir som
+    ingen svarar på, och vakthavande inom minuten om kursen mot fraktfartyget åt andra hållet, är det två råd mot varandra: spelets spärrar
+    ska hindra det. Följdes den nya giren och sonar sade tomt inom minuten är paret nästa steg."""
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 97.0
+    st.speed = st.ordered_speed = 13.0
+    o.tick()
+    _advise(g, o, "sonar.suggest.clear_baffles", "kurs 037, fart 4")
+    g.world.time += 180
+    o.tick()
+    _deliver(g, "sonar.baffles.clear", role="sonar")
+    g.world.time += 1500
+    o.tick()
+    st.course = st.ordered_course = 37.0
+    o.tick()
+    o.reason_t = -10**9
+    _advise(g, o, "sonar.suggest.clear_baffles", "kurs 337, fart 4", yes=answered, after=10)
+    if answered:
+        g.world.time += 10
+        o.tick()
+        _deliver(g, "sonar.baffles.clear", role="sonar")
+        o.reason_t = -10**9
+    g.world.time += 30
+    o.tick()
+    _deliver(g, "off.suggest.freight_course", {"order": "kurs 105, fart 8", "course": 105, "speed": 8, "range": 5.4, "bearing": 10.0},
+             kind="suggest", role="officer")
+    assert _kinds(o).count("råd_mot_varandra") == alarms
+    assert "råd_vänds" not in _kinds(o)

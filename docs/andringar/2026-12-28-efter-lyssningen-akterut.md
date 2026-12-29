@@ -21,3 +21,11 @@
   (`borta`) i fred frö 1 och kris frö 1–2. Alla 24 har samma utfall före och efter, ingen båt förlorad (0 ⇒ 0), och de 20 spelen med en båt har samma
   mått spel för spel: 185 430 s som jagad på båda sidor, 1 335 råd, 729 uppdragsråd, 4 klara uppgifter (spelen med två båtar ger bara utfall
   och larm). Larm 2 ⇒ 0, inget nytt.
+- **Efter granskningen (2026-12-29):** undantaget i oraklet var för brett för `råd_mot_varandra`, där det första rådet i paret är det senast givna
+  och inte det följda: en gammal följd gir och dess "tomt" (de står kvar tills något annat följs på axeln) ursäktade en ny gir som ingen svarat på
+  och kursen mot fraktfartyget inom minuten, det som spelets spärrar (`_course_asked`, `freight_course_due`) ska hindra. Nu krävs att det följda
+  rådet är giren, och för två givna råd att just den giren följdes (`given` i `_elsewhere`). Sett bara i oraklet, inte i spel; ett nytt test, två
+  fall. Mätningen ovan visar mest att inget annat flyttade: följden själv är sällsynt (ett spel av granskarens 62 på nya frön nådde den, karibien
+  fred stavfel frö 21) och vilar på de två larmspelen, testen och det spelet; i kris är den inte prövad efter staben (`docs/TODO.md`, Utreda).
+  Spelat om med det snävare oraklet, två spel åt gången: karibien fred stavfel frö 2 (larmspelet) och frö 21 går följden utan larm och utan "Vi
+  avbryter lyssnandet akterut", frö 10 och 23 utan larm. Ett annat, äldre fel sågs: "Vi avbryter smygandet" utan skäl (frö 8, i `docs/TODO.md`).

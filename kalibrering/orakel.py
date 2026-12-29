@@ -31,6 +31,7 @@ orakel går att köra på en gammal commit (`skytt.py haven mot=<commit>`):
   Kursen mot fraktfartyget efter sonars gir för att lyssna akterut är nästa steg först när sonar sagt "Akterut är tomt" (`LISTENED_ASTERN`).
 - samma_råd: samma råd (typ och order) > 3 gånger på en timme fast kaptenen svarat ja och inte gett någon egen order emellan.
 - råd_mot_varandra: två råd på samma axel åt var sitt håll inom 1 min, det andra utan nytt skäl.
+  Sonars gir och kursen mot fraktfartyget är nästa steg bara när just den giren följdes och sonar sedan sagt att det är tomt.
 - råd_omöjligt: djup under den sanna botten eller provdjupet, master medan det beordrade djupet är för djupt.
 - oense_om_uppdraget: besättningen säger att uppdraget är klart och staben har det kvar > 5 min, eller staben har avgjort det
   och besättningen håller på > 5 min efter att telegrammet kommit.
@@ -535,7 +536,7 @@ class HavsOrakel(Orakel):
             if (p := self.advice.get(axis)) is not None and way and p[2] != r.type:
                 t, way0, typ, order0, level, new0 = p
                 if g.now - t <= APART_S and way * way0 < 0 and self._way(axis, new0, new) and self.reason_t < t and not r.alarm \
-                        and not self._planned(axis, typ, r.type) and not self._elsewhere(axis, typ, r.type, new) and not self._saves(r, level):
+                        and not self._planned(axis, typ, r.type) and not self._elsewhere(axis, typ, r.type, new, given=t) and not self._saves(r, level):
                     self.flag("råd_mot_varandra", f"{typ} '{order0}' och {g.now - t} s senare {r.type} '{order}'",
                               once_key=f"{typ}>{r.type}{axis}")
             if way:
@@ -567,17 +568,20 @@ class HavsOrakel(Orakel):
             return True
         return any(a == axis and first.startswith(f) and then.startswith(t) for a, f, t in PLANNED)
 
-    def _elsewhere(self, axis: str, first: str, then: str, new) -> bool:
+    def _elsewhere(self, axis: str, first: str, then: str, new, given: float | None = None) -> bool:
         """Är läget ett annat än när det första rådet kom? Efter en för trång råk: båten har flyttat sig längre än råken var lång, så det är en
         annan; efter "djup 60 igen" när radion lyssnat: minst en båtlängd bort. Efter en gir från grundet: bottnen bär på den nya kursen. Annars
         är det samma råk som först dömts ut, eller tillbaka mot grundet, och kommer kursen tillbaka en gång till inom timmen är det pendling. Ned mot råken i ordern efter vägen upp: bara om masterna var uppe däremellan.
-        Mot fraktfartyget efter lyssningen akterut: bara när sonar sagt att det är tomt."""
+        Mot fraktfartyget efter lyssningen akterut: bara när sonar sagt att det är tomt. `given` är tiden för det första rådet när paret är två
+        givna råd (`råd_mot_varandra`), där `first` inte behöver vara följt: då gäller beskedet bara om just det rådet följdes."""
         o = self.g.boat.state
         if (axis, first, then) == TAIL_FOUND:
             return self.shadower not in self.heard_at_turn      # hördes den redan gick giren mot den, och det är ett fel
         if axis in LISTENED_ASTERN[0] and first.startswith(LISTENED_ASTERN[1]) and then == LISTENED_ASTERN[2]:
             f = self.followed.get(axis)         # sonar har sagt att det är tomt sedan giren följdes: lyssningen är gjord
-            return f is not None and self.astern_clear_t >= f[0]
+            if f is None or not f[3].startswith(LISTENED_ASTERN[1]) or self.astern_clear_t < f[0]:
+                return False
+            return given is None or f[0] >= given       # en ny gir som ingen följt ursäktas inte av den förra lyssningen
         if (axis, first, then) == UP_AND_ON:
             return self.up_t >= self.followed["djup"][0]        # masterna var uppe: ärendet är gjort, och nu gäller platsen i ordern
         if (axis, first, then) == LISTENED:

@@ -88,6 +88,16 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   direkt i `Game.followed`/`lately`. Den verkliga jakten (med vakthavandes veto, `HUNTED_UP_DEPTH`) och ett följt jaktråd i ett spelat världshav täcks inte av något test, bara av de riktade
   spelen i `docs/andringar/2026-12-28-stympat-under-fara.md`. Ett långsamt test i ett världshav (Karibien kris, ett frö med jakt vid en sambandstid) vore det rätta.
 
+- **"Vi avbryter smygandet" utan skäl på väg mot fraktfartyget** (granskningen av larm-362, 2026-12-29; nytt, inte i `skytt.KNOWN`): `råd_vänds` på `eng.suggest.creep`
+  (drivning turbine ⇒ electric) och 8 min senare `off.suggest.freight_course` "kurs 106, turbin, fart 6" med `change.why` None, så oraklet ser inget skäl (`sim/stations/freighter.py`).
+  Karibien fred stavfel frö 8, 15:14:02, fraktuppdraget givet med `skytt.offer` efter 20 min och oraklet startat därefter (inte provkörarens par): "Vi avbryter smygandet. Fraktfartyget
+  är S-2 cirka 3,3 sjömil bort i bäring 045. Föreslår kurs 106, fart 6, så möter vi det." (smygmotorn följd 520 s tidigare). Samma ord utan larm i frö 2 (14:57:32, 118 s efter
+  smygmotorn), och "Vi ändrar farten vi höll" efter kavitationsrådet i frö 8 (14:47:34). Felet fanns före 74e3cfa2 (ingen lyssningsgir var följd). Att utreda: är farten 6 med
+  turbin värd att bryta smygandet 3 sjömil från fartyget, och ska rådet i så fall säga varför (`change.why`) eller hålla sig till elmotorns fart?
+- **Följden lyssning akterut och sedan kursen mot fraktfartyget är tunt prövad** (samma granskning, `docs/andringar/2026-12-28-efter-lyssningen-akterut.md`): den är sällsynt, ett
+  spel av 62 på nya frön nådde den (karibien fred stavfel frö 21, 15:05:02, rätt och utan larm), utöver de två larmspelen. I kris är den inte prövad alls efter staben: fraktuppdraget
+  gick inte att ge med `skytt.offer` på tre timmar i 8 spel av 8 (frö 6–9, ja och slump). Varför det inte går att ge där är inte utrett.
+
 - **En gammal order i ett gemensamt uppdrag prövas inte** (`WorldTheatre._stale`, UT6, 2026-12-26): den byts aldrig för den ena, så hörs den timmar sent kan konvojen vara borta. När
   den ges vet staben var anfallaren är, och den sänds genast på långvåg. Hur ofta den hörs sent är inte mätt.
 - **Anfall på en annan båts rapport** räknar med hörhåll (`_meet`, 4 nm; medbåten 2 nm), också på ett mål som går ifrån båten. Bara lägets ålder prövas. Hur ofta det ger ett omöjligt
