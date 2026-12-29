@@ -17,6 +17,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **"Fler skador" säger inte var läckan är** (granskningen 2026-12-28): haverilarmet säger "Vatteninträngning i sjunde", raden bara "Vatteninträngning, skotten stängda", och
   när den samlar två avdelningar (Clyde krig frö 30: "vid sjätte och nionde") vet kaptenen inte var vattnet kommer in förrän inspektionen, upp till en minut senare. Sedan haverilarmet
   ropas en gång per anfall bär raden fler läckor. Lägg läckornas avdelningar i `damage.more` (`EngineeringStation._say_damage_batch`) och säg dem; frasen finns på svenska, engelska och ryska.
+- **En läcka efter den tredje "Fler skador" i minuten väntar** (2026-12-29): raden ropas högst tre gånger i minuten (`DAMAGE_MORE_PER_S`), så en läcka strax efter den tredje kan vänta upp till 45 s.
+  Sett en gång (Clyde krig frö 1: 15 s); inget av 30 andra spel hade fyra rader inom 65 s. Mät på fler frön med täta anfall hur ofta det sker, och pröva om läckans avdelning då ska sägas för sig.
 - **Skadorna som samlats när båten sänks sägs aldrig** (granskningen 2026-12-28): jagad med nej-boten frö 40–63: 231 sagda av 270 sanna, alla 24 båtarna förlorade; Clyde krig frö 20, 29
   och 30: 5 osagda i tre förlorade båtar. Lika före och efter haverilarmets rättning. Pröva om slutrapportens rad Skador ska räkna dem (`Logbook`), eller om raden ska sägas före slutet.
 - **Konvojen för två** (BK2, 2026-12-25): botarna löser den aldrig (`kalibrering/README.md`), så den ges bara åt två vana kaptener. Mät med en skjutande bot, som för de ensamma

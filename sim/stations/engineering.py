@@ -116,6 +116,9 @@ DAMAGE_SERIES_S = 60    # serien (samma anfall) varar tills så här länge gåt
 DAMAGE_MORE_S = 30      # … och "Fler skador" sägs högst så här ofta i serien (en lätt skada väntar alltså högst så här länge;
                         # en svår skada och en läcka väntar bara DAMAGE_MERGE_S: varannan lätt skada har en läcka, och
                         # granskningen 2026-12-28 såg vattnet i sjunde sagt 32 s efter skadan, Clyde krig frö 25)
+DAMAGE_MORE_N, DAMAGE_MORE_PER_S = 3, 65    # … men högst tre "Fler skador" i minuten: den fjärde väntar tills den tredje sista är så
+                        # här gammal, också med en läcka (provköraren 2026-12-29, Clyde krig frö 1: fyra rader på 51 s, den sista
+                        # 10 s efter den tredje; 65 och inte 60 för att raderna sägs 0–2 s olika fort, `CrewMember.report_delay`)
 
 
 def _ordinals(nos: list[int]) -> str:
@@ -495,6 +498,7 @@ class EngineeringStation(Station):
     # tillsammans efter DAMAGE_MERGE_S, sedan var DAMAGE_MORE_S); klassvärden för äldre sparfiler
     damage_series_t = -10**9
     damage_more_t = -10**9
+    damage_more_ts: tuple[int, ...] = ()        # de senaste "Fler skador" (högst DAMAGE_MORE_N: den fjärde i minuten väntar)
     damage_last_t = -10**9          # senaste skadan av en sjunkbomb (skadekontrollen säger provdjupet efter serien)
     _damage_batch: tuple[dict, ...] = ()
     _cavitating_said: int = -10**9
@@ -993,6 +997,7 @@ class EngineeringStation(Station):
         """Skadorna efter seriens första på en rad: den svåraste graden, avdelningarna, komponenterna, läckan."""
         batch, self._damage_batch = self._damage_batch, ()
         self.damage_more_t = self.now
+        self.damage_more_ts = (*self.damage_more_ts, self.now)[-DAMAGE_MORE_N:]
         comps: list[str] = []
         for d in batch:
             comps += [c for c in d["components"] if c not in comps]
@@ -1035,7 +1040,8 @@ class EngineeringStation(Station):
                 self.game.bus.publish(OwnSoundMade(self.now, "collision"))
             self._after_alert(type, data)
         if self._damage_batch and self.now - self.damage_series_t >= DAMAGE_MERGE_S and self.now - self.damage_more_t >= \
-                (DAMAGE_MERGE_S if any(d["severity"] == "svåra" or d.get("leak") for d in self._damage_batch) else DAMAGE_MORE_S):
+                (DAMAGE_MERGE_S if any(d["severity"] == "svåra" or d.get("leak") for d in self._damage_batch) else DAMAGE_MORE_S) and \
+                (len(self.damage_more_ts) < DAMAGE_MORE_N or self.now - self.damage_more_ts[0] >= DAMAGE_MORE_PER_S):
             self._say_damage_batch()
         if self._inspect_t is not None and self.now >= self._inspect_t:
             self._inspect_t = None

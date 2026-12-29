@@ -582,6 +582,32 @@ def test_a_light_damage_with_a_leak_in_the_same_attack_does_not_wait_for_the_slo
     assert more[2].t_due - more[1].t_due >= DAMAGE_MORE_S - 1
 
 
+def test_more_damages_are_not_called_a_fourth_time_within_a_minute():
+    """Provköraren 2026-12-29 (Clyde krig, två båtar, frö 1): läckorna sägs 10 s efter raden före, så ett anfall gav "Fler skador"
+    fyra gånger på 51 s (10, 20, 50 och 60 s efter haverilarmet). Den fjärde raden väntar tills den tredje sista är över en minut
+    gammal, också med en läcka; den bär då allt som kommit, och ingen skada blir osagd."""
+    from sim.stations.engineering import DAMAGE_MORE_PER_S
+    g, reports = _game()
+    own = g.world.own
+    hits = {0: (3, False), 8: (8, True), 13: (4, True), 48: (4, False), 52: (6, False), 60: (6, True), 64: (4, True)}
+    for i in range(140):
+        if i in hits:
+            no, leak = hits[i]
+            own.alert("damage", severity="lätta", components=["radio"], leak=leak, cause="charge", compartment=no)
+        g.tick()
+    assert sum(r.type == "damage" for r in reports) == 1
+    more = [r for r in reports if r.type == "damage.more"]
+    assert [(r.data["compartments"], r.data["leak"], r.data["count"]) for r in more] == \
+        [([8], True, 1), ([4], True, 1), ([4], False, 1), ([4, 6], True, 3)]         # ingen osagd, läckorna på en rad
+    assert more[3].t_due - more[0].t_due > 60 and more[3].t_due - more[2].t_due < DAMAGE_MORE_PER_S
+    assert all(d.t_due - a.t_due > 60 for a, d in zip(more, more[3:]))
+    own.alert("damage", severity="lätta", components=["radio"], leak=True, cause="charge", compartment=7)   # minuten har gått: genast igen
+    t = g.now
+    for _ in range(20):
+        g.tick()
+    assert [r for r in reports if r.type == "damage.more"][-1].t_due - t <= 5
+
+
 def test_the_final_report_counts_the_damages_folded_into_one_line():
     """Granskningen av H1 (5): fyra skador ur ett mönster blev en skaderapport och en "Fler skador!", och
     slutrapportens rad Skador räknade bara den första. Den räknar skadorna."""
