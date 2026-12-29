@@ -1,6 +1,6 @@
 # Kön: det som återstår
 
-Läget 2026-12-28: utläggning 1–19 är ute (den senaste `e497ff62`). Utläggning 20 slutprovas.
+Läget 2026-12-29: utläggning 1–20 är ute (den senaste `e2f73192`). Utläggning 21 slutprovas.
 Uppdraget till den som bygger står i `docs/uppdrag/`; är det ute flyttas det till `docs/historik/uppdrag/`. Varje steg byggs, granskas på
 nya frön, rättas och provas med hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här.
 
@@ -9,9 +9,12 @@ Main pushas bara på kaptenens ord, ett ja per utläggning. Villkor: hela sviten
 frågas kaptenen först). **Provköraren mot den utlagda versionen** (`skytt.py haven frön=1-4` på kandidaten och på `origin/main`, sedan jämförelsen)
 ska ge felkod 0: vid 1 rättas det, eller kaptenen frågas. `BOATS` förblir 8 per hav. Processorgränsen är 150 % och ändras inte.
 
-## Utläggning 20
+## Utläggning 21
 
-Godkänd av kaptenen 2026-12-28, när proven är gröna och inget stort dyker upp. Mätdatabasen (MD1) och jämförelsen mot facit för botarnas spel (MD2), sonarens beteckningar
-på den som pingar (PB1), och plottets goda lösningar med det osäkra beskedet på nära håll (GL1, GL2, kaptenens ja 2026-12-28).
+Kaptenens ja 2026-12-29, när slutprovet är grönt. Nattens larm (grenen `larm-362`): radions råd om det stympade telegrammet under fara,
+haverilarmet en gång per anfall och "Fler skador" högst tre gånger i minuten, kursrådet som hör till sin order, farten efter lyssningen
+akterut, skiktrådet under fotograferingen, still under isen, anfallsordern när målet är tvärs, kursen mot fraktfartyget efter en tappad
+kontakt, och sonar som inte söker upp en som haft oss. Inget sparat format, ingen epok och inget i klienten ändras. Frågorna som blev kvar
+står i `docs/TODO.md` (*Beslut som väntar på kaptenen*).
 
 Därefter är kön tom.
