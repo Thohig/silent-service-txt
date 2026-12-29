@@ -236,10 +236,11 @@ class BafflesMixin:
         """Farten att gå tillbaka till: den före giren, men inte så att propellern kaviterar här. None: ett annat råd om farten har
         följts sedan sonar bad om giren (maskins för kavitationen, vakthavandes för uppdraget), eller vi går redan så. Sonars eget
         "kurs 306 och fart 4" med flytkabeln ute är inget annat råd (svansen frö 6: påminnelsen ströks, 4 knop i en halvtimme), och
-        inte heller radions "fart 3" för kabeln (jagad frö 17: 3 knop resten av spelet)."""
+        i världen inte heller radions "fart 3" för kabeln (jagad frö 17: 3 knop resten av spelet). I scenarierna är radions fart ett
+        annat råd som förut: där väntar sonar inte på radion (`_cable_out`), och "fart 7 igen" drog kabeln under mitt i sambandet."""
         st = self.own.state
-        if any(f.axis == "speed" and f.t > self._clear_asked_t and not f.mark.startswith((*OWN_SPEED, *CABLE_SPEED))
-               for f in self.game.followed):
+        mine = (*OWN_SPEED, *CABLE_SPEED) if self.in_world else OWN_SPEED
+        if any(f.axis == "speed" and f.t > self._clear_asked_t and not f.mark.startswith(mine) for f in self.game.followed):
             return None
         if self._freight_calm(kn):
             kn = APPROACH_KN

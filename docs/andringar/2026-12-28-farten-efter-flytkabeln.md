@@ -3,7 +3,7 @@
 - **I spelet:** lyssnar sonar akterut i 4 knop medan båten går upp till flytkabelns djup för ett sambandstillfälle, ber sonar inte om den gamla
   farten förrän radion är klar. Den påminnelsen kom aldrig i två lägen, och båten blev liggande i 3–4 knop utan att någon sade något. Nu säger
   sonar "Vi lyssnar inte akterut längre. Föreslår fart 7 igen" några sekunder efter att radiogrammen tagits emot (den gamla farten, eller den
-  högsta utan kavitation på djupet). Ingen ny fras, ingen ny order, och bara i världen ändras något som syns.
+  högsta utan kavitation på djupet). Ingen ny fras, ingen ny order, och bara i världen ändras något (se granskningens rättelse nedan: den första versionen ändrade också scenarierna).
 - **Felet, två vägar** (`sim/stations/baffles.py`):
   1. *Svansen frö 6:* med kabeln ute säger sonar "Akterut är tomt. Föreslår kurs 306 och fart 4 igen" (kursen tillbaka, farten som den är).
      Kaptenens ja till det rådet stod sedan bland de följda råden som ett råd om farten, och `_back_speed` tog det för "ett annat råd om farten
@@ -28,3 +28,13 @@
   3 482 ⇒ 3 487, larm 4 ⇒ 2 (kvar på båda sidor: `samma_råd` om `trim.heave` och `säker_men_fel`, båda kända i `skytt.KNOWN`).
 - **Vad mätningen inte visar:** läget är sällsynt (två av nattens 769 spel, inget av de 91 andra nådde det), så siffrorna säger mest att inget
   annat flyttade. Att farten tillbaka är rätt i själva läget vilar på de två spelen och testen.
+- **Rättat efter granskningen (2026-12-29):** undantaget för radions fart i `_back_speed` gällde först överallt, men sonar väntar på radion bara i
+  världen (`_cable_out`). I ett scenario bad sonar därför om den gamla farten medan kabeln var ute och radions "fart 3" just följts: "kurs 270 och
+  fart 7 igen", kabeln drogs under, radion sade inget mer under fönstret och radiogrammen kom först på periskopdjup. Nu gäller undantaget bara i
+  världen; i scenarierna säger sonar "kurs 270 och fart 3 igen" som före steget. Spelat om: karibien frö 2 med riktiga stationer och ja efter 20 s
+  (kaptenen på djup 40 i 7 knop tio minuter före sambandstillfället, sonars gir ställd 30 s före fönstret): med felet "fart 7" 07:32:48 och
+  radiogram 1–2 först 07:44:43 på periskopdjup; nu "fart 3" 07:32:48 och radiogrammen på långvåg 07:35:31, som före steget. Ett spel, och läget
+  är framtvingat: testet (`test_in_a_scenario_the_radios_speed_stands_when_astern_is_clear`, två fall, faller utan rättningen) bär resten. I
+  världen är koden densamma som i den första versionen, så de 93 spelen ovan är inte spelade om.
+- **Kvar, antecknat i `docs/TODO.md`:** ett ja inom fem sekunder när radions "fart 3" följts före "Akterut är tomt" stryker påminnelsen, och den
+  övergivna giren (kaptenen tog en annan kurs) frågar fortfarande bara efter fart 4.

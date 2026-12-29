@@ -4,6 +4,7 @@ from test_utl12_raden import _listened, _sea_game
 
 from sim.advice import Level
 from sim.stations.baffles import CLEAR_COOLDOWN_S
+from sim.stations.sonar_room import SonarRoom
 
 
 def _cable_listened(monkeypatch, g):
@@ -61,3 +62,23 @@ def test_another_speed_is_not_the_listening_speed(monkeypatch, order, by):
     monkeypatch.setattr(sonar, "_up_for_radio", lambda: False)
     g.world.time += CLEAR_COOLDOWN_S
     assert not sonar._back_again(st) and sonar._back_asked is None and len(asked) == 1
+
+
+@pytest.mark.parametrize("mark", ["radio.cable.fast", "radio.garbled"])
+def test_in_a_scenario_the_radios_speed_stands_when_astern_is_clear(monkeypatch, mark):
+    """I scenarierna väntar sonar inte på radion med farten (`_cable_out` gäller världen): har kaptenen just följt radions "fart 3" för
+    kabeln ber sonar om kursen och farten som den är, inte "fart 7 igen" som drar kabeln under mitt i sambandet (granskningen, karibien frö 2)."""
+    import random
+
+    from sim.game import Game
+    from sim.scenario import build_scenario
+    g = Game(build_scenario("kuba", random.Random(1)), seed=1, warm_up=False)
+    assert not g.station(SonarRoom).in_world
+    g.boat.state.depth = g.boat.state.ordered_depth = 40.0
+    sonar, st, asked = _listened(monkeypatch, g)
+    monkeypatch.setattr(sonar, "_navigator", lambda: None)
+    monkeypatch.setattr(sonar, "_up_for_radio", lambda: True)
+    st.speed = st.ordered_speed = 3.0
+    g.follow("fart 3", {"level": Level.MISSION, "mark": mark})
+    sonar._clear_listen(st)
+    assert asked == ["kurs 000, fart 3"] and sonar._back_asked is None

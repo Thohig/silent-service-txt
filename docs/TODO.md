@@ -108,6 +108,15 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   "fart 13 igen" (`baffles._back_speed`: farten före giren), och tio minuter senare säger samma station "Vi hör dåligt i 13 knop. Föreslår fart 4" (`_suggest_slow`). Svansen krig ja
   frö 6 (22:16:34 och 22:26:57), jagad krig ja frö 17 (fart 7 16:26:05 och 16:39:48, fart 4 16:50:12). Att utreda: ska farten tillbaka vara högst den sonar hör i när farten före
   giren var en flyktfart?
+- **Farten efter lyssningen med flytkabeln ute: två vägar kvar där den inte kommer tillbaka** (granskningen av `låg_fart_kvar`, 2026-12-29,
+  `docs/andringar/2026-12-28-farten-efter-flytkabeln.md`; båda i världen, sedda i sonder mot `baffles.py`, inte i spel):
+  1. *Ja inom fem sekunder.* Följs radions "fart 3" FÖRE sonars "Akterut är tomt. Föreslår kurs 000 och fart 3 igen" (i jagad frö 17 kom den efter), antecknas den låga farten
+     (`_back_low`) först när `_back_again` körts en gång, var femte sekund. Ett ja dessförinnan byter radions post på fartaxeln bland de följda mot `sonar.baffles.clear`
+     (`Game.follow`), `_still_slow` ger False och påminnelsen stryks: 3 knop kvar. Botarna svarar efter 20 s och når det inte, en människa kan. Ja efter 3 s: ingen fart tillbaka;
+     efter 8 s: "fart 7". Rättning att pröva: anteckna `_back_low` i samma stund som påminnelsen sätts i `_clear_listen` (tre ställen).
+  2. *Den övergivna giren.* Tar kaptenen en annan kurs under lyssningen medan radions "fart 3" står, frågar `_clear_listen` `round(st.ordered_speed) == CLEAR_KN` och inte
+     `_still_slow`: varken "fart 7" eller någon påminnelse (i fart 4 kommer "Vi lyssnar inte akterut längre. Föreslår fart 7 igen"). Med kabeln ännu ute ska det i så fall bli
+     en påminnelse, inte farten genast.
 - **Följden lyssning akterut och sedan kursen mot fraktfartyget är tunt prövad** (samma granskning, `docs/andringar/2026-12-28-efter-lyssningen-akterut.md`): den är sällsynt, ett
   spel av 62 på nya frön nådde den (karibien fred stavfel frö 21, 15:05:02, rätt och utan larm), utöver de två larmspelen. I kris är den inte prövad alls efter staben: fraktuppdraget
   gick inte att ge med `skytt.offer` på tre timmar i 8 spel av 8 (frö 6–9, ja och slump). Varför det inte går att ge där är inte utrett.
