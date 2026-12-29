@@ -363,6 +363,35 @@ def test_a_task_course_made_before_the_task_was_solved_is_not_said_after():
     assert g.active_suggestion() is None                        # det som står dras tillbaka
 
 
+def test_the_captains_own_misspelt_course_to_the_place_is_still_asked_about():
+    """Vetot gäller navigatörens råd, inte frågan om kaptenens egen order: "Menade ni kurs mot fyrplatsen 1?" kom inte alls när
+    uppgiften var löst, och inte heller "okänd order" (granskningen 2026-12-29)."""
+    g, reports = _game()
+    nav = _task_given(g)
+    _run(g, 3)
+    g.bus.publish(TasksOrdered(g.now, ("patrull",), "rapporten"))
+    _run(g, 30)
+    assert nav.vetoes("kurs mot fyrplatsen 1")
+    n = len(reports)
+    g.command("kusr mot fyrplatsen 1")
+    assert not nav.vetoes("kurs mot fyrplatsen 1")
+    assert nav.vetoes("kurs mot fyrplatsen 1, turbin, fart 8")      # navigatörens eget råd, om det ännu låg i kön: fortfarande nej
+    _run(g, 15)
+    assert [r.data["order"] for r in reports if r.type == "order.did_you_mean"] == ["kurs mot fyrplatsen 1"]
+    assert g.active_suggestion() is not None and g.active_suggestion()[0] == "kurs mot fyrplatsen 1"    # och den dras inte tillbaka
+    g.command("ja")
+    _run(g, 10)
+    assert any(r.type == "nav.steer" for r in reports)
+    assert not [r for r in reports[n:] if r.type in ("nav.suggest.task", "order.suggestion_dropped")]
+    _run(g, 300)
+    assert nav.vetoes("kurs mot fyrplatsen 1")                      # frågan har stått ut: regeln gäller igen
+    g.command("kusr 090")                                           # en annan felskrivning: bara kursen ensam släpps, och bara medan frågan kan stå
+    assert nav.vetoes("kurs mot fyrplatsen 1, turbin, fart 8") and not nav.vetoes("kurs mot fyrplatsen 1")
+    g.command("kurs 400")                                           # en order med fel värde frågas det inte om
+    _run(g, 301)
+    assert nav.vetoes("kurs mot fyrplatsen 1")
+
+
 # --- sparfiler -----------------------------------------------------------------------------------------
 def test_an_older_save_without_the_new_fields_is_read():
     g, _ = _game()
@@ -374,7 +403,7 @@ def test_an_older_save_without_the_new_fields_is_read():
         g.__dict__.pop(name, None)
     for st in g.stations:
         for name in ("waits", "_put_back", "_later", "evade_call", "_call_seen", "_shake_depth", "_wait_said",
-                     "_attack_own", "_task_name", "_air_since", "_radar_since", "_must_up_t", "_shake_ran", "_back_t"):
+                     "_attack_own", "_task_name", "_task_order", "_unknown_t", "_air_since", "_radar_since", "_must_up_t", "_shake_ran", "_back_t"):
             st.__dict__.pop(name, None)
     old = Game.from_state(json.loads(json.dumps(g.to_state())))
     assert old.followed == ()

@@ -19,3 +19,11 @@
   i fred frö 1–4, foto i Karibien i fred frö 1–4, 16 stammar och 63 övergångar (en nåddes inte, foto frö 1 svar). Alla 79 är lika rad för rad före och
   efter: samma rapporter (kontrollsumma), samma utfall, samma fem larm (tre `råd_vänds`, ett `råd_mot_varandra`, ett `samma_råd`, som fanns förut),
   58 klara uppgifter och ingen båt förlorad på någon sida. Regeln slår alltså bara till i det spel där felet fanns.
+- **Efter granskningen (2026-12-29):** vetot tog också frågan "Menade ni kurs mot fyrplatsen 1?" när kaptenen själv skrev fel ("kusr mot fyrplatsen 1")
+  efter att uppgiften var löst: han fick inget svar alls, varken frågan eller "okänd order", och `ja` gav "Det finns inget förslag att verkställa".
+  Nu minns navigatören när kaptenen senast gav en order ingen förstod (`_unknown_t`, ur `OrderIssued`; bara tiden, inga av kaptenens ord sparas), och
+  säger i 300 s efter den (`GUESS_ASKED_S`, så länge frågan kan stå) inte nej till kursen ensam, "kurs mot fyrplatsen 1", som är vad frågan gäller.
+  Hans eget äldre råd med fart ("…, turbin, fart 8") får vetot som förut; ett eget råd utan fart som ännu låg i kön just då skulle släppas.
+  Nytt test i `tests/test_advice.py`, och testet av äldre sparfiler tar nu också bort `_task_order` och `_unknown_t`. Botarna skriver aldrig fel, så inget spel ändras (fingeravtrycket oförändrat).
+  Två gränser för regeln är antecknade i `docs/TODO.md` och står i `docs/system/besattning.md`: den minns bara den senaste platsen, och den
+  räknar varje ny order utan plats som att uppgiften är över.

@@ -173,6 +173,14 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Kvar efter omgranskningen av larmen** (2026-12-27, små, äldre än ändringen): svansens gir räknas ut några sekunder innan rådet sägs och prövas inte om, så en kontakt som
   sonar får just då kan ligga åt det hållet (norska krig, svansen given, frö 810; 1 av 53 spel). Släpper starpom ett mål som börjat pinga i det första uppdraget säger han inte varför
   (bara sett med en inlagd ping, aldrig i 30 vanliga spel).
+- **Kursrådet hör till sin order: två gränser** (granskningen 2026-12-29, bara konstruerade, inte sedda i ett helt spel; `NavigationStation._task_over`).
+  (1) `_task_order` minns bara den senaste platsen. Ersätts uppgiften genast av en ny med en annan plats, utan patrull emellan, släpps varken det köade
+  eller det uppskjutna rådet mot den gamla: "kurs mot plats 1" sägs sekund 2 och "kurs mot plats 2" sekund 5, och ett råd uppskjutet av jakten sägs
+  fast ordern bytts till fraktfartyget. Så var det också före regeln. En väg: minns ordern per plats i stället för bara den senaste, och mät om.
+  (2) Varje `TasksOrdered` utan ny plats räknas som att uppgiften är över, också när staben säger om samma uppgift och `Knowledge.task_place` står kvar.
+  I dag finns en sådan replik, `sim/forsta.py` ("… DET ÄR INTE FARTYGET VI SÖKER. UPPGIFTEN GÄLLER."), och den slår inte fel eftersom navigatören
+  inte ger kursråd i det första uppdraget; en ny replik av samma slag för en uppgift med plats skulle tysta `_task_watch` för gott. Kommer uppgiften
+  och "löst" samma sekund (samma `order_tasks_t`) sägs rådet ändå.
 - **Kvar i mätverktygen** (2026-12-27, små): `facitmatt.py` lägger ihop medelfelen för två kvaliteter som om de vore oberoende, så "kan vara slump" sägs hellre för ofta (Norska havet:
   14,0 ± 5,4 procentenheter räknat per farvatten); raderna säger inte vilken version de kommer ur. `databas.py skriv … som=` klarar inte en liten körning med uppdrag där inget av havens
   spel pågick till slutet, och en ensam äldre uppdragsrad kan få fel längd.

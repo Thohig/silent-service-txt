@@ -13,7 +13,7 @@ from ...advice import DRIVEN_S, HOLD_S, MASTS_M, WAY_OFF_DEG, Level, settings
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, LAYER_ICE, LAYER_OWN, LAYER_TRACK, Mark, Note, Ray, Ring, Track
 from ...crew import Role
-from ...events import Boarded, OwnSoundMade, PositionReported, Relocated
+from ...events import Boarded, OrderIssued, OwnSoundMade, PositionReported, Relocated
 from ...fmt import clock, fmt_course, kn, nm
 from ...geo import angle_diff, bearing_to, distance, norm360, velocity
 from ...ice import SAIL_TOP_M
@@ -124,6 +124,7 @@ TASK_MOVES_S = 1800         # ett mål som går: starpom tas tillbaka mot det s�
 TASK_OFF_DEG = 30.0         # och föreslår den igen när vi gått så här långt ifrån den
 TASK_SUGGEST_S = 900
 TASK_AGAIN_S = 1800         # kursen mot en ny uppgift som fick vänta prövas så länge
+GUESS_ASKED_S = 300         # frågan om en order ingen förstod kan stå så länge (ett förslags liv, `game.SUGGESTION_TTL`)
 TASK_TRANSIT_NM = 6.0       # så långt bort föreslår navigatören marschfart dit
 TASK_TRANSIT_KN = 8
 SURFACE_THREAT_NM = 6.0     # ytläge med en fiende så nära i plottet: navigatören frågar en gång
@@ -143,6 +144,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     _meet_due: bool = False                         # … och kaptenen har just ändrat farten (`_meet_again`)
     _task_name: str = ""            # uppgiftens plats, medan rådet om kursen dit får vänta (`_task_course_again`)
     _task_order: tuple[str, int] | None = None      # platsen staben senast gav med en uppgift, och ordern den kom med (`_task_over`)
+    _unknown_t: int = -10**9        # kaptenen gav senast en order ingen förstod: frågan "Menade ni …?" är hans egen (`_task_course_vetoed`)
     SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
     HELP_GROUP = "styrning"
     COMMANDS = [
@@ -198,6 +200,11 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         bus.subscribe(Relocated, self._on_relocated)
         bus.subscribe(Boarded, self._on_boarded)
 
+    def _on_order_issued(self, e: OrderIssued) -> None:
+        if isinstance(e.order, Unknown) and not e.order.reason:
+            self._unknown_t = e.t       # bara tiden: orden är kaptenens och sparas inte här, och gissningen görs en gång, av `Game`
+        super()._on_order_issued(e)
+
     def _on_boarded(self, e: Boarded) -> None:
         """Båten går in i området nu (M5.4): staben gav oss läget vid inträdet, besticket räknas därifrån."""
         sc = getattr(self.game, "scenario", None)
@@ -250,8 +257,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             self.game.knowledge.order_tasks_t != self._task_order[1]
 
     def _task_course_vetoed(self, order: str) -> bool:
-        """Kursrådet mot uppgiftens plats som gjordes medan uppgiften stod och väntade bakom ett annat råd när den blev löst."""
-        return self._task_order is not None and order.split(",")[0].strip() == f"kurs mot {self._task_order[0]}" and \
+        """Kursrådet mot uppgiftens plats som gjordes medan uppgiften stod och väntade bakom ett annat råd när den blev löst.
+        Inte frågan "Menade ni kurs mot …?" om det kaptenen själv skrev: han får styra dit, och frågan är hans egen order. Den är bara kursen
+        (rådet har ofta fart med), och kommer efter en order ingen förstod."""
+        if self._task_order is None or order.strip() == f"kurs mot {self._task_order[0]}" and self.now - self._unknown_t <= GUESS_ASKED_S:
+            return False
+        return order.split(",")[0].strip() == f"kurs mot {self._task_order[0]}" and \
             self._task_over(self._task_order[0])
 
     def _task_watch(self) -> None:
