@@ -361,7 +361,7 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   (`_astern_lost_watch`): en kontakt sonar tappat de senaste 30 min som enligt plottet (annars sista bäringen) ligger
   i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd. Inte för handel, is eller en
   jägare: en som är klassad jagare, eskort, patrullbåt eller ubåt i undervattensläge (`_dangerous`), eller en som sonar sagt har oss ("Pingtakten från S-5
-  har ökat kraftigt. De har troligen kontakt med oss!", `SonarRoom.hunting_pingers` sedan vi fick kontakten, 2026-12-29), vad den än hunnit klassas som
+  har ökat kraftigt. De har troligen kontakt med oss!", `SonarRoom.hunting_pingers` utan nedre gräns, 2026-12-29: också pingaren som hade oss innan maskinerna hördes och den fick namnet), vad den än hunnit klassas som
   och hur länge sedan det än var. Det går på det sonar sagt om just den kontakten: en pingare som aldrig fick namn, doppsonar och bojar tystar ingenting,
   och sonars vanliga lyssning akterut (`clear_baffles`) frågar inte vem som ligger där (`docs/TODO.md`). Med
   fraktfartyget i ordern väntar vakthavandes kurs dit medan den giren pågår: tills sonar sagt att kontakten hörs igen, högst tio minuter (`freighter._sonar_listens`),

@@ -174,7 +174,7 @@ class BafflesMixin:
         """En kontakt vi tappat nyss ligger (enligt plottet, annars sista bäringen) i döda sektorn:
         föreslå en gir som lägger den tvärs. Bara fartyg vi vill höra (övningsfartyget, stora fartyg,
         Polarisbåten i ytläge), inte handel, is eller jägare: en som är klassad så (`_dangerous`), eller en som sonar sagt har oss
-        ("De har troligen kontakt med oss", `hunting_pingers` sedan vi fick kontakten), vad den än är klassad som och hur länge sedan det
+        ("De har troligen kontakt med oss", `hunting_pingers` utan nedre gräns: också den som hade oss innan vi hörde maskinerna och gav den namnet), vad den än är klassad som och hur länge sedan det
         än var. Inte medan de har oss eller navigatören styr, inte mot kortets land; en gång per gång vi tappat kontakten (tills den
         hörts igen)."""
         st = self.own.state
@@ -196,7 +196,7 @@ class BafflesMixin:
         for tr in k.tracks.values():
             if tr.held or tr.sunk or not tr.observations or tr.benign or _dangerous(tr.classification):
                 continue                             # inget att söka upp: handel, is, eller en jägare vi blivit av med
-            if tr.designation in self.hunting_pingers(since=tr.first_t):
+            if tr.designation in self.hunting_pingers(since=0):
                 continue                             # sonar har sagt att den har oss: en jägare, vad den än hunnit klassas som
             last_t = tr.observations[-1].t
             if self.now - last_t > ASTERN_LOST_S or (tr.designation, last_t) in self._astern_asked:

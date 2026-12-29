@@ -1073,6 +1073,18 @@ def test_a_turn_to_find_a_contact_that_sonar_said_had_us_is_flagged(pinger, alar
         assert "S-5" in found[0][2] and "kurs 056" in found[0][2]
 
 
+def test_a_turn_to_find_a_pinger_named_after_it_had_us_is_flagged():
+    """Pingaren hade oss innan maskinerna hördes: larmet kom utan namn, och namnet först i "Pingtakten från S-9 har minskat igen"."""
+    g, o = _game()
+    _deliver(g, "sonar.ping.fast", {"bearing": 180.0}, role="sonar")
+    g.world.time += 300
+    _deliver(g, "sonar.ping.slow", {"bearing": 180.0, "designation": "S-9"}, role="sonar")
+    g.world.time += 400
+    _deliver(g, "sonar.suggest.astern_lost", {"designation": "S-9", "bearing": 180.0, "course": 270, "solution": False, "order": "kurs 270"},
+             kind="suggest", role="sonar")
+    assert len([a for a in o.larm if a[0] == "söker_upp_jägaren"]) == 1
+
+
 def test_a_turn_to_find_a_contact_before_it_had_us_is_not_flagged_and_each_later_turn_is():
     g, o = _game()
     turn = {"designation": "S-5", "bearing": 146.0, "course": 56, "solution": False, "order": "kurs 056"}

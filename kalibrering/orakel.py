@@ -16,7 +16,8 @@ förut (2026-11-23), nu automatiskt:
 - neutral_utan_varning: ett neutralt fartyg sjunker utan torpedrummets varning (neutral, bekräftelse)
   de senaste 15 min.
 - söker_upp_jägaren: sonar ber om en gir för att höra en tappad kontakt igen (`sonar.suggest.astern_lost`) som den själv sagt har oss
-  ("Pingtakten från S-5 har ökat kraftigt. De har troligen kontakt med oss!", `sonar.ping.fast` med samma beteckning). Bara på rapporterna:
+  ("Pingtakten från S-5 har ökat kraftigt. De har troligen kontakt med oss!", `sonar.ping.fast` med samma beteckning, eller "Pingtakten
+  från S-5 har minskat igen", `sonar.ping.slow`, som bara sägs om den som haft oss: pingaren som fick namnet efter larmet). Bara på rapporterna:
   en pingare sonar aldrig gav namn kan oraklet inte heller knyta till kontakten (frakt karibien kris råd vila 363, 2026-12-29).
 - text: oifyllda fält, punkt som decimaltecken, kurs utan tre siffror, sanningens id:n.
 - undantag: ett undantag i spelet (fångas av boten).
@@ -84,8 +85,9 @@ SHORT_COURSE = re.compile(r"\bkurs (\d{1,2})\b")
 TEXT_SKIP = ("system.help", "order.unknown")
 
 
-# sonar söker inte upp en kontakt den sagt har oss (`baffles._astern_lost_watch`, `SonarRoom.hunting_pingers`): rapporten som säger det, och rådet
-HAD_US, SEEKS = "sonar.ping.fast", "sonar.suggest.astern_lost"
+# sonar söker inte upp en kontakt den sagt har oss (`baffles._astern_lost_watch`, `SonarRoom.hunting_pingers`): rapporterna som säger det
+# ("har minskat igen" sägs bara om en jakt på oss, och bär namnet också när larmet kom innan maskinerna hördes), och rådet
+HAD_US, SEEKS = ("sonar.ping.fast", "sonar.ping.slow"), "sonar.suggest.astern_lost"
 
 
 class Orakel:
@@ -142,7 +144,7 @@ class Orakel:
         if r.type in NAV_WARN:
             self.last_nav_warn = g.now
         who = r.data.get("designation")
-        if r.type == HAD_US and who:
+        if r.type in HAD_US and who:
             self.had_us.setdefault(who, g.clock_str())
         elif r.type == SEEKS and who in self.had_us:
             self.flag("söker_upp_jägaren", f"sonar ber om '{r.data.get('order')}' för att höra {who} igen, som den {self.had_us[who]} sade "
