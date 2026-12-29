@@ -10,7 +10,7 @@ from test_uppdrag import _run, _sea
 from sim.advice import Followed, Level
 from sim.dispatch import ICE_REPORT_NM, ICE_REPORT_SIGMA_NM, at_ice_place, compose, report_text
 from sim.epok import CRISIS, PEACE, WAR
-from sim.events import PositionReported, ReportDelivered
+from sim.events import PositionReported, ReportDelivered, TasksOrdered
 from sim.game import Game
 from sim.geo import distance
 from sim.icemap import IceSoundingObs, Opening
@@ -725,6 +725,28 @@ def test_a_boat_lying_still_under_the_ice_is_offered_a_speed(own, depth):
         g.command("nej")
         _run(games, sea, 600)
         assert sum(r.type == "nav.suggest.still" for r in seen) == 1     # ett nej får stå
+
+
+def test_a_boat_lying_still_under_the_ice_after_a_solved_task_is_offered_the_speed_alone():
+    """nord3 fred ja 2 och råken krig ja 9 (provköraren 2026-12-28): uppgiften löst, platsen kvar på kortet. Rådet "kurs mot råkplatsen 1, fart 5"
+    fick navigatörens eget veto (vägen hör till sin order) i varje tick, och båten låg still på 60 m i över en timme utan råd."""
+    sea, games, g, nav, s = _under(depth=60.0, thick=3.0)
+    k = g.knowledge
+    wp = k.waypoints[k.task_place]
+    wp.x, wp.y = nav.est_x + 4.0, nav.est_y
+    assert nav._task_order[0] == k.task_place
+    g.bus.publish(TasksOrdered(g.now, ("patrull",), "rapporten"))       # radion: uppgiften är löst
+    assert k.task_place in k.waypoints and nav._task_over(k.task_place)
+    nav._suggested["resume"] = g.now
+    g.lately = ()
+    seen = _reports(g)
+    _run(games, sea, 130)
+    still = [r for r in seen if r.type == "nav.suggest.still"]
+    assert still and still[0].data["order"] == "fart 5" and "name" not in still[0].data
+    assert not any(r.kind == "suggest" and "kurs mot" in (r.data.get("order") or "") for r in seen)
+    g.command("ja")
+    _run(games, sea, 5)
+    assert s.ordered_speed == 5
 
 
 def test_a_way_to_an_opening_from_the_surface_is_not_broken_by_the_search():

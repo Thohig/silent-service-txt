@@ -27,3 +27,7 @@
   Nytt test i `tests/test_advice.py`, och testet av äldre sparfiler tar nu också bort `_task_order` och `_unknown_t`. Botarna skriver aldrig fel, så inget spel ändras (fingeravtrycket oförändrat).
   Två gränser för regeln är antecknade i `docs/TODO.md` och står i `docs/system/besattning.md`: den minns bara den senaste platsen, och den
   räknar varje ny order utan plats som att uppgiften är över.
+- **Vetot tog också rådet att röra sig igen under isen (rättat 2026-12-29):** mätningen ovan hade inget spel under isen. Där bygger navigatörens
+  "Vi ligger still under isen. Föreslår kurs mot råkplatsen 1, fart 5" (`_still_watch`) sin order med platsen först, så efter löst uppgift fick det
+  vetot i varje tick och båten blev liggande utan råd (larmet `stilla` i nord3 fred ja 2 och råken krig ja 9). Nu ger det rådet bara farten när
+  uppgiften är löst: `docs/andringar/2026-12-29-still-under-isen-efter-lost-uppgift.md`.

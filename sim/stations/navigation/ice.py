@@ -500,7 +500,8 @@ class IceMixin:
 
     def _still_watch(self) -> None:
         """Världens hav under isen: djupet är nått och båten ligger still utan att kaptenen bett om det (ned ur en råk, undan isen, på
-        långvågsdjup). Föreslå fart, mot uppgiften om det finns en: annars låg den där en halvtimme medan kaptenen sa ja till allt."""
+        långvågsdjup). Föreslå fart, mot uppgiften om det finns en: annars låg den där en halvtimme medan kaptenen sa ja till allt. Är uppgiften löst
+        (`_task_over`) föreslås bara farten: vägen till platsen hör till sin order och får navigatörens eget veto, och då blev båten liggande."""
         s, k, sys = self.ship, self.game.knowledge, self.own.sys
         if s.ordered_speed > 0:
             self._own_stop = False
@@ -514,7 +515,7 @@ class IceMixin:
         if self.now - self._still_t < STILL_S or self.now - self._still_no_t < STILL_NO_S or self.now - self._ice_no_t < ICE_NO_S \
                 or self.game.active_suggestion() is not None or self.game.queue.has_kind("suggest"):
             return
-        wp = k.waypoints.get(k.task_place) if k.task_place is not None and "råken" not in k.order_tasks else None
+        wp = k.waypoints.get(k.task_place) if k.task_place is not None and "råken" not in k.order_tasks and not self._task_over(k.task_place) else None
         d: dict = {}
         if wp is not None:
             x, y = wp.at(self.now)

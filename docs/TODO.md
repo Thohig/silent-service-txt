@@ -218,6 +218,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   I dag finns en sådan replik, `sim/forsta.py` ("… DET ÄR INTE FARTYGET VI SÖKER. UPPGIFTEN GÄLLER."), och den slår inte fel eftersom navigatören
   inte ger kursråd i det första uppdraget; en ny replik av samma slag för en uppgift med plats skulle tysta `_task_watch` för gott. Kommer uppgiften
   och "löst" samma sekund (samma `order_tasks_t`) sägs rådet ändå.
+  Sedan 2026-12-29 frågar också rådet att röra sig igen under isen (`_still_watch`) `_task_over`: en sådan replik skulle där ge "fart 5" utan vägen
+  till platsen fast uppgiften gäller.
 - **Kvar i mätverktygen** (2026-12-27, små): `facitmatt.py` lägger ihop medelfelen för två kvaliteter som om de vore oberoende, så "kan vara slump" sägs hellre för ofta (Norska havet:
   14,0 ± 5,4 procentenheter räknat per farvatten); raderna säger inte vilken version de kommer ur. `databas.py skriv … som=` klarar inte en liten körning med uppdrag där inget av havens
   spel pågick till slutet, och en ensam äldre uppdragsrad kan få fel längd.

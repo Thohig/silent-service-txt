@@ -639,6 +639,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     den kom med bytts utan en ny plats. Byts ordern så (uppgiften löst, bruten eller ersatt) släpps kursrådet som väntade (`_task_course_again`), och ett
     som redan gjorts men inte sagts, eller står obesvarat, får navigatörens veto (`_task_course_vetoed`). Platsen står kvar på kortet, och kaptenen
     kan själv styra dit: vetot tar inte frågan "Menade ni kurs mot …?" om hans egen felskrivna order (bara kursen ensam, i 300 s efter en order ingen förstod: `_unknown_t`, `GUESS_ASKED_S`).
+    Vetot tar varje råd vars order börjar med kursen mot platsen, så den som föreslår något mer än vägen frågar `_task_over` själv: rådet att röra sig
+    igen under isen (`_still_watch`, `nav.suggest.still`) ger bara farten när uppgiften är löst (2026-12-29; förut fick det vetot i varje tick och båten låg still).
     Regeln minns bara den senaste platsen (`_task_order`): ersätts uppgiften genast av en ny med en annan plats kan rådet mot den gamla ännu sägas, och
     varje ny order utan plats räknas som att uppgiften är över, också om staben bara sa om samma uppgift (`docs/TODO.md`).
   - *Ett nej* minns besättningen (`Game.declined`): samma råd med samma order på nivå 3–5 kommer inte igen på 30 min (`DECLINED_S`), om inget

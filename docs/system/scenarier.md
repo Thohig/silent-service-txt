@@ -930,7 +930,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   - *Vidare ur råken*: kursen till nästa uppgift (`nav.suggest.task_dive`) och att lämna platsen efter rapporten (`radio.suggest.leave`) föreslås
     med djupet först och farten när båten är under kölarna (`ice_first`, `_task_dive_watch`, radions `_leave_deep`). Ett kursförslag från stillaliggande
     har alltid en fart. Ligger båten ändå still under isen i 90 s utan att kaptenen beordrat fart 0 föreslår navigatören fart, mot uppgiften om
-    den finns (`_still_watch`, bara i världen); ett nej får stå i en halvtimme. Tar kaptenen båten ned ur en råk som stängts går `sök råk` vidare genast.
+    den finns (`_still_watch`, bara i världen); ett nej får stå i en halvtimme. Är uppgiften löst (`_task_over`, platsen står kvar på kortet) föreslås bara farten,
+    "fart 5": vägen dit hör till sin order och får navigatörens veto, och med platsen i rådet blev båten liggande utan råd (2026-12-29). Tar kaptenen båten ned ur en råk som stängts går `sök råk` vidare genast.
   - *Fixen och tiden*: Kommer ordern på periskopdjup
     medan besticket är osäkrare än 0,8 nm är fixen först. Hinner båten inte fram i 6 knop, eller i den högre
     fart den har, säger han det en gång med farten som räcker om båten klarar den, och föreslår inte vägen (`nav.lead.short`). En högre
