@@ -994,6 +994,11 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
             self.say("sonar.lost.many", {"contacts": [{"designation": d, "last_bearing": b}
                                                       for d, b in batch]}, kind="contact")
 
+    def regain_unsaid(self, designation: str) -> bool:
+        """Hörs kontakten igen utan att det är sagt ännu? Raderna samlas (`LOST_BATCH_S`), och den som väntar på beskedet väntar så länge
+        (`freighter._heard_since`)."""
+        return any(d == designation for d, _ in self._regained_batch)
+
     def _say_regained(self) -> None:
         """Kontakterna som hörs igen: en rad för en, en samlad rad för flera (vi kom under skiktet
         eller ur döda sektorn: krig-kort gav sex rader samma minut)."""
@@ -1139,9 +1144,24 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
             return Level.ESCAPE
         if self.mast_errand() or self._awaits_staff():
             return Level.LEARN
+        return self.precaution() if self._layer_threat() else Level.LEARN
+
+    def _layer_threat(self) -> bool:
+        """Är det nya som rådet gäller ett hot: kontakten själv, eller (när den är borta ur plottet) något annat vi håller?"""
+        k, new = self.game.knowledge, self._layer_for
         tr = k.tracks.get(new)
-        threat = tr.threat if tr is not None else new != "far" and k.threat_held()
-        return self.precaution() if threat else Level.LEARN
+        return tr.threat if tr is not None else new != "far" and k.threat_held()
+
+    def _layer_waits(self) -> bool:
+        """Väntar rådet på uppdragets steg vid masterna (titten, bilderna, fyrarna)? Det som inte är ett hot, ett handelsfartyg eller en
+        avlägsen sökare, tar oss inte ned från svepet. Steget släppte masterna när periskopet såg en patrullbåt inom fem sjömil
+        (`StepMixin.step_now`), och då kom rådet som väntat: "S-1 är ny", om fraktfartyget under sovjetisk flagg, och djup 110 mitt i
+        fotograferingen. Örlogsfartyget är vakthavandes sak (`_ship_at_the_anchorage`); jakten, pingarna och ett hot går före som förut."""
+        k = self.game.knowledge
+        if k.hunted(self.now) or k.torpedo_alarm(self.now) or self._layer_for == "ping" or self._layer_threat():
+            return False
+        step = self.game.mission_step()
+        return step is not None and step.up and self.own.state.ordered_depth <= MASTS_M
 
     def _near_pinger_watch(self) -> None:
         """Pingar någon inom tre sjömil medan vi ligger över skiktet? Rådet om skiktet kom bara för en ny pingare: båten som gått upp igen
@@ -1178,6 +1198,8 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
                 return True
             if self._layer_known():
                 return True
+            if self._layer_waits():
+                return False
             after = "nav.suggest.fix"
             if self._layer_for == "ping" and self.world.epoch is not None:
                 after = (after, "trim.heave")       # djup 25 för sjöns skull står inte fast mot dem som pingar nära: djupare suger det ännu mindre
@@ -1631,7 +1653,8 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
 
     def hunting_pingers(self, since: int | None = None) -> list[str]:
         """Kontakterna som pingar mot oss nu (med `since` också de som gjort det sedan dess, fast takten gått ned), så långt sonar vet vilka de är. En pingare som sonar släppt beteckningen på räknas som den den
-        senast var: för den som frågar om jägaren är ny, aldrig för en rapport som säger vem det är."""
+        senast var: för den som frågar om jägaren är ny (radion) eller om en tappad kontakt är en vi inte söker upp (`baffles._astern_lost_watch`),
+        aldrig för en rapport som säger vem det är."""
         names = (p.get("was") if d.startswith("okänd") else d for d, p in self._pings.items()
                  if p["hunting"] or since is not None and p.get("hunt_t", -10**9) >= since)
         return [d for d in names if d is not None]

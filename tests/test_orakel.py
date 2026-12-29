@@ -12,8 +12,10 @@ import pytest  # noqa: E402
 from orakel import SLOW_S, HavsOrakel, Orakel, truth_ids  # noqa: E402
 from sim.events import ReportDelivered
 from sim.game import Game  # noqa: E402
+from sim.knowledge import ContactTrack  # noqa: E402
 from sim.reports import Quality, Report  # noqa: E402
 from sim.scenario import build_scenario  # noqa: E402
+from sim.zigzag import ConvoyEstimate  # noqa: E402
 
 
 def _game(key="kuba"):
@@ -904,3 +906,192 @@ def test_under_the_lead_at_the_place_the_mate_waits_for_the_captain(monkeypatch)
     assert not o.waits_for_captain()
     monkeypatch.setattr(o._nav(), "_under_lead", lambda: True)
     assert o.waits_for_captain()
+
+
+@pytest.mark.parametrize("cleared, alarms", [(True, 0), (False, 1)])
+def test_the_course_to_the_freighter_after_the_listening_astern_is_planned_only_when_sonar_has_said_clear(cleared, alarms):
+    """Sonar lyssnar akterut på kaptenens ja, säger "Akterut är tomt" utan väg tillbaka, och vakthavande ger kursen och farten mot fraktfartyget
+    (karibien fred stavfel och borta frö 2, `baffles._freight_next`). Samma råd mitt under lyssningen är en vändning."""
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 97.0
+    st.speed = st.ordered_speed = 13.0
+    o.tick()
+    _advise(g, o, "sonar.suggest.clear_baffles", "kurs 037, fart 4")
+    assert o.followed["kurs"][3] == o.followed["fart"][3] == "sonar.suggest.clear_baffles"
+    g.world.time += 180
+    o.tick()
+    o.reason_t = -10**9
+    if cleared:
+        _deliver(g, "sonar.baffles.clear", role="sonar")
+        g.world.time += 9
+        o.tick()
+    _deliver(g, "off.suggest.freight_course", {"order": "kurs 105, fart 8", "course": 105, "speed": 8, "range": 5.4, "bearing": 10.0},
+             kind="suggest", role="officer")
+    assert _kinds(o).count("råd_vänds") == alarms
+    assert "råd_mot_varandra" not in _kinds(o)
+
+
+def test_sonar_saying_clear_before_the_turn_does_not_excuse_the_next_listening():
+    """Ett "Akterut är tomt" från förra lyssningen gäller inte den som pågår."""
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 97.0
+    _deliver(g, "sonar.baffles.clear", role="sonar")
+    g.world.time += 900
+    o.tick()
+    _advise(g, o, "sonar.suggest.clear_baffles", "kurs 037")
+    g.world.time += 60
+    o.tick()
+    o.reason_t = -10**9
+    _deliver(g, "off.suggest.freight_course", {"order": "kurs 105", "course": 105, "speed": 5, "range": 5.4, "bearing": 10.0},
+             kind="suggest", role="officer")
+    assert _kinds(o).count("råd_vänds") == 1
+
+
+def _lost(g, o, designation: str, order: str, yes=True) -> None:
+    """Sonars gir mot en kontakt som tappats akterut, och kaptenens ja."""
+    _deliver(g, "sonar.suggest.astern_lost", {"designation": designation, "bearing": 146.0, "course": 56, "solution": False, "order": order,
+                                              "made_t": g.now}, kind="suggest", role="sonar")
+    if yes:
+        g.world.time += 20
+        o.tick()
+        g.suggestion = (order, "", g.now)
+        g.command("ja")
+        o.tick()
+
+
+@pytest.mark.parametrize("heard, alarms", [("S-5", 0), (None, 1), ("S-6", 1), ("förut", 1), ("flera", 0), ("andra", 1), ("konvojen", 0),
+                                           ("konvojen utan den", 1)])
+def test_the_course_to_the_freighter_after_the_turn_towards_a_lost_contact_is_planned_only_when_it_is_heard_again(heard, alarms):
+    """"S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen", och tre minuter senare kursen mot fraktfartyget åt andra hållet (frakt
+    karibien kris råd vila 363, båt 2): en vändning mitt under lyssningen. Har sonar sagt att just den kontakten hörs igen sedan giren följdes
+    är giren gjord, och kursen dit nästa steg (`freighter._sonar_listens`). En annan kontakt, eller ett besked från före giren, räknas inte.
+    Sonar säger det också på en samlad rad ("S-5 (150) och S-6 (170) hörs igen") och om konvojen som en enhet (`_say_regained`)."""
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 356.0
+    o.tick()
+    if heard == "förut":
+        _deliver(g, "sonar.regained", {"designation": "S-5", "bearing": 150.0}, role="sonar")
+        g.world.time += 60
+        o.tick()
+    _lost(g, o, "S-5", "kurs 056")
+    assert o.followed["kurs"][3] == "sonar.suggest.astern_lost"
+    g.world.time += 200
+    o.tick()
+    if heard in ("S-5", "S-6"):
+        _deliver(g, "sonar.regained", {"designation": heard, "bearing": 150.0}, role="sonar")
+    elif heard in ("flera", "andra"):
+        both = ("S-5", "S-6") if heard == "flera" else ("S-6", "S-7")
+        _deliver(g, "sonar.regained.many", {"contacts": [{"designation": d, "bearing": 150.0} for d in both]}, role="sonar")
+    elif heard is not None and heard.startswith("konvojen"):
+        for d in ("S-5", "S-6"):
+            g.knowledge.tracks[d] = ContactTrack(d, g.now - 1200, classification="handelsfartyg", held=d == "S-6" or heard == "konvojen")
+        g.knowledge.convoy = ConvoyEstimate(g.now, ("S-5", "S-6"), (), 0.0, 0.0, 90.0, 8.0, None, None, None)
+        _deliver(g, "sonar.convoy.regained", {"bearing": 150.0, "held": 2, "total": 2}, role="sonar")
+    if heard not in (None, "förut"):
+        g.world.time += 9
+        o.tick()
+    o.reason_t = -10**9
+    _deliver(g, "off.suggest.freight_course", {"order": "kurs 344, fart 5", "course": 344, "speed": 5, "range": 5.2, "bearing": 22.0},
+             kind="suggest", role="officer")
+    assert _kinds(o).count("råd_vänds") == alarms
+    assert "råd_mot_varandra" not in _kinds(o)
+
+
+def test_a_contact_heard_again_does_not_excuse_a_new_turn_towards_another_that_nobody_followed():
+    """Giren mot S-5 följdes och S-5 hördes igen. Ber sonar senare om en gir mot S-7 som ingen svarar på, och vakthavande inom minuten om
+    kursen mot fraktfartyget åt andra hållet, är det två råd mot varandra."""
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 356.0
+    o.tick()
+    _lost(g, o, "S-5", "kurs 056")
+    g.world.time += 100
+    o.tick()
+    _deliver(g, "sonar.regained", {"designation": "S-5", "bearing": 150.0}, role="sonar")
+    g.world.time += 1500
+    o.tick()
+    st.course = st.ordered_course = 56.0
+    o.tick()
+    o.reason_t = -10**9
+    _lost(g, o, "S-7", "kurs 116", yes=False)
+    g.world.time += 30
+    o.tick()
+    _deliver(g, "off.suggest.freight_course", {"order": "kurs 344, fart 5", "course": 344, "speed": 5, "range": 5.2, "bearing": 22.0},
+             kind="suggest", role="officer")
+    assert _kinds(o).count("råd_mot_varandra") == 1
+
+
+@pytest.mark.parametrize("answered, alarms", [(False, 1), (True, 0)])
+def test_an_earlier_listening_astern_does_not_excuse_a_new_turn_nobody_followed(answered, alarms):
+    """En följd lyssningsgir och sonars "tomt" står kvar i oraklet tills något annat följs på axeln. Ber sonar 25 min senare om en ny gir som
+    ingen svarar på, och vakthavande inom minuten om kursen mot fraktfartyget åt andra hållet, är det två råd mot varandra: spelets spärrar
+    ska hindra det. Följdes den nya giren och sonar sade tomt inom minuten är paret nästa steg."""
+    g, o = _sea()
+    st = g.boat.state
+    st.course = st.ordered_course = 97.0
+    st.speed = st.ordered_speed = 13.0
+    o.tick()
+    _advise(g, o, "sonar.suggest.clear_baffles", "kurs 037, fart 4")
+    g.world.time += 180
+    o.tick()
+    _deliver(g, "sonar.baffles.clear", role="sonar")
+    g.world.time += 1500
+    o.tick()
+    st.course = st.ordered_course = 37.0
+    o.tick()
+    o.reason_t = -10**9
+    _advise(g, o, "sonar.suggest.clear_baffles", "kurs 337, fart 4", yes=answered, after=10)
+    if answered:
+        g.world.time += 10
+        o.tick()
+        _deliver(g, "sonar.baffles.clear", role="sonar")
+        o.reason_t = -10**9
+    g.world.time += 30
+    o.tick()
+    _deliver(g, "off.suggest.freight_course", {"order": "kurs 105, fart 8", "course": 105, "speed": 8, "range": 5.4, "bearing": 10.0},
+             kind="suggest", role="officer")
+    assert _kinds(o).count("råd_mot_varandra") == alarms
+    assert "råd_vänds" not in _kinds(o)
+
+
+@pytest.mark.parametrize("pinger, alarms", [("S-5", 1), ("S-6", 0), (None, 0)])
+def test_a_turn_to_find_a_contact_that_sonar_said_had_us_is_flagged(pinger, alarms):
+    """Frakt karibien kris råd vila 363, båt 2: "Pingtakten från S-5 har ökat kraftigt. De har troligen kontakt med oss!" 07:35:39, och 07:42:04
+    "S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen". En annan kontakt som haft oss, eller en pingare utan namn, säger
+    inget om S-5: det vet varken sonar eller oraklet."""
+    g, o = _game()
+    _deliver(g, "sonar.ping.fast", {"bearing": 146.0, **({"designation": pinger} if pinger else {})}, role="sonar")
+    g.world.time += 385
+    _deliver(g, "sonar.suggest.astern_lost", {"designation": "S-5", "bearing": 146.0, "course": 56, "solution": False, "order": "kurs 056"},
+             kind="suggest", role="sonar")
+    found = [a for a in o.larm if a[0] == "söker_upp_jägaren"]
+    assert len(found) == alarms
+    if alarms:
+        assert "S-5" in found[0][2] and "kurs 056" in found[0][2]
+
+
+def test_a_turn_to_find_a_pinger_named_after_it_had_us_is_flagged():
+    """Pingaren hade oss innan maskinerna hördes: larmet kom utan namn, och namnet först i "Pingtakten från S-9 har minskat igen"."""
+    g, o = _game()
+    _deliver(g, "sonar.ping.fast", {"bearing": 180.0}, role="sonar")
+    g.world.time += 300
+    _deliver(g, "sonar.ping.slow", {"bearing": 180.0, "designation": "S-9"}, role="sonar")
+    g.world.time += 400
+    _deliver(g, "sonar.suggest.astern_lost", {"designation": "S-9", "bearing": 180.0, "course": 270, "solution": False, "order": "kurs 270"},
+             kind="suggest", role="sonar")
+    assert len([a for a in o.larm if a[0] == "söker_upp_jägaren"]) == 1
+
+
+def test_a_turn_to_find_a_contact_before_it_had_us_is_not_flagged_and_each_later_turn_is():
+    g, o = _game()
+    turn = {"designation": "S-5", "bearing": 146.0, "course": 56, "solution": False, "order": "kurs 056"}
+    _deliver(g, "sonar.suggest.astern_lost", turn, kind="suggest", role="sonar")
+    assert not [a for a in o.larm if a[0] == "söker_upp_jägaren"]
+    _deliver(g, "sonar.ping.fast", {"bearing": 146.0, "designation": "S-5"}, role="sonar")
+    for _ in range(2):
+        g.world.time += 900
+        _deliver(g, "sonar.suggest.astern_lost", turn, kind="suggest", role="sonar")
+    assert len([a for a in o.larm if a[0] == "söker_upp_jägaren"]) == 2

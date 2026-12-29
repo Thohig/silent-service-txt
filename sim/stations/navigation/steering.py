@@ -185,9 +185,12 @@ class SteeringMixin:
                 self.steer = None
                 self.say("nav.attack.passed", data, quality=q, alarm=not announce)
                 return
-            if 0 <= along / v <= ATTACK_IN_POSITION_H and across <= ATTACK_IN_POSITION_NM:
+            # ordern kommer just när målet är tvärs (inte framför, inte passerat): skjutläget är nu, ingen jakt ikapp i
+            # en timme ("fart 3" följd och en minut senare "fart 14", anfall norska krig framme ut 363)
+            abeam = announce and -ATTACK_PASSED_NM <= along < 0
+            if (0 <= along / v <= ATTACK_IN_POSITION_H or abeam) and across <= ATTACK_IN_POSITION_NM:
                 self.steer = None
-                data.update(passage_min=along / v * 60, dist=across,
+                data.update(passage_min=max(0.0, along / v * 60), dist=across, **({"abeam": True} if abeam else {}),
                             side=1 if (ex - x) * vy - (ey - y) * vx > 0 else -1)
                 self._attack_arrived_t = self.now
                 self._attack_pass_t = self.now + round(along / v * 3600)
@@ -195,7 +198,7 @@ class SteeringMixin:
                 # tyst medan de kommer, och upp till skjutdjup om vi ligger för djupt för avfyring
                 from ..torpedo_room.common import MAX_LAUNCH_DEPTH
                 parts = []
-                if s.speed > 3.5:
+                if s.speed > 3.5 and not abeam:        # "tyst medan de kommer": inte när de redan är här
                     parts.append("fart 3")
                 if s.ordered_depth > MAX_LAUNCH_DEPTH:
                     data["fire_depth"] = MAX_LAUNCH_DEPTH - ATTACK_DEPTH_MARGIN_M
@@ -209,7 +212,7 @@ class SteeringMixin:
                 self.say("nav.attack.arrived", {**data, **({"waits": wait.why, "advice": " och ".join(parts)} if wait else {})},
                          quality=q, alarm=True)
                 if parts:
-                    data["slow"] = s.speed > 3.5
+                    data["slow"] = "fart 3" in parts
                     if not self.suggest("attack_slow", "nav.suggest.attack_slow", data,
                                         order=", ".join(parts), cooldown=120,
                                         level=self._attack_level(), follows="nav.suggest.attack",

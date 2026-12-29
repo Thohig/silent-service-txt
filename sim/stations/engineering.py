@@ -108,8 +108,17 @@ INSPECT_SAME_S = 900         # samma anmärkningar som förra inspektionen så n
                              # samma långa rad sex gånger på 20 min under bomberna)
 INSPECT_ALERTS = ("damage", "ice.collision", "bottom.collision", "fire", "collision")
 GROAN_SAY_S = 180       # skrovknaket under jakt sägs högst så här ofta
-DAMAGE_MERGE_S = 10     # skador av sjunkbomber så här nära efter den första i en serie: en replik efteråt (handprovet
+DAMAGE_MERGE_S = 10     # skadorna av sjunkbomber efter den första i en serie: en replik så här långt efter haverilarmet (handprovet
                         # 2026-12-20, jagad: 2–7 skadelarm ur samma mönster, 12 larm på en minut)
+DAMAGE_SERIES_S = 60    # serien (samma anfall) varar tills så här länge gått utan en ny skada: först då ropas haverilarmet om
+                        # (provköraren 2026-12-28, Clyde krig frö 1: fönstret satt fast i seriens första skada, och fyra
+                        # haverilarm på 60 s ur ett anfall)
+DAMAGE_MORE_S = 30      # … och "Fler skador" sägs högst så här ofta i serien (en lätt skada väntar alltså högst så här länge;
+                        # en svår skada och en läcka väntar bara DAMAGE_MERGE_S: varannan lätt skada har en läcka, och
+                        # granskningen 2026-12-28 såg vattnet i sjunde sagt 32 s efter skadan, Clyde krig frö 25)
+DAMAGE_MORE_N, DAMAGE_MORE_PER_S = 3, 65    # … men högst tre "Fler skador" i minuten: den fjärde väntar tills den tredje sista är så
+                        # här gammal, också med en läcka (provköraren 2026-12-29, Clyde krig frö 1: fyra rader på 51 s, den sista
+                        # 10 s efter den tredje; 65 och inte 60 för att raderna sägs 0–2 s olika fort, `CrewMember.report_delay`)
 
 
 def _ordinals(nos: list[int]) -> str:
@@ -485,9 +494,11 @@ TURBINE_LOUD_KN = 12.0      # turbinen mullrar genom skotten från den här fart
 
 class EngineeringStation(Station):
     role = Role.ENGINEER
-    # skadorna av sjunkbomber: när seriens första sades, och de som kommit efter (sägs tillsammans efter DAMAGE_MERGE_S);
-    # klassvärden för äldre sparfiler
+    # skadorna av sjunkbomber: när seriens första sades, när "Fler skador" sades senast, och de som kommit efter (sägs
+    # tillsammans efter DAMAGE_MERGE_S, sedan var DAMAGE_MORE_S); klassvärden för äldre sparfiler
     damage_series_t = -10**9
+    damage_more_t = -10**9
+    damage_more_ts: tuple[int, ...] = ()        # de senaste "Fler skador" (högst DAMAGE_MORE_N: den fjärde i minuten väntar)
     damage_last_t = -10**9          # senaste skadan av en sjunkbomb (skadekontrollen säger provdjupet efter serien)
     _damage_batch: tuple[dict, ...] = ()
     _cavitating_said: int = -10**9
@@ -985,6 +996,8 @@ class EngineeringStation(Station):
     def _say_damage_batch(self) -> None:
         """Skadorna efter seriens första på en rad: den svåraste graden, avdelningarna, komponenterna, läckan."""
         batch, self._damage_batch = self._damage_batch, ()
+        self.damage_more_t = self.now
+        self.damage_more_ts = (*self.damage_more_ts, self.now)[-DAMAGE_MORE_N:]
         comps: list[str] = []
         for d in batch:
             comps += [c for c in d["components"] if c not in comps]
@@ -1010,9 +1023,9 @@ class EngineeringStation(Station):
                     continue
                 self._last_groan = self.now
             if type == "damage" and data.get("cause") == "charge":
-                self.damage_last_t = self.now
-                if self.now - self.damage_series_t <= DAMAGE_MERGE_S:
-                    self._damage_batch = (*self._damage_batch, data)    # samma serie: sägs tillsammans efteråt
+                last, self.damage_last_t = self.damage_last_t, self.now
+                if self.now - last <= DAMAGE_SERIES_S:
+                    self._damage_batch = (*self._damage_batch, data)    # samma serie (anfallet pågår): sägs tillsammans efteråt
                     self._after_alert(type, data)
                     continue
                 self.damage_series_t = self.now
@@ -1026,7 +1039,9 @@ class EngineeringStation(Station):
             if type == "collision":
                 self.game.bus.publish(OwnSoundMade(self.now, "collision"))
             self._after_alert(type, data)
-        if self._damage_batch and self.now - self.damage_series_t >= DAMAGE_MERGE_S:
+        if self._damage_batch and self.now - self.damage_series_t >= DAMAGE_MERGE_S and self.now - self.damage_more_t >= \
+                (DAMAGE_MERGE_S if any(d["severity"] == "svåra" or d.get("leak") for d in self._damage_batch) else DAMAGE_MORE_S) and \
+                (len(self.damage_more_ts) < DAMAGE_MORE_N or self.now - self.damage_more_ts[0] >= DAMAGE_MORE_PER_S):
             self._say_damage_batch()
         if self._inspect_t is not None and self.now >= self._inspect_t:
             self._inspect_t = None

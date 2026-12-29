@@ -46,7 +46,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
   regler): mörker, fart ≤ 3 kn och djup ≤ 40 m ger var sitt plus, två ⇒ hel; annars stympad: remsan
   med nummer "?" och oläsbara grupper (`garble`, 45 % ░, `rng_for("radio")`), `radio.garbled` en gång per
   fönster med skälen och förslag om djup och fart; radion lyssnar vidare och tar emot hela vid nästa
-  försök (masten på antenndjup alltid hel). Stympat verkställs inte (flaggor, positioner). Vyerna:
+  försök (masten på antenndjup alltid hel). Rådet prövas först som andra råd (`Game.advice_wait` utan `ANY`,
+  reglerna a, c och g): skulle det få vänta, på jakten, på ett råd kaptenen nyss följt (också när ingen fara är registrerad just den sekunden) eller på ett råd åt ett annat håll
+  minuten innan, sägs bara beskedet, utan förslag (`_garbled_yields`): det sägs en gång per fönster och kan inte vänta. Annars går det alltid fram (`ANY`), också med en fara som
+  inget spärrar (ekot, radarn, ett nära fartyg) när inget råd står fast. Stympat verkställs inte (flaggor, positioner). Vyerna:
   djupprofilen visar flytkabelns djup (nivån `┄ flytkabel`) medan ett tillfälle väntar och kabeln (`╎`,
   `profile.Cable`) när den är ute; systemtavlan "kabeln ute, n min kvar"; loggen "på långvåg".
 - **Rapporten till staben** (`sim/dispatch.py`, kunskap; R1–R2 2026-11-19): `sänd rapport` (allt),
@@ -534,11 +537,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     gå-ned-förslag håller sig 20 m ovanför (`Station.hull_depth`, `dive_depth`, maskins sprint). Skrovet nöts bara
     under det konstruerade provdjupet (300 m, `TEST_DEPTH`), inte det sänkta: det gav en ond cirkel (jagad frö 63, en
     träff sänkte provdjupet under oss, skrovet nöttes, provdjupet sjönk och skrovet brast).
-  - *Skadorna ur ett mönster sjunkbomber* (`EngineeringStation`, 2026-12-21): den första sägs genast (`damage`), de som
-    kommer inom 10 s efter den (`DAMAGE_MERGE_S`) samlas och sägs på en rad efteråt (`damage.more`, "Fler skador!":
-    den svåraste graden, avdelningarna, komponenterna, läckan). Handprovet 2026-12-20 (jagad): 2–7 skadelarm ur samma
-    mönster, 12 larm på en minut i jagad frö 3. Slutrapportens rad Skador räknar skadorna, också de på raden
-    (`Logbook`, `data["count"]`).
+  - *Skadorna ur ett anfall med sjunkbomber* (`EngineeringStation`, 2026-12-21, serien 2026-12-28): den första sägs genast
+    (`damage`, haverilarmet), de som kommer efter den samlas och sägs på en rad (`damage.more`, "Fler skador!": den
+    svåraste graden, avdelningarna, komponenterna, läckan), första gången 10 s efter haverilarmet (`DAMAGE_MERGE_S`) och
+    sedan högst var 30:e s (`DAMAGE_MORE_S`; en svår skada eller en läcka 10 s efter raden före, också när graden är lätt): ingen skada väntar längre än så, utom när båten sänks innan raden hunnit sägas, och utom den fjärde raden i minuten: efter tre rader väntar nästa tills den tredje sista är 65 s gammal (`DAMAGE_MORE_N`, `DAMAGE_MORE_PER_S`, 2026-12-29), också med en läcka, och bär då allt som kommit (värst 47 s från skadan till raden). Fönstret där en skada blir osagd för att båten sänks är därmed också längre för den fjärde raden: upp till 47 s mot cirka 13 s förut (`docs/TODO.md`). Serien varar tills 60 s gått utan en ny
+    skada (`DAMAGE_SERIES_S`, räknat från den senaste skadan, inte den första): först då är nästa skada ett nytt
+    haverilarm. Handprovet 2026-12-20 (jagad): 2–7 skadelarm ur samma mönster, 12 larm på en minut i jagad frö 3;
+    provköraren 2026-12-28 (Clyde krig frö 1): fyra haverilarm på 60 s medan fönstret satt fast i den första skadan.
+    Slutrapportens rad Skador räknar skadorna, också de på raden (`Logbook`, `data["count"]`).
   - *Fastnat djuproder* (`maybe_jam`, `jam_step`): en skada som tar rodren under 0,35 medan de står ute låser dem
     (dykläge om vi var på väg ned); båten går 0,05 m/s per knop ned (upp), back vänder det, i 90 s tills de kopplats
     om till handstyrning (`dc.planes_manual`). Maskin föreslår `back 5` (dykläge) eller `stopp` (larmförslag; stigläge,
@@ -629,6 +635,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     Styrorderna har sin plats på kursaxeln (`settings`: "kurs mot linjejagaren 7", väntläget, `anfall S-1`, `vak`): två olika mål, eller ett
     mål och en siffra, är ett byte. Plottets och sonars ben vänder alltså inte vägen mot uppgiften inom 10 min, och vägen säger vilket ben
     den avbryter. Navigatören ber inte om vägen igen medan ett ben, lyssnandet eller fixen i råken gäller (`_task_watch`).
+    *Vägen hör till sin order* (`NavigationStation._task_over`, 2026-12-28): kursen mot en plats staben gav med en uppgift föreslås inte när ordern
+    den kom med bytts utan en ny plats. Byts ordern så (uppgiften löst, bruten eller ersatt) släpps kursrådet som väntade (`_task_course_again`), och ett
+    som redan gjorts men inte sagts, eller står obesvarat, får navigatörens veto (`_task_course_vetoed`). Platsen står kvar på kortet, och kaptenen
+    kan själv styra dit: vetot tar inte frågan "Menade ni kurs mot …?" om hans egen felskrivna order (bara kursen ensam, i 300 s efter en order ingen förstod: `_unknown_t`, `GUESS_ASKED_S`).
+    Vetot tar varje råd vars order börjar med kursen mot platsen, så den som föreslår något mer än vägen frågar `_task_over` själv: rådet att röra sig
+    igen under isen (`_still_watch`, `nav.suggest.still`) ger bara farten när uppgiften är löst (2026-12-29; förut fick det vetot i varje tick och båten låg still).
+    Regeln minns bara den senaste platsen (`_task_order`): ersätts uppgiften genast av en ny med en annan plats kan rådet mot den gamla ännu sägas, och
+    varje ny order utan plats räknas som att uppgiften är över, också om staben bara sa om samma uppgift (`docs/TODO.md`).
   - *Ett nej* minns besättningen (`Game.declined`): samma råd med samma order på nivå 3–5 kommer inte igen på 30 min (`DECLINED_S`), om inget
     nytt hänt. Inte det som räddar båten eller undkommer, en frist, nästa steg i en plan eller `förslag`.
   - *(e) Minnet* (`masts`, `Game.mast_risks`): stationerna säger när fienden senast kunde se masterna (`Station.mast_risks`, `MastRisk`: jakten,
@@ -642,7 +656,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     sedan väntar, också när det rådet är obesvarat eller hör till ett annat steg i planen. En fara (nivå 1–2), en frist, `förslag` och `follows=ANY` väntar inte, men
     det gör nästa steg i en plan (`follows` med rådets typ), utom när det är samma slags råd (nästa ben). `FLEETING` ("stanna här" under en öppning i isen) väntar inte,
     och medan en verklig fara pågår (`Game.danger_now`) väntar vägen bort från havets kant (`EDGE`) inte på råden på nivå 3–5, bara på grundet och undanmanövern.
-    *Kanten:* sonars lyssningsgir, vägen tillbaka efter den, giren om en tappad kontakt och plottets ben går aldrig ut ur havet (`NavigationStation.leg_ok`, `inside`: 1,5 nm kvar
+    *Kanten:* sonars lyssningsgir, vägen tillbaka efter den, giren om en tappad kontakt (som aldrig ges för en kontakt sonar sagt har oss, `baffles._astern_lost_watch`, se `scenarier.md` Tappad akterut) och plottets ben går aldrig ut ur havet (`NavigationStation.leg_ok`, `inside`: 1,5 nm kvar
     till linjen där navigatören ber oss vända, bara i världen). Är vi redan utanför går bara en kurs högst 45° från vägen in (`WAY_IN_DEG`), och navigatören ber oss inte
     vända när vi redan går ditåt (`_out_of_area`). Går ingen sida blir det inget råd.
     Under isen på flytkabelns djup, bland kölarna, söker navigatören vidare i 3 knop och föreslår vägen ned när radion är klar (`_search_deeper`).
@@ -670,6 +684,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     ur den förra lösningen en stund (`_keep_near`). En *mycket stark radar* (`radar_near`) är också ett örlogsfartyg nära: 30 minuter, 60 när det hänt
     igen inom tre timmar, eller tills radarvarnaren hör den svagare eller vi gått en bit; navigatörens väg tillbaka på djupet väntar bara 20 (`deep`).
     Medan ett är nära behöver steget inte masterna, så rådet ned får komma. I fotouppdraget gäller gränsen 3 nm också titten efter stora fartyg.
+    *Skiktet för det som inte är ett hot väntar ändå* (`SonarRoom._layer_waits`, 2026-12-28): sonars råd om skiktet för en kontakt utan hot (ett
+    handelsfartyg, ett fartyg under sovjetisk flagg) eller en avlägsen sökare ges inte medan uppdraget behöver masterna och vi är uppe
+    (`Game.mission_step`, steget som det är utan örlogsfartyget), också när ett örlogsfartyg inom 5 nm har tagit masterna ur steget: det fartyget
+    är vakthavandes sak ("S-5 är nära. Föreslår djup 60", nivå 2). Rådet väntar som de andra (`later`). Jakten, en nära pingare och en kontakt
+    som är ett hot går före som förut.
     Uppe för bilderna är vi inte med ett inom 3 nm (`PHOTO_SAFE_NM`,
     spaningens gräns), längre från ankarplatsen än 3,5 nm inte inom 5: rådet upp väntar, och är vi uppe (också på 25 m) föreslår vakthavande vägen ned.
     *Väntar vägen upp* vid ankarplatsen eller fraktfartyget säger vakthavande varför, högst en gång i halvtimmen (`off.mast.waits`). *Grov sjö:* behöver
@@ -706,6 +725,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     jagare att den är på väg, varför vi ligger kvar på 50 m (bara när vi smyger där) och vad det kostar att gå ned. En ny beteckning inom en kvart åt samma håll är
     samma jagare (`off.tail_destroyer`, `TailMixin._tail_destroyer`, `_renamed`, UT10; bara i världen, inget förslag; minnet av jagaren hålls också under en jakt, `_tail_held`).
   - *(d) Säg varför:* bryts ett följt råd bär rapporten `data["change"]`, och `phrases.render` lägger till vad som avbryts och skälet.
+    Ett råd som är steget efter det följda (`follows`) bryter inget och säger inget: vakthavandes kurs mot fraktfartyget följer också på sonars gir för
+    att lyssna akterut (`freighter.ASTERN`), för den ges aldrig medan sonar lyssnar (`_sonar_listens`), och giren står kvar bland de följda råden i tio
+    minuter efter "Akterut är tomt". Detsamma gäller sonars gir mot en kontakt som tappats akterut (`ASTERN_LOST`): kursen mot fraktfartyget väntar tills
+    sonar sagt att kontakten hörs igen (inte bara hört den: raden samlas i tjugo sekunder, `SonarRoom.regain_unsaid`), högst de tio minuter giren
+    står fast (`advice.HOLD_S`), och säger sedan inte att lyssnandet avbryts. Uppdraget går ändå före att veta mer: går fraktfartyget ifrån oss
+    (vägen dit är en upphinnare, fortare än `APPROACH_KN[0]`) väntar kursen inte. Då är giren inte steget före utan bryts, och rådet säger varför
+    med sitt eget skäl (`data["news"]`, `freighter.AWAY`): "Fraktfartyget går ifrån oss."
   - *Ett råd som väntar* förbrukar ingen cooldown (`Station.waits` säger varför), inte heller ett som släpps i kön för att ett annat
     gick före (`Station.put_back`). De flesta prövas ändå varje sekund; de som bara ges en gång prövas igen med `Station.later`.
     Ett obesvarat råd som dras tillbaka (`_drop_vetoed`) får också komma igen. Radion säger en gång att en sambandstid väntar och
@@ -889,8 +915,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
 - **Beteckningen på en pingare vars maskiner inte hörs** (utläggning 20, `SonarRoom._forget_names`): en ping utan beteckning räknas till en känd, nyss tappad pingare i samma
   bäring, så att den inte blir "Någon söker" igen vid varje kort tystnad, men bara i `PING_KNOWN_S` (15 min) efter den senaste pingen då också maskinerna hördes (`known`). Sedan
   säger bäringen ensam inte vem det är, och sonar släpper beteckningen ("Aktiv sonar i bäring 004. Någon söker."). Pingaren är annars densamma: takten, styrkan, jakten och
-  jakttecknen går vidare och inget sägs på nytt. Sonar minns vem den var (`was`) men säger det aldrig: bara radion frågar (`hunting_pingers`, för hela jakten, också när takten gått ned), så att en jägare som var
-  känd före vår sändning inte blir en ny (`radio.spot_came`). Minnet släpps när kontakten hörs igen eller pingaren tystnat i 15 min. Hörs maskinerna igen får den tillbaka beteckningen. Hörs maskinerna på den kända kontakten just nu
+  jakttecknen går vidare och inget sägs på nytt. Sonar minns vem den var (`was`) men säger det aldrig: radion frågar (`hunting_pingers`, för hela jakten, också när takten gått ned), så att en jägare som var
+  känd före vår sändning inte blir en ny (`radio.spot_came`), och sedan 2026-12-29 giren mot en kontakt som tappats akterut (`baffles._astern_lost_watch`). Minnet släpps när kontakten hörs igen eller pingaren tystnat i 15 min. Hörs maskinerna igen får den tillbaka beteckningen. Hörs maskinerna på den kända kontakten just nu
   (`SonarStation.holds`) är en ping utan beteckning någon annans. Förut förnyade varje ping i bäringen tiden: Karibien i fred frö 3 kallade en annan pingare S-4 25 minuter
   efter att S-4 lämnat havet. Siffrorna: `kalibrering/README.md`, Pingarens beteckning.
 - **Avlägsna pingar i världen** (P1, 2026-12-21, `SonarRoom._entry_check`, `_entry_summary`, `_far_ping`): bara för en

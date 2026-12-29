@@ -512,6 +512,102 @@ def test_damage_from_one_pattern_is_one_more_line_and_the_test_depth_is_said_onc
     assert len(depth) == 1 and depth[0].data["depth"] == int(own.test_depth() // 10 * 10)
 
 
+def test_the_damage_alarm_is_not_called_again_for_each_damage_in_the_same_attack():
+    """Provköraren 2026-12-28 (Clyde krig, två båtar, frö 1): fönstret satt fast i seriens första skada, så varje skada mer än
+    10 s efter den började en ny serie: fyra haverilarm på 60 s ur ett anfall (13, 48 och 60 s efter den första). Nu varar
+    serien tills 60 s gått utan en ny skada: haverilarmet en gång, resten som "Fler skador" (högst var 30:e s), ingen osagd."""
+    from sim.stations.engineering import DAMAGE_MORE_S, DAMAGE_SERIES_S
+    g, reports = _game()
+    own = g.world.own
+    hits = {0: (3, ["periscope"]), 8: (8, ["planes"]), 13: (4, ["periscope", "radio"]), 48: (4, ["radio"]),
+            52: (4, ["periscope"]), 60: (6, ["propulsion"])}
+    t0 = g.now
+    for i in range(60 + DAMAGE_SERIES_S + 1):
+        if i in hits:
+            no, comps = hits[i]
+            own.alert("damage", severity="lätta", components=comps, leak=False, cause="charge", compartment=no)
+        g.tick()
+    alarms = [r for r in reports if r.type == "damage"]
+    more = [r for r in reports if r.type == "damage.more"]
+    assert len(alarms) == 1 and alarms[0].data["compartment"] == 3
+    assert sum(r.data["count"] for r in more) == len(hits) - 1                   # ingen skada osagd
+    assert {n for r in more for n in r.data["compartments"]} == {4, 6, 8}
+    assert all(r.alarm for r in more) and len(more) <= 3
+    assert all(b.t_due - a.t_due >= DAMAGE_MORE_S - 1 for a, b in zip(more, more[1:]))
+    assert g.now - t0 > 60 + DAMAGE_SERIES_S                                    # anfallet är över: nästa skada är ett nytt haverilarm
+    own.alert("damage", severity="lätta", components=["propulsion"], leak=False, cause="charge", compartment=6)
+    for _ in range(15):
+        g.tick()
+    assert [r.type for r in reports if r.type.startswith("damage")][-1] == "damage"
+    assert sum(r.type == "damage" for r in reports) == 2
+
+
+def test_a_severe_damage_in_the_same_attack_does_not_wait_for_the_slow_line():
+    """En svår skada (läcka, skotten stängda) i samma anfall väntar inte de 30 sekunderna: den sägs som "Fler skador" 10 s
+    efter den förra raden, och är fortfarande inget nytt haverilarm."""
+    from sim.stations.engineering import DAMAGE_MERGE_S
+    g, reports = _game()
+    own = g.world.own
+    hits = {0: ("lätta", 3), 5: ("lätta", 8), 14: ("svåra", 4)}
+    for i in range(40):
+        if i in hits:
+            sev, no = hits[i]
+            own.alert("damage", severity=sev, components=["radio"], leak=sev == "svåra", cause="charge", compartment=no)
+        g.tick()
+    assert sum(r.type == "damage" for r in reports) == 1
+    more = [r for r in reports if r.type == "damage.more"]
+    assert [(r.data["severity"], r.data["compartments"]) for r in more] == [("lätta", [8]), ("svåra", [4])]
+    assert more[1].data["leak"] and more[1].t_due - more[0].t_due <= DAMAGE_MERGE_S + 2
+
+
+def test_a_light_damage_with_a_leak_in_the_same_attack_does_not_wait_for_the_slow_line():
+    """Granskningen 2026-12-28 (Clyde krig frö 25: läckan i sjunde sagd 32 s efter skadan): varannan lätt skada har en läcka
+    (`OwnShip.apply_explosion`), och vattnet väntar inte de 30 sekunderna mer än en svår skada gör. Den lätta skadan utan läcka
+    efter den väntar som förut."""
+    from sim.stations.engineering import DAMAGE_MERGE_S, DAMAGE_MORE_S
+    g, reports = _game()
+    own = g.world.own
+    hits = {0: (3, False), 5: (8, False), 14: (7, True), 27: (6, False)}
+    for i in range(27 + DAMAGE_MORE_S + 5):
+        if i in hits:
+            no, leak = hits[i]
+            own.alert("damage", severity="lätta", components=["radio"], leak=leak, cause="charge", compartment=no)
+        g.tick()
+    assert sum(r.type == "damage" for r in reports) == 1
+    more = [r for r in reports if r.type == "damage.more"]
+    assert [(r.data["severity"], r.data["compartments"], r.data["leak"]) for r in more] == \
+        [("lätta", [8], False), ("lätta", [7], True), ("lätta", [6], False)]
+    assert more[1].t_due - more[0].t_due <= DAMAGE_MERGE_S + 2
+    assert "Vatteninträngning" in more[1].text
+    assert more[2].t_due - more[1].t_due >= DAMAGE_MORE_S - 1
+
+
+def test_more_damages_are_not_called_a_fourth_time_within_a_minute():
+    """Provköraren 2026-12-29 (Clyde krig, två båtar, frö 1): läckorna sägs 10 s efter raden före, så ett anfall gav "Fler skador"
+    fyra gånger på 51 s (10, 20, 50 och 60 s efter haverilarmet). Den fjärde raden väntar tills den tredje sista är över en minut
+    gammal, också med en läcka; den bär då allt som kommit, och ingen skada blir osagd."""
+    from sim.stations.engineering import DAMAGE_MORE_PER_S
+    g, reports = _game()
+    own = g.world.own
+    hits = {0: (3, False), 8: (8, True), 13: (4, True), 48: (4, False), 52: (6, False), 60: (6, True), 64: (4, True)}
+    for i in range(140):
+        if i in hits:
+            no, leak = hits[i]
+            own.alert("damage", severity="lätta", components=["radio"], leak=leak, cause="charge", compartment=no)
+        g.tick()
+    assert sum(r.type == "damage" for r in reports) == 1
+    more = [r for r in reports if r.type == "damage.more"]
+    assert [(r.data["compartments"], r.data["leak"], r.data["count"]) for r in more] == \
+        [([8], True, 1), ([4], True, 1), ([4], False, 1), ([4, 6], True, 3)]         # ingen osagd, läckorna på en rad
+    assert more[3].t_due - more[0].t_due > 60 and more[3].t_due - more[2].t_due < DAMAGE_MORE_PER_S
+    assert all(d.t_due - a.t_due > 60 for a, d in zip(more, more[3:]))
+    own.alert("damage", severity="lätta", components=["radio"], leak=True, cause="charge", compartment=7)   # minuten har gått: genast igen
+    t = g.now
+    for _ in range(20):
+        g.tick()
+    assert [r for r in reports if r.type == "damage.more"][-1].t_due - t <= 5
+
+
 def test_the_final_report_counts_the_damages_folded_into_one_line():
     """Granskningen av H1 (5): fyra skador ur ett mönster blev en skaderapport och en "Fler skador!", och
     slutrapportens rad Skador räknade bara den första. Den räknar skadorna."""

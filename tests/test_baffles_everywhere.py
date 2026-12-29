@@ -104,6 +104,133 @@ def test_no_turn_to_find_a_hunter_we_lost_astern():
     assert not any(r.type == "sonar.suggest.astern_lost" for r in reports)
 
 
+def _plain_ship(tr):
+    """Klassad bara "ytfartyg", osäkert: inget `_dangerous` går på, och ingen handel."""
+    tr.classification, tr.class_quality = "ytfartyg", Quality.OSAKER
+
+
+def _pinger(g, key, **more):
+    """En post i sonars minne över pingare, som `_on_sound` skriver den."""
+    g.station(SonarRoom)._pings[key] = {"last": g.now, "fast": False, "hunting": False, "slow_n": 0, "close_t": -10**9, **more}
+
+
+def _asked_for(reports, designation="S-9"):
+    return [r for r in reports if r.type == "sonar.suggest.astern_lost" and r.data["designation"] == designation]
+
+
+def test_a_plain_surface_ship_lost_astern_is_still_sought():
+    """Kontrollen till testen nedan: det är inte klassningen "ytfartyg" som tystar rådet."""
+    g, reports = _game()
+    _plain_ship(_lost_astern(g))
+    _run(g, 90)
+    assert len(_asked_for(reports)) == 1
+
+
+def test_no_turn_to_find_a_pinger_that_had_us():
+    """Frakt karibien kris råd vila 363, båt 2: S-5 var klassad "ytfartyg", sonar sa "Pingtakten från S-5 har ökat kraftigt. De har troligen
+    kontakt med oss!", vi gick undan, och sex minuter senare bad sonar om en gir för att höra S-5 igen. Jakten själv spärrar bara i
+    `HUNTED_WINDOW_S`; här är den sedan länge över för båten (`k.hunt_t` är orörd), och det är sonars minne av kontakten som tystar."""
+    g, reports = _game()
+    tr = _lost_astern(g)
+    _plain_ship(tr)
+    _pinger(g, "S-9", hunt_t=g.now)                        # takten har gått ned igen, men sonar har sagt att den hade oss
+    assert not g.knowledge.hunted(g.now)
+    _run(g, 90)
+    assert not _asked_for(reports)
+    _run(g, 20 * 60)                                       # inte senare heller: ingen tidsgräns, och sonar har hunnit släppa namnet
+    assert not _asked_for(reports)
+    assert "S-9" not in g.station(SonarRoom)._pings and "S-9" in g.station(SonarRoom).hunting_pingers(since=0)
+
+
+def test_no_turn_to_find_a_pinger_that_has_us_now_or_lost_its_name():
+    g, reports = _game()
+    _plain_ship(_lost_astern(g))
+    _pinger(g, "S-9", hunting=True)                        # har oss nu, utan att tiden står kvar (äldre sparfil)
+    _run(g, 90)
+    assert not _asked_for(reports)
+
+    g, reports = _game()
+    _plain_ship(_lost_astern(g))
+    _pinger(g, "okänd1", hunt_t=g.now, was="S-9")          # sonar har släppt beteckningen (`_forget_names`): samma pingare ändå
+    _run(g, 90)
+    assert not _asked_for(reports)
+
+
+def test_a_pinger_that_never_had_us_is_still_sought():
+    """Aktiv sonar är inte jakt: en som pingat i lugn takt eller långt bort har sonar aldrig sagt har oss."""
+    g, reports = _game()
+    _plain_ship(_lost_astern(g))
+    _pinger(g, "S-9", fast=True)                           # snabb takt men svaga pingar: "den jagar något, långt bort"
+    _run(g, 90)
+    assert len(_asked_for(reports)) == 1
+
+
+def test_another_contact_that_had_us_does_not_silence_the_turn():
+    g, reports = _game()
+    _plain_ship(_lost_astern(g))
+    _pinger(g, "S-8", hunt_t=g.now)
+    _pinger(g, "okänd1", hunt_t=g.now)                     # och en pingare sonar aldrig gav namn: luckan som står kvar (docs/TODO.md)
+    _run(g, 90)
+    assert len(_asked_for(reports)) == 1
+
+
+def test_a_hunt_before_we_got_the_contact_was_the_same_pinger():
+    """Pingaren hade oss innan vi hörde maskinerna: sonar sade det utan namn, och när kontakten kom bytte `_on_sound` nyckel på samma
+    post ("samma pingare, nu identifierad"), så att `hunt_t` ligger före spårets `first_t`. Det är enda sättet att få den ordningen
+    (en ping bär beteckning bara medan spåret hålls, och beteckningar återanvänds inte), så minnet frågas utan nedre gräns."""
+    g, reports = _game()
+    _run(g, 30)
+    tr = _lost_astern(g)
+    _plain_ship(tr)
+    _pinger(g, "S-9", hunt_t=tr.first_t - 20)
+    _run(g, 90)
+    assert not _asked_for(reports)
+
+
+def _hunted_then_lost(named: bool, late: bool = False):
+    """Hela kedjan genom sonars egna öron: täta starka pingar tills sonar säger att de har oss, sedan tappas kontakten akterut och
+    jaktens fönster (`HUNTED_WINDOW_S`) går ut. Med `late` hörs maskinerna först efter att sonar sagt att de har oss: pingaren får namnet
+    då, takten går ned och sonar säger "Pingtakten från S-9 har minskat igen"."""
+    from sim.knowledge import HUNTED_WINDOW_S
+    from sim.sonar import TransientHeard
+    from sim.stations.sonar_room import PING_NEAR_RL
+    g, reports = _game()
+    for ai in g.world.ais:                                 # scenariots egna jagare tiger under provet
+        if hasattr(ai, "next_ping"):
+            ai.next_ping = 10**9
+    sonar = g.station(SonarRoom)
+    if not late:
+        g.knowledge.on_detection("S-9", g.now)
+    for _ in range(6):
+        sonar._on_sound(TransientHeard("ping", 180.0, 20.0, "S-9" if named and not late else None, rl=PING_NEAR_RL + 10))
+        _run(g, 9)
+    fast = [r for r in reports if r.type == "sonar.ping.fast"]
+    assert len(fast) == 1 and fast[0].data.get("designation") == ("S-9" if named and not late else None)
+    if late:
+        g.knowledge.on_detection("S-9", g.now)
+        for gap in (9, 9, 9, 60, 60, 60, 60):
+            sonar._on_sound(TransientHeard("ping", 180.0, 20.0, "S-9", rl=PING_NEAR_RL + 10))
+            _run(g, gap)
+        assert sonar._pings["S-9"]["hunt_t"] < g.knowledge.tracks["S-9"].first_t and "okänd1" not in sonar._pings
+        assert [r.data.get("designation") for r in reports if r.type == "sonar.ping.slow"] == ["S-9"]
+    _run(g, HUNTED_WINDOW_S + 30)
+    assert not g.knowledge.hunted(g.now)
+    _plain_ship(_lost_astern(g))
+    _run(g, 120)
+    return _asked_for(reports)
+
+
+@pytest.mark.slow
+def test_the_chain_from_pings_to_no_turn():
+    assert not _hunted_then_lost(named=True)
+    assert len(_hunted_then_lost(named=False)) == 1       # pingaren fick aldrig namn: sonar vet inte att det var den (luckan)
+
+
+@pytest.mark.slow
+def test_the_chain_when_the_pinger_had_us_before_we_heard_its_engines():
+    assert not _hunted_then_lost(named=True, late=True)
+
+
 def test_a_turn_out_and_back_is_not_straight_running():
     """Svansen-kort frö 31: undanmanöver 201 → 275, och innan vi var där 186. Sonar sa sedan att vi gått
     rakt i 12 minuter: räknaren såg inte kursen mitt i giren."""

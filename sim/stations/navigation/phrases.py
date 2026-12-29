@@ -297,7 +297,7 @@ PHRASES = {
     }.get(d.get("why"), f"Kapten, lösningen på {d['designation']} är för gammal. ")
     + "Slutar styra mot skjutläget.",
     "nav.attack.arrived": lambda d: f"Kapten, vi är i skjutläge. {_att_what(d).capitalize()} "
-    f"är tvärs om ungefär {_minutes(d['passage_min'])}, vi ligger {nm(d['dist'])} "
+    f"är tvärs {'nu' if d.get('abeam') else 'om ungefär ' + _minutes(d['passage_min'])}, vi ligger {nm(d['dist'])} "
     f"sjömil om {'styrbord' if d['side'] > 0 else 'babord'} om {_att_path(d)}." + _att_waits(d),
     "nav.attack.passed": lambda d: f"Kapten, {_att_what(d)} har redan passerat oss. "
     "Slutar styra mot skjutläget.",
@@ -779,8 +779,8 @@ RU_PHRASES = {
     else f"{R.CAPTAIN}, по {R.contact(d['designation'], True)} решения нет.",
     "nav.attack.lost": lambda d: f"{R.CAPTAIN}, решение по {R.contact(d['designation'], True)} "
     "устарело. Прекращаем выход в атаку.",
-    "nav.attack.arrived": lambda d: f"{R.CAPTAIN}, мы в точке залпа. Цель пройдёт траверз примерно "
-    f"через {R.count(max(1, round(d['passage_min'])), R.MINUTE_ACC)}."
+    "nav.attack.arrived": lambda d: f"{R.CAPTAIN}, мы в точке залпа. " + ("Цель на траверзе." if d.get("abeam") else
+    f"Цель пройдёт траверз примерно через {R.count(max(1, round(d['passage_min'])), R.MINUTE_ACC)}.")
     + (" К залпу пока не готовимся, сначала уходим." if d.get("waits") else ""),
     "nav.attack.passed": lambda d: f"{R.CAPTAIN}, цель уже прошла. Прекращаем выход в атаку.",
     "nav.suggest.attack_slow": lambda d: f"{R.CAPTAIN}, штурман. Предлагаю "

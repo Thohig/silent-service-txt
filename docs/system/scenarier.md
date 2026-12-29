@@ -72,6 +72,10 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   är tvärs 4 min efter att vi är framme; omräkning var 30:e s. Hinns det inte i vår fart föreslås
   lägsta fart som räcker (inom 1,5 h). I skjutläge (tvärs inom 8 min, ≤ 2,5 nm från vägen) föreslås
   fart 3. Passerat (bakom, två gånger i rad, säkert bara med baskurs eller < 3 nm) ⇒ slutar.
+  Kommer ordern just när målet är tvärs (förbi tvärs men mindre än 0,3 nm, `ATTACK_PASSED_NM`, och vi ≤ 2,5 nm från vägen)
+  är det skjutläget: "vi är i skjutläge, konvojen är tvärs nu" (`abeam`), utan fart 3 ("tyst medan de kommer") men med
+  skjutdjupet om vi ligger för djupt, och ingen jakt ikapp i en timme med "Föreslår fart 14" (2026-12-29). Anfallet räknas då som
+  pågående (`attack_pending`) i fem minuter från när målet var tvärs, alltså något kortare än efter ett vanligt skjutläge (`docs/TODO.md`).
   Torpedrummet (`_leg_warning`) varnar när gångtiden är längre än det som är kvar av benet. Samma varning
   gäller varje mål med två märkta girar (benet ur girarna, `_turn_rhythm`) och en jagare som jagar oss
   (`Knowledge.hunting`: girar hela tiden, varning vid gångtid över 2 min, `HUNTING_RUN_S`); med en rak torped
@@ -349,14 +353,21 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   SE −6 dB; vi i 4 kn och den i 10 kn +4 dB. **Lyssna akterut** (`sim/stations/baffles.py`, `BafflesMixin`
   i sonarrummet): har vi gått rakt (±20°) i 10 min i ≥ 6 kn föreslår sonar `kurs ±60°,
   fart 4` (inte medan de har oss, när navigatören styr, `steer`/`vak`, eller mot kortets land, `course_safe`); ligger vi 2 min på den kursen utan ny kontakt säger sonar att det är tomt och föreslår kursen och
-  farten tillbaka (`sonar.baffles.clear`; står kursen mot fraktfartyget på tur bara att det är tomt), aldrig så fort att propellern kaviterar, och inte farten om ett annat råd om den följts under
+  farten tillbaka (`sonar.baffles.clear`; står kursen mot fraktfartyget på tur bara att det är tomt, och vakthavandes råd om den kursen säger då inte att lyssnandet avbryts: det är gjort), aldrig så fort att propellern kaviterar, och inte farten om ett annat råd om den följts under
   tiden (`_back_speed`). Går kaptenen annanstans glöms giren. Svarar han inte och ligger kvar i
-  lyssningsfarten påminner sonar en gång om farten efter 10 min (`_back_again`), inte efter ett nej. Sonar ber om en gir i taget (`ONE_TURN_S`, 2 min).
+  lyssningsfarten påminner sonar en gång om farten efter 10 min (`_back_again`), inte efter ett nej. Med flytkabeln ute (i världen) ber sonar inte om farten: den påminner när radion är klar. Kaptenens ja till sonars eget "kurs 306 och fart 4 igen" är då inget annat råd om farten, och radions lägre fart för kabeln (stympat: "fart 3", `CABLE_SPEED`) räknas som lyssningsfarten (`_still_slow`): också från den ber sonar om den gamla farten, eller den högsta utan kavitation på djupet. I scenarierna väntar sonar inte på radion, och där är radions "fart 3" ett annat råd om farten som förut: sonar ber om kursen tillbaka och farten som den är, så att kabeln inte dras under mitt i sambandet. Kaptenens egen lägre fart och andra råd om farten stryker påminnelsen som förut. Sonar ber om en gir i taget (`ONE_TURN_S`, 2 min).
   Sonar ber inte om giren medan ett annat råd om kursen står eller är på väg (`_course_asked`).
   Navigatören väntar med vägen ut medan sonar lyssnar akterut, och en minut efter att den bett om den gamla kursen (`listening_astern`, `BACK_HOLD_S`; inte under jakt).
   Hemkallade (`Game.recalled`) föreslår sonar varken `fart 4` för att höra bättre eller en gir mot en tappad kontakt, vakthavande vill inte upp för en titt på stora fartyg, och vägen ut går i 8 knop men aldrig så fort att propellern kaviterar på djupet (`exit_order`; på 18 meter 6, också den som går i 5 får rådet). **Tappad akterut**
   (`_astern_lost_watch`): en kontakt sonar tappat de senaste 30 min som enligt plottet (annars sista bäringen) ligger
-  i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd.
+  i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd. Inte för handel, is eller en
+  jägare: en som är klassad jagare, eskort, patrullbåt eller ubåt i undervattensläge (`_dangerous`), eller en som sonar sagt har oss ("Pingtakten från S-5
+  har ökat kraftigt. De har troligen kontakt med oss!", `SonarRoom.hunting_pingers` utan nedre gräns, 2026-12-29: också pingaren som hade oss innan maskinerna hördes och den fick namnet), vad den än hunnit klassas som
+  och utan tidsfönster, så länge sonar minns vem pingaren var (har den släppt beteckningen och pingarna sedan tigit i över 15 minuter stryks minnet
+  vid nästa ping, och giren ges igen: `docs/TODO.md`). Det går på det sonar sagt om just den kontakten: en pingare som aldrig fick namn, doppsonar och bojar tystar ingenting,
+  och sonars vanliga lyssning akterut (`clear_baffles`) frågar inte vem som ligger där (`docs/TODO.md`). Med
+  fraktfartyget i ordern väntar vakthavandes kurs dit medan den giren pågår: tills sonar sagt att kontakten hörs igen, högst tio minuter (`freighter._sonar_listens`),
+  men inte när fraktfartyget går ifrån oss ("så hinner vi ikapp det"): då kommer kursen genast, med "Fraktfartyget går ifrån oss."
   Plottets nästa ben får lägga kontakten akterut: att hålla skuggaren utanför döda sektorn (prövat 2026-11-26) gav
   svansen-kort med ja-boten skakad av 4 ⇒ 0 av 8, för giren bort är det som skakar av den.
   Utan den gick övningens lyssning med bevakningsfartyget akterut i 25 min (ovning-kort 8 ⇒ 3 klara). **Skuggningen**
@@ -930,7 +941,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   - *Vidare ur råken*: kursen till nästa uppgift (`nav.suggest.task_dive`) och att lämna platsen efter rapporten (`radio.suggest.leave`) föreslås
     med djupet först och farten när båten är under kölarna (`ice_first`, `_task_dive_watch`, radions `_leave_deep`). Ett kursförslag från stillaliggande
     har alltid en fart. Ligger båten ändå still under isen i 90 s utan att kaptenen beordrat fart 0 föreslår navigatören fart, mot uppgiften om
-    den finns (`_still_watch`, bara i världen); ett nej får stå i en halvtimme. Tar kaptenen båten ned ur en råk som stängts går `sök råk` vidare genast.
+    den finns (`_still_watch`, bara i världen); ett nej får stå i en halvtimme. Är uppgiften löst (`_task_over`, platsen står kvar på kortet) föreslås bara farten,
+    "fart 5" (eller "fart 3" grundare än 45 m): vägen dit hör till sin order och får navigatörens veto, och med platsen i rådet blev båten liggande utan råd (2026-12-29). Tar kaptenen båten ned ur en råk som stängts går `sök råk` vidare genast.
   - *Fixen och tiden*: Kommer ordern på periskopdjup
     medan besticket är osäkrare än 0,8 nm är fixen först. Hinner båten inte fram i 6 knop, eller i den högre
     fart den har, säger han det en gång med farten som räcker om båten klarar den, och föreslår inte vägen (`nav.lead.short`). En högre

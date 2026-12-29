@@ -34,6 +34,8 @@ BACK_HOLD_S = 60               # … och så länge har kaptenen på sig att sva
 APPROACH_KN = 5                # vakthavandes tysta fart när fraktfartyget är utom räckhåll (`freighter.APPROACH_KN`; testet jämför)
 ONE_TURN_S = 120               # sonar ber om en gir i taget: den ena för döda sektorn inte strax efter den andra
 TORPEDO_QUIET_S = 5 * 60       # så länge efter en torped (eller medan den troligen går akterut) ingen gir
+OWN_SPEED = ("sonar.suggest.clear_baffles", "sonar.baffles.")      # sonars egna råd om farten: giren och vägen tillbaka
+CABLE_SPEED = ("radio.garbled", "radio.cable.fast")                # radions fart för flytkabeln: tillfällig, och ingen tar tillbaka den
 
 
 PHRASES = {
@@ -80,6 +82,7 @@ class BafflesMixin:
     """Del av SonarRoom: lyssna i kölvattnet."""
 
     _back_asked: tuple[int, int] | None = None      # (när, farten) sonar bad om den gamla farten: står lyssningsfarten kvar påminner den en gång
+    _back_low: tuple[int, int] | None = None        # (påminnelsens tid, farten) radions lägre fart för flytkabeln medan påminnelsen väntar
     _astern_t: int = -10**9                 # när sonar senast bad om en gir mot en tappad kontakt (klassvärde för äldre sparfiler)
 
     def _baffles_init(self) -> None:
@@ -170,8 +173,10 @@ class BafflesMixin:
     def _astern_lost_watch(self) -> None:
         """En kontakt vi tappat nyss ligger (enligt plottet, annars sista bäringen) i döda sektorn:
         föreslå en gir som lägger den tvärs. Bara fartyg vi vill höra (övningsfartyget, stora fartyg,
-        Polarisbåten i ytläge), inte handel, is eller jägare (`_dangerous`). Inte medan de har oss eller navigatören styr, inte mot
-        kortets land; en gång per gång vi tappat kontakten (tills den hörts igen)."""
+        Polarisbåten i ytläge), inte handel, is eller jägare: en som är klassad så (`_dangerous`), eller en som sonar sagt har oss
+        ("De har troligen kontakt med oss", `hunting_pingers` utan nedre gräns: också den som hade oss innan vi hörde maskinerna och gav den namnet), vad den än är klassad som och hur länge sedan det
+        än var. Inte medan de har oss eller navigatören styr, inte mot kortets land; en gång per gång vi tappat kontakten (tills den
+        hörts igen)."""
         st = self.own.state
         k = self.game.knowledge
         if k.hunted(self.now) or k.torpedo_alarm(self.now, window=TORPEDO_QUIET_S) or st.speed < 0.5 \
@@ -191,6 +196,8 @@ class BafflesMixin:
         for tr in k.tracks.values():
             if tr.held or tr.sunk or not tr.observations or tr.benign or _dangerous(tr.classification):
                 continue                             # inget att söka upp: handel, is, eller en jägare vi blivit av med
+            if tr.designation in self.hunting_pingers(since=0):
+                continue                             # sonar har sagt att den har oss: en jägare, vad den än hunnit klassas som
             last_t = tr.observations[-1].t
             if self.now - last_t > ASTERN_LOST_S or (tr.designation, last_t) in self._astern_asked:
                 continue                             # en gång per gång vi tappat den
@@ -231,10 +238,13 @@ class BafflesMixin:
 
     def _back_speed(self, kn: int) -> int | None:
         """Farten att gå tillbaka till: den före giren, men inte så att propellern kaviterar här. None: ett annat råd om farten har
-        följts sedan sonar bad om giren (maskins för kavitationen, vakthavandes för uppdraget), eller vi går redan så."""
+        följts sedan sonar bad om giren (maskins för kavitationen, vakthavandes för uppdraget), eller vi går redan så. Sonars eget
+        "kurs 306 och fart 4" med flytkabeln ute är inget annat råd (svansen frö 6: påminnelsen ströks, 4 knop i en halvtimme), och
+        i världen inte heller radions "fart 3" för kabeln (jagad frö 17: 3 knop resten av spelet). I scenarierna är radions fart ett
+        annat råd som förut: där väntar sonar inte på radion (`_cable_out`), och "fart 7 igen" drog kabeln under mitt i sambandet."""
         st = self.own.state
-        if any(f.axis == "speed" and f.t > self._clear_asked_t and not f.mark.startswith("sonar.suggest.clear_baffles")
-               for f in self.game.followed):
+        mine = (*OWN_SPEED, *CABLE_SPEED) if self.in_world else OWN_SPEED
+        if any(f.axis == "speed" and f.t > self._clear_asked_t and not f.mark.startswith(mine) for f in self.game.followed):
             return None
         if self._freight_calm(kn):
             kn = APPROACH_KN
@@ -307,7 +317,7 @@ class BafflesMixin:
         new = [t for d, t in k.tracks.items() if d not in self._clear_known]
         self._clear_new = any(not (t.benign or t.friendly) for t in new)
         if self._clear_new or k.hunted(self.now):
-            if self.in_world and old_kn > CLEAR_KN and round(st.ordered_speed) == CLEAR_KN:
+            if self.in_world and old_kn > CLEAR_KN and self._still_slow(st, self.now):
                 self._back_asked = (self.now, old_kn)       # farten: sonar påminner när det är lugnt, annars blev båten kvar i 4 knop
             # något nytt som kan vara ett hot (inte handel eller övningsfartyget): kaptenen beslutar
             return                                      # sonar har redan sagt vad den hört
@@ -361,7 +371,7 @@ class BafflesMixin:
         """Svarade kaptenen inte på den gamla farten, och ligger vi kvar i lyssningsfarten, påminner sonar en gång efter
         `CLEAR_COOLDOWN_S`: båten blev kvar i 4 knop i en halvtimme. Inte efter ett nej, inte medan de har oss eller navigatören styr."""
         t, old_kn = self._back_asked
-        if round(st.ordered_speed) != CLEAR_KN or any(m.startswith("sonar.baffles.") and at >= t for m, _, at in self.game.declined):
+        if not self._still_slow(st, t) or any(m.startswith("sonar.baffles.") and at >= t for m, _, at in self.game.declined):
             self._back_asked = None
             return False
         k, nav = self.game.knowledge, self._navigator()
@@ -376,3 +386,15 @@ class BafflesMixin:
             return False
         self._back_t, self._back_asked = self.now, None
         return True
+
+    def _still_slow(self, st, t: int) -> bool:
+        """Står lyssningsfarten kvar? Också radions lägre fart för flytkabeln (stympat: "fart 3"), följd sedan sonar bad om giren, är
+        den: ingen tar tillbaka den när radion är klar. `t`: påminnelsen det gäller (rådet glöms efter tio minuter, farten står kvar)."""
+        kn = round(st.ordered_speed)
+        if kn == CLEAR_KN or self._back_low is not None and tuple(self._back_low) == (t, kn):
+            return True
+        if self.in_world and 0 < kn < CLEAR_KN and any(f.axis == "speed" and f.t > self._clear_asked_t and f.mark.startswith(CABLE_SPEED)
+                                                       for f in self.game.followed):
+            self._back_low = (t, kn)
+            return True
+        return False

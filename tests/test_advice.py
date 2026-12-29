@@ -8,7 +8,7 @@ import pytest
 
 from sim import phrases
 from sim.advice import ANY, ASKED, EVERYTHING, HOLD_S, SHALLOW, Concern, Followed, Level, Step, changed, danger, reason, steady
-from sim.events import HuntSigns, ReportDelivered
+from sim.events import HuntSigns, PositionReported, ReportDelivered, TasksOrdered
 from sim.game import Game
 from sim.scenario import build_scenario
 from sim.stations import NavigationStation, SonarRoom
@@ -306,6 +306,92 @@ def test_a_new_task_course_comes_when_the_hunt_is_over():
     assert nav._task_course_again() is True                     # platsen finns inte längre: släpps
 
 
+def _task_given(g, name="fyrplatsen 1"):
+    """Staben ger en uppgift med en plats, som telegrammet gör: först ordern, sedan platsen."""
+    nav = g.station(NavigationStation)
+    g.bus.publish(TasksOrdered(g.now, ("rapport", "fyrar"), "telegram 1"))
+    g.bus.publish(PositionReported(g.now, name, nav.est_x + 6.0, nav.est_y, 0.3, g.now, task=True))
+    return nav
+
+
+def test_the_waiting_task_course_is_dropped_when_the_task_is_solved():
+    """Övergången fyrar clyde fred råd vila 362: "Uppgiften är löst", och 21 s senare "Staben har gett en ny uppgift … kurs mot fyrplatsen 1"."""
+    g, reports = _game()
+    g.bus.publish(HuntSigns(g.now, "ping"))                     # jakten: kursen mot uppgiften får vänta
+    nav = _task_given(g)
+    assert nav._task_name == "fyrplatsen 1" and nav._later
+    g.knowledge.hunt_t = -10**9
+    assert not nav._task_over("fyrplatsen 1")
+    _run(g, 3)
+    g.bus.publish(TasksOrdered(g.now, ("patrull",), "rapporten"))      # radion: uppgiften är löst (platsen står kvar på kortet)
+    assert "fyrplatsen 1" in g.knowledge.waypoints and nav._task_over("fyrplatsen 1")
+    assert nav._task_course_again() is True                     # släpps
+    _run(g, 60)
+    assert not [r for r in reports if r.type == "nav.suggest.task"]
+
+
+def test_the_waiting_task_course_still_comes_while_the_task_stands():
+    g, reports = _game()
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    nav = _task_given(g)
+    g.knowledge.hunt_t = -10**9
+    _run(g, 60)
+    assert [r.data["order"] for r in reports if r.type == "nav.suggest.task"][0].startswith("kurs mot fyrplatsen 1")
+    assert not nav._later
+
+
+def test_a_task_course_made_before_the_task_was_solved_is_not_said_after():
+    """Rådet gjordes medan uppgiften stod, och låg i kön (eller bakom ett annat råd) när radion sa att den var löst: det dras tillbaka,
+    också om det redan står. En ny uppgift på samma plats får sitt råd."""
+    g, reports = _game()
+    nav = _task_given(g)                                        # rådet görs genast, och sägs om några sekunder
+    assert any(q.type == "nav.suggest.task" for q in g.queue.queued())
+    _run(g, 1)
+    g.bus.publish(TasksOrdered(g.now, ("patrull",), "rapporten"))
+    assert nav.vetoes("kurs mot fyrplatsen 1") and nav.vetoes("kurs mot fyrplatsen 1, turbin, fart 8")
+    assert not nav.vetoes("kurs mot fyrplatsen 12") and not nav.vetoes("kurs 090")
+    _run(g, 60)
+    assert not [r for r in reports if r.type == "nav.suggest.task"]
+    _run(g, 1)
+    _task_given(g)
+    assert not nav.vetoes("kurs mot fyrplatsen 1")
+    _run(g, 60)
+    assert [r for r in reports if r.type == "nav.suggest.task"]
+    assert g.active_suggestion() is not None and g.active_suggestion()[0].startswith("kurs mot fyrplatsen 1")
+    g.bus.publish(TasksOrdered(g.now, ("patrull",), "rapporten"))
+    _run(g, 2)
+    assert g.active_suggestion() is None                        # det som står dras tillbaka
+
+
+def test_the_captains_own_misspelt_course_to_the_place_is_still_asked_about():
+    """Vetot gäller navigatörens råd, inte frågan om kaptenens egen order: "Menade ni kurs mot fyrplatsen 1?" kom inte alls när
+    uppgiften var löst, och inte heller "okänd order" (granskningen 2026-12-29)."""
+    g, reports = _game()
+    nav = _task_given(g)
+    _run(g, 3)
+    g.bus.publish(TasksOrdered(g.now, ("patrull",), "rapporten"))
+    _run(g, 30)
+    assert nav.vetoes("kurs mot fyrplatsen 1")
+    n = len(reports)
+    g.command("kusr mot fyrplatsen 1")
+    assert not nav.vetoes("kurs mot fyrplatsen 1")
+    assert nav.vetoes("kurs mot fyrplatsen 1, turbin, fart 8")      # navigatörens eget råd, om det ännu låg i kön: fortfarande nej
+    _run(g, 15)
+    assert [r.data["order"] for r in reports if r.type == "order.did_you_mean"] == ["kurs mot fyrplatsen 1"]
+    assert g.active_suggestion() is not None and g.active_suggestion()[0] == "kurs mot fyrplatsen 1"    # och den dras inte tillbaka
+    g.command("ja")
+    _run(g, 10)
+    assert any(r.type == "nav.steer" for r in reports)
+    assert not [r for r in reports[n:] if r.type in ("nav.suggest.task", "order.suggestion_dropped")]
+    _run(g, 300)
+    assert nav.vetoes("kurs mot fyrplatsen 1")                      # frågan har stått ut: regeln gäller igen
+    g.command("kusr 090")                                           # en annan felskrivning: bara kursen ensam släpps, och bara medan frågan kan stå
+    assert nav.vetoes("kurs mot fyrplatsen 1, turbin, fart 8") and not nav.vetoes("kurs mot fyrplatsen 1")
+    g.command("kurs 400")                                           # en order med fel värde frågas det inte om
+    _run(g, 301)
+    assert nav.vetoes("kurs mot fyrplatsen 1")
+
+
 # --- sparfiler -----------------------------------------------------------------------------------------
 def test_an_older_save_without_the_new_fields_is_read():
     g, _ = _game()
@@ -317,7 +403,7 @@ def test_an_older_save_without_the_new_fields_is_read():
         g.__dict__.pop(name, None)
     for st in g.stations:
         for name in ("waits", "_put_back", "_later", "evade_call", "_call_seen", "_shake_depth", "_wait_said",
-                     "_attack_own", "_task_name", "_air_since", "_radar_since", "_must_up_t", "_shake_ran", "_back_t"):
+                     "_attack_own", "_task_name", "_task_order", "_unknown_t", "_air_since", "_radar_since", "_must_up_t", "_shake_ran", "_back_t"):
             st.__dict__.pop(name, None)
     old = Game.from_state(json.loads(json.dumps(g.to_state())))
     assert old.followed == ()

@@ -141,10 +141,20 @@ class ReceptionMixin:
         d = {"why": why, "what": what, "telegram": "?", "telegram_kind": "telegram",
              "text": garble(text, self.game.rng_for("radio"))}
         self.keep_whole({d["text"]: text})
+        if what and self._garbled_yields(what):
+            d["what"] = what = None         # beskedet sägs ändå: bara råden väntar, och omsändningen kommer
         if what:
             self.suggest("garbled", "radio.garbled", d, order=what, cooldown=300, level=Level.MISSION, follows=ANY)
         else:
             self.say("radio.garbled", d)
+
+    def _garbled_yields(self, what: str) -> bool:
+        """Ska rådet om djup och fart utebli? Det är nästa steg i lyssnandet och levereras alltid när det väl getts (`ANY`), men
+        först prövas det som andra råd (`sim/advice.py` a, c, g): radion föreslog djup 40 och fart 3 en halv minut efter
+        vakthavandes djup 130 mot pingarna (Karibien, kris, frö 1). Också utan en fara registrerad just den sekunden: i vart
+        tionde följt jaktråd är den borta tolv sekunder senare, och rådet som följdes står ändå fast. Rådet kan inte vänta
+        (en gång per fönster), så det stryks."""
+        return self.game.advice_wait(what, Level.MISSION, mark="radio.garbled") is not None
 
     def keep_whole(self, garbled: dict[str, str]) -> None:
         """Stympad text ⇒ hel, för engelskan: så länge raden kan stå i båtens logg (`sim/patrullogg.py`), och med båten till ett annat hav."""

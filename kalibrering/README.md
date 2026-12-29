@@ -58,7 +58,8 @@ uv run python kalibrering/sok.py haven --larm                                   
 **Råden som krockar (version 6).** Frön 51–52 före rådens ordning: 123 råd åt var sitt håll. Frön 91–92 med den: 23 (11 nya larm, 12 kända).
 Ett råd som räddar båten eller låter oss undkomma får vända ett på lägre nivå (`Game.suggestion_advice`), och ett råd som själv säger varför det
 vänder (`data["change"]["why"]`) har ett skäl. Det som är rätt beteende står par för par i `orakel.PLANNED` (plottets ben, grundets gir,
-kanten av havet …). De äkta krockarna står par för par och i sin ordning i `skytt.KNOWN`, så att nattens körning blir röd bara av nytt, och
+kanten av havet …); de par som bara hör ihop när något hänt däremellan prövas i `HavsOrakel._elsewhere`: kursen och farten mot fraktfartyget efter sonars gir
+för att lyssna akterut är nästa steg först när sonar sagt "Akterut är tomt" sedan giren följdes (`LISTENED_ASTERN`, 2026-12-28), och mitt under lyssningen larmar samma råd. En ny gir som ingen följt ursäktas inte av den förra lyssningen (`given`, 2026-12-29). Efter sonars gir mot en kontakt som tappats akterut (`sonar.suggest.astern_lost`) är kursen dit nästa steg först när sonar sagt att just den kontakten hörs igen sedan giren följdes (`HEARD_AGAIN`, 2026-12-29), ensam ("S-5 hörs igen"), på en samlad rad (`sonar.regained.many`) eller med konvojen (`sonar.convoy.regained`: dem av dess fartyg vi hör). Går fraktfartyget ifrån oss bryter kursen giren med skälet sagt (`change.why` "away"), och det larmar inte. Giren mot en tappad kontakt som sonar själv sagt har oss (`sonar.ping.fast` med samma beteckning) larmar `söker_upp_jägaren` (i `Orakel`, alltså också i scenarierna; 2026-12-29). De äkta krockarna står par för par och i sin ordning i `skytt.KNOWN`, så att nattens körning blir röd bara av nytt, och
 i `docs/TODO.md` med hav, skede, bot, frö och tid.
 **`frakt`** prövas i kris (i krig har Moskva vänt fartygen): förlorade 0/24 med uppdraget, 0/24 utan. Går ett uppdrag inte att ge säger
 rapporten "n av m gick att ge".
@@ -613,6 +614,12 @@ inte mätningen. Boten löste inget anfall, så svårigheten och förlusterna ä
 order är liten och osäker. De långa avstånden försvann: hörda på över 20 nm sant avstånd 3 av 14 (25,1, 27,1 och 29,0) ⇒ 0 av 12, ur kalendern 8 ⇒ 1. Andelen anfall 14 av 58 (24 %) ⇒
 12 av 60 (20 %; Karibien 29 ⇒ 22, Norska havet 20 ⇒ 18), förlorade båtar 2 ⇒ 2, jagad 51 ⇒ 50 %. Ett anfall löstes före (Norska havet frö 36, kalenderns, hört på 8,5 nm) och inget efter: ett
 fall säger inget. Efter granskningens rättelser (gemensamma uppdrag, andras rapporter, radion) gav samma frön samma utfall.
+
+**Anfallsordern när målet just är tvärs** (2026-12-29, `docs/andringar/2026-12-29-anfallet-nar-malet-ar-tvars.md`; i en molnsession på Linux, före ⇒ efter på samma frön):
+verktygsboten i krig, 9 h, Karibien och Norska havet frö 1–8 (16 spel, 144 h), med `HavsOrakel`: sänkta 0 ⇒ 0, avgjorda anfall 4 missade ⇒ 4 missade, förlorade båtar 0 ⇒ 0,
+jagad 3 544 ⇒ 3 544 min (41 %), larm 4 `säker_men_fel` ⇒ samma 4, och raderna är lika: bara ett av spelen nådde ett skjutläge, och ordern föll aldrig i luckan. Anfallets
+övergångar (`overgangar.run`, Norska havet i krig, frö 1–4, framme och svar med hytten och ut: 4 stammar, 16 övergångar) gav samma rapporter rad för rad och samma två larm.
+Skillnaden syns bara i spelet där felet hittades (framme ut 363): larmet `råd_vänds` borta, samma rapporter fram till ordern. Rättningen bärs alltså av proven i `tests/test_zigzag.py`, inte av mätningen.
 *Andras rapporter* (`rapportens_vag.py karibien krig 1,2,3,4`): en medbåt skickades i 4 av 4 spel både före och efter att hennes läge krävs känt.
 
 Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`, ja-boten, frön 1–8, lokalt):
@@ -1966,7 +1973,10 @@ provspel, och uppdatera här. Botarnas utfall står under Siffrorna nedan.
   navigatören föreslår `fart 3, djup 90`.
 - Döda sektorn (alla scenarier sedan 2026-11-23, `OwnShip.baffle_deg` 30°): 12 dB + 1,5 dB/kn över 4 kn, högst 25; sonar
   föreslår `kurs ±60°, fart 4` efter 10 min rakt i ≥ 6 kn (20, 40 efter tomma lyssningar; inte när navigatören styr, vid "kurs mot …" eller mot kortets land), och en gir
-  som lägger en nyss tappad kontakt tvärs när den ligger akterut (`sonar.suggest.astern_lost`, en gång per tappning). Skuggaren 1,6–1,9 nm akterut, märker vår fart med 90 s
+  som lägger en nyss tappad kontakt tvärs när den ligger akterut (`sonar.suggest.astern_lost`, en gång per tappning; inte för en som är klassad som jägare,
+  `_dangerous`, eller som sonar sagt har oss, `hunting_pingers`, 2026-12-29, utan tidsfönster men bara så länge sonar minns vem pingaren var, `docs/TODO.md`. Mätt på Mac med ja-boten: 0 av 73 sådana råd i 116 spel
+  gällde en kontakt som haft oss, övningen 8 av 8 och 7 av 8 klara före och efter, 48 spel lika rapport för rapport; bara fyndets spel nådde villkoret,
+  `docs/andringar/2026-12-29-sonar-soker-inte-upp-en-som-haft-oss.md`). Skuggaren 1,6–1,9 nm akterut, märker vår fart med 90 s
   eftersläpning, anfaller 12–16 min efter överlämnandet.
 - Fiendens torped Mk 37: 26 kn, 5 nm, 145 dB, söker passivt i 40° och aktivt inom 0,4 nm och ±50 m i höjd;
   skenmålet 135 dB och bubbelekot starkare än skrovet; en träff är förlusten. Vi går 28 kn på turbinen.
@@ -1976,7 +1986,11 @@ provspel, och uppdatera här. Botarnas utfall står under Siffrorna nedan.
   svetsfog 0,30, spricka 0,50 och 30 % kvar), tätas på 120–600 s · (1 + djup/400); avdelning 25–40 t, utrymd halvfull;
   länspumpar 1 t/min vid ytan, linjärt mot 0 vid 500 m (minst 25 %), 124 dB, står i tystnad till 8 t; reparation
   1200 s, slag var 40:e s 130 dB, tyst halva takten; provdjup 300·min(1, 0,5 + 0,5·skrov); fastnat roder < 0,35, 90 s;
-  lager 20/30 min i ≥ 24 kn, kavitation 15/30 min, packbox 10/20 min under 95 % av provdjupet.
+  lager 20/30 min i ≥ 24 kn, kavitation 15/30 min, packbox 10/20 min under 95 % av provdjupet. Haverilarmet en gång per anfall
+  (`sim/stations/engineering.py`): serien varar till 60 s utan en ny skada (`DAMAGE_SERIES_S`), "Fler skador" 10 s efter larmet
+  (`DAMAGE_MERGE_S`) och sedan var 30:e s (`DAMAGE_MORE_S`; svåra skador och läckor 10 s). 2026-12-28, Clyde krig, två båtar, 3 h, frö 1–17, och
+  Karibien krig frö 1–4, på en Mac: haverilarm 49 ⇒ 41, "Fler skador" 18 ⇒ 25, skadorna sagda 74 ⇒ 74, utfall och larm i övrigt lika
+  (tre förlorade före och efter); med 30 s mellan raderna kan oraklets `upprepar` (4 på 60 s) inte nås av lätta skador utan läcka. Läckan fick den korta väntan efter granskningen (varannan lätt skada har en; den väntade upp till 32 s): Clyde krig frö 18–31 och jagad med nej-boten frö 40–63, längsta väntan för en läcka 26 ⇒ 12 s och 32 ⇒ 13 s, "Fler skador" 25 ⇒ 25 och 81 ⇒ 83, tätast 3 rader på 60 s. Larmet nåddes sedan i den fulla provkörningen (frö 1, 6 h: fyra rader på 51 s), så raden sägs högst tre gånger i minuten (`DAMAGE_MORE_N` 3, `DAMAGE_MORE_PER_S` 65, 2026-12-29): den fjärde väntar tills den tredje sista är 65 s gammal, också med en läcka. Mätt i en molnsession (Linux), samma frön före och efter: frö 1 utan larmet, 10 av 10 skador sagda, den fjärde raden 15 s senare (läckan väntade 15 s, förut 0); Clyde krig frö 18–31 (3 h) och jagad med nej-boten frö 40–55 (4 h): alla 30 spelen lika i allt, skaderaderna på samma sekund (inget av dem hade fyra rader inom 65 s; en läcka efter den tredje raden kan vänta upp till 47 s tills den sägs: 45 s av regeln och besättningens 0–2 s). Motgranskat på Mac: 150 slumpade mönster på stationen gav tätast 3 rader på 60 s (förut 6) och längsta väntan 47 s (förut 14), och i 88 nya spel (Clyde och Karibien i krig, jagad med nej-boten) höll regeln aldrig en rad (längsta väntan för en läcka 10 s).
 - Trim (`sim/trim.py`): kompression 1 t/100 m, skiktet bär 3 t, smältvatten 1 t, torped netto 0,6 t förut,
   rodren 0,8·v² t (högst 10), drift 0,03 m/s per ton, styrningen borta vid 2 t, pumpar 1 t/min och 121 dB.
   Ny djuporder i ≤ 2 kn och uppstigning till ytan görs med barlasten (trimmen spelar ingen roll).
