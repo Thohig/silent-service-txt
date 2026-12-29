@@ -635,6 +635,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     Styrorderna har sin plats på kursaxeln (`settings`: "kurs mot linjejagaren 7", väntläget, `anfall S-1`, `vak`): två olika mål, eller ett
     mål och en siffra, är ett byte. Plottets och sonars ben vänder alltså inte vägen mot uppgiften inom 10 min, och vägen säger vilket ben
     den avbryter. Navigatören ber inte om vägen igen medan ett ben, lyssnandet eller fixen i råken gäller (`_task_watch`).
+    *Vägen hör till sin order* (`NavigationStation._task_over`, 2026-12-28): kursen mot en plats staben gav med en uppgift föreslås bara så länge ordern
+    den kom med står. Byts ordern utan en ny plats (uppgiften löst, bruten eller ersatt) släpps kursrådet som väntade (`_task_course_again`), och ett
+    som redan gjorts men inte sagts, eller står obesvarat, får navigatörens veto (`_task_course_vetoed`). Platsen står kvar på kortet, och kaptenen
+    kan själv styra dit.
   - *Ett nej* minns besättningen (`Game.declined`): samma råd med samma order på nivå 3–5 kommer inte igen på 30 min (`DECLINED_S`), om inget
     nytt hänt. Inte det som räddar båten eller undkommer, en frist, nästa steg i en plan eller `förslag`.
   - *(e) Minnet* (`masts`, `Game.mast_risks`): stationerna säger när fienden senast kunde se masterna (`Station.mast_risks`, `MastRisk`: jakten,

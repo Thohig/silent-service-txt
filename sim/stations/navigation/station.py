@@ -142,6 +142,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     _meet: tuple[str, float, str] | None = None     # möteskursen vi håller: målet, farten den räknades i och `Meet.kind`
     _meet_due: bool = False                         # … och kaptenen har just ändrat farten (`_meet_again`)
     _task_name: str = ""            # uppgiftens plats, medan rådet om kursen dit får vänta (`_task_course_again`)
+    _task_order: tuple[str, int] | None = None      # platsen staben senast gav med en uppgift, och ordern den kom med (`_task_over`)
     SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
     HELP_GROUP = "styrning"
     COMMANDS = [
@@ -221,6 +222,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     def _on_task_position(self, e: PositionReported) -> None:
         """Staben ger en ny uppgift med en position (krigspatrullen): föreslå kurs dit."""
         # inte mot jagarna vi ska undan, och mot fraktfartyget räknar vakthavande förhållet (9.3, `freighter.py`)
+        if e.task:
+            self._task_order = (e.name, self.game.knowledge.order_tasks_t)
         if e.task and "inspelning" in self.game.knowledge.order_tasks:
             self._record_watch(new=True)            # väntläget vid dess väg, inte platsen den passerar (9.4)
         elif e.task and "råken" in self.game.knowledge.order_tasks:
@@ -235,10 +238,21 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         """Kursen mot stabens nya uppgift fick vänta (jakten, fixen, eller ett råd vi nyss följt)."""
         if self.game.knowledge.hunted(self.now) or self.fix_first() or self.ice_fix_first() or self._radio_stays():
             return False
-        if self._task_name not in self.game.knowledge.waypoints or self.steer is not None:
+        if self._task_name not in self.game.knowledge.waypoints or self.steer is not None or self._task_over(self._task_name):
             return True
         self._suggest_task_course(self._task_name, cooldown=0)
         return self.waits is None
+
+    def _task_over(self, name: str) -> bool:
+        """Har ordern bytts sedan staben gav platsen med en uppgift? Då är den uppgiften löst, bruten eller ersatt av en utan plats (platsen
+        står kvar på kortet), och ingen föreslår vägen dit. En ny uppgift med plats kommer med sin egen order (`_on_task_position`)."""
+        return self._task_order is not None and self._task_order[0] == name and \
+            self.game.knowledge.order_tasks_t != self._task_order[1]
+
+    def _task_course_vetoed(self, order: str) -> bool:
+        """Kursrådet mot uppgiftens plats som gjordes medan uppgiften stod och väntade bakom ett annat råd när den blev löst."""
+        return self._task_order is not None and order.split(",")[0].strip() == f"kurs mot {self._task_order[0]}" and \
+            self._task_over(self._task_order[0])
 
     def _task_watch(self) -> None:
         """På väg mot uppgiftens fasta plats (ankarplatsen): föreslå kursen igen om vi gått ifrån
@@ -274,7 +288,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         return self.game.station(OfficerStation).task_waits() is not None
 
     def _suggest_task_course(self, name: str, cooldown: int) -> None:
-        if self.game.knowledge.hunted(self.now):
+        if self.game.knowledge.hunted(self.now) or self._task_over(name):
             return
         wp = self.game.knowledge.waypoints.get(name)
         if wp is None:
@@ -819,8 +833,9 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     def vetoes(self, order: str) -> bool:
         """Ingen i besättningen föreslår dykning där ordern förbjuder det, och ingen föreslår en fix
         i periskopet när kaptenen just beordrat oss ned. Vid kajen förbereds ett djup bara (7.6). Botten
-        väntar medan fienden har oss, också ett förslag som redan står (`_bottom_vetoed`)."""
-        if self._bottom_vetoed(order) or self._lead_vetoes(order):
+        väntar medan fienden har oss, också ett förslag som redan står (`_bottom_vetoed`). Vägen till en uppgifts plats föreslås inte när
+        uppgiften inte står kvar i ordern (`_task_over`)."""
+        if self._bottom_vetoed(order) or self._lead_vetoes(order) or self._task_course_vetoed(order):
             return True
         if bool(DIVE_ORDER.search(order.lower())) and self._dive_forbidden_here() and not self.own.sys.moored:
             return True
