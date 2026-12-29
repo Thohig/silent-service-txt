@@ -682,6 +682,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     ur den förra lösningen en stund (`_keep_near`). En *mycket stark radar* (`radar_near`) är också ett örlogsfartyg nära: 30 minuter, 60 när det hänt
     igen inom tre timmar, eller tills radarvarnaren hör den svagare eller vi gått en bit; navigatörens väg tillbaka på djupet väntar bara 20 (`deep`).
     Medan ett är nära behöver steget inte masterna, så rådet ned får komma. I fotouppdraget gäller gränsen 3 nm också titten efter stora fartyg.
+    *Skiktet för det som inte är ett hot väntar ändå* (`SonarRoom._layer_waits`, 2026-12-28): sonars råd om skiktet för en kontakt utan hot (ett
+    handelsfartyg, ett fartyg under sovjetisk flagg) eller en avlägsen sökare ges inte medan uppdraget behöver masterna och vi är uppe
+    (`Game.mission_step`, steget som det är utan örlogsfartyget), också när ett örlogsfartyg inom 5 nm har tagit masterna ur steget: det fartyget
+    är vakthavandes sak ("S-5 är nära. Föreslår djup 60", nivå 2). Rådet väntar som de andra (`later`). Jakten, en nära pingare och en kontakt
+    som är ett hot går före som förut.
     Uppe för bilderna är vi inte med ett inom 3 nm (`PHOTO_SAFE_NM`,
     spaningens gräns), längre från ankarplatsen än 3,5 nm inte inom 5: rådet upp väntar, och är vi uppe (också på 25 m) föreslår vakthavande vägen ned.
     *Väntar vägen upp* vid ankarplatsen eller fraktfartyget säger vakthavande varför, högst en gång i halvtimmen (`off.mast.waits`). *Grov sjö:* behöver

@@ -1139,9 +1139,24 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
             return Level.ESCAPE
         if self.mast_errand() or self._awaits_staff():
             return Level.LEARN
+        return self.precaution() if self._layer_threat() else Level.LEARN
+
+    def _layer_threat(self) -> bool:
+        """Är det nya som rådet gäller ett hot: kontakten själv, eller (när den är borta ur plottet) något annat vi håller?"""
+        k, new = self.game.knowledge, self._layer_for
         tr = k.tracks.get(new)
-        threat = tr.threat if tr is not None else new != "far" and k.threat_held()
-        return self.precaution() if threat else Level.LEARN
+        return tr.threat if tr is not None else new != "far" and k.threat_held()
+
+    def _layer_waits(self) -> bool:
+        """Väntar rådet på uppdragets steg vid masterna (titten, bilderna, fyrarna)? Det som inte är ett hot, ett handelsfartyg eller en
+        avlägsen sökare, tar oss inte ned från svepet. Steget släppte masterna när periskopet såg en patrullbåt inom fem sjömil
+        (`StepMixin.step_now`), och då kom rådet som väntat: "S-1 är ny", om fraktfartyget under sovjetisk flagg, och djup 110 mitt i
+        fotograferingen. Örlogsfartyget är vakthavandes sak (`_ship_at_the_anchorage`); jakten, pingarna och ett hot går före som förut."""
+        k = self.game.knowledge
+        if k.hunted(self.now) or k.torpedo_alarm(self.now) or self._layer_for == "ping" or self._layer_threat():
+            return False
+        step = self.game.mission_step()
+        return step is not None and step.up and self.own.state.ordered_depth <= MASTS_M
 
     def _near_pinger_watch(self) -> None:
         """Pingar någon inom tre sjömil medan vi ligger över skiktet? Rådet om skiktet kom bara för en ny pingare: båten som gått upp igen
@@ -1178,6 +1193,8 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
                 return True
             if self._layer_known():
                 return True
+            if self._layer_waits():
+                return False
             after = "nav.suggest.fix"
             if self._layer_for == "ping" and self.world.epoch is not None:
                 after = (after, "trim.heave")       # djup 25 för sjöns skull står inte fast mot dem som pingar nära: djupare suger det ännu mindre

@@ -458,6 +458,45 @@ def test_near_a_warship_the_masts_are_not_the_step():
     assert not g.step().up and g.mission_step().up and g.advice_wait("djup 120", Level.LEARN) is None
 
 
+def _layer_advice(g, cause):
+    """Sonars råd om skiktet för `cause`, med skiktet på 50 meter: (givet eller släppt, sagt)."""
+    so = g.station(SonarRoom)
+    so.layer_depth = lambda: 50.0
+    so._layer_told = None
+    done = so._suggest_layer(cause)
+    return done, "layer" in so._suggested
+
+
+def test_the_layer_for_a_merchant_waits_while_the_photo_is_taken():
+    """Karibien i fred, frö 362: under svepet mot ankarplatsen såg periskopet en patrullbåt på 4,4 sjömil, steget släppte masterna, och
+    sonars råd som väntat kom: "S-1 är ny … djup 110", om fraktfartyget under sovjetisk flagg. Åtta minuter senare bad vakthavande om
+    periskopdjup igen. Det som inte är ett hot väntar på steget (`_layer_waits`); patrullbåten är vakthavandes sak."""
+    _, _, g, _ = _placed("foto", 3.0, xo=False)
+    st = g.boat.state
+    st.depth = st.ordered_depth = 17.0
+    _ship(g, "patrullbåt, amerikansk", 4.4)
+    t = g.now
+    g.knowledge.tracks["S-1"] = ContactTrack("S-1", t, "handelsfartyg, sovjetiskt", Quality.GOD, [BearingObs(t, 216.0, 1.0, 0.0, 0.0, 0.0)])
+    g.invalidate_views()
+    assert not g.step().up and g.mission_step().up and g.danger_now() == "ship"
+    so = g.station(SonarRoom)
+    done, said = _layer_advice(g, "S-1")
+    assert not done and not said and so._layer_waits()
+    st.ordered_depth = 60.0                         # vakthavandes väg ned är följd: då väntar inget på masterna
+    assert not so._layer_waits()
+
+
+@pytest.mark.parametrize("cause", ("S-9", "ping"))
+def test_a_threat_or_a_near_pinger_takes_us_under_the_layer_also_then(cause):
+    """Det verkliga hotet går före som förut: patrullbåten själv som ny kontakt, eller någon som pingar nära."""
+    _, _, g, _ = _placed("foto", 3.0, xo=False)
+    st = g.boat.state
+    st.depth = st.ordered_depth = 17.0
+    _ship(g, "patrullbåt, amerikansk", 4.4)
+    done, said = _layer_advice(g, cause)
+    assert done and said
+
+
 def test_a_very_strong_radar_is_a_warship_near():
     """Radarn var mycket stark, ned, och efter tio minuter "Faran är över" med fartyget på 1,2 sjömil."""
     _, _, g, _ = _placed("foto", 3.0)

@@ -88,6 +88,15 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   direkt i `Game.followed`/`lately`. Den verkliga jakten (med vakthavandes veto, `HUNTED_UP_DEPTH`) och ett följt jaktråd i ett spelat världshav täcks inte av något test, bara av de riktade
   spelen i `docs/andringar/2026-12-28-stympat-under-fara.md`. Ett långsamt test i ett världshav (Karibien kris, ett frö med jakt vid en sambandstid) vore det rätta.
 
+- **Ned för patrullbåten på 4,4 sjömil och upp igen tio minuter senare** (larm-362, 2026-12-29; inget larm i oraklet): vakthavandes gräns för ett örlogsfartyg vid
+  ankarplatsen är 5 sjömil (`RADIO_SAFE_NM`) så länge vi är mer än 3,5 sjömil från platsen och 3 (`PHOTO_SAFE_NM`) innanför (`_ship_at_the_anchorage`,
+  `_photo_soon`). Karibien fred frö 362, övergången foto framme vila: "S-5 är nära. Föreslår djup 60" med patrullbåten på 4,4 sjömil (17.07.33), och tio
+  minuter senare periskopdjup igen (fixen, sedan bilderna), med patrullbåten kvar i nästa svep ("Örlogsfartyg: S-5"). Före rättningen var den då 3,6 sjömil bort. Förut dolde sonars råd om skiktet det (rättat,
+  `docs/andringar/2026-12-28-skiktet-vantar-pa-fotograferingen.md`). Att utreda: ska den som redan är uppe för titten ha gränsen 3 sjömil hela vägen in
+  (som `FREIGHT_STAY_NM` för fraktfartyget)? Mät förlorade båtar i krig och kris före ett byte.
+- **Övergångarna vila och ut går inte att spela om lika** (samma mätning): "foto karibien fred framme vila" frö 8 och "fyrar clyde fred framme ut" frö 1
+  (`overgangar.run`, `PYTHONHASHSEED=0`, på en Mac) gav tre olika följder av rapporter på tre körningar, två av dem med samma kod; stammarna var lika.
+  Före/efter-jämförelser av enstaka övergångar säger därför mindre än de ser ut att göra. Att utreda: vad i utloggningen eller vilan som inte följer fröet.
 - **"Vi avbryter smygandet" utan skäl på väg mot fraktfartyget** (granskningen av larm-362, 2026-12-29; nytt, inte i `skytt.KNOWN`): `råd_vänds` på `eng.suggest.creep`
   (drivning turbine ⇒ electric) och 8 min senare `off.suggest.freight_course` "kurs 106, turbin, fart 6" med `change.why` None, så oraklet ser inget skäl (`sim/stations/freighter.py`).
   Karibien fred stavfel frö 8, 15:14:02, fraktuppdraget givet med `skytt.offer` efter 20 min och oraklet startat därefter (inte provkörarens par): "Vi avbryter smygandet. Fraktfartyget
