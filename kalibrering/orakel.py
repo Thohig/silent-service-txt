@@ -334,7 +334,9 @@ UP_AND_ON = ("djup", "nav.suggest.up", "nav.suggest.lead")
 LISTENED_ASTERN = (("kurs", "fart"), "sonar.suggest.clear_baffles", "off.suggest.freight_course", "sonar.baffles.clear")
 # giren mot en kontakt sonar tappat akterut är gjord när sonar sagt att just den hörs igen: då är kursen mot fraktfartyget nästa steg
 # (`freighter._sonar_listens` väntar så länge). Innan dess är samma råd en vändning mitt under lyssningen
+# Sonar säger det på tre sätt (`SonarRoom._say_regained`): en kontakt, flera på en rad, och konvojen som en enhet
 HEARD_AGAIN = ("kurs", "sonar.suggest.astern_lost", "off.suggest.freight_course", "sonar.regained")
+HEARD_AGAIN_MANY, HEARD_AGAIN_CONVOY = "sonar.regained.many", "sonar.convoy.regained"
 ROUNDED = ("kurs", ("nav.suggest.shoal_turn", "nav.suggest.land"), "sonar.suggest.record_close")
 ROUNDED_CLEAR_M, ROUNDED_AGAIN_S = 21, 3600     # med navigatörens marginal (`LAND_CLEAR_M`), och en gång i timmen: tillbaka igen är pendling
 ROUNDED_NM = 1.0                # så långt fram på den nya kursen ska bottnen bära
@@ -477,8 +479,9 @@ class HavsOrakel(Orakel):
             self.reason_t = g.now
         if r.type == LISTENED_ASTERN[3]:
             self.astern_clear_t = g.now
-        if r.type == HEARD_AGAIN[3]:
-            self.heard_again[r.data.get("designation")] = g.now
+        if r.type in (HEARD_AGAIN[3], HEARD_AGAIN_MANY, HEARD_AGAIN_CONVOY):
+            for d in self._heard(r):
+                self.heard_again[d] = g.now
         if r.type == "order.declined":
             self.captains_t = -10**9
         if r.type in ("radio.task_done", "radio.post_done"):
@@ -506,6 +509,16 @@ class HavsOrakel(Orakel):
         if r.type.startswith(STAYS):
             self.stays_t = g.now                    # vakthavande har sett jagaren, och säger varför vi ligger kvar
         m["klara"] += r.type in ("radio.task_done", "radio.post_done")
+
+    def _heard(self, r) -> list[str]:
+        """Kontakterna sonar säger hörs igen: en, flera på en rad, eller konvojen ("Konvojen hörs igen": dem av dess fartyg vi hör nu)."""
+        if r.type == HEARD_AGAIN_MANY:
+            return [c.get("designation") for c in r.data.get("contacts", ())]
+        if r.type == HEARD_AGAIN_CONVOY:
+            k = self.g.knowledge
+            c = getattr(k, "convoy", None)
+            return [] if c is None else [d for d in (*c.members, *c.escorts) if d in k.tracks and k.tracks[d].held]
+        return [r.data.get("designation")]
 
     def _advice(self, r, order: str) -> None:
         g, key = self.g, (r.type, order)

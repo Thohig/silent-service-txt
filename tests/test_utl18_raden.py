@@ -18,6 +18,7 @@ from sim.stations.navigation.ice import PASSING_S, UP_ASKED_S
 from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
 from sim.stations.radio.common import CLOSING_WARN_S
+from sim.stations.sonar_room import SonarRoom
 from sim.stations.tail import AWAY_DEG, SECOND_S
 from sim.tma import BearingObs
 
@@ -167,6 +168,55 @@ def test_the_course_to_the_freighter_does_not_wait_longer_than_the_turn_stands(m
     assert "off.suggest.freight_course" not in _types(off, off._freighter_watch)
     g.world.time += 30
     assert "off.suggest.freight_course" in _types(off, off._freighter_watch)
+
+
+def test_the_course_to_the_freighter_waits_until_sonar_has_said_that_the_contact_is_heard_again(monkeypatch):
+    """Sonar samlar "hörs igen" i tjugo sekunder (`LOST_BATCH_S`), och vakthavandes vakt går var trettionde: kursen kom före "S-5 hörs igen"
+    två gånger av tre, och då är den en vändning utan besked (motgranskningen 2026-12-29)."""
+    _, games, th = _two()
+    g = games[0]
+    _tell(th, g.world, g, th._freight_task(g.world, g.boat, th.assignment(g.boat)))
+    off, sonar, st = g.station(OfficerStation), g.station(SonarRoom), g.boat.state
+    monkeypatch.setattr(off, "_freight_way", lambda place, again=False: (344, 5))
+    st.depth = st.ordered_depth = 100.0
+    g.suggestion, g.lately = None, ()
+    tr = _lost_astern(g, 600)
+    g.followed = (Followed("course", 56.0, g.now - 220, Level.LEARN, "sonar.suggest.astern_lost:S-5"),)
+    tr.observations.append(BearingObs(g.now, 150.0, 2.0, 0.0, 0.0, 0.0))
+    tr.held = True                                                                      # hörd, men inte sagd
+    sonar._regained_batch.append(("S-5", 150.0))
+    assert "off.suggest.freight_course" not in _types(off, off._freighter_watch)
+    sonar._regained_batch.clear()                                                       # "S-5 hörs igen"
+    assert "off.suggest.freight_course" in _types(off, off._freighter_watch)
+
+
+def test_the_course_to_a_freighter_that_draws_away_does_not_wait_for_the_turn_towards_a_lost_contact(monkeypatch):
+    """Uppdraget går före att veta mer: "Fraktfartyget är S-1 cirka 2,3 sjömil bort … Föreslår kurs 059, fart 12, så hinner vi ikapp det" höll
+    giren mot S-10 tillbaka i tio minuter, och fraktfartyget missades (frakt karibien kris, frö 443). En upphinnare väntar inte, och rådet
+    säger varför giren bryts; mötet i tyst fart väntar som förut."""
+    _, games, th = _two()
+    g = games[0]
+    _tell(th, g.world, g, th._freight_task(g.world, g.boat, th.assignment(g.boat)))
+    off, st = g.station(OfficerStation), g.boat.state
+    way = [(344, 5)]
+    monkeypatch.setattr(off, "_freight_way", lambda place, again=False: way[0])
+    st.depth = st.ordered_depth = 100.0
+    st.course = st.ordered_course = 56.0
+    g.suggestion, g.lately = None, ()
+    _lost_astern(g, 600)
+    g.followed = (Followed("course", 56.0, g.now - 220, Level.LEARN, "sonar.suggest.astern_lost:S-5"),)
+    assert "off.suggest.freight_course" not in _types(off, off._freighter_watch)
+    way[0] = (344, 12)
+    off._freighter_watch()
+    r = next(r for r in g.queue.queued() if r.type == "off.suggest.freight_course")
+    g._deliver(r)
+    assert r.data["change"]["why"] == "away" and "Fraktfartyget går ifrån oss. " in r.text and "avbryter" not in r.text
+    # utan giren mot en tappad kontakt har upphinnaren inget att säga
+    off._suggested.clear()
+    g.followed, g.suggestion, g.lately = (), None, ()
+    off._freighter_watch()
+    r = [r for r in g.queue.queued() if r.type == "off.suggest.freight_course"][-1]
+    assert "news" not in r.data
 
 
 # --- isen ---------------------------------------------------------------------------------------

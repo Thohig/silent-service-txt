@@ -31,3 +31,26 @@
   kontakten aldrig hörs igen (kursen efter tio minuter) är bara prövat i test.
 - **Sett på vägen:** kontakten sonar ville höra igen var en pingande jagare som bara var klassad "ytfartyg", fem minuter efter att vi skakat av
   oss den. Det är `baffles._dangerous`, och står i `docs/TODO.md` (Utreda); inte rättat här.
+- **Motgranskat och rättat (samma dag, tre fynd, alla tre stämde):**
+  - *Väntan kostade uppdraget.* Frakt karibien kris frö 443 (två ja-botar, fem timmar): giren mot S-10 följs 08:22:55, fraktfartyget S-1 hörs igen
+    08:24:40, 2,3 sjömil bort och på väg ifrån oss, och kursen dit hölls i 545 s. Den kom aldrig, och fraktfartyget missades; före steget
+    fotograferades det 08:44:42. Nu väntar kursen inte när vägen dit är en upphinnare (fortare än tyst fart, `way[1] > APPROACH_KN[0]`): uppdraget
+    går före att veta mer. Giren är då inte steget före utan bryts, och rådet säger varför med sitt eget skäl (`data["news"]`, `freighter.AWAY`,
+    `phrases.WHY["away"]`): "Kapten, vakthavande. Fraktfartyget går ifrån oss. Fraktfartyget är S-1 cirka 2,3 sjömil bort i bäring 124. Föreslår
+    kurs 059, fart 12, så hinner vi ikapp det." Mötet i tyst fart väntar som i steget, och blir det under väntan en upphinnare kommer kursen då.
+    Oraklet larmar inte på ett råd som säger sitt skäl (`change.why`).
+  - *Kursen kom före "S-5 hörs igen".* `_heard_since` slog om vid detektionen, men sonar samlar raden i tjugo sekunder (`LOST_BATCH_S`). Nu väntar
+    kursen tills raden är sagd (`SonarRoom.regain_unsaid`, en ny liten metod som läser `_regained_batch`).
+  - *Oraklets undantag var för snävt.* `HEARD_AGAIN` räknar nu också den samlade raden (`sonar.regained.many`, `data["contacts"]`) och "Konvojen
+    hörs igen" (`sonar.convoy.regained`: dem av konvojens fartyg som hörs just då, ur plottets konvoj; `HavsOrakel._heard`).
+  - **Var:** `sim/stations/freighter.py`, `sim/stations/sonar_room.py` (metoden), `sim/phrases.py` och `sim/en/fras_allmant.py` (skälet, på
+    svenska, ryska och engelska), `kalibrering/orakel.py`. `tests/test_utl18_raden.py` (två nya test), `tests/test_orakel.py` (fyra nya fall);
+    alla faller utan rättningen. `Game`, `World` och `sim/advice.py` är orörda.
+  - **Spelat om** (Mac, ett spel i taget): frö 443 är nu lika med spelet före steget rad för rad, utom orden i rådet 08:26:32 ("Fraktfartyget
+    går ifrån oss" i stället för "Vi avbryter lyssnandet akterut"), och fraktfartyget fotograferas 08:44:42. Larmspelet (övergången frakt
+    karibien kris råd vila 363) som i steget: "S-5 hörs igen" 07:50:25, kursen 07:50:34, inget larm. Tvingat genom spelet med oraklet
+    (granskarens `tvinga.py`): kontakten hörd 14, 20 och 26 s in i vakthavandes halvminut ger "hörs igen" först och kursen sedan, 0 larm (förut
+    kursen nio sekunder före och larm `råd_vänds`); den samlade raden 0 larm (förut 1); en upphinnare under giren ger kursen efter två minuter
+    (`advice.APART_S`) med skälet, 0 larm.
+  - **Inte visat:** hur ofta en upphinnare möter giren är inte mätt (ett spel av 47 hos granskaren). Konvojens rad är bara prövad i test, inte
+    spelad. Två kanter står i `docs/TODO.md`: en kontakt som hörs och tappas igen innan sonar hunnit säga det, och "Vi hör N av M" om konvojen.

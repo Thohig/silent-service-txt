@@ -34,9 +34,11 @@ COURSE_SOON_S = 60          # så strax före det rådet ber ingen annan om en g
 # sonars gir för att lyssna akterut: kursen dit är steget efter den, aldrig mitt i (`_sonar_listens`), så vakthavande säger inte
 # "Vi avbryter lyssnandet akterut" nio sekunder efter sonars "Akterut är tomt"
 ASTERN = "sonar.suggest.clear_baffles"
-# … och giren som hämtar fram en kontakt sonar tappat akterut: kursen dit väntar tills den hörs igen, högst så länge som ett följt råd står
-# fast (`advice.HOLD_S`). Förut kom den två och en halv minut in på den nya kursen, med "Vi avbryter lyssnandet akterut"
+# … och giren som hämtar fram en kontakt sonar tappat akterut: kursen dit väntar tills sonar sagt att den hörs igen, högst så länge som ett
+# följt råd står fast (`advice.HOLD_S`). Förut kom den två och en halv minut in på den nya kursen, med "Vi avbryter lyssnandet akterut".
+# Uppdraget går ändå före (rådens ordning): går fraktfartyget ifrån oss väntar kursen inte, och rådet säger det (`AWAY`)
 ASTERN_LOST = "sonar.suggest.astern_lost"
+AWAY = "away"               # rådets eget skäl (`data["news"]`, `phrases.WHY`): "Fraktfartyget går ifrån oss."
 FOG_MEMORY_S, FOG_MARGIN_NM = 1800, 0.3     # som konvojens titt (`officer.py`)
 COURSE_OFF_DEG = 15.0
 APPROACH_KN = (5, 9)        # tyst fart, annars högst så här fort under kavitationsfarten
@@ -313,12 +315,17 @@ class FreighterMixin:
         r, b = distance(ex, ey, x, y), bearing_to(ex, ey, x, y)
         way = self._freight_way(place)
         data = {"range": r, "bearing": b, **({"designation": d} if d else {})}
-        if way is not None and not (way[1] > APPROACH_KN[1] and self.game.danger_now() is not None) and not self._sonar_listens() \
+        # går det ifrån oss (vägen dit är en upphinnare) väntar kursen inte på giren mot en tappad kontakt: uppdraget före att veta mer.
+        # Då är giren inte steget före, utan bryts, och rådet säger varför (frö 443: tio minuters väntan, och fraktfartyget missades)
+        away = way is not None and way[1] > APPROACH_KN[0] and self._sonar_listens(lost=True)
+        if way is not None and not (way[1] > APPROACH_KN[1] and self.game.danger_now() is not None) and (away or not self._sonar_listens()) \
                 and not self._plot_leg():    # ikapp i hög fart: inte under en fara
             turbine = "" if way[1] <= APPROACH_KN[0] or self.own.sys.propulsion == "turbine" else "turbin, "
-            if self.suggest("freight_course", "off.suggest.freight_course", {**data, "course": way[0], "speed": way[1]},
+            before = ("off.suggest.freight", "nav.suggest.task", ASTERN)
+            if self.suggest("freight_course", "off.suggest.freight_course",
+                            {**data, "course": way[0], "speed": way[1], **({"news": AWAY} if away else {})},
                             order=f"kurs {way[0]:03d}, {turbine}fart {way[1]}", cooldown=COURSE_EVERY_S,
-                            level=Level.MISSION, follows=("off.suggest.freight", "nav.suggest.task", ASTERN, ASTERN_LOST)):
+                            level=Level.MISSION, follows=before if away else (*before, ASTERN_LOST)):
                 return
         if r > LOOK_NM or self._too_thick(r):
             return
@@ -335,19 +342,22 @@ class FreighterMixin:
             self.suggest("freight_look", "off.suggest.freight_look", data,
                          order=f"periskop {d}" if d else "periskop", cooldown=LOOK_EVERY_S, level=Level.MISSION)
 
-    def _sonar_listens(self) -> bool:
+    def _sonar_listens(self, lost: bool = False) -> bool:
         """Lyssnar sonar akterut på kaptenens ja? Det tar ett par minuter, och sonar tar oss själv tillbaka till kursen: rådet om samma kurs
-        kom en halv minut in i lyssningen. Också giren mot en kontakt sonar tappat akterut (`ASTERN_LOST`): den är gjord när kontakten hörs
-        igen, och annars när rådet inte står fast längre."""
+        kom en halv minut in i lyssningen. Också giren mot en kontakt sonar tappat akterut (`ASTERN_LOST`): den är gjord när sonar sagt att
+        kontakten hörs igen, och annars när rådet inte står fast längre. `lost`: bara den giren."""
         turns = [f for f in self.game.followed if f.axis == "course"]
-        if self._sonar().listening_astern() and any(f.mark.startswith(ASTERN) for f in turns):
+        if not lost and self._sonar().listening_astern() and any(f.mark.startswith(ASTERN) for f in turns):
             return True
         return any(f.mark.startswith(ASTERN_LOST) and self.now - f.t < HOLD_S and not self._heard_since(f.mark.partition(":")[2], f.t) for f in turns)
 
     def _heard_since(self, designation: str, t: int) -> bool:
-        """Har sonar hört kontakten sedan `t`? En kontakt som plottet strukit finns inget att vänta på."""
+        """Har sonar hört kontakten sedan `t`, och sagt det? Raden "S-5 hörs igen" samlas en stund (`SonarRoom.regain_unsaid`), och kursen
+        kom före den två gånger av tre. En kontakt som plottet strukit finns inget att vänta på."""
         tr = self.game.knowledge.tracks.get(designation)
-        return tr is None or tr.held or bool(tr.observations) and tr.observations[-1].t > t
+        if tr is None:
+            return True
+        return (tr.held or bool(tr.observations) and tr.observations[-1].t > t) and not self._sonar().regain_unsaid(designation)
 
     def _plot_leg(self) -> bool:
         """Går vi plottets ben på kaptenens ja? Kursen mot fraktfartyget avbröt det efter en och en halv minut, och då hade det inte gett något."""

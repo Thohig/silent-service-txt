@@ -994,6 +994,11 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
             self.say("sonar.lost.many", {"contacts": [{"designation": d, "last_bearing": b}
                                                       for d, b in batch]}, kind="contact")
 
+    def regain_unsaid(self, designation: str) -> bool:
+        """Hörs kontakten igen utan att det är sagt ännu? Raderna samlas (`LOST_BATCH_S`), och den som väntar på beskedet väntar så länge
+        (`freighter._heard_since`)."""
+        return any(d == designation for d, _ in self._regained_batch)
+
     def _say_regained(self) -> None:
         """Kontakterna som hörs igen: en rad för en, en samlad rad för flera (vi kom under skiktet
         eller ur döda sektorn: krig-kort gav sex rader samma minut)."""

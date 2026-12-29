@@ -360,7 +360,8 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   Hemkallade (`Game.recalled`) föreslår sonar varken `fart 4` för att höra bättre eller en gir mot en tappad kontakt, vakthavande vill inte upp för en titt på stora fartyg, och vägen ut går i 8 knop men aldrig så fort att propellern kaviterar på djupet (`exit_order`; på 18 meter 6, också den som går i 5 får rådet). **Tappad akterut**
   (`_astern_lost_watch`): en kontakt sonar tappat de senaste 30 min som enligt plottet (annars sista bäringen) ligger
   i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd. Med
-  fraktfartyget i ordern väntar vakthavandes kurs dit medan den giren pågår: tills kontakten hörs igen, högst tio minuter (`freighter._sonar_listens`).
+  fraktfartyget i ordern väntar vakthavandes kurs dit medan den giren pågår: tills sonar sagt att kontakten hörs igen, högst tio minuter (`freighter._sonar_listens`),
+  men inte när fraktfartyget går ifrån oss ("så hinner vi ikapp det"): då kommer kursen genast, med "Fraktfartyget går ifrån oss."
   Plottets nästa ben får lägga kontakten akterut: att hålla skuggaren utanför döda sektorn (prövat 2026-11-26) gav
   svansen-kort med ja-boten skakad av 4 ⇒ 0 av 8, för giren bort är det som skakar av den.
   Utan den gick övningens lyssning med bevakningsfartyget akterut i 25 min (ovning-kort 8 ⇒ 3 klara). **Skuggningen**

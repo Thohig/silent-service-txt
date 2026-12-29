@@ -12,8 +12,10 @@ import pytest  # noqa: E402
 from orakel import SLOW_S, HavsOrakel, Orakel, truth_ids  # noqa: E402
 from sim.events import ReportDelivered
 from sim.game import Game  # noqa: E402
+from sim.knowledge import ContactTrack  # noqa: E402
 from sim.reports import Quality, Report  # noqa: E402
 from sim.scenario import build_scenario  # noqa: E402
+from sim.zigzag import ConvoyEstimate  # noqa: E402
 
 
 def _game(key="kuba"):
@@ -959,11 +961,13 @@ def _lost(g, o, designation: str, order: str, yes=True) -> None:
         o.tick()
 
 
-@pytest.mark.parametrize("heard, alarms", [("S-5", 0), (None, 1), ("S-6", 1), ("förut", 1)])
+@pytest.mark.parametrize("heard, alarms", [("S-5", 0), (None, 1), ("S-6", 1), ("förut", 1), ("flera", 0), ("andra", 1), ("konvojen", 0),
+                                           ("konvojen utan den", 1)])
 def test_the_course_to_the_freighter_after_the_turn_towards_a_lost_contact_is_planned_only_when_it_is_heard_again(heard, alarms):
     """"S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen", och tre minuter senare kursen mot fraktfartyget åt andra hållet (frakt
     karibien kris råd vila 363, båt 2): en vändning mitt under lyssningen. Har sonar sagt att just den kontakten hörs igen sedan giren följdes
-    är giren gjord, och kursen dit nästa steg (`freighter._sonar_listens`). En annan kontakt, eller ett besked från före giren, räknas inte."""
+    är giren gjord, och kursen dit nästa steg (`freighter._sonar_listens`). En annan kontakt, eller ett besked från före giren, räknas inte.
+    Sonar säger det också på en samlad rad ("S-5 (150) och S-6 (170) hörs igen") och om konvojen som en enhet (`_say_regained`)."""
     g, o = _sea()
     st = g.boat.state
     st.course = st.ordered_course = 356.0
@@ -978,6 +982,15 @@ def test_the_course_to_the_freighter_after_the_turn_towards_a_lost_contact_is_pl
     o.tick()
     if heard in ("S-5", "S-6"):
         _deliver(g, "sonar.regained", {"designation": heard, "bearing": 150.0}, role="sonar")
+    elif heard in ("flera", "andra"):
+        both = ("S-5", "S-6") if heard == "flera" else ("S-6", "S-7")
+        _deliver(g, "sonar.regained.many", {"contacts": [{"designation": d, "bearing": 150.0} for d in both]}, role="sonar")
+    elif heard is not None and heard.startswith("konvojen"):
+        for d in ("S-5", "S-6"):
+            g.knowledge.tracks[d] = ContactTrack(d, g.now - 1200, classification="handelsfartyg", held=d == "S-6" or heard == "konvojen")
+        g.knowledge.convoy = ConvoyEstimate(g.now, ("S-5", "S-6"), (), 0.0, 0.0, 90.0, 8.0, None, None, None)
+        _deliver(g, "sonar.convoy.regained", {"bearing": 150.0, "held": 2, "total": 2}, role="sonar")
+    if heard not in (None, "förut"):
         g.world.time += 9
         o.tick()
     o.reason_t = -10**9

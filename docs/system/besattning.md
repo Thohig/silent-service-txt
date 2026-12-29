@@ -728,7 +728,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras. Filer i `ui/` 
     Ett råd som är steget efter det följda (`follows`) bryter inget och säger inget: vakthavandes kurs mot fraktfartyget följer också på sonars gir för
     att lyssna akterut (`freighter.ASTERN`), för den ges aldrig medan sonar lyssnar (`_sonar_listens`), och giren står kvar bland de följda råden i tio
     minuter efter "Akterut är tomt". Detsamma gäller sonars gir mot en kontakt som tappats akterut (`ASTERN_LOST`): kursen mot fraktfartyget väntar tills
-    kontakten hörs igen, högst de tio minuter giren står fast (`advice.HOLD_S`), och säger sedan inte att lyssnandet avbryts.
+    sonar sagt att kontakten hörs igen (inte bara hört den: raden samlas i tjugo sekunder, `SonarRoom.regain_unsaid`), högst de tio minuter giren
+    står fast (`advice.HOLD_S`), och säger sedan inte att lyssnandet avbryts. Uppdraget går ändå före att veta mer: går fraktfartyget ifrån oss
+    (vägen dit är en upphinnare, fortare än `APPROACH_KN[0]`) väntar kursen inte. Då är giren inte steget före utan bryts, och rådet säger varför
+    med sitt eget skäl (`data["news"]`, `freighter.AWAY`): "Fraktfartyget går ifrån oss."
   - *Ett råd som väntar* förbrukar ingen cooldown (`Station.waits` säger varför), inte heller ett som släpps i kön för att ett annat
     gick före (`Station.put_back`). De flesta prövas ändå varje sekund; de som bara ges en gång prövas igen med `Station.later`.
     Ett obesvarat råd som dras tillbaka (`_drop_vetoed`) får också komma igen. Radion säger en gång att en sambandstid väntar och

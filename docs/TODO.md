@@ -122,6 +122,12 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 - **Följden lyssning akterut och sedan kursen mot fraktfartyget är tunt prövad** (samma granskning, `docs/andringar/2026-12-28-efter-lyssningen-akterut.md`): den är sällsynt, ett
   spel av 62 på nya frön nådde den (karibien fred stavfel frö 21, 15:05:02, rätt och utan larm), utöver de två larmspelen. I kris är den inte prövad alls efter staben: fraktuppdraget
   gick inte att ge med `skytt.offer` på tre timmar i 8 spel av 8 (frö 6–9, ja och slump). Varför det inte går att ge där är inte utrett.
+- **Två kanter i väntan på giren mot en tappad kontakt** (motgranskningen 2026-12-29, `docs/andringar/2026-12-29-tappad-akterut-och-fraktfartyget.md`; lästa i koden, inte
+  sedda i spel): (1) hörs kontakten igen och tappas inom de tjugo sekunder sonar samlar raden sägs ingenting (`SonarRoom.update`, "hörd igen och tappad innan det sagts"), men
+  `freighter._heard_since` räknar bäringen som hörd, så kursen mot fraktfartyget kan komma utan besked, och oraklet larmar då `råd_vänds` med rätta. Att skilja det från "sagd och
+  sedan tappad" kräver att sonar minns vad den sagt (ett nytt fält, och en migrering). (2) Hör kontakten till en känd konvoj och bara en del av konvojen hörs igen säger sonar
+  "Vi hör N av M" (`sonar.convoy.count`), högst var `CONVOY_SAY_S`, eller ingenting: oraklets `HEARD_AGAIN` räknar bara "Konvojen hörs igen". Fraktuppdraget och en konvoj i
+  samma hav är inte sett.
 - **Sonar söker upp en pingare vi just skakat av oss** (2026-12-29, `docs/andringar/2026-12-29-tappad-akterut-och-fraktfartyget.md`; läst i ett spel, inget larm): frakt karibien
   kris råd vila 363, båt 2. S-5 är klassad "ytfartyg", pingar starkt ("De har troligen kontakt med oss", 07:35:39), vi går undan med skenmål, och fem minuter efter att tystnaden
   hävts föreslår sonar "S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen" (07:42:04). `baffles._dangerous` går på klassningen (jagare, eskort, patrullbåt, ubåt), och
