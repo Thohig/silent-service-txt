@@ -359,7 +359,11 @@ Var resten av världen bor, och reglerna: `varlden.md`.
   Navigatören väntar med vägen ut medan sonar lyssnar akterut, och en minut efter att den bett om den gamla kursen (`listening_astern`, `BACK_HOLD_S`; inte under jakt).
   Hemkallade (`Game.recalled`) föreslår sonar varken `fart 4` för att höra bättre eller en gir mot en tappad kontakt, vakthavande vill inte upp för en titt på stora fartyg, och vägen ut går i 8 knop men aldrig så fort att propellern kaviterar på djupet (`exit_order`; på 18 meter 6, också den som går i 5 får rådet). **Tappad akterut**
   (`_astern_lost_watch`): en kontakt sonar tappat de senaste 30 min som enligt plottet (annars sista bäringen) ligger
-  i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd. Med
+  i sektorn + 10° ger en gir som lägger den tvärs (`sonar.suggest.astern_lost`), en gång per tappning, med samma skydd. Inte för handel, is eller en
+  jägare: en som är klassad jagare, eskort, patrullbåt eller ubåt i undervattensläge (`_dangerous`), eller en som sonar sagt har oss ("Pingtakten från S-5
+  har ökat kraftigt. De har troligen kontakt med oss!", `SonarRoom.hunting_pingers` sedan vi fick kontakten, 2026-12-29), vad den än hunnit klassas som
+  och hur länge sedan det än var. Det går på det sonar sagt om just den kontakten: en pingare som aldrig fick namn, doppsonar och bojar tystar ingenting,
+  och sonars vanliga lyssning akterut (`clear_baffles`) frågar inte vem som ligger där (`docs/TODO.md`). Med
   fraktfartyget i ordern väntar vakthavandes kurs dit medan den giren pågår: tills sonar sagt att kontakten hörs igen, högst tio minuter (`freighter._sonar_listens`),
   men inte när fraktfartyget går ifrån oss ("så hinner vi ikapp det"): då kommer kursen genast, med "Fraktfartyget går ifrån oss."
   Plottets nästa ben får lägga kontakten akterut: att hålla skuggaren utanför döda sektorn (prövat 2026-11-26) gav

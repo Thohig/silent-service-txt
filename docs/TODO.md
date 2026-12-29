@@ -128,11 +128,16 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   sedan tappad" kräver att sonar minns vad den sagt (ett nytt fält, och en migrering). (2) Hör kontakten till en känd konvoj och bara en del av konvojen hörs igen säger sonar
   "Vi hör N av M" (`sonar.convoy.count`), högst var `CONVOY_SAY_S`, eller ingenting: oraklets `HEARD_AGAIN` räknar bara "Konvojen hörs igen". Fraktuppdraget och en konvoj i
   samma hav är inte sett.
-- **Sonar söker upp en pingare vi just skakat av oss** (2026-12-29, `docs/andringar/2026-12-29-tappad-akterut-och-fraktfartyget.md`; läst i ett spel, inget larm): frakt karibien
-  kris råd vila 363, båt 2. S-5 är klassad "ytfartyg", pingar starkt ("De har troligen kontakt med oss", 07:35:39), vi går undan med skenmål, och fem minuter efter att tystnaden
-  hävts föreslår sonar "S-5 ligger akterut nu … Föreslår kurs 056, så hör vi den igen" (07:42:04). `baffles._dangerous` går på klassningen (jagare, eskort, patrullbåt, ubåt), och
-  en pingare som bara hunnit bli "ytfartyg" räknas inte. S-5 hörs igen 07:50:25, och 07:55:33 har de oss igen (det hade de vid samma klockslag också utan att giren gick klart).
-  Att utreda: ska en kontakt som pingat (`ContactTrack.last_ping_t`) räknas som en jägare där? Giren finns i alla scenarier, så det flyttar fingeravtrycket: mät med `kontroll.py`.
+- **Luckor i "sonar söker inte upp en som haft oss"** (2026-12-29, `docs/andringar/2026-12-29-sonar-soker-inte-upp-en-som-haft-oss.md`; lästa i koden och i fyndets
+  spel, ingen är mätt): giren mot en kontakt som tappats akterut (`baffles._astern_lost_watch`) ges inte för en kontakt sonar sagt har oss (`SonarRoom.hunting_pingers`).
+  Det som står kvar: (1) *Pingaren utan namn.* Beteckningen följer med pingen bara medan maskinerna hörs (`sim/sonar.py`), eller i `PING_KNOWN_S` efteråt; en pingare
+  som heter "okändN" utan `was` knyts aldrig till kontakten, och då ges giren som förut (vaktat i `tests/test_baffles_everywhere.py`). (2) *Doppsonar, bojar, plask och
+  sjunkbomber* ger jakttecken utan kontakt (`HuntSigns` bär ingen beteckning): fartyget som ledde helikoptern dit söks upp. (3) *"Nyss gått undan för" utan ping*: inget knyter
+  vakthavandes undanmanöver till en kontakt. (4) *Ingen tidsgräns:* den som en gång haft oss söks aldrig upp av det rådet så länge spåret lever, också timmar senare, och
+  också om pingen gällde kamratens båt eller om den är uppdragets mål (plottets ben och anfallet finns kvar). (5) *Lyssningen akterut frågar inte vem som ligger där:* i
+  fyndets spel (frakt karibien kris råd vila 363, båt 2) kom i stället sonars vanliga "Vi har gått rakt i 12 minuter … Föreslår kurs 296 och fart 4" 07:46:03, fyra minuter
+  efter den uteblivna giren, och S-5 och S-6 hördes igen 07:48:08. Den spärras bara av `hunted` (300 s) och `threat_held`. Ska den vänta längre efter en jakt? Det är båtens
+  läge och inte kontaktens, flyttar varje jakt i baslinjen och är kaptenens beslut.
 
 - **En gammal order i ett gemensamt uppdrag prövas inte** (`WorldTheatre._stale`, UT6, 2026-12-26): den byts aldrig för den ena, så hörs den timmar sent kan konvojen vara borta. När
   den ges vet staben var anfallaren är, och den sänds genast på långvåg. Hur ofta den hörs sent är inte mätt.

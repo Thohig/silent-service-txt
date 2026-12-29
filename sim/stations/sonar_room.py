@@ -1653,7 +1653,8 @@ class SonarRoom(AnimalsMixin, IncomingMixin, RecordingMixin, BafflesMixin, Layer
 
     def hunting_pingers(self, since: int | None = None) -> list[str]:
         """Kontakterna som pingar mot oss nu (med `since` också de som gjort det sedan dess, fast takten gått ned), så långt sonar vet vilka de är. En pingare som sonar släppt beteckningen på räknas som den den
-        senast var: för den som frågar om jägaren är ny, aldrig för en rapport som säger vem det är."""
+        senast var: för den som frågar om jägaren är ny (radion) eller om en tappad kontakt är en vi inte söker upp (`baffles._astern_lost_watch`),
+        aldrig för en rapport som säger vem det är."""
         names = (p.get("was") if d.startswith("okänd") else d for d, p in self._pings.items()
                  if p["hunting"] or since is not None and p.get("hunt_t", -10**9) >= since)
         return [d for d in names if d is not None]

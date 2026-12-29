@@ -1973,7 +1973,10 @@ provspel, och uppdatera här. Botarnas utfall står under Siffrorna nedan.
   navigatören föreslår `fart 3, djup 90`.
 - Döda sektorn (alla scenarier sedan 2026-11-23, `OwnShip.baffle_deg` 30°): 12 dB + 1,5 dB/kn över 4 kn, högst 25; sonar
   föreslår `kurs ±60°, fart 4` efter 10 min rakt i ≥ 6 kn (20, 40 efter tomma lyssningar; inte när navigatören styr, vid "kurs mot …" eller mot kortets land), och en gir
-  som lägger en nyss tappad kontakt tvärs när den ligger akterut (`sonar.suggest.astern_lost`, en gång per tappning). Skuggaren 1,6–1,9 nm akterut, märker vår fart med 90 s
+  som lägger en nyss tappad kontakt tvärs när den ligger akterut (`sonar.suggest.astern_lost`, en gång per tappning; inte för en som är klassad som jägare,
+  `_dangerous`, eller som sonar sagt har oss, `hunting_pingers`, 2026-12-29, utan tidsgräns. Mätt på Mac med ja-boten: 0 av 73 sådana råd i 116 spel
+  gällde en kontakt som haft oss, övningen 8 av 8 och 7 av 8 klara före och efter, 48 spel lika rapport för rapport; bara fyndets spel nådde villkoret,
+  `docs/andringar/2026-12-29-sonar-soker-inte-upp-en-som-haft-oss.md`). Skuggaren 1,6–1,9 nm akterut, märker vår fart med 90 s
   eftersläpning, anfaller 12–16 min efter överlämnandet.
 - Fiendens torped Mk 37: 26 kn, 5 nm, 145 dB, söker passivt i 40° och aktivt inom 0,4 nm och ±50 m i höjd;
   skenmålet 135 dB och bubbelekot starkare än skrovet; en träff är förlusten. Vi går 28 kn på turbinen.
