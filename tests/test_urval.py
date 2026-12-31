@@ -94,7 +94,8 @@ def test_the_flow_asks_for_everything_there():
     assert not re.search(r"GITHUB_(EVENT_NAME|REF)\s*:", yml)          # GitHubs egna värden, aldrig satta här
     for j in ("pytest", "sparprov", "klient", "e2e", "bilder", "bevis"):
         assert "continue-on-error" not in jobb[j] and "|| true" not in jobb[j], j
-    assert "schedule:" in yml and "branches: [main]" in yml
+    assert "branches: [main]" in yml
+    assert "\n  # schedule:\n" in yml                                  # natten är pausad sedan 2026-12-31 (docs/TODO.md); påslagen: "\n  schedule:\n"
     assert "--plan=plan/plan.json --resultat=" in jobb["pytest"]       # aldrig med mellanslag: då läses inte tests/conftest.py
     pages = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
     assert "workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'" in pages and "workflows: [tester]" in pages

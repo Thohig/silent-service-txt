@@ -6,6 +6,18 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ## Köra om
 
+- **De schemalagda körningarna är stoppade** (kaptenens ord 2026-12-31; vad de visade: `docs/andringar/2026-12-31-schemalagda-korningar-stoppade.md`). `provkorare` och `kalibrering` är avstängda
+  i GitHub, så provköraren går inte heller på pull requests eller för hand där (`matning_ci.py haven` går som förut). Nattschemat i `tester.yml` är bortkommenterat och slutar gälla först när det nått main.
+  Slå på: Actions › flödet › Enable workflow för de två, och ta bort `#` i `tester.yml` och ändra tillbaka raden i `tests/test_urval.py`.
+- **Provkörarens två sista nätter, det som inte stod här förut** (frö 364 och 365 på `f837fe85`; inget är utrett):
+  - `sonar.suggest.slow` (fart 4) och två till tre minuter senare `sonar.baffles.clear` med den gamla farten: spanaren norska krig framme vila 364 (OWN38 kl. 20.36.49, 13 ⇒ 4 ⇒ 13) och råken nord3 krig
+    råd och svar hytten 365 (OWN25, 8 ⇒ 4 ⇒ 8). Kom båda nätterna, så börja här. Pröva om det är sonars avsedda lyssning akterut (då hör det hemma i `orakel.PLANNED`) eller två råd som inte vet om varandra.
+  - Vraket fyra gånger på 59 minuter fast kaptenen sagt ja, båda nätterna: fyrar clyde fred svar vila 364 (OWN14 kl. 22.06.43) och jagad karibien krig råd vila 365 (OWN2 kl. 17.01.22). Samma som *Vraket under jakt* nedan.
+  - Radions "Vi avbryter dykningen undan radarn" två minuter efter vakthavandes djup 90: frakt karibien kris svar vila 365 (OWN2 kl. 07.32.23), fem sekunder efter radions eget "Sambandet får vänta, det finns flyg nära".
+  - Jagare utan råd på 61 s: linjen karibien krig framme vila 364 (OWN kl. 17.41.11, djup 28, fart 7, inte jagade).
+- **`test/kamrat.test.ts` lämnar en timer efter sig** (natten 2026-12-30): alla 915 test gick igenom, men `Startmeny.rita` (`meny.ts:842`, ur timern på rad 821) ritade efter att testet stängt sidan, "document is not defined",
+  och `npm run check` föll. Grönt natten efter på samma commit. Stoppa menyns timer när testet är klart.
+- **`e2e/flytt.spec.ts:23` i WebKit** (natten 2026-12-25): uppdraget ur adressen startade inte på tre minuter, två försök i rad. Grönt alla nätter sedan dess; titta om det kommer igen.
 - **Referensbilderna med ett vattenfall** (SB1, 2026-12-27): bruset ändrar sonar-, instrument-, översikts- och kontaktbilderna och telefonens. Före utläggning 18: `tests/ci.py bilder=1`,
   se igenom `web/client/bilder-ci/nya/` och lägg dem i `bilder/referens/linux/`. Klientens Playwright-prov är inte heller körda med bruset.
 - **Passens siffror ur Actions** (2026-12-23): `passet.py` spelade fröna 1–N i jobbet för frö N, så sammanslagningen räknade låga frön flera

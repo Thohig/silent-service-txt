@@ -5,6 +5,8 @@ Actions gör och vad skripten lovar.
 
 ## Flödena i Actions (`.github/workflows/`)
 
+**Schemana (natten och söndagarna) är stoppade sedan 2026-12-31**, och `provkorare.yml` och `kalibrering.yml` helt avstängda i GitHub: `docs/TODO.md`, Köra om.
+
 | Flöde | Startas av | Gör |
 |---|---|---|
 | `tester.yml` | push till main, pull request, natten, `tests/ci.py`, `tests/ko.py` | `plan` (vad som körs, `tests/urval.py`), `pytest` i sex delar, `klient`, `e2e` i fyra jobb, `sparprov`, `bilder` på begäran, `bevis`, `rapport` |
