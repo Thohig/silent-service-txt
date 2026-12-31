@@ -25,7 +25,7 @@ filnamn finns här. Grenar, filer och rader som nämns i texterna kan vara borta
 | `PLAN_VARLDEN_D3.md` | planen M0–M9 och M7b, med kaptenens beslut i § 2 (2026-12-17) | byggd |
 | `PLAN_EN_VARLD.md` | planen V1–V4: ett läge, ett datum, världskartan och passen (2026-12-22) | byggd |
 | `skisser/` | knapparna och mobilvyn (KN2–KN3, MV1–MV3) med två skisser i HTML | byggda, `docs/system/vyer.md` |
-| `granskning/` | granskningarna av helheten och samarbetet (2026-12-24), rapporterna orörda. Skripten de nämner (`docs/granskning/skript/`) ligger kvar på GitHub: `git fetch origin refs/pull/27/head` (helheten, `21ea57f1`) och `refs/pull/24/head` (samarbetet, `352cbdad`) | rättelserna i utläggning 8 och senare; det som blev kvar står i `docs/TODO.md` |
+| `granskning/` | granskningarna av helheten och samarbetet (2026-12-24), rapporterna orörda. Skripten de nämner (`docs/granskning/skript/`) ligger kvar på GitHub: `git fetch origin refs/pull/27/head` (helheten, `21ea57f1`) och `refs/pull/24/head` (samarbetet, `352cbdad`) | underlag till `uppdrag/smafelen.md`; vilka fynd som är kvar är inte omprövat |
 | `uppdrag/` | uppdragen till dem som byggde och granskade, till och med utläggning 14 | alla ute; det som blev kvar står i `docs/TODO.md` |
 
 Kvar i `docs/`: `BYTET.md` (villkoren för kontrollpunkt C i § 4; hur `tester.yml` kör den står i `web/README.md`), `ENGELSKA.md` och ordlistan (gäller varje ny text) och `GRAFIK_GAMLA.md` (en reserv
